@@ -149,3 +149,20 @@ export function FilledModeIcon({ className, size, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * Selection icon - rectangular selection tool
+ */
+export function SelectionIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg className={getIconClass(size, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
+      {/* Dashed selection rectangle */}
+      <rect x="4" y="4" width="16" height="16" strokeWidth={2} strokeDasharray="3 3" />
+      {/* Corner handles */}
+      <rect x="2" y="2" width="4" height="4" fill="currentColor" stroke="none" />
+      <rect x="18" y="2" width="4" height="4" fill="currentColor" stroke="none" />
+      <rect x="2" y="18" width="4" height="4" fill="currentColor" stroke="none" />
+      <rect x="18" y="18" width="4" height="4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

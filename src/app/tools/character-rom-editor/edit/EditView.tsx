@@ -646,7 +646,14 @@ export function EditView() {
         selectRectangle: () => drawingTools.setTool("rectangle"),
         selectEllipse: () => drawingTools.setTool("ellipse"),
         selectFill: () => drawingTools.setTool("fill"),
+        selectSelection: () => drawingTools.setTool("select"),
         toggleDrawMode: drawingTools.toggleDrawMode,
+        // Selection operations
+        copySelection: drawingTools.hasSelection() ? drawingTools.copyToClipboard : undefined,
+        cutSelection: drawingTools.hasSelection() ? drawingTools.cutSelection : undefined,
+        pasteSelection: drawingTools.hasClipboard() ? drawingTools.pasteFromClipboard : undefined,
+        deleteSelectionPixels: drawingTools.hasSelection() ? drawingTools.deleteSelection : undefined,
+        cancelSelection: drawingTools.hasSelection() ? drawingTools.cancelSelection : undefined,
       }),
     [
       editor,

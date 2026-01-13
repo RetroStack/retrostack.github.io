@@ -164,7 +164,14 @@ export function createEditorShortcuts(actions: {
   selectRectangle?: () => void;
   selectEllipse?: () => void;
   selectFill?: () => void;
+  selectSelection?: () => void;
   toggleDrawMode?: () => void;
+  // Selection operations
+  copySelection?: () => void;
+  cutSelection?: () => void;
+  pasteSelection?: () => void;
+  deleteSelectionPixels?: () => void;
+  cancelSelection?: () => void;
 }): KeyboardShortcut[] {
   return [
     // Undo/Redo
@@ -579,6 +586,77 @@ export function createEditorShortcuts(actions: {
             action: actions.toggleDrawMode,
             description: "Toggle draw/erase mode",
             context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectSelection
+      ? [
+          {
+            key: "s",
+            action: actions.selectSelection,
+            description: "Selection tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+
+    // Selection operations
+    ...(actions.copySelection
+      ? [
+          {
+            key: "c",
+            ctrl: true,
+            action: actions.copySelection,
+            description: "Copy selection",
+            context: "Selection",
+          },
+        ]
+      : []),
+    ...(actions.cutSelection
+      ? [
+          {
+            key: "x",
+            ctrl: true,
+            action: actions.cutSelection,
+            description: "Cut selection",
+            context: "Selection",
+          },
+        ]
+      : []),
+    ...(actions.pasteSelection
+      ? [
+          {
+            key: "v",
+            ctrl: true,
+            action: actions.pasteSelection,
+            description: "Paste selection",
+            context: "Selection",
+          },
+        ]
+      : []),
+    ...(actions.deleteSelectionPixels
+      ? [
+          {
+            key: "Delete",
+            action: actions.deleteSelectionPixels,
+            description: "Delete selection pixels",
+            context: "Selection",
+          },
+          {
+            key: "Backspace",
+            action: actions.deleteSelectionPixels,
+            description: "Delete selection pixels",
+            context: "Selection",
+          },
+        ]
+      : []),
+    ...(actions.cancelSelection
+      ? [
+          {
+            key: "Escape",
+            action: actions.cancelSelection,
+            description: "Cancel selection",
+            context: "Selection",
           },
         ]
       : []),

@@ -20,8 +20,18 @@ import {
   drawEllipse,
   floodFill,
   getPreviewPixels,
+  normalizeSelectionBounds,
+  getSelectionRect,
+  copySelection,
+  pasteSelection,
+  clearSelection,
+  moveSelection,
+  fillSelectionArea,
+  invertSelection,
+  getSelectionOutlinePixels,
   Point,
   BrushSize,
+  SelectionBounds,
 } from "../drawing";
 import { Character } from "../types";
 
@@ -634,5 +644,503 @@ describe("getPreviewPixels", () => {
 
     // With constraint enabled, should be square (fewer pixels if width != height)
     expect(withConstraint).not.toEqual(withoutConstraint);
+  });
+});
+
+// ============================================================================
+// Selection Tests
+// ============================================================================
+
+describe("normalizeSelectionBounds", () => {
+  it("should normalize bounds when start > end", () => {
+    const bounds: SelectionBounds = {
+      startRow: 5,
+      startCol: 5,
+      endRow: 2,
+      endCol: 2,
+    };
+
+    const result = normalizeSelectionBounds(bounds);
+
+    expect(result.startRow).toBe(2);
+    expect(result.startCol).toBe(2);
+    expect(result.endRow).toBe(5);
+    expect(result.endCol).toBe(5);
+  });
+
+  it("should not change bounds when start < end", () => {
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 4,
+      endCol: 4,
+    };
+
+    const result = normalizeSelectionBounds(bounds);
+
+    expect(result).toEqual(bounds);
+  });
+
+  it("should handle mixed directions", () => {
+    const bounds: SelectionBounds = {
+      startRow: 5,
+      startCol: 1,
+      endRow: 2,
+      endCol: 4,
+    };
+
+    const result = normalizeSelectionBounds(bounds);
+
+    expect(result.startRow).toBe(2);
+    expect(result.startCol).toBe(1);
+    expect(result.endRow).toBe(5);
+    expect(result.endCol).toBe(4);
+  });
+});
+
+describe("getSelectionRect", () => {
+  it("should return correct dimensions", () => {
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 2,
+      endRow: 4,
+      endCol: 6,
+    };
+
+    const rect = getSelectionRect(bounds);
+
+    expect(rect.minRow).toBe(1);
+    expect(rect.minCol).toBe(2);
+    expect(rect.maxRow).toBe(4);
+    expect(rect.maxCol).toBe(6);
+    expect(rect.width).toBe(5); // 6 - 2 + 1
+    expect(rect.height).toBe(4); // 4 - 1 + 1
+  });
+
+  it("should handle single pixel selection", () => {
+    const bounds: SelectionBounds = {
+      startRow: 3,
+      startCol: 3,
+      endRow: 3,
+      endCol: 3,
+    };
+
+    const rect = getSelectionRect(bounds);
+
+    expect(rect.width).toBe(1);
+    expect(rect.height).toBe(1);
+  });
+});
+
+describe("copySelection", () => {
+  it("should copy pixels within selection bounds", () => {
+    const char = charFromArt(`
+      ........
+      .####...
+      .#..#...
+      .#..#...
+      .####...
+      ........
+      ........
+      ........
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 4,
+      endCol: 4,
+    };
+
+    const result = copySelection(char, bounds);
+
+    expect(result.width).toBe(4);
+    expect(result.height).toBe(4);
+    expect(result.pixels[0][0]).toBe(true); // Top-left of selection
+    expect(result.pixels[1][1]).toBe(false); // Inside the rectangle
+    expect(result.pixels[3][3]).toBe(true); // Bottom-right
+  });
+
+  it("should handle out-of-bounds selection gracefully", () => {
+    const char = createBlankCharacter(4, 4);
+
+    const bounds: SelectionBounds = {
+      startRow: 2,
+      startCol: 2,
+      endRow: 6,
+      endCol: 6,
+    };
+
+    const result = copySelection(char, bounds);
+
+    // Should still create the selection data, with false for out-of-bounds
+    expect(result.width).toBe(5);
+    expect(result.height).toBe(5);
+    expect(result.pixels[0][0]).toBe(false);
+  });
+});
+
+describe("pasteSelection", () => {
+  it("should paste selection data at target position", () => {
+    const char = createBlankCharacter(8, 8);
+
+    const selection = {
+      pixels: [
+        [true, true],
+        [true, true],
+      ],
+      width: 2,
+      height: 2,
+    };
+
+    const result = pasteSelection(char, selection, 3, 3);
+
+    expect(result.pixels[3][3]).toBe(true);
+    expect(result.pixels[3][4]).toBe(true);
+    expect(result.pixels[4][3]).toBe(true);
+    expect(result.pixels[4][4]).toBe(true);
+    expect(countPixels(result)).toBe(4);
+  });
+
+  it("should clip paste at character boundaries", () => {
+    const char = createBlankCharacter(4, 4);
+
+    const selection = {
+      pixels: [
+        [true, true, true],
+        [true, true, true],
+        [true, true, true],
+      ],
+      width: 3,
+      height: 3,
+    };
+
+    // Paste at corner - some pixels should be clipped
+    const result = pasteSelection(char, selection, 2, 2);
+
+    // Only 2x2 should fit
+    expect(countPixels(result)).toBe(4);
+  });
+
+  it("should not mutate original character", () => {
+    const char = createBlankCharacter(4, 4);
+    const selection = {
+      pixels: [[true]],
+      width: 1,
+      height: 1,
+    };
+
+    pasteSelection(char, selection, 0, 0);
+
+    expect(char.pixels[0][0]).toBe(false);
+  });
+});
+
+describe("clearSelection", () => {
+  it("should clear pixels within selection bounds", () => {
+    const char = charFromArt(`
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 2,
+      startCol: 2,
+      endRow: 5,
+      endCol: 5,
+    };
+
+    const result = clearSelection(char, bounds);
+
+    // 4x4 selection cleared
+    expect(countPixels(result)).toBe(64 - 16);
+    expect(result.pixels[2][2]).toBe(false);
+    expect(result.pixels[5][5]).toBe(false);
+  });
+
+  it("should not affect pixels outside selection", () => {
+    const char = charFromArt(`
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 2,
+      startCol: 2,
+      endRow: 3,
+      endCol: 3,
+    };
+
+    const result = clearSelection(char, bounds);
+
+    // Pixels outside should remain
+    expect(result.pixels[0][0]).toBe(true);
+    expect(result.pixels[7][7]).toBe(true);
+    expect(result.pixels[1][1]).toBe(true);
+  });
+});
+
+describe("moveSelection", () => {
+  it("should move pixels from source to destination", () => {
+    const char = charFromArt(`
+      ##......
+      ##......
+      ........
+      ........
+      ........
+      ........
+      ........
+      ........
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 0,
+      startCol: 0,
+      endRow: 1,
+      endCol: 1,
+    };
+
+    const result = moveSelection(char, bounds, 3, 3);
+
+    // Source should be cleared
+    expect(result.pixels[0][0]).toBe(false);
+    expect(result.pixels[1][1]).toBe(false);
+
+    // Destination should have pixels
+    expect(result.pixels[3][3]).toBe(true);
+    expect(result.pixels[4][4]).toBe(true);
+
+    // Total pixel count should remain the same
+    expect(countPixels(result)).toBe(4);
+  });
+
+  it("should handle negative delta (move up/left)", () => {
+    const char = charFromArt(`
+      ........
+      ........
+      ........
+      ...##...
+      ...##...
+      ........
+      ........
+      ........
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 3,
+      startCol: 3,
+      endRow: 4,
+      endCol: 4,
+    };
+
+    const result = moveSelection(char, bounds, -2, -2);
+
+    expect(result.pixels[1][1]).toBe(true);
+    expect(result.pixels[2][2]).toBe(true);
+    expect(result.pixels[3][3]).toBe(false);
+  });
+});
+
+describe("fillSelectionArea", () => {
+  it("should fill selection with true", () => {
+    const char = createBlankCharacter(8, 8);
+
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 3,
+      endCol: 3,
+    };
+
+    const result = fillSelectionArea(char, bounds, true);
+
+    expect(countPixels(result)).toBe(9); // 3x3
+  });
+
+  it("should fill selection with false (erase)", () => {
+    const char = charFromArt(`
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+      ########
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 2,
+      startCol: 2,
+      endRow: 4,
+      endCol: 4,
+    };
+
+    const result = fillSelectionArea(char, bounds, false);
+
+    expect(countPixels(result)).toBe(64 - 9);
+  });
+});
+
+describe("invertSelection", () => {
+  it("should invert pixels within selection", () => {
+    const char = charFromArt(`
+      ........
+      .##.....
+      .##.....
+      ........
+      ........
+      ........
+      ........
+      ........
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 2,
+      endCol: 2,
+    };
+
+    const result = invertSelection(char, bounds);
+
+    // Originally true pixels should be false
+    expect(result.pixels[1][1]).toBe(false);
+    expect(result.pixels[1][2]).toBe(false);
+    expect(result.pixels[2][1]).toBe(false);
+    expect(result.pixels[2][2]).toBe(false);
+  });
+
+  it("should not affect pixels outside selection", () => {
+    const char = charFromArt(`
+      ##......
+      ##......
+      ........
+      ........
+      ........
+      ........
+      ........
+      ........
+    `);
+
+    const bounds: SelectionBounds = {
+      startRow: 4,
+      startCol: 4,
+      endRow: 5,
+      endCol: 5,
+    };
+
+    const result = invertSelection(char, bounds);
+
+    // Pixels outside should remain unchanged
+    expect(result.pixels[0][0]).toBe(true);
+    expect(result.pixels[1][1]).toBe(true);
+  });
+});
+
+describe("getSelectionOutlinePixels", () => {
+  it("should return outline pixels for selection", () => {
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 4,
+      endCol: 4,
+    };
+
+    const pixels = getSelectionOutlinePixels(bounds);
+
+    // 4x4 rectangle outline = 4*4 - 2*2 = 12 pixels
+    expect(pixels).toHaveLength(12);
+
+    // Check corners are included
+    expect(pixels).toContainEqual({ row: 1, col: 1 });
+    expect(pixels).toContainEqual({ row: 1, col: 4 });
+    expect(pixels).toContainEqual({ row: 4, col: 1 });
+    expect(pixels).toContainEqual({ row: 4, col: 4 });
+  });
+
+  it("should handle single pixel selection", () => {
+    const bounds: SelectionBounds = {
+      startRow: 3,
+      startCol: 3,
+      endRow: 3,
+      endCol: 3,
+    };
+
+    const pixels = getSelectionOutlinePixels(bounds);
+
+    expect(pixels).toHaveLength(1);
+    expect(pixels[0]).toEqual({ row: 3, col: 3 });
+  });
+
+  it("should handle horizontal line selection", () => {
+    const bounds: SelectionBounds = {
+      startRow: 2,
+      startCol: 1,
+      endRow: 2,
+      endCol: 5,
+    };
+
+    const pixels = getSelectionOutlinePixels(bounds);
+
+    // All pixels should be on row 2 (may have duplicates for degenerate outline)
+    for (const p of pixels) {
+      expect(p.row).toBe(2);
+    }
+    // Should include all columns 1-5
+    const uniqueCols = new Set(pixels.map((p) => p.col));
+    expect(uniqueCols).toEqual(new Set([1, 2, 3, 4, 5]));
+  });
+
+  it("should handle vertical line selection", () => {
+    const bounds: SelectionBounds = {
+      startRow: 1,
+      startCol: 3,
+      endRow: 5,
+      endCol: 3,
+    };
+
+    const pixels = getSelectionOutlinePixels(bounds);
+
+    // All pixels should be on col 3 (may have duplicates for degenerate outline)
+    for (const p of pixels) {
+      expect(p.col).toBe(3);
+    }
+    // Should include all rows 1-5
+    const uniqueRows = new Set(pixels.map((p) => p.row));
+    expect(uniqueRows).toEqual(new Set([1, 2, 3, 4, 5]));
+  });
+
+  it("should normalize reversed bounds", () => {
+    const bounds1: SelectionBounds = {
+      startRow: 1,
+      startCol: 1,
+      endRow: 3,
+      endCol: 3,
+    };
+
+    const bounds2: SelectionBounds = {
+      startRow: 3,
+      startCol: 3,
+      endRow: 1,
+      endCol: 1,
+    };
+
+    const pixels1 = getSelectionOutlinePixels(bounds1);
+    const pixels2 = getSelectionOutlinePixels(bounds2);
+
+    expect(pixels1).toHaveLength(pixels2.length);
   });
 });

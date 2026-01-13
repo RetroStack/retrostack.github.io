@@ -28,6 +28,7 @@ import {
   EraserIcon,
   OutlineModeIcon,
   FilledModeIcon,
+  SelectionIcon,
 } from "@/components/ui/icons/DrawingIcons";
 import { Tooltip } from "@/components/ui/Tooltip";
 
@@ -209,6 +210,16 @@ export function DrawingToolbar({
         tooltip="Fill"
         shortcut="F"
         icon={<FillBucketIcon className="w-4 h-4" />}
+      />
+
+      <ToolButton
+        tool="select"
+        selectedTool={selectedTool}
+        onClick={handleToolClick}
+        disabled={disabled}
+        tooltip="Selection"
+        shortcut="S"
+        icon={<SelectionIcon className="w-4 h-4" />}
       />
 
       {/* Brush size selector (for pencil, brush, line) */}
