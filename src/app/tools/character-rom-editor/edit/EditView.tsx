@@ -49,6 +49,7 @@ import { ShareModal } from "./modals/ShareModal";
 import { OverlaySearchModal } from "./modals/OverlaySearchModal";
 import { SimilarCharactersModal } from "./modals/SimilarCharactersModal";
 import { NotesModal } from "./modals/NotesModal";
+import { HexPasteModal } from "./modals/HexPasteModal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
 import { useAutoSave } from "@/hooks/character-editor/useAutoSave";
@@ -186,6 +187,7 @@ export function EditView() {
   const [showSnapshots, setShowSnapshots] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
+  const [showHexPasteModal, setShowHexPasteModal] = useState(false);
 
   // Overlay state
   const [overlayCharacterSet, setOverlayCharacterSet] = useState<CharacterSet | null>(null);
@@ -633,6 +635,7 @@ export function EditView() {
         // Toolbar actions
         exportSet: handleExport,
         importSet: () => setShowImportModal(true),
+        pasteHex: () => setShowHexPasteModal(true),
         shareSet: () => setShowShare(true),
         saveAs: openSaveAsDialog,
         editMetadata: () => setShowMetadataModal(true),
@@ -1106,6 +1109,25 @@ export function EditView() {
           `/tools/character-rom-editor/import?from=editor&editId=${id}`
         ),
       priority: 1,
+    },
+    {
+      id: "paste-hex",
+      label: "Paste Hex",
+      tooltip: "Paste hex data to import characters",
+      shortcut: "Ctrl+Shift+V",
+      icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+          />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11v6m0 0l3-3m-3 3l-3-3" />
+        </svg>
+      ),
+      onClick: () => setShowHexPasteModal(true),
+      priority: 0,
     },
     {
       id: "export",
@@ -1660,6 +1682,17 @@ export function EditView() {
           onSelectForOverlay={setOverlayCharacterSet}
         />
       )}
+
+      {/* Hex paste modal */}
+      <HexPasteModal
+        isOpen={showHexPasteModal}
+        onClose={() => setShowHexPasteModal(false)}
+        currentConfig={editor.config}
+        onImport={(chars) => {
+          editor.addCharacters(chars);
+          toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
+        }}
+      />
 
       {/* Character context menu */}
       {contextMenu && (

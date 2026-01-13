@@ -1,0 +1,318 @@
+"use client";
+
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/components/ui/Modal";
+import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
+import {
+  parseTextToCharacters,
+  getParseResultSummary,
+  TextImportOptions,
+  getDefaultTextImportOptions,
+} from "@/lib/character-editor/import/textImport";
+import { CharacterSetConfig, Character } from "@/lib/character-editor/types";
+
+export interface HexPasteModalProps {
+  /** Whether the modal is open */
+  isOpen: boolean;
+  /** Callback when modal is closed */
+  onClose: () => void;
+  /** Current character set config */
+  currentConfig: CharacterSetConfig;
+  /** Callback when characters are imported */
+  onImport: (characters: Character[]) => void;
+}
+
+/**
+ * Modal for quickly pasting hex data to import characters
+ *
+ * Supports multiple formats:
+ * - Hex with 0x prefix: 0x00, 0xFF
+ * - Hex with $ prefix: $00, $FF
+ * - Decimal: 0, 255
+ * - Binary with 0b prefix: 0b00000000, 0b11111111
+ */
+export function HexPasteModal({
+  isOpen,
+  onClose,
+  currentConfig,
+  onImport,
+}: HexPasteModalProps) {
+  // Input state
+  const [hexInput, setHexInput] = useState("");
+
+  // Import options (use current config as defaults)
+  const [options, setOptions] = useState<TextImportOptions>(() => ({
+    ...getDefaultTextImportOptions(),
+    charWidth: currentConfig.width,
+    charHeight: currentConfig.height,
+    padding: currentConfig.padding,
+    bitDirection: currentConfig.bitDirection,
+    byteOrder: currentConfig.byteOrder,
+  }));
+
+  // Reset state when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset when modal opens
+      setHexInput("");
+      setOptions({
+        ...getDefaultTextImportOptions(),
+        charWidth: currentConfig.width,
+        charHeight: currentConfig.height,
+        padding: currentConfig.padding,
+        bitDirection: currentConfig.bitDirection,
+        byteOrder: currentConfig.byteOrder,
+      });
+    }
+  }, [isOpen, currentConfig]);
+
+  // Parse result (computed live as user types)
+  const parseResult = useMemo(() => {
+    if (!hexInput.trim()) {
+      return null;
+    }
+    return parseTextToCharacters(hexInput, options);
+  }, [hexInput, options]);
+
+  // Summary text
+  const summary = useMemo(() => {
+    if (!parseResult) return "";
+    return getParseResultSummary(parseResult);
+  }, [parseResult]);
+
+  // Handle import
+  const handleImport = useCallback(() => {
+    if (parseResult && parseResult.characters.length > 0) {
+      onImport(parseResult.characters);
+      onClose();
+    }
+  }, [parseResult, onImport, onClose]);
+
+  // Handle paste from clipboard
+  const handlePasteFromClipboard = useCallback(async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      setHexInput(text);
+    } catch {
+      // Clipboard read failed, user may need to use Ctrl+V
+    }
+  }, []);
+
+  const canImport = parseResult && parseResult.characters.length > 0 && !parseResult.error;
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
+      <ModalHeader>
+        <h2 className="text-lg font-medium text-white">Paste Hex Data</h2>
+        <p className="text-xs text-gray-500 mt-1">
+          Paste hex bytes to quickly import characters
+        </p>
+      </ModalHeader>
+
+      <ModalContent className="p-4 space-y-4">
+        {/* Input area */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-sm text-gray-300">Hex Data</label>
+            <button
+              type="button"
+              onClick={handlePasteFromClipboard}
+              className="text-xs text-retro-cyan hover:text-retro-pink transition-colors"
+            >
+              Paste from clipboard
+            </button>
+          </div>
+          <textarea
+            value={hexInput}
+            onChange={(e) => setHexInput(e.target.value)}
+            placeholder="Paste hex data here...&#10;Supports: 0x00, $FF, 255, 0b00000000"
+            className="w-full h-32 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan font-mono resize-none"
+            autoFocus
+            spellCheck={false}
+          />
+          {summary && (
+            <p className={`text-xs mt-1 ${parseResult?.error ? "text-red-400" : "text-gray-400"}`}>
+              {summary}
+            </p>
+          )}
+        </div>
+
+        {/* Configuration options */}
+        <div className="grid grid-cols-2 gap-4">
+          {/* Character dimensions */}
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Dimensions</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={1}
+                max={16}
+                value={options.charWidth}
+                onChange={(e) =>
+                  setOptions((prev) => ({
+                    ...prev,
+                    charWidth: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
+                  }))
+                }
+                className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
+              />
+              <span className="text-gray-500">×</span>
+              <input
+                type="number"
+                min={1}
+                max={16}
+                value={options.charHeight}
+                onChange={(e) =>
+                  setOptions((prev) => ({
+                    ...prev,
+                    charHeight: Math.max(1, Math.min(16, parseInt(e.target.value) || 1)),
+                  }))
+                }
+                className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+          </div>
+
+          {/* Bit direction */}
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Bit Direction</label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOptions((prev) => ({ ...prev, bitDirection: "msb" }))}
+                className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                  options.bitDirection === "msb"
+                    ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                    : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                }`}
+              >
+                MSB
+              </button>
+              <button
+                type="button"
+                onClick={() => setOptions((prev) => ({ ...prev, bitDirection: "lsb" }))}
+                className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                  options.bitDirection === "lsb"
+                    ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                    : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                }`}
+              >
+                LSB
+              </button>
+            </div>
+          </div>
+
+          {/* Padding */}
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Padding</label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOptions((prev) => ({ ...prev, padding: "left" }))}
+                className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                  options.padding === "left"
+                    ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                    : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                }`}
+              >
+                Left
+              </button>
+              <button
+                type="button"
+                onClick={() => setOptions((prev) => ({ ...prev, padding: "right" }))}
+                className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                  options.padding === "right"
+                    ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                    : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                }`}
+              >
+                Right
+              </button>
+            </div>
+          </div>
+
+          {/* Byte order (only relevant for width > 8) */}
+          {options.charWidth > 8 && (
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Byte Order</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOptions((prev) => ({ ...prev, byteOrder: "big" }))}
+                  className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                    options.byteOrder === "big"
+                      ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                      : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                  }`}
+                >
+                  Big
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOptions((prev) => ({ ...prev, byteOrder: "little" }))}
+                  className={`flex-1 px-2 py-1 text-xs rounded border transition-colors ${
+                    options.byteOrder === "little"
+                      ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                      : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                  }`}
+                >
+                  Little
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Preview */}
+        {parseResult && parseResult.characters.length > 0 && (
+          <div>
+            <label className="block text-xs text-gray-400 mb-2">
+              Preview ({parseResult.characters.length} character{parseResult.characters.length !== 1 ? "s" : ""})
+            </label>
+            <div className="bg-black/50 rounded-lg p-3 overflow-x-auto">
+              <CharacterPreview
+                characters={parseResult.characters}
+                config={parseResult.config}
+                maxCharacters={64}
+                maxWidth={500}
+                maxHeight={200}
+                scale={2}
+                foregroundColor="#00f5ff"
+                backgroundColor="#0a0a1a"
+                showCharacterBorders
+                characterBorderColor="rgba(42, 42, 94, 0.5)"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Format help */}
+        <div className="text-xs text-gray-500 space-y-1">
+          <p className="font-medium text-gray-400">Supported formats:</p>
+          <ul className="list-disc list-inside space-y-0.5 ml-2">
+            <li>Hex with 0x prefix: <code className="text-retro-cyan">0x00, 0xFF, 0x3C</code></li>
+            <li>Hex with $ prefix: <code className="text-retro-cyan">$00, $FF, $3C</code></li>
+            <li>Decimal: <code className="text-retro-cyan">0, 255, 60</code></li>
+            <li>Binary: <code className="text-retro-cyan">0b00000000, 0b11111111</code></li>
+          </ul>
+        </div>
+      </ModalContent>
+
+      <ModalFooter className="flex justify-between">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleImport}
+          disabled={!canImport}
+          className="px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Import{parseResult?.characters.length ? ` (${parseResult.characters.length})` : ""}
+        </button>
+      </ModalFooter>
+    </Modal>
+  );
+}

@@ -151,6 +151,7 @@ export function createEditorShortcuts(actions: {
   // Toolbar actions
   exportSet?: () => void;
   importSet?: () => void;
+  pasteHex?: () => void;
   shareSet?: () => void;
   saveAs?: () => void;
   editMetadata?: () => void;
@@ -447,6 +448,18 @@ export function createEditorShortcuts(actions: {
             ctrl: true,
             action: actions.importSet,
             description: "Import characters",
+            context: "File",
+          },
+        ]
+      : []),
+    ...(actions.pasteHex
+      ? [
+          {
+            key: "v",
+            ctrl: true,
+            shift: true,
+            action: actions.pasteHex,
+            description: "Paste hex data",
             context: "File",
           },
         ]
