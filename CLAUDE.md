@@ -10,6 +10,14 @@ Website for RetroStack - a collection of tools and resources for retro computing
 - **Testing**: Jest (unit) + Playwright (e2e & visual)
 - **Deployment**: GitHub Pages (static export)
 
+## Architecture Constraints
+
+- **No Backend Services**: This site is hosted on GitHub Pages as a static export. All features must work entirely in the browser using client-side technologies only.
+- **No Recurring Costs**: No hosted databases, no server-side APIs, no paid services.
+- **Storage**: Use IndexedDB and localStorage for persistence. Use static JSON files for catalog data.
+- **Community Features**: Implement via GitHub (PRs for submissions, Issues for feedback, Discussions for community).
+- **Sharing**: Use URL encoding, file exports, or user's own GitHub Gists - no hosted share endpoints.
+
 ## Commands
 
 ```bash
