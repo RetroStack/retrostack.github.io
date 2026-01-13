@@ -57,10 +57,12 @@ import { useSnapshots } from "@/hooks/character-editor/useSnapshots";
 import { useNotes } from "@/hooks/character-editor/useNotes";
 import { useTipsOverlay } from "@/hooks/character-editor/useTipsOverlay";
 import { useCharacterEditor } from "@/hooks/character-editor/useCharacterEditor";
+import { useDrawingTools } from "@/hooks/character-editor/useDrawingTools";
 import { CharacterSet, AnchorPoint, generateId } from "@/lib/character-editor/types";
 import { getActiveColors, CustomColors } from "@/lib/character-editor/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/lib/character-editor/import/binary";
 import { useToast } from "@/hooks/useToast";
+import { DrawingToolbar } from "@/components/character-editor/editor/DrawingToolbar";
 
 /**
  * Edit view for the Character ROM Editor
@@ -81,6 +83,16 @@ export function EditView() {
 
   // Editor state
   const editor = useCharacterEditor(characterSet);
+
+  // Drawing tools state
+  const drawingTools = useDrawingTools({
+    getCharacter: () => editor.characters[editor.selectedIndex] || { pixels: [] },
+    updateCharacter: (char) => {
+      editor.updateCharacter(editor.selectedIndex, char);
+    },
+    startBatch: editor.startBatch,
+    endBatch: editor.endBatch,
+  });
 
   // Color settings
   const [colors, setColors] = useState<CustomColors>(getActiveColors());
@@ -627,6 +639,14 @@ export function EditView() {
         resetChanges: handleReset,
         reorderCharacters: () => setShowReorderModal(true),
         zoomToFit: handleZoomToFit,
+        // Drawing tools
+        selectPencil: () => drawingTools.setTool("pencil"),
+        selectBrush: () => drawingTools.setTool("brush"),
+        selectLine: () => drawingTools.setTool("line"),
+        selectRectangle: () => drawingTools.setTool("rectangle"),
+        selectEllipse: () => drawingTools.setTool("ellipse"),
+        selectFill: () => drawingTools.setTool("fill"),
+        toggleDrawMode: drawingTools.toggleDrawMode,
       }),
     [
       editor,
@@ -641,6 +661,7 @@ export function EditView() {
       navigatePageDown,
       navigateFirst,
       navigateLast,
+      drawingTools,
     ],
   );
 
@@ -1250,9 +1271,26 @@ export function EditView() {
             rightSidebarWidth="120px"
             rightSidebarCollapsible={false}
           >
-            <div className="w-full h-full flex flex-col">
-              {/* Overlay mode toggle strip - sticky at top of editor area */}
-              {overlayCharacterSet && (
+            <div className="w-full h-full flex">
+              {/* Drawing toolbar - left side of canvas */}
+              <DrawingToolbar
+                selectedTool={drawingTools.state.tool}
+                onToolSelect={drawingTools.setTool}
+                brushSize={drawingTools.state.brushSize}
+                onBrushSizeChange={drawingTools.setBrushSize}
+                fillMode={drawingTools.state.fillMode}
+                onFillModeChange={drawingTools.setFillMode}
+                drawValue={drawingTools.state.drawValue}
+                onToggleDrawMode={drawingTools.toggleDrawMode}
+                disabled={!selectedCharacter}
+                showBrushSize={drawingTools.supportsBrushSize()}
+                showFillMode={drawingTools.supportsFillMode()}
+              />
+
+              {/* Main canvas area */}
+              <div className="flex-1 flex flex-col min-w-0">
+                {/* Overlay mode toggle strip - sticky at top of editor area */}
+                {overlayCharacterSet && (
                 <div className="flex-shrink-0 flex items-center gap-2 px-4 py-1.5 bg-retro-navy/80 backdrop-blur-sm border-b border-retro-grid/30 text-xs z-10">
                   <span className="text-gray-400">Overlay:</span>
                   <span className="text-retro-amber truncate max-w-[150px]">{overlayCharacterSet.metadata.name}</span>
@@ -1311,10 +1349,10 @@ export function EditView() {
                         <EditorCanvas
                           character={selectedCharacter}
                           config={editor.config}
-                          onPixelToggle={editor.toggleSelectedPixel}
-                          onPixelSet={editor.setSelectedPixel}
-                          onDragStart={editor.startBatch}
-                          onDragEnd={() => editor.endBatch("Paint pixels")}
+                          onPixelToggle={(row, col, isRightClick) => drawingTools.handlePointerDown(row, col, isRightClick)}
+                          onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
+                          onDragStart={() => {}}
+                          onDragEnd={drawingTools.handlePointerUp}
                           getPixelState={editor.getSelectedPixelState}
                           batchMode={isBatchMode}
                           foregroundColor={colors.foreground}
@@ -1325,10 +1363,15 @@ export function EditView() {
                           maxZoom={100}
                           onZoomChange={setZoom}
                           onPixelHover={(row, col) => setHoverCoords({ x: col, y: row })}
-                          onPixelLeave={() => setHoverCoords(null)}
+                          onPixelLeave={() => {
+                            setHoverCoords(null);
+                            drawingTools.handlePointerLeave();
+                          }}
                           overlayCharacter={null}
                           overlayConfig={undefined}
                           overlayMode={overlayMode}
+                          previewPixels={drawingTools.getPreview()}
+                          previewValue={drawingTools.state.drawValue}
                         />
                       </div>
                     </div>
@@ -1368,10 +1411,10 @@ export function EditView() {
                     <EditorCanvas
                       character={selectedCharacter}
                       config={editor.config}
-                      onPixelToggle={editor.toggleSelectedPixel}
-                      onPixelSet={editor.setSelectedPixel}
-                      onDragStart={editor.startBatch}
-                      onDragEnd={() => editor.endBatch("Paint pixels")}
+                      onPixelToggle={(row, col, isRightClick) => drawingTools.handlePointerDown(row, col, isRightClick)}
+                      onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
+                      onDragStart={() => {}}
+                      onDragEnd={drawingTools.handlePointerUp}
                       getPixelState={editor.getSelectedPixelState}
                       batchMode={isBatchMode}
                       foregroundColor={colors.foreground}
@@ -1382,13 +1425,19 @@ export function EditView() {
                       maxZoom={100}
                       onZoomChange={setZoom}
                       onPixelHover={(row, col) => setHoverCoords({ x: col, y: row })}
-                      onPixelLeave={() => setHoverCoords(null)}
+                      onPixelLeave={() => {
+                        setHoverCoords(null);
+                        drawingTools.handlePointerLeave();
+                      }}
                       overlayCharacter={overlayCharacterSet?.characters[editor.selectedIndex] || null}
                       overlayConfig={overlayCharacterSet?.config}
                       overlayMode={overlayMode}
+                      previewPixels={drawingTools.getPreview()}
+                      previewValue={drawingTools.state.drawValue}
                     />
                   </div>
                 )}
+              </div>
               </div>
             </div>
           </ToolContent>

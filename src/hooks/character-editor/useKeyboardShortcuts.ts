@@ -157,6 +157,14 @@ export function createEditorShortcuts(actions: {
   resetChanges?: () => void;
   reorderCharacters?: () => void;
   zoomToFit?: () => void;
+  // Drawing tools
+  selectPencil?: () => void;
+  selectBrush?: () => void;
+  selectLine?: () => void;
+  selectRectangle?: () => void;
+  selectEllipse?: () => void;
+  selectFill?: () => void;
+  toggleDrawMode?: () => void;
 }): KeyboardShortcut[] {
   return [
     // Undo/Redo
@@ -499,6 +507,78 @@ export function createEditorShortcuts(actions: {
             action: actions.zoomToFit,
             description: "Zoom to fit",
             context: "View",
+          },
+        ]
+      : []),
+
+    // Drawing tools
+    ...(actions.selectPencil
+      ? [
+          {
+            key: "p",
+            action: actions.selectPencil,
+            description: "Pencil tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectBrush
+      ? [
+          {
+            key: "b",
+            action: actions.selectBrush,
+            description: "Brush tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectLine
+      ? [
+          {
+            key: "l",
+            action: actions.selectLine,
+            description: "Line tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectRectangle
+      ? [
+          {
+            key: "u",
+            action: actions.selectRectangle,
+            description: "Rectangle tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectEllipse
+      ? [
+          {
+            key: "c",
+            action: actions.selectEllipse,
+            description: "Ellipse tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.selectFill
+      ? [
+          {
+            key: "f",
+            action: actions.selectFill,
+            description: "Fill tool",
+            context: "Drawing",
+          },
+        ]
+      : []),
+    ...(actions.toggleDrawMode
+      ? [
+          {
+            key: "x",
+            action: actions.toggleDrawMode,
+            description: "Toggle draw/erase mode",
+            context: "Drawing",
           },
         ]
       : []),

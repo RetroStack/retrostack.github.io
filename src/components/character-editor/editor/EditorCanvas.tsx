@@ -20,13 +20,19 @@ import { useMemo, useCallback, useRef, useState, useEffect } from "react";
 import { CharacterDisplay } from "../character/CharacterDisplay";
 import { Character, CharacterSetConfig } from "@/lib/character-editor/types";
 
+/** Point for preview pixels */
+interface PreviewPoint {
+  row: number;
+  col: number;
+}
+
 export interface EditorCanvasProps {
   /** Character being edited */
   character: Character | null;
   /** Character set configuration */
   config: CharacterSetConfig;
-  /** Callback when a pixel is toggled */
-  onPixelToggle?: (row: number, col: number) => void;
+  /** Callback when a pixel is toggled (isRightClick for erase mode) */
+  onPixelToggle?: (row: number, col: number, isRightClick?: boolean) => void;
   /** Callback when a pixel is set (during drag) */
   onPixelSet?: (row: number, col: number, value: boolean) => void;
   /** Callback when drag starts */
@@ -67,6 +73,10 @@ export interface EditorCanvasProps {
   overlayMode?: "stretch" | "pixel" | "side-by-side";
   /** Whether keyboard cursor mode is enabled (for accessibility) */
   keyboardCursorEnabled?: boolean;
+  /** Preview pixels for shape tools (line, rectangle, ellipse) */
+  previewPixels?: PreviewPoint[];
+  /** Value to show for preview pixels (true=foreground, false=background) */
+  previewValue?: boolean;
 }
 
 /**
@@ -97,10 +107,13 @@ export function EditorCanvas({
   overlayConfig,
   overlayMode = "pixel",
   keyboardCursorEnabled = true,
+  previewPixels = [],
+  previewValue = true,
 }: EditorCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const cursorCanvasRef = useRef<HTMLCanvasElement>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean | null>(null);
   const lastPinchDistanceRef = useRef<number | null>(null);
@@ -195,26 +208,62 @@ export function EditorCanvas({
     }
   }, [overlayCharacter, overlayConfig, overlayMode, config.width, config.height, zoom, gridThickness]);
 
+  // Render preview pixels for shape tools
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Calculate canvas dimensions
+    const cellSize = zoom + gridThickness;
+    const canvasWidth = config.width * cellSize + gridThickness;
+    const canvasHeight = config.height * cellSize + gridThickness;
+
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+
+    // Clear canvas
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+    // If no preview pixels, nothing to draw
+    if (previewPixels.length === 0) return;
+
+    // Semi-transparent color for preview
+    const previewColor = previewValue
+      ? "rgba(0, 245, 255, 0.5)" // cyan for drawing
+      : "rgba(255, 42, 109, 0.5)"; // pink for erasing
+    ctx.fillStyle = previewColor;
+
+    // Draw each preview pixel
+    for (const { row, col } of previewPixels) {
+      if (row >= 0 && row < config.height && col >= 0 && col < config.width) {
+        const x = col * cellSize + gridThickness;
+        const y = row * cellSize + gridThickness;
+        ctx.fillRect(x, y, zoom, zoom);
+      }
+    }
+  }, [previewPixels, previewValue, config.width, config.height, zoom, gridThickness]);
+
   const handlePixelClick = useCallback(
     (row: number, col: number, isRightClick?: boolean) => {
       if (!isDragging) {
         // Start batch mode before any pixel changes
         onDragStart?.();
+        // Pass the click to onPixelToggle with right-click info
+        onPixelToggle?.(row, col, isRightClick);
+        // Set drag value based on right-click (erase) or the new state (draw)
         if (isRightClick) {
-          // Right-click: paint background (turn pixel off)
-          onPixelSet?.(row, col, false);
           setDragValue(false);
         } else {
-          // Left-click: toggle pixel
-          onPixelToggle?.(row, col);
-          // Set drag value based on the new state (opposite of current)
           const currentValue = character?.pixels[row]?.[col] ?? false;
           setDragValue(!currentValue);
         }
         setIsDragging(true);
       }
     },
-    [isDragging, onPixelToggle, onPixelSet, onDragStart, character],
+    [isDragging, onPixelToggle, onDragStart, character],
   );
 
   const handlePixelDrag = useCallback(
@@ -531,6 +580,20 @@ export function EditorCanvas({
                 />
               );
             })()}
+          {/* Preview canvas for shape tools (line, rectangle, ellipse) */}
+          {previewPixels.length > 0 && (
+            <canvas
+              ref={previewCanvasRef}
+              className="absolute top-0 left-0 pointer-events-none"
+              style={{
+                imageRendering: "pixelated",
+                zIndex: 12,
+                width: config.width * cellSize + gridThickness,
+                height: config.height * cellSize + gridThickness,
+              }}
+              aria-hidden="true"
+            />
+          )}
         </div>
       </div>
     </div>
