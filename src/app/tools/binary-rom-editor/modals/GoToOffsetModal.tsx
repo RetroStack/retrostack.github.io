@@ -84,24 +84,65 @@ export function GoToOffsetModal({
   dataLength,
   defaultBase = "hex",
 }: GoToOffsetModalProps) {
+  // Track modal opens to reset form state
+  const [openCount, setOpenCount] = useState(0);
+  const wasOpenRef = useRef(false);
+
+  // Detect when modal opens and increment counter to reset form
+  // This is an intentional pattern for resetting form state when a modal opens
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset on modal open
+      setOpenCount((c) => c + 1);
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="sm"
+      ariaLabel="Go to offset"
+    >
+      <GoToOffsetForm
+        key={openCount}
+        onClose={onClose}
+        onGoTo={onGoTo}
+        currentOffset={currentOffset}
+        dataLength={dataLength}
+        defaultBase={defaultBase}
+        autoFocus={isOpen}
+      />
+    </Modal>
+  );
+}
+
+/**
+ * Internal form component that resets when key changes
+ */
+function GoToOffsetForm({
+  onClose,
+  onGoTo,
+  currentOffset = 0,
+  dataLength,
+  defaultBase = "hex",
+  autoFocus,
+}: Omit<GoToOffsetModalProps, "isOpen"> & { autoFocus: boolean }) {
   const [inputValue, setInputValue] = useState("");
   const [inputBase, setInputBase] = useState<"hex" | "decimal">(defaultBase);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Reset state and focus input when modal opens
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Focus input after modal animation
   useEffect(() => {
-    if (isOpen) {
-      setInputValue("");
-      setError(null);
-      // Focus input after modal animation
+    if (autoFocus) {
       const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [autoFocus]);
 
   // Handle input change
   const handleInputChange = useCallback(
@@ -161,12 +202,7 @@ export function GoToOffsetModal({
   const placeholder = inputBase === "hex" ? "e.g., 0x1000 or 1000h" : "e.g., 4096";
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="sm"
-      ariaLabel="Go to offset"
-    >
+    <>
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Go to Offset</h2>
       </ModalHeader>
@@ -261,7 +297,7 @@ export function GoToOffsetModal({
           confirmDisabled={!isValid}
         />
       </form>
-    </Modal>
+    </>
   );
 }
 
