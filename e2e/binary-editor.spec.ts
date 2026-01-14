@@ -57,9 +57,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
   test("edit page loads successfully", async ({ page }) => {
     await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
 
-    // Page should not show error
-    const hasError = await page.getByText(/error|failed|not found/i).count();
-    // Some "not found" or similar messages may be valid empty states
+    // Page should load without crashing
     await expect(page).toHaveURL(/edit/);
   });
 
