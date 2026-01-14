@@ -77,8 +77,8 @@ export const NAV_ITEMS: NavItem[] = [
       {
         label: "Binary ROM Editor",
         href: "/tools/binary-rom-editor",
-        description: "Binary ROM editing tools",
-        enabled: false,
+        description: "Hex editor for viewing and editing ROM files",
+        enabled: true,
       },
       { label: "Emulators", href: "/tools/emulators", description: "Z80, 6502 emulators", enabled: false },
       { label: "Assemblers", href: "/tools/assemblers", description: "Assembly language tools", enabled: false },
@@ -168,6 +168,12 @@ export const FEATURED_TOOLS: FeaturedTool[] = [
     name: "Character ROM Editor",
     description: "Design and edit character sets for vintage display systems. Export directly to ROM format.",
     href: "/tools/character-rom-editor",
+    enabled: true,
+  },
+  {
+    name: "Binary ROM Editor",
+    description: "View and edit ROM files with hex editing, checksums, pattern search, and diff comparison.",
+    href: "/tools/binary-rom-editor",
     enabled: true,
   },
   {
