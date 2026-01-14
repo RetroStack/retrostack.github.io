@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -28,6 +28,11 @@ import {
 } from "@/lib/character-editor/types";
 import { parseCharacterRom } from "@/lib/character-editor/import/binary";
 import { calculateCharacterCount, formatFileSize } from "@/lib/character-editor/utils";
+import {
+  getCharacterEditorNavData,
+  getNavDataBytes,
+  isFromBinaryEditor,
+} from "@/lib/binary-editor/utils/crossNavigation";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -63,12 +68,20 @@ const EXAMPLE_FILES: ExampleFile[] = [
  */
 export function BinaryImportView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { save } = useCharacterLibrary();
   const { buildEditorReturnParams } = useEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`
     : "/tools/character-rom-editor/import";
+
+  // Track if data came from Binary Editor
+  const [fromBinaryEditor, setFromBinaryEditor] = useState(false);
+  const [sourceInfo, setSourceInfo] = useState<{
+    offset: number;
+    endOffset: number;
+  } | null>(null);
 
   // Current step
   const [step, setStep] = useState<WizardStep>(1);
@@ -94,6 +107,49 @@ export function BinaryImportView() {
   // Saving state
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Load data from Binary Editor if coming from there
+  useEffect(() => {
+    if (isFromBinaryEditor(searchParams)) {
+      const navData = getCharacterEditorNavData();
+      if (navData) {
+        const bytes = getNavDataBytes(navData);
+        if (bytes) {
+          // Create an ArrayBuffer copy from the Uint8Array
+          const arrayBuffer = bytes.buffer.slice(
+            bytes.byteOffset,
+            bytes.byteOffset + bytes.byteLength
+          ) as ArrayBuffer;
+
+          // Create a virtual File object
+          const virtualFile = new File([arrayBuffer], navData.fileName, {
+            type: "application/octet-stream",
+          });
+
+          setFile(virtualFile);
+          setFileData(arrayBuffer);
+          setFromBinaryEditor(true);
+          setSourceInfo({
+            offset: navData.sourceOffset,
+            endOffset: navData.sourceEndOffset,
+          });
+
+          // Pre-fill dimensions from detected config
+          setConfig((prev) => ({
+            ...prev,
+            width: navData.width,
+            height: navData.height,
+          }));
+
+          // Pre-fill name
+          setName(navData.fileName);
+
+          // Skip to step 2 since we already have the file
+          setStep(2);
+        }
+      }
+    }
+  }, [searchParams]);
 
   // Parse characters from file data
   const characters = useMemo(() => {
@@ -272,28 +328,58 @@ export function BinaryImportView() {
         <Container size="default">
           {/* Page header */}
           <div className="mb-6">
-            <Link
-              href={importHubUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            {fromBinaryEditor ? (
+              <Link
+                href="/tools/binary-rom-editor/edit"
+                className="text-xs text-gray-500 hover:text-retro-pink transition-colors mb-2 inline-flex items-center gap-1"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              Back to Import
-            </Link>
+                <svg
+                  className="w-3 h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+                Back to Binary Editor
+              </Link>
+            ) : (
+              <Link
+                href={importHubUrl}
+                className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              >
+                <svg
+                  className="w-3 h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+                Back to Import
+              </Link>
+            )}
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import Binary ROM</NeonText>
+              <NeonText color="cyan">
+                {fromBinaryEditor ? "Import from Binary Editor" : "Import Binary ROM"}
+              </NeonText>
             </h1>
+            {fromBinaryEditor && sourceInfo && (
+              <p className="text-sm text-gray-400 mt-2">
+                Region at offset 0x{sourceInfo.offset.toString(16).toUpperCase()} -
+                0x{sourceInfo.endOffset.toString(16).toUpperCase()}
+              </p>
+            )}
           </div>
 
           {/* Step indicator */}

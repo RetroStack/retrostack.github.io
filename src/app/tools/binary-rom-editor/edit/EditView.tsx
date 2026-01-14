@@ -22,7 +22,14 @@ import {
   formatOffset,
   formatSelectionRange,
 } from "@/lib/binary-editor/utils/formatting";
+import {
+  parseHighlightParams,
+  getBinaryEditorNavData,
+  getNavDataBytes,
+  isFromCharacterEditor,
+} from "@/lib/binary-editor/utils/crossNavigation";
 import { HexDataGrid } from "@/components/binary-editor/core/HexDataGrid";
+import { CharacterRomPanel } from "@/components/binary-editor/panels/CharacterRomPanel";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -45,12 +52,46 @@ export function EditView() {
     DEFAULT_DISPLAY_SETTINGS
   );
 
+  // Highlighted region (for character ROM detection)
+  const [highlightedRegion, setHighlightedRegion] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
+
   // Load document on mount
   useEffect(() => {
     const loadDocument = async () => {
       setIsLoading(true);
 
       try {
+        // Check if coming from Character Editor
+        if (isFromCharacterEditor(searchParams)) {
+          const navData = getBinaryEditorNavData();
+          if (navData) {
+            const bytes = getNavDataBytes(navData);
+            if (bytes) {
+              const doc = createDocumentFromFile(
+                { name: navData.fileName } as File,
+                bytes
+              );
+              setDocument(doc);
+              showToast(`Opened from Character Editor`, "success");
+
+              // Apply highlight if provided
+              if (navData.highlightStart !== undefined && navData.highlightEnd !== undefined) {
+                setHighlightedRegion({
+                  start: navData.highlightStart,
+                  end: navData.highlightEnd,
+                });
+                setCursorOffset(navData.highlightStart);
+              }
+
+              setIsLoading(false);
+              return;
+            }
+          }
+        }
+
         // Check for pending file in sessionStorage (from landing page)
         const pendingFileBase64 = sessionStorage.getItem(
           "binary-editor-pending-file"
@@ -73,6 +114,13 @@ export function EditView() {
             );
             setDocument(doc);
             showToast(`Opened ${pendingFileName}`, "success");
+
+            // Check for highlight params in URL
+            const highlightParams = parseHighlightParams(searchParams);
+            if (highlightParams) {
+              setHighlightedRegion(highlightParams);
+              setCursorOffset(highlightParams.start);
+            }
           } else {
             throw new Error("Failed to decode file data");
           }
@@ -99,6 +147,14 @@ export function EditView() {
 
     loadDocument();
   }, [searchParams, showToast]);
+
+  // Handle selecting a region from the Character ROM panel
+  const handleSelectRegion = useCallback((start: number, end: number) => {
+    setHighlightedRegion({ start, end });
+    setCursorOffset(start);
+    // Also set selection to match the region
+    setSelection({ start, end: end - 1, anchor: start });
+  }, []);
 
   // Handle file open
   const handleOpenFile = useCallback(async () => {
@@ -221,13 +277,26 @@ export function EditView() {
         leftSidebarTitle="File Info"
         leftSidebarCollapsible
         rightSidebar={
-          <DataInspectorPanel
-            document={document}
-            selection={selection}
-            displaySettings={displaySettings}
-          />
+          <div className="flex flex-col h-full overflow-y-auto">
+            <DataInspectorPanel
+              document={document}
+              selection={selection}
+              displaySettings={displaySettings}
+            />
+            {document && document.data.length > 0 && (
+              <div className="border-t border-retro-grid/30">
+                <CharacterRomPanel
+                  data={document.data}
+                  fileName={document.metadata.fileName || document.name}
+                  onSelectRegion={handleSelectRegion}
+                  highlightedRegion={highlightedRegion}
+                />
+              </div>
+            )}
+          </div>
         }
-        rightSidebarTitle="Inspector"
+        rightSidebarTitle="Tools"
+        rightSidebarWidth="280px"
         rightSidebarCollapsible
       >
         {/* Main hex view area */}
