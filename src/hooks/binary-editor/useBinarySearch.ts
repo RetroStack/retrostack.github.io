@@ -1,0 +1,444 @@
+/**
+ * Binary Search Hook
+ *
+ * React hook for searching binary data with support for hex patterns,
+ * ASCII text, and wildcard patterns.
+ *
+ * @module hooks/binary-editor/useBinarySearch
+ */
+"use client";
+
+import { useState, useCallback, useMemo, useRef, useEffect } from "react";
+import type { SearchQuery, SearchResults, SearchMatch, SearchQueryType } from "@/lib/binary-editor/types";
+import { DEFAULT_SEARCH_QUERY } from "@/lib/binary-editor/types";
+import { searchHex, parseHexPattern } from "@/lib/binary-editor/search/hexSearch";
+import { searchText } from "@/lib/binary-editor/search/textSearch";
+import { searchWildcard, parseWildcardPattern } from "@/lib/binary-editor/search/wildcard";
+
+/**
+ * Options for the useBinarySearch hook
+ */
+export interface UseBinarySearchOptions {
+  /** Binary data to search in */
+  data: Uint8Array;
+  /** Maximum number of results to return (default: 10000) */
+  maxResults?: number;
+  /** Callback when search completes */
+  onSearchComplete?: (results: SearchResults) => void;
+  /** Callback when navigating to a match */
+  onNavigateToMatch?: (match: SearchMatch, index: number) => void;
+}
+
+/**
+ * Return type for useBinarySearch hook
+ */
+export interface UseBinarySearchResult {
+  /** Current search query */
+  query: SearchQuery;
+  /** Search results */
+  results: SearchResults | null;
+  /** Whether a search is in progress */
+  isSearching: boolean;
+  /** Current match index (0-based, -1 if no matches) */
+  currentIndex: number;
+  /** Current match (or null if no matches) */
+  currentMatch: SearchMatch | null;
+  /** Total number of matches */
+  matchCount: number;
+  /** Whether the pattern is valid */
+  isValidPattern: boolean;
+
+  /** Update the search query */
+  setQuery: (query: Partial<SearchQuery>) => void;
+  /** Set the search pattern */
+  setPattern: (pattern: string) => void;
+  /** Set the search type */
+  setType: (type: SearchQueryType) => void;
+  /** Toggle case sensitivity (for text search) */
+  toggleCaseSensitive: () => void;
+  /** Toggle whole word match (for text search) */
+  toggleWholeWord: () => void;
+
+  /** Execute search with current query */
+  search: () => void;
+  /** Clear search results */
+  clear: () => void;
+
+  /** Navigate to next match */
+  nextMatch: () => void;
+  /** Navigate to previous match */
+  previousMatch: () => void;
+  /** Navigate to a specific match by index */
+  goToMatch: (index: number) => void;
+
+  /** Find next occurrence from a specific offset */
+  findNext: (fromOffset: number) => SearchMatch | null;
+  /** Find previous occurrence from a specific offset */
+  findPrevious: (fromOffset: number) => SearchMatch | null;
+}
+
+/**
+ * Hook for searching binary data
+ *
+ * Supports hex patterns, ASCII text, and wildcard patterns.
+ *
+ * @param options - Hook options
+ * @returns Search state and actions
+ *
+ * @example
+ * ```typescript
+ * const search = useBinarySearch({
+ *   data: binaryData,
+ *   onNavigateToMatch: (match) => scrollToOffset(match.offset),
+ * });
+ *
+ * // Set pattern and search
+ * search.setPattern("00 FF");
+ * search.search();
+ *
+ * // Navigate results
+ * search.nextMatch();
+ * search.previousMatch();
+ * ```
+ */
+export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearchResult {
+  const { data, maxResults = 10000, onSearchComplete, onNavigateToMatch } = options;
+
+  // Search query state
+  const [query, setQueryState] = useState<SearchQuery>(DEFAULT_SEARCH_QUERY);
+
+  // Search results state
+  const [results, setResults] = useState<SearchResults | null>(null);
+
+  // Current match index
+  const [currentIndex, setCurrentIndex] = useState<number>(-1);
+
+  // Search in progress flag
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Ref to track latest data for async operations
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
+  /**
+   * Check if the current pattern is valid
+   */
+  const isValidPattern = useMemo(() => {
+    if (!query.pattern || query.pattern.trim().length === 0) {
+      return false;
+    }
+
+    switch (query.type) {
+      case "hex":
+        return parseHexPattern(query.pattern) !== null;
+      case "text":
+        return query.pattern.length > 0;
+      case "wildcard":
+        return parseWildcardPattern(query.pattern) !== null;
+      default:
+        return false;
+    }
+  }, [query.pattern, query.type]);
+
+  /**
+   * Update query
+   */
+  const setQuery = useCallback((updates: Partial<SearchQuery>) => {
+    setQueryState((prev) => ({ ...prev, ...updates }));
+  }, []);
+
+  /**
+   * Set pattern
+   */
+  const setPattern = useCallback((pattern: string) => {
+    setQueryState((prev) => ({ ...prev, pattern }));
+  }, []);
+
+  /**
+   * Set search type
+   */
+  const setType = useCallback((type: SearchQueryType) => {
+    setQueryState((prev) => ({ ...prev, type }));
+  }, []);
+
+  /**
+   * Toggle case sensitivity
+   */
+  const toggleCaseSensitive = useCallback(() => {
+    setQueryState((prev) => ({ ...prev, caseSensitive: !prev.caseSensitive }));
+  }, []);
+
+  /**
+   * Toggle whole word match
+   */
+  const toggleWholeWord = useCallback(() => {
+    setQueryState((prev) => ({ ...prev, wholeWord: !prev.wholeWord }));
+  }, []);
+
+  /**
+   * Execute search
+   */
+  const search = useCallback(() => {
+    if (!isValidPattern || !query.pattern) {
+      setResults(null);
+      setCurrentIndex(-1);
+      return;
+    }
+
+    setIsSearching(true);
+
+    // Use setTimeout to allow UI to update
+    setTimeout(() => {
+      const startTime = performance.now();
+      let matches: SearchMatch[] = [];
+      let searchTime = 0;
+
+      try {
+        switch (query.type) {
+          case "hex": {
+            const result = searchHex(dataRef.current, query.pattern, { maxResults });
+            matches = result.matches;
+            searchTime = result.searchTime;
+            break;
+          }
+          case "text": {
+            const result = searchText(dataRef.current, query.pattern, {
+              caseSensitive: query.caseSensitive,
+              wholeWord: query.wholeWord,
+              maxResults,
+            });
+            matches = result.matches;
+            searchTime = result.searchTime;
+            break;
+          }
+          case "wildcard": {
+            const result = searchWildcard(dataRef.current, query.pattern, { maxResults });
+            matches = result.matches;
+            searchTime = result.searchTime;
+            break;
+          }
+        }
+      } catch {
+        // Search failed, return empty results
+        matches = [];
+        searchTime = performance.now() - startTime;
+      }
+
+      const newResults: SearchResults = {
+        query,
+        matches,
+        currentIndex: matches.length > 0 ? 0 : -1,
+        searchTime,
+      };
+
+      setResults(newResults);
+      setCurrentIndex(matches.length > 0 ? 0 : -1);
+      setIsSearching(false);
+
+      onSearchComplete?.(newResults);
+
+      // Navigate to first match if found
+      if (matches.length > 0) {
+        onNavigateToMatch?.(matches[0], 0);
+      }
+    }, 0);
+  }, [isValidPattern, query, maxResults, onSearchComplete, onNavigateToMatch]);
+
+  /**
+   * Clear search results
+   */
+  const clear = useCallback(() => {
+    setResults(null);
+    setCurrentIndex(-1);
+    setQueryState(DEFAULT_SEARCH_QUERY);
+  }, []);
+
+  /**
+   * Navigate to next match
+   */
+  const nextMatch = useCallback(() => {
+    if (!results || results.matches.length === 0) {
+      return;
+    }
+
+    let newIndex = currentIndex + 1;
+    if (newIndex >= results.matches.length) {
+      // Wrap around if wrap is enabled
+      if (query.wrap) {
+        newIndex = 0;
+      } else {
+        return;
+      }
+    }
+
+    setCurrentIndex(newIndex);
+    onNavigateToMatch?.(results.matches[newIndex], newIndex);
+  }, [results, currentIndex, query.wrap, onNavigateToMatch]);
+
+  /**
+   * Navigate to previous match
+   */
+  const previousMatch = useCallback(() => {
+    if (!results || results.matches.length === 0) {
+      return;
+    }
+
+    let newIndex = currentIndex - 1;
+    if (newIndex < 0) {
+      // Wrap around if wrap is enabled
+      if (query.wrap) {
+        newIndex = results.matches.length - 1;
+      } else {
+        return;
+      }
+    }
+
+    setCurrentIndex(newIndex);
+    onNavigateToMatch?.(results.matches[newIndex], newIndex);
+  }, [results, currentIndex, query.wrap, onNavigateToMatch]);
+
+  /**
+   * Navigate to specific match
+   */
+  const goToMatch = useCallback(
+    (index: number) => {
+      if (!results || index < 0 || index >= results.matches.length) {
+        return;
+      }
+
+      setCurrentIndex(index);
+      onNavigateToMatch?.(results.matches[index], index);
+    },
+    [results, onNavigateToMatch]
+  );
+
+  /**
+   * Find next match from offset (doesn't update state)
+   */
+  const findNext = useCallback(
+    (fromOffset: number): SearchMatch | null => {
+      if (!isValidPattern || !query.pattern) {
+        return null;
+      }
+
+      switch (query.type) {
+        case "hex": {
+          const result = searchHex(dataRef.current, query.pattern, {
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "forward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        case "text": {
+          const result = searchText(dataRef.current, query.pattern, {
+            caseSensitive: query.caseSensitive,
+            wholeWord: query.wholeWord,
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "forward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        case "wildcard": {
+          const result = searchWildcard(dataRef.current, query.pattern, {
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "forward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        default:
+          return null;
+      }
+    },
+    [isValidPattern, query]
+  );
+
+  /**
+   * Find previous match from offset (doesn't update state)
+   */
+  const findPrevious = useCallback(
+    (fromOffset: number): SearchMatch | null => {
+      if (!isValidPattern || !query.pattern) {
+        return null;
+      }
+
+      switch (query.type) {
+        case "hex": {
+          const result = searchHex(dataRef.current, query.pattern, {
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "backward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        case "text": {
+          const result = searchText(dataRef.current, query.pattern, {
+            caseSensitive: query.caseSensitive,
+            wholeWord: query.wholeWord,
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "backward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        case "wildcard": {
+          const result = searchWildcard(dataRef.current, query.pattern, {
+            startOffset: fromOffset,
+            maxResults: 1,
+            direction: "backward",
+            wrap: query.wrap,
+          });
+          return result.matches[0] || null;
+        }
+        default:
+          return null;
+      }
+    },
+    [isValidPattern, query]
+  );
+
+  // Derived values
+  const currentMatch = useMemo(() => {
+    if (!results || currentIndex < 0 || currentIndex >= results.matches.length) {
+      return null;
+    }
+    return results.matches[currentIndex];
+  }, [results, currentIndex]);
+
+  const matchCount = results?.matches.length ?? 0;
+
+  return {
+    query,
+    results,
+    isSearching,
+    currentIndex,
+    currentMatch,
+    matchCount,
+    isValidPattern,
+
+    setQuery,
+    setPattern,
+    setType,
+    toggleCaseSensitive,
+    toggleWholeWord,
+
+    search,
+    clear,
+
+    nextMatch,
+    previousMatch,
+    goToMatch,
+
+    findNext,
+    findPrevious,
+  };
+}

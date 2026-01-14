@@ -1,0 +1,273 @@
+/**
+ * Search Modal
+ *
+ * Modal dialog for searching binary data with hex patterns,
+ * ASCII text, or wildcard patterns.
+ *
+ * @module app/tools/binary-rom-editor/modals/SearchModal
+ */
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import {
+  Modal,
+  ModalHeader,
+  ModalContent,
+  ModalActions,
+} from "@/components/ui/Modal";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
+import type { SearchQuery, SearchQueryType, SearchResults } from "@/lib/binary-editor/types";
+
+/**
+ * Props for SearchModal
+ */
+export interface SearchModalProps {
+  /** Whether the modal is open */
+  isOpen: boolean;
+  /** Callback to close the modal */
+  onClose: () => void;
+  /** Current search query */
+  query: SearchQuery;
+  /** Callback when query changes */
+  onQueryChange: (query: Partial<SearchQuery>) => void;
+  /** Callback to execute search */
+  onSearch: () => void;
+  /** Search results (if any) */
+  results: SearchResults | null;
+  /** Whether a search is in progress */
+  isSearching: boolean;
+  /** Whether the current pattern is valid */
+  isValidPattern: boolean;
+}
+
+/**
+ * Search type options
+ */
+const searchTypes: Array<{ value: SearchQueryType; label: string; description: string }> = [
+  { value: "hex", label: "Hex", description: "Search for hex bytes (e.g., 00 FF A5)" },
+  { value: "text", label: "Text", description: "Search for ASCII text" },
+  { value: "wildcard", label: "Wildcard", description: "Search with wildcards (e.g., ?? 00 ?F)" },
+];
+
+/**
+ * SearchModal Component
+ *
+ * Provides a UI for searching binary data with different pattern types.
+ */
+export function SearchModal({
+  isOpen,
+  onClose,
+  query,
+  onQueryChange,
+  onSearch,
+  results,
+  isSearching,
+  isValidPattern,
+}: SearchModalProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Focus input when modal opens
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      // Delay focus to after modal animation
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  // Handle search type change
+  const handleTypeChange = useCallback(
+    (type: SearchQueryType) => {
+      onQueryChange({ type });
+    },
+    [onQueryChange]
+  );
+
+  // Handle pattern change
+  const handlePatternChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onQueryChange({ pattern: e.target.value });
+    },
+    [onQueryChange]
+  );
+
+  // Handle case sensitivity toggle
+  const handleCaseSensitiveChange = useCallback(
+    (checked: boolean) => {
+      onQueryChange({ caseSensitive: checked });
+    },
+    [onQueryChange]
+  );
+
+  // Handle whole word toggle
+  const handleWholeWordChange = useCallback(
+    (checked: boolean) => {
+      onQueryChange({ wholeWord: checked });
+    },
+    [onQueryChange]
+  );
+
+  // Handle wrap toggle
+  const handleWrapChange = useCallback(
+    (checked: boolean) => {
+      onQueryChange({ wrap: checked });
+    },
+    [onQueryChange]
+  );
+
+  // Handle form submit
+  const handleSubmit = useCallback(
+    (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (isValidPattern && !isSearching) {
+        onSearch();
+      }
+    },
+    [isValidPattern, isSearching, onSearch]
+  );
+
+  // Get placeholder text based on search type
+  const getPlaceholder = (): string => {
+    switch (query.type) {
+      case "hex":
+        return "00 FF A5 B3 or 00FFA5B3";
+      case "text":
+        return "Search text...";
+      case "wildcard":
+        return "?? 00 ?F FF";
+      default:
+        return "";
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      ariaLabel="Search"
+    >
+      <ModalHeader onClose={onClose} showCloseButton>
+        <h2 className="text-lg font-medium text-white">Find in File</h2>
+      </ModalHeader>
+
+      <form onSubmit={handleSubmit}>
+        <ModalContent>
+          {/* Search Type Selection */}
+          <div className="mb-4">
+            <label className="block text-sm text-gray-400 mb-2">Search Type</label>
+            <div className="flex gap-2">
+              {searchTypes.map((type) => (
+                <button
+                  key={type.value}
+                  type="button"
+                  onClick={() => handleTypeChange(type.value)}
+                  className={`
+                    flex-1 px-3 py-2 text-sm rounded border transition-colors
+                    ${
+                      query.type === type.value
+                        ? "bg-retro-cyan/20 border-retro-cyan text-retro-cyan"
+                        : "bg-retro-dark border-retro-grid/50 text-gray-400 hover:border-retro-grid hover:text-white"
+                    }
+                  `}
+                  title={type.description}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              {searchTypes.find((t) => t.value === query.type)?.description}
+            </p>
+          </div>
+
+          {/* Search Pattern Input */}
+          <div className="mb-4">
+            <label className="block text-sm text-gray-400 mb-2">Pattern</label>
+            <input
+              ref={inputRef}
+              type="text"
+              value={query.pattern}
+              onChange={handlePatternChange}
+              placeholder={getPlaceholder()}
+              className={`
+                w-full px-3 py-2 bg-retro-dark border rounded text-sm text-white font-mono
+                placeholder-gray-500 focus:outline-none transition-colors
+                ${
+                  query.pattern && !isValidPattern
+                    ? "border-red-500/50 focus:border-red-500"
+                    : "border-retro-grid/50 focus:border-retro-cyan"
+                }
+              `}
+            />
+            {query.pattern && !isValidPattern && (
+              <p className="text-xs text-red-400 mt-1">Invalid pattern format</p>
+            )}
+          </div>
+
+          {/* Text-specific options */}
+          {query.type === "text" && (
+            <div className="mb-4 flex gap-6">
+              <div className="flex items-center gap-2">
+                <ToggleSwitch
+                  checked={query.caseSensitive}
+                  onChange={handleCaseSensitiveChange}
+                                  />
+                <span className="text-sm text-gray-400">Case sensitive</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ToggleSwitch
+                  checked={query.wholeWord}
+                  onChange={handleWholeWordChange}
+                                  />
+                <span className="text-sm text-gray-400">Whole word</span>
+              </div>
+            </div>
+          )}
+
+          {/* Wrap option */}
+          <div className="mb-4 flex items-center gap-2">
+            <ToggleSwitch checked={query.wrap} onChange={handleWrapChange} />
+            <span className="text-sm text-gray-400">Wrap around</span>
+          </div>
+
+          {/* Search Results Summary */}
+          {results && (
+            <div className="p-3 bg-retro-dark/50 border border-retro-grid/30 rounded">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-400">
+                  {results.matches.length === 0 ? (
+                    <span className="text-amber-400">No matches found</span>
+                  ) : (
+                    <>
+                      Found{" "}
+                      <span className="text-retro-cyan">{results.matches.length.toLocaleString()}</span>
+                      {results.matches.length === 10000 && "+"} matches
+                    </>
+                  )}
+                </span>
+                {results.searchTime > 0 && (
+                  <span className="text-xs text-gray-500">
+                    {results.searchTime.toFixed(1)}ms
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </ModalContent>
+
+        <ModalActions
+          onCancel={onClose}
+          onConfirm={handleSubmit}
+          cancelLabel="Close"
+          confirmLabel={isSearching ? "Searching..." : "Find All"}
+          confirmDisabled={!isValidPattern || isSearching}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+export default SearchModal;
