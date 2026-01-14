@@ -26,6 +26,15 @@ export function byteToHex(byte: number, uppercase: boolean = true): string {
 }
 
 /**
+ * Convert a byte to an ASCII character
+ * @param byte The byte value (0-255)
+ * @returns Printable ASCII character or '.' for non-printable
+ */
+export function byteToAscii(byte: number): string {
+  return byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ".";
+}
+
+/**
  * Convert a hex string to a byte
  * @param hex Two-character hex string
  * @returns Byte value (0-255) or null if invalid
