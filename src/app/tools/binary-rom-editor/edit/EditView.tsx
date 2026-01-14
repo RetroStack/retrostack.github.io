@@ -22,6 +22,7 @@ import {
   formatOffset,
   formatSelectionRange,
 } from "@/lib/binary-editor/utils/formatting";
+import { HexDataGrid } from "@/components/binary-editor/core/HexDataGrid";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -232,13 +233,16 @@ export function EditView() {
         {/* Main hex view area */}
         <div className="h-full flex flex-col bg-retro-dark">
           {document && document.data.length > 0 ? (
-            <HexViewPlaceholder
-              document={document}
-              selection={selection}
-              displaySettings={displaySettings}
-              onSelectionChange={setSelection}
-              onCursorChange={setCursorOffset}
-            />
+            <div className="flex-1 overflow-hidden">
+              <HexDataGrid
+                data={document.data}
+                displaySettings={displaySettings}
+                selection={selection}
+                cursorOffset={cursorOffset}
+                onSelectionChange={setSelection}
+                onCursorChange={setCursorOffset}
+              />
+            </div>
           ) : (
             <EmptyState onOpenFile={handleOpenFile} />
           )}
@@ -396,104 +400,6 @@ function InspectorRow({ label, value }: { label: string; value: string }) {
     <div className="flex justify-between">
       <span className="text-gray-500">{label}</span>
       <span className="text-white">{value}</span>
-    </div>
-  );
-}
-
-interface HexViewPlaceholderProps {
-  document: BinaryDocument;
-  selection: ByteSelection | null;
-  displaySettings: DisplaySettings;
-  onSelectionChange: (selection: ByteSelection | null) => void;
-  onCursorChange: (offset: number) => void;
-}
-
-function HexViewPlaceholder({
-  document,
-  selection,
-  displaySettings,
-  onSelectionChange,
-  onCursorChange,
-}: HexViewPlaceholderProps) {
-  // Show first 256 bytes as a preview
-  const previewBytes = document.data.slice(0, 256);
-  const rows: Uint8Array[] = [];
-  for (let i = 0; i < previewBytes.length; i += displaySettings.bytesPerRow) {
-    rows.push(previewBytes.slice(i, i + displaySettings.bytesPerRow));
-  }
-
-  const handleByteClick = useCallback(
-    (offset: number) => {
-      onSelectionChange({ start: offset, end: offset, anchor: offset });
-      onCursorChange(offset);
-    },
-    [onSelectionChange, onCursorChange]
-  );
-
-  return (
-    <div className="flex-1 overflow-auto p-4 font-mono text-sm">
-      <div className="min-w-max">
-        {rows.map((row, rowIndex) => {
-          const rowOffset = rowIndex * displaySettings.bytesPerRow;
-          return (
-            <div key={rowIndex} className="flex gap-4 hover:bg-retro-navy/30">
-              {/* Offset column */}
-              {displaySettings.showOffsets && (
-                <div className="text-gray-500 w-20 flex-shrink-0 select-none">
-                  {formatOffset(
-                    rowOffset,
-                    displaySettings.offsetBase,
-                    document.data.length
-                  )}
-                </div>
-              )}
-
-              {/* Hex bytes */}
-              <div className="flex gap-1 flex-shrink-0">
-                {Array.from(row).map((byte, byteIndex) => {
-                  const offset = rowOffset + byteIndex;
-                  const isSelected =
-                    selection &&
-                    offset >= Math.min(selection.start, selection.end) &&
-                    offset <= Math.max(selection.start, selection.end);
-
-                  return (
-                    <span
-                      key={byteIndex}
-                      onClick={() => handleByteClick(offset)}
-                      className={`
-                        cursor-pointer px-0.5 rounded
-                        ${isSelected ? "bg-retro-cyan/30 text-retro-cyan" : "text-white hover:bg-retro-grid/30"}
-                      `}
-                    >
-                      {byte.toString(16).toUpperCase().padStart(2, "0")}
-                    </span>
-                  );
-                })}
-              </div>
-
-              {/* ASCII column */}
-              {displaySettings.showAscii && (
-                <div className="text-gray-400 flex-shrink-0 select-none">
-                  {Array.from(row)
-                    .map((byte) =>
-                      byte >= 32 && byte < 127
-                        ? String.fromCharCode(byte)
-                        : "."
-                    )
-                    .join("")}
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {document.data.length > 256 && (
-          <div className="text-gray-500 mt-4 text-center">
-            ... {(document.data.length - 256).toLocaleString()} more bytes ...
-          </div>
-        )}
-      </div>
     </div>
   );
 }
