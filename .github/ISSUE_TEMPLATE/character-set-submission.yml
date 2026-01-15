@@ -1,0 +1,199 @@
+name: Character Set Submission
+description: Submit a new character set to the built-in library
+title: "[Character Set] "
+labels: ["character-set-submission", "community-contribution"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Character Set Submission
+
+        Thank you for contributing a character set to RetroStack! Please fill out all required fields below.
+
+        **Before submitting:**
+        - Ensure you have the rights to share this character set
+        - Verify the data is accurate and complete
+        - Test the character set in the Character ROM Editor first
+
+  - type: input
+    id: name
+    attributes:
+      label: Character Set Name
+      description: Display name for the character set (e.g., "Commodore 64 US")
+      placeholder: "Apple II Enhanced"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Brief description of the character set and its origins
+      placeholder: "Enhanced character ROM for Apple IIe, includes additional graphics characters"
+    validations:
+      required: true
+
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer
+      description: Hardware manufacturer (e.g., "Apple", "Commodore", "Tandy")
+      placeholder: "Apple"
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Specific computer system (e.g., "Apple IIe", "C64", "TRS-80 Model I")
+      placeholder: "Apple IIe"
+    validations:
+      required: true
+
+  - type: input
+    id: chip
+    attributes:
+      label: ROM Chip
+      description: Character ROM IC identifier (e.g., "901225-01", "Signetics 2513")
+      placeholder: "341-0265-A"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Locale
+      description: Language/region this character set is designed for
+      options:
+        - English
+        - German
+        - French
+        - Spanish
+        - Italian
+        - Swedish
+        - Danish
+        - Norwegian
+        - Finnish
+        - Japanese
+        - Other (specify in description)
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Source/Attribution
+      description: Where this data came from (URL, publication, or "Original")
+      placeholder: "https://example.com/rom-dump"
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ## Technical Specifications
+
+  - type: dropdown
+    id: width
+    attributes:
+      label: Character Width (pixels)
+      options:
+        - "5"
+        - "6"
+        - "7"
+        - "8"
+        - "9"
+        - "10"
+        - "12"
+        - "16"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: height
+    attributes:
+      label: Character Height (pixels)
+      options:
+        - "5"
+        - "6"
+        - "7"
+        - "8"
+        - "9"
+        - "10"
+        - "12"
+        - "14"
+        - "16"
+    validations:
+      required: true
+
+  - type: input
+    id: length
+    attributes:
+      label: Character Count
+      description: Number of characters in the set (e.g., 64, 128, 256, 512)
+      placeholder: "256"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: bit_direction
+    attributes:
+      label: Bit Direction
+      description: How bits map to pixels (MSB = leftmost pixel is bit 7)
+      options:
+        - msb
+        - lsb
+    validations:
+      required: true
+
+  - type: dropdown
+    id: bit_padding
+    attributes:
+      label: Bit Padding
+      description: Where padding bits are located for widths less than 8
+      options:
+        - right
+        - left
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ## Character Data
+
+        **Option 1:** Export JSON from Character ROM Editor (preferred)
+        - Open your character set in the editor
+        - Use Export > JSON format
+        - Paste the JSON data below
+
+        **Option 2:** Attach a binary file
+        - Attach the .bin ROM file to this issue
+
+  - type: textarea
+    id: data_json
+    attributes:
+      label: Character Data (JSON)
+      description: Paste the JSON array of character data here (array of byte arrays, one per character)
+      placeholder: |
+        [
+          [0, 14, 17, 21, 23, 22, 16, 15],
+          [0, 4, 10, 17, 17, 31, 17, 17],
+          ...
+        ]
+      render: json
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Verification
+      options:
+        - label: I have tested this character set in the Character ROM Editor
+          required: true
+        - label: I have the rights to share this character set data
+          required: true
+        - label: The metadata above is accurate to the best of my knowledge
+          required: true

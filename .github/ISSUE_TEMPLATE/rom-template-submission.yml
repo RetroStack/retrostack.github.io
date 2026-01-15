@@ -1,0 +1,143 @@
+name: ROM Template Submission
+description: Submit a ROM template for the Binary ROM Editor
+title: "[ROM Template] "
+labels: ["rom-template-submission", "community-contribution"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ROM Template Submission
+
+        Submit a template that defines the structure of a ROM file type for the Binary ROM Editor.
+        Templates help users understand and navigate ROM dumps by defining regions, headers, and data sections.
+
+  - type: input
+    id: name
+    attributes:
+      label: Template Name
+      description: Display name for the ROM template
+      placeholder: "Apple II DOS 3.3 Boot Disk"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Detailed description of this ROM format and its usage
+      placeholder: "Template for Apple II DOS 3.3 boot disk images, defining track/sector layout and system areas"
+    validations:
+      required: true
+
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer/Platform
+      description: The system or platform this template is for
+      placeholder: "Apple"
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Specific system or format
+      placeholder: "Apple II DOS 3.3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: extensions
+    attributes:
+      label: File Extensions
+      description: File extensions this template applies to (one per line)
+      placeholder: |
+        .dsk
+        .do
+        .d13
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ## Magic Bytes (Optional)
+
+        Define magic bytes to auto-detect this format. Leave blank if not applicable.
+
+  - type: input
+    id: magic_offset
+    attributes:
+      label: Magic Bytes Offset
+      description: Byte offset where magic bytes are located
+      placeholder: "0"
+
+  - type: input
+    id: magic_bytes
+    attributes:
+      label: Magic Bytes (hex)
+      description: Space-separated hex values (e.g., "4E 45 53 1A" for NES ROMs)
+      placeholder: "4E 45 53 1A"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## Region Definitions
+
+        Define the regions within this ROM format. Each region should specify:
+        - **name**: Human-readable name
+        - **type**: One of: `header`, `character-rom`, `program`, `data`, `checksum`, `padding`, `unknown`, `custom`
+        - **offset**: Starting byte offset (number)
+        - **size**: Size in bytes (number)
+        - **color**: Hex color for highlighting (e.g., `#ff2a6d`)
+        - **description**: Optional description
+
+  - type: textarea
+    id: regions
+    attributes:
+      label: Region Definitions (JSON)
+      description: Define all regions in JSON format
+      placeholder: |
+        [
+          {
+            "name": "Header",
+            "type": "header",
+            "offset": 0,
+            "size": 16,
+            "color": "#ff2a6d",
+            "description": "File header with format magic bytes"
+          },
+          {
+            "name": "Program Data",
+            "type": "program",
+            "offset": 16,
+            "size": 32768,
+            "color": "#00f5ff",
+            "description": "Main program ROM"
+          }
+        ]
+      render: json
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Documentation Source
+      description: URL to technical documentation for this format
+      placeholder: "https://wiki.example.com/format-spec"
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Verification
+      options:
+        - label: I have tested this template with actual ROM files
+          required: true
+        - label: The region offsets and sizes are accurate
+          required: true
+        - label: I have documentation or technical references for this format
+          required: false

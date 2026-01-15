@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/RetroStack/retrostack-web/discussions
+    about: Ask questions and discuss RetroStack with the community
+  - name: Documentation
+    url: https://retrostack.github.io/retrostack-web/
+    about: Check out our documentation for help

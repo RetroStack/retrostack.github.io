@@ -1,0 +1,139 @@
+[
+  {
+    "id": "nes-ines-rom",
+    "name": "NES iNES ROM",
+    "description": "Nintendo Entertainment System ROM in iNES format. The iNES format is the most common format for NES ROM dumps.",
+    "extensions": [".nes"],
+    "magic": {
+      "offset": 0,
+      "bytes": [78, 69, 83, 26]
+    },
+    "regions": [
+      {
+        "name": "Header",
+        "type": "header",
+        "offset": 0,
+        "size": 16,
+        "color": "#ff2a6d",
+        "description": "iNES header (NES + $1A magic bytes, mapper info, PRG/CHR sizes)"
+      }
+    ],
+    "version": 1
+  },
+  {
+    "id": "commodore-64-kernal",
+    "name": "Commodore 64 Kernal ROM",
+    "description": "C64 Kernal ROM (8KB, mapped at $E000-$FFFF). Contains the operating system routines including the screen editor, I/O handling, and system vectors.",
+    "extensions": [".bin", ".rom"],
+    "regions": [
+      {
+        "name": "Editor",
+        "type": "program",
+        "offset": 0,
+        "size": 4096,
+        "color": "#9d4edd",
+        "description": "Screen editor routines ($E000-$EFFF)"
+      },
+      {
+        "name": "Kernal",
+        "type": "program",
+        "offset": 4096,
+        "size": 3840,
+        "color": "#00f5ff",
+        "description": "Kernal I/O and system routines ($F000-$FEFF)"
+      },
+      {
+        "name": "Vectors",
+        "type": "data",
+        "offset": 7936,
+        "size": 256,
+        "color": "#ffb800",
+        "description": "Hardware and software vectors ($FF00-$FFFF)"
+      }
+    ],
+    "version": 1
+  },
+  {
+    "id": "commodore-64-basic",
+    "name": "Commodore 64 BASIC ROM",
+    "description": "C64 BASIC V2 ROM (8KB, mapped at $A000-$BFFF). Contains the BASIC interpreter including tokenizer, expression evaluator, and all BASIC commands.",
+    "extensions": [".bin", ".rom"],
+    "regions": [
+      {
+        "name": "BASIC Cold Start",
+        "type": "program",
+        "offset": 0,
+        "size": 256,
+        "color": "#ff2a6d",
+        "description": "Initialization and cold start routines"
+      },
+      {
+        "name": "BASIC Interpreter",
+        "type": "program",
+        "offset": 256,
+        "size": 7936,
+        "color": "#00f5ff",
+        "description": "Main BASIC interpreter code"
+      }
+    ],
+    "version": 1
+  },
+  {
+    "id": "commodore-64-chargen",
+    "name": "Commodore 64 Character ROM",
+    "description": "C64 Character Generator ROM (4KB). Contains two character sets: uppercase/graphics and uppercase/lowercase, each with 256 characters at 8x8 pixels.",
+    "extensions": [".bin", ".rom"],
+    "regions": [
+      {
+        "name": "Uppercase/Graphics Set",
+        "type": "character-rom",
+        "offset": 0,
+        "size": 2048,
+        "color": "#00f5ff",
+        "description": "256 characters: uppercase letters and PETSCII graphics"
+      },
+      {
+        "name": "Uppercase/Lowercase Set",
+        "type": "character-rom",
+        "offset": 2048,
+        "size": 2048,
+        "color": "#9d4edd",
+        "description": "256 characters: uppercase and lowercase letters"
+      }
+    ],
+    "version": 1
+  },
+  {
+    "id": "apple-ii-rom",
+    "name": "Apple II/II+ ROM",
+    "description": "Apple II or II+ system ROM (12KB, mapped at $D000-$FFFF). Contains the Monitor, Applesoft BASIC (in II+), and system routines.",
+    "extensions": [".bin", ".rom"],
+    "regions": [
+      {
+        "name": "Applesoft BASIC",
+        "type": "program",
+        "offset": 0,
+        "size": 8192,
+        "color": "#00f5ff",
+        "description": "Applesoft BASIC interpreter ($D000-$EFFF)"
+      },
+      {
+        "name": "Monitor",
+        "type": "program",
+        "offset": 8192,
+        "size": 2048,
+        "color": "#9d4edd",
+        "description": "System monitor ($F800-$FFFF)"
+      },
+      {
+        "name": "I/O & Vectors",
+        "type": "data",
+        "offset": 10240,
+        "size": 2048,
+        "color": "#ffb800",
+        "description": "I/O routines and interrupt vectors"
+      }
+    ],
+    "version": 1
+  }
+]
