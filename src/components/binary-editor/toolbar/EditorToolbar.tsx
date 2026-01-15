@@ -15,7 +15,9 @@
 
 import { memo, useState } from "react";
 import type { DisplaySettings } from "@/lib/binary-editor/types";
+import type { HistoryEntry } from "@/hooks/binary-editor/useBinaryHistory";
 import { ViewModeSelector } from "./ViewModeSelector";
+import { BinaryHistorySlider } from "./BinaryHistorySlider";
 
 /**
  * Props for EditorToolbar
@@ -35,6 +37,20 @@ export interface EditorToolbarProps {
   canUndo: boolean;
   /** Whether redo is available */
   canRedo: boolean;
+  /** Number of undo operations available */
+  undoCount?: number;
+  /** Number of redo operations available */
+  redoCount?: number;
+  /** History entries for timeline slider */
+  history?: HistoryEntry[];
+  /** Current index in history */
+  historyIndex?: number;
+  /** Total history entries */
+  totalHistoryEntries?: number;
+  /** Jump to specific history index */
+  onJumpToHistory?: (index: number) => void;
+  /** Clear history */
+  onClearHistory?: () => void;
   /** File operations */
   onOpen?: () => void;
   onSave?: () => void;
@@ -268,6 +284,13 @@ export const EditorToolbar = memo(function EditorToolbar({
   onSettingsChange,
   canUndo,
   canRedo,
+  undoCount = 0,
+  redoCount = 0,
+  history = [],
+  historyIndex = 0,
+  totalHistoryEntries = 0,
+  onJumpToHistory,
+  onClearHistory,
   onOpen,
   onSave,
   onExport,
@@ -311,15 +334,17 @@ export const EditorToolbar = memo(function EditorToolbar({
           {/* Edit operations */}
           <ToolbarButton
             icon={Icons.undo}
-            label="Undo (Ctrl+Z)"
+            label={`Undo (Ctrl+Z)${undoCount > 0 ? ` - ${undoCount}` : ""}`}
             onClick={onUndo}
             disabled={!canUndo}
+            badge={undoCount > 0 ? undoCount : undefined}
           />
           <ToolbarButton
             icon={Icons.redo}
-            label="Redo (Ctrl+Y)"
+            label={`Redo (Ctrl+Y)${redoCount > 0 ? ` - ${redoCount}` : ""}`}
             onClick={onRedo}
             disabled={!canRedo}
+            badge={redoCount > 0 ? redoCount : undefined}
           />
 
           <ToolbarDivider />
@@ -411,6 +436,18 @@ export const EditorToolbar = memo(function EditorToolbar({
             variant="expanded"
           />
         </div>
+      )}
+
+      {/* History slider */}
+      {onJumpToHistory && history.length > 0 && (
+        <BinaryHistorySlider
+          history={history}
+          currentIndex={historyIndex}
+          onJump={onJumpToHistory}
+          canRedo={canRedo}
+          totalEntries={totalHistoryEntries}
+          onClear={onClearHistory}
+        />
       )}
     </div>
   );

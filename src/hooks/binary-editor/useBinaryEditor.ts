@@ -2,7 +2,7 @@
  * Binary Editor Orchestrator Hook
  *
  * Main hook that combines all binary editor functionality:
- * - Data management with undo/redo
+ * - Data management with undo/redo and timeline slider support
  * - Selection handling
  * - Clipboard operations
  * - Save/export
@@ -12,7 +12,8 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useBinaryEdits } from "./useBinaryEdits";
+import { useBinaryHistory } from "./useBinaryHistory";
+import type { HistoryEntry } from "./useBinaryHistory";
 import { useBinarySelection } from "./useBinarySelection";
 import type {
   BinaryDocument,
@@ -102,6 +103,22 @@ export interface UseBinaryEditorResult {
   canUndo: boolean;
   /** Whether redo is available */
   canRedo: boolean;
+  /** Number of undo operations available */
+  undoCount: number;
+  /** Number of redo operations available */
+  redoCount: number;
+
+  // History (for timeline slider)
+  /** Full history timeline for slider */
+  history: HistoryEntry[];
+  /** Current position in history (0-based) */
+  historyIndex: number;
+  /** Jump to a specific point in history */
+  jumpToHistory: (index: number) => void;
+  /** Total number of entries in history */
+  totalHistoryEntries: number;
+  /** Clear all history */
+  clearHistory: () => void;
 
   // Clipboard
   /** Copy selection as hex */
@@ -157,7 +174,7 @@ export function useBinaryEditor({
     }
   );
 
-  // Edit operations with undo/redo
+  // Edit operations with undo/redo and history slider support
   const {
     data,
     setData,
@@ -168,13 +185,22 @@ export function useBinaryEditor({
     redo,
     canUndo,
     canRedo,
+    undoCount,
+    redoCount,
     isDirty,
     markClean,
     startBatch,
     endBatch,
-  } = useBinaryEdits({
+    // History slider support
+    history,
+    historyIndex,
+    jumpToHistory,
+    totalHistoryEntries,
+    clearHistory,
+  } = useBinaryHistory({
     initialData: initialDocument?.data || new Uint8Array(0),
     maxHistory: 100,
+    snapshotInterval: 10, // Store full snapshot every 10 operations for slider efficiency
     onChange: useCallback(
       (newData: Uint8Array) => {
         if (document) {
@@ -450,6 +476,15 @@ export function useBinaryEditor({
     redo,
     canUndo,
     canRedo,
+    undoCount,
+    redoCount,
+
+    // History (for timeline slider)
+    history,
+    historyIndex,
+    jumpToHistory,
+    totalHistoryEntries,
+    clearHistory,
 
     // Clipboard
     copy,

@@ -36,6 +36,14 @@ export interface BinaryDocumentMetadata {
   origin: DocumentOrigin;
   /** For documents imported from Character Editor */
   characterEditorId?: string;
+  /** Optional description */
+  description?: string;
+  /** Whether this document is pinned to top of library */
+  isPinned?: boolean;
+  /** User-defined tags */
+  tags?: string[];
+  /** For documents linked to a character set (dual-mode editing) */
+  linkedCharacterSetId?: string;
 }
 
 /**

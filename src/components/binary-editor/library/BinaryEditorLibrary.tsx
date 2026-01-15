@@ -3,30 +3,31 @@
  *
  * Component for browsing and managing saved ROM documents.
  * Features:
- * - List saved documents
- * - Open, rename, delete documents
- * - Sort and filter
+ * - Filter by file size, origin, tags, pinned status
+ * - Sort by various fields
+ * - Pagination
+ * - Multi-select with bulk operations
+ * - Grid and list views
  * - Recent files
- * - Storage usage
  *
  * @module components/binary-editor/library/BinaryEditorLibrary
  */
 "use client";
 
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useCallback, memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { formatFileSize, formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
-import {
-  listDocuments,
-  deleteDocument,
-  getRecentFiles,
-  clearRecentFiles,
-  type DocumentStorageResult,
-  type RecentFile,
-} from "@/lib/binary-editor/storage/storage";
+import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
+import { LibraryFilters } from "./LibraryFilters";
+import { LibraryGrid, type LibraryViewMode } from "./LibraryGrid";
 import { useToast } from "@/hooks/useToast";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  getRecentFiles,
+  clearRecentFiles,
+  type RecentFile,
+} from "@/lib/binary-editor/storage/storage";
+import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
 
 /**
  * Props for BinaryEditorLibrary
@@ -39,90 +40,6 @@ export interface BinaryEditorLibraryProps {
   /** Close callback for modal */
   onClose?: () => void;
 }
-
-/**
- * Sort options
- */
-type SortBy = "updated" | "name" | "size";
-
-/**
- * Document card component
- */
-interface DocumentCardProps {
-  document: DocumentStorageResult;
-  onOpen: (id: string) => void;
-  onDelete: (id: string) => void;
-}
-
-const DocumentCard = memo(function DocumentCard({
-  document,
-  onOpen,
-  onDelete,
-}: DocumentCardProps) {
-  return (
-    <div className="group flex items-center justify-between p-3 rounded-lg bg-retro-dark border border-retro-grid/30 hover:border-retro-cyan/50 transition-colors">
-      <div
-        className="flex-1 min-w-0 cursor-pointer"
-        onClick={() => onOpen(document.id)}
-      >
-        <div className="flex items-center gap-2">
-          <svg
-            className="w-5 h-5 text-retro-pink flex-shrink-0"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
-            />
-          </svg>
-          <div className="min-w-0">
-            <h4 className="text-white font-medium truncate">{document.name}</h4>
-            <div className="flex items-center gap-2 text-xs text-gray-500">
-              <span>{formatFileSize(document.size)}</span>
-              <span>•</span>
-              <span>{formatRelativeTime(new Date(document.updatedAt).getTime())}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button
-          onClick={() => onOpen(document.id)}
-          className="p-2 text-gray-400 hover:text-retro-cyan transition-colors"
-          title="Open"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-            />
-          </svg>
-        </button>
-        <button
-          onClick={() => onDelete(document.id)}
-          className="p-2 text-gray-400 hover:text-red-400 transition-colors"
-          title="Delete"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-            />
-          </svg>
-        </button>
-      </div>
-    </div>
-  );
-});
 
 /**
  * Recent file item component
@@ -203,46 +120,23 @@ export function BinaryEditorLibrary({
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [documents, setDocuments] = useState<DocumentStorageResult[]>([]);
-  const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<SortBy>("updated");
+  // Use the library hook
+  const library = useBinaryLibrary();
+
+  // Local state
+  const [recentFiles, setRecentFiles] = useState<RecentFile[]>(() => getRecentFiles());
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteMultipleIds, setDeleteMultipleIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [viewMode, setViewMode] = useState<LibraryViewMode>("grid");
 
-  // Load documents and recent files
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [docs, recent] = await Promise.all([
-        listDocuments(),
-        Promise.resolve(getRecentFiles()),
-      ]);
-      setDocuments(docs);
-      setRecentFiles(recent);
-    } catch (error) {
-      console.error("Failed to load documents:", error);
-      showToast("Failed to load documents", "error");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [showToast]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  // Sort documents
-  const sortedDocuments = [...documents].sort((a, b) => {
-    switch (sortBy) {
-      case "name":
-        return a.name.localeCompare(b.name);
-      case "size":
-        return b.size - a.size;
-      case "updated":
-      default:
-        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
-    }
-  });
+  // Get document name for delete confirmation
+  const deleteDocName = useMemo(() => {
+    if (!deleteId) return "";
+    const doc = library.documents.find((d) => d.metadata.id === deleteId);
+    return doc?.metadata.name || "";
+  }, [deleteId, library.documents]);
 
   // Handle open document
   const handleOpen = useCallback(
@@ -258,8 +152,7 @@ export function BinaryEditorLibrary({
     if (!deleteId) return;
 
     try {
-      await deleteDocument(deleteId);
-      setDocuments((prev) => prev.filter((d) => d.id !== deleteId));
+      await library.deleteDocument(deleteId);
       showToast("Document deleted", "success");
     } catch (error) {
       console.error("Failed to delete document:", error);
@@ -267,7 +160,67 @@ export function BinaryEditorLibrary({
     } finally {
       setDeleteId(null);
     }
-  }, [deleteId, showToast]);
+  }, [deleteId, library, showToast]);
+
+  // Handle delete multiple documents
+  const handleDeleteMultiple = useCallback(async () => {
+    if (deleteMultipleIds.length === 0) return;
+
+    try {
+      await library.deleteMultiple(deleteMultipleIds);
+      showToast(`${deleteMultipleIds.length} document(s) deleted`, "success");
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+    } catch (error) {
+      console.error("Failed to delete documents:", error);
+      showToast("Failed to delete documents", "error");
+    } finally {
+      setDeleteMultipleIds([]);
+    }
+  }, [deleteMultipleIds, library, showToast]);
+
+  // Handle toggle pin
+  const handleTogglePin = useCallback(
+    async (id: string) => {
+      try {
+        await library.togglePinned(id);
+      } catch (error) {
+        console.error("Failed to toggle pin:", error);
+        showToast("Failed to toggle pin", "error");
+      }
+    },
+    [library, showToast]
+  );
+
+  // Handle selection
+  const handleSelect = useCallback((id: string, selected: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (selected) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }, []);
+
+  // Handle select all
+  const handleSelectAll = useCallback(() => {
+    const allIds = library.paginatedDocuments.items.map((d) => d.metadata.id);
+    setSelectedIds(new Set(allIds));
+  }, [library.paginatedDocuments.items]);
+
+  // Handle clear selection
+  const handleClearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  }, []);
+
+  // Handle bulk delete
+  const handleBulkDelete = useCallback(() => {
+    setDeleteMultipleIds(Array.from(selectedIds));
+  }, [selectedIds]);
 
   // Handle clear recent files
   const handleClearRecent = useCallback(() => {
@@ -281,7 +234,12 @@ export function BinaryEditorLibrary({
     router.push("/tools/binary-rom-editor");
   }, [router]);
 
-  if (isLoading) {
+  // Handle create new document
+  const handleNewDocument = useCallback(() => {
+    router.push("/tools/binary-rom-editor/new");
+  }, [router]);
+
+  if (library.loading) {
     return (
       <div className="flex items-center justify-center py-12">
         <svg
@@ -308,7 +266,7 @@ export function BinaryEditorLibrary({
   }
 
   if (variant === "compact") {
-    // Compact sidebar view
+    // Compact sidebar view - simplified without filters
     return (
       <div className="flex flex-col h-full bg-retro-navy">
         {/* Header */}
@@ -326,25 +284,40 @@ export function BinaryEditorLibrary({
           )}
         </div>
 
+        {/* Search */}
+        <div className="px-2 py-2">
+          <input
+            type="text"
+            placeholder="Search..."
+            value={library.filters.searchQuery}
+            onChange={(e) => library.setSearchQuery(e.target.value)}
+            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-2 py-1.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          />
+        </div>
+
         {/* Documents list */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
-          {documents.length === 0 ? (
+          {library.filteredDocuments.length === 0 ? (
             <div className="text-center py-8 text-gray-500 text-sm">
-              No saved documents
+              No documents found
             </div>
           ) : (
-            sortedDocuments.map((doc) => (
+            library.filteredDocuments.map((doc) => (
               <button
-                key={doc.id}
-                onClick={() => handleOpen(doc.id)}
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-retro-grid/20 transition-colors text-left"
+                key={doc.metadata.id}
+                onClick={() => handleOpen(doc.metadata.id)}
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-retro-grid/20 transition-colors text-left group"
               >
+                {doc.metadata.isPinned && (
+                  <svg className="w-3 h-3 text-retro-amber flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                )}
                 <svg className="w-4 h-4 text-retro-pink flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7" />
                 </svg>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm text-white truncate">{doc.name}</div>
-                  <div className="text-xs text-gray-500">{formatFileSize(doc.size)}</div>
+                  <div className="text-sm text-white truncate">{doc.metadata.name}</div>
                 </div>
               </button>
             ))
@@ -376,51 +349,140 @@ export function BinaryEditorLibrary({
 
   // Full page view
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-4">
+      {/* Header row */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold text-white">Your Documents</h2>
           <p className="text-sm text-gray-400">
-            {documents.length} saved document{documents.length !== 1 ? "s" : ""}
+            {library.totalCount} saved document{library.totalCount !== 1 ? "s" : ""}
           </p>
         </div>
 
-        {/* Sort options */}
-        {documents.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Sort by:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortBy)}
-              className="bg-retro-dark border border-retro-grid/50 rounded px-2 py-1 text-sm text-white focus:outline-none focus:border-retro-cyan"
-            >
-              <option value="updated">Last Modified</option>
-              <option value="name">Name</option>
-              <option value="size">Size</option>
-            </select>
-          </div>
-        )}
+        {/* Action buttons */}
+        <div className="flex items-center gap-2">
+          {selectionMode ? (
+            <>
+              <Button variant="ghost" onClick={handleSelectAll}>
+                Select All
+              </Button>
+              <Button variant="ghost" onClick={handleClearSelection}>
+                Cancel
+              </Button>
+              {selectedIds.size > 0 && (
+                <button
+                  onClick={handleBulkDelete}
+                  className="px-3 py-1.5 text-sm bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+                >
+                  Delete ({selectedIds.size})
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {library.totalCount > 0 && (
+                <Button
+                  variant="ghost"
+                  onClick={() => setSelectionMode(true)}
+                >
+                  Select
+                </Button>
+              )}
+              <Button variant="cyan" onClick={handleOpenFile}>
+                Open File
+              </Button>
+              <Button variant="pink" onClick={handleNewDocument}>
+                New Document
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Documents grid */}
-      {documents.length === 0 ? (
-        <EmptyState onOpenFile={handleOpenFile} />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedDocuments.map((doc) => (
-            <DocumentCard
-              key={doc.id}
-              document={doc}
-              onOpen={handleOpen}
-              onDelete={setDeleteId}
-            />
-          ))}
+      {/* View mode toggle */}
+      {library.totalCount > 0 && (
+        <div className="flex items-center justify-end gap-1">
+          <button
+            onClick={() => setViewMode("grid")}
+            className={`p-2 rounded transition-colors ${
+              viewMode === "grid"
+                ? "bg-retro-cyan/20 text-retro-cyan"
+                : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+            }`}
+            title="Grid view"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setViewMode("list")}
+            className={`p-2 rounded transition-colors ${
+              viewMode === "list"
+                ? "bg-retro-cyan/20 text-retro-cyan"
+                : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+            }`}
+            title="List view"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
         </div>
       )}
 
+      {/* Filters */}
+      {library.totalCount > 0 && (
+        <LibraryFilters
+          searchQuery={library.filters.searchQuery}
+          onSearchChange={library.setSearchQuery}
+          availableFileSizeRanges={library.availableFileSizeRanges}
+          fileSizeFilters={library.filters.fileSizeFilters}
+          onFileSizeFilterChange={library.setFileSizeFilters}
+          availableOrigins={library.availableOrigins}
+          originFilters={library.filters.originFilters}
+          onOriginFilterChange={library.setOriginFilters}
+          availableTags={library.availableTags}
+          tagFilters={library.filters.tagFilters}
+          onTagFilterChange={library.setTagFilters}
+          isPinnedFilters={library.filters.isPinnedFilters}
+          onIsPinnedFilterChange={library.setIsPinnedFilters}
+          sortField={library.sortField}
+          sortDirection={library.sortDirection}
+          onSortFieldChange={library.setSortField}
+          onSortDirectionChange={library.setSortDirection}
+          pagination={library.paginatedDocuments}
+          pageSize={library.pageSize}
+          onPageSizeChange={library.setPageSize}
+          onPageChange={library.setCurrentPage}
+          collapsed={library.filtersCollapsed}
+          onCollapsedChange={library.setFiltersCollapsed}
+          totalCount={library.totalCount}
+          activeFilterCount={library.activeFilterCount}
+          onClearFilters={library.clearFilters}
+        />
+      )}
+
+      {/* Document grid/list */}
+      {library.totalCount === 0 ? (
+        <EmptyState onOpenFile={handleOpenFile} />
+      ) : (
+        <LibraryGrid
+          documents={library.paginatedDocuments.items}
+          viewMode={viewMode}
+          loading={library.loading}
+          error={library.error}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onSelect={handleSelect}
+          onOpen={handleOpen}
+          onDelete={setDeleteId}
+          onTogglePin={handleTogglePin}
+        />
+      )}
+
       {/* Recent files section */}
-      {recentFiles.length > 0 && (
+      {recentFiles.length > 0 && !selectionMode && (
         <div className="pt-6 border-t border-retro-grid/30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-white">Recent Files</h3>
@@ -439,15 +501,27 @@ export function BinaryEditorLibrary({
         </div>
       )}
 
-      {/* Delete confirmation dialog */}
+      {/* Delete confirmation dialog (single) */}
       <ConfirmDialog
         isOpen={!!deleteId}
         title="Delete Document"
-        message="Are you sure you want to delete this document? This action cannot be undone."
+        message={`Are you sure you want to delete "${deleteDocName}"? This action cannot be undone.`}
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+        variant="danger"
+      />
+
+      {/* Delete confirmation dialog (multiple) */}
+      <ConfirmDialog
+        isOpen={deleteMultipleIds.length > 0}
+        title="Delete Documents"
+        message={`Are you sure you want to delete ${deleteMultipleIds.length} document(s)? This action cannot be undone.`}
+        confirmLabel="Delete All"
+        cancelLabel="Cancel"
+        onConfirm={handleDeleteMultiple}
+        onCancel={() => setDeleteMultipleIds([])}
         variant="danger"
       />
     </div>

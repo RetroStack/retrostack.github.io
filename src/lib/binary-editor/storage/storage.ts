@@ -7,7 +7,7 @@
  * @module lib/binary-editor/storage/storage
  */
 
-import type { BinaryDocument, DisplaySettings } from "../types";
+import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import {
   BINARY_EDITOR_STORE_NAME,
@@ -185,6 +185,152 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
   });
 }
 
+/**
+ * Get all serialized documents (for library display)
+ * Note: This includes the binaryData as Base64 strings - use sparingly
+ */
+export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocument[]> {
+  const db = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
+    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
+    const request = store.getAll();
+
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      // Transform stored format to SerializedBinaryDocument
+      interface StoredDoc {
+        id: string;
+        name: string;
+        data: string; // Base64
+        metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
+        regions?: unknown[];
+        bookmarks?: unknown[];
+      }
+
+      const results: SerializedBinaryDocument[] = request.result.map((doc: StoredDoc) => {
+        // Normalize timestamps - handle both ISO strings and numbers
+        const updatedAt = typeof doc.metadata.updatedAt === 'string'
+          ? new Date(doc.metadata.updatedAt).getTime()
+          : (doc.metadata.updatedAt ?? Date.now());
+        const createdAt = typeof doc.metadata.createdAt === 'string'
+          ? new Date(doc.metadata.createdAt).getTime()
+          : (doc.metadata.createdAt ?? Date.now());
+
+        return {
+          metadata: {
+            ...doc.metadata,
+            id: doc.id,
+            name: doc.name,
+            updatedAt,
+            createdAt,
+          },
+          binaryData: doc.data,
+          regions: (doc.regions ?? []) as SerializedBinaryDocument['regions'],
+          bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument['bookmarks'],
+        };
+      });
+
+      resolve(results);
+    };
+
+    transaction.oncomplete = () => db.close();
+  });
+}
+
+/**
+ * Get all document metadata only (without binary data, for fast listing)
+ */
+export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]> {
+  const db = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
+    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
+    const request = store.getAll();
+
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      interface StoredDoc {
+        id: string;
+        name: string;
+        metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
+      }
+
+      const results: BinaryDocumentMetadata[] = request.result.map((doc: StoredDoc) => {
+        // Normalize timestamps
+        const updatedAt = typeof doc.metadata.updatedAt === 'string'
+          ? new Date(doc.metadata.updatedAt).getTime()
+          : (doc.metadata.updatedAt ?? Date.now());
+        const createdAt = typeof doc.metadata.createdAt === 'string'
+          ? new Date(doc.metadata.createdAt).getTime()
+          : (doc.metadata.createdAt ?? Date.now());
+
+        return {
+          ...doc.metadata,
+          id: doc.id,
+          name: doc.name,
+          updatedAt,
+          createdAt,
+        };
+      });
+
+      resolve(results);
+    };
+
+    transaction.oncomplete = () => db.close();
+  });
+}
+
+/**
+ * Toggle pinned status for a document
+ */
+export async function toggleDocumentPinned(id: string): Promise<void> {
+  const doc = await loadDocument(id);
+  if (!doc) throw new Error("Document not found");
+
+  const isPinned = doc.metadata.isPinned ?? false;
+  doc.metadata.isPinned = !isPinned;
+
+  await saveDocument(doc);
+}
+
+/**
+ * Update document metadata (without modifying binary data)
+ */
+export async function updateDocumentMetadata(id: string, updates: Partial<BinaryDocumentMetadata>): Promise<void> {
+  const doc = await loadDocument(id);
+  if (!doc) throw new Error("Document not found");
+
+  doc.metadata = {
+    ...doc.metadata,
+    ...updates,
+    id: doc.id, // Prevent ID change
+    updatedAt: Date.now(),
+  };
+  doc.name = doc.metadata.name;
+
+  await saveDocument(doc);
+}
+
+/**
+ * Check if a document name exists (excluding a specific ID)
+ */
+export async function documentNameExists(name: string, excludeId?: string): Promise<boolean> {
+  const allDocs = await getAllDocumentMetadata();
+  return allDocs.some(
+    (doc) => doc.name.toLowerCase() === name.toLowerCase() && doc.id !== excludeId
+  );
+}
+
+/**
+ * Rename a document
+ */
+export async function renameDocument(id: string, newName: string): Promise<void> {
+  await updateDocumentMetadata(id, { name: newName });
+}
+
 // =============================================================================
 // Settings Storage Functions
 // =============================================================================
@@ -270,6 +416,12 @@ export const indexedDBDocumentStorage = {
   loadDocument,
   deleteDocument,
   listDocuments,
+  getAllSerializedDocuments,
+  getAllDocumentMetadata,
+  toggleDocumentPinned,
+  updateDocumentMetadata,
+  documentNameExists,
+  renameDocument,
 };
 
 /**
