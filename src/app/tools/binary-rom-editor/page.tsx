@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { BinaryEditorLanding } from "./BinaryEditorLanding";
+import { BinaryEditorLibraryPage } from "./BinaryEditorLibraryPage";
 
 export const metadata: Metadata = {
   title: "Binary ROM Editor - RetroStack",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function BinaryROMEditorPage() {
-  return <BinaryEditorLanding />;
+  return <BinaryEditorLibraryPage />;
 }

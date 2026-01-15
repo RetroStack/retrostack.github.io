@@ -79,9 +79,9 @@ function getDefaultState(): OnboardingState {
 /**
  * Load onboarding state from storage
  */
-function loadState(storage: IKeyValueStorage): OnboardingState {
+function loadState(storage: IKeyValueStorage, storageKey: string): OnboardingState {
   try {
-    const stored = storage.getItem(CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING);
+    const stored = storage.getItem(storageKey);
     if (stored) {
       return JSON.parse(stored) as OnboardingState;
     }
@@ -94,9 +94,9 @@ function loadState(storage: IKeyValueStorage): OnboardingState {
 /**
  * Save onboarding state to storage
  */
-function saveState(storage: IKeyValueStorage, state: OnboardingState): void {
+function saveState(storage: IKeyValueStorage, storageKey: string, state: OnboardingState): void {
   try {
-    storage.setItem(CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING, JSON.stringify(state));
+    storage.setItem(storageKey, JSON.stringify(state));
   } catch {
     // Ignore errors
   }
@@ -109,6 +109,8 @@ export interface UseOnboardingOptions {
   enabled?: boolean;
   /** Optional storage implementation for dependency injection (defaults to localStorage) */
   storage?: IKeyValueStorage;
+  /** Storage key for persisting onboarding state (defaults to character editor key) */
+  storageKey?: string;
 }
 
 export interface UseOnboardingResult {
@@ -150,7 +152,12 @@ export interface UseOnboardingResult {
  * @param options - Configuration including steps and optional storage
  */
 export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResult {
-  const { steps, enabled = true, storage = defaultStorage } = options;
+  const {
+    steps,
+    enabled = true,
+    storage = defaultStorage,
+    storageKey = CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING,
+  } = options;
 
   const [isActive, setIsActive] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -159,10 +166,10 @@ export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResul
 
   // Load state from storage on mount
   useEffect(() => {
-    const loaded = loadState(storage);
+    const loaded = loadState(storage, storageKey);
     setState(loaded);
     setMounted(true);
-  }, [storage]);
+  }, [storage, storageKey]);
 
   // Auto-start for first-time users
   useEffect(() => {
@@ -194,9 +201,9 @@ export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResul
         updatedAt: Date.now(),
       };
       setState(newState);
-      saveState(storage, newState);
+      saveState(storage, storageKey, newState);
     }
-  }, [currentStep, steps.length, storage]);
+  }, [currentStep, steps.length, storage, storageKey]);
 
   // Go to previous step
   const prev = useCallback(() => {
@@ -214,8 +221,8 @@ export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResul
       updatedAt: Date.now(),
     };
     setState(newState);
-    saveState(storage, newState);
-  }, [storage]);
+    saveState(storage, storageKey, newState);
+  }, [storage, storageKey]);
 
   // Complete the tour
   const complete = useCallback(() => {
@@ -226,16 +233,16 @@ export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResul
       updatedAt: Date.now(),
     };
     setState(newState);
-    saveState(storage, newState);
-  }, [storage]);
+    saveState(storage, storageKey, newState);
+  }, [storage, storageKey]);
 
   // Reset the tour
   const reset = useCallback(() => {
     setCurrentStep(0);
     const newState = getDefaultState();
     setState(newState);
-    saveState(storage, newState);
-  }, [storage]);
+    saveState(storage, storageKey, newState);
+  }, [storage, storageKey]);
 
   return {
     isActive,
