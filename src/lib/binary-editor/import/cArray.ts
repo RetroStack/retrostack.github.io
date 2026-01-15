@@ -1,0 +1,217 @@
+/**
+ * Binary Editor - C/C++ Array Import
+ *
+ * Parses C/C++ source code to extract byte array data.
+ * Supports various array declaration formats.
+ *
+ * Supported formats:
+ * - unsigned char data[] = { 0x00, 0x01, ... };
+ * - const uint8_t data[] = { 0x00, 0x01, ... };
+ * - static char data[] = { '\x00', '\x01', ... };
+ * - Hex (0xFF), decimal (255), octal (0377), char ('\xFF') literals
+ *
+ * @module lib/binary-editor/import/cArray
+ */
+
+/**
+ * C Array parse result
+ */
+export interface CArrayParseResult {
+  /** Parsed binary data */
+  data: Uint8Array;
+  /** Array name if found */
+  arrayName?: string;
+  /** Data type if detected */
+  dataType?: string;
+  /** Any warnings during parsing */
+  warnings: string[];
+}
+
+/**
+ * C Array parse error
+ */
+export class CArrayParseError extends Error {
+  constructor(message: string) {
+    super(`C Array parse error: ${message}`);
+    this.name = "CArrayParseError";
+  }
+}
+
+/**
+ * Parse a single numeric value from C syntax
+ */
+function parseValue(token: string): number {
+  const trimmed = token.trim();
+
+  // Hex literal: 0xFF, 0Xff, etc.
+  if (/^0[xX][0-9a-fA-F]+$/.test(trimmed)) {
+    return parseInt(trimmed, 16);
+  }
+
+  // Octal literal: 0377
+  if (/^0[0-7]+$/.test(trimmed)) {
+    return parseInt(trimmed, 8);
+  }
+
+  // Binary literal: 0b10101010
+  if (/^0[bB][01]+$/.test(trimmed)) {
+    return parseInt(trimmed.slice(2), 2);
+  }
+
+  // Character literal: '\xFF', '\x00', 'A', '\n', etc.
+  if (/^'[^']*'$/.test(trimmed)) {
+    const inner = trimmed.slice(1, -1);
+
+    // Hex escape: '\xFF'
+    if (/^\\x[0-9a-fA-F]{1,2}$/.test(inner)) {
+      return parseInt(inner.slice(2), 16);
+    }
+
+    // Octal escape: '\377'
+    if (/^\\[0-7]{1,3}$/.test(inner)) {
+      return parseInt(inner.slice(1), 8);
+    }
+
+    // Common escapes
+    if (inner === "\\n") return 10;
+    if (inner === "\\r") return 13;
+    if (inner === "\\t") return 9;
+    if (inner === "\\0") return 0;
+    if (inner === "\\\\") return 92;
+    if (inner === "\\'") return 39;
+    if (inner === '\\"') return 34;
+
+    // Single character
+    if (inner.length === 1) {
+      return inner.charCodeAt(0);
+    }
+
+    throw new CArrayParseError(`Invalid character literal: ${trimmed}`);
+  }
+
+  // Decimal literal
+  if (/^-?\d+$/.test(trimmed)) {
+    const value = parseInt(trimmed, 10);
+    // Handle signed values
+    if (value < 0) {
+      return (value + 256) & 0xff;
+    }
+    return value;
+  }
+
+  throw new CArrayParseError(`Cannot parse value: ${trimmed}`);
+}
+
+/**
+ * Extract array content from C source code
+ */
+function extractArrayContent(content: string): {
+  values: string;
+  arrayName?: string;
+  dataType?: string;
+} {
+  // Remove C-style comments
+  let cleaned = content.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Remove C++ comments
+  cleaned = cleaned.replace(/\/\/.*$/gm, "");
+
+  // Pattern for array declaration
+  // Matches: [modifiers] type name[] = { ... };
+  const arrayPattern =
+    /(?:(?:const|static|unsigned|signed)\s+)*(\w+)\s+(\w+)\s*\[\s*(?:\d+)?\s*\]\s*=\s*\{([^}]+)\}/;
+
+  const match = cleaned.match(arrayPattern);
+  if (match) {
+    return {
+      dataType: match[1],
+      arrayName: match[2],
+      values: match[3],
+    };
+  }
+
+  // Try to find just the array content between braces
+  const bracesPattern = /\{([^}]+)\}/;
+  const bracesMatch = cleaned.match(bracesPattern);
+  if (bracesMatch) {
+    return { values: bracesMatch[1] };
+  }
+
+  // Try to parse as comma-separated values
+  if (/^[\s\d,xXa-fA-F'\\]+$/.test(cleaned)) {
+    return { values: cleaned };
+  }
+
+  throw new CArrayParseError("Could not find array data in content");
+}
+
+/**
+ * Parse C/C++ array source code into binary data
+ *
+ * @param content - C/C++ source code containing array declaration
+ * @returns Parse result with binary data and metadata
+ * @throws CArrayParseError if format is invalid
+ */
+export function parseCArray(content: string): CArrayParseResult {
+  const warnings: string[] = [];
+
+  if (!content.trim()) {
+    throw new CArrayParseError("Empty content");
+  }
+
+  const { values, arrayName, dataType } = extractArrayContent(content);
+
+  // Split by commas and parse each value
+  const tokens = values.split(",").map((t) => t.trim()).filter((t) => t.length > 0);
+
+  if (tokens.length === 0) {
+    throw new CArrayParseError("No values found in array");
+  }
+
+  const bytes: number[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    try {
+      const value = parseValue(tokens[i]);
+      if (value < 0 || value > 255) {
+        warnings.push(`Value at index ${i} (${tokens[i]}) out of byte range, truncating`);
+      }
+      bytes.push(value & 0xff);
+    } catch (e) {
+      if (e instanceof CArrayParseError) {
+        throw new CArrayParseError(`At index ${i}: ${e.message}`);
+      }
+      throw e;
+    }
+  }
+
+  if (bytes.length > 16 * 1024 * 1024) {
+    throw new CArrayParseError(
+      `Data too large: ${bytes.length} bytes exceeds 16MB limit`
+    );
+  }
+
+  return {
+    data: new Uint8Array(bytes),
+    arrayName,
+    dataType,
+    warnings,
+  };
+}
+
+/**
+ * Check if content appears to be C/C++ array format
+ *
+ * @param content - Content to check
+ * @returns True if content appears to be C array
+ */
+export function isCArray(content: string): boolean {
+  // Check for common C array patterns
+  const patterns = [
+    /\b(uint8_t|char|unsigned\s+char)\s+\w+\s*\[\s*\]\s*=\s*\{/,
+    /\bconst\s+.*\[\s*\]\s*=\s*\{/,
+    /\bstatic\s+.*\[\s*\]\s*=\s*\{/,
+    /\{\s*0x[0-9a-fA-F]{1,2}\s*,/,
+    /\{\s*'\\x[0-9a-fA-F]{1,2}'\s*,/,
+  ];
+
+  return patterns.some((p) => p.test(content));
+}

@@ -1,0 +1,311 @@
+/**
+ * Binary Editor - Import Formats
+ *
+ * Unified import format definitions and parsing.
+ * Automatically detects format and parses accordingly.
+ *
+ * Supported formats:
+ * - Binary (raw binary data)
+ * - Intel HEX (.hex, .ihex)
+ * - Motorola S-Record (.srec, .s19, .s28, .s37)
+ * - C/C++ Array (.c, .h)
+ * - Assembly (.asm, .s)
+ *
+ * @module lib/binary-editor/import/formats
+ */
+
+import { parseIntelHex, isIntelHex, type IntelHexParseResult } from "./intelHex";
+import { parseSRecord, isSRecord, type SRecordParseResult } from "./sRecord";
+import { parseCArray, isCArray, type CArrayParseResult } from "./cArray";
+import { parseAssembly, isAssembly, type AssemblyParseResult } from "./assembly";
+
+/**
+ * Supported import format IDs
+ */
+export type ImportFormat =
+  | "binary"
+  | "intel-hex"
+  | "s-record"
+  | "c-array"
+  | "assembly"
+  | "auto";
+
+/**
+ * Import format information
+ */
+export interface ImportFormatInfo {
+  /** Format ID */
+  id: ImportFormat;
+  /** Display name */
+  name: string;
+  /** Short description */
+  description: string;
+  /** File extensions */
+  extensions: string[];
+  /** MIME types */
+  mimeTypes: string[];
+}
+
+/**
+ * Import result
+ */
+export interface ImportResult {
+  /** Parsed binary data */
+  data: Uint8Array;
+  /** Detected or specified format */
+  format: ImportFormat;
+  /** Original file name if available */
+  fileName?: string;
+  /** Starting address (for HEX/SREC formats) */
+  startAddress?: number;
+  /** Ending address (for HEX/SREC formats) */
+  endAddress?: number;
+  /** Array/label name (for C/assembly) */
+  name?: string;
+  /** Entry point (for SREC) */
+  entryPoint?: number;
+  /** Any warnings during parsing */
+  warnings: string[];
+}
+
+/**
+ * Available import formats
+ */
+export const IMPORT_FORMATS: ImportFormatInfo[] = [
+  {
+    id: "auto",
+    name: "Auto-detect",
+    description: "Automatically detect the file format",
+    extensions: ["*"],
+    mimeTypes: ["*"],
+  },
+  {
+    id: "binary",
+    name: "Binary",
+    description: "Raw binary data",
+    extensions: [".bin", ".rom", ".raw", ".dat"],
+    mimeTypes: ["application/octet-stream"],
+  },
+  {
+    id: "intel-hex",
+    name: "Intel HEX",
+    description: "Intel HEX format for EPROMs and microcontrollers",
+    extensions: [".hex", ".ihex", ".h86", ".h80"],
+    mimeTypes: ["text/x-hex"],
+  },
+  {
+    id: "s-record",
+    name: "Motorola S-Record",
+    description: "Motorola S-record format for embedded systems",
+    extensions: [".srec", ".s19", ".s28", ".s37", ".mot", ".sx"],
+    mimeTypes: ["text/x-srec"],
+  },
+  {
+    id: "c-array",
+    name: "C/C++ Array",
+    description: "C/C++ source code with byte array declaration",
+    extensions: [".c", ".h", ".cpp", ".hpp"],
+    mimeTypes: ["text/x-c", "text/x-c++"],
+  },
+  {
+    id: "assembly",
+    name: "Assembly",
+    description: "Assembly source with data directives",
+    extensions: [".asm", ".s", ".a65", ".z80"],
+    mimeTypes: ["text/x-asm"],
+  },
+];
+
+/**
+ * Detect format from content
+ *
+ * @param content - File content (string or binary)
+ * @returns Detected format ID
+ */
+export function detectFormat(content: string | Uint8Array): ImportFormat {
+  // Binary data
+  if (content instanceof Uint8Array) {
+    // Check if it looks like text
+    const isText = content.every(
+      (b) => (b >= 0x20 && b <= 0x7e) || b === 0x09 || b === 0x0a || b === 0x0d
+    );
+    if (!isText) {
+      return "binary";
+    }
+    // Convert to string for text detection
+    content = new TextDecoder().decode(content);
+  }
+
+  // Check text formats in order of specificity
+  if (isIntelHex(content)) {
+    return "intel-hex";
+  }
+
+  if (isSRecord(content)) {
+    return "s-record";
+  }
+
+  if (isCArray(content)) {
+    return "c-array";
+  }
+
+  if (isAssembly(content)) {
+    return "assembly";
+  }
+
+  // Default to binary
+  return "binary";
+}
+
+/**
+ * Detect format from file extension
+ *
+ * @param fileName - File name with extension
+ * @returns Detected format ID
+ */
+export function detectFormatFromExtension(fileName: string): ImportFormat {
+  const ext = "." + fileName.split(".").pop()?.toLowerCase();
+
+  for (const format of IMPORT_FORMATS) {
+    if (format.id === "auto") continue;
+    if (format.extensions.includes(ext)) {
+      return format.id;
+    }
+  }
+
+  return "binary";
+}
+
+/**
+ * Parse content using specified or auto-detected format
+ *
+ * @param content - File content
+ * @param format - Format to use (or 'auto' for detection)
+ * @param fileName - Optional file name for metadata
+ * @returns Import result with binary data
+ */
+export function parseImport(
+  content: string | Uint8Array,
+  format: ImportFormat = "auto",
+  fileName?: string
+): ImportResult {
+  // Auto-detect format if needed
+  if (format === "auto") {
+    format = detectFormat(content);
+  }
+
+  // For binary format, just return the data
+  if (format === "binary") {
+    const data =
+      content instanceof Uint8Array
+        ? content
+        : new TextEncoder().encode(content);
+    return {
+      data,
+      format: "binary",
+      fileName,
+      warnings: [],
+    };
+  }
+
+  // Convert Uint8Array to string for text formats
+  const text =
+    content instanceof Uint8Array
+      ? new TextDecoder().decode(content)
+      : content;
+
+  switch (format) {
+    case "intel-hex": {
+      const result: IntelHexParseResult = parseIntelHex(text);
+      return {
+        data: result.data,
+        format: "intel-hex",
+        fileName,
+        startAddress: result.startAddress,
+        endAddress: result.endAddress,
+        warnings: result.warnings,
+      };
+    }
+
+    case "s-record": {
+      const result: SRecordParseResult = parseSRecord(text);
+      return {
+        data: result.data,
+        format: "s-record",
+        fileName,
+        startAddress: result.startAddress,
+        endAddress: result.endAddress,
+        name: result.header,
+        entryPoint: result.entryPoint,
+        warnings: result.warnings,
+      };
+    }
+
+    case "c-array": {
+      const result: CArrayParseResult = parseCArray(text);
+      return {
+        data: result.data,
+        format: "c-array",
+        fileName,
+        name: result.arrayName,
+        warnings: result.warnings,
+      };
+    }
+
+    case "assembly": {
+      const result: AssemblyParseResult = parseAssembly(text);
+      return {
+        data: result.data,
+        format: "assembly",
+        fileName,
+        name: result.label,
+        warnings: result.warnings,
+      };
+    }
+
+    default:
+      throw new Error(`Unknown import format: ${format}`);
+  }
+}
+
+/**
+ * Read a file and parse it
+ *
+ * @param file - File to read
+ * @param format - Format to use (or 'auto' for detection)
+ * @returns Promise resolving to import result
+ */
+export async function importFile(
+  file: File,
+  format: ImportFormat = "auto"
+): Promise<ImportResult> {
+  // Read file content
+  const buffer = await file.arrayBuffer();
+  const content = new Uint8Array(buffer);
+
+  // Use extension hint if auto-detecting
+  if (format === "auto") {
+    const extFormat = detectFormatFromExtension(file.name);
+    // If extension suggests a text format, try to parse as text
+    if (extFormat !== "binary") {
+      try {
+        const text = new TextDecoder().decode(content);
+        return parseImport(text, extFormat, file.name);
+      } catch {
+        // Fall back to content detection
+      }
+    }
+  }
+
+  return parseImport(content, format, file.name);
+}
+
+/**
+ * Get format info by ID
+ *
+ * @param format - Format ID
+ * @returns Format info or undefined
+ */
+export function getFormatInfo(format: ImportFormat): ImportFormatInfo | undefined {
+  return IMPORT_FORMATS.find((f) => f.id === format);
+}

@@ -1,0 +1,350 @@
+/**
+ * Binary ROM Editor - Snapshots Storage
+ *
+ * Provides IndexedDB storage for named snapshots of binary documents.
+ * Snapshots allow users to save multiple versions of their work.
+ *
+ * @module lib/binary-editor/storage/snapshots
+ */
+
+import {
+  BINARY_EDITOR_SNAPSHOTS_STORE,
+  MAX_SNAPSHOTS_PER_DOCUMENT,
+} from "./keys";
+import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+
+/**
+ * Snapshot metadata and data
+ */
+export interface BinarySnapshot {
+  /** Unique snapshot ID */
+  id: string;
+  /** ID of the binary document this snapshot belongs to */
+  documentId: string;
+  /** User-provided name for the snapshot */
+  name: string;
+  /** When the snapshot was created */
+  createdAt: number;
+  /** Binary data as base64 */
+  binaryData: string;
+  /** Size of the binary data in bytes */
+  fileSize: number;
+  /** CRC32 checksum for quick comparison */
+  checksum: string;
+  /** Optional description */
+  description?: string;
+}
+
+/**
+ * Storage interface for dependency injection
+ */
+export interface IBinarySnapshotStorage {
+  getSnapshotsForDocument(documentId: string): Promise<BinarySnapshot[]>;
+  getSnapshotById(id: string): Promise<BinarySnapshot | null>;
+  saveSnapshot(snapshot: BinarySnapshot): Promise<void>;
+  deleteSnapshot(id: string): Promise<void>;
+  deleteAllSnapshotsForDocument(documentId: string): Promise<void>;
+  renameSnapshot(id: string, newName: string): Promise<void>;
+  getSnapshotCount(documentId: string): Promise<number>;
+  isAtSnapshotCapacity(documentId: string): Promise<boolean>;
+}
+
+/**
+ * Simple CRC32 calculation for checksums
+ */
+function crc32(data: Uint8Array): string {
+  let crc = 0xffffffff;
+  const table: number[] = [];
+
+  // Generate CRC table
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[i] = c;
+  }
+
+  // Calculate CRC
+  for (let i = 0; i < data.length; i++) {
+    crc = table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  }
+
+  return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, "0");
+}
+
+/**
+ * Create a snapshot from binary data
+ */
+export function createBinarySnapshot(
+  documentId: string,
+  name: string,
+  data: Uint8Array,
+  description?: string
+): BinarySnapshot {
+  return {
+    id: crypto.randomUUID(),
+    documentId,
+    name,
+    createdAt: Date.now(),
+    binaryData: bytesToBase64(data),
+    fileSize: data.length,
+    checksum: crc32(data),
+    description,
+  };
+}
+
+/**
+ * Restore binary data from a snapshot
+ * @throws Error if snapshot data is corrupted
+ */
+export function restoreBinarySnapshot(snapshot: BinarySnapshot): Uint8Array {
+  const data = base64ToBytes(snapshot.binaryData);
+  if (!data) {
+    throw new Error("Failed to restore snapshot: invalid data");
+  }
+  return data;
+}
+
+// Database singleton
+let db: IDBDatabase | null = null;
+let dbInitPromise: Promise<IDBDatabase | null> | null = null;
+
+/**
+ * Get or initialize the IndexedDB database
+ */
+async function getDatabase(): Promise<IDBDatabase | null> {
+  if (db) return db;
+  if (dbInitPromise) return dbInitPromise;
+
+  dbInitPromise = new Promise((resolve) => {
+    if (typeof window === "undefined") {
+      resolve(null);
+      return;
+    }
+
+    // Use the same database as the character editor
+    const DB_NAME = "retrostack-web";
+    const DB_VERSION = 10; // Increment for new store
+
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onerror = () => {
+      console.error("Failed to open database for snapshots");
+      resolve(null);
+    };
+
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+
+    request.onupgradeneeded = (event) => {
+      const database = (event.target as IDBOpenDBRequest).result;
+
+      // Create snapshots store if it doesn't exist
+      if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+        const store = database.createObjectStore(BINARY_EDITOR_SNAPSHOTS_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("by-document", "documentId", { unique: false });
+        store.createIndex("by-created", "createdAt", { unique: false });
+      }
+    };
+  });
+
+  return dbInitPromise;
+}
+
+/**
+ * Get all snapshots for a document
+ */
+export async function getSnapshotsForDocument(
+  documentId: string
+): Promise<BinarySnapshot[]> {
+  const database = await getDatabase();
+  if (!database) return [];
+
+  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+    return [];
+  }
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
+    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+    const index = store.index("by-document");
+    const request = index.getAll(documentId);
+
+    request.onsuccess = () => {
+      const snapshots = request.result as BinarySnapshot[];
+      // Sort by created date, newest first
+      snapshots.sort((a, b) => b.createdAt - a.createdAt);
+      resolve(snapshots);
+    };
+
+    request.onerror = () => {
+      reject(new Error("Failed to get snapshots"));
+    };
+  });
+}
+
+/**
+ * Get a snapshot by ID
+ */
+export async function getSnapshotById(id: string): Promise<BinarySnapshot | null> {
+  const database = await getDatabase();
+  if (!database) return null;
+
+  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+    return null;
+  }
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
+    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+    const request = store.get(id);
+
+    request.onsuccess = () => {
+      resolve(request.result || null);
+    };
+
+    request.onerror = () => {
+      reject(new Error("Failed to get snapshot"));
+    };
+  });
+}
+
+/**
+ * Save a snapshot to IndexedDB
+ */
+export async function saveSnapshot(snapshot: BinarySnapshot): Promise<void> {
+  const database = await getDatabase();
+  if (!database) {
+    throw new Error("Snapshots not available. Please refresh the page.");
+  }
+
+  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+    throw new Error("Snapshots store not available. Please refresh the page.");
+  }
+
+  // Check if we've exceeded the limit for this document
+  const existingSnapshots = await getSnapshotsForDocument(snapshot.documentId);
+  if (existingSnapshots.length >= MAX_SNAPSHOTS_PER_DOCUMENT) {
+    throw new Error(
+      `Maximum of ${MAX_SNAPSHOTS_PER_DOCUMENT} snapshots per document. Delete an existing snapshot first.`
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+    const request = store.put(snapshot);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error("Failed to save snapshot"));
+  });
+}
+
+/**
+ * Delete a snapshot
+ */
+export async function deleteSnapshot(id: string): Promise<void> {
+  const database = await getDatabase();
+  if (!database) {
+    throw new Error("Snapshots not available. Please refresh the page.");
+  }
+
+  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+    throw new Error("Snapshots store not available. Please refresh the page.");
+  }
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+    const request = store.delete(id);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error("Failed to delete snapshot"));
+  });
+}
+
+/**
+ * Delete all snapshots for a document
+ */
+export async function deleteAllSnapshotsForDocument(documentId: string): Promise<void> {
+  const snapshots = await getSnapshotsForDocument(documentId);
+
+  for (const snapshot of snapshots) {
+    await deleteSnapshot(snapshot.id);
+  }
+}
+
+/**
+ * Rename a snapshot
+ */
+export async function renameSnapshot(id: string, newName: string): Promise<void> {
+  const database = await getDatabase();
+  if (!database) {
+    throw new Error("Snapshots not available. Please refresh the page.");
+  }
+
+  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
+    throw new Error("Snapshots store not available. Please refresh the page.");
+  }
+
+  const snapshot = await getSnapshotById(id);
+  if (!snapshot) {
+    throw new Error("Snapshot not found");
+  }
+
+  const updatedSnapshot: BinarySnapshot = {
+    ...snapshot,
+    name: newName,
+  };
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+    const request = store.put(updatedSnapshot);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error("Failed to rename snapshot"));
+  });
+}
+
+/**
+ * Get snapshot count for a document
+ */
+export async function getSnapshotCount(documentId: string): Promise<number> {
+  const snapshots = await getSnapshotsForDocument(documentId);
+  return snapshots.length;
+}
+
+/**
+ * Check if snapshots are at capacity
+ */
+export async function isAtSnapshotCapacity(documentId: string): Promise<boolean> {
+  const count = await getSnapshotCount(documentId);
+  return count >= MAX_SNAPSHOTS_PER_DOCUMENT;
+}
+
+/**
+ * Get max snapshots per document
+ */
+export function getMaxSnapshots(): number {
+  return MAX_SNAPSHOTS_PER_DOCUMENT;
+}
+
+/**
+ * Default snapshot storage implementation
+ */
+export const indexedDBSnapshotStorage: IBinarySnapshotStorage = {
+  getSnapshotsForDocument,
+  getSnapshotById,
+  saveSnapshot,
+  deleteSnapshot,
+  deleteAllSnapshotsForDocument,
+  renameSnapshot,
+  getSnapshotCount,
+  isAtSnapshotCapacity,
+};

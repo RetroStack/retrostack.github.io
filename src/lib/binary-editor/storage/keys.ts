@@ -20,6 +20,16 @@ export const BINARY_EDITOR_STORE_NAME = "binary-editor-documents";
  */
 export const BINARY_EDITOR_AUTOSAVE_STORE = "binary-editor-autosave";
 
+/**
+ * Store name for snapshots in IndexedDB
+ */
+export const BINARY_EDITOR_SNAPSHOTS_STORE = "binary-editor-snapshots";
+
+/**
+ * Maximum number of snapshots per document
+ */
+export const MAX_SNAPSHOTS_PER_DOCUMENT = 10;
+
 // =============================================================================
 // localStorage Keys
 // =============================================================================

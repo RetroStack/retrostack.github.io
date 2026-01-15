@@ -17,8 +17,10 @@
 import { useState, useCallback, memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
+import { useCharacterRomSync } from "@/hooks/binary-editor/useCharacterRomSync";
 import { LibraryFilters } from "./LibraryFilters";
 import { LibraryGrid, type LibraryViewMode } from "./LibraryGrid";
+import { CharacterRomSection } from "./CharacterRomSection";
 import { useToast } from "@/hooks/useToast";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -123,6 +125,9 @@ export function BinaryEditorLibrary({
   // Use the library hook
   const library = useBinaryLibrary();
 
+  // Use the character ROM sync hook
+  const characterRomSync = useCharacterRomSync();
+
   // Local state
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>(() => getRecentFiles());
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -145,6 +150,15 @@ export function BinaryEditorLibrary({
       router.push(`/tools/binary-rom-editor/edit?id=${id}`);
     },
     [onSelectDocument, router]
+  );
+
+  // Handle open character ROM (from Character Editor)
+  const handleOpenCharacterRom = useCallback(
+    (binaryId: string, characterSetId: string) => {
+      // Navigate to edit page with both IDs
+      router.push(`/tools/binary-rom-editor/edit?charSetId=${characterSetId}`);
+    },
+    [router]
   );
 
   // Handle delete document
@@ -478,6 +492,18 @@ export function BinaryEditorLibrary({
           onOpen={handleOpen}
           onDelete={setDeleteId}
           onTogglePin={handleTogglePin}
+        />
+      )}
+
+      {/* Character ROM section from Character Editor */}
+      {!selectionMode && (
+        <CharacterRomSection
+          documents={characterRomSync.characterRoms}
+          loading={characterRomSync.loading}
+          error={characterRomSync.error}
+          defaultCollapsed={library.totalCount > 0} // Collapsed if there are binary documents
+          onOpen={handleOpenCharacterRom}
+          onRetry={characterRomSync.refresh}
         />
       )}
 

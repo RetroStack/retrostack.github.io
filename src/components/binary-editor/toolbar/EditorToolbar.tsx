@@ -18,6 +18,7 @@ import type { DisplaySettings } from "@/lib/binary-editor/types";
 import type { HistoryEntry } from "@/hooks/binary-editor/useBinaryHistory";
 import { ViewModeSelector } from "./ViewModeSelector";
 import { BinaryHistorySlider } from "./BinaryHistorySlider";
+import { SaveButtons } from "./SaveButtons";
 
 /**
  * Props for EditorToolbar
@@ -51,9 +52,14 @@ export interface EditorToolbarProps {
   onJumpToHistory?: (index: number) => void;
   /** Clear history */
   onClearHistory?: () => void;
+  /** Whether save is in progress */
+  isSaving?: boolean;
+  /** Whether this is a new document (never saved) */
+  isNew?: boolean;
   /** File operations */
   onOpen?: () => void;
   onSave?: () => void;
+  onSaveAs?: () => void;
   onExport?: () => void;
   /** Edit operations */
   onUndo?: () => void;
@@ -291,8 +297,11 @@ export const EditorToolbar = memo(function EditorToolbar({
   totalHistoryEntries = 0,
   onJumpToHistory,
   onClearHistory,
+  isSaving = false,
+  isNew = false,
   onOpen,
   onSave,
+  onSaveAs,
   onExport,
   onUndo,
   onRedo,
@@ -316,17 +325,17 @@ export const EditorToolbar = memo(function EditorToolbar({
         <div className="flex items-center">
           {/* File operations */}
           <ToolbarButton icon={Icons.open} label="Open (Ctrl+O)" onClick={onOpen} />
-          <ToolbarButton
-            icon={Icons.save}
-            label="Save (Ctrl+S)"
-            onClick={onSave}
-            disabled={!isDirty}
-          />
-          <ToolbarButton
-            icon={Icons.export}
-            label="Export"
-            onClick={onExport}
-            disabled={isEmpty}
+
+          <ToolbarDivider />
+
+          {/* Save buttons with dropdown */}
+          <SaveButtons
+            isDirty={isDirty}
+            isSaving={isSaving}
+            isNew={isNew}
+            onSave={onSave}
+            onSaveAs={onSaveAs}
+            onExport={onExport}
           />
 
           <ToolbarDivider />
