@@ -1,22 +1,24 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ToolLayout,
   ToolContent,
 } from "@/components/layout/ToolLayout";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/hooks/useToast";
+import { useBinaryEditor } from "@/hooks/binary-editor/useBinaryEditor";
+import { useBinarySnapshots } from "@/hooks/binary-editor/useBinarySnapshots";
 import {
   type BinaryDocument,
   type ByteSelection,
   type DisplaySettings,
-  DEFAULT_DISPLAY_SETTINGS,
   createEmptyDocument,
   createDocumentFromFile,
 } from "@/lib/binary-editor/types";
-import { base64ToBytes, readFileAsBytes } from "@/lib/binary-editor/utils/conversion";
+import { base64ToBytes } from "@/lib/binary-editor/utils/conversion";
 import {
   formatFileSize,
   formatOffset,
@@ -30,6 +32,11 @@ import {
 } from "@/lib/binary-editor/utils/crossNavigation";
 import { HexDataGrid } from "@/components/binary-editor/core/HexDataGrid";
 import { CharacterRomPanel } from "@/components/binary-editor/panels/CharacterRomPanel";
+import { EditorHeader } from "@/components/binary-editor/editor/EditorHeader";
+import { EditorFooter } from "@/components/binary-editor/editor/EditorFooter";
+import { EditorToolbar } from "@/components/binary-editor/toolbar/EditorToolbar";
+import { SnapshotsModal } from "@/components/binary-editor/modals/SnapshotsModal";
+import { ShareModal } from "@/components/binary-editor/modals/ShareModal";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -38,30 +45,41 @@ export function EditView() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
-  // Document state
-  const [document, setDocument] = useState<BinaryDocument | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDirty, setIsDirty] = useState(false);
+  // Initial document loading state
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [initialDocument, setInitialDocument] = useState<BinaryDocument | null>(null);
 
-  // Selection state
-  const [selection, setSelection] = useState<ByteSelection | null>(null);
-  const [cursorOffset, setCursorOffset] = useState(0);
+  // Use the main binary editor hook
+  const editor = useBinaryEditor({
+    initialDocument: initialDocument,
+    autoSaveInterval: 30000,
+    onSave: (doc) => {
+      showToast(`Saved ${doc.name}`, "success");
+    },
+  });
 
-  // Display settings
-  const [displaySettings] = useState<DisplaySettings>(
-    DEFAULT_DISPLAY_SETTINGS
-  );
+  // Snapshots management
+  const snapshots = useBinarySnapshots(editor.document?.id || null);
 
-  // Highlighted region (for character ROM detection)
+  // UI state
   const [highlightedRegion, setHighlightedRegion] = useState<{
     start: number;
     end: number;
   } | null>(null);
 
+  // Modal states
+  const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showClearHistoryDialog, setShowClearHistoryDialog] = useState(false);
+
+  // Save state
+  const [isSaving, setIsSaving] = useState(false);
+  const [isNew, setIsNew] = useState(true);
+
   // Load document on mount
   useEffect(() => {
     const loadDocument = async () => {
-      setIsLoading(true);
+      setIsInitialLoading(true);
 
       try {
         // Check if coming from Character Editor
@@ -74,7 +92,7 @@ export function EditView() {
                 { name: navData.fileName } as File,
                 bytes
               );
-              setDocument(doc);
+              setInitialDocument(doc);
               showToast(`Opened from Character Editor`, "success");
 
               // Apply highlight if provided
@@ -83,16 +101,15 @@ export function EditView() {
                   start: navData.highlightStart,
                   end: navData.highlightEnd,
                 });
-                setCursorOffset(navData.highlightStart);
               }
 
-              setIsLoading(false);
+              setIsInitialLoading(false);
               return;
             }
           }
         }
 
-        // Check for pending file in sessionStorage (from landing page)
+        // Check for pending file in sessionStorage (from landing page or library)
         const pendingFileBase64 = sessionStorage.getItem(
           "binary-editor-pending-file"
         );
@@ -112,14 +129,13 @@ export function EditView() {
               { name: pendingFileName } as File,
               bytes
             );
-            setDocument(doc);
+            setInitialDocument(doc);
             showToast(`Opened ${pendingFileName}`, "success");
 
             // Check for highlight params in URL
             const highlightParams = parseHighlightParams(searchParams);
             if (highlightParams) {
               setHighlightedRegion(highlightParams);
-              setCursorOffset(highlightParams.start);
             }
           } else {
             throw new Error("Failed to decode file data");
@@ -128,33 +144,40 @@ export function EditView() {
           // Check for document ID in URL params
           const docId = searchParams.get("id");
           if (docId) {
-            // TODO: Load from IndexedDB
+            // TODO: Load from IndexedDB by ID
             showToast("Document loading not yet implemented", "info");
-            setDocument(createEmptyDocument());
+            setInitialDocument(createEmptyDocument());
           } else {
             // Create empty document
-            setDocument(createEmptyDocument());
+            setInitialDocument(createEmptyDocument());
           }
         }
       } catch (error) {
         console.error("Failed to load document:", error);
         showToast("Failed to load document", "error");
-        setDocument(createEmptyDocument());
+        setInitialDocument(createEmptyDocument());
       } finally {
-        setIsLoading(false);
+        setIsInitialLoading(false);
       }
     };
 
     loadDocument();
   }, [searchParams, showToast]);
 
+  // Load document into editor when initialDocument is set
+  useEffect(() => {
+    if (initialDocument && !isInitialLoading) {
+      editor.loadDocument(initialDocument);
+    }
+  }, [initialDocument, isInitialLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Handle selecting a region from the Character ROM panel
   const handleSelectRegion = useCallback((start: number, end: number) => {
     setHighlightedRegion({ start, end });
-    setCursorOffset(start);
+    editor.setCursorOffset(start);
     // Also set selection to match the region
-    setSelection({ start, end: end - 1, anchor: start });
-  }, []);
+    editor.setSelection({ start, end: end - 1, anchor: start });
+  }, [editor]);
 
   // Handle file open
   const handleOpenFile = useCallback(async () => {
@@ -167,12 +190,9 @@ export function EditView() {
       if (!file) return;
 
       try {
-        const bytes = await readFileAsBytes(file);
-        const doc = createDocumentFromFile(file, bytes);
-        setDocument(doc);
-        setSelection(null);
-        setCursorOffset(0);
-        setIsDirty(false);
+        await editor.loadFile(file);
+        setHighlightedRegion(null);
+        setIsNew(true);
         showToast(`Opened ${file.name}`, "success");
       } catch (error) {
         console.error("Failed to open file:", error);
@@ -181,57 +201,71 @@ export function EditView() {
     };
 
     input.click();
+  }, [editor, showToast]);
+
+  // Handle save
+  const handleSave = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      await editor.save();
+      setIsNew(false);
+    } catch (error) {
+      console.error("Failed to save:", error);
+      showToast("Failed to save document", "error");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [editor, showToast]);
+
+  // Handle save as
+  const handleSaveAs = useCallback(() => {
+    // TODO: Implement save as modal
+    showToast("Save As not yet implemented", "info");
   }, [showToast]);
 
-  // Toolbar items
-  const toolbarItems = useMemo(
-    () => [
-      {
-        id: "open",
-        label: "Open",
-        icon: (
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"
-            />
-          </svg>
-        ),
-        onClick: handleOpenFile,
-      },
-      {
-        id: "save",
-        label: "Save",
-        icon: (
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-            />
-          </svg>
-        ),
-        onClick: () => showToast("Save not yet implemented", "info"),
-        disabled: !isDirty,
-      },
-    ],
-    [handleOpenFile, showToast, isDirty]
-  );
+  // Handle export
+  const handleExport = useCallback(() => {
+    editor.exportFile();
+    showToast("File exported", "success");
+  }, [editor, showToast]);
 
-  if (isLoading) {
+  // Handle clear history
+  const handleClearHistoryConfirm = useCallback(() => {
+    editor.clearHistory();
+    setShowClearHistoryDialog(false);
+    showToast("History cleared", "success");
+  }, [editor, showToast]);
+
+  // Snapshot handlers
+  const handleCreateSnapshot = useCallback(async (name: string, description?: string) => {
+    if (!editor.data) return;
+    await snapshots.createSnapshot(name, editor.data, description);
+    showToast(`Snapshot "${name}" created`, "success");
+  }, [editor.data, snapshots, showToast]);
+
+  const handleRestoreSnapshot = useCallback(async (snapshotId: string) => {
+    const data = await snapshots.restoreSnapshot(snapshotId);
+    if (data && editor.document) {
+      const restoredDoc: BinaryDocument = {
+        ...editor.document,
+        data,
+        metadata: {
+          ...editor.document.metadata,
+          fileSize: data.length,
+          updatedAt: Date.now(),
+        },
+      };
+      editor.loadDocument(restoredDoc);
+      showToast("Snapshot restored", "success");
+    }
+  }, [snapshots, editor, showToast]);
+
+  // Display mode change handler
+  const handleDisplayModeChange = useCallback((mode: "hex" | "decimal" | "binary" | "octal") => {
+    editor.setDisplaySettings({ mode });
+  }, [editor]);
+
+  if (isInitialLoading || editor.isLoading) {
     return (
       <div className="min-h-screen bg-retro-dark flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -262,16 +296,15 @@ export function EditView() {
 
   return (
     <ToolLayout
-      title={document?.name || "Binary ROM Editor"}
-      toolbar={toolbarItems}
+      title={editor.document?.name || "Binary ROM Editor"}
       showFooter={false}
     >
       <ToolContent
         leftSidebar={
           <FileInfoPanel
-            document={document}
-            selection={selection}
-            displaySettings={displaySettings}
+            document={editor.document}
+            selection={editor.selection}
+            displaySettings={editor.displaySettings}
           />
         }
         leftSidebarTitle="File Info"
@@ -279,15 +312,15 @@ export function EditView() {
         rightSidebar={
           <div className="flex flex-col h-full overflow-y-auto">
             <DataInspectorPanel
-              document={document}
-              selection={selection}
-              displaySettings={displaySettings}
+              document={editor.document}
+              selection={editor.selection}
+              displaySettings={editor.displaySettings}
             />
-            {document && document.data.length > 0 && (
+            {editor.document && editor.data.length > 0 && (
               <div className="border-t border-retro-grid/30">
                 <CharacterRomPanel
-                  data={document.data}
-                  fileName={document.metadata.fileName || document.name}
+                  data={editor.data}
+                  fileName={editor.document.metadata.fileName || editor.document.name}
                   onSelectRegion={handleSelectRegion}
                   highlightedRegion={highlightedRegion}
                 />
@@ -299,33 +332,114 @@ export function EditView() {
         rightSidebarWidth="280px"
         rightSidebarCollapsible
       >
-        {/* Main hex view area */}
+        {/* Main editor area */}
         <div className="h-full flex flex-col bg-retro-dark">
-          {document && document.data.length > 0 ? (
+          {/* Editor Header */}
+          <EditorHeader
+            documentName={editor.document?.name || "Untitled"}
+            isDirty={editor.isDirty}
+            fileSize={editor.data.length}
+            displaySettings={editor.displaySettings}
+            onDisplayModeChange={handleDisplayModeChange}
+            onSave={handleSave}
+            onSaveAs={handleSaveAs}
+            onShare={() => setShowShareModal(true)}
+            onSnapshots={() => setShowSnapshotsModal(true)}
+          />
+
+          {/* Editor Toolbar */}
+          <EditorToolbar
+            documentName={editor.document?.name}
+            isDirty={editor.isDirty}
+            isEmpty={editor.data.length === 0}
+            displaySettings={editor.displaySettings}
+            onSettingsChange={editor.setDisplaySettings}
+            canUndo={editor.canUndo}
+            canRedo={editor.canRedo}
+            undoCount={editor.undoCount}
+            redoCount={editor.redoCount}
+            history={editor.history}
+            historyIndex={editor.historyIndex}
+            totalHistoryEntries={editor.totalHistoryEntries}
+            onJumpToHistory={editor.jumpToHistory}
+            onClearHistory={() => setShowClearHistoryDialog(true)}
+            isSaving={isSaving}
+            isNew={isNew}
+            onOpen={handleOpenFile}
+            onSave={handleSave}
+            onSaveAs={handleSaveAs}
+            onExport={handleExport}
+            onUndo={editor.undo}
+            onRedo={editor.redo}
+            onCut={editor.cut}
+            onCopy={editor.copy}
+            onPaste={editor.paste}
+          />
+
+          {/* Main hex view area */}
+          {editor.document && editor.data.length > 0 ? (
             <div className="flex-1 overflow-hidden">
               <HexDataGrid
-                data={document.data}
-                displaySettings={displaySettings}
-                selection={selection}
-                cursorOffset={cursorOffset}
-                onSelectionChange={setSelection}
-                onCursorChange={setCursorOffset}
+                data={editor.data}
+                displaySettings={editor.displaySettings}
+                selection={editor.selection}
+                cursorOffset={editor.cursorOffset}
+                onSelectionChange={editor.setSelection}
+                onCursorChange={editor.setCursorOffset}
               />
             </div>
           ) : (
             <EmptyState onOpenFile={handleOpenFile} />
           )}
 
-          {/* Status bar */}
-          <StatusBar
-            document={document}
-            selection={selection}
-            cursorOffset={cursorOffset}
-            displaySettings={displaySettings}
-            isDirty={isDirty}
+          {/* Editor Footer (status bar) */}
+          <EditorFooter
+            fileSize={editor.data.length}
+            cursorOffset={editor.cursorOffset}
+            selection={editor.selection}
+            displaySettings={editor.displaySettings}
+            isDirty={editor.isDirty}
+            undoCount={editor.undoCount}
+            redoCount={editor.redoCount}
           />
         </div>
       </ToolContent>
+
+      {/* Snapshots Modal */}
+      <SnapshotsModal
+        isOpen={showSnapshotsModal}
+        onClose={() => setShowSnapshotsModal(false)}
+        snapshots={snapshots.snapshots}
+        loading={snapshots.loading}
+        count={snapshots.count}
+        maxSnapshots={snapshots.maxSnapshots}
+        atCapacity={snapshots.atCapacity}
+        onCreateSnapshot={handleCreateSnapshot}
+        onRestoreSnapshot={handleRestoreSnapshot}
+        onDeleteSnapshot={snapshots.deleteSnapshot}
+        onRenameSnapshot={snapshots.renameSnapshot}
+      />
+
+      {/* Share Modal */}
+      <ShareModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        name={editor.document?.name || "Untitled"}
+        data={editor.data}
+        description={editor.document?.metadata.description}
+      />
+
+      {/* Clear History Dialog */}
+      <ConfirmDialog
+        isOpen={showClearHistoryDialog}
+        title="Clear History"
+        message="Are you sure you want to clear all undo/redo history? This action cannot be undone."
+        confirmLabel="Clear History"
+        cancelLabel="Cancel"
+        onConfirm={handleClearHistoryConfirm}
+        onCancel={() => setShowClearHistoryDialog(false)}
+        variant="danger"
+      />
     </ToolLayout>
   );
 }
@@ -498,60 +612,6 @@ function EmptyState({ onOpenFile }: EmptyStateProps) {
         <Button variant="pink" onClick={onOpenFile}>
           Open File
         </Button>
-      </div>
-    </div>
-  );
-}
-
-interface StatusBarProps {
-  document: BinaryDocument | null;
-  selection: ByteSelection | null;
-  cursorOffset: number;
-  displaySettings: DisplaySettings;
-  isDirty: boolean;
-}
-
-function StatusBar({
-  document,
-  selection,
-  cursorOffset,
-  displaySettings,
-  isDirty,
-}: StatusBarProps) {
-  return (
-    <div className="h-8 px-4 flex items-center justify-between bg-retro-navy border-t border-retro-grid/30 text-xs text-gray-400">
-      <div className="flex items-center gap-4">
-        {document && (
-          <>
-            <span>
-              Offset:{" "}
-              <span className="text-retro-cyan font-mono">
-                {formatOffset(
-                  cursorOffset,
-                  displaySettings.offsetBase,
-                  document.data.length
-                )}
-              </span>
-            </span>
-            {selection && (
-              <span>
-                Selected:{" "}
-                <span className="text-retro-pink font-mono">
-                  {Math.abs(selection.end - selection.start) + 1} bytes
-                </span>
-              </span>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="flex items-center gap-4">
-        {isDirty && <span className="text-retro-amber">Modified</span>}
-        {document && (
-          <span className="font-mono">
-            {document.data.length.toLocaleString()} bytes
-          </span>
-        )}
       </div>
     </div>
   );
