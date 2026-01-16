@@ -30,6 +30,8 @@ import {
   type RecentFile,
 } from "@/lib/binary-editor/storage/storage";
 import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
+import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
+import type { BinaryDocumentMetadata } from "@/lib/binary-editor/types";
 
 /**
  * Props for BinaryEditorLibrary
@@ -135,6 +137,8 @@ export function BinaryEditorLibrary({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
   const [viewMode, setViewMode] = useState<LibraryViewMode>("grid");
+  const [editMetadataId, setEditMetadataId] = useState<string | null>(null);
+  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
 
   // Get document name for delete confirmation
   const deleteDocName = useMemo(() => {
@@ -142,6 +146,13 @@ export function BinaryEditorLibrary({
     const doc = library.documents.find((d) => d.metadata.id === deleteId);
     return doc?.metadata.name || "";
   }, [deleteId, library.documents]);
+
+  // Get metadata for editing
+  const editMetadata = useMemo(() => {
+    if (!editMetadataId) return null;
+    const doc = library.documents.find((d) => d.metadata.id === editMetadataId);
+    return doc?.metadata || null;
+  }, [editMetadataId, library.documents]);
 
   // Handle open document
   const handleOpen = useCallback(
@@ -201,6 +212,49 @@ export function BinaryEditorLibrary({
       } catch (error) {
         console.error("Failed to toggle pin:", error);
         showToast("Failed to toggle pin", "error");
+      }
+    },
+    [library, showToast]
+  );
+
+  // Handle duplicate document
+  const handleDuplicate = useCallback(
+    async (id: string) => {
+      try {
+        const doc = await library.getById(id);
+        if (doc) {
+          const newName = `${doc.name} (Copy)`;
+          const newId = await library.saveAs(doc, newName);
+          showToast(`Created "${newName}"`, "success");
+          // Navigate to the new document
+          router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+        }
+      } catch (error) {
+        console.error("Failed to duplicate document:", error);
+        showToast("Failed to duplicate document", "error");
+      }
+    },
+    [library, showToast, router]
+  );
+
+  // Handle edit metadata
+  const handleEditMetadata = useCallback((id: string) => {
+    setEditMetadataId(id);
+  }, []);
+
+  // Handle save metadata
+  const handleSaveMetadata = useCallback(
+    async (updatedMetadata: BinaryDocumentMetadata) => {
+      setIsSavingMetadata(true);
+      try {
+        await library.updateMetadata(updatedMetadata.id, updatedMetadata);
+        showToast("Document updated", "success");
+        setEditMetadataId(null);
+      } catch (error) {
+        console.error("Failed to update metadata:", error);
+        showToast("Failed to update document", "error");
+      } finally {
+        setIsSavingMetadata(false);
       }
     },
     [library, showToast]
@@ -492,6 +546,8 @@ export function BinaryEditorLibrary({
           onOpen={handleOpen}
           onDelete={setDeleteId}
           onTogglePin={handleTogglePin}
+          onDuplicate={handleDuplicate}
+          onRename={handleEditMetadata}
         />
       )}
 
@@ -549,6 +605,15 @@ export function BinaryEditorLibrary({
         onConfirm={handleDeleteMultiple}
         onCancel={() => setDeleteMultipleIds([])}
         variant="danger"
+      />
+
+      {/* Metadata edit modal */}
+      <MetadataEditModal
+        isOpen={!!editMetadataId}
+        onClose={() => setEditMetadataId(null)}
+        metadata={editMetadata}
+        onSave={handleSaveMetadata}
+        isSaving={isSavingMetadata}
       />
     </div>
   );

@@ -82,6 +82,12 @@ export const BINARY_EDITOR_STORAGE_KEY_PREFERENCES =
 export const BINARY_EDITOR_STORAGE_KEY_ONBOARDING =
   "retrostack-binary-editor-onboarding";
 
+/**
+ * Tips overlay preferences
+ */
+export const BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY =
+  "retrostack-binary-editor-tips-overlay";
+
 // =============================================================================
 // Key Utilities
 // =============================================================================
@@ -112,6 +118,7 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
   BINARY_EDITOR_STORAGE_KEY_TEMPLATES,
   BINARY_EDITOR_STORAGE_KEY_PREFERENCES,
   BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
+  BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
 ] as const;
 
 /**

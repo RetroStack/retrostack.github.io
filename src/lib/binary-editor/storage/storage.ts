@@ -17,6 +17,60 @@ import {
 } from "./keys";
 
 // =============================================================================
+// Database Corruption State
+// =============================================================================
+
+/**
+ * State tracking for database corruption detection
+ */
+export interface DatabaseCorruptionState {
+  isCorrupted: boolean;
+  errorMessage?: string;
+}
+
+let corruptionState: DatabaseCorruptionState = {
+  isCorrupted: false,
+};
+
+type CorruptionListener = (state: DatabaseCorruptionState) => void;
+const corruptionListeners = new Set<CorruptionListener>();
+
+/**
+ * Notify all listeners of corruption state change
+ */
+function notifyCorruptionListeners(): void {
+  corruptionListeners.forEach((listener) => listener({ ...corruptionState }));
+}
+
+/**
+ * Mark the database as corrupted
+ */
+function setDatabaseCorrupted(errorMessage: string): void {
+  corruptionState = {
+    isCorrupted: true,
+    errorMessage,
+  };
+  notifyCorruptionListeners();
+}
+
+/**
+ * Get current database corruption state
+ */
+export function getDatabaseCorruptionState(): DatabaseCorruptionState {
+  return { ...corruptionState };
+}
+
+/**
+ * Subscribe to database corruption events
+ * @param listener - Callback when corruption is detected
+ * @returns Unsubscribe function
+ */
+export function onDatabaseCorruption(listener: CorruptionListener): () => void {
+  corruptionListeners.add(listener);
+  return () => corruptionListeners.delete(listener);
+}
+
+// =============================================================================
 // IndexedDB Configuration
 // =============================================================================
 
@@ -24,13 +78,28 @@ const IDB_DATABASE_NAME = "retrostack-binary-editor";
 const IDB_VERSION = 1;
 
 /**
- * Open IndexedDB database
+ * Open IndexedDB database with corruption detection
  */
 async function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(IDB_DATABASE_NAME, IDB_VERSION);
 
-    request.onerror = () => reject(request.error);
+    request.onerror = () => {
+      const error = request.error;
+      // Detect known corruption error patterns
+      const errorMessage = error?.message || String(error);
+      if (
+        errorMessage.includes("InvalidStateError") ||
+        errorMessage.includes("corrupt") ||
+        errorMessage.includes("Internal error opening backing store")
+      ) {
+        setDatabaseCorrupted(
+          "The binary editor database appears to be corrupted. Your data may be unrecoverable."
+        );
+      }
+      reject(error);
+    };
+
     request.onsuccess = () => resolve(request.result);
 
     request.onupgradeneeded = (event) => {

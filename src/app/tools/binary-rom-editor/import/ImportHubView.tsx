@@ -3,6 +3,7 @@
  *
  * Selection page for choosing import format.
  * Supports file upload with format auto-detection or manual selection.
+ * Integrates with library navigation for seamless return flow.
  *
  * @module app/tools/binary-rom-editor/import/ImportHubView
  */
@@ -16,6 +17,8 @@ import { Footer } from "@/components/layout/Footer";
 import { Container } from "@/components/ui/Container";
 import { NeonText } from "@/components/effects/NeonText";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/hooks/useToast";
+import { useEditorReturn } from "@/hooks/binary-editor/useEditorReturn";
 import {
   type ImportFormat,
   IMPORT_FORMATS,
@@ -24,6 +27,7 @@ import {
 } from "@/lib/binary-editor/import/formats";
 import { indexedDBDocumentStorage } from "@/lib/binary-editor/storage/storage";
 import type { BinaryDocument, BinaryDocumentMetadata } from "@/lib/binary-editor/types";
+import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 
 interface FormatOption {
   id: ImportFormat;
@@ -173,6 +177,8 @@ const colorClasses = {
 export function ImportHubView() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
+  const { backUrl, backLabel, isFromEditor, editId } = useEditorReturn();
 
   const [selectedFormat, setSelectedFormat] = useState<ImportFormat>("auto");
   const [isImporting, setIsImporting] = useState(false);
@@ -212,6 +218,13 @@ export function ImportHubView() {
       // Create document metadata
       const baseName = importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
       const docId = crypto.randomUUID();
+
+      // Add tag based on import format
+      const tags: string[] = [];
+      if (importResult.format !== "binary") {
+        tags.push(`imported-${importResult.format}`);
+      }
+
       const metadata: BinaryDocumentMetadata = {
         id: docId,
         name: importResult.name || baseName,
@@ -223,6 +236,7 @@ export function ImportHubView() {
         description: importResult.startAddress !== undefined
           ? `Imported from ${importResult.format} (address: 0x${importResult.startAddress.toString(16)})`
           : `Imported from ${importResult.format}`,
+        tags: tags.length > 0 ? tags : undefined,
       };
 
       // Create binary document
@@ -237,15 +251,21 @@ export function ImportHubView() {
 
       // Save to storage
       await indexedDBDocumentStorage.saveDocument(doc);
-      const savedId = docId;
+      showToast(`Imported "${metadata.name}" (${formatFileSize(importResult.data.length)})`, "success");
 
-      // Navigate to editor with the new document
-      router.push(`/tools/binary-rom-editor?id=${savedId}`);
+      // Navigate based on context
+      if (isFromEditor && editId) {
+        // If came from editor, go back to editor
+        router.push(`/tools/binary-rom-editor/edit?id=${editId}`);
+      } else {
+        // Otherwise go to library, highlighting the new document
+        router.push(`/tools/binary-rom-editor?highlight=${docId}`);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save document");
       setIsImporting(false);
     }
-  }, [importResult, router]);
+  }, [importResult, router, showToast, isFromEditor, editId]);
 
   // Handle cancel/reset
   const handleReset = useCallback(() => {
@@ -274,7 +294,7 @@ export function ImportHubView() {
           {/* Page header */}
           <div className="mb-8">
             <Link
-              href="/tools/binary-rom-editor"
+              href={backUrl}
               className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg
@@ -290,7 +310,7 @@ export function ImportHubView() {
                   d="M15 19l-7-7 7-7"
                 />
               </svg>
-              Back to Binary Editor
+              {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
               <NeonText color="cyan">Import Binary</NeonText>
@@ -319,7 +339,10 @@ export function ImportHubView() {
                   )}
                   <div className="flex justify-between">
                     <span className="text-gray-400">Size:</span>
-                    <span className="text-white">{importResult.data.length.toLocaleString()} bytes</span>
+                    <span className="text-white">
+                      {formatFileSize(importResult.data.length)}
+                      <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
+                    </span>
                   </div>
                   {importResult.startAddress !== undefined && (
                     <div className="flex justify-between">
