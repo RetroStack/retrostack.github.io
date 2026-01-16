@@ -21,6 +21,8 @@ import {
   type DiffRegion,
 } from "@/lib/binary-editor/diff/compare";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
+import { CloseIcon } from "@/components/ui/icons/UIIcons";
+import { UploadIcon, SwapIcon } from "@/components/ui/icons/FileIcons";
 
 /**
  * File info for display
@@ -89,14 +91,7 @@ function FileDropZone({ onDrop, label = "Drop file here", className = "" }: File
       onDrop={handleDrop}
       onClick={handleClick}
     >
-      <svg
-        className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-500"}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-      </svg>
+      <UploadIcon className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-500"}`} />
       <span className={`text-sm ${isDragging ? "text-retro-cyan" : "text-gray-400"}`}>
         {label}
       </span>
@@ -360,9 +355,7 @@ export function CompareView() {
                       className="text-gray-400 hover:text-white transition-colors"
                       title="Remove"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
+                      <CloseIcon className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="text-sm text-gray-500">
@@ -390,9 +383,7 @@ export function CompareView() {
                       className="text-gray-400 hover:text-white transition-colors"
                       title="Remove"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
+                      <CloseIcon className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="text-sm text-gray-500">
@@ -437,9 +428,7 @@ export function CompareView() {
                   className="p-1.5 text-gray-400 hover:text-white transition-colors"
                   title="Swap files"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                  </svg>
+                  <SwapIcon className="w-4 h-4" />
                 </button>
 
                 {/* Clear button */}
@@ -448,9 +437,7 @@ export function CompareView() {
                   className="p-1.5 text-gray-400 hover:text-white transition-colors"
                   title="Clear files"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <CloseIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>

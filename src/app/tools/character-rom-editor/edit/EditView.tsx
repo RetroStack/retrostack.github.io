@@ -35,6 +35,34 @@ import { CharacterContextMenu, useContextMenu } from "@/components/character-edi
 import { KeyboardShortcutsHelp } from "@/components/character-editor/help/KeyboardShortcutsHelp";
 import { TipsOverlay } from "@/components/character-editor/help/TipsOverlay";
 import { LightbulbIcon } from "@/components/ui/icons/ActionIcons";
+import {
+  SearchIcon,
+  GridViewIcon,
+  UndoIcon,
+  RedoIcon,
+  ResetIcon,
+  HelpIcon,
+  ShareIcon,
+  CloseIcon,
+  ResizeIcon,
+  ReorderIcon,
+  NotesIcon,
+  OverlayIcon,
+  SimilarIcon,
+  TextPreviewIcon,
+  SnapshotsIcon,
+  TrashDetailedIcon,
+  DuplicateDocIcon,
+  MetadataIcon,
+} from "@/components/ui/icons/UIIcons";
+import {
+  NewDocumentIcon,
+  SaveIcon,
+  SaveAsIcon,
+  ImportSetIcon,
+  ExportSetIcon,
+  PasteHexIcon,
+} from "@/components/ui/icons/FileIcons";
 import { MetadataEditModal } from "./modals/MetadataEditModal";
 import { ResizeModal } from "./modals/ResizeModal";
 import { ImportCharactersModal } from "./modals/ImportCharactersModal";
@@ -729,19 +757,7 @@ export function EditView() {
       id: "new",
       label: "New Set",
       tooltip: "Create a new character set",
-      icon: (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          {/* Document with plus */}
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
-          />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 2v6h6" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11v6m-3-3h6" />
-        </svg>
-      ),
+      icon: <NewDocumentIcon className="w-4 h-4" />,
       onClick: () =>
         router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
       priority: 3,
@@ -753,23 +769,7 @@ export function EditView() {
         ? "Cannot save built-in character set (use Save As)"
         : "Save character set to browser storage",
       shortcut: "Ctrl+S",
-      icon: (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          {/* Floppy disk outline */}
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"
-          />
-          {/* Label area */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3v5h8V3" />
-          {/* Metal slider */}
-          <rect x="14" y="3" width="2" height="5" rx="0.5" fill="currentColor" stroke="none" />
-          {/* Center label */}
-          <rect x="8" y="12" width="8" height="6" rx="1" strokeWidth={2} />
-        </svg>
-      ),
+      icon: <SaveIcon className="w-4 h-4" />,
       onClick: handleSave,
       disabled: saving || !editor.isDirty || characterSet?.metadata.isBuiltIn,
       active: editor.isDirty && !characterSet?.metadata.isBuiltIn,
@@ -780,23 +780,7 @@ export function EditView() {
       label: "Save Set As",
       tooltip: "Save as a new character set with a different name",
       shortcut: "Ctrl+Alt+S",
-      icon: (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          {/* Floppy disk outline */}
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"
-          />
-          {/* Label area */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3v5h6V3" />
-          {/* Plus sign for "save as" */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M18 8v4m-2-2h4" />
-          {/* Center label */}
-          <rect x="8" y="12" width="8" height="6" rx="1" strokeWidth={2} />
-        </svg>
-      ),
+      icon: <SaveAsIcon className="w-4 h-4" />,
       onClick: openSaveAsDialog,
       priority: 1,
     },
@@ -804,19 +788,7 @@ export function EditView() {
       id: "duplicate",
       label: "Duplicate Set",
       tooltip: "Create a copy of this character set",
-      icon: (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          {/* Back document */}
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2"
-          />
-          {/* Front document */}
-          <rect x="8" y="8" width="12" height="12" rx="2" strokeWidth={2} />
-        </svg>
-      ),
+      icon: <DuplicateDocIcon className="w-4 h-4" />,
       onClick: openDuplicateDialog,
       priority: 1,
     },
@@ -824,17 +796,7 @@ export function EditView() {
       id: "delete",
       label: "Delete Set",
       tooltip: "Delete this character set from browser storage",
-      icon: (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          {/* Trash can lid */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 3h4" />
-          {/* Trash can body */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 6v14a2 2 0 002 2h8a2 2 0 002-2V6" />
-          {/* Lines inside */}
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 10v8M14 10v8" />
-        </svg>
-      ),
+      icon: <TrashDetailedIcon className="w-4 h-4" />,
       onClick: () => setShowDeleteConfirm(true),
       disabled: characterSet?.metadata.isBuiltIn,
       priority: 1,
@@ -846,16 +808,7 @@ export function EditView() {
       label: "Edit Info",
       tooltip: "Edit character set name and description",
       shortcut: "F2",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-          />
-        </svg>
-      ),
+      icon: <MetadataIcon className="w-4 h-4" />,
       onClick: () => setShowMetadataModal(true),
       priority: 3,
     },
@@ -863,16 +816,7 @@ export function EditView() {
       id: "resize",
       label: "Resize Set",
       tooltip: "Change character dimensions (width × height)",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
-          />
-        </svg>
-      ),
+      icon: <ResizeIcon className="w-4 h-4" />,
       onClick: () => setShowResizeModal(true),
       priority: 0,
     },
@@ -881,16 +825,7 @@ export function EditView() {
       label: "Reorder",
       tooltip: "Drag and drop to reorder characters",
       shortcut: "O",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
-          />
-        </svg>
-      ),
+      icon: <ReorderIcon className="w-4 h-4" />,
       onClick: () => setShowReorderModal(true),
       priority: 0,
     },
@@ -899,16 +834,7 @@ export function EditView() {
       label: "Notes",
       tooltip: "Add notes and annotations",
       shortcut: "N",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-          />
-        </svg>
-      ),
+      icon: <NotesIcon className="w-4 h-4" />,
       onClick: () => setShowNotesModal(true),
       priority: 1,
       active: notes.hasNotes,
@@ -921,16 +847,7 @@ export function EditView() {
       label: "Undo",
       tooltip: "Undo last change",
       shortcut: "Ctrl+Z",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
-          />
-        </svg>
-      ),
+      icon: <UndoIcon className="w-4 h-4" />,
       onClick: editor.undo,
       disabled: !editor.canUndo,
       priority: 3,
@@ -940,16 +857,7 @@ export function EditView() {
       label: "Redo",
       tooltip: "Redo last undone change",
       shortcut: "Ctrl+Y",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"
-          />
-        </svg>
-      ),
+      icon: <RedoIcon className="w-4 h-4" />,
       onClick: editor.redo,
       disabled: !editor.canRedo,
       priority: 3,
@@ -959,16 +867,7 @@ export function EditView() {
       label: "Reset Set",
       tooltip: "Discard all unsaved changes",
       shortcut: "Ctrl+Alt+R",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-          />
-        </svg>
-      ),
+      icon: <ResetIcon className="w-4 h-4" />,
       onClick: handleReset,
       disabled: !editor.isDirty,
       priority: 2,
@@ -980,16 +879,7 @@ export function EditView() {
       label: "Go to",
       tooltip: "Jump to a specific character by index",
       shortcut: "G",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
-      ),
+      icon: <SearchIcon className="w-4 h-4" />,
       onClick: () => setShowGoToModal(true),
       priority: 0,
     },
@@ -998,16 +888,7 @@ export function EditView() {
       label: "ASCII Map",
       tooltip: "View all characters in a grid with ASCII codes",
       shortcut: "M",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-          />
-        </svg>
-      ),
+      icon: <GridViewIcon className="w-4 h-4" />,
       onClick: () => setShowAsciiMap(true),
       priority: 0,
     },
@@ -1017,16 +898,7 @@ export function EditView() {
       id: "overlay",
       label: "Overlay",
       tooltip: "Overlay another character set for tracing",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-          />
-        </svg>
-      ),
+      icon: <OverlayIcon className="w-4 h-4" />,
       onClick: () => {
         if (overlayCharacterSet) {
           setOverlayCharacterSet(null);
@@ -1042,16 +914,7 @@ export function EditView() {
       id: "similar-characters",
       label: "Similar",
       tooltip: "Find similar character sets to compare and use as overlay",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-          />
-        </svg>
-      ),
+      icon: <SimilarIcon className="w-4 h-4" />,
       onClick: () => setShowSimilarCharacters(true),
       priority: 0,
     },
@@ -1060,11 +923,7 @@ export function EditView() {
       label: "Preview",
       tooltip: "Preview text rendered with this character set",
       shortcut: "T",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
-        </svg>
-      ),
+      icon: <TextPreviewIcon className="w-4 h-4" />,
       onClick: () => setShowTextPreview(true),
       priority: 2,
     },
@@ -1073,16 +932,7 @@ export function EditView() {
       label: `Snapshots (${snapshots.snapshots.length})`,
       tooltip: "Save and restore named versions of your work",
       shortcut: "Ctrl+Shift+S",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-          />
-        </svg>
-      ),
+      icon: <SnapshotsIcon className="w-4 h-4" />,
       onClick: () => setShowSnapshots(true),
       priority: 1,
       active: snapshots.snapshots.length > 0,
@@ -1094,16 +944,7 @@ export function EditView() {
       id: "import-set",
       label: "Import Set",
       tooltip: "Import a character set from file",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 5v14a2 2 0 002 2h10a2 2 0 002-2V5M12 3v12m0 0l4-4m-4 4l-4-4"
-          />
-        </svg>
-      ),
+      icon: <ImportSetIcon className="w-4 h-4" />,
       onClick: () =>
         router.push(
           `/tools/character-rom-editor/import?from=editor&editId=${id}`
@@ -1115,17 +956,7 @@ export function EditView() {
       label: "Paste Hex",
       tooltip: "Paste hex data to import characters",
       shortcut: "Ctrl+Shift+V",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-          />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11v6m0 0l3-3m-3 3l-3-3" />
-        </svg>
-      ),
+      icon: <PasteHexIcon className="w-4 h-4" />,
       onClick: () => setShowHexPasteModal(true),
       priority: 0,
     },
@@ -1134,16 +965,7 @@ export function EditView() {
       label: "Export Set",
       tooltip: "Export character set as ROM binary file",
       shortcut: "E",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 5v14a2 2 0 002 2h10a2 2 0 002-2V5M12 21V9m0 0l4 4m-4-4l-4 4"
-          />
-        </svg>
-      ),
+      icon: <ExportSetIcon className="w-4 h-4" />,
       onClick: handleExport,
       priority: 1,
     },
@@ -1152,16 +974,7 @@ export function EditView() {
       label: "Share",
       tooltip: "Generate a shareable link to this character set",
       shortcut: "Ctrl+Shift+E",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-          />
-        </svg>
-      ),
+      icon: <ShareIcon className="w-4 h-4" />,
       onClick: () => setShowShare(true),
       priority: 0,
     },
@@ -1180,16 +993,7 @@ export function EditView() {
       label: "Help",
       tooltip: "View all keyboard shortcuts and help",
       shortcut: "?",
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      ),
+      icon: <HelpIcon className="w-4 h-4" />,
       onClick: () => setShowShortcutsHelp(true),
       priority: 3,
     },
@@ -1354,9 +1158,7 @@ export function EditView() {
                     className="text-gray-400 hover:text-red-400 transition-colors"
                     title="Remove overlay"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <CloseIcon className="w-4 h-4" />
                   </button>
                 </div>
               )}

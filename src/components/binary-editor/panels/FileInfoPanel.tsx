@@ -12,6 +12,9 @@ import { useState, useCallback } from "react";
 import type { BinaryDocument } from "@/lib/binary-editor/types";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { useChecksum } from "@/hooks/binary-editor/useChecksum";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import { CopyIcon } from "@/components/ui/icons/ActionIcons";
+import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
 
 /**
  * Props for FileInfoPanel
@@ -64,18 +67,9 @@ function InfoRow({ label, value, mono = false, copyable = false }: InfoRowProps)
             title="Copy"
           >
             {copied ? (
-              <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+              <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" />
             ) : (
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                />
-              </svg>
+              <CopyIcon className="w-3 h-3" />
             )}
           </button>
         )}
@@ -128,14 +122,7 @@ export function FileInfoPanel({
               className="p-1 text-gray-400 hover:text-white transition-colors"
               title={collapsed ? "Expand" : "Collapse"}
             >
-              <svg
-                className={`w-4 h-4 transition-transform ${collapsed ? "rotate-180" : ""}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              <ChevronDownIcon className={`w-4 h-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
             </button>
           )}
         </div>

@@ -23,6 +23,9 @@ import {
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import type { BinarySnapshot } from "@/lib/binary-editor/storage/snapshots";
+import { CameraIcon, SpinnerIcon, CloseIcon, EditIcon } from "@/components/ui/icons/UIIcons";
+import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
+import { DeleteIcon } from "@/components/ui/icons/ActionIcons";
 
 /**
  * Format file size for display
@@ -124,25 +127,7 @@ function SnapshotItem({
     <div className="flex items-center gap-3 p-3 rounded border border-retro-grid/30 bg-retro-dark/50 hover:border-retro-grid/50 transition-colors">
       {/* Snapshot icon */}
       <div className="w-10 h-10 rounded bg-retro-violet/20 flex items-center justify-center flex-shrink-0">
-        <svg
-          className="w-5 h-5 text-retro-violet"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-          />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
+        <CameraIcon className="w-5 h-5 text-retro-violet" />
       </div>
 
       {/* Snapshot info */}
@@ -162,18 +147,14 @@ function SnapshotItem({
               className="p-1 text-green-400 hover:text-green-300"
               title="Save"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+              <CheckmarkStrokeIcon className="w-4 h-4" />
             </button>
             <button
               onClick={handleCancelEdit}
               className="p-1 text-gray-400 hover:text-gray-300"
               title="Cancel"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon className="w-4 h-4" />
             </button>
           </div>
         ) : (
@@ -206,28 +187,14 @@ function SnapshotItem({
             className="p-1.5 text-gray-400 hover:text-white hover:bg-retro-grid/20 rounded transition-colors"
             title="Rename"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-              />
-            </svg>
+            <EditIcon className="w-4 h-4" />
           </button>
           <button
             onClick={() => onDelete(snapshot.id)}
             className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
             title="Delete"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
+            <DeleteIcon className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -374,25 +341,7 @@ export function SnapshotsModal({
       >
         <ModalHeader onClose={onClose} showCloseButton>
           <div className="flex items-center gap-3">
-            <svg
-              className="w-6 h-6 text-retro-violet"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
+            <CameraIcon className="w-6 h-6 text-retro-violet" />
             <div>
               <h2 className="text-lg font-semibold text-white">Snapshots</h2>
               <p className="text-xs text-gray-400">
@@ -434,41 +383,11 @@ export function SnapshotsModal({
           {/* Snapshots list */}
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <svg
-                className="animate-spin h-6 w-6 text-retro-violet"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
+              <SpinnerIcon className="animate-spin h-6 w-6 text-retro-violet" />
             </div>
           ) : snapshots.length === 0 ? (
             <div className="text-center py-8">
-              <svg
-                className="w-12 h-12 mx-auto text-gray-600 mb-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                />
-              </svg>
+              <CameraIcon className="w-12 h-12 mx-auto text-gray-600 mb-3" />
               <p className="text-gray-400">No snapshots yet</p>
               <p className="text-sm text-gray-500 mt-1">
                 Create a snapshot to save a version of your work.

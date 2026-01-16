@@ -237,3 +237,197 @@ export function FolderOpenIcon({ className, size, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * New document icon - folder with plus sign
+ */
+export function NewDocIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Save icon - floppy disk with label area and metal slider
+ */
+export function SaveIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      {...props}
+    >
+      {/* Floppy disk outline */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"
+      />
+      {/* Label area */}
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3v5h8V3" />
+      {/* Metal slider */}
+      <rect x="14" y="3" width="2" height="5" rx="0.5" fill="currentColor" stroke="none" />
+      {/* Center label */}
+      <rect x="8" y="12" width="8" height="6" rx="1" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * Save As icon - floppy disk with plus sign
+ */
+export function SaveAsIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      {...props}
+    >
+      {/* Floppy disk outline */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"
+      />
+      {/* Label area */}
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 3v5h6V3" />
+      {/* Plus sign for "save as" */}
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M18 8v4m-2-2h4" />
+      {/* Center label */}
+      <rect x="8" y="12" width="8" height="6" rx="1" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * Swap icon - bidirectional arrows for swapping items
+ */
+export function SwapIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+      />
+    </svg>
+  );
+}
+
+/**
+ * New document icon - document with plus sign
+ */
+export function NewDocumentIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      {...props}
+    >
+      {/* Document with plus */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+      />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 2v6h6" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11v6m-3-3h6" />
+    </svg>
+  );
+}
+
+/**
+ * Import set icon - arrow down into document
+ */
+export function ImportSetIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 5v14a2 2 0 002 2h10a2 2 0 002-2V5M12 3v12m0 0l4-4m-4 4l-4-4"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Export set icon - arrow up from document
+ */
+export function ExportSetIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 5v14a2 2 0 002 2h10a2 2 0 002-2V5M12 21V9m0 0l4 4m-4-4l-4 4"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Paste hex icon - clipboard with down arrow
+ */
+export function PasteHexIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+      />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11v6m0 0l3-3m-3 3l-3-3" />
+    </svg>
+  );
+}

@@ -18,6 +18,9 @@ import { useState, useCallback, memo } from "react";
 import type { ByteSelection, DisplaySettings, DataInspectorValues } from "@/lib/binary-editor/types";
 import { formatOffset } from "@/lib/binary-editor/utils/formatting";
 import { useDataInspector, getDataTypesForEndian } from "@/hooks/binary-editor/useDataInspector";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import { CopyIcon } from "@/components/ui/icons/ActionIcons";
+import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
 
 /**
  * Props for DataInspectorPanel
@@ -60,18 +63,9 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       title={`Copy ${label}`}
     >
       {copied ? (
-        <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
+        <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" />
       ) : (
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-          />
-        </svg>
+        <CopyIcon className="w-3 h-3" />
       )}
     </button>
   );
@@ -130,14 +124,7 @@ function Section({ title, children, defaultExpanded = true }: SectionProps) {
         className="w-full flex items-center justify-between px-2 py-1.5 hover:bg-retro-grid/10 transition-colors"
       >
         <span className="text-xs text-gray-400 uppercase tracking-wider">{title}</span>
-        <svg
-          className={`w-3 h-3 text-gray-500 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-3 h-3 text-gray-500 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`} />
       </button>
       {expanded && <div className="px-1 pb-2">{children}</div>}
     </div>
@@ -187,9 +174,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
             className="p-1 text-gray-400 hover:text-white transition-colors"
             title="Expand"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
+            <ChevronDownIcon className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -242,9 +227,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
               className="p-1 text-gray-400 hover:text-white transition-colors"
               title="Collapse"
             >
-              <svg className="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              <ChevronDownIcon className="w-4 h-4 rotate-180" />
             </button>
           )}
         </div>

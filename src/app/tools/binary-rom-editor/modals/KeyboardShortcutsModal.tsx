@@ -14,6 +14,7 @@ import {
   getCategoryLabel,
   type KeyboardShortcut,
 } from "@/hooks/binary-editor/useKeyboardShortcuts";
+import { InfoIcon } from "@/components/ui/icons/UIIcons";
 
 /**
  * Props for KeyboardShortcutsModal
@@ -151,19 +152,7 @@ export function KeyboardShortcutsModal({
       <div className="p-4 space-y-6 max-h-[60vh] overflow-y-auto">
         {/* Tip */}
         <div className="flex items-start gap-2 p-3 bg-retro-cyan/10 border border-retro-cyan/30 rounded-lg">
-          <svg
-            className="w-5 h-5 text-retro-cyan flex-shrink-0 mt-0.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
+          <InfoIcon className="w-5 h-5 text-retro-cyan flex-shrink-0 mt-0.5" />
           <div className="text-sm text-gray-300">
             <span className="font-medium text-retro-cyan">Tip:</span> Press{" "}
             <kbd className="px-1.5 py-0.5 bg-retro-dark border border-retro-grid/50 rounded text-xs font-mono">

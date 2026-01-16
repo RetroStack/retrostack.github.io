@@ -196,3 +196,39 @@ export function SettingsIcon({ className, size, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * Warning triangle icon (filled style)
+ */
+export function WarningIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="currentColor"
+      viewBox="0 0 20 20"
+      {...props}
+    >
+      <path
+        fillRule="evenodd"
+        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Filled circle icon (for status indicators like "modified")
+ */
+export function CircleFilledIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <circle cx="12" cy="12" r="8" />
+    </svg>
+  );
+}

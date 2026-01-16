@@ -28,6 +28,17 @@ import {
 import { indexedDBDocumentStorage } from "@/lib/binary-editor/storage/storage";
 import type { BinaryDocument, BinaryDocumentMetadata } from "@/lib/binary-editor/types";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
+import { LightbulbIcon } from "@/components/ui/icons/ActionIcons";
+import { FileWithLinesIcon, UploadIcon } from "@/components/ui/icons/FileIcons";
+import {
+  TerminalIcon,
+  MicrochipIcon,
+  CodeIcon,
+  ListViewIcon,
+  ChevronLeftIcon,
+  CircleCheckIcon,
+} from "@/components/ui/icons/UIIcons";
+import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
 
 interface FormatOption {
   id: ImportFormat;
@@ -42,96 +53,42 @@ const FORMAT_OPTIONS: FormatOption[] = [
     id: "auto",
     title: "Auto-Detect",
     description: "Automatically detect the file format based on content and extension.",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-        />
-      </svg>
-    ),
+    icon: <LightbulbIcon className="w-8 h-8" />,
     color: "cyan",
   },
   {
     id: "binary",
     title: "Binary File",
     description: "Raw binary data (.bin, .rom, .raw)",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-        />
-      </svg>
-    ),
+    icon: <FileWithLinesIcon className="w-8 h-8" />,
     color: "cyan",
   },
   {
     id: "intel-hex",
     title: "Intel HEX",
     description: "Intel HEX format for EPROMs and microcontrollers (.hex, .ihex)",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-        />
-      </svg>
-    ),
+    icon: <TerminalIcon className="w-8 h-8" />,
     color: "pink",
   },
   {
     id: "s-record",
     title: "Motorola S-Record",
     description: "Motorola S-record format for embedded systems (.srec, .s19)",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-        />
-      </svg>
-    ),
+    icon: <MicrochipIcon className="w-8 h-8" />,
     color: "amber",
   },
   {
     id: "c-array",
     title: "C/C++ Array",
     description: "C/C++ source code with byte array declaration (.c, .h)",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-        />
-      </svg>
-    ),
+    icon: <CodeIcon className="w-8 h-8" />,
     color: "violet",
   },
   {
     id: "assembly",
     title: "Assembly Data",
     description: "Assembly source with data directives (.asm, .s)",
-    icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M4 6h16M4 12h8m-8 6h16"
-        />
-      </svg>
-    ),
+    icon: <ListViewIcon className="w-8 h-8" />,
     color: "amber",
   },
 ];
@@ -299,19 +256,7 @@ export function ImportHubView() {
               href={backUrl}
               className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
+              <ChevronLeftIcon className="w-3 h-3" />
               {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
@@ -331,9 +276,7 @@ export function ImportHubView() {
                   <>
                     <div className="text-center py-4">
                       <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
-                        <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
+                        <CheckmarkStrokeIcon className="w-8 h-8 text-green-400" />
                       </div>
                       <h2 className="text-lg font-medium text-white mb-2">Import Successful!</h2>
                       <p className="text-sm text-gray-400">
@@ -463,13 +406,7 @@ export function ImportHubView() {
                           </p>
                         </div>
                         {isSelected && (
-                          <svg className="w-5 h-5 text-retro-cyan flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                              fillRule="evenodd"
-                              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
+                          <CircleCheckIcon className="w-5 h-5 text-retro-cyan flex-shrink-0" />
                         )}
                       </div>
                     </button>
@@ -499,19 +436,7 @@ export function ImportHubView() {
                     htmlFor="file-input"
                     className="cursor-pointer flex flex-col items-center"
                   >
-                    <svg
-                      className="w-12 h-12 text-gray-500 mb-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                      />
-                    </svg>
+                    <UploadIcon className="w-12 h-12 text-gray-500 mb-4" />
                     <span className="text-gray-300 mb-1">
                       {isImporting ? "Processing..." : "Click to upload a file"}
                     </span>

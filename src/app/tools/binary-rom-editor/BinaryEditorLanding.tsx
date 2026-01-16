@@ -12,6 +12,8 @@ import { useToast } from "@/hooks/useToast";
 import { MAX_FILE_SIZE } from "@/lib/binary-editor/storage/keys";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { readFileAsBytes } from "@/lib/binary-editor/utils/conversion";
+import { ChevronLeftIcon, PlusIcon, SpinnerIcon, ChipIcon } from "@/components/ui/icons/UIIcons";
+import { UploadFileIcon } from "@/components/ui/icons/FileIcons";
 
 /**
  * Landing page for the Binary ROM Editor
@@ -109,19 +111,7 @@ export function BinaryEditorLanding() {
               href="/tools"
               className="inline-flex items-center gap-2 text-retro-cyan hover:text-retro-pink transition-colors mb-4"
             >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
+              <ChevronLeftIcon className="w-4 h-4" />
               Back to Tools
             </Link>
 
@@ -153,21 +143,7 @@ export function BinaryEditorLanding() {
           >
             {/* Icon */}
             <div className="mb-6">
-              <svg
-                className={`w-16 h-16 mx-auto ${
-                  isDragging ? "text-retro-cyan" : "text-retro-pink"
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
-                />
-              </svg>
+              <ChipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
             </div>
 
             {/* Instructions */}
@@ -197,42 +173,12 @@ export function BinaryEditorLanding() {
               >
                 {isLoading ? (
                   <>
-                    <svg
-                      className="animate-spin -ml-1 mr-2 h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
+                    <SpinnerIcon className="animate-spin -ml-1 mr-2 h-4 w-4" />
                     Loading...
                   </>
                 ) : (
                   <>
-                    <svg
-                      className="w-5 h-5 mr-2"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
+                    <UploadFileIcon className="w-5 h-5 mr-2" />
                     Open File
                   </>
                 )}
@@ -244,19 +190,7 @@ export function BinaryEditorLanding() {
                 onClick={() => router.push("/tools/binary-rom-editor/edit")}
                 disabled={isLoading}
               >
-                <svg
-                  className="w-5 h-5 mr-2"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
+                <PlusIcon className="w-5 h-5 mr-2" />
                 Create Empty
               </Button>
             </div>

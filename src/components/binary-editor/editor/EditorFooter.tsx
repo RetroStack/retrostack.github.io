@@ -14,6 +14,8 @@
 
 import { formatOffset, formatSelectionRange, formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import type { ByteSelection, DisplaySettings } from "@/lib/binary-editor/types";
+import { UndoIcon, RedoIcon } from "@/components/ui/icons/UIIcons";
+import { CircleFilledIcon } from "@/components/ui/icons/StatusIcons";
 
 export interface EditorFooterProps {
   /** Total file size in bytes */
@@ -86,15 +88,11 @@ export function EditorFooter({
         {(undoCount > 0 || redoCount > 0) && (
           <div className="hidden md:flex items-center gap-2 text-gray-500">
             <span title={`${undoCount} undo${undoCount !== 1 ? "s" : ""} available (Ctrl+Z)`}>
-              <svg className="w-3 h-3 inline mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-              </svg>
+              <UndoIcon className="w-3 h-3 inline mr-0.5" />
               {undoCount}
             </span>
             <span title={`${redoCount} redo${redoCount !== 1 ? "s" : ""} available (Ctrl+Y)`}>
-              <svg className="w-3 h-3 inline mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
-              </svg>
+              <RedoIcon className="w-3 h-3 inline mr-0.5" />
               {redoCount}
             </span>
           </div>
@@ -116,9 +114,7 @@ export function EditorFooter({
         {/* Dirty indicator */}
         {isDirty && (
           <span className="text-retro-amber flex items-center gap-1">
-            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="8" />
-            </svg>
+            <CircleFilledIcon className="w-3 h-3" />
             <span className="hidden sm:inline">Modified</span>
           </span>
         )}

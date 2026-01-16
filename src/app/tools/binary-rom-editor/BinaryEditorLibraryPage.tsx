@@ -35,6 +35,8 @@ import { BINARY_EDITOR_STORAGE_KEY_ONBOARDING, MAX_FILE_SIZE } from "@/lib/binar
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { readFileAsBytes } from "@/lib/binary-editor/utils/conversion";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
+import { ChevronLeftIcon, HelpIcon, PlusIcon, ChipIcon } from "@/components/ui/icons/UIIcons";
+import { UploadIcon, UploadFileIcon } from "@/components/ui/icons/FileIcons";
 
 /**
  * Main library page for the Binary ROM Editor
@@ -413,9 +415,7 @@ export function BinaryEditorLibraryPage() {
                 href="/tools"
                 className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
+                <ChevronLeftIcon className="w-3 h-3" />
                 Back to Tools
               </Link>
               <h1 className="text-2xl sm:text-3xl font-display">
@@ -433,49 +433,26 @@ export function BinaryEditorLibraryPage() {
                   onClick={onboarding.start}
                   className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
                 >
-                  <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
+                  <HelpIcon className="w-4 h-4 min-[1120px]:mr-1" />
                   <span className="hidden min-[1120px]:inline">Tour</span>
                 </button>
               </Tooltip>
               <Tooltip content="Create a new empty document" position="bottom">
                 <Button variant="pink" onClick={handleCreate}>
-                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
+                  <PlusIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
                   <span className="hidden min-[1120px]:inline">Add ROM</span>
                 </Button>
               </Tooltip>
               <Tooltip content="Import from Intel HEX, S-Record, or other formats" position="bottom">
                 <Button variant="cyan" onClick={handleImport}>
-                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
+                  <UploadIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
                   <span className="hidden min-[1120px]:inline">Import ROM</span>
                 </Button>
               </Tooltip>
               {isOwnerMode && (
                 <Tooltip content="Export all documents (owner mode)" position="bottom">
                   <Button href="/tools/binary-rom-editor/export-all" variant="amber">
-                    <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
+                    <UploadFileIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
                     <span className="hidden min-[1120px]:inline">Export All</span>
                   </Button>
                 </Tooltip>
@@ -496,14 +473,7 @@ export function BinaryEditorLibraryPage() {
           {isDragging && (
             <div className="fixed inset-0 z-50 bg-retro-dark/90 flex items-center justify-center">
               <div className="text-center">
-                <svg className="w-16 h-16 mx-auto text-retro-cyan mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                  />
-                </svg>
+                <UploadFileIcon className="w-16 h-16 mx-auto text-retro-cyan mb-4" />
                 <p className="text-xl text-retro-cyan">Drop file to open</p>
                 <p className="text-sm text-gray-400 mt-2">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
               </div>
@@ -606,19 +576,7 @@ export function BinaryEditorLibraryPage() {
                 `}
               >
                 <div className="mb-6">
-                  <svg
-                    className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
-                    />
-                  </svg>
+                  <ChipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
                 </div>
 
                 <h2 className="text-xl font-semibold text-white mb-2">
@@ -628,20 +586,11 @@ export function BinaryEditorLibraryPage() {
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button variant="pink" size="lg" onClick={handleOpenFile} disabled={isLoading}>
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
+                    <UploadFileIcon className="w-5 h-5 mr-2" />
                     Open File
                   </Button>
                   <Button variant="ghost" size="lg" onClick={handleCreate} disabled={isLoading}>
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
+                    <PlusIcon className="w-5 h-5 mr-2" />
                     Create Empty
                   </Button>
                 </div>

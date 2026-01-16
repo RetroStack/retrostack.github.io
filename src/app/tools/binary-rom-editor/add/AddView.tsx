@@ -9,6 +9,8 @@ import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { NeonText } from "@/components/effects/NeonText";
 import { TagInput } from "@/components/ui/TagInput";
+import { ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/ui/icons/UIIcons";
+import { CopyIcon } from "@/components/ui/icons/ActionIcons";
 import { ManufacturerSystemSelect } from "@/components/character-editor/selectors/ManufacturerSystemSelect";
 import { GeneralRomChipSelect } from "@/components/binary-editor/selectors/GeneralRomChipSelect";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
@@ -244,19 +246,7 @@ export function AddView() {
               href="/tools/binary-rom-editor"
               className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
+              <ChevronLeftIcon className="w-3 h-3" />
               Back to Library
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
@@ -442,19 +432,7 @@ export function AddView() {
                     `}
                   >
                     <div className="w-10 h-10 rounded-full bg-retro-purple/30 flex items-center justify-center mb-3">
-                      <svg
-                        className="w-5 h-5 text-retro-pink"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
+                      <PlusIcon className="w-5 h-5 text-retro-pink" />
                     </div>
                     <h3 className="text-sm font-medium text-gray-200 mb-1">
                       Create Empty
@@ -477,19 +455,7 @@ export function AddView() {
                     `}
                   >
                     <div className="w-10 h-10 rounded-full bg-retro-cyan/20 flex items-center justify-center mb-3">
-                      <svg
-                        className="w-5 h-5 text-retro-cyan"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                        />
-                      </svg>
+                      <CopyIcon className="w-5 h-5 text-retro-cyan" />
                     </div>
                     <h3 className="text-sm font-medium text-gray-200 mb-1">
                       Copy from Existing
@@ -706,19 +672,7 @@ export function AddView() {
                     placeholder="Search documents..."
                     className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
                   />
-                  <svg
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    />
-                  </svg>
+                  <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 </div>
 
                 {/* Document list */}

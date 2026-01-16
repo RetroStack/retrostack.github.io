@@ -13,6 +13,8 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
+import { SpinnerIcon, ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import { DownloadIcon, ExportIcon } from "@/components/ui/icons/FileIcons";
 
 export interface SaveButtonsProps {
   /** Whether document has unsaved changes */
@@ -98,42 +100,12 @@ export function SaveButtons({
       >
         {isSaving ? (
           <>
-            <svg
-              className="w-4 h-4 mr-1.5 animate-spin"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
+            <SpinnerIcon className="w-4 h-4 mr-1.5 animate-spin" />
             Saving...
           </>
         ) : (
           <>
-            <svg
-              className="w-4 h-4 mr-1.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-              />
-            </svg>
+            <DownloadIcon className="w-4 h-4 mr-1.5" />
             Save
           </>
         )}
@@ -146,14 +118,7 @@ export function SaveButtons({
           className="p-2 rounded border border-retro-cyan/50 text-retro-cyan hover:bg-retro-cyan/10 transition-colors"
           title="More save options"
         >
-          <svg
-            className={`w-4 h-4 transition-transform ${showDropdown ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDownIcon className={`w-4 h-4 transition-transform ${showDropdown ? "rotate-180" : ""}`} />
         </button>
 
         {showDropdown && (
@@ -162,14 +127,7 @@ export function SaveButtons({
               onClick={handleSaveAs}
               className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-retro-grid/20 hover:text-white transition-colors flex items-center gap-2"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                />
-              </svg>
+              <DownloadIcon className="w-4 h-4" />
               Save As...
             </button>
             <div className="h-px bg-retro-grid/30 my-1" />
@@ -177,14 +135,7 @@ export function SaveButtons({
               onClick={handleExport}
               className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-retro-grid/20 hover:text-white transition-colors flex items-center gap-2"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
+              <ExportIcon className="w-4 h-4" />
               Export...
             </button>
           </div>

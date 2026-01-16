@@ -31,6 +31,7 @@ import {
 import type { SRecordFormat } from "@/lib/binary-editor/export/sRecord";
 import type { AssemblySyntax } from "@/lib/binary-editor/export/assembly";
 import type { CArrayDataType } from "@/lib/binary-editor/export/cArray";
+import { ExportIcon } from "@/components/ui/icons/FileIcons";
 
 export interface ExportModalProps {
   /** Whether the modal is open */
@@ -188,19 +189,7 @@ export function ExportModal({
     <Modal isOpen={isOpen} onClose={onClose} size="md" ariaLabel="Export">
       <ModalHeader onClose={onClose} showCloseButton>
         <div className="flex items-center gap-3">
-          <svg
-            className="w-6 h-6 text-retro-cyan"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
+          <ExportIcon className="w-6 h-6 text-retro-cyan" />
           <div>
             <h2 className="text-lg font-semibold text-white">Export</h2>
             <p className="text-xs text-gray-400">{data.length} bytes</p>

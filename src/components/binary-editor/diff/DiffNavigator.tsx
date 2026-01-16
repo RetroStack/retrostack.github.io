@@ -11,6 +11,7 @@
 import { useCallback, useMemo } from "react";
 import type { DiffResult, DiffRegion } from "@/lib/binary-editor/diff/compare";
 import { formatOffsetHex } from "@/lib/binary-editor/utils/conversion";
+import { FirstPageIcon, LastPageIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons/UIIcons";
 
 /**
  * Props for DiffNavigator
@@ -104,9 +105,7 @@ export function DiffNavigator({
             className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             title="First difference"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-            </svg>
+            <FirstPageIcon className="w-4 h-4" />
           </button>
           <button
             onClick={goToPrevious}
@@ -114,9 +113,7 @@ export function DiffNavigator({
             className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             title="Previous difference (Shift+F7)"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
+            <ChevronLeftIcon className="w-4 h-4" />
           </button>
           <button
             onClick={goToNext}
@@ -124,9 +121,7 @@ export function DiffNavigator({
             className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             title="Next difference (F7)"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
+            <ChevronRightIcon className="w-4 h-4" />
           </button>
           <button
             onClick={goToLast}
@@ -134,9 +129,7 @@ export function DiffNavigator({
             className="p-1.5 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             title="Last difference"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-            </svg>
+            <LastPageIcon className="w-4 h-4" />
           </button>
         </div>
 
@@ -175,9 +168,7 @@ export function DiffNavigator({
           className="p-2 bg-retro-dark border border-retro-grid/50 rounded text-gray-400 hover:text-white hover:border-retro-grid disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="First difference"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
+          <FirstPageIcon className="w-4 h-4" />
         </button>
         <button
           onClick={goToPrevious}
@@ -185,9 +176,7 @@ export function DiffNavigator({
           className="p-2 bg-retro-dark border border-retro-grid/50 rounded text-gray-400 hover:text-white hover:border-retro-grid disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Previous difference"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
+          <ChevronLeftIcon className="w-4 h-4" />
         </button>
         <button
           onClick={goToNext}
@@ -195,9 +184,7 @@ export function DiffNavigator({
           className="p-2 bg-retro-dark border border-retro-grid/50 rounded text-gray-400 hover:text-white hover:border-retro-grid disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Next difference"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronRightIcon className="w-4 h-4" />
         </button>
         <button
           onClick={goToLast}
@@ -205,9 +192,7 @@ export function DiffNavigator({
           className="p-2 bg-retro-dark border border-retro-grid/50 rounded text-gray-400 hover:text-white hover:border-retro-grid disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Last difference"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-          </svg>
+          <LastPageIcon className="w-4 h-4" />
         </button>
       </div>
 

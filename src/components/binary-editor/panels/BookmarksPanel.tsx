@@ -17,6 +17,8 @@ import type { Bookmark, DisplaySettings } from "@/lib/binary-editor/types";
 import { formatOffset } from "@/lib/binary-editor/utils/formatting";
 import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/hooks/binary-editor/useBookmarks";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
+import { CloseIcon, BookmarkIcon, PlusIcon, EditIcon } from "@/components/ui/icons/UIIcons";
+import { TrashIcon } from "@/components/ui/icons/FileIcons";
 
 /**
  * Props for BookmarksPanel
@@ -103,14 +105,7 @@ const BookmarkItem = memo(function BookmarkItem({
           className="p-1 text-gray-400 hover:text-white transition-colors"
           title="Edit"
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-            />
-          </svg>
+          <EditIcon className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={(e) => {
@@ -120,9 +115,7 @@ const BookmarkItem = memo(function BookmarkItem({
           className="p-1 text-gray-400 hover:text-red-400 transition-colors"
           title="Delete"
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <CloseIcon className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
@@ -345,9 +338,7 @@ export function BookmarksPanel({
             className="p-1 text-gray-400 hover:text-retro-cyan transition-colors disabled:opacity-50"
             title={isMaxReached ? "Maximum bookmarks reached" : "Add bookmark at cursor"}
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <PlusIcon className="w-4 h-4" />
           </button>
           {/* Clear button */}
           {bookmarks.length > 0 && (
@@ -356,14 +347,7 @@ export function BookmarksPanel({
               className="p-1 text-gray-400 hover:text-red-400 transition-colors"
               title="Clear all bookmarks"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                />
-              </svg>
+              <TrashIcon className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -388,19 +372,7 @@ export function BookmarksPanel({
       <div className="flex-1 overflow-y-auto p-2">
         {bookmarks.length === 0 ? (
           <div className="text-center py-8 text-gray-500 text-sm">
-            <svg
-              className="w-8 h-8 mx-auto mb-2 opacity-50"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-              />
-            </svg>
+            <BookmarkIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
             <p>No bookmarks</p>
             <p className="text-xs mt-1">Press Ctrl+B to add one</p>
           </div>

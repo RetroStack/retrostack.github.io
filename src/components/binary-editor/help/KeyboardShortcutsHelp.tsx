@@ -13,6 +13,7 @@ import {
   type KeyboardShortcut,
   getCategoryLabel,
 } from "@/hooks/binary-editor/useKeyboardShortcuts";
+import { HelpIcon, CloseIcon } from "@/components/ui/icons/UIIcons";
 
 export interface KeyboardShortcutsHelpProps {
   /** Whether the modal is open */
@@ -100,19 +101,7 @@ export function KeyboardShortcutsHelp({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-retro-grid/30">
           <div className="flex items-center gap-2">
-            <svg
-              className="w-5 h-5 text-retro-cyan"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-              />
-            </svg>
+            <HelpIcon className="w-5 h-5 text-retro-cyan" />
             <h2 className="text-lg font-medium text-white">Keyboard Shortcuts</h2>
           </div>
           <button
@@ -120,19 +109,7 @@ export function KeyboardShortcutsHelp({
             className="p-1 text-gray-400 hover:text-white transition-colors"
             aria-label="Close"
           >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className="w-5 h-5" />
           </button>
         </div>
 

@@ -30,6 +30,9 @@ import {
   MAX_URL_LENGTH,
 } from "@/lib/binary-editor/storage/sharing";
 import { useToast } from "@/hooks/useToast";
+import { ShareIcon, SpinnerIcon } from "@/components/ui/icons/UIIcons";
+import { CopyIcon } from "@/components/ui/icons/ActionIcons";
+import { ErrorIcon, WarningIcon } from "@/components/ui/icons/StatusIcons";
 
 export interface ShareModalProps {
   /** Whether the modal is open */
@@ -115,19 +118,7 @@ export function ShareModal({
     <Modal isOpen={isOpen} onClose={onClose} size="md" ariaLabel="Share">
       <ModalHeader onClose={onClose} showCloseButton>
         <div className="flex items-center gap-3">
-          <svg
-            className="w-6 h-6 text-retro-cyan"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-            />
-          </svg>
+          <ShareIcon className="w-6 h-6 text-retro-cyan" />
           <div>
             <h2 className="text-lg font-semibold text-white">Share</h2>
             <p className="text-xs text-gray-400">{formatFileSize(data.length)}</p>
@@ -141,17 +132,7 @@ export function ShareModal({
           {error && (
             <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
               <div className="flex items-start gap-3">
-                <svg
-                  className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <ErrorIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-red-400">{error}</p>
                   <p className="text-xs text-gray-500 mt-2">
@@ -169,17 +150,7 @@ export function ShareModal({
               {urlStatus === "warning" && (
                 <div className="p-3 bg-retro-amber/10 border border-retro-amber/30 rounded-lg">
                   <div className="flex items-start gap-2">
-                    <svg
-                      className="w-4 h-4 text-retro-amber flex-shrink-0 mt-0.5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                    <WarningIcon className="w-4 h-4 text-retro-amber flex-shrink-0 mt-0.5" />
                     <p className="text-xs text-retro-amber">
                       URL is {shareUrl.length.toLocaleString()} characters.
                       Some platforms may not support URLs this long.
@@ -206,19 +177,7 @@ export function ShareModal({
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-retro-cyan transition-colors"
                     title="Copy to clipboard"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                      />
-                    </svg>
+                    <CopyIcon className="w-4 h-4" />
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
@@ -261,25 +220,7 @@ export function ShareModal({
           {/* Loading state - shown briefly while computing, but with useMemo it's instant */}
           {!shareUrl && !error && isOpen && (
             <div className="flex items-center justify-center py-8">
-              <svg
-                className="w-8 h-8 text-retro-cyan animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
+              <SpinnerIcon className="w-8 h-8 text-retro-cyan animate-spin" />
             </div>
           )}
         </div>

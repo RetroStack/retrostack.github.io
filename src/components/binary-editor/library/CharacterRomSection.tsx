@@ -72,19 +72,7 @@ function CharacterRomCard({
       <div className="flex items-start gap-3">
         {/* Icon */}
         <div className="flex-shrink-0 w-10 h-10 rounded bg-retro-cyan/10 flex items-center justify-center">
-          <svg
-            className="w-5 h-5 text-retro-cyan"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
-            />
-          </svg>
+          <NoCharacterIcon className="w-5 h-5 text-retro-cyan" />
         </div>
 
         {/* Content */}
@@ -97,9 +85,7 @@ function CharacterRomCard({
             <span>{formatFileSize(document.metadata.fileSize)}</span>
             {document.metadata.isPinned && (
               <span className="text-retro-amber" title="Pinned in Character Library">
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10 2l2.5 5.5L18 8.5l-4 4 1 5.5-5-2.5-5 2.5 1-5.5-4-4 5.5-1L10 2z" />
-                </svg>
+                <StarIcon className="w-3 h-3" />
               </span>
             )}
           </div>
@@ -107,9 +93,7 @@ function CharacterRomCard({
 
         {/* Arrow */}
         <div className="flex-shrink-0 text-gray-500">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronRightIcon className="w-4 h-4" />
         </div>
       </div>
     </button>
@@ -165,19 +149,7 @@ export function CharacterRomSection({
                    hover:bg-retro-cyan/10 transition-colors text-left"
       >
         <div className="flex items-center gap-3">
-          <svg
-            className="w-5 h-5 text-retro-cyan"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
-            />
-          </svg>
+          <NoCharacterIcon className="w-5 h-5 text-retro-cyan" />
           <span className="text-sm font-medium text-retro-cyan">Character ROMs</span>
           {!loading && documents.length > 0 && (
             <span className="px-2 py-0.5 text-xs rounded-full bg-retro-cyan/20 text-retro-cyan">
@@ -185,14 +157,7 @@ export function CharacterRomSection({
             </span>
           )}
         </div>
-        <svg
-          className={`w-4 h-4 text-retro-cyan transition-transform ${collapsed ? "" : "rotate-180"}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-4 h-4 text-retro-cyan transition-transform ${collapsed ? "" : "rotate-180"}`} />
       </button>
 
       {/* Content */}

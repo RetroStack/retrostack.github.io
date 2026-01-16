@@ -11,6 +11,7 @@
 import { useCallback, useRef, useEffect } from "react";
 import type { SearchResults, SearchMatch } from "@/lib/binary-editor/types";
 import { formatOffsetHex } from "@/lib/binary-editor/utils/conversion";
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from "@/components/ui/icons/UIIcons";
 
 /**
  * Props for SearchResultsPanel
@@ -129,9 +130,7 @@ export function SearchResultsPanel({
               title="Previous match (↑)"
               aria-label="Previous match"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-              </svg>
+              <ChevronUpIcon className="w-4 h-4" />
             </button>
             <button
               onClick={onNext}
@@ -139,9 +138,7 @@ export function SearchResultsPanel({
               title="Next match (↓)"
               aria-label="Next match"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              <ChevronDownIcon className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -153,9 +150,7 @@ export function SearchResultsPanel({
           title="Close search"
           aria-label="Close search results"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <CloseIcon className="w-4 h-4" />
         </button>
       </div>
     );
@@ -173,9 +168,7 @@ export function SearchResultsPanel({
           title="Close"
           aria-label="Close search results"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <CloseIcon className="w-4 h-4" />
         </button>
       </div>
 
