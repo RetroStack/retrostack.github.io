@@ -94,7 +94,7 @@ export function AddView() {
         doc.metadata.name.toLowerCase().includes(query) ||
         (doc.metadata.description?.toLowerCase().includes(query) ?? false)
     );
-  }, [library.documents, library.isCharacterRom, searchQuery]);
+  }, [library, searchQuery]);
 
   // Step labels
   const stepLabels = useMemo(() => {

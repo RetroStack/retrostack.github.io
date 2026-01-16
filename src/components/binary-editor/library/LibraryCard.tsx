@@ -245,7 +245,7 @@ export function LibraryCard({
     }
 
     return items;
-  }, [onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, isCharacterRom]);
+  }, [onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, metadata.isBuiltIn, isCharacterRom]);
 
   return (
     <div

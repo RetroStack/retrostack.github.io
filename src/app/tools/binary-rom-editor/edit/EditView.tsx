@@ -137,7 +137,7 @@ export function EditView() {
   const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [_showTipsOverlay, setShowTipsOverlay] = useState(false);
+  const [, setShowTipsOverlay] = useState(false);
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);

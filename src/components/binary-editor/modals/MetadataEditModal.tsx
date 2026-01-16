@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { BinaryMetadataFormFields } from "@/components/binary-editor/import/BinaryMetadataFormFields";
@@ -33,38 +33,31 @@ export interface MetadataEditModalProps {
   isSaving?: boolean;
 }
 
-/**
- * Modal for editing binary document metadata
- */
-export function MetadataEditModal({ isOpen, onClose, metadata, onSave, isSaving = false }: MetadataEditModalProps) {
-  // Form state
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [isPinned, setIsPinned] = useState(false);
+/** Internal form component that initializes state from props */
+function MetadataEditForm({
+  metadata,
+  onSave,
+  onClose,
+  isSaving,
+}: {
+  metadata: BinaryDocumentMetadata;
+  onSave: (metadata: BinaryDocumentMetadata) => void;
+  onClose: () => void;
+  isSaving: boolean;
+}) {
+  // Initialize form state from metadata (key-based reset handles re-initialization)
+  const [name, setName] = useState(metadata.name || "");
+  const [description, setDescription] = useState(metadata.description || "");
+  const [manufacturer, setManufacturer] = useState(metadata.manufacturer || "");
+  const [system, setSystem] = useState(metadata.system || "");
+  const [chip, setChip] = useState(metadata.chip || "");
+  const [locale, setLocale] = useState(metadata.locale || "");
+  const [source, setSource] = useState(metadata.source || "");
+  const [tags, setTags] = useState<string[]>(metadata.tags || []);
+  const [isPinned, setIsPinned] = useState(metadata.isPinned || false);
 
-  // Reset form when modal opens with new metadata
-  useEffect(() => {
-    if (isOpen && metadata) {
-      setName(metadata.name || "");
-      setDescription(metadata.description || "");
-      setManufacturer(metadata.manufacturer || "");
-      setSystem(metadata.system || "");
-      setChip(metadata.chip || "");
-      setLocale(metadata.locale || "");
-      setSource(metadata.source || "");
-      setTags(metadata.tags || []);
-      setIsPinned(metadata.isPinned || false);
-    }
-  }, [isOpen, metadata]);
-
-  const handleSave = async () => {
-    if (!metadata || !name.trim()) return;
+  const handleSave = () => {
+    if (!name.trim()) return;
 
     const updatedMetadata: BinaryDocumentMetadata = {
       ...metadata,
@@ -83,14 +76,8 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave, isSaving 
     onSave(updatedMetadata);
   };
 
-  if (!metadata) return null;
-
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" ariaLabel="Edit Metadata">
-      <ModalHeader onClose={onClose} showCloseButton>
-        <h2 className="text-lg font-medium text-white">Edit Metadata</h2>
-      </ModalHeader>
-
+    <>
       <ModalContent>
         <BinaryMetadataFormFields
           name={name}
@@ -130,6 +117,33 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave, isSaving 
         onConfirm={handleSave}
         confirmLabel={isSaving ? "Saving..." : "Save"}
         confirmDisabled={!name.trim() || isSaving}
+      />
+    </>
+  );
+}
+
+/**
+ * Modal for editing binary document metadata
+ *
+ * Uses key-based reset pattern to reinitialize form state when metadata changes,
+ * avoiding the React Compiler warning about setState in useEffect.
+ */
+export function MetadataEditModal({ isOpen, onClose, metadata, onSave, isSaving = false }: MetadataEditModalProps) {
+  if (!metadata) return null;
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="md" ariaLabel="Edit Metadata">
+      <ModalHeader onClose={onClose} showCloseButton>
+        <h2 className="text-lg font-medium text-white">Edit Metadata</h2>
+      </ModalHeader>
+
+      {/* Key resets form state when metadata.id or modal opens */}
+      <MetadataEditForm
+        key={metadata.id}
+        metadata={metadata}
+        onSave={onSave}
+        onClose={onClose}
+        isSaving={isSaving}
       />
     </Modal>
   );
