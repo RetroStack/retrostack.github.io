@@ -24,6 +24,7 @@ import {
 import { PaddingDirectionSelector } from "./PaddingDirectionSelector";
 import { BitDirectionSelector } from "./BitDirectionSelector";
 import { ByteOrderSelector } from "./ByteOrderSelector";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
 
 export interface BinaryFormatSectionProps {
   /** Current padding direction */
@@ -575,14 +576,7 @@ export function BinaryFormatSection({
           aria-expanded={customExpanded}
         >
           <span className="font-medium">Bit Settings</span>
-          <svg
-            className={`w-4 h-4 transition-transform ${customExpanded ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDownIcon className={`w-4 h-4 transition-transform ${customExpanded ? "rotate-180" : ""}`} />
         </button>
 
         {/* Collapsible content */}

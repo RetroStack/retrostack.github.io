@@ -16,6 +16,7 @@
 import { useMemo } from "react";
 import { PixelGrid } from "../editor/PixelGrid";
 import { Character } from "@/lib/character-editor/types";
+import { PlusIcon } from "@/components/ui/icons/UIIcons";
 
 export interface CharacterDisplayProps {
   /** Character data to display */
@@ -214,19 +215,7 @@ export function EmptyCharacterDisplay({
       }}
       aria-label="Add new character"
     >
-      <svg
-        className="w-6 h-6 text-gray-500"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M12 4v16m8-8H4"
-        />
-      </svg>
+      <PlusIcon className="w-6 h-6 text-gray-500" />
     </div>
   );
 }

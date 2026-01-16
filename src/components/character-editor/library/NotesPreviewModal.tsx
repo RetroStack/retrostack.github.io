@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Modal, ModalHeader, ModalContent } from "@/components/ui/Modal";
 import { CharacterSetNote } from "@/lib/character-editor/types";
 import { formatTimestamp } from "@/lib/character-editor/utils";
+import { NotesIcon } from "@/components/ui/icons/StatusIcons";
 
 export interface NotesPreviewModalProps {
   isOpen: boolean;
@@ -39,19 +40,7 @@ export function NotesPreviewModal({
       <ModalContent className="p-4">
         {notes.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <svg
-              className="w-12 h-12 mx-auto mb-2 opacity-50"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-              />
-            </svg>
+            <NotesIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
             <p className="text-sm">No notes</p>
           </div>
         ) : (

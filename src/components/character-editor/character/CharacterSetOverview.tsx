@@ -17,6 +17,7 @@
 
 import { useRef, useEffect, useCallback, useState } from "react";
 import { Character, CharacterSetConfig } from "@/lib/character-editor/types";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
 
 /** Long press detection threshold in milliseconds */
 const LONG_PRESS_THRESHOLD = 500;
@@ -475,14 +476,7 @@ export function CharacterSetOverview({
           className="w-full flex items-center justify-between p-2 text-sm text-gray-300 hover:text-retro-cyan transition-colors"
         >
           <span className="font-medium">Overview</span>
-          <svg
-            className={`w-4 h-4 transition-transform ${collapsed ? "" : "rotate-180"}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDownIcon className={`w-4 h-4 transition-transform ${collapsed ? "" : "rotate-180"}`} />
         </button>
       )}
 

@@ -16,6 +16,8 @@ import { ColorPresetSelector } from "../selectors/ColorPresetSelector";
 import { CustomColors } from "@/lib/character-editor/data/colorPresets";
 import { getControlCharInfo, isPrintableAscii } from "@/lib/character-editor/data/ascii";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { ArrowLeftIcon } from "@/components/ui/icons/ArrowIcons";
+import { ZoomInIcon, ZoomOutIcon, ZoomToFitIcon } from "@/components/ui/icons/UIIcons";
 
 export interface EditorHeaderProps {
   /** Character set name */
@@ -97,9 +99,7 @@ export function EditorHeader({
         onClick={onBack}
         className="flex items-center gap-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors whitespace-nowrap"
       >
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
+        <ArrowLeftIcon className="w-3 h-3" />
         <span className="hidden sm:inline">Back</span>
       </button>
 
@@ -170,9 +170,7 @@ export function EditorHeader({
             disabled={zoom <= minZoom}
             className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-            </svg>
+            <ZoomOutIcon className="w-4 h-4" />
           </button>
         </Tooltip>
         <span className="text-xs text-gray-500 w-10 text-center">{zoom}x</span>
@@ -182,9 +180,7 @@ export function EditorHeader({
             disabled={zoom >= maxZoom}
             className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <ZoomInIcon className="w-4 h-4" />
           </button>
         </Tooltip>
         <Tooltip content="Zoom to fit" shortcut="0">
@@ -192,19 +188,7 @@ export function EditorHeader({
             onClick={onZoomToFit}
             className="p-1 text-gray-400 hover:text-white ml-1"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {/* Frame corners with inner square - fit content to view */}
-              {/* Top-left corner */}
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4h4" />
-              {/* Top-right corner */}
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 4h4v4" />
-              {/* Bottom-left corner */}
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v4h4" />
-              {/* Bottom-right corner */}
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 16v4h-4" />
-              {/* Inner content square */}
-              <rect x="8" y="8" width="8" height="8" strokeWidth={2} rx="1" />
-            </svg>
+            <ZoomToFitIcon className="w-4 h-4" />
           </button>
         </Tooltip>
       </div>

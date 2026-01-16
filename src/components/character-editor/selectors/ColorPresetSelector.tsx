@@ -25,6 +25,8 @@ import {
   saveCustomColors,
 } from "@/lib/character-editor/data/colorPresets";
 import { useDropdown } from "@/hooks/useDropdown";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import { CheckmarkIcon, SettingsIcon } from "@/components/ui/icons/StatusIcons";
 
 export interface ColorPresetSelectorProps {
   /** Current colors */
@@ -117,19 +119,7 @@ export function ColorPresetSelector({
           />
         </div>
         <span className="hidden sm:inline">{displayName}</span>
-        <svg
-          className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        <ChevronDownIcon className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {/* Dropdown */}
@@ -254,32 +244,14 @@ export function ColorPresetSelector({
                     </div>
                   ) : (
                     <div className="w-[34px] h-4 flex items-center justify-center">
-                      <svg
-                        className="w-4 h-4 text-gray-500"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-                        />
-                      </svg>
+                      <SettingsIcon className="w-4 h-4 text-gray-500" />
                     </div>
                   )}
 
                   <span className="flex-1">{preset.name}</span>
 
                   {selectedPresetId === preset.id && (
-                    <svg
-                      className="w-4 h-4 flex-shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                    </svg>
+                    <CheckmarkIcon className="w-4 h-4 flex-shrink-0" />
                   )}
                 </button>
               ))}

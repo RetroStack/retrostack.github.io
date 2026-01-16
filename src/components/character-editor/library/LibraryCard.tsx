@@ -26,6 +26,10 @@ import { SerializedCharacterSet } from "@/lib/character-editor/types";
 import { deserializeCharacterSet } from "@/lib/character-editor/import/binary";
 import { formatSize } from "@/lib/character-editor/utils";
 import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
+import { CheckmarkIcon, PinIcon, PinOutlineIcon, NotesIcon } from "@/components/ui/icons/StatusIcons";
+import { DeleteIcon } from "@/components/ui/icons/ActionIcons";
+import { UploadIcon } from "@/components/ui/icons/FileIcons";
+import { PlusIcon } from "@/components/ui/icons/UIIcons";
 
 export interface LibraryCardProps {
   /** Serialized character set data */
@@ -197,11 +201,7 @@ export function LibraryCard({
                 : "border-retro-grid/50 bg-retro-dark/50"
             }`}
           >
-            {isSelected && (
-              <svg className="w-3 h-3 text-retro-dark" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-              </svg>
-            )}
+            {isSelected && <CheckmarkIcon className="w-3 h-3 text-retro-dark" />}
           </div>
         </div>
       )}
@@ -210,11 +210,7 @@ export function LibraryCard({
       <div className={`flex items-start justify-between gap-2 ${selectionMode ? "ml-6" : ""}`}>
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-retro-cyan truncate flex items-center gap-1.5">
-            {metadata.isPinned && (
-              <svg className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-              </svg>
-            )}
+            {metadata.isPinned && <PinIcon className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" />}
             {metadata.notes && metadata.notes.length > 0 && (
               <button
                 onClick={(e) => {
@@ -224,9 +220,7 @@ export function LibraryCard({
                 className="flex items-center gap-0.5 text-retro-amber flex-shrink-0 hover:text-retro-amber/80 transition-colors"
                 title={`${metadata.notes.length} note${metadata.notes.length !== 1 ? "s" : ""} - Click to view`}
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                </svg>
+                <NotesIcon className="w-3.5 h-3.5" />
               </button>
             )}
             {metadata.name}
@@ -388,20 +382,10 @@ export function LibraryCardCompact({
                 : "border-retro-grid/50 bg-retro-dark/50"
             }`}
           >
-            {isSelected && (
-              <svg className="w-3 h-3 text-retro-dark" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-              </svg>
-            )}
+            {isSelected && <CheckmarkIcon className="w-3 h-3 text-retro-dark" />}
           </div>
         ) : metadata.isPinned ? (
-          <svg
-            className="w-4 h-4 text-retro-amber flex-shrink-0"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-          </svg>
+          <PinIcon className="w-4 h-4 text-retro-amber flex-shrink-0" />
         ) : (
           <div className="flex-shrink-0 bg-black/30 p-1 rounded">
             <CharacterPreview characters={characters} config={config} maxCharacters={8} maxWidth={48} maxHeight={24} />
@@ -433,9 +417,7 @@ export function LibraryCardCompact({
                 }`}
                 title={metadata.isPinned ? "Unpin" : "Pin to top"}
               >
-                <svg className="w-4 h-4" fill={metadata.isPinned ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-                </svg>
+                <PinOutlineIcon className="w-4 h-4" filled={metadata.isPinned} />
               </button>
             )}
             {onDelete && !metadata.isBuiltIn && (
@@ -447,9 +429,7 @@ export function LibraryCardCompact({
                 className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors"
                 title="Delete"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
+                <DeleteIcon className="w-4 h-4" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -457,9 +437,7 @@ export function LibraryCardCompact({
 
         {/* Selection indicator in selection mode */}
         {selectionMode && isSelected && (
-          <svg className="w-4 h-4 text-retro-cyan flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-          </svg>
+          <CheckmarkIcon className="w-4 h-4 text-retro-cyan flex-shrink-0" />
         )}
       </div>
     </div>
@@ -473,14 +451,7 @@ export function LibraryCardEmpty({ onImport, onCreate }: { onImport?: () => void
   return (
     <div className="card-retro p-6 flex flex-col items-center justify-center gap-4 border-dashed">
       <div className="w-12 h-12 rounded-full bg-retro-cyan/20 flex items-center justify-center">
-        <svg className="w-6 h-6 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-          />
-        </svg>
+        <UploadIcon className="w-6 h-6 text-retro-cyan" />
       </div>
 
       <div className="text-center">
@@ -494,9 +465,7 @@ export function LibraryCardEmpty({ onImport, onCreate }: { onImport?: () => void
             onClick={onCreate}
             className="px-3 py-1.5 text-xs bg-retro-pink/20 text-retro-pink rounded hover:bg-retro-pink/30 transition-colors flex items-center gap-1"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <PlusIcon className="w-3 h-3" />
             Add
           </button>
         )}
@@ -505,14 +474,7 @@ export function LibraryCardEmpty({ onImport, onCreate }: { onImport?: () => void
             onClick={onImport}
             className="px-3 py-1.5 text-xs bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors flex items-center gap-1"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-              />
-            </svg>
+            <UploadIcon className="w-3 h-3" />
             Import
           </button>
         )}

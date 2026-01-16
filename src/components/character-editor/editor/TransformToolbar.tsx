@@ -40,6 +40,8 @@ import {
   CenterIcon,
 } from "@/components/ui/icons/TransformIcons";
 import { AddIcon, DuplicateIcon, DeleteIcon, ClearIcon, FillIcon, InvertIcon } from "@/components/ui/icons/ActionIcons";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import { CopyFromSetIcon, ImportCharactersIcon } from "@/components/ui/icons/FileIcons";
 
 // Extracted components
 import { TransformPreviewContent } from "./TransformPreview";
@@ -67,14 +69,7 @@ function CollapsibleSection({ id, label, isExpanded, onToggle, children }: Colla
         aria-controls={`toolbar-section-${id}`}
       >
         <span>{label}</span>
-        <svg
-          className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
       </button>
       <div
         id={`toolbar-section-${id}`}
@@ -448,18 +443,7 @@ export function TransformToolbar({
               <ScaleIcon />
             </ToolbarButton>
             <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from character set" shortcut="C">
-              {/* Custom icon: grid with arrow pointing to character */}
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {/* Small grid representing source character set */}
-                <rect x="3" y="3" width="4" height="4" strokeWidth={1.5} />
-                <rect x="8" y="3" width="4" height="4" strokeWidth={1.5} />
-                <rect x="3" y="8" width="4" height="4" strokeWidth={1.5} />
-                <rect x="8" y="8" width="4" height="4" strokeWidth={1.5} />
-                {/* Arrow pointing to target */}
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10h6m0 0l-3-3m3 3l-3 3" />
-                {/* Target character */}
-                <rect x="15" y="15" width="6" height="6" rx="1" strokeWidth={2} />
-              </svg>
+              <CopyFromSetIcon className="w-4 h-4" />
             </ToolbarButton>
           </div>
         </div>
@@ -495,11 +479,7 @@ export function TransformToolbar({
               tooltip="Import characters from another set"
               shortcut="Ctrl+I"
             >
-              {/* Letter A with arrow pointing down */}
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 20l2.5-7h3L16 20M9.25 16h5.5" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v8m0 0l-3-3m3 3l3-3" />
-              </svg>
+              <ImportCharactersIcon className="w-4 h-4" />
             </ToolbarButton>
             <ToolbarButton
               onClick={onDelete}

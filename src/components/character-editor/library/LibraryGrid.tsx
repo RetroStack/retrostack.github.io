@@ -16,6 +16,7 @@
 
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
 import { SerializedCharacterSet } from "@/lib/character-editor/types";
+import { SadFaceIcon, ErrorIcon } from "@/components/ui/icons/StatusIcons";
 
 /**
  * View mode options
@@ -231,19 +232,7 @@ export function LibraryGridEmptyResults({
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="w-16 h-16 rounded-full bg-retro-navy/50 flex items-center justify-center mb-4">
-        <svg
-          className="w-8 h-8 text-gray-500"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
+        <SadFaceIcon className="w-8 h-8 text-gray-500" />
       </div>
 
       <h3 className="text-lg font-medium text-gray-300 mb-2">No results found</h3>
@@ -276,19 +265,7 @@ export function LibraryGridError({
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-        <svg
-          className="w-8 h-8 text-red-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
+        <ErrorIcon className="w-8 h-8 text-red-400" />
       </div>
 
       <h3 className="text-lg font-medium text-red-400 mb-2">Failed to load library</h3>

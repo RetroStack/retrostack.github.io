@@ -10,6 +10,7 @@
 
 import { useState, useCallback } from "react";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
+import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
 
 export interface BloomEffectSettings {
   /** Whether scanlines effect is enabled */
@@ -68,14 +69,7 @@ export function BloomEffectPanel({
         aria-expanded={!collapsed}
       >
         <span className="font-medium">CRT Effects</span>
-        <svg
-          className={`w-4 h-4 transition-transform ${collapsed ? "" : "rotate-180"}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-4 h-4 transition-transform ${collapsed ? "" : "rotate-180"}`} />
       </button>
 
       {/* Collapsible content */}

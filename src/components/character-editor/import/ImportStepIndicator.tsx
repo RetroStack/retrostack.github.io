@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { CheckmarkIcon } from "@/components/ui/icons/StatusIcons";
+
 export interface ImportStepIndicatorProps {
   /** Current step (1-based) */
   currentStep: number;
@@ -53,9 +55,7 @@ export function ImportStepIndicator({
               `}
             >
               {isComplete ? (
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                </svg>
+                <CheckmarkIcon className="w-4 h-4" />
               ) : (
                 step
               )}

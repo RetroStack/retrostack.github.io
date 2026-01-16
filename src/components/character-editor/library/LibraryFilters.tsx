@@ -22,6 +22,16 @@ import { useCallback, useMemo, useState } from "react";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
 import {
+  SearchIcon,
+  CloseIcon,
+  FilterIcon,
+  FirstPageIcon,
+  LastPageIcon,
+  GridViewIcon,
+  ListViewIcon,
+} from "@/components/ui/icons/UIIcons";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons/ArrowIcons";
+import {
   PAGE_SIZE_OPTIONS,
   type PageSize,
   type PaginatedResult,
@@ -339,19 +349,7 @@ export function LibraryFilters({
             className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan transition-colors"
             aria-label="Search character sets"
           />
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
 
           {searchQuery && (
             <button
@@ -360,9 +358,7 @@ export function LibraryFilters({
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
               aria-label="Clear search"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -383,14 +379,7 @@ export function LibraryFilters({
           title={filtersExpanded ? "Hide filters" : "Show filters"}
         >
           {/* Filter funnel icon */}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-            />
-          </svg>
+          <FilterIcon className="w-4 h-4" />
           {/* Badge showing active filter count */}
           {activeDropdownFilterCount > 0 && <span className="text-xs font-medium">{activeDropdownFilterCount}</span>}
         </button>
@@ -621,9 +610,7 @@ export function LibraryFilters({
                 aria-label="First page"
                 title="First page"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-                </svg>
+                <FirstPageIcon className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => onPageChange(pagination.currentPage - 1)}
@@ -632,9 +619,7 @@ export function LibraryFilters({
                 aria-label="Previous page"
                 title="Previous page"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
               </button>
 
               <span className="px-2 text-gray-300">
@@ -648,9 +633,7 @@ export function LibraryFilters({
                 aria-label="Next page"
                 title="Next page"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <ArrowRightIcon className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => onPageChange(pagination.totalPages)}
@@ -659,9 +642,7 @@ export function LibraryFilters({
                 aria-label="Last page"
                 title="Last page"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                </svg>
+                <LastPageIcon className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
@@ -691,9 +672,7 @@ export function LibraryFilters({
                 }`}
                 title="Grid view"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                </svg>
+                <GridViewIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onViewModeChange("list")}
@@ -704,9 +683,7 @@ export function LibraryFilters({
                 }`}
                 title="List view"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <ListViewIcon className="w-4 h-4" />
               </button>
             </div>
           )}
@@ -778,19 +755,7 @@ export function LibraryFiltersCompact({
           placeholder="Search..."
           className="w-full px-3 py-1.5 pl-8 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
         />
-        <svg
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
+        <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500" />
       </div>
 
       <span className="text-xs text-gray-500 whitespace-nowrap">{totalCount} items</span>
