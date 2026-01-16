@@ -2,9 +2,12 @@
  * Binary Editor - Metadata Edit Modal
  *
  * Modal for editing binary document metadata including:
- * - Name
- * - Description
- * - Tags
+ * - Name and description
+ * - Manufacturer and system
+ * - ROM chip selection
+ * - Locale
+ * - Source attribution
+ * - Tags (using TagInput component)
  * - Pin status
  *
  * @module components/binary-editor/modals/MetadataEditModal
@@ -20,6 +23,9 @@ import {
 } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
+import { TagInput } from "@/components/ui/TagInput";
+import { ManufacturerSystemSelect } from "@/components/character-editor/selectors/ManufacturerSystemSelect";
+import { GeneralRomChipSelect } from "@/components/binary-editor/selectors/GeneralRomChipSelect";
 import type { BinaryDocumentMetadata } from "@/lib/binary-editor/types";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 
@@ -51,22 +57,24 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
   // Initialize form state from metadata
   const [name, setName] = useState(metadata.name || "");
   const [description, setDescription] = useState(metadata.description || "");
+  const [manufacturer, setManufacturer] = useState(metadata.manufacturer || "");
+  const [system, setSystem] = useState(metadata.system || "");
+  const [chip, setChip] = useState(metadata.chip || "");
+  const [locale, setLocale] = useState(metadata.locale || "");
   const [source, setSource] = useState(metadata.source || "");
-  const [tagsInput, setTagsInput] = useState(metadata.tags?.join(", ") || "");
+  const [tags, setTags] = useState<string[]>(metadata.tags || []);
   const [isPinned, setIsPinned] = useState(metadata.isPinned || false);
 
   // Handle save
   const handleSave = useCallback(() => {
-    // Parse tags
-    const tags = tagsInput
-      .split(",")
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
-
     const updatedMetadata: BinaryDocumentMetadata = {
       ...metadata,
       name: name.trim() || metadata.name,
       description: description.trim() || undefined,
+      manufacturer: manufacturer.trim() || undefined,
+      system: system.trim() || undefined,
+      chip: chip.trim() || undefined,
+      locale: locale.trim() || undefined,
       source: source.trim() || "yourself",
       tags: tags.length > 0 ? tags : undefined,
       isPinned,
@@ -74,18 +82,7 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
     };
 
     onSave(updatedMetadata);
-  }, [metadata, name, description, source, tagsInput, isPinned, onSave]);
-
-  // Handle key press
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSave();
-      }
-    },
-    [handleSave]
-  );
+  }, [metadata, name, description, manufacturer, system, chip, locale, source, tags, isPinned, onSave]);
 
   return (
     <>
@@ -114,55 +111,91 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
       </ModalHeader>
 
       <ModalContent>
-        <div className="space-y-4" onKeyDown={handleKeyDown}>
+        <div className="space-y-6">
           {/* Name field */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Name</label>
+            <label className="block text-sm text-gray-300 mb-1">
+              Name <span className="text-retro-pink">*</span>
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Document name"
+              autoFocus
               className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
             />
           </div>
 
           {/* Description field */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Description</label>
+            <label className="block text-sm text-gray-300 mb-1">Description</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description"
-              rows={3}
+              rows={2}
               className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+            />
+          </div>
+
+          {/* Manufacturer and System */}
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">
+              Manufacturer & System
+            </label>
+            <ManufacturerSystemSelect
+              manufacturer={manufacturer}
+              system={system}
+              onManufacturerChange={setManufacturer}
+              onSystemChange={setSystem}
+            />
+          </div>
+
+          {/* ROM Chip */}
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">ROM Chip</label>
+            <GeneralRomChipSelect
+              chip={chip}
+              onChipChange={setChip}
+              fileSize={metadata.fileSize}
+            />
+          </div>
+
+          {/* Locale */}
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Locale</label>
+            <input
+              type="text"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value)}
+              placeholder="e.g., US, UK, German, Japanese"
+              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
             />
           </div>
 
           {/* Source field */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Source</label>
+            <label className="block text-sm text-gray-300 mb-1">Source</label>
             <input
               type="text"
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              placeholder="URL or attribution (default: yourself)"
+              placeholder="Where did this ROM come from?"
               className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
             />
-            <p className="text-xs text-gray-500 mt-1">Credit the original source</p>
           </div>
 
-          {/* Tags field */}
+          {/* Tags field - using TagInput */}
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Tags</label>
-            <input
-              type="text"
-              value={tagsInput}
-              onChange={(e) => setTagsInput(e.target.value)}
-              placeholder="tag1, tag2, tag3"
-              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+            <label className="block text-sm text-gray-300 mb-1">Tags</label>
+            <TagInput
+              tags={tags}
+              onTagsChange={setTags}
+              placeholder="Add tags (comma to add)"
+              idPrefix="metadata-tags"
             />
-            <p className="text-xs text-gray-500 mt-1">Separate tags with commas</p>
+            <p className="mt-1 text-xs text-gray-500">Press comma or Enter to add a tag</p>
           </div>
 
           {/* Pin toggle */}
@@ -230,7 +263,7 @@ export function MetadataEditModal({
   if (!metadata) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" ariaLabel="Edit Metadata">
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" ariaLabel="Edit Metadata">
       {/* Key on metadata.id ensures form state resets when switching documents */}
       <MetadataForm
         key={metadata.id}

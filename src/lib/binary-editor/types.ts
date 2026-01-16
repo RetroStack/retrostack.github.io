@@ -40,6 +40,14 @@ export interface BinaryDocumentMetadata {
   description?: string;
   /** Source attribution ("yourself" for user-created, or URL/name for external source) */
   source?: string;
+  /** Manufacturer of the hardware this binary is for (e.g., "Intel", "Commodore") */
+  manufacturer?: string;
+  /** System/platform this binary is for (e.g., "8080", "C64") */
+  system?: string;
+  /** ROM chip this binary is intended for (e.g., "Intel 27256", "AT28C256") */
+  chip?: string;
+  /** Locale/region this binary is optimized for (e.g., "US", "UK", "German") */
+  locale?: string;
   /** Whether this document is pinned to top of library */
   isPinned?: boolean;
   /** User-defined tags */

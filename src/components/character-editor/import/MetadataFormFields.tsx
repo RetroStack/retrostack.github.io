@@ -135,11 +135,9 @@ export function MetadataFormFields({
 
       {/* Manufacturer and System */}
       <div>
-        {compact && (
-          <label className="block text-sm text-gray-300 mb-1">
-            Manufacturer & System
-          </label>
-        )}
+        <label className="block text-sm text-gray-300 mb-1">
+          Manufacturer & System
+        </label>
         <ManufacturerSystemSelect
           manufacturer={manufacturer}
           system={system}

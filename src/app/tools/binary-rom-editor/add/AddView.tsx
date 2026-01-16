@@ -8,6 +8,9 @@ import { Footer } from "@/components/layout/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { NeonText } from "@/components/effects/NeonText";
+import { TagInput } from "@/components/ui/TagInput";
+import { ManufacturerSystemSelect } from "@/components/character-editor/selectors/ManufacturerSystemSelect";
+import { GeneralRomChipSelect } from "@/components/binary-editor/selectors/GeneralRomChipSelect";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
 import { LibraryCardCompact } from "@/components/binary-editor/library/LibraryCard";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
@@ -15,7 +18,7 @@ import type { BinaryDocument, SerializedBinaryDocument } from "@/lib/binary-edit
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
-type FillPattern = "zero" | "ff" | "random";
+type FillPattern = "zero" | "ff" | "aa" | "55" | "random";
 
 /** Common file size presets in bytes */
 const SIZE_PRESETS = [
@@ -26,6 +29,12 @@ const SIZE_PRESETS = [
   { label: "16 KB", bytes: 16384 },
   { label: "32 KB", bytes: 32768 },
   { label: "64 KB", bytes: 65536 },
+  { label: "128 KB", bytes: 131072 },
+  { label: "256 KB", bytes: 262144 },
+  { label: "512 KB", bytes: 524288 },
+  { label: "1 MB", bytes: 1048576 },
+  { label: "2 MB", bytes: 2097152 },
+  { label: "4 MB", bytes: 4194304 },
 ];
 
 /**
@@ -41,9 +50,12 @@ export function AddView() {
   // Step 1: Metadata state
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [manufacturer, setManufacturer] = useState("");
+  const [system, setSystem] = useState("");
+  const [chip, setChip] = useState("");
+  const [locale, setLocale] = useState("");
   const [source, setSource] = useState("");
   const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState("");
 
   // Step 2: Source mode
   const [sourceMode, setSourceMode] = useState<SourceMode>("empty");
@@ -125,35 +137,14 @@ export function AddView() {
   const handleFileSizeChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = parseInt(e.target.value, 10);
-      if (!isNaN(value) && value >= 1 && value <= 1048576) {
-        // Max 1MB
+      if (!isNaN(value) && value >= 1 && value <= 5242880) {
+        // Max 5MB
         setFileSize(value);
       }
     },
     []
   );
 
-  const handleAddTag = useCallback(() => {
-    const trimmed = tagInput.trim();
-    if (trimmed && !tags.includes(trimmed)) {
-      setTags([...tags, trimmed]);
-      setTagInput("");
-    }
-  }, [tagInput, tags]);
-
-  const handleRemoveTag = useCallback((tagToRemove: string) => {
-    setTags(tags.filter((tag) => tag !== tagToRemove));
-  }, [tags]);
-
-  const handleTagKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleAddTag();
-      }
-    },
-    [handleAddTag]
-  );
 
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
@@ -183,6 +174,10 @@ export function AddView() {
         data = new Uint8Array(fileSize);
         if (fillPattern === "ff") {
           data.fill(0xff);
+        } else if (fillPattern === "aa") {
+          data.fill(0xaa);
+        } else if (fillPattern === "55") {
+          data.fill(0x55);
         } else if (fillPattern === "random") {
           crypto.getRandomValues(data);
         }
@@ -202,6 +197,10 @@ export function AddView() {
           updatedAt: now,
           origin: sourceMode === "copy" ? "created" : "created",
           description: description.trim() || undefined,
+          manufacturer: manufacturer.trim() || undefined,
+          system: system.trim() || undefined,
+          chip: chip.trim() || undefined,
+          locale: locale.trim() || undefined,
           source: source.trim() || "yourself",
           tags: tags.length > 0 ? tags : undefined,
         },
@@ -219,6 +218,10 @@ export function AddView() {
   }, [
     name,
     description,
+    manufacturer,
+    system,
+    chip,
+    locale,
     source,
     tags,
     sourceMode,
@@ -282,12 +285,12 @@ export function AddView() {
                   </p>
                 </div>
 
-                <div className="card-retro p-6 space-y-4">
+                <div className="card-retro p-6 space-y-6">
                   {/* Name */}
                   <div>
                     <label
                       htmlFor="name"
-                      className="block text-xs text-gray-400 mb-1"
+                      className="block text-sm text-gray-300 mb-1"
                     >
                       Name <span className="text-retro-pink">*</span>
                     </label>
@@ -306,7 +309,7 @@ export function AddView() {
                   <div>
                     <label
                       htmlFor="description"
-                      className="block text-xs text-gray-400 mb-1"
+                      className="block text-sm text-gray-300 mb-1"
                     >
                       Description
                     </label>
@@ -315,8 +318,50 @@ export function AddView() {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Optional description..."
-                      rows={3}
+                      rows={2}
                       className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+                    />
+                  </div>
+
+                  {/* Manufacturer and System */}
+                  <div>
+                    <label className="block text-sm text-gray-300 mb-1">
+                      Manufacturer & System
+                    </label>
+                    <ManufacturerSystemSelect
+                      manufacturer={manufacturer}
+                      system={system}
+                      onManufacturerChange={setManufacturer}
+                      onSystemChange={setSystem}
+                    />
+                  </div>
+
+                  {/* ROM Chip */}
+                  <div>
+                    <label className="block text-sm text-gray-300 mb-1">
+                      ROM Chip
+                    </label>
+                    <GeneralRomChipSelect
+                      chip={chip}
+                      onChipChange={setChip}
+                    />
+                  </div>
+
+                  {/* Locale */}
+                  <div>
+                    <label
+                      htmlFor="locale"
+                      className="block text-sm text-gray-300 mb-1"
+                    >
+                      Locale
+                    </label>
+                    <input
+                      type="text"
+                      id="locale"
+                      value={locale}
+                      onChange={(e) => setLocale(e.target.value)}
+                      placeholder="e.g., US, UK, German, Japanese"
+                      className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
                     />
                   </div>
 
@@ -324,7 +369,7 @@ export function AddView() {
                   <div>
                     <label
                       htmlFor="source"
-                      className="block text-xs text-gray-400 mb-1"
+                      className="block text-sm text-gray-300 mb-1"
                     >
                       Source
                     </label>
@@ -333,71 +378,28 @@ export function AddView() {
                       id="source"
                       value={source}
                       onChange={(e) => setSource(e.target.value)}
-                      placeholder="URL or attribution (default: yourself)"
+                      placeholder="Where did this ROM come from?"
                       className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
                     />
-                    <p className="text-xs text-gray-500 mt-1">
-                      Credit the original source, or leave blank if this is your own work
-                    </p>
                   </div>
 
                   {/* Tags */}
                   <div>
                     <label
-                      htmlFor="tags"
-                      className="block text-xs text-gray-400 mb-1"
+                      htmlFor="add-tags-input"
+                      className="block text-sm text-gray-300 mb-1"
                     >
                       Tags
                     </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        id="tags"
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        onKeyDown={handleTagKeyDown}
-                        placeholder="Add a tag..."
-                        className="flex-1 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
-                      />
-                      <Button
-                        onClick={handleAddTag}
-                        disabled={!tagInput.trim()}
-                        variant="ghost"
-                        size="sm"
-                      >
-                        Add
-                      </Button>
-                    </div>
-                    {tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-2 py-0.5 bg-retro-amber/15 text-retro-amber rounded text-xs flex items-center gap-1"
-                          >
-                            {tag}
-                            <button
-                              onClick={() => handleRemoveTag(tag)}
-                              className="hover:text-retro-pink transition-colors"
-                            >
-                              <svg
-                                className="w-3 h-3"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M6 18L18 6M6 6l12 12"
-                                />
-                              </svg>
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <TagInput
+                      tags={tags}
+                      onTagsChange={setTags}
+                      placeholder="Add tags (comma to add)"
+                      idPrefix="add-tags"
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      Press comma or Enter to add a tag
+                    </p>
                   </div>
                 </div>
 
@@ -532,11 +534,14 @@ export function AddView() {
                       type="number"
                       id="fileSize"
                       min={1}
-                      max={1048576}
+                      max={5242880}
                       value={fileSize}
                       onChange={handleFileSizeChange}
                       className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan mb-3"
                     />
+                    <p className="text-xs text-gray-500 mb-3">
+                      Enter any size up to 5 MB, or use the presets below
+                    </p>
 
                     {/* Quick presets */}
                     <div className="flex flex-wrap gap-2">
@@ -564,11 +569,11 @@ export function AddView() {
                     <h3 className="text-sm font-medium text-gray-300 mb-3">
                       Initial Fill Pattern
                     </h3>
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <button
                         onClick={() => setFillPattern("zero")}
                         className={`
-                          flex-1 p-3 rounded border text-center transition-all
+                          flex-1 min-w-[80px] p-3 rounded border text-center transition-all
                           ${
                             fillPattern === "zero"
                               ? "border-retro-cyan bg-retro-cyan/10"
@@ -586,7 +591,7 @@ export function AddView() {
                       <button
                         onClick={() => setFillPattern("ff")}
                         className={`
-                          flex-1 p-3 rounded border text-center transition-all
+                          flex-1 min-w-[80px] p-3 rounded border text-center transition-all
                           ${
                             fillPattern === "ff"
                               ? "border-retro-cyan bg-retro-cyan/10"
@@ -602,9 +607,45 @@ export function AddView() {
                         </div>
                       </button>
                       <button
+                        onClick={() => setFillPattern("aa")}
+                        className={`
+                          flex-1 min-w-[80px] p-3 rounded border text-center transition-all
+                          ${
+                            fillPattern === "aa"
+                              ? "border-retro-cyan bg-retro-cyan/10"
+                              : "border-retro-grid/50 hover:border-retro-grid"
+                          }
+                        `}
+                      >
+                        <div className="text-sm font-mono text-gray-300">
+                          0xAA
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          10101010
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => setFillPattern("55")}
+                        className={`
+                          flex-1 min-w-[80px] p-3 rounded border text-center transition-all
+                          ${
+                            fillPattern === "55"
+                              ? "border-retro-cyan bg-retro-cyan/10"
+                              : "border-retro-grid/50 hover:border-retro-grid"
+                          }
+                        `}
+                      >
+                        <div className="text-sm font-mono text-gray-300">
+                          0x55
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          01010101
+                        </div>
+                      </button>
+                      <button
                         onClick={() => setFillPattern("random")}
                         className={`
-                          flex-1 p-3 rounded border text-center transition-all
+                          flex-1 min-w-[80px] p-3 rounded border text-center transition-all
                           ${
                             fillPattern === "random"
                               ? "border-retro-cyan bg-retro-cyan/10"
