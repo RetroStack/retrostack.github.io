@@ -32,6 +32,7 @@ import {
 import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
 import type { BinaryDocumentMetadata } from "@/lib/binary-editor/types";
+import { CloseIcon, ClockIcon, SpinnerIcon, ArchiveIcon, StarIcon, ChipIcon } from "@/components/ui/icons/UIIcons";
 
 /**
  * Props for BinaryEditorLibrary
@@ -62,19 +63,7 @@ const RecentFileItem = memo(function RecentFileItem({
       onClick={() => onOpen(file.id)}
       className="flex items-center gap-2 px-3 py-2 rounded hover:bg-retro-grid/20 transition-colors text-left w-full"
     >
-      <svg
-        className="w-4 h-4 text-gray-500 flex-shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+      <ClockIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
       <span className="text-sm text-gray-300 truncate">{file.name}</span>
       <span className="text-xs text-gray-500 flex-shrink-0">
         {formatRelativeTime(new Date(file.openedAt).getTime())}
@@ -89,19 +78,7 @@ const RecentFileItem = memo(function RecentFileItem({
 function EmptyState({ onOpenFile }: { onOpenFile: () => void }) {
   return (
     <div className="text-center py-12">
-      <svg
-        className="w-16 h-16 mx-auto text-gray-600 mb-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-        />
-      </svg>
+      <ArchiveIcon className="w-16 h-16 mx-auto text-gray-600 mb-4" />
       <h3 className="text-lg font-medium text-white mb-2">No saved documents</h3>
       <p className="text-gray-400 mb-4">
         Open a ROM file to get started
@@ -350,25 +327,7 @@ export function BinaryEditorLibrary({
   if (library.loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <svg
-          className="animate-spin h-8 w-8 text-retro-cyan"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
+        <SpinnerIcon className="animate-spin h-8 w-8 text-retro-cyan" />
       </div>
     );
   }
@@ -385,9 +344,7 @@ export function BinaryEditorLibrary({
               onClick={onClose}
               className="p-1 text-gray-400 hover:text-white transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -417,13 +374,9 @@ export function BinaryEditorLibrary({
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-retro-grid/20 transition-colors text-left group"
               >
                 {doc.metadata.isPinned && (
-                  <svg className="w-3 h-3 text-retro-amber flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                  </svg>
+                  <StarIcon className="w-3 h-3 text-retro-amber flex-shrink-0" />
                 )}
-                <svg className="w-4 h-4 text-retro-pink flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7" />
-                </svg>
+                <ChipIcon className="w-4 h-4 text-retro-pink flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-white truncate">{doc.metadata.name}</div>
                 </div>

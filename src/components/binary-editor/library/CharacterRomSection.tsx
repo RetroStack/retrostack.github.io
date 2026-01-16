@@ -16,6 +16,7 @@
 
 import { useState, useCallback } from "react";
 import type { SerializedBinaryDocument } from "@/lib/binary-editor/types";
+import { NoCharacterIcon, ChevronDownIcon, ChevronRightIcon, StarIcon } from "@/components/ui/icons/UIIcons";
 
 export interface CharacterRomSectionProps {
   /** Character ROM documents to display */

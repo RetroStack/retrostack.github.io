@@ -102,6 +102,40 @@ export function ChevronDownIcon({ className, size, ...props }: IconProps) {
 }
 
 /**
+ * Chevron pointing left (for previous/back navigation)
+ */
+export function ChevronLeftIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
+/**
+ * Chevron pointing right (for next/forward navigation)
+ */
+export function ChevronRightIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+/**
  * Grid view icon (2x2 squares)
  */
 export function GridViewIcon({ className, size, ...props }: IconProps) {
@@ -290,6 +324,173 @@ export function NoCharacterIcon({ className, size, ...props }: IconProps) {
         strokeLinejoin="round"
         strokeWidth={1}
         d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Character ROM grid icon (2x2 grid of squares indicating character ROM data)
+ */
+export function CharacterRomGridIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <rect x="4" y="4" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <rect x="14" y="4" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <rect x="4" y="14" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <rect x="14" y="14" width="6" height="6" strokeWidth={1.5} rx="1" />
+    </svg>
+  );
+}
+
+/**
+ * Character ROM link icon (grid with external link arrow)
+ */
+export function CharacterRomLinkIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <rect x="3" y="3" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <rect x="12" y="3" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <rect x="3" y="12" width="6" height="6" strokeWidth={1.5} rx="1" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 12h6m0 0v6m0-6l-4 4" />
+    </svg>
+  );
+}
+
+/**
+ * Link/chain icon for linked items
+ */
+export function LinkIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+/**
+ * Clock icon for time/recent items
+ */
+export function ClockIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Spinner icon for loading states (use with animate-spin class)
+ */
+export function SpinnerIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Archive/box icon for storage/empty states
+ */
+export function ArchiveIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Star icon (filled) for pinned/favorite items
+ */
+export function StarIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    </svg>
+  );
+}
+
+/**
+ * Chip/ROM icon for binary data
+ */
+export function ChipIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg
+      className={getIconClass(size, className)}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7"
       />
     </svg>
   );

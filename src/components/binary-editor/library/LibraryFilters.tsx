@@ -21,6 +21,7 @@ import { useCallback, useMemo } from "react";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
 import type { DocumentOrigin } from "@/lib/binary-editor/types";
+import { SearchIcon, CloseIcon, FilterIcon, GridViewIcon, ListViewIcon, FirstPageIcon, LastPageIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons/UIIcons";
 import {
   type FileSizeRange,
   type IsPinnedFilterValue,
@@ -299,27 +300,13 @@ export function LibraryFilters({
             onChange={(e) => onSearchChange(e.target.value)}
             className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 pl-9 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
           />
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           {searchQuery && (
             <button
               onClick={() => onSearchChange("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -338,14 +325,7 @@ export function LibraryFilters({
           aria-label={!collapsed ? "Hide filters" : "Show filters"}
           title={!collapsed ? "Hide filters" : "Show filters"}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-            />
-          </svg>
+          <FilterIcon className="w-4 h-4" />
           {activeFilterCount > 0 && (
             <span className="text-xs font-medium">{activeFilterCount}</span>
           )}
@@ -556,9 +536,7 @@ export function LibraryFilters({
                   aria-label="First page"
                   title="First page"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-                  </svg>
+                  <FirstPageIcon className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => onPageChange?.(pagination.currentPage - 1)}
@@ -567,9 +545,7 @@ export function LibraryFilters({
                   aria-label="Previous page"
                   title="Previous page"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
+                  <ChevronLeftIcon className="w-3.5 h-3.5" />
                 </button>
 
                 <span className="px-2 text-gray-300">
@@ -583,9 +559,7 @@ export function LibraryFilters({
                   aria-label="Next page"
                   title="Next page"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRightIcon className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => onPageChange?.(pagination.totalPages)}
@@ -594,9 +568,7 @@ export function LibraryFilters({
                   aria-label="Last page"
                   title="Last page"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                  </svg>
+                  <LastPageIcon className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
@@ -626,9 +598,7 @@ export function LibraryFilters({
                   }`}
                   title="Grid view"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                  </svg>
+                  <GridViewIcon className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => onViewModeChange("list")}
@@ -639,9 +609,7 @@ export function LibraryFilters({
                   }`}
                   title="List view"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                  </svg>
+                  <ListViewIcon className="w-4 h-4" />
                 </button>
               </div>
             )}

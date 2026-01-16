@@ -16,6 +16,8 @@
 
 import type { SerializedBinaryDocument } from "@/lib/binary-editor/types";
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
+import { ErrorIcon } from "@/components/ui/icons/StatusIcons";
+import { CheckboxIcon } from "@/components/ui/icons/UIIcons";
 
 /**
  * View mode options
@@ -137,19 +139,7 @@ function EmptyState({
   if (hasFilters) {
     return (
       <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
-        <svg
-          className="w-12 h-12 text-gray-600 mb-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-          />
-        </svg>
+        <CheckboxIcon className="w-12 h-12 text-gray-600 mb-4" />
         <p className="text-gray-400 mb-2">No documents match your filters</p>
         {onClearFilters && (
           <button
@@ -176,19 +166,7 @@ function EmptyState({
 function ErrorState({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
     <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
-      <svg
-        className="w-12 h-12 text-red-500 mb-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-        />
-      </svg>
+      <ErrorIcon className="w-12 h-12 text-red-500 mb-4" />
       <p className="text-red-400 mb-2">{error}</p>
       {onRetry && (
         <button
