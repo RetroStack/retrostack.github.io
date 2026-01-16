@@ -1,7 +1,19 @@
+/**
+ * Character ROM Editor - Editor Return Navigation Hook
+ *
+ * Thin wrapper around the shared useEditorReturn hook with
+ * character editor-specific defaults.
+ *
+ * @module hooks/character-editor/useEditorReturn
+ */
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import {
+  useEditorReturn as useEditorReturnBase,
+  type UseEditorReturnResult,
+} from "@/hooks/useEditorReturn";
+
+export type { UseEditorReturnResult };
 
 export interface UseEditorReturnOptions {
   /** Default back URL when not from editor. Default: '/tools/character-rom-editor' */
@@ -10,29 +22,11 @@ export interface UseEditorReturnOptions {
   defaultBackLabel?: string;
 }
 
-export interface UseEditorReturnResult {
-  /** URL to navigate back to */
-  backUrl: string;
-  /** Label text for the back link */
-  backLabel: string;
-  /** Whether the user navigated from the editor */
-  isFromEditor: boolean;
-  /** The character set ID being edited (if from editor) */
-  editId: string | null;
-  /** Build URL search params string for passing to child routes */
-  buildEditorReturnParams: () => string;
-}
-
 const DEFAULT_BACK_URL = "/tools/character-rom-editor";
-const DEFAULT_BACK_LABEL = "Back to Library";
-const EDITOR_BACK_LABEL = "Back to Editor";
+const EDIT_PAGE_PATH = "/tools/character-rom-editor/edit";
 
 /**
- * Hook for managing return-to-editor navigation
- *
- * Reads `from` and `editId` from URL search params to determine
- * if the user came from the editor. Provides navigation helpers
- * for consistent back button behavior.
+ * Hook for managing return-to-editor navigation in the Character ROM Editor
  *
  * @param options - Optional configuration for default back URL and label
  * @returns Navigation helpers including backUrl, backLabel, and param builder
@@ -43,44 +37,10 @@ const EDITOR_BACK_LABEL = "Back to Editor";
  * return <Link href={backUrl}>{backLabel}</Link>;
  * ```
  */
-export function useEditorReturn(
-  options?: UseEditorReturnOptions
-): UseEditorReturnResult {
-  const searchParams = useSearchParams();
-
-  const from = searchParams.get("from");
-  const editId = searchParams.get("editId");
-
-  const isFromEditor = from === "editor" && editId !== null;
-
-  const backUrl = useMemo(() => {
-    if (isFromEditor && editId) {
-      return `/tools/character-rom-editor/edit?id=${editId}`;
-    }
-    return options?.defaultBackUrl ?? DEFAULT_BACK_URL;
-  }, [isFromEditor, editId, options?.defaultBackUrl]);
-
-  const backLabel = useMemo(() => {
-    if (isFromEditor) {
-      return EDITOR_BACK_LABEL;
-    }
-    return options?.defaultBackLabel ?? DEFAULT_BACK_LABEL;
-  }, [isFromEditor, options?.defaultBackLabel]);
-
-  const buildEditorReturnParams = useMemo(() => {
-    return () => {
-      if (isFromEditor && editId) {
-        return `from=editor&editId=${editId}`;
-      }
-      return "";
-    };
-  }, [isFromEditor, editId]);
-
-  return {
-    backUrl,
-    backLabel,
-    isFromEditor,
-    editId,
-    buildEditorReturnParams,
-  };
+export function useEditorReturn(options?: UseEditorReturnOptions): UseEditorReturnResult {
+  return useEditorReturnBase({
+    defaultBackUrl: options?.defaultBackUrl ?? DEFAULT_BACK_URL,
+    defaultBackLabel: options?.defaultBackLabel,
+    editPagePath: EDIT_PAGE_PATH,
+  });
 }

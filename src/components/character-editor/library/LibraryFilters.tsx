@@ -38,6 +38,7 @@ import {
   type IsPinnedFilterValue,
   type OriginFilterValue,
 } from "@/lib/character-editor/library/filters";
+import type { SortDirection, ViewMode } from "@/lib/filters/types";
 
 export type SortField =
   | "name"
@@ -53,7 +54,9 @@ export type SortField =
   | "system"
   | "chip"
   | "locale";
-export type SortDirection = "asc" | "desc";
+
+// Re-export shared types for convenience
+export type { SortDirection, ViewMode };
 
 export const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "updatedAt", label: "Date Modified" },
@@ -86,8 +89,6 @@ export const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
   { value: "shared", label: "Shared Link" },
   { value: "copied", label: "Copied" },
 ];
-
-export type ViewMode = "grid" | "list";
 
 export interface LibraryFiltersProps {
   /** Current search query */

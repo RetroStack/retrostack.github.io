@@ -32,6 +32,10 @@ import {
   type PaginatedResult,
   PAGE_SIZE_OPTIONS,
 } from "@/lib/binary-editor/library/filters";
+import type { ViewMode } from "@/lib/filters/types";
+
+// Re-export shared types for convenience
+export type { ViewMode };
 
 export const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "updatedAt", label: "Date Modified" },
@@ -68,8 +72,6 @@ export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
   { value: "this-month", label: "This Month" },
   { value: "older", label: "Older" },
 ];
-
-export type ViewMode = "grid" | "list";
 
 export interface LibraryFiltersProps {
   /** Current search query */

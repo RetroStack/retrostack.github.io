@@ -1,53 +1,35 @@
 /**
- * Database Corruption State Hook
+ * Binary Editor - Database Corruption State Hook
  *
- * Tracks IndexedDB corruption state and provides recovery functionality.
- * Subscribe to corruption events from the storage layer and expose state to UI.
+ * Thin wrapper around the shared useDatabaseCorruption hook with
+ * binary editor-specific storage handlers.
  *
  * @module hooks/binary-editor/useDatabaseCorruption
  */
 "use client";
 
-import { useState, useEffect } from "react";
+import {
+  useDatabaseCorruption as useDatabaseCorruptionBase,
+  type UseDatabaseCorruptionResult,
+} from "@/hooks/useDatabaseCorruption";
 import {
   onDatabaseCorruption,
   getDatabaseCorruptionState,
-  type DatabaseCorruptionState,
 } from "@/lib/binary-editor/storage/storage";
 
-export interface UseDatabaseCorruptionResult {
-  /** Whether the database is corrupted */
-  isCorrupted: boolean;
-  /** Error message describing the corruption */
-  errorMessage?: string;
-}
+export type { UseDatabaseCorruptionResult };
 
 /**
  * Hook for tracking database corruption state.
  *
- * Subscribes to corruption events from the storage layer and provides
- * the current corruption state to the UI.
+ * Subscribes to corruption events from the binary editor storage layer
+ * and provides the current corruption state to the UI.
  *
  * @returns Current database corruption state
  */
 export function useDatabaseCorruption(): UseDatabaseCorruptionResult {
-  // Initialize state from current corruption state
-  const [state, setState] = useState<DatabaseCorruptionState>(() => {
-    // This runs only on initial mount to capture any corruption that was already detected
-    return getDatabaseCorruptionState();
+  return useDatabaseCorruptionBase({
+    onDatabaseCorruption,
+    getDatabaseCorruptionState,
   });
-
-  useEffect(() => {
-    // Subscribe to corruption state changes
-    const unsubscribe = onDatabaseCorruption((newState) => {
-      setState(newState);
-    });
-
-    return unsubscribe;
-  }, []);
-
-  return {
-    isCorrupted: state.isCorrupted,
-    errorMessage: state.errorMessage,
-  };
 }

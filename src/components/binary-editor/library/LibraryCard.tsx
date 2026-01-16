@@ -20,7 +20,8 @@
 import { useMemo } from "react";
 import { OverflowMenu } from "@/components/ui/OverflowMenu";
 import type { SerializedBinaryDocument } from "@/lib/binary-editor/types";
-import { formatFileSize, formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
+import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
+import { formatRelativeTime, formatDateWithTime } from "@/lib/utils/formatting";
 import { CheckmarkIcon, PinIcon, PinOutlineIcon } from "@/components/ui/icons/StatusIcons";
 import { FileWithLinesIcon, UploadIcon, TrashIcon, FolderOpenIcon } from "@/components/ui/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/components/ui/icons/UIIcons";
@@ -166,18 +167,6 @@ export function LibraryCard({
       onSelect(!isSelected);
     }
     // Note: Card click does NOT open editor - only the Edit button does
-  };
-
-  // Format date with time for tooltip
-  const formatDateWithTime = (timestamp: number) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
   };
 
   // Build menu items

@@ -7,20 +7,9 @@
 
 import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "../types";
 
-/**
- * Key-value storage interface (localStorage abstraction)
- *
- * Provides a simple sync key-value storage interface that can be implemented
- * by localStorage, in-memory storage, or any other backend.
- */
-export interface IKeyValueStorage {
-  /** Get a value by key, returns null if not found */
-  getItem(key: string): string | null;
-  /** Set a value by key */
-  setItem(key: string, value: string): void;
-  /** Remove a value by key */
-  removeItem(key: string): void;
-}
+// Re-export shared storage interfaces
+export type { IKeyValueStorage } from "@/lib/storage/interfaces";
+export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
 
 /**
  * Character set storage interface (IndexedDB abstraction)

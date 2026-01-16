@@ -25,7 +25,7 @@ import { NotesPreviewModal } from "./NotesPreviewModal";
 import { SerializedCharacterSet } from "@/lib/character-editor/types";
 import { deserializeCharacterSet } from "@/lib/character-editor/import/binary";
 import { formatSize } from "@/lib/character-editor/utils";
-import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
+import { formatRelativeTime, formatDateWithTime } from "@/lib/utils/formatting";
 import { CheckmarkIcon, PinIcon, PinOutlineIcon, NotesIcon } from "@/components/ui/icons/StatusIcons";
 import { DeleteIcon } from "@/components/ui/icons/ActionIcons";
 import { UploadIcon } from "@/components/ui/icons/FileIcons";
@@ -95,18 +95,6 @@ export function LibraryCard({
 
   // Notes preview modal state
   const [showNotesPreview, setShowNotesPreview] = useState(false);
-
-  // Format date with time for tooltip
-  const formatDateWithTime = (timestamp: number) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
 
   // Build menu items
   const menuItems = useMemo(() => {

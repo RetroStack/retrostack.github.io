@@ -15,29 +15,12 @@ import type {
   SearchQuery,
 } from "../types";
 
-// =============================================================================
-// Key-Value Storage Interface
-// =============================================================================
+// Re-export shared storage interfaces
+export type { IKeyValueStorage } from "@/lib/storage/interfaces";
+export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
 
-/**
- * Generic key-value storage interface (localStorage abstraction)
- */
-export interface IKeyValueStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
-/**
- * Create a localStorage wrapper that implements IKeyValueStorage
- */
-export function createLocalStorageWrapper(): IKeyValueStorage {
-  return {
-    getItem: (key: string) => localStorage.getItem(key),
-    setItem: (key: string, value: string) => localStorage.setItem(key, value),
-    removeItem: (key: string) => localStorage.removeItem(key),
-  };
-}
+// Import for local use in this file
+import type { IKeyValueStorage } from "@/lib/storage/interfaces";
 
 // =============================================================================
 // Document Storage Interface
