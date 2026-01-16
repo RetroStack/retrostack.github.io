@@ -38,6 +38,8 @@ export interface BinaryDocumentMetadata {
   characterEditorId?: string;
   /** Optional description */
   description?: string;
+  /** Source attribution ("yourself" for user-created, or URL/name for external source) */
+  source?: string;
   /** Whether this document is pinned to top of library */
   isPinned?: boolean;
   /** User-defined tags */

@@ -24,6 +24,7 @@ import type { DocumentOrigin } from "@/lib/binary-editor/types";
 import {
   type FileSizeRange,
   type IsPinnedFilterValue,
+  type DateRangeFilter,
   type SortField,
   type SortDirection,
   type PageSize,
@@ -60,6 +61,13 @@ export const IS_PINNED_OPTIONS: { value: IsPinnedFilterValue; label: string }[] 
   { value: "not-pinned", label: "Not Pinned" },
 ];
 
+export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "this-week", label: "This Week" },
+  { value: "this-month", label: "This Month" },
+  { value: "older", label: "Older" },
+];
+
 export interface LibraryFiltersProps {
   /** Current search query */
   searchQuery: string;
@@ -87,6 +95,16 @@ export interface LibraryFiltersProps {
   isPinnedFilters?: IsPinnedFilterValue[];
   /** Callback when isPinned filters change */
   onIsPinnedFilterChange?: (values: IsPinnedFilterValue[]) => void;
+  /** Available sources in library */
+  availableSources?: string[];
+  /** Current source filters */
+  sourceFilters?: string[];
+  /** Callback when source filters change */
+  onSourceFilterChange?: (sources: string[]) => void;
+  /** Current date range filters */
+  dateRangeFilters?: DateRangeFilter[];
+  /** Callback when date range filters change */
+  onDateRangeFilterChange?: (ranges: DateRangeFilter[]) => void;
   /** Current sort field */
   sortField?: SortField;
   /** Current sort direction */
@@ -132,6 +150,11 @@ export function LibraryFilters({
   onTagFilterChange,
   isPinnedFilters = [],
   onIsPinnedFilterChange,
+  availableSources = [],
+  sourceFilters = [],
+  onSourceFilterChange,
+  dateRangeFilters = [],
+  onDateRangeFilterChange,
   sortField = "updatedAt",
   sortDirection = "desc",
   onSortFieldChange,
@@ -171,6 +194,11 @@ export function LibraryFilters({
   const tagOptions = useMemo(
     () => availableTags.map((tag) => ({ value: tag, label: tag })),
     [availableTags]
+  );
+
+  const sourceOptions = useMemo(
+    () => availableSources.map((source) => ({ value: source, label: source })),
+    [availableSources]
   );
 
   const pageSizeOptions = useMemo(
@@ -338,6 +366,30 @@ export function LibraryFilters({
               onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
               placeholder="All"
               className="w-28"
+            />
+          )}
+
+          {/* Source filter */}
+          {onSourceFilterChange && sourceOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="Source"
+              options={sourceOptions}
+              selected={sourceFilters}
+              onChange={(values) => onSourceFilterChange(values as string[])}
+              placeholder="All"
+              className="w-32"
+            />
+          )}
+
+          {/* Date range filter */}
+          {onDateRangeFilterChange && (
+            <MultiSelectDropdown
+              label="Modified"
+              options={DATE_RANGE_OPTIONS}
+              selected={dateRangeFilters}
+              onChange={(values) => onDateRangeFilterChange(values as DateRangeFilter[])}
+              placeholder="All"
+              className="w-32"
             />
           )}
 

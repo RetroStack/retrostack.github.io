@@ -35,8 +35,12 @@ import { CharacterRomPanel } from "@/components/binary-editor/panels/CharacterRo
 import { EditorHeader } from "@/components/binary-editor/editor/EditorHeader";
 import { EditorFooter } from "@/components/binary-editor/editor/EditorFooter";
 import { EditorToolbar } from "@/components/binary-editor/toolbar/EditorToolbar";
+import { BinaryHistorySlider } from "@/components/binary-editor/toolbar/BinaryHistorySlider";
 import { SnapshotsModal } from "@/components/binary-editor/modals/SnapshotsModal";
 import { ShareModal } from "@/components/binary-editor/modals/ShareModal";
+import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
+import { KeyboardShortcutsHelp } from "@/components/binary-editor/help/KeyboardShortcutsHelp";
+import { useKeyboardShortcuts } from "@/hooks/binary-editor/useKeyboardShortcuts";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -71,6 +75,8 @@ export function EditView() {
   const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showClearHistoryDialog, setShowClearHistoryDialog] = useState(false);
+  const [showMetadataModal, setShowMetadataModal] = useState(false);
+  const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);
@@ -265,6 +271,37 @@ export function EditView() {
     editor.setDisplaySettings({ mode });
   }, [editor]);
 
+  // Handle metadata save
+  const handleSaveMetadata = useCallback(async (metadata: BinaryDocument["metadata"]) => {
+    if (!editor.document) return;
+    const updatedDoc: BinaryDocument = {
+      ...editor.document,
+      name: metadata.name,
+      metadata,
+    };
+    // Update the document in editor state and save
+    editor.loadDocument(updatedDoc);
+    await editor.save();
+    setShowMetadataModal(false);
+    showToast("Metadata saved", "success");
+  }, [editor, showToast]);
+
+  // Keyboard shortcuts
+  const { shortcuts, formatShortcut } = useKeyboardShortcuts({
+    enabled: !showMetadataModal && !showSnapshotsModal && !showShareModal && !showKeyboardShortcuts,
+    handlers: {
+      open: handleOpenFile,
+      save: handleSave,
+      saveAs: handleSaveAs,
+      export: handleExport,
+      undo: editor.undo,
+      redo: editor.redo,
+      cut: editor.cut,
+      copy: editor.copy,
+      paste: editor.paste,
+    },
+  });
+
   if (isInitialLoading || editor.isLoading) {
     return (
       <div className="min-h-screen bg-retro-dark flex items-center justify-center">
@@ -345,6 +382,8 @@ export function EditView() {
             onSaveAs={handleSaveAs}
             onShare={() => setShowShareModal(true)}
             onSnapshots={() => setShowSnapshotsModal(true)}
+            onMetadata={() => setShowMetadataModal(true)}
+            onHelp={() => setShowKeyboardShortcuts(true)}
           />
 
           {/* Editor Toolbar */}
@@ -358,11 +397,6 @@ export function EditView() {
             canRedo={editor.canRedo}
             undoCount={editor.undoCount}
             redoCount={editor.redoCount}
-            history={editor.history}
-            historyIndex={editor.historyIndex}
-            totalHistoryEntries={editor.totalHistoryEntries}
-            onJumpToHistory={editor.jumpToHistory}
-            onClearHistory={() => setShowClearHistoryDialog(true)}
             isSaving={isSaving}
             isNew={isNew}
             onOpen={handleOpenFile}
@@ -391,6 +425,16 @@ export function EditView() {
           ) : (
             <EmptyState onOpenFile={handleOpenFile} />
           )}
+
+          {/* History Slider */}
+          <BinaryHistorySlider
+            history={editor.history}
+            currentIndex={editor.historyIndex}
+            onJump={editor.jumpToHistory}
+            canRedo={editor.canRedo}
+            totalEntries={editor.totalHistoryEntries}
+            onClear={() => setShowClearHistoryDialog(true)}
+          />
 
           {/* Editor Footer (status bar) */}
           <EditorFooter
@@ -439,6 +483,23 @@ export function EditView() {
         onConfirm={handleClearHistoryConfirm}
         onCancel={() => setShowClearHistoryDialog(false)}
         variant="danger"
+      />
+
+      {/* Metadata Edit Modal */}
+      <MetadataEditModal
+        isOpen={showMetadataModal}
+        onClose={() => setShowMetadataModal(false)}
+        metadata={editor.document?.metadata || null}
+        onSave={handleSaveMetadata}
+        isSaving={isSaving}
+      />
+
+      {/* Keyboard Shortcuts Help */}
+      <KeyboardShortcutsHelp
+        isOpen={showKeyboardShortcuts}
+        onClose={() => setShowKeyboardShortcuts(false)}
+        shortcuts={shortcuts}
+        formatShortcut={formatShortcut}
       />
     </ToolLayout>
   );

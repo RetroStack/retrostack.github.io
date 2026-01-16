@@ -28,6 +28,98 @@ import {
 } from "@/lib/binary-editor/export/formats";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 
+// Format icons and colors for visual consistency with ImportHubView
+interface FormatDisplay {
+  icon: React.ReactNode;
+  color: "cyan" | "pink" | "amber" | "violet";
+}
+
+const FORMAT_DISPLAY: Record<ExportFormat, FormatDisplay> = {
+  binary: {
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+        />
+      </svg>
+    ),
+    color: "cyan",
+  },
+  "intel-hex": {
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+        />
+      </svg>
+    ),
+    color: "pink",
+  },
+  "s-record": {
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+        />
+      </svg>
+    ),
+    color: "amber",
+  },
+  "c-array": {
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+        />
+      </svg>
+    ),
+    color: "violet",
+  },
+  assembly: {
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M4 6h16M4 12h8m-8 6h16"
+        />
+      </svg>
+    ),
+    color: "pink",
+  },
+};
+
+function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSelected: boolean) {
+  const colors = {
+    cyan: isSelected
+      ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
+      : "border-retro-grid/30 text-retro-cyan/70 hover:border-retro-cyan/50",
+    pink: isSelected
+      ? "border-retro-pink bg-retro-pink/10 text-retro-pink"
+      : "border-retro-grid/30 text-retro-pink/70 hover:border-retro-pink/50",
+    amber: isSelected
+      ? "border-retro-amber bg-retro-amber/10 text-retro-amber"
+      : "border-retro-grid/30 text-retro-amber/70 hover:border-retro-amber/50",
+    violet: isSelected
+      ? "border-retro-violet bg-retro-violet/10 text-retro-violet"
+      : "border-retro-grid/30 text-retro-violet/70 hover:border-retro-violet/50",
+  };
+  return colors[color];
+}
+
 // Default options for each format
 function getDefaultCArrayOptions(name: string): CArrayOptions {
   return {
@@ -111,6 +203,7 @@ export function ExportView() {
 
   // Export state
   const [exporting, setExporting] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Get document ID from URL
   const id = searchParams.get("id");
@@ -182,9 +275,40 @@ export function ExportView() {
     }
   }, [document, format, filename, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions, showToast]);
 
-  // Preview data
-  const previewData = useMemo(() => {
-    if (!document) return "";
+  // Copy to clipboard (for text formats)
+  const handleCopyToClipboard = useCallback(async () => {
+    if (!document) return;
+
+    try {
+      const exportOptions: ExportOptions = {
+        format,
+        fileName: "clipboard",
+        cArray: cArrayOptions,
+        assembly: assemblyOptions,
+        intelHex: intelHexOptions,
+        sRecord: sRecordOptions,
+      };
+
+      const result = exportBinary(document.data, exportOptions);
+
+      if (result.isText && typeof result.data === "string") {
+        await navigator.clipboard.writeText(result.data);
+        setCopied(true);
+        showToast("Copied to clipboard", "success");
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch (e) {
+      console.error("Copy failed:", e);
+      showToast("Failed to copy to clipboard", "error");
+    }
+  }, [document, format, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions, showToast]);
+
+  // Check if current format produces text output
+  const isTextFormat = format !== "binary";
+
+  // Preview data with line numbers
+  const previewLines = useMemo((): { lines: string[]; hasMore: boolean; totalLines: number } => {
+    if (!document) return { lines: [], hasMore: false, totalLines: 0 };
 
     try {
       const exportOptions: ExportOptions = {
@@ -200,11 +324,10 @@ export function ExportView() {
 
       if (result.isText && typeof result.data === "string") {
         // Show first ~30 lines for text formats
-        const lines = result.data.split("\n").slice(0, 30);
-        if (result.data.split("\n").length > 30) {
-          lines.push("...");
-        }
-        return lines.join("\n");
+        const allLines = result.data.split("\n");
+        const lines = allLines.slice(0, 30);
+        const hasMore = allLines.length > 30;
+        return { lines, hasMore, totalLines: allLines.length };
       } else if (result.data instanceof Uint8Array) {
         // Show hex dump for binary
         const bytes = result.data.slice(0, 256);
@@ -215,14 +338,12 @@ export function ExportView() {
             .join(" ");
           lines.push(`${i.toString(16).padStart(4, "0").toUpperCase()}: ${hex}`);
         }
-        if (result.data.length > 256) {
-          lines.push("...");
-        }
-        return lines.join("\n");
+        const hasMore = result.data.length > 256;
+        return { lines, hasMore, totalLines: Math.ceil(result.data.length / 16) };
       }
-      return "";
+      return { lines: [], hasMore: false, totalLines: 0 };
     } catch {
-      return "Preview not available";
+      return { lines: ["Preview not available"], hasMore: false, totalLines: 1 };
     }
   }, [document, format, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions]);
 
@@ -325,23 +446,32 @@ export function ExportView() {
                 <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Export Format</h2>
 
                 <div className="space-y-2">
-                  {EXPORT_FORMATS.map((f) => (
-                    <button
-                      key={f.id}
-                      onClick={() => setFormat(f.id)}
-                      className={`w-full text-left p-3 rounded border transition-colors ${
-                        format === f.id
-                          ? "border-retro-cyan bg-retro-cyan/10"
-                          : "border-retro-grid/30 hover:border-retro-grid/50"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-white">{f.name}</span>
-                        <span className="text-xs text-gray-500">{f.extensions[0]}</span>
-                      </div>
-                      <p className="text-xs text-gray-400 mt-1">{f.description}</p>
-                    </button>
-                  ))}
+                  {EXPORT_FORMATS.map((f) => {
+                    const display = FORMAT_DISPLAY[f.id];
+                    const isSelected = format === f.id;
+                    const colorClasses = getFormatColorClasses(display.color, isSelected);
+
+                    return (
+                      <button
+                        key={f.id}
+                        onClick={() => setFormat(f.id)}
+                        className={`w-full text-left p-3 rounded border transition-colors ${colorClasses}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={isSelected ? "" : "opacity-60"}>{display.icon}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className={`text-sm font-medium ${isSelected ? "text-white" : "text-gray-300"}`}>
+                                {f.name}
+                              </span>
+                              <span className="text-xs text-gray-500">{f.extensions[0]}</span>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-0.5 truncate">{f.description}</p>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -408,15 +538,75 @@ export function ExportView() {
             {/* Right column: Preview */}
             <div className="lg:col-span-1">
               <div className="card-retro p-4 space-y-4">
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Preview</h2>
-
-                <div className="bg-black/50 rounded p-3 font-mono text-xs text-retro-cyan max-h-[400px] overflow-auto whitespace-pre">
-                  {previewData}
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Preview</h2>
+                  {isTextFormat && (
+                    <button
+                      onClick={handleCopyToClipboard}
+                      className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors"
+                      title="Copy to clipboard"
+                    >
+                      {copied ? (
+                        <>
+                          <svg className="w-3.5 h-3.5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-green-400">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                            />
+                          </svg>
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
 
-                <div className="text-xs text-gray-500">
-                  <p>File size: {formatFileSize(document?.data.length || 0)}</p>
-                  <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
+                <div className="bg-black/50 rounded overflow-hidden max-h-[400px] overflow-y-auto">
+                  <div className="flex">
+                    {/* Line numbers */}
+                    <div className="flex-shrink-0 px-2 py-3 bg-black/30 border-r border-retro-grid/20 select-none">
+                      {previewLines.lines.map((_, idx) => (
+                        <div key={idx} className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">
+                          {idx + 1}
+                        </div>
+                      ))}
+                      {previewLines.hasMore && (
+                        <div className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">...</div>
+                      )}
+                    </div>
+                    {/* Code content */}
+                    <div className="flex-1 px-3 py-3 overflow-x-auto">
+                      {previewLines.lines.map((line, idx) => (
+                        <div key={idx} className="font-mono text-xs text-retro-cyan whitespace-pre leading-[1.4]">
+                          {line || " "}
+                        </div>
+                      ))}
+                      {previewLines.hasMore && (
+                        <div className="font-mono text-xs text-gray-500 leading-[1.4]">
+                          ... {previewLines.totalLines - 30} more lines
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-gray-500">
+                  <div>
+                    <p>File size: {formatFileSize(document?.data.length || 0)}</p>
+                    <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
+                  </div>
+                  {previewLines.totalLines > 0 && (
+                    <p className="text-gray-600">{previewLines.totalLines} lines</p>
+                  )}
                 </div>
               </div>
             </div>

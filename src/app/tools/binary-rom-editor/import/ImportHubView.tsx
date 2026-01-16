@@ -178,12 +178,14 @@ export function ImportHubView() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
-  const { backUrl, backLabel, isFromEditor, editId } = useEditorReturn();
+  const { backUrl, backLabel } = useEditorReturn();
 
   const [selectedFormat, setSelectedFormat] = useState<ImportFormat>("auto");
   const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [editableName, setEditableName] = useState<string>("");
+  const [importSuccess, setImportSuccess] = useState(false);
 
   // Handle file selection
   const handleFileSelect = useCallback(
@@ -194,10 +196,14 @@ export function ImportHubView() {
       setIsImporting(true);
       setError(null);
       setImportResult(null);
+      setImportSuccess(false);
 
       try {
         const result = await importFile(file, selectedFormat);
         setImportResult(result);
+        // Set editable name from result or filename
+        const baseName = result.name || result.fileName?.replace(/\.[^.]+$/, "") || "Imported";
+        setEditableName(baseName);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to parse file");
       } finally {
@@ -215,8 +221,8 @@ export function ImportHubView() {
     setError(null);
 
     try {
-      // Create document metadata
-      const baseName = importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
+      // Use editable name or fallback
+      const docName = editableName.trim() || importResult.name || importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
       const docId = crypto.randomUUID();
 
       // Add tag based on import format
@@ -227,12 +233,13 @@ export function ImportHubView() {
 
       const metadata: BinaryDocumentMetadata = {
         id: docId,
-        name: importResult.name || baseName,
-        fileName: importResult.fileName || `${baseName}.bin`,
+        name: docName,
+        fileName: importResult.fileName || `${docName}.bin`,
         fileSize: importResult.data.length,
         createdAt: Date.now(),
         updatedAt: Date.now(),
         origin: "uploaded",
+        source: "yourself",
         description: importResult.startAddress !== undefined
           ? `Imported from ${importResult.format} (address: 0x${importResult.startAddress.toString(16)})`
           : `Imported from ${importResult.format}`,
@@ -252,25 +259,20 @@ export function ImportHubView() {
       // Save to storage
       await indexedDBDocumentStorage.saveDocument(doc);
       showToast(`Imported "${metadata.name}" (${formatFileSize(importResult.data.length)})`, "success");
-
-      // Navigate based on context
-      if (isFromEditor && editId) {
-        // If came from editor, go back to editor
-        router.push(`/tools/binary-rom-editor/edit?id=${editId}`);
-      } else {
-        // Otherwise go to library, highlighting the new document
-        router.push(`/tools/binary-rom-editor?highlight=${docId}`);
-      }
+      setImportSuccess(true);
+      setIsImporting(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save document");
       setIsImporting(false);
     }
-  }, [importResult, router, showToast, isFromEditor, editId]);
+  }, [importResult, editableName, showToast]);
 
   // Handle cancel/reset
   const handleReset = useCallback(() => {
     setImportResult(null);
     setError(null);
+    setEditableName("");
+    setImportSuccess(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -324,70 +326,104 @@ export function ImportHubView() {
           {importResult && (
             <div className="max-w-2xl mx-auto mb-8">
               <div className="card-retro p-6">
-                <h2 className="text-lg font-medium text-white mb-4">Import Preview</h2>
+                {importSuccess ? (
+                  /* Success state */
+                  <>
+                    <div className="text-center py-4">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <h2 className="text-lg font-medium text-white mb-2">Import Successful!</h2>
+                      <p className="text-sm text-gray-400">
+                        &quot;{editableName}&quot; has been added to your library
+                      </p>
+                    </div>
+                    <div className="mt-6 flex justify-center gap-3">
+                      <Button variant="ghost" onClick={handleReset}>
+                        Import Another
+                      </Button>
+                      <Button variant="cyan" onClick={() => router.push("/tools/binary-rom-editor")}>
+                        Go to Library
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  /* Preview state */
+                  <>
+                    <h2 className="text-lg font-medium text-white mb-4">Import Preview</h2>
 
-                <div className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-400">Format:</span>
-                    <span className="text-white">{importResult.format}</span>
-                  </div>
-                  {importResult.fileName && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">File:</span>
-                      <span className="text-white">{importResult.fileName}</span>
+                    {/* Editable name field */}
+                    <div className="mb-4">
+                      <label className="block text-xs text-gray-400 mb-1">Document Name</label>
+                      <input
+                        type="text"
+                        value={editableName}
+                        onChange={(e) => setEditableName(e.target.value)}
+                        placeholder="Enter document name"
+                        className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                      />
                     </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-gray-400">Size:</span>
-                    <span className="text-white">
-                      {formatFileSize(importResult.data.length)}
-                      <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
-                    </span>
-                  </div>
-                  {importResult.startAddress !== undefined && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Address Range:</span>
-                      <span className="text-white font-mono">
-                        0x{importResult.startAddress.toString(16).padStart(4, "0")} -
-                        0x{(importResult.endAddress ?? importResult.startAddress).toString(16).padStart(4, "0")}
-                      </span>
-                    </div>
-                  )}
-                  {importResult.name && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Name:</span>
-                      <span className="text-white">{importResult.name}</span>
-                    </div>
-                  )}
-                  {importResult.entryPoint !== undefined && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Entry Point:</span>
-                      <span className="text-white font-mono">
-                        0x{importResult.entryPoint.toString(16).padStart(4, "0")}
-                      </span>
-                    </div>
-                  )}
-                </div>
 
-                {importResult.warnings.length > 0 && (
-                  <div className="mt-4 p-3 bg-retro-amber/10 border border-retro-amber/30 rounded">
-                    <h3 className="text-sm font-medium text-retro-amber mb-2">Warnings</h3>
-                    <ul className="text-xs text-gray-400 space-y-1">
-                      {importResult.warnings.map((warning, i) => (
-                        <li key={i}>{warning}</li>
-                      ))}
-                    </ul>
-                  </div>
+                    <div className="space-y-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Format:</span>
+                        <span className="text-white">{importResult.format}</span>
+                      </div>
+                      {importResult.fileName && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">File:</span>
+                          <span className="text-white">{importResult.fileName}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Size:</span>
+                        <span className="text-white">
+                          {formatFileSize(importResult.data.length)}
+                          <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
+                        </span>
+                      </div>
+                      {importResult.startAddress !== undefined && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Address Range:</span>
+                          <span className="text-white font-mono">
+                            0x{importResult.startAddress.toString(16).padStart(4, "0")} -
+                            0x{(importResult.endAddress ?? importResult.startAddress).toString(16).padStart(4, "0")}
+                          </span>
+                        </div>
+                      )}
+                      {importResult.entryPoint !== undefined && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Entry Point:</span>
+                          <span className="text-white font-mono">
+                            0x{importResult.entryPoint.toString(16).padStart(4, "0")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {importResult.warnings.length > 0 && (
+                      <div className="mt-4 p-3 bg-retro-amber/10 border border-retro-amber/30 rounded">
+                        <h3 className="text-sm font-medium text-retro-amber mb-2">Warnings</h3>
+                        <ul className="text-xs text-gray-400 space-y-1">
+                          {importResult.warnings.map((warning, i) => (
+                            <li key={i}>{warning}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="mt-6 flex gap-3">
+                      <Button variant="ghost" onClick={handleReset}>
+                        Cancel
+                      </Button>
+                      <Button variant="cyan" onClick={handleImport} disabled={isImporting || !editableName.trim()}>
+                        {isImporting ? "Importing..." : "Import to Library"}
+                      </Button>
+                    </div>
+                  </>
                 )}
-
-                <div className="mt-6 flex gap-3">
-                  <Button variant="ghost" onClick={handleReset}>
-                    Cancel
-                  </Button>
-                  <Button variant="cyan" onClick={handleImport} disabled={isImporting}>
-                    {isImporting ? "Importing..." : "Import to Library"}
-                  </Button>
-                </div>
               </div>
             </div>
           )}

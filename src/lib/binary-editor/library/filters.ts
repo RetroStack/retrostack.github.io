@@ -40,6 +40,15 @@ export type FileSizeRange =
   | "1mb+";
 
 /**
+ * Date range quick filters
+ */
+export type DateRangeFilter =
+  | "today"
+  | "this-week"
+  | "this-month"
+  | "older";
+
+/**
  * Library filter state
  */
 export interface LibraryFilterState {
@@ -48,6 +57,8 @@ export interface LibraryFilterState {
   originFilters: DocumentOrigin[];
   tagFilters: string[];
   isPinnedFilters: IsPinnedFilterValue[];
+  sourceFilters: string[];
+  dateRangeFilters: DateRangeFilter[];
 }
 
 /**
@@ -60,6 +71,8 @@ export function createEmptyFilterState(): LibraryFilterState {
     originFilters: [],
     tagFilters: [],
     isPinnedFilters: [],
+    sourceFilters: [],
+    dateRangeFilters: [],
   };
 }
 
@@ -72,7 +85,9 @@ export function hasActiveFilters(filters: LibraryFilterState): boolean {
     filters.fileSizeFilters.length > 0 ||
     filters.originFilters.length > 0 ||
     filters.tagFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0
+    filters.isPinnedFilters.length > 0 ||
+    filters.sourceFilters.length > 0 ||
+    filters.dateRangeFilters.length > 0
   );
 }
 
@@ -84,7 +99,9 @@ export function hasActiveDropdownFilters(filters: LibraryFilterState): boolean {
     filters.fileSizeFilters.length > 0 ||
     filters.originFilters.length > 0 ||
     filters.tagFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0
+    filters.isPinnedFilters.length > 0 ||
+    filters.sourceFilters.length > 0 ||
+    filters.dateRangeFilters.length > 0
   );
 }
 
@@ -97,6 +114,8 @@ export function countActiveDropdownFilters(filters: LibraryFilterState): number 
   if (filters.originFilters.length > 0) count++;
   if (filters.tagFilters.length > 0) count++;
   if (filters.isPinnedFilters.length > 0) count++;
+  if (filters.sourceFilters.length > 0) count++;
+  if (filters.dateRangeFilters.length > 0) count++;
   return count;
 }
 
@@ -217,6 +236,79 @@ export function matchesIsPinnedFilter(
 }
 
 /**
+ * Check if a document matches the source filter
+ */
+export function matchesSourceFilter(
+  doc: SerializedBinaryDocument,
+  sourceFilters: string[]
+): boolean {
+  if (sourceFilters.length === 0) return true;
+  const source = doc.metadata.source ?? "yourself";
+  return sourceFilters.includes(source);
+}
+
+/**
+ * Get start of today (midnight)
+ */
+function getStartOfToday(): number {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return now.getTime();
+}
+
+/**
+ * Get start of current week (Monday)
+ */
+function getStartOfWeek(): number {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+  now.setDate(diff);
+  now.setHours(0, 0, 0, 0);
+  return now.getTime();
+}
+
+/**
+ * Get start of current month
+ */
+function getStartOfMonth(): number {
+  const now = new Date();
+  now.setDate(1);
+  now.setHours(0, 0, 0, 0);
+  return now.getTime();
+}
+
+/**
+ * Check if a document matches the date range filter
+ */
+export function matchesDateRangeFilter(
+  doc: SerializedBinaryDocument,
+  dateRangeFilters: DateRangeFilter[]
+): boolean {
+  if (dateRangeFilters.length === 0) return true;
+
+  const updatedAt = doc.metadata.updatedAt;
+  const startOfToday = getStartOfToday();
+  const startOfWeek = getStartOfWeek();
+  const startOfMonth = getStartOfMonth();
+
+  return dateRangeFilters.some((filter) => {
+    switch (filter) {
+      case "today":
+        return updatedAt >= startOfToday;
+      case "this-week":
+        return updatedAt >= startOfWeek;
+      case "this-month":
+        return updatedAt >= startOfMonth;
+      case "older":
+        return updatedAt < startOfMonth;
+      default:
+        return false;
+    }
+  });
+}
+
+/**
  * Check if a document matches all filters
  */
 export function matchesAllFilters(
@@ -228,7 +320,9 @@ export function matchesAllFilters(
     matchesFileSizeFilters(doc, filters.fileSizeFilters) &&
     matchesOriginFilter(doc, filters.originFilters) &&
     matchesTagFilter(doc, filters.tagFilters) &&
-    matchesIsPinnedFilter(doc, filters.isPinnedFilters)
+    matchesIsPinnedFilter(doc, filters.isPinnedFilters) &&
+    matchesSourceFilter(doc, filters.sourceFilters) &&
+    matchesDateRangeFilter(doc, filters.dateRangeFilters)
   );
 }
 
@@ -336,6 +430,18 @@ export function getAvailableFileSizeRanges(docs: SerializedBinaryDocument[]): Fi
   return ranges.filter((range) =>
     docs.some((doc) => fileSizeInRange(doc.metadata.fileSize, range))
   );
+}
+
+/**
+ * Get unique sources from documents
+ */
+export function getAvailableSources(docs: SerializedBinaryDocument[]): string[] {
+  const sources = new Set<string>();
+  for (const doc of docs) {
+    const source = doc.metadata.source ?? "yourself";
+    sources.add(source);
+  }
+  return Array.from(sources).sort();
 }
 
 // ============================================================================

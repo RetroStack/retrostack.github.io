@@ -6,6 +6,7 @@
  * - Search and filtering (by name, file size, origin, tags)
  * - Sorting and pagination
  * - Pinned items management
+ * - Character ROM integration (merged into unified library)
  *
  * Supports dependency injection for testing via storage parameter.
  *
@@ -27,6 +28,7 @@ import {
   type SortDirection,
   type FileSizeRange,
   type IsPinnedFilterValue,
+  type DateRangeFilter,
   type PageSize,
   type PaginatedResult,
   createEmptyFilterState,
@@ -36,8 +38,13 @@ import {
   getAvailableTags,
   getAvailableOrigins,
   getAvailableFileSizeRanges,
+  getAvailableSources,
   DEFAULT_PAGE_SIZE,
 } from "@/lib/binary-editor/library/filters";
+import {
+  type ICharacterStorageAdapter,
+  CharacterRomAdapter,
+} from "@/lib/binary-editor/integration/characterRomAdapter";
 
 /**
  * Storage interface for dependency injection
@@ -63,6 +70,18 @@ export interface UseBinaryLibraryOptions {
    * Pass a mock implementation for testing.
    */
   storage?: IBinaryLibraryStorage;
+  /**
+   * Character storage adapter for character ROM integration.
+   * If provided, character ROMs will be merged into the library.
+   * Pass null to disable character ROM integration.
+   * Defaults to loading the real character storage on demand.
+   */
+  characterStorage?: ICharacterStorageAdapter | null;
+  /**
+   * Whether to include character ROMs in the library.
+   * Defaults to true.
+   */
+  includeCharacterRoms?: boolean;
   /**
    * Initial page size
    */
@@ -102,6 +121,8 @@ export interface UseBinaryLibraryResult {
   availableOrigins: DocumentOrigin[];
   /** Available file size ranges for filtering */
   availableFileSizeRanges: FileSizeRange[];
+  /** Available sources for filtering */
+  availableSources: string[];
 
   // Filter state
   /** Current filter state */
@@ -122,6 +143,10 @@ export interface UseBinaryLibraryResult {
   setTagFilters: (tags: string[]) => void;
   /** Set isPinned filters */
   setIsPinnedFilters: (values: IsPinnedFilterValue[]) => void;
+  /** Set source filters */
+  setSourceFilters: (sources: string[]) => void;
+  /** Set date range filters */
+  setDateRangeFilters: (ranges: DateRangeFilter[]) => void;
   /** Clear all filters */
   clearFilters: () => void;
   /** Toggle filters collapsed state */
@@ -170,6 +195,16 @@ export interface UseBinaryLibraryResult {
   togglePinned: (id: string) => Promise<void>;
   /** Check if name exists */
   nameExists: (name: string, excludeId?: string) => Promise<boolean>;
+
+  // Character ROM integration
+  /** Whether character ROMs are included in the library */
+  includesCharacterRoms: boolean;
+  /** Check if a document is a character ROM */
+  isCharacterRom: (doc: SerializedBinaryDocument) => boolean;
+  /** Get the original character set ID for a character ROM document */
+  getCharacterSetId: (doc: SerializedBinaryDocument) => string | null;
+  /** Load a character ROM as a full binary document for editing */
+  loadCharacterRom: (characterSetId: string) => Promise<BinaryDocument | null>;
 }
 
 /**
@@ -190,6 +225,7 @@ const defaultStorage: IBinaryLibraryStorage = {
  * Hook for managing the binary document library
  *
  * Handles CRUD operations, filtering, sorting, and pagination.
+ * Supports merging character ROMs into the unified library.
  *
  * @param options - Optional configuration including storage dependency injection
  */
@@ -200,10 +236,68 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [options?.storage]
   );
 
-  // Document state
-  const [documents, setDocuments] = useState<SerializedBinaryDocument[]>([]);
+  // Whether to include character ROMs
+  const includeCharacterRoms = options?.includeCharacterRoms !== false;
+
+  // Document state (binary documents only)
+  const [binaryDocuments, setBinaryDocuments] = useState<SerializedBinaryDocument[]>([]);
+  // Character ROM documents state
+  const [characterRomDocuments, setCharacterRomDocuments] = useState<SerializedBinaryDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Character ROM adapter state
+  const [characterAdapter, setCharacterAdapter] = useState<CharacterRomAdapter | null>(null);
+
+  // Initialize character adapter
+  useEffect(() => {
+    if (!includeCharacterRoms) return;
+
+    let mounted = true;
+
+    const initAdapter = async () => {
+      try {
+        if (options?.characterStorage === null) {
+          // Explicitly disabled
+          return;
+        }
+
+        if (options?.characterStorage) {
+          // Use injected storage
+          if (mounted) {
+            setCharacterAdapter(new CharacterRomAdapter(options.characterStorage));
+          }
+        } else {
+          // Dynamic import to get the default storage
+          const { characterStorage } = await import("@/lib/character-editor/storage/storage");
+          if (mounted) {
+            setCharacterAdapter(
+              new CharacterRomAdapter({
+                getAll: () => characterStorage.getAll(),
+                getById: (id) => characterStorage.getById(id),
+                save: (set) => characterStorage.save(set),
+              })
+            );
+          }
+        }
+      } catch (e) {
+        console.error("Failed to initialize character storage:", e);
+        // Don't fail the whole hook, just don't load character ROMs
+      }
+    };
+
+    initAdapter();
+
+    return () => {
+      mounted = false;
+    };
+  }, [includeCharacterRoms, options?.characterStorage]);
+
+  // Combined documents (binary + character ROMs)
+  const documents = useMemo(() => {
+    if (!includeCharacterRoms) return binaryDocuments;
+    return [...binaryDocuments, ...characterRomDocuments];
+  }, [binaryDocuments, characterRomDocuments, includeCharacterRoms]);
 
   // Filter state
   const [filters, setFilters] = useState<LibraryFilterState>(createEmptyFilterState);
@@ -230,6 +324,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     () => getAvailableFileSizeRanges(documents),
     [documents]
   );
+  const availableSources = useMemo(() => getAvailableSources(documents), [documents]);
 
   // Active filter count
   const activeFilterCount = useMemo(
@@ -254,20 +349,46 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     setCurrentPage(1);
   }, [filters, sortField, sortDirection, pageSize]);
 
-  // Load library
+  // Load binary documents
+  const loadBinaryDocuments = useCallback(async () => {
+    try {
+      const docs = await storage.getAllSerializedDocuments();
+      setBinaryDocuments(docs);
+    } catch (e) {
+      throw new Error(e instanceof Error ? e.message : "Failed to load binary documents");
+    }
+  }, [storage]);
+
+  // Load character ROM documents
+  const loadCharacterRomDocuments = useCallback(async () => {
+    if (!characterAdapter) return;
+
+    try {
+      const docs = await characterAdapter.getAllAsSerializedBinaryDocuments();
+      setCharacterRomDocuments(docs);
+    } catch (e) {
+      console.error("Failed to load character ROMs:", e);
+      // Don't fail, just skip character ROMs
+    }
+  }, [characterAdapter]);
+
+  // Load library (both binary and character ROMs)
   const loadLibrary = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
 
-      const docs = await storage.getAllSerializedDocuments();
-      setDocuments(docs);
+      await loadBinaryDocuments();
+
+      if (includeCharacterRoms && characterAdapter) {
+        await loadCharacterRomDocuments();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load library");
     } finally {
       setLoading(false);
     }
-  }, [storage]);
+  }, [loadBinaryDocuments, loadCharacterRomDocuments, includeCharacterRoms, characterAdapter]);
 
   // Initial load
   useEffect(() => {
@@ -410,6 +531,36 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [storage]
   );
 
+  // Character ROM helper functions
+  const isCharacterRom = useCallback(
+    (doc: SerializedBinaryDocument): boolean => {
+      return doc.metadata.origin === "character-editor" && !!doc.metadata.linkedCharacterSetId;
+    },
+    []
+  );
+
+  const getCharacterSetId = useCallback(
+    (doc: SerializedBinaryDocument): string | null => {
+      if (!isCharacterRom(doc)) return null;
+      return doc.metadata.linkedCharacterSetId || doc.metadata.characterEditorId || null;
+    },
+    [isCharacterRom]
+  );
+
+  const loadCharacterRom = useCallback(
+    async (characterSetId: string): Promise<BinaryDocument | null> => {
+      if (!characterAdapter) return null;
+
+      try {
+        return await characterAdapter.getAsBinaryDocument(characterSetId);
+      } catch (e) {
+        console.error("Failed to load character ROM:", e);
+        return null;
+      }
+    },
+    [characterAdapter]
+  );
+
   // Filter setters
   const setSearchQuery = useCallback((query: string) => {
     setFilters((prev) => ({ ...prev, searchQuery: query }));
@@ -429,6 +580,14 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
   const setIsPinnedFilters = useCallback((values: IsPinnedFilterValue[]) => {
     setFilters((prev) => ({ ...prev, isPinnedFilters: values }));
+  }, []);
+
+  const setSourceFilters = useCallback((sources: string[]) => {
+    setFilters((prev) => ({ ...prev, sourceFilters: sources }));
+  }, []);
+
+  const setDateRangeFilters = useCallback((ranges: DateRangeFilter[]) => {
+    setFilters((prev) => ({ ...prev, dateRangeFilters: ranges }));
   }, []);
 
   const clearFilters = useCallback(() => {
@@ -452,6 +611,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     availableTags,
     availableOrigins,
     availableFileSizeRanges,
+    availableSources,
 
     // Filter state
     filters,
@@ -464,6 +624,8 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     setOriginFilters,
     setTagFilters,
     setIsPinnedFilters,
+    setSourceFilters,
+    setDateRangeFilters,
     clearFilters,
     toggleFiltersCollapsed,
     setFiltersCollapsed,
@@ -491,5 +653,11 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     deleteMultiple,
     togglePinned,
     nameExists,
+
+    // Character ROM integration
+    includesCharacterRoms: includeCharacterRoms,
+    isCharacterRom,
+    getCharacterSetId,
+    loadCharacterRom,
   };
 }

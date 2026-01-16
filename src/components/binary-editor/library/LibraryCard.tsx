@@ -43,6 +43,15 @@ export interface LibraryCardProps {
   onRename?: () => void;
   /** Callback when pin is toggled */
   onTogglePinned?: () => void;
+  /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
+  onOpenInCharacterEditor?: () => void;
+}
+
+/**
+ * Check if a document is a character ROM
+ */
+function isCharacterRomDocument(doc: SerializedBinaryDocument): boolean {
+  return doc.metadata.origin === "character-editor" && !!doc.metadata.linkedCharacterSetId;
 }
 
 /**
@@ -95,8 +104,10 @@ export function LibraryCard({
   onDuplicate,
   onRename,
   onTogglePinned,
+  onOpenInCharacterEditor,
 }: LibraryCardProps) {
   const { metadata } = document;
+  const isCharacterRom = isCharacterRomDocument(document);
 
   // Handle card click - either select or edit
   const handleCardClick = () => {
@@ -121,7 +132,8 @@ export function LibraryCard({
   const menuItems = useMemo(() => {
     const items = [];
 
-    if (onTogglePinned) {
+    if (onTogglePinned && !isCharacterRom) {
+      // Don't allow pinning character ROMs (they sync from Character Editor)
       items.push({
         id: "pin",
         label: metadata.isPinned ? "Unpin" : "Pin to top",
@@ -132,12 +144,22 @@ export function LibraryCard({
     if (onEdit) {
       items.push({
         id: "edit",
-        label: "Edit",
+        label: isCharacterRom ? "Edit as Binary" : "Edit",
         onClick: onEdit,
       });
     }
 
-    if (onRename) {
+    // Add "Open in Character Editor" for character ROMs
+    if (isCharacterRom && onOpenInCharacterEditor) {
+      items.push({
+        id: "open-character-editor",
+        label: "Open in Character Editor",
+        onClick: onOpenInCharacterEditor,
+      });
+    }
+
+    if (onRename && !isCharacterRom) {
+      // Can't rename character ROMs here (rename in Character Editor)
       items.push({
         id: "rename",
         label: "Rename",
@@ -153,7 +175,8 @@ export function LibraryCard({
       });
     }
 
-    if (onDuplicate) {
+    if (onDuplicate && !isCharacterRom) {
+      // Can't duplicate character ROMs from here
       items.push({
         id: "duplicate",
         label: "Duplicate",
@@ -161,7 +184,8 @@ export function LibraryCard({
       });
     }
 
-    if (onDelete) {
+    if (onDelete && !isCharacterRom) {
+      // Can't delete character ROMs from here (delete in Character Editor)
       items.push({
         id: "delete",
         label: "Delete",
@@ -171,7 +195,7 @@ export function LibraryCard({
     }
 
     return items;
-  }, [onEdit, onRename, onExport, onDuplicate, onDelete, onTogglePinned, metadata.isPinned]);
+  }, [onEdit, onRename, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, isCharacterRom]);
 
   return (
     <div
@@ -243,23 +267,42 @@ export function LibraryCard({
         </div>
       </div>
 
-      {/* Hex preview area */}
-      <div className="flex justify-center py-3 bg-black/30 rounded mt-auto font-mono text-[10px] text-gray-500">
+      {/* Preview area */}
+      <div className={`flex justify-center py-3 rounded mt-auto font-mono text-[10px] ${
+        isCharacterRom ? "bg-retro-violet/10" : "bg-black/30"
+      } text-gray-500`}>
         <div className="flex flex-col items-center gap-1">
-          {/* File icon */}
-          <svg
-            className="w-8 h-8 text-retro-grid/50"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            />
-          </svg>
+          {isCharacterRom ? (
+            /* Character ROM icon - grid pattern representing character data */
+            <svg
+              className="w-8 h-8 text-retro-violet/60"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"
+              />
+            </svg>
+          ) : (
+            /* File icon for regular binary documents */
+            <svg
+              className="w-8 h-8 text-retro-grid/50"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+          )}
           <span>{formatFileSize(metadata.fileSize)}</span>
         </div>
       </div>

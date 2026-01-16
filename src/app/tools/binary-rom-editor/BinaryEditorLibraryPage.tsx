@@ -25,9 +25,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LibraryFilters } from "@/components/binary-editor/library/LibraryFilters";
 import { LibraryGrid, type LibraryViewMode } from "@/components/binary-editor/library/LibraryGrid";
-import { CharacterRomSection } from "@/components/binary-editor/library/CharacterRomSection";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
-import { useCharacterRomSync } from "@/hooks/binary-editor/useCharacterRomSync";
 import { useToast } from "@/hooks/useToast";
 import { useOwnerMode } from "@/hooks/useOwnerMode";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -45,11 +43,8 @@ export function BinaryEditorLibraryPage() {
   const toast = useToast();
   const { isOwnerMode } = useOwnerMode();
 
-  // Library hook
+  // Library hook - includes character ROMs in unified view
   const library = useBinaryLibrary();
-
-  // Character ROM sync hook
-  const characterRomSync = useCharacterRomSync();
 
   // Onboarding tour
   const onboarding = useOnboarding({
@@ -159,21 +154,13 @@ export function BinaryEditorLibraryPage() {
 
   // Handle create new document
   const handleCreate = useCallback(() => {
-    router.push("/tools/binary-rom-editor/edit");
+    router.push("/tools/binary-rom-editor/add");
   }, [router]);
 
   // Handle import
   const handleImport = useCallback(() => {
     router.push("/tools/binary-rom-editor/import");
   }, [router]);
-
-  // Handle open document
-  const handleOpen = useCallback(
-    (id: string) => {
-      router.push(`/tools/binary-rom-editor/edit?id=${id}`);
-    },
-    [router]
-  );
 
   // Handle export document
   const handleExport = useCallback(
@@ -247,12 +234,37 @@ export function BinaryEditorLibraryPage() {
     [library, router, toast]
   );
 
-  // Handle open character ROM
-  const handleOpenCharacterRom = useCallback(
-    (_binaryId: string, characterSetId: string) => {
-      router.push(`/tools/binary-rom-editor/edit?charSetId=${characterSetId}`);
+  // Handle open document (including character ROMs)
+  const handleOpen = useCallback(
+    (id: string) => {
+      // Find the document to check if it's a character ROM
+      const doc = library.documents.find((d) => d.metadata.id === id);
+      if (doc && library.isCharacterRom(doc)) {
+        // For character ROMs, pass the original character set ID
+        const charSetId = library.getCharacterSetId(doc);
+        if (charSetId) {
+          router.push(`/tools/binary-rom-editor/edit?charSetId=${charSetId}`);
+          return;
+        }
+      }
+      // Regular binary document
+      router.push(`/tools/binary-rom-editor/edit?id=${id}`);
     },
-    [router]
+    [router, library]
+  );
+
+  // Handle open in Character Editor (for character ROMs)
+  const handleOpenInCharacterEditor = useCallback(
+    (id: string) => {
+      const doc = library.documents.find((d) => d.metadata.id === id);
+      if (doc && library.isCharacterRom(doc)) {
+        const charSetId = library.getCharacterSetId(doc);
+        if (charSetId) {
+          router.push(`/tools/character-rom-editor/edit?id=${charSetId}`);
+        }
+      }
+    },
+    [router, library]
   );
 
   // Selection handlers
@@ -543,6 +555,7 @@ export function BinaryEditorLibraryPage() {
                   onDelete={setDeleteId}
                   onDuplicate={handleDuplicate}
                   onTogglePin={handleTogglePin}
+                  onOpenInCharacterEditor={handleOpenInCharacterEditor}
                   onClearFilters={library.clearFilters}
                   onOpenFile={handleOpenFile}
                   onCreate={handleCreate}
@@ -608,17 +621,6 @@ export function BinaryEditorLibraryPage() {
             </div>
           )}
 
-          {/* Character ROM section */}
-          {!selectionMode && (
-            <CharacterRomSection
-              documents={characterRomSync.characterRoms}
-              loading={characterRomSync.loading}
-              error={characterRomSync.error}
-              defaultCollapsed={library.totalCount > 0}
-              onOpen={handleOpenCharacterRom}
-              onRetry={characterRomSync.refresh}
-            />
-          )}
         </Container>
       </main>
 

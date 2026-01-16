@@ -51,6 +51,7 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
   // Initialize form state from metadata
   const [name, setName] = useState(metadata.name || "");
   const [description, setDescription] = useState(metadata.description || "");
+  const [source, setSource] = useState(metadata.source || "");
   const [tagsInput, setTagsInput] = useState(metadata.tags?.join(", ") || "");
   const [isPinned, setIsPinned] = useState(metadata.isPinned || false);
 
@@ -66,13 +67,14 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
       ...metadata,
       name: name.trim() || metadata.name,
       description: description.trim() || undefined,
+      source: source.trim() || "yourself",
       tags: tags.length > 0 ? tags : undefined,
       isPinned,
       updatedAt: Date.now(),
     };
 
     onSave(updatedMetadata);
-  }, [metadata, name, description, tagsInput, isPinned, onSave]);
+  }, [metadata, name, description, source, tagsInput, isPinned, onSave]);
 
   // Handle key press
   const handleKeyDown = useCallback(
@@ -135,6 +137,19 @@ function MetadataForm({ metadata, onSave, onClose, isSaving }: MetadataFormProps
               rows={3}
               className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
             />
+          </div>
+
+          {/* Source field */}
+          <div>
+            <label className="block text-sm text-gray-400 mb-1">Source</label>
+            <input
+              type="text"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="URL or attribution (default: yourself)"
+              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+            />
+            <p className="text-xs text-gray-500 mt-1">Credit the original source</p>
           </div>
 
           {/* Tags field */}

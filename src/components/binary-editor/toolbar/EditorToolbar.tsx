@@ -15,9 +15,7 @@
 
 import { memo, useState } from "react";
 import type { DisplaySettings } from "@/lib/binary-editor/types";
-import type { HistoryEntry } from "@/hooks/binary-editor/useBinaryHistory";
 import { ViewModeSelector } from "./ViewModeSelector";
-import { BinaryHistorySlider } from "./BinaryHistorySlider";
 import { SaveButtons } from "./SaveButtons";
 
 /**
@@ -42,16 +40,6 @@ export interface EditorToolbarProps {
   undoCount?: number;
   /** Number of redo operations available */
   redoCount?: number;
-  /** History entries for timeline slider */
-  history?: HistoryEntry[];
-  /** Current index in history */
-  historyIndex?: number;
-  /** Total history entries */
-  totalHistoryEntries?: number;
-  /** Jump to specific history index */
-  onJumpToHistory?: (index: number) => void;
-  /** Clear history */
-  onClearHistory?: () => void;
   /** Whether save is in progress */
   isSaving?: boolean;
   /** Whether this is a new document (never saved) */
@@ -292,11 +280,6 @@ export const EditorToolbar = memo(function EditorToolbar({
   canRedo,
   undoCount = 0,
   redoCount = 0,
-  history = [],
-  historyIndex = 0,
-  totalHistoryEntries = 0,
-  onJumpToHistory,
-  onClearHistory,
   isSaving = false,
   isNew = false,
   onOpen,
@@ -445,18 +428,6 @@ export const EditorToolbar = memo(function EditorToolbar({
             variant="expanded"
           />
         </div>
-      )}
-
-      {/* History slider */}
-      {onJumpToHistory && history.length > 0 && (
-        <BinaryHistorySlider
-          history={history}
-          currentIndex={historyIndex}
-          onJump={onJumpToHistory}
-          canRedo={canRedo}
-          totalEntries={totalHistoryEntries}
-          onClear={onClearHistory}
-        />
       )}
     </div>
   );
