@@ -77,6 +77,8 @@ export const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
   { value: "copied", label: "Copied" },
 ];
 
+export type ViewMode = "grid" | "list";
+
 export interface LibraryFiltersProps {
   /** Current search query */
   searchQuery: string;
@@ -160,6 +162,22 @@ export interface LibraryFiltersProps {
   onPageSizeChange?: (pageSize: PageSize) => void;
   /** Callback when page changes */
   onPageChange?: (page: number) => void;
+  /** Current view mode */
+  viewMode?: ViewMode;
+  /** Callback when view mode changes */
+  onViewModeChange?: (mode: ViewMode) => void;
+  /** Whether selection mode is active */
+  selectionMode?: boolean;
+  /** Callback to enter selection mode */
+  onEnterSelectionMode?: () => void;
+  /** Number of selected items */
+  selectedCount?: number;
+  /** Callback to select all */
+  onSelectAll?: () => void;
+  /** Callback to cancel selection mode */
+  onCancelSelection?: () => void;
+  /** Callback to delete selected items */
+  onDeleteSelected?: () => void;
 }
 
 /**
@@ -207,6 +225,14 @@ export function LibraryFilters({
   pagination,
   onPageSizeChange,
   onPageChange,
+  viewMode = "grid",
+  onViewModeChange,
+  selectionMode = false,
+  onEnterSelectionMode,
+  selectedCount = 0,
+  onSelectAll,
+  onCancelSelection,
+  onDeleteSelected,
 }: LibraryFiltersProps) {
   // State for collapsible filter section
   const [filtersExpanded, setFiltersExpanded] = useState(false);
@@ -554,28 +580,23 @@ export function LibraryFilters({
         </div>
       </div>
 
-      {/* Results count, pagination, and clear button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-gray-500">
-        <div className="flex items-center gap-2">
+      {/* Results and pagination row */}
+      <div className="flex items-center justify-between text-xs text-gray-400">
+        {/* Left: Document count */}
+        <div className="flex items-center gap-3">
           <span>
             {hasActiveFilters
               ? `Showing ${filteredCount} of ${totalCount} character sets`
               : `${totalCount} character set${totalCount !== 1 ? "s" : ""}`}
           </span>
-
-          {hasActiveFilters && (
-            <button onClick={handleClearFilters} className="text-retro-cyan hover:text-retro-pink transition-colors">
-              Clear filters
-            </button>
-          )}
         </div>
 
-        {/* Pagination controls - show when there are enough items to paginate */}
-        {pagination && onPageSizeChange && onPageChange && pagination.totalItems >= 20 && (
-          <div className="flex items-center gap-3">
-            {/* Page size selector */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-gray-500">Show:</span>
+        {/* Center: Page navigation */}
+        <div className="flex items-center gap-3">
+          {/* Page size */}
+          {pagination && onPageSizeChange && pagination.totalItems >= 20 && (
+            <div className="flex items-center gap-2">
+              <span>Show:</span>
               <SingleSelectDropdown
                 options={PAGE_SIZE_OPTIONS.map((size) => ({
                   value: size,
@@ -584,72 +605,152 @@ export function LibraryFilters({
                 value={pagination.pageSize}
                 onChange={(value) => onPageSizeChange(value as PageSize)}
                 ariaLabel="Items per page"
-                className="min-w-[70px]"
+                className="w-20"
                 numericSort
               />
             </div>
+          )}
 
-            {/* Page navigation - only show when there are multiple pages */}
-            {pagination.totalPages > 1 && (
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => onPageChange(1)}
-                  disabled={!pagination.hasPreviousPage}
-                  className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                  aria-label="First page"
-                  title="First page"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M11 19l-7-7 7-7m8 14l-7-7 7-7"
-                    />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => onPageChange(pagination.currentPage - 1)}
-                  disabled={!pagination.hasPreviousPage}
-                  className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Previous page"
-                  title="Previous page"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                </button>
+          {/* Page navigation */}
+          {pagination && onPageChange && pagination.totalPages > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => onPageChange(1)}
+                disabled={!pagination.hasPreviousPage}
+                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
+                aria-label="First page"
+                title="First page"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => onPageChange(pagination.currentPage - 1)}
+                disabled={!pagination.hasPreviousPage}
+                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
+                aria-label="Previous page"
+                title="Previous page"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
 
-                <span className="px-2 text-gray-300">
-                  {pagination.currentPage} / {pagination.totalPages}
-                </span>
+              <span className="px-2 text-gray-300">
+                {pagination.currentPage} / {pagination.totalPages}
+              </span>
 
+              <button
+                onClick={() => onPageChange(pagination.currentPage + 1)}
+                disabled={!pagination.hasNextPage}
+                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
+                aria-label="Next page"
+                title="Next page"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => onPageChange(pagination.totalPages)}
+                disabled={!pagination.hasNextPage}
+                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
+                aria-label="Last page"
+                title="Last page"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Clear filters, view mode toggle, and Select button */}
+        <div className="flex items-center gap-3">
+          {/* Clear filters button */}
+          {hasActiveFilters && !selectionMode && (
+            <button
+              onClick={handleClearFilters}
+              className="px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
+            >
+              Clear filters
+            </button>
+          )}
+
+          {/* View mode toggle */}
+          {onViewModeChange && !selectionMode && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => onViewModeChange("grid")}
+                className={`p-2 rounded transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-retro-cyan/20 text-retro-cyan"
+                    : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+                }`}
+                title="Grid view"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </button>
+              <button
+                onClick={() => onViewModeChange("list")}
+                className={`p-2 rounded transition-colors ${
+                  viewMode === "list"
+                    ? "bg-retro-cyan/20 text-retro-cyan"
+                    : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+                }`}
+                title="List view"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {/* Select button - normal mode */}
+          {onEnterSelectionMode && !selectionMode && (
+            <button
+              onClick={onEnterSelectionMode}
+              className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
+            >
+              Select
+            </button>
+          )}
+
+          {/* Selection mode controls */}
+          {selectionMode && (
+            <>
+              {onSelectAll && (
                 <button
-                  onClick={() => onPageChange(pagination.currentPage + 1)}
-                  disabled={!pagination.hasNextPage}
-                  className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Next page"
-                  title="Next page"
+                  onClick={onSelectAll}
+                  className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  Select All
                 </button>
+              )}
+              {onCancelSelection && (
                 <button
-                  onClick={() => onPageChange(pagination.totalPages)}
-                  disabled={!pagination.hasNextPage}
-                  className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                  aria-label="Last page"
-                  title="Last page"
+                  onClick={onCancelSelection}
+                  className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                  </svg>
+                  Cancel
                 </button>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+              {onDeleteSelected && selectedCount > 0 && (
+                <button
+                  onClick={onDeleteSelected}
+                  className="px-3 py-1.5 text-xs bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+                >
+                  Delete ({selectedCount})
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

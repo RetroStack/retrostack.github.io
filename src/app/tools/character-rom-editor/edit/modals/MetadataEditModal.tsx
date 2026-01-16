@@ -102,12 +102,9 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: Metadat
         <div className="flex items-center justify-between mt-4">
           <div>
             <label className="block text-sm text-gray-300">Pin to top</label>
-            <p className="text-xs text-gray-500">Pinned items appear first in search results</p>
+            <p className="text-xs text-gray-500">Pinned items appear first in the library</p>
           </div>
-          <ToggleSwitch
-            checked={isPinned}
-            onChange={setIsPinned}
-          />
+          <ToggleSwitch checked={isPinned} onChange={setIsPinned} />
         </div>
       </ModalContent>
 

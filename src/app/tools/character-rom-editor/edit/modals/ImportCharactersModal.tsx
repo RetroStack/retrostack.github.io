@@ -390,7 +390,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
                   <LibraryCardCompact
                     key={set.metadata.id}
                     characterSet={set}
-                    selected={selectedSetId === set.metadata.id}
+                    isSelected={selectedSetId === set.metadata.id}
                     onClick={() => handleSelectSet(set)}
                   />
                 ))

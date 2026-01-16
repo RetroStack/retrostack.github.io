@@ -59,6 +59,10 @@ export interface LibraryFilterState {
   isPinnedFilters: IsPinnedFilterValue[];
   sourceFilters: string[];
   dateRangeFilters: DateRangeFilter[];
+  manufacturerFilters: string[];
+  systemFilters: string[];
+  chipFilters: string[];
+  localeFilters: string[];
 }
 
 /**
@@ -73,6 +77,10 @@ export function createEmptyFilterState(): LibraryFilterState {
     isPinnedFilters: [],
     sourceFilters: [],
     dateRangeFilters: [],
+    manufacturerFilters: [],
+    systemFilters: [],
+    chipFilters: [],
+    localeFilters: [],
   };
 }
 
@@ -87,7 +95,11 @@ export function hasActiveFilters(filters: LibraryFilterState): boolean {
     filters.tagFilters.length > 0 ||
     filters.isPinnedFilters.length > 0 ||
     filters.sourceFilters.length > 0 ||
-    filters.dateRangeFilters.length > 0
+    filters.dateRangeFilters.length > 0 ||
+    filters.manufacturerFilters.length > 0 ||
+    filters.systemFilters.length > 0 ||
+    filters.chipFilters.length > 0 ||
+    filters.localeFilters.length > 0
   );
 }
 
@@ -101,7 +113,11 @@ export function hasActiveDropdownFilters(filters: LibraryFilterState): boolean {
     filters.tagFilters.length > 0 ||
     filters.isPinnedFilters.length > 0 ||
     filters.sourceFilters.length > 0 ||
-    filters.dateRangeFilters.length > 0
+    filters.dateRangeFilters.length > 0 ||
+    filters.manufacturerFilters.length > 0 ||
+    filters.systemFilters.length > 0 ||
+    filters.chipFilters.length > 0 ||
+    filters.localeFilters.length > 0
   );
 }
 
@@ -116,6 +132,10 @@ export function countActiveDropdownFilters(filters: LibraryFilterState): number 
   if (filters.isPinnedFilters.length > 0) count++;
   if (filters.sourceFilters.length > 0) count++;
   if (filters.dateRangeFilters.length > 0) count++;
+  if (filters.manufacturerFilters.length > 0) count++;
+  if (filters.systemFilters.length > 0) count++;
+  if (filters.chipFilters.length > 0) count++;
+  if (filters.localeFilters.length > 0) count++;
   return count;
 }
 
@@ -248,6 +268,58 @@ export function matchesSourceFilter(
 }
 
 /**
+ * Check if a document matches the manufacturer filter
+ */
+export function matchesManufacturerFilter(
+  doc: SerializedBinaryDocument,
+  manufacturerFilters: string[]
+): boolean {
+  if (manufacturerFilters.length === 0) return true;
+  const manufacturer = doc.metadata.manufacturer;
+  if (!manufacturer) return false;
+  return manufacturerFilters.includes(manufacturer);
+}
+
+/**
+ * Check if a document matches the system filter
+ */
+export function matchesSystemFilter(
+  doc: SerializedBinaryDocument,
+  systemFilters: string[]
+): boolean {
+  if (systemFilters.length === 0) return true;
+  const system = doc.metadata.system;
+  if (!system) return false;
+  return systemFilters.includes(system);
+}
+
+/**
+ * Check if a document matches the chip filter
+ */
+export function matchesChipFilter(
+  doc: SerializedBinaryDocument,
+  chipFilters: string[]
+): boolean {
+  if (chipFilters.length === 0) return true;
+  const chip = doc.metadata.chip;
+  if (!chip) return false;
+  return chipFilters.includes(chip);
+}
+
+/**
+ * Check if a document matches the locale filter
+ */
+export function matchesLocaleFilter(
+  doc: SerializedBinaryDocument,
+  localeFilters: string[]
+): boolean {
+  if (localeFilters.length === 0) return true;
+  const locale = doc.metadata.locale;
+  if (!locale) return false;
+  return localeFilters.includes(locale);
+}
+
+/**
  * Get start of today (midnight)
  */
 function getStartOfToday(): number {
@@ -322,7 +394,11 @@ export function matchesAllFilters(
     matchesTagFilter(doc, filters.tagFilters) &&
     matchesIsPinnedFilter(doc, filters.isPinnedFilters) &&
     matchesSourceFilter(doc, filters.sourceFilters) &&
-    matchesDateRangeFilter(doc, filters.dateRangeFilters)
+    matchesDateRangeFilter(doc, filters.dateRangeFilters) &&
+    matchesManufacturerFilter(doc, filters.manufacturerFilters) &&
+    matchesSystemFilter(doc, filters.systemFilters) &&
+    matchesChipFilter(doc, filters.chipFilters) &&
+    matchesLocaleFilter(doc, filters.localeFilters)
   );
 }
 
@@ -442,6 +518,78 @@ export function getAvailableSources(docs: SerializedBinaryDocument[]): string[] 
     sources.add(source);
   }
   return Array.from(sources).sort();
+}
+
+/**
+ * Get unique manufacturers from documents
+ */
+export function getAvailableManufacturers(docs: SerializedBinaryDocument[]): string[] {
+  const manufacturers = new Set<string>();
+  for (const doc of docs) {
+    if (doc.metadata.manufacturer) {
+      manufacturers.add(doc.metadata.manufacturer);
+    }
+  }
+  return Array.from(manufacturers).sort();
+}
+
+/**
+ * Get unique systems from documents
+ * Optionally filter by selected manufacturers
+ */
+export function getAvailableSystems(
+  docs: SerializedBinaryDocument[],
+  manufacturerFilters: string[] = []
+): string[] {
+  const systems = new Set<string>();
+  for (const doc of docs) {
+    if (doc.metadata.system) {
+      // If manufacturer filters are active, only include systems from those manufacturers
+      if (manufacturerFilters.length === 0 ||
+          (doc.metadata.manufacturer && manufacturerFilters.includes(doc.metadata.manufacturer))) {
+        systems.add(doc.metadata.system);
+      }
+    }
+  }
+  return Array.from(systems).sort();
+}
+
+/**
+ * Get unique chips from documents
+ */
+export function getAvailableChips(docs: SerializedBinaryDocument[]): string[] {
+  const chips = new Set<string>();
+  for (const doc of docs) {
+    if (doc.metadata.chip) {
+      chips.add(doc.metadata.chip);
+    }
+  }
+  return Array.from(chips).sort();
+}
+
+/**
+ * Get unique locales from documents
+ */
+export function getAvailableLocales(docs: SerializedBinaryDocument[]): string[] {
+  const locales = new Set<string>();
+  for (const doc of docs) {
+    if (doc.metadata.locale) {
+      locales.add(doc.metadata.locale);
+    }
+  }
+  return Array.from(locales).sort();
+}
+
+/**
+ * Filter out invalid systems when manufacturer filters change
+ */
+export function filterInvalidSystems(
+  systemFilters: string[],
+  docs: SerializedBinaryDocument[],
+  manufacturerFilters: string[]
+): string[] {
+  const validSystems = getAvailableSystems(docs, manufacturerFilters);
+  return systemFilters.filter((system) => validSystems.includes(system));
 }
 
 // ============================================================================

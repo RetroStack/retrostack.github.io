@@ -18,6 +18,7 @@ import {
   LibraryFilters,
   type SortField,
   type SortDirection,
+  type ViewMode,
 } from "@/components/character-editor/library/LibraryFilters";
 import { OnboardingTour } from "@/components/character-editor/help/OnboardingTour";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -160,6 +161,15 @@ export function CharacterEditorLibrary() {
 
   // Edit metadata state
   const [editMetadataId, setEditMetadataId] = useState<string | null>(null);
+
+  // View mode state
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+
+  // Selection mode state
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteMultipleIds, setDeleteMultipleIds] = useState<string[]>([]);
+  const [isDeletingMultiple, setIsDeletingMultiple] = useState(false);
 
   // Build filter state object for pure functions
   const filterState: LibraryFilterState = useMemo(
@@ -427,6 +437,61 @@ export function CharacterEditorLibrary() {
     setOriginFilters([]);
   }, []);
 
+  // Selection mode handlers
+  const handleSelect = useCallback((id: string, selected: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (selected) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSelectAll = useCallback(() => {
+    // Select all items on current page (excluding built-in)
+    const selectableIds = paginatedResult.items
+      .filter((set) => !set.metadata.isBuiltIn)
+      .map((set) => set.metadata.id);
+    setSelectedIds(new Set(selectableIds));
+  }, [paginatedResult.items]);
+
+  const handleCancelSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  }, []);
+
+  const handleEnterSelectionMode = useCallback(() => {
+    setSelectionMode(true);
+  }, []);
+
+  const handleDeleteSelected = useCallback(() => {
+    setDeleteMultipleIds(Array.from(selectedIds));
+  }, [selectedIds]);
+
+  const confirmDeleteMultiple = useCallback(async () => {
+    if (deleteMultipleIds.length === 0) return;
+
+    try {
+      setIsDeletingMultiple(true);
+      // Delete each selected set
+      for (const id of deleteMultipleIds) {
+        await deleteSet(id);
+      }
+      toast.success(`${deleteMultipleIds.length} character set(s) deleted`);
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+    } catch (e) {
+      console.error("Failed to delete:", e);
+      toast.error("Failed to delete character sets");
+    } finally {
+      setIsDeletingMultiple(false);
+      setDeleteMultipleIds([]);
+    }
+  }, [deleteMultipleIds, deleteSet, toast]);
+
   // Use pure function to check if filters are active
   const hasActiveFilters = checkActiveFilters(filterState);
 
@@ -567,6 +632,14 @@ export function CharacterEditorLibrary() {
               pagination={paginatedResult}
               onPageSizeChange={handlePageSizeChange}
               onPageChange={handlePageChange}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              selectionMode={selectionMode}
+              onEnterSelectionMode={handleEnterSelectionMode}
+              selectedCount={selectedIds.size}
+              onSelectAll={handleSelectAll}
+              onCancelSelection={handleCancelSelection}
+              onDeleteSelected={handleDeleteSelected}
             />
           </div>
 
@@ -578,7 +651,11 @@ export function CharacterEditorLibrary() {
           ) : (
             <LibraryGrid
               characterSets={paginatedResult.items}
+              viewMode={viewMode}
               loading={loading}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onSelect={handleSelect}
               onEdit={handleEdit}
               onExport={handleExport}
               onDelete={handleDelete}
@@ -623,6 +700,40 @@ export function CharacterEditorLibrary() {
                 disabled={isDeleting}
               >
                 {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete multiple confirmation modal */}
+      {deleteMultipleIds.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDeleteMultipleIds([])} />
+
+          {/* Modal */}
+          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 max-w-md w-full shadow-xl">
+            <h2 className="text-lg font-semibold text-gray-200 mb-2">Delete Character Sets</h2>
+            <p className="text-sm text-gray-400 mb-4">
+              Are you sure you want to delete {deleteMultipleIds.length} character set
+              {deleteMultipleIds.length !== 1 ? "s" : ""}? This action cannot be undone.
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteMultipleIds([])}
+                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
+                disabled={isDeletingMultiple}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDeleteMultiple}
+                className="px-4 py-2 text-sm bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors disabled:opacity-50"
+                disabled={isDeletingMultiple}
+              >
+                {isDeletingMultiple ? "Deleting..." : `Delete ${deleteMultipleIds.length}`}
               </button>
             </div>
           </div>

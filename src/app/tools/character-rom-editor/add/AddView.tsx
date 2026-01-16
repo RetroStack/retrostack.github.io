@@ -488,7 +488,7 @@ export function AddView() {
                       <LibraryCardCompact
                         key={set.metadata.id}
                         characterSet={set}
-                        selected={selectedSourceId === set.metadata.id}
+                        isSelected={selectedSourceId === set.metadata.id}
                         onClick={() => handleSelectSource(set)}
                       />
                     ))

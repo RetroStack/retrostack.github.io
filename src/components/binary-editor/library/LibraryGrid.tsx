@@ -49,6 +49,8 @@ export interface LibraryGridProps {
   onDuplicate?: (id: string) => void;
   /** Callback when rename is clicked */
   onRename?: (id: string) => void;
+  /** Callback when edit metadata is clicked */
+  onEditMetadata?: (id: string) => void;
   /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
   onOpenInCharacterEditor?: (id: string) => void;
   /** Callback when filters should be cleared (for empty filtered state) */
@@ -217,6 +219,7 @@ export function LibraryGrid({
   onExport,
   onDuplicate,
   onRename,
+  onEditMetadata,
   onOpenInCharacterEditor,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onClearFilters,
@@ -314,6 +317,7 @@ export function LibraryGrid({
             onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
             onDuplicate={onDuplicate ? () => onDuplicate(doc.metadata.id) : undefined}
             onRename={onRename ? () => onRename(doc.metadata.id) : undefined}
+            onEditMetadata={onEditMetadata ? () => onEditMetadata(doc.metadata.id) : undefined}
             onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
             onOpenInCharacterEditor={
               onOpenInCharacterEditor

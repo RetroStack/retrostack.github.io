@@ -57,6 +57,8 @@ export interface BinaryMetadataFormFieldsProps {
   fileSize?: number;
   /** Whether to auto-focus the name field */
   autoFocusName?: boolean;
+  /** Use compact spacing (space-y-4 instead of space-y-6) */
+  compact?: boolean;
   /** Prefix for input IDs (for accessibility) */
   idPrefix?: string;
 }
@@ -84,9 +86,10 @@ export function BinaryMetadataFormFields({
   onTagsChange,
   fileSize,
   autoFocusName = false,
+  compact = false,
   idPrefix = "binary-metadata",
 }: BinaryMetadataFormFieldsProps) {
-  const spacingClass = "space-y-6";
+  const spacingClass = compact ? "space-y-4" : "space-y-6";
 
   return (
     <div className={spacingClass}>

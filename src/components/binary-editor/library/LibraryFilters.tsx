@@ -107,6 +107,30 @@ export interface LibraryFiltersProps {
   dateRangeFilters?: DateRangeFilter[];
   /** Callback when date range filters change */
   onDateRangeFilterChange?: (ranges: DateRangeFilter[]) => void;
+  /** Available manufacturers in library */
+  availableManufacturers?: string[];
+  /** Current manufacturer filters */
+  manufacturerFilters?: string[];
+  /** Callback when manufacturer filters change */
+  onManufacturerFilterChange?: (manufacturers: string[]) => void;
+  /** Available systems in library */
+  availableSystems?: string[];
+  /** Current system filters */
+  systemFilters?: string[];
+  /** Callback when system filters change */
+  onSystemFilterChange?: (systems: string[]) => void;
+  /** Available chips in library */
+  availableChips?: string[];
+  /** Current chip filters */
+  chipFilters?: string[];
+  /** Callback when chip filters change */
+  onChipFilterChange?: (chips: string[]) => void;
+  /** Available locales in library */
+  availableLocales?: string[];
+  /** Current locale filters */
+  localeFilters?: string[];
+  /** Callback when locale filters change */
+  onLocaleFilterChange?: (locales: string[]) => void;
   /** Current sort field */
   sortField?: SortField;
   /** Current sort direction */
@@ -173,6 +197,18 @@ export function LibraryFilters({
   onSourceFilterChange,
   dateRangeFilters = [],
   onDateRangeFilterChange,
+  availableManufacturers = [],
+  manufacturerFilters = [],
+  onManufacturerFilterChange,
+  availableSystems = [],
+  systemFilters = [],
+  onSystemFilterChange,
+  availableChips = [],
+  chipFilters = [],
+  onChipFilterChange,
+  availableLocales = [],
+  localeFilters = [],
+  onLocaleFilterChange,
   sortField = "updatedAt",
   sortDirection = "desc",
   onSortFieldChange,
@@ -219,6 +255,26 @@ export function LibraryFilters({
   const sourceOptions = useMemo(
     () => availableSources.map((source) => ({ value: source, label: source })),
     [availableSources],
+  );
+
+  const manufacturerOptions = useMemo(
+    () => availableManufacturers.map((m) => ({ value: m, label: m })),
+    [availableManufacturers],
+  );
+
+  const systemOptions = useMemo(
+    () => availableSystems.map((s) => ({ value: s, label: s })),
+    [availableSystems],
+  );
+
+  const chipOptions = useMemo(
+    () => availableChips.map((c) => ({ value: c, label: c })),
+    [availableChips],
+  );
+
+  const localeOptions = useMemo(
+    () => availableLocales.map((l) => ({ value: l, label: l })),
+    [availableLocales],
   );
 
   const pageSizeOptions = useMemo(
@@ -307,7 +363,7 @@ export function LibraryFilters({
             onChange={(value) => onSortFieldChange?.(value as SortField)}
             placeholder="Sort by"
             ariaLabel="Sort by"
-            className="min-w-[140px]"
+            className="min-w-[180px]"
           />
 
           {/* Sort direction toggle - matches character editor style */}
@@ -342,6 +398,58 @@ export function LibraryFilters({
               onChange={(values) => onOriginFilterChange(values as DocumentOrigin[])}
               placeholder="Origin"
               allOptionLabel="Any origin"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* Manufacturer filter */}
+          {onManufacturerFilterChange && manufacturerOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="Manufacturer"
+              options={manufacturerOptions}
+              selected={manufacturerFilters}
+              onChange={(values) => onManufacturerFilterChange(values as string[])}
+              placeholder="Manufacturer"
+              allOptionLabel="Any manufacturer"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* System filter */}
+          {onSystemFilterChange && systemOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="System"
+              options={systemOptions}
+              selected={systemFilters}
+              onChange={(values) => onSystemFilterChange(values as string[])}
+              placeholder="System"
+              allOptionLabel="Any system"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* Chip filter */}
+          {onChipFilterChange && chipOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="Chip"
+              options={chipOptions}
+              selected={chipFilters}
+              onChange={(values) => onChipFilterChange(values as string[])}
+              placeholder="Chip"
+              allOptionLabel="Any chip"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* Locale filter */}
+          {onLocaleFilterChange && localeOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="Locale"
+              options={localeOptions}
+              selected={localeFilters}
+              onChange={(values) => onLocaleFilterChange(values as string[])}
+              placeholder="Locale"
+              allOptionLabel="Any locale"
               className="min-w-[200px]"
             />
           )}

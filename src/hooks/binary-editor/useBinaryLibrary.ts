@@ -39,6 +39,11 @@ import {
   getAvailableOrigins,
   getAvailableFileSizeRanges,
   getAvailableSources,
+  getAvailableManufacturers,
+  getAvailableSystems,
+  getAvailableChips,
+  getAvailableLocales,
+  filterInvalidSystems,
   DEFAULT_PAGE_SIZE,
 } from "@/lib/binary-editor/library/filters";
 import {
@@ -123,6 +128,14 @@ export interface UseBinaryLibraryResult {
   availableFileSizeRanges: FileSizeRange[];
   /** Available sources for filtering */
   availableSources: string[];
+  /** Available manufacturers for filtering */
+  availableManufacturers: string[];
+  /** Available systems for filtering (filtered by manufacturer) */
+  availableSystems: string[];
+  /** Available chips for filtering */
+  availableChips: string[];
+  /** Available locales for filtering */
+  availableLocales: string[];
 
   // Filter state
   /** Current filter state */
@@ -147,6 +160,14 @@ export interface UseBinaryLibraryResult {
   setSourceFilters: (sources: string[]) => void;
   /** Set date range filters */
   setDateRangeFilters: (ranges: DateRangeFilter[]) => void;
+  /** Set manufacturer filters */
+  setManufacturerFilters: (manufacturers: string[]) => void;
+  /** Set system filters */
+  setSystemFilters: (systems: string[]) => void;
+  /** Set chip filters */
+  setChipFilters: (chips: string[]) => void;
+  /** Set locale filters */
+  setLocaleFilters: (locales: string[]) => void;
   /** Clear all filters */
   clearFilters: () => void;
   /** Toggle filters collapsed state */
@@ -305,10 +326,10 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
   // Sort state
   const [sortField, setSortField] = useState<SortField>(
-    options?.initialSortField ?? "updatedAt"
+    options?.initialSortField ?? "fileName"
   );
   const [sortDirection, setSortDirection] = useState<SortDirection>(
-    options?.initialSortDirection ?? "desc"
+    options?.initialSortDirection ?? "asc"
   );
 
   // Pagination state
@@ -325,6 +346,16 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [documents]
   );
   const availableSources = useMemo(() => getAvailableSources(documents), [documents]);
+  const availableManufacturers = useMemo(
+    () => getAvailableManufacturers(documents),
+    [documents]
+  );
+  const availableSystems = useMemo(
+    () => getAvailableSystems(documents, filters.manufacturerFilters),
+    [documents, filters.manufacturerFilters]
+  );
+  const availableChips = useMemo(() => getAvailableChips(documents), [documents]);
+  const availableLocales = useMemo(() => getAvailableLocales(documents), [documents]);
 
   // Active filter count
   const activeFilterCount = useMemo(
@@ -590,6 +621,36 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     setFilters((prev) => ({ ...prev, dateRangeFilters: ranges }));
   }, []);
 
+  const setManufacturerFilters = useCallback(
+    (manufacturers: string[]) => {
+      setFilters((prev) => {
+        // Clear system filters that are no longer valid for the selected manufacturers
+        const newSystemFilters =
+          manufacturers.length > 0
+            ? filterInvalidSystems(prev.systemFilters, documents, manufacturers)
+            : prev.systemFilters;
+        return {
+          ...prev,
+          manufacturerFilters: manufacturers,
+          systemFilters: newSystemFilters,
+        };
+      });
+    },
+    [documents]
+  );
+
+  const setSystemFilters = useCallback((systems: string[]) => {
+    setFilters((prev) => ({ ...prev, systemFilters: systems }));
+  }, []);
+
+  const setChipFilters = useCallback((chips: string[]) => {
+    setFilters((prev) => ({ ...prev, chipFilters: chips }));
+  }, []);
+
+  const setLocaleFilters = useCallback((locales: string[]) => {
+    setFilters((prev) => ({ ...prev, localeFilters: locales }));
+  }, []);
+
   const clearFilters = useCallback(() => {
     setFilters(createEmptyFilterState());
   }, []);
@@ -612,6 +673,10 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     availableOrigins,
     availableFileSizeRanges,
     availableSources,
+    availableManufacturers,
+    availableSystems,
+    availableChips,
+    availableLocales,
 
     // Filter state
     filters,
@@ -626,6 +691,10 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     setIsPinnedFilters,
     setSourceFilters,
     setDateRangeFilters,
+    setManufacturerFilters,
+    setSystemFilters,
+    setChipFilters,
+    setLocaleFilters,
     clearFilters,
     toggleFiltersCollapsed,
     setFiltersCollapsed,

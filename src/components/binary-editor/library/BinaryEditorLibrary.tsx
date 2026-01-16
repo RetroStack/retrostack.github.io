@@ -139,6 +139,9 @@ export function BinaryEditorLibrary({
   const [viewMode, setViewMode] = useState<LibraryViewMode>("grid");
   const [editMetadataId, setEditMetadataId] = useState<string | null>(null);
   const [isSavingMetadata, setIsSavingMetadata] = useState(false);
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [isRenaming, setIsRenaming] = useState(false);
 
   // Get document name for delete confirmation
   const deleteDocName = useMemo(() => {
@@ -236,6 +239,43 @@ export function BinaryEditorLibrary({
     },
     [library, showToast, router]
   );
+
+  // Handle rename (quick name change)
+  const handleRename = useCallback(
+    (id: string) => {
+      const doc = library.documents.find((d) => d.metadata.id === id);
+      if (doc) {
+        setRenameId(id);
+        setRenameName(doc.metadata.name);
+      }
+    },
+    [library.documents]
+  );
+
+  // Confirm rename
+  const confirmRename = useCallback(async () => {
+    if (!renameId || !renameName.trim()) return;
+
+    try {
+      setIsRenaming(true);
+      const doc = library.documents.find((d) => d.metadata.id === renameId);
+      if (doc) {
+        await library.updateMetadata(renameId, {
+          ...doc.metadata,
+          name: renameName.trim(),
+          updatedAt: Date.now(),
+        });
+        showToast("Document renamed", "success");
+      }
+    } catch (error) {
+      console.error("Failed to rename:", error);
+      showToast("Failed to rename document", "error");
+    } finally {
+      setIsRenaming(false);
+      setRenameId(null);
+      setRenameName("");
+    }
+  }, [renameId, renameName, library, showToast]);
 
   // Handle edit metadata
   const handleEditMetadata = useCallback((id: string) => {
@@ -492,7 +532,8 @@ export function BinaryEditorLibrary({
           onDelete={setDeleteId}
           onTogglePin={handleTogglePin}
           onDuplicate={handleDuplicate}
-          onRename={handleEditMetadata}
+          onRename={handleRename}
+          onEditMetadata={handleEditMetadata}
         />
       )}
 
@@ -560,6 +601,60 @@ export function BinaryEditorLibrary({
         onSave={handleSaveMetadata}
         isSaving={isSavingMetadata}
       />
+
+      {/* Rename modal */}
+      {renameId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => {
+              setRenameId(null);
+              setRenameName("");
+            }}
+          />
+
+          {/* Modal */}
+          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 w-full max-w-md shadow-xl">
+            <h3 className="text-lg font-semibold text-white mb-4">Rename Document</h3>
+            <input
+              type="text"
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
+              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              placeholder="Enter new name"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && renameName.trim()) {
+                  confirmRename();
+                } else if (e.key === "Escape") {
+                  setRenameId(null);
+                  setRenameName("");
+                }
+              }}
+            />
+
+            <div className="flex justify-end gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setRenameId(null);
+                  setRenameName("");
+                }}
+                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmRename}
+                disabled={!renameName.trim() || isRenaming}
+                className="px-4 py-2 text-sm bg-retro-cyan text-retro-dark rounded hover:bg-retro-cyan/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isRenaming ? "Renaming..." : "Rename"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

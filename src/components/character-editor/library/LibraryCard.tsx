@@ -25,10 +25,17 @@ import { NotesPreviewModal } from "./NotesPreviewModal";
 import { SerializedCharacterSet } from "@/lib/character-editor/types";
 import { deserializeCharacterSet } from "@/lib/character-editor/import/binary";
 import { formatSize } from "@/lib/character-editor/utils";
+import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
 
 export interface LibraryCardProps {
   /** Serialized character set data */
   characterSet: SerializedCharacterSet;
+  /** Whether the card is selected (for multi-select) */
+  isSelected?: boolean;
+  /** Whether selection mode is active */
+  selectionMode?: boolean;
+  /** Callback when selection changes */
+  onSelect?: (selected: boolean) => void;
   /** Callback when edit is clicked */
   onEdit?: () => void;
   /** Callback when export is clicked */
@@ -50,6 +57,9 @@ export interface LibraryCardProps {
  */
 export function LibraryCard({
   characterSet,
+  isSelected = false,
+  selectionMode = false,
+  onSelect,
   onEdit,
   onExport,
   onDelete,
@@ -59,6 +69,13 @@ export function LibraryCard({
   onTogglePinned,
 }: LibraryCardProps) {
   const { metadata, config } = characterSet;
+
+  // Handle card click - only toggle selection in selection mode
+  const handleCardClick = () => {
+    if (selectionMode && onSelect) {
+      onSelect(!isSelected);
+    }
+  };
 
   // Deserialize for preview
   const characters = useMemo(() => {
@@ -75,13 +92,15 @@ export function LibraryCard({
   // Notes preview modal state
   const [showNotesPreview, setShowNotesPreview] = useState(false);
 
-  // Format date for display
-  const formatDate = (timestamp: number) => {
+  // Format date with time for tooltip
+  const formatDateWithTime = (timestamp: number) => {
     const date = new Date(timestamp);
-    return date.toLocaleDateString(undefined, {
+    return date.toLocaleString(undefined, {
       year: "numeric",
       month: "short",
       day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -161,12 +180,34 @@ export function LibraryCard({
 
   return (
     <div
+      onClick={selectionMode ? handleCardClick : undefined}
       className={`card-retro p-4 flex flex-col gap-3 hover-glow-cyan transition-all h-full relative has-[[aria-expanded=true]]:z-50 ${
         metadata.isPinned ? "ring-1 ring-retro-yellow/50" : ""
+      } ${isSelected ? "ring-2 ring-retro-cyan bg-retro-cyan/10" : ""} ${
+        selectionMode ? "cursor-pointer" : ""
       }`}
     >
+      {/* Selection checkbox */}
+      {selectionMode && (
+        <div className="absolute top-2 left-2 z-10">
+          <div
+            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              isSelected
+                ? "bg-retro-cyan border-retro-cyan"
+                : "border-retro-grid/50 bg-retro-dark/50"
+            }`}
+          >
+            {isSelected && (
+              <svg className="w-3 h-3 text-retro-dark" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+              </svg>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Header with title and menu */}
-      <div className="flex items-start justify-between gap-2">
+      <div className={`flex items-start justify-between gap-2 ${selectionMode ? "ml-6" : ""}`}>
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-retro-cyan truncate flex items-center gap-1.5">
             {metadata.isPinned && (
@@ -255,11 +296,13 @@ export function LibraryCard({
 
         {/* Dates */}
         <div className="flex items-center justify-between text-gray-500">
-          <span title="Date created">
-            <span className="text-[8px] text-gray-600">Created:</span> {formatDate(metadata.createdAt)}
+          <span title={`Created: ${formatDateWithTime(metadata.createdAt)}`}>
+            <span className="text-[8px] text-gray-600">Created:</span>{" "}
+            {formatRelativeTime(metadata.createdAt)}
           </span>
-          <span title="Date modified">
-            <span className="text-[8px] text-gray-600">Modified:</span> {formatDate(metadata.updatedAt)}
+          <span title={`Modified: ${formatDateWithTime(metadata.updatedAt)}`}>
+            <span className="text-[8px] text-gray-600">Modified:</span>{" "}
+            {formatRelativeTime(metadata.updatedAt)}
           </span>
         </div>
       </div>
@@ -275,18 +318,35 @@ export function LibraryCard({
   );
 }
 
+export interface LibraryCardCompactProps {
+  /** Serialized character set data */
+  characterSet: SerializedCharacterSet;
+  /** Whether the card is selected */
+  isSelected?: boolean;
+  /** Whether selection mode is active */
+  selectionMode?: boolean;
+  /** Callback when selection changes */
+  onSelect?: (selected: boolean) => void;
+  /** Callback when card is clicked (when not in selection mode) */
+  onClick?: () => void;
+  /** Callback when delete is clicked */
+  onDelete?: () => void;
+  /** Callback when pin is toggled */
+  onTogglePinned?: () => void;
+}
+
 /**
- * Compact card for selection dialogs
+ * Compact card for list view and selection dialogs
  */
 export function LibraryCardCompact({
   characterSet,
-  selected = false,
+  isSelected = false,
+  selectionMode = false,
+  onSelect,
   onClick,
-}: {
-  characterSet: SerializedCharacterSet;
-  selected?: boolean;
-  onClick?: () => void;
-}) {
+  onDelete,
+  onTogglePinned,
+}: LibraryCardCompactProps) {
   const { metadata, config } = characterSet;
 
   const characters = useMemo(() => {
@@ -298,37 +358,111 @@ export function LibraryCardCompact({
     }
   }, [characterSet]);
 
+  const handleClick = () => {
+    if (selectionMode && onSelect) {
+      onSelect(!isSelected);
+    } else if (onClick) {
+      onClick();
+    }
+  };
+
   return (
-    <button
-      onClick={onClick}
+    <div
+      onClick={handleClick}
       className={`
-        w-full p-3 rounded border text-left transition-all
+        group w-full p-3 rounded border text-left transition-all cursor-pointer
         ${
-          selected
+          isSelected
             ? "border-retro-cyan bg-retro-cyan/10"
             : "border-retro-grid/30 bg-retro-navy/30 hover:border-retro-grid/50"
         }
       `}
     >
       <div className="flex items-center gap-3">
-        <div className="flex-shrink-0 bg-black/30 p-1 rounded">
-          <CharacterPreview characters={characters} config={config} maxCharacters={8} maxWidth={48} maxHeight={24} />
-        </div>
+        {/* Selection checkbox or preview */}
+        {selectionMode ? (
+          <div
+            className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              isSelected
+                ? "bg-retro-cyan border-retro-cyan"
+                : "border-retro-grid/50 bg-retro-dark/50"
+            }`}
+          >
+            {isSelected && (
+              <svg className="w-3 h-3 text-retro-dark" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+              </svg>
+            )}
+          </div>
+        ) : metadata.isPinned ? (
+          <svg
+            className="w-4 h-4 text-retro-amber flex-shrink-0"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+          </svg>
+        ) : (
+          <div className="flex-shrink-0 bg-black/30 p-1 rounded">
+            <CharacterPreview characters={characters} config={config} maxCharacters={8} maxWidth={48} maxHeight={24} />
+          </div>
+        )}
 
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-gray-200 truncate">{metadata.name}</div>
           <div className="text-[10px] text-gray-500">
             {formatSize(config)} - {characters.length} chars
+            {metadata.manufacturer && ` · ${metadata.manufacturer}`}
+            {metadata.system && ` ${metadata.system}`}
           </div>
         </div>
 
-        {selected && (
+        {/* Action buttons - only show when not in selection mode */}
+        {!selectionMode && (
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            {onTogglePinned && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePinned();
+                }}
+                className={`p-1.5 rounded transition-colors ${
+                  metadata.isPinned
+                    ? "text-retro-amber hover:text-retro-amber/70"
+                    : "text-gray-500 hover:text-retro-amber"
+                }`}
+                title={metadata.isPinned ? "Unpin" : "Pin to top"}
+              >
+                <svg className="w-4 h-4" fill={metadata.isPinned ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+                </svg>
+              </button>
+            )}
+            {onDelete && !metadata.isBuiltIn && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors"
+                title="Delete"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Selection indicator in selection mode */}
+        {selectionMode && isSelected && (
           <svg className="w-4 h-4 text-retro-cyan flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
             <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
           </svg>
         )}
       </div>
-    </button>
+    </div>
   );
 }
 

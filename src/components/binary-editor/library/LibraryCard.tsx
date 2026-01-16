@@ -41,6 +41,8 @@ export interface LibraryCardProps {
   onDuplicate?: () => void;
   /** Callback when rename is clicked */
   onRename?: () => void;
+  /** Callback when edit metadata is clicked */
+  onEditMetadata?: () => void;
   /** Callback when pin is toggled */
   onTogglePinned?: () => void;
   /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
@@ -72,28 +74,48 @@ function getOriginLabel(origin: string): string {
   }
 }
 
+interface HexPreviewLine {
+  address: string;
+  hex: string;
+  ascii: string;
+}
+
 /**
  * Get hex preview from Base64-encoded binary data
- * Shows first 32 bytes as hex with line breaks
+ * Shows address, hex bytes, and ASCII interpretation like a hex editor
  */
-function getHexPreview(binaryData: string, bytesPerLine: number = 16): string[] {
+function getHexPreview(binaryData: string, bytesPerLine: number = 8): HexPreviewLine[] {
   try {
     // Decode Base64 to binary
     const decoded = atob(binaryData);
-    const lines: string[] = [];
+    const lines: HexPreviewLine[] = [];
     const totalBytes = Math.min(decoded.length, bytesPerLine * 3); // Show 3 lines max
 
     for (let i = 0; i < totalBytes; i += bytesPerLine) {
       const lineBytes = decoded.slice(i, Math.min(i + bytesPerLine, totalBytes));
-      const hexLine = Array.from(lineBytes)
+
+      // Address column (4-digit hex)
+      const address = i.toString(16).padStart(4, "0").toUpperCase();
+
+      // Hex column
+      const hex = Array.from(lineBytes)
         .map((char) => char.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase())
         .join(" ");
-      lines.push(hexLine);
+
+      // ASCII column - show printable chars, dot for non-printable
+      const ascii = Array.from(lineBytes)
+        .map((char) => {
+          const code = char.charCodeAt(0);
+          return code >= 32 && code <= 126 ? char : ".";
+        })
+        .join("");
+
+      lines.push({ address, hex, ascii });
     }
 
     return lines;
   } catch {
-    return ["-- Invalid data --"];
+    return [{ address: "0000", hex: "-- Invalid data --", ascii: "" }];
   }
 }
 
@@ -128,6 +150,7 @@ export function LibraryCard({
   onDelete,
   onDuplicate,
   onRename,
+  onEditMetadata,
   onTogglePinned,
   onOpenInCharacterEditor,
 }: LibraryCardProps) {
@@ -142,13 +165,15 @@ export function LibraryCard({
     // Note: Card click does NOT open editor - only the Edit button does
   };
 
-  // Format date for display
-  const formatDate = (timestamp: number) => {
+  // Format date with time for tooltip
+  const formatDateWithTime = (timestamp: number) => {
     const date = new Date(timestamp);
-    return date.toLocaleDateString(undefined, {
+    return date.toLocaleString(undefined, {
       year: "numeric",
       month: "short",
       day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -182,12 +207,21 @@ export function LibraryCard({
       });
     }
 
-    if (onRename && !isCharacterRom) {
-      // Can't rename character ROMs here (rename in Character Editor)
+    if (onRename && !isCharacterRom && !metadata.isBuiltIn) {
+      // Can't rename character ROMs or built-in documents
       items.push({
         id: "rename",
         label: "Rename",
         onClick: onRename,
+      });
+    }
+
+    if (onEditMetadata && !isCharacterRom && !metadata.isBuiltIn) {
+      // Can't edit metadata for character ROMs or built-in documents
+      items.push({
+        id: "edit-metadata",
+        label: "Edit Metadata",
+        onClick: onEditMetadata,
       });
     }
 
@@ -219,7 +253,7 @@ export function LibraryCard({
     }
 
     return items;
-  }, [onEdit, onRename, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, isCharacterRom]);
+  }, [onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, isCharacterRom]);
 
   return (
     <div
@@ -291,13 +325,20 @@ export function LibraryCard({
         </div>
       </div>
 
-      {/* Preview area - hex data preview with fade */}
+      {/* Preview area - hex editor style preview with fade */}
       <div className={`relative overflow-hidden rounded mt-auto ${
         isCharacterRom ? "bg-retro-violet/10" : "bg-black/30"
       }`}>
-        <div className="px-2 py-2 font-mono text-[9px] text-gray-500 leading-relaxed">
-          {getHexPreview(document.binaryData, 12).map((line, i) => (
-            <div key={i} className="truncate">{line}</div>
+        <div className="px-2 py-2 font-mono text-[9px] leading-relaxed flex flex-col items-center">
+          {getHexPreview(document.binaryData, 8).map((line, i) => (
+            <div key={i} className="flex gap-2 whitespace-nowrap">
+              {/* Address column */}
+              <span className="text-retro-cyan/60">{line.address}</span>
+              {/* Hex bytes */}
+              <span className="text-gray-500">{line.hex}</span>
+              {/* ASCII interpretation */}
+              <span className="text-retro-amber/50">{line.ascii}</span>
+            </div>
           ))}
         </div>
         {/* Gradient fade at bottom */}
@@ -393,10 +434,11 @@ export function LibraryCard({
 
         {/* Dates */}
         <div className="flex items-center justify-between text-gray-500">
-          <span title="Date created">
-            <span className="text-[8px] text-gray-600">Created:</span> {formatDate(metadata.createdAt)}
+          <span title={`Created: ${formatDateWithTime(metadata.createdAt)}`}>
+            <span className="text-[8px] text-gray-600">Created:</span>{" "}
+            {formatRelativeTime(metadata.createdAt)}
           </span>
-          <span title="Date modified">
+          <span title={`Modified: ${formatDateWithTime(metadata.updatedAt)}`}>
             <span className="text-[8px] text-gray-600">Modified:</span>{" "}
             {formatRelativeTime(metadata.updatedAt)}
           </span>

@@ -34,6 +34,7 @@ import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/lib/binary-editor/onboarding/s
 import { BINARY_EDITOR_STORAGE_KEY_ONBOARDING, MAX_FILE_SIZE } from "@/lib/binary-editor/storage/keys";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { readFileAsBytes } from "@/lib/binary-editor/utils/conversion";
+import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
 
 /**
  * Main library page for the Binary ROM Editor
@@ -70,12 +71,28 @@ export function BinaryEditorLibraryPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteMultipleIds, setDeleteMultipleIds] = useState<string[]>([]);
 
+  // Rename state
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [isRenaming, setIsRenaming] = useState(false);
+
+  // Edit metadata state
+  const [editMetadataId, setEditMetadataId] = useState<string | null>(null);
+  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
+
   // Get document name for delete confirmation
   const deleteDocName = useMemo(() => {
     if (!deleteId) return "";
     const doc = library.documents.find((d) => d.metadata.id === deleteId);
     return doc?.metadata.name || "";
   }, [deleteId, library.documents]);
+
+  // Get metadata for editing
+  const editMetadata = useMemo(() => {
+    if (!editMetadataId) return null;
+    const doc = library.documents.find((d) => d.metadata.id === editMetadataId);
+    return doc?.metadata || null;
+  }, [editMetadataId, library.documents]);
 
   // Handle file selection
   const handleFileSelect = useCallback(
@@ -291,6 +308,66 @@ export function BinaryEditorLibraryPage() {
     [router, library]
   );
 
+  // Handle rename (quick name change)
+  const handleRename = useCallback(
+    (id: string) => {
+      const doc = library.documents.find((d) => d.metadata.id === id);
+      if (doc) {
+        setRenameId(id);
+        setRenameName(doc.metadata.name);
+      }
+    },
+    [library.documents]
+  );
+
+  // Confirm rename
+  const confirmRename = useCallback(async () => {
+    if (!renameId || !renameName.trim()) return;
+
+    try {
+      setIsRenaming(true);
+      const doc = library.documents.find((d) => d.metadata.id === renameId);
+      if (doc) {
+        await library.updateMetadata(renameId, {
+          ...doc.metadata,
+          name: renameName.trim(),
+          updatedAt: Date.now(),
+        });
+        toast.success("Document renamed");
+      }
+    } catch (error) {
+      console.error("Failed to rename:", error);
+      toast.error("Failed to rename document");
+    } finally {
+      setIsRenaming(false);
+      setRenameId(null);
+      setRenameName("");
+    }
+  }, [renameId, renameName, library, toast]);
+
+  // Handle edit metadata
+  const handleEditMetadata = useCallback((id: string) => {
+    setEditMetadataId(id);
+  }, []);
+
+  // Handle save metadata
+  const handleSaveMetadata = useCallback(
+    async (updatedMetadata: import("@/lib/binary-editor/types").BinaryDocumentMetadata) => {
+      setIsSavingMetadata(true);
+      try {
+        await library.updateMetadata(updatedMetadata.id, updatedMetadata);
+        toast.success("Document updated");
+        setEditMetadataId(null);
+      } catch (error) {
+        console.error("Failed to update metadata:", error);
+        toast.error("Failed to update document");
+      } finally {
+        setIsSavingMetadata(false);
+      }
+    },
+    [library, toast]
+  );
+
   // Selection handlers
   const handleSelect = useCallback((id: string, selected: boolean) => {
     setSelectedIds((prev) => {
@@ -350,35 +427,29 @@ export function BinaryEditorLibraryPage() {
             </div>
 
             <div className="flex gap-2">
-              <Tooltip content="Open a ROM file from your computer" position="bottom">
-                <Button variant="pink" onClick={handleOpenFile} disabled={isLoading}>
-                  {isLoading ? (
-                    <svg className="animate-spin w-4 h-4 min-[1120px]:mr-1.5" fill="none" viewBox="0 0 24 24">
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                  ) : (
-                    <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
-                  )}
-                  <span className="hidden min-[1120px]:inline">{isLoading ? "Loading..." : "Open File"}</span>
+              {/* Tour button - subtle gray style matching character editor */}
+              <Tooltip content="Take a tour of the Binary ROM Editor" position="bottom">
+                <button
+                  onClick={onboarding.start}
+                  className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
+                >
+                  <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  <span className="hidden min-[1120px]:inline">Tour</span>
+                </button>
+              </Tooltip>
+              <Tooltip content="Create a new empty document" position="bottom">
+                <Button variant="pink" onClick={handleCreate}>
+                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className="hidden min-[1120px]:inline">Add ROM</span>
                 </Button>
               </Tooltip>
               <Tooltip content="Import from Intel HEX, S-Record, or other formats" position="bottom">
@@ -391,15 +462,7 @@ export function BinaryEditorLibraryPage() {
                       d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                     />
                   </svg>
-                  <span className="hidden min-[1120px]:inline">Import</span>
-                </Button>
-              </Tooltip>
-              <Tooltip content="Create a new empty document" position="bottom">
-                <Button variant="ghost" onClick={handleCreate}>
-                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                  <span className="hidden min-[1120px]:inline">New</span>
+                  <span className="hidden min-[1120px]:inline">Import ROM</span>
                 </Button>
               </Tooltip>
               {isOwnerMode && (
@@ -417,23 +480,6 @@ export function BinaryEditorLibraryPage() {
                   </Button>
                 </Tooltip>
               )}
-              {/* Tour button - subtle gray style matching character editor */}
-              <Tooltip content="Take a tour of the Binary ROM Editor" position="bottom">
-                <button
-                  onClick={onboarding.start}
-                  className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center"
-                >
-                  <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  <span className="hidden min-[1120px]:inline">Tour</span>
-                </button>
-              </Tooltip>
             </div>
           </div>
 
@@ -483,6 +529,21 @@ export function BinaryEditorLibraryPage() {
                   onTagFilterChange={library.setTagFilters}
                   isPinnedFilters={library.filters.isPinnedFilters}
                   onIsPinnedFilterChange={library.setIsPinnedFilters}
+                  availableManufacturers={library.availableManufacturers}
+                  manufacturerFilters={library.filters.manufacturerFilters}
+                  onManufacturerFilterChange={library.setManufacturerFilters}
+                  availableSystems={library.availableSystems}
+                  systemFilters={library.filters.systemFilters}
+                  onSystemFilterChange={library.setSystemFilters}
+                  availableChips={library.availableChips}
+                  chipFilters={library.filters.chipFilters}
+                  onChipFilterChange={library.setChipFilters}
+                  availableLocales={library.availableLocales}
+                  localeFilters={library.filters.localeFilters}
+                  onLocaleFilterChange={library.setLocaleFilters}
+                  availableSources={library.availableSources}
+                  sourceFilters={library.filters.sourceFilters}
+                  onSourceFilterChange={library.setSourceFilters}
                   sortField={library.sortField}
                   sortDirection={library.sortDirection}
                   onSortFieldChange={library.setSortField}
@@ -521,6 +582,8 @@ export function BinaryEditorLibraryPage() {
                   onExport={handleExport}
                   onDelete={setDeleteId}
                   onDuplicate={handleDuplicate}
+                  onRename={handleRename}
+                  onEditMetadata={handleEditMetadata}
                   onTogglePin={handleTogglePin}
                   onOpenInCharacterEditor={handleOpenInCharacterEditor}
                   onClearFilters={library.clearFilters}
@@ -616,6 +679,69 @@ export function BinaryEditorLibraryPage() {
         onCancel={() => setDeleteMultipleIds([])}
         variant="danger"
       />
+
+      {/* Metadata edit modal */}
+      <MetadataEditModal
+        isOpen={!!editMetadataId}
+        onClose={() => setEditMetadataId(null)}
+        metadata={editMetadata}
+        onSave={handleSaveMetadata}
+        isSaving={isSavingMetadata}
+      />
+
+      {/* Rename modal */}
+      {renameId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => {
+              setRenameId(null);
+              setRenameName("");
+            }}
+          />
+
+          {/* Modal */}
+          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 w-full max-w-md shadow-xl">
+            <h3 className="text-lg font-semibold text-white mb-4">Rename Document</h3>
+            <input
+              type="text"
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
+              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              placeholder="Enter new name"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && renameName.trim()) {
+                  confirmRename();
+                } else if (e.key === "Escape") {
+                  setRenameId(null);
+                  setRenameName("");
+                }
+              }}
+            />
+
+            <div className="flex justify-end gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setRenameId(null);
+                  setRenameName("");
+                }}
+                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmRename}
+                disabled={!renameName.trim() || isRenaming}
+                className="px-4 py-2 text-sm bg-retro-cyan text-retro-dark rounded hover:bg-retro-cyan/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isRenaming ? "Renaming..." : "Rename"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Onboarding tour */}
       <OnboardingTour

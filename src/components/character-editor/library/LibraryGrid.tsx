@@ -5,7 +5,7 @@
  * Shows LibraryCard components in a responsive fluid grid.
  *
  * Components:
- * - LibraryGrid: Main grid layout
+ * - LibraryGrid: Main grid layout (supports grid and list views)
  * - LibraryGridEmptyResults: Empty state for filtered results
  * - LibraryGridError: Error state with retry
  * - LibraryCardSkeleton: Loading placeholder
@@ -14,14 +14,27 @@
  */
 "use client";
 
-import { LibraryCard, LibraryCardEmpty } from "./LibraryCard";
+import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
 import { SerializedCharacterSet } from "@/lib/character-editor/types";
+
+/**
+ * View mode options
+ */
+export type LibraryViewMode = "grid" | "list";
 
 export interface LibraryGridProps {
   /** Character sets to display */
   characterSets: SerializedCharacterSet[];
+  /** View mode (grid or list) */
+  viewMode?: LibraryViewMode;
   /** Loading state */
   loading?: boolean;
+  /** Whether selection mode is active */
+  selectionMode?: boolean;
+  /** Currently selected character set IDs */
+  selectedIds?: Set<string>;
+  /** Callback when character set selection changes */
+  onSelect?: (id: string, selected: boolean) => void;
   /** Callback when edit is clicked */
   onEdit?: (id: string) => void;
   /** Callback when export is clicked */
@@ -49,7 +62,11 @@ export interface LibraryGridProps {
  */
 export function LibraryGrid({
   characterSets,
+  viewMode = "grid",
   loading = false,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onSelect,
   onEdit,
   onExport,
   onDelete,
@@ -61,7 +78,18 @@ export function LibraryGrid({
   onCreate,
   className = "",
 }: LibraryGridProps) {
+  // Show loading skeletons
   if (loading) {
+    if (viewMode === "list") {
+      return (
+        <div className={`space-y-2 ${className}`}>
+          {Array.from({ length: 8 }).map((_, i) => (
+            <LibraryListSkeleton key={i} />
+          ))}
+        </div>
+      );
+    }
+
     return (
       <div className={`grid-fluid gap-4 ${className}`}>
         {Array.from({ length: 4 }).map((_, i) => (
@@ -71,6 +99,7 @@ export function LibraryGrid({
     );
   }
 
+  // Show empty state
   if (characterSets.length === 0) {
     return (
       <div className={`flex flex-col items-center justify-center py-12 ${className}`}>
@@ -79,27 +108,67 @@ export function LibraryGrid({
     );
   }
 
+  // List view
+  if (viewMode === "list") {
+    return (
+      <div className={`space-y-2 ${className}`}>
+        {characterSets.map((characterSet) => {
+          const isSelected = selectedIds.has(characterSet.metadata.id);
+
+          return (
+            <LibraryCardCompact
+              key={characterSet.metadata.id}
+              characterSet={characterSet}
+              isSelected={isSelected}
+              selectionMode={selectionMode}
+              onSelect={
+                onSelect
+                  ? (selected) => onSelect(characterSet.metadata.id, selected)
+                  : undefined
+              }
+              onClick={onEdit ? () => onEdit(characterSet.metadata.id) : undefined}
+              onDelete={onDelete ? () => onDelete(characterSet.metadata.id) : undefined}
+              onTogglePinned={onTogglePinned ? () => onTogglePinned(characterSet.metadata.id) : undefined}
+            />
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Grid view
   return (
     <div className={`grid-fluid gap-4 ${className}`}>
-      {characterSets.map((characterSet) => (
-        <LibraryCard
-          key={characterSet.metadata.id}
-          characterSet={characterSet}
-          onEdit={onEdit ? () => onEdit(characterSet.metadata.id) : undefined}
-          onExport={onExport ? () => onExport(characterSet.metadata.id) : undefined}
-          onDelete={onDelete ? () => onDelete(characterSet.metadata.id) : undefined}
-          onDuplicate={onDuplicate ? () => onDuplicate(characterSet.metadata.id) : undefined}
-          onRename={onRename ? () => onRename(characterSet.metadata.id) : undefined}
-          onEditMetadata={onEditMetadata ? () => onEditMetadata(characterSet.metadata.id) : undefined}
-          onTogglePinned={onTogglePinned ? () => onTogglePinned(characterSet.metadata.id) : undefined}
-        />
-      ))}
+      {characterSets.map((characterSet) => {
+        const isSelected = selectedIds.has(characterSet.metadata.id);
+
+        return (
+          <LibraryCard
+            key={characterSet.metadata.id}
+            characterSet={characterSet}
+            isSelected={isSelected}
+            selectionMode={selectionMode}
+            onSelect={
+              onSelect
+                ? (selected) => onSelect(characterSet.metadata.id, selected)
+                : undefined
+            }
+            onEdit={onEdit ? () => onEdit(characterSet.metadata.id) : undefined}
+            onExport={onExport ? () => onExport(characterSet.metadata.id) : undefined}
+            onDelete={onDelete ? () => onDelete(characterSet.metadata.id) : undefined}
+            onDuplicate={onDuplicate ? () => onDuplicate(characterSet.metadata.id) : undefined}
+            onRename={onRename ? () => onRename(characterSet.metadata.id) : undefined}
+            onEditMetadata={onEditMetadata ? () => onEditMetadata(characterSet.metadata.id) : undefined}
+            onTogglePinned={onTogglePinned ? () => onTogglePinned(characterSet.metadata.id) : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
 
 /**
- * Skeleton loading card
+ * Skeleton loading card for grid view
  */
 function LibraryCardSkeleton() {
   return (
@@ -130,6 +199,23 @@ function LibraryCardSkeleton() {
           <div className="h-6 w-14 bg-retro-grid/20 rounded" />
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Skeleton loading row for list view
+ */
+function LibraryListSkeleton() {
+  return (
+    <div className="flex items-center gap-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30 animate-pulse">
+      <div className="w-6 h-6 bg-retro-grid/20 rounded" />
+      <div className="flex-1">
+        <div className="h-4 bg-retro-grid/30 rounded w-48" />
+        <div className="h-3 bg-retro-grid/20 rounded w-32 mt-1" />
+      </div>
+      <div className="h-3 w-16 bg-retro-grid/20 rounded" />
+      <div className="h-3 w-20 bg-retro-grid/20 rounded" />
     </div>
   );
 }
