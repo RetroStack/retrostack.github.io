@@ -467,76 +467,6 @@ export function BinaryEditorLibraryPage() {
           {/* Library content */}
           {library.totalCount > 0 ? (
             <>
-              {/* Header row with view mode and selection */}
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <span className="text-sm text-gray-400">
-                    {library.totalCount} document{library.totalCount !== 1 ? "s" : ""}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {/* Selection mode controls */}
-                  {selectionMode ? (
-                    <>
-                      <Button variant="ghost" size="sm" onClick={handleSelectAll}>
-                        Select All
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={handleClearSelection}>
-                        Cancel
-                      </Button>
-                      {selectedIds.size > 0 && (
-                        <button
-                          onClick={handleBulkDelete}
-                          className="px-3 py-1.5 text-sm bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
-                        >
-                          Delete ({selectedIds.size})
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <Button variant="ghost" size="sm" onClick={() => setSelectionMode(true)}>
-                      Select
-                    </Button>
-                  )}
-
-                  {/* View mode toggle */}
-                  <div className="flex items-center gap-1 ml-2">
-                    <button
-                      onClick={() => setViewMode("grid")}
-                      className={`p-2 rounded transition-colors ${
-                        viewMode === "grid"
-                          ? "bg-retro-cyan/20 text-retro-cyan"
-                          : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
-                      }`}
-                      title="Grid view"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-                        />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => setViewMode("list")}
-                      className={`p-2 rounded transition-colors ${
-                        viewMode === "list"
-                          ? "bg-retro-cyan/20 text-retro-cyan"
-                          : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
-                      }`}
-                      title="List view"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               {/* Filters */}
               <div className="mb-6">
                 <LibraryFilters
@@ -566,6 +496,14 @@ export function BinaryEditorLibraryPage() {
                   totalCount={library.totalCount}
                   activeFilterCount={library.activeFilterCount}
                   onClearFilters={library.clearFilters}
+                  viewMode={viewMode}
+                  onViewModeChange={setViewMode}
+                  selectionMode={selectionMode}
+                  onEnterSelectionMode={() => setSelectionMode(true)}
+                  selectedCount={selectedIds.size}
+                  onSelectAll={handleSelectAll}
+                  onCancelSelection={handleClearSelection}
+                  onDeleteSelected={handleBulkDelete}
                 />
               </div>
 

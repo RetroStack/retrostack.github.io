@@ -329,22 +329,24 @@ export function LibraryCard({
               {formatFileSize(metadata.fileSize)}
             </span>
 
-            {/* Origin badge - clickable for character ROMs */}
-            {isCharacterRom && onOpenInCharacterEditor ? (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenInCharacterEditor();
-                }}
-                className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
-                title="Open in Character Editor"
-              >
-                {getOriginLabel(metadata.origin)}
-              </button>
-            ) : (
-              <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)}`}>
-                {getOriginLabel(metadata.origin)}
-              </span>
+            {/* Origin badge - only show for meaningful origins (not "created") */}
+            {metadata.origin !== "created" && (
+              isCharacterRom && onOpenInCharacterEditor ? (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenInCharacterEditor();
+                  }}
+                  className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
+                  title="Open in Character Editor"
+                >
+                  {getOriginLabel(metadata.origin)}
+                </button>
+              ) : (
+                <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)}`}>
+                  {getOriginLabel(metadata.origin)}
+                </span>
+              )
             )}
 
             {/* Built-in badge */}
@@ -504,10 +506,14 @@ export function LibraryCardCompact({
           </div>
           <div className="text-[10px] text-gray-500 flex items-center gap-2">
             <span>{formatFileSize(metadata.fileSize)}</span>
-            <span>·</span>
-            <span className={getOriginColorClass(metadata.origin).replace("bg-", "text-").split(" ")[1]}>
-              {getOriginLabel(metadata.origin)}
-            </span>
+            {metadata.origin !== "created" && (
+              <>
+                <span>·</span>
+                <span className={getOriginColorClass(metadata.origin).replace("bg-", "text-").split(" ")[1]}>
+                  {getOriginLabel(metadata.origin)}
+                </span>
+              </>
+            )}
             {metadata.tags && metadata.tags.length > 0 && (
               <>
                 <span>·</span>

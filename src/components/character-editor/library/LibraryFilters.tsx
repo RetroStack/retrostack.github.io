@@ -349,8 +349,8 @@ export function LibraryFilters({
             filtersExpanded
               ? "bg-amber-500/20 border-amber-500/50 text-amber-400"
               : hasActiveDropdownFilters
-                ? "bg-retro-cyan/20 border-retro-cyan text-retro-cyan"
-                : "bg-retro-navy/50 border-retro-grid/50 text-gray-400 hover:text-gray-200 hover:border-retro-grid"
+              ? "bg-retro-cyan/20 border-retro-cyan text-retro-cyan"
+              : "bg-retro-navy/50 border-retro-grid/50 text-gray-400 hover:text-gray-200 hover:border-retro-grid"
           }`}
           aria-expanded={filtersExpanded}
           aria-label={filtersExpanded ? "Hide filters" : "Show filters"}
@@ -366,9 +366,7 @@ export function LibraryFilters({
             />
           </svg>
           {/* Badge showing active filter count */}
-          {activeDropdownFilterCount > 0 && (
-            <span className="text-xs font-medium">{activeDropdownFilterCount}</span>
-          )}
+          {activeDropdownFilterCount > 0 && <span className="text-xs font-medium">{activeDropdownFilterCount}</span>}
         </button>
 
         {/* Vertical separator */}
@@ -587,6 +585,7 @@ export function LibraryFilters({
                 onChange={(value) => onPageSizeChange(value as PageSize)}
                 ariaLabel="Items per page"
                 className="min-w-[70px]"
+                numericSort
               />
             </div>
 
@@ -601,7 +600,12 @@ export function LibraryFilters({
                   title="First page"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M11 19l-7-7 7-7m8 14l-7-7 7-7"
+                    />
                   </svg>
                 </button>
                 <button
