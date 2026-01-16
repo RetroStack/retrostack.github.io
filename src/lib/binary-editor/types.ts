@@ -46,6 +46,8 @@ export interface BinaryDocumentMetadata {
   tags?: string[];
   /** For documents linked to a character set (dual-mode editing) */
   linkedCharacterSetId?: string;
+  /** Whether this is a built-in/read-only document */
+  isBuiltIn?: boolean;
 }
 
 /**

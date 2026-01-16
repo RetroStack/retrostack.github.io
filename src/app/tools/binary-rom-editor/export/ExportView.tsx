@@ -176,7 +176,7 @@ function getSuggestedFilename(name: string): string {
 export function ExportView() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
-  const { getById } = useBinaryLibrary();
+  const { getById, loadCharacterRom } = useBinaryLibrary();
 
   // Document state
   const [document, setDocument] = useState<BinaryDocument | null>(null);
@@ -218,7 +218,15 @@ export function ExportView() {
       }
 
       try {
-        const doc = await getById(id);
+        // Check if this is a character ROM (IDs start with 'char-')
+        let doc: BinaryDocument | null = null;
+        if (id.startsWith("char-")) {
+          const charSetId = id.replace("char-", "");
+          doc = await loadCharacterRom(charSetId);
+        } else {
+          doc = await getById(id);
+        }
+
         if (!doc) {
           setError("Document not found");
         } else {
@@ -237,7 +245,7 @@ export function ExportView() {
     }
 
     loadDocument();
-  }, [id, getById]);
+  }, [id, getById, loadCharacterRom]);
 
   // Update filename extension when format changes
   useEffect(() => {

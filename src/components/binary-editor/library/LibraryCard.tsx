@@ -73,6 +73,31 @@ function getOriginLabel(origin: string): string {
 }
 
 /**
+ * Get hex preview from Base64-encoded binary data
+ * Shows first 32 bytes as hex with line breaks
+ */
+function getHexPreview(binaryData: string, bytesPerLine: number = 16): string[] {
+  try {
+    // Decode Base64 to binary
+    const decoded = atob(binaryData);
+    const lines: string[] = [];
+    const totalBytes = Math.min(decoded.length, bytesPerLine * 3); // Show 3 lines max
+
+    for (let i = 0; i < totalBytes; i += bytesPerLine) {
+      const lineBytes = decoded.slice(i, Math.min(i + bytesPerLine, totalBytes));
+      const hexLine = Array.from(lineBytes)
+        .map((char) => char.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase())
+        .join(" ");
+      lines.push(hexLine);
+    }
+
+    return lines;
+  } catch {
+    return ["-- Invalid data --"];
+  }
+}
+
+/**
  * Get origin color class
  */
 function getOriginColorClass(origin: string): string {
@@ -174,11 +199,11 @@ export function LibraryCard({
       });
     }
 
-    if (onDuplicate && !isCharacterRom) {
-      // Can't duplicate character ROMs from here
+    if (onDuplicate) {
+      // Allow duplicating character ROMs - creates a new binary document
       items.push({
         id: "duplicate",
-        label: "Duplicate",
+        label: isCharacterRom ? "Duplicate as Binary" : "Duplicate",
         onClick: onDuplicate,
       });
     }
@@ -266,44 +291,33 @@ export function LibraryCard({
         </div>
       </div>
 
-      {/* Preview area */}
-      <div className={`flex justify-center py-3 rounded mt-auto font-mono text-[10px] ${
+      {/* Preview area - hex data preview with fade */}
+      <div className={`relative overflow-hidden rounded mt-auto ${
         isCharacterRom ? "bg-retro-violet/10" : "bg-black/30"
-      } text-gray-500`}>
-        <div className="flex flex-col items-center gap-1">
-          {isCharacterRom ? (
-            /* Character ROM icon - grid pattern representing character data */
-            <svg
-              className="w-8 h-8 text-retro-violet/60"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"
-              />
-            </svg>
-          ) : (
-            /* File icon for regular binary documents */
-            <svg
-              className="w-8 h-8 text-retro-grid/50"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-          )}
-          <span>{formatFileSize(metadata.fileSize)}</span>
+      }`}>
+        <div className="px-2 py-2 font-mono text-[9px] text-gray-500 leading-relaxed">
+          {getHexPreview(document.binaryData, 12).map((line, i) => (
+            <div key={i} className="truncate">{line}</div>
+          ))}
         </div>
+        {/* Gradient fade at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-retro-dark/90 to-transparent pointer-events-none" />
+        {/* Character ROM indicator in corner */}
+        {isCharacterRom && (
+          <div className="absolute top-1 right-1">
+            <svg
+              className="w-4 h-4 text-retro-violet/60"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <rect x="4" y="4" width="6" height="6" strokeWidth={1.5} rx="1" />
+              <rect x="14" y="4" width="6" height="6" strokeWidth={1.5} rx="1" />
+              <rect x="4" y="14" width="6" height="6" strokeWidth={1.5} rx="1" />
+              <rect x="14" y="14" width="6" height="6" strokeWidth={1.5} rx="1" />
+            </svg>
+          </div>
+        )}
       </div>
 
       {/* Footer with size, origin, dates, and actions */}
@@ -315,22 +329,49 @@ export function LibraryCard({
               {formatFileSize(metadata.fileSize)}
             </span>
 
-            {/* Origin badge */}
-            <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)}`}>
-              {getOriginLabel(metadata.origin)}
-            </span>
-
-            {/* Linked indicator */}
-            {metadata.linkedCharacterSetId && (
-              <span
-                className="text-retro-violet"
-                title="Linked to Character ROM - changes will sync"
+            {/* Origin badge - clickable for character ROMs */}
+            {isCharacterRom && onOpenInCharacterEditor ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenInCharacterEditor();
+                }}
+                className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
+                title="Open in Character Editor"
               >
-                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
+                {getOriginLabel(metadata.origin)}
+              </button>
+            ) : (
+              <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)}`}>
+                {getOriginLabel(metadata.origin)}
               </span>
+            )}
+
+            {/* Built-in badge */}
+            {metadata.isBuiltIn && (
+              <span className="px-1.5 py-0.5 bg-retro-amber/20 text-retro-amber rounded">
+                Built-in
+              </span>
+            )}
+
+            {/* Character Editor link icon - clickable */}
+            {metadata.linkedCharacterSetId && onOpenInCharacterEditor && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenInCharacterEditor();
+                }}
+                className="text-retro-violet hover:text-retro-pink transition-colors"
+                title="Open in Character Editor"
+              >
+                {/* Grid with external arrow icon */}
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="6" height="6" strokeWidth={1.5} rx="1" />
+                  <rect x="12" y="3" width="6" height="6" strokeWidth={1.5} rx="1" />
+                  <rect x="3" y="12" width="6" height="6" strokeWidth={1.5} rx="1" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 12h6m0 0v6m0-6l-4 4" />
+                </svg>
+              </button>
             )}
           </div>
 

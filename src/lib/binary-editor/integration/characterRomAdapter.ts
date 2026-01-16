@@ -70,7 +70,8 @@ export function characterSetToBinaryDocument(
     linkedCharacterSetId: characterSet.metadata.id,
     description: characterSet.metadata.description || `${charCount} characters (${configStr})`,
     isPinned: characterSet.metadata.isPinned,
-    tags: ["character-rom", configStr],
+    tags: [configStr], // Only dimension tag, no "character-rom"
+    isBuiltIn: characterSet.metadata.isBuiltIn,
   };
 
   return {

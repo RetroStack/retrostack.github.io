@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   ToolLayout,
   ToolContent,
@@ -12,6 +12,7 @@ import { ToolbarItem } from "@/components/ui/ResponsiveToolbar";
 import { useToast } from "@/hooks/useToast";
 import { useBinaryEditor } from "@/hooks/binary-editor/useBinaryEditor";
 import { useBinarySnapshots } from "@/hooks/binary-editor/useBinarySnapshots";
+import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
 import {
   type BinaryDocument,
   type ByteSelection,
@@ -44,6 +45,11 @@ import { useKeyboardShortcuts } from "@/hooks/binary-editor/useKeyboardShortcuts
 
 // Toolbar Icons
 const Icons = {
+  newDoc: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+    </svg>
+  ),
   open: (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
@@ -134,6 +140,31 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
   ),
+  duplicate: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+    </svg>
+  ),
+  delete: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+    </svg>
+  ),
+  reset: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+    </svg>
+  ),
+  import: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+    </svg>
+  ),
+  tips: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+    </svg>
+  ),
 };
 
 /**
@@ -141,7 +172,9 @@ const Icons = {
  */
 export function EditView() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { showToast } = useToast();
+  const { getById, loadCharacterRom, save, deleteDocument } = useBinaryLibrary();
 
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -171,9 +204,15 @@ export function EditView() {
   const [showClearHistoryDialog, setShowClearHistoryDialog] = useState(false);
   const [showMetadataModal, setShowMetadataModal] = useState(false);
   const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [_showTipsOverlay, setShowTipsOverlay] = useState(false);
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);
+
+  // Store original document for reset
+  const [originalDocument, setOriginalDocument] = useState<BinaryDocument | null>(null);
 
   // Load document on mount
   useEffect(() => {
@@ -240,15 +279,39 @@ export function EditView() {
             throw new Error("Failed to decode file data");
           }
         } else {
-          // Check for document ID in URL params
-          const docId = searchParams.get("id");
-          if (docId) {
-            // TODO: Load from IndexedDB by ID
-            showToast("Document loading not yet implemented", "info");
-            setInitialDocument(createEmptyDocument());
+          // Check for character set ID in URL params (from character editor link)
+          const charSetId = searchParams.get("charSetId");
+          if (charSetId) {
+            const doc = await loadCharacterRom(charSetId);
+            if (doc) {
+              setInitialDocument(doc);
+              showToast(`Opened character ROM`, "success");
+            } else {
+              throw new Error("Character ROM not found");
+            }
           } else {
-            // Create empty document
-            setInitialDocument(createEmptyDocument());
+            // Check for document ID in URL params
+            const docId = searchParams.get("id");
+            if (docId) {
+              // Check if this is a character ROM (IDs start with 'char-')
+              let doc: BinaryDocument | null = null;
+              if (docId.startsWith("char-")) {
+                const charId = docId.replace("char-", "");
+                doc = await loadCharacterRom(charId);
+              } else {
+                doc = await getById(docId);
+              }
+
+              if (doc) {
+                setInitialDocument(doc);
+                showToast(`Opened ${doc.name}`, "success");
+              } else {
+                throw new Error("Document not found");
+              }
+            } else {
+              // Create empty document
+              setInitialDocument(createEmptyDocument());
+            }
           }
         }
       } catch (error) {
@@ -261,12 +324,14 @@ export function EditView() {
     };
 
     loadDocument();
-  }, [searchParams, showToast]);
+  }, [searchParams, showToast, getById, loadCharacterRom]);
 
   // Load document into editor when initialDocument is set
   useEffect(() => {
     if (initialDocument && !isInitialLoading) {
       editor.loadDocument(initialDocument);
+      // Store original for reset functionality
+      setOriginalDocument(structuredClone(initialDocument));
     }
   }, [initialDocument, isInitialLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -319,6 +384,73 @@ export function EditView() {
     // TODO: Implement save as modal
     showToast("Save As not yet implemented", "info");
   }, [showToast]);
+
+  // Handle new document
+  const handleNewDocument = useCallback(() => {
+    router.push("/tools/binary-rom-editor");
+  }, [router]);
+
+  // Handle duplicate
+  const handleDuplicate = useCallback(async () => {
+    if (!editor.document) return;
+    try {
+      const duplicatedDoc: BinaryDocument = {
+        ...editor.document,
+        id: crypto.randomUUID(),
+        name: `${editor.document.name} (Copy)`,
+        metadata: {
+          ...editor.document.metadata,
+          id: crypto.randomUUID(),
+          name: `${editor.document.metadata.name} (Copy)`,
+          origin: "created",
+          linkedCharacterSetId: undefined,
+          characterEditorId: undefined,
+          isBuiltIn: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        },
+      };
+      const newId = await save(duplicatedDoc);
+      showToast("Document duplicated", "success");
+      router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+    } catch (error) {
+      console.error("Failed to duplicate:", error);
+      showToast("Failed to duplicate document", "error");
+    }
+  }, [editor.document, save, router, showToast]);
+
+  // Handle delete
+  const handleDelete = useCallback(async () => {
+    if (!editor.document) return;
+    // Don't allow deleting built-in documents
+    if (editor.document.metadata.isBuiltIn) {
+      showToast("Cannot delete built-in documents", "error");
+      return;
+    }
+    try {
+      await deleteDocument(editor.document.id);
+      showToast("Document deleted", "success");
+      router.push("/tools/binary-rom-editor");
+    } catch (error) {
+      console.error("Failed to delete:", error);
+      showToast("Failed to delete document", "error");
+    } finally {
+      setShowDeleteConfirm(false);
+    }
+  }, [editor.document, deleteDocument, router, showToast]);
+
+  // Handle reset (discard unsaved changes)
+  const handleReset = useCallback(() => {
+    if (!originalDocument) return;
+    editor.loadDocument(originalDocument);
+    setShowResetConfirm(false);
+    showToast("Changes discarded", "success");
+  }, [editor, originalDocument, showToast]);
+
+  // Handle import binary
+  const handleImport = useCallback(() => {
+    router.push("/tools/binary-rom-editor/import");
+  }, [router]);
 
   // Handle export
   const handleExport = useCallback(() => {
@@ -393,19 +525,19 @@ export function EditView() {
     },
   });
 
-  // Toolbar actions for ResponsiveToolbar
+  // Toolbar actions for ResponsiveToolbar (aligned with Character Editor pattern)
   const toolbarActions: ToolbarItem[] = useMemo(() => {
     const isEmpty = editor.data.length === 0;
+    const isBuiltIn = editor.document?.metadata.isBuiltIn || false;
 
     return [
-      // Group 0: File operations
+      // Group 0: Document operations
       {
-        id: "open",
-        label: "Open",
-        icon: Icons.open,
-        onClick: handleOpenFile,
-        tooltip: "Open file",
-        shortcut: "Ctrl+O",
+        id: "new",
+        label: "New",
+        icon: Icons.newDoc,
+        onClick: handleNewDocument,
+        tooltip: "Create new document",
         priority: 3,
       },
       {
@@ -413,8 +545,9 @@ export function EditView() {
         label: "Save",
         icon: Icons.save,
         onClick: handleSave,
-        disabled: !editor.isDirty,
-        tooltip: "Save document",
+        disabled: !editor.isDirty || isBuiltIn,
+        active: editor.isDirty && !isBuiltIn,
+        tooltip: isBuiltIn ? "Built-in documents are read-only" : "Save document",
         shortcut: "Ctrl+S",
         priority: 3,
       },
@@ -424,21 +557,43 @@ export function EditView() {
         icon: Icons.saveAs,
         onClick: handleSaveAs,
         tooltip: "Save as new document",
-        priority: 2,
+        shortcut: "Ctrl+Alt+S",
+        priority: 1,
       },
       {
-        id: "export",
-        label: "Export",
-        icon: Icons.export,
-        onClick: handleExport,
+        id: "duplicate",
+        label: "Duplicate",
+        icon: Icons.duplicate,
+        onClick: handleDuplicate,
         disabled: isEmpty,
-        tooltip: "Export file",
-        shortcut: "Ctrl+E",
-        priority: 2,
+        tooltip: "Create a copy of this document",
+        priority: 1,
+      },
+      {
+        id: "delete",
+        label: "Delete",
+        icon: Icons.delete,
+        onClick: () => setShowDeleteConfirm(true),
+        disabled: isBuiltIn,
+        tooltip: isBuiltIn ? "Cannot delete built-in documents" : "Delete this document",
+        priority: 1,
       },
       { type: "separator" as const, id: "sep-1" },
 
-      // Group 1: Edit operations
+      // Group 1: Editing
+      {
+        id: "reset",
+        label: "Reset",
+        icon: Icons.reset,
+        onClick: () => setShowResetConfirm(true),
+        disabled: !editor.isDirty,
+        tooltip: "Discard all unsaved changes",
+        shortcut: "Ctrl+Alt+R",
+        priority: 2,
+      },
+      { type: "separator" as const, id: "sep-2" },
+
+      // Group 2: Undo/Redo
       {
         id: "undo",
         label: `Undo${editor.undoCount > 0 ? ` (${editor.undoCount})` : ""}`,
@@ -459,120 +614,38 @@ export function EditView() {
         shortcut: "Ctrl+Y",
         priority: 3,
       },
-      { type: "separator" as const, id: "sep-2" },
-
-      {
-        id: "cut",
-        label: "Cut",
-        icon: Icons.cut,
-        onClick: editor.cut,
-        disabled: isEmpty,
-        tooltip: "Cut",
-        shortcut: "Ctrl+X",
-        priority: 2,
-      },
-      {
-        id: "copy",
-        label: "Copy",
-        icon: Icons.copy,
-        onClick: editor.copy,
-        disabled: isEmpty,
-        tooltip: "Copy",
-        shortcut: "Ctrl+C",
-        priority: 2,
-      },
-      {
-        id: "paste",
-        label: "Paste",
-        icon: Icons.paste,
-        onClick: editor.paste,
-        tooltip: "Paste",
-        shortcut: "Ctrl+V",
-        priority: 2,
-      },
       { type: "separator" as const, id: "sep-3" },
 
-      // Group 2: Navigation
+      // Group 3: Import/Export
       {
-        id: "search",
-        label: "Search",
-        icon: Icons.search,
-        disabled: isEmpty,
-        tooltip: "Search",
-        shortcut: "Ctrl+F",
+        id: "import",
+        label: "Import",
+        icon: Icons.import,
+        onClick: handleImport,
+        tooltip: "Import binary file",
         priority: 1,
       },
       {
-        id: "goto",
-        label: "Go to Offset",
-        icon: Icons.goTo,
+        id: "export",
+        label: "Export",
+        icon: Icons.export,
+        onClick: handleExport,
         disabled: isEmpty,
-        tooltip: "Go to offset",
-        shortcut: "Ctrl+G",
+        tooltip: "Export binary file",
+        shortcut: "Ctrl+E",
         priority: 1,
       },
       { type: "separator" as const, id: "sep-4" },
 
-      // Group 3: Bookmarks
+      // Group 4: Help
       {
-        id: "bookmark",
-        label: "Bookmarks",
-        icon: Icons.bookmark,
-        disabled: isEmpty,
-        tooltip: "Toggle bookmark",
-        shortcut: "Ctrl+B",
-        priority: 1,
-      },
-      { type: "separator" as const, id: "sep-5" },
-
-      // Group 4: Analysis
-      {
-        id: "checksums",
-        label: "Checksums",
-        icon: Icons.checksum,
-        disabled: isEmpty,
-        tooltip: "Calculate checksums",
+        id: "tips",
+        label: "Tips",
+        icon: Icons.tips,
+        onClick: () => setShowTipsOverlay(true),
+        tooltip: "Tips & tricks",
         priority: 0,
       },
-      {
-        id: "compare",
-        label: "Compare",
-        icon: Icons.compare,
-        tooltip: "Compare files",
-        priority: 0,
-      },
-      { type: "separator" as const, id: "sep-6" },
-
-      // Group 5: Advanced
-      {
-        id: "snapshots",
-        label: "Snapshots",
-        icon: Icons.snapshots,
-        onClick: () => setShowSnapshotsModal(true),
-        tooltip: "Manage snapshots",
-        shortcut: "Ctrl+Shift+S",
-        priority: 1,
-      },
-      {
-        id: "share",
-        label: "Share",
-        icon: Icons.share,
-        onClick: () => setShowShareModal(true),
-        disabled: isEmpty,
-        tooltip: "Share document",
-        priority: 1,
-      },
-      {
-        id: "metadata",
-        label: "Metadata",
-        icon: Icons.metadata,
-        onClick: () => setShowMetadataModal(true),
-        tooltip: "Edit metadata",
-        priority: 1,
-      },
-      { type: "separator" as const, id: "sep-7" },
-
-      // Group 6: Help
       {
         id: "help",
         label: "Help",
@@ -580,7 +653,7 @@ export function EditView() {
         onClick: () => setShowKeyboardShortcuts(true),
         tooltip: "Keyboard shortcuts",
         shortcut: "?",
-        priority: 2,
+        priority: 3,
       },
     ];
   }, [
@@ -592,12 +665,12 @@ export function EditView() {
     editor.canRedo,
     editor.undo,
     editor.redo,
-    editor.cut,
-    editor.copy,
-    editor.paste,
-    handleOpenFile,
+    editor.document?.metadata.isBuiltIn,
+    handleNewDocument,
     handleSave,
     handleSaveAs,
+    handleDuplicate,
+    handleImport,
     handleExport,
   ]);
 
@@ -638,19 +711,14 @@ export function EditView() {
     >
       {/* Full-height wrapper for header, content, and footer */}
       <div className="h-full flex flex-col overflow-hidden">
-        {/* Editor Header - full width, row 2 (below ResponsiveToolbar) */}
+        {/* Editor Header - document info and display mode */}
         <EditorHeader
           documentName={editor.document?.name || "Untitled"}
           isDirty={editor.isDirty}
           fileSize={editor.data.length}
+          isReadOnly={editor.document?.metadata.isBuiltIn}
           displaySettings={editor.displaySettings}
           onDisplayModeChange={handleDisplayModeChange}
-          onSave={handleSave}
-          onSaveAs={handleSaveAs}
-          onShare={() => setShowShareModal(true)}
-          onSnapshots={() => setShowSnapshotsModal(true)}
-          onMetadata={() => setShowMetadataModal(true)}
-          onHelp={() => setShowKeyboardShortcuts(true)}
           className="flex-shrink-0"
         />
 
@@ -762,6 +830,30 @@ export function EditView() {
         cancelLabel="Cancel"
         onConfirm={handleClearHistoryConfirm}
         onCancel={() => setShowClearHistoryDialog(false)}
+        variant="danger"
+      />
+
+      {/* Delete Document Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Document"
+        message="Are you sure you want to delete this document? This action cannot be undone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={handleDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+        variant="danger"
+      />
+
+      {/* Reset Dialog */}
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Reset Changes"
+        message="Are you sure you want to discard all unsaved changes? This will revert to the last saved version."
+        confirmLabel="Reset"
+        cancelLabel="Cancel"
+        onConfirm={handleReset}
+        onCancel={() => setShowResetConfirm(false)}
         variant="danger"
       />
 

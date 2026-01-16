@@ -215,14 +215,38 @@ export function BinaryEditorLibraryPage() {
     [library, toast]
   );
 
-  // Handle duplicate
+  // Handle duplicate (works for both binary docs and character ROMs)
   const handleDuplicate = useCallback(
     async (id: string) => {
       try {
-        const doc = await library.getById(id);
+        let doc;
+        // Check if this is a character ROM (IDs start with 'char-')
+        if (id.startsWith("char-")) {
+          const charSetId = id.replace("char-", "");
+          doc = await library.loadCharacterRom(charSetId);
+        } else {
+          doc = await library.getById(id);
+        }
+
         if (doc) {
-          const newName = `${doc.metadata.name} (Copy)`;
-          const newId = await library.saveAs(doc, newName);
+          // Create as a new binary document (not linked to character ROM)
+          const duplicatedDoc = {
+            ...doc,
+            id: crypto.randomUUID(),
+            name: `${doc.name} (Copy)`,
+            metadata: {
+              ...doc.metadata,
+              id: crypto.randomUUID(),
+              name: `${doc.metadata.name} (Copy)`,
+              origin: "created" as const,
+              linkedCharacterSetId: undefined,
+              characterEditorId: undefined,
+              isBuiltIn: false,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            },
+          };
+          const newId = await library.save(duplicatedDoc);
           toast.success("Document duplicated");
           router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
         }
