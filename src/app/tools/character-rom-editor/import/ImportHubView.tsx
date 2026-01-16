@@ -206,7 +206,7 @@ export function ImportHubView() {
               {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import Character Set</NeonText>
+              <NeonText color="amber">Import Character Set</NeonText>
             </h1>
             <p className="text-gray-400 mt-2">
               Choose how you want to import your character set

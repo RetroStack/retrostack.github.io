@@ -63,10 +63,7 @@ export function Hero() {
         </h1>
 
         {/* Tagline - fluid */}
-        <p
-          className="font-ui text-retro-cyan mb-6 sm:mb-8"
-          style={{ fontSize: "clamp(1rem, 2vw + 0.5rem, 1.5rem)" }}
-        >
+        <p className="font-ui text-retro-amber mb-6 sm:mb-8" style={{ fontSize: "clamp(1rem, 2vw + 0.5rem, 1.5rem)" }}>
           {SITE_CONFIG.tagline}
         </p>
 
@@ -80,16 +77,10 @@ export function Hero() {
 
         {/* CTAs - stack on mobile, row on larger screens */}
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4 sm:px-0">
-          <Link
-            href="/systems"
-            className="btn-neon btn-neon-pink px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target"
-          >
+          <Link href="/systems" className="btn-neon btn-neon-pink px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
             Explore Systems
           </Link>
-          <Link
-            href="/tools"
-            className="btn-neon btn-neon-cyan px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target"
-          >
+          <Link href="/tools" className="btn-neon btn-neon-cyan px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
             Try Our Tools
           </Link>
         </div>
@@ -102,12 +93,7 @@ export function Hero() {
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 14l-7 7m0 0l-7-7m7 7V3"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
           </svg>
         </div>
       </Container>

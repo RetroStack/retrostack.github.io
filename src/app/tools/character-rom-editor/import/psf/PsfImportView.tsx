@@ -231,7 +231,7 @@ export function PsfImportView() {
               Back to Import
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import PSF Font</NeonText>
+              <NeonText color="amber">Import PSF Font</NeonText>
             </h1>
             <p className="text-sm text-gray-400 mt-1">
               Import characters from Linux PC Screen Font files

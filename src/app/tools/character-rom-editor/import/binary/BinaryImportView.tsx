@@ -370,7 +370,7 @@ export function BinaryImportView() {
               </Link>
             )}
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">
+              <NeonText color="amber">
                 {fromBinaryEditor ? "Import from Binary Editor" : "Import Binary ROM"}
               </NeonText>
             </h1>

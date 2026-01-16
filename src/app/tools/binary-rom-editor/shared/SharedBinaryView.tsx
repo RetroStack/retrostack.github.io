@@ -221,7 +221,7 @@ export function SharedBinaryView() {
               Binary ROM Editor
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Shared Binary</NeonText>
+              <NeonText color="amber">Shared Binary</NeonText>
             </h1>
           </div>
 

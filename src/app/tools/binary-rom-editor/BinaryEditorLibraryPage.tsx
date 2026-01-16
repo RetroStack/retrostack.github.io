@@ -342,7 +342,7 @@ export function BinaryEditorLibraryPage() {
                 Back to Tools
               </Link>
               <h1 className="text-2xl sm:text-3xl font-display">
-                <NeonText color="pink">Binary ROM Editor</NeonText>
+                <NeonText color="cyan">Binary ROM Editor</NeonText>
               </h1>
               <p className="text-sm text-gray-400 mt-2">
                 View and edit ROM files with hex editing, pattern search, and checksum verification

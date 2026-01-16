@@ -418,7 +418,7 @@ export function ImageImportView() {
               Back to Import
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="pink">Import from Image</NeonText>
+              <NeonText color="amber">Import from Image</NeonText>
             </h1>
           </div>
 

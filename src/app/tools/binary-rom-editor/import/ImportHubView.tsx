@@ -315,7 +315,7 @@ export function ImportHubView() {
               {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import Binary</NeonText>
+              <NeonText color="amber">Import Binary</NeonText>
             </h1>
             <p className="text-gray-400 mt-2">
               Import binary data from various file formats

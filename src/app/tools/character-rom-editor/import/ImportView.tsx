@@ -267,7 +267,7 @@ export function ImportView() {
               Back to Library
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import Character ROM</NeonText>
+              <NeonText color="amber">Import Character ROM</NeonText>
             </h1>
           </div>
 

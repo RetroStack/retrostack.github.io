@@ -160,6 +160,27 @@ Colors defined in `/src/app/globals.css`:
 
 Use via Tailwind: `bg-retro-dark`, `text-retro-pink`, etc.
 
+### Page Title Colors
+
+Page titles use `NeonText` with colors based on hierarchy level:
+
+| Level              | Color | Examples                                |
+| ------------------ | ----- | --------------------------------------- |
+| Root pages         | Pink  | Tools, Systems, Resources               |
+| Tool library pages | Cyan  | Character ROM Editor, Binary ROM Editor |
+| Sub-pages          | Amber | Create, Import, Export, Shared views    |
+
+```typescript
+// Root-level page
+<NeonText color="pink">Tools</NeonText>
+
+// Tool library page
+<NeonText color="cyan">Character ROM Editor</NeonText>
+
+// Sub-page within a tool
+<NeonText color="amber">Import Character Set</NeonText>
+```
+
 ## Form Styling
 
 ### Text Inputs

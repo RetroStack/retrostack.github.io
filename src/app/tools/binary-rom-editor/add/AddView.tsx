@@ -257,7 +257,7 @@ export function AddView() {
               Back to Library
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="pink">Create Binary Document</NeonText>
+              <NeonText color="amber">Create Binary Document</NeonText>
             </h1>
           </div>
 

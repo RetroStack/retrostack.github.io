@@ -215,7 +215,7 @@ export function TextImportView() {
               Back to Import
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="violet">Import from Code</NeonText>
+              <NeonText color="amber">Import from Code</NeonText>
             </h1>
           </div>
 

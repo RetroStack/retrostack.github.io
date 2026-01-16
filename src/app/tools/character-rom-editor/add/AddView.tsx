@@ -292,7 +292,7 @@ export function AddView() {
               {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="pink">Create Character Set</NeonText>
+              <NeonText color="amber">Create Character Set</NeonText>
             </h1>
           </div>
 

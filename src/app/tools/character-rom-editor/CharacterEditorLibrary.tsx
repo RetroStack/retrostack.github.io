@@ -458,7 +458,7 @@ export function CharacterEditorLibrary() {
                 Back to Tools
               </Link>
               <h1 className="text-2xl sm:text-3xl font-display">
-                <NeonText color="pink">Character ROM Editor</NeonText>
+                <NeonText color="cyan">Character ROM Editor</NeonText>
               </h1>
               <p className="text-sm text-gray-400 mt-2">
                 Design, edit, and export character sets for vintage computer systems

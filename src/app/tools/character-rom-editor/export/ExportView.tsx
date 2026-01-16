@@ -429,7 +429,7 @@ export function ExportView() {
               {backLabel}
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="pink">Export Character ROM</NeonText>
+              <NeonText color="amber">Export Character ROM</NeonText>
             </h1>
             <p className="text-sm text-gray-400 mt-2">
               Export &quot;{characterSet?.metadata.name}&quot; in various formats

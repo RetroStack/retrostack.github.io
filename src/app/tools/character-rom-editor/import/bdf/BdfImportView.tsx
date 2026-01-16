@@ -232,7 +232,7 @@ export function BdfImportView() {
               Back to Import
             </Link>
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="cyan">Import BDF Font</NeonText>
+              <NeonText color="amber">Import BDF Font</NeonText>
             </h1>
             <p className="text-sm text-gray-400 mt-1">
               Import characters from X11 Bitmap Distribution Format font files

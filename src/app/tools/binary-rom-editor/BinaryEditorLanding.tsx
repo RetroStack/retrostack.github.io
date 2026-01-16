@@ -126,7 +126,7 @@ export function BinaryEditorLanding() {
             </Link>
 
             <h1 className="text-3xl lg:text-4xl font-bold mb-4">
-              <NeonText color="pink">Binary ROM Editor</NeonText>
+              <NeonText color="cyan">Binary ROM Editor</NeonText>
             </h1>
 
             <p className="text-gray-400 max-w-2xl mx-auto">
