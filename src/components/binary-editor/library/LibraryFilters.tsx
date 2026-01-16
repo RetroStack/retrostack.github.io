@@ -286,53 +286,44 @@ export function LibraryFilters({
           </svg>
         </button>
 
+        {/* Vertical separator */}
+        <div className="w-px bg-retro-grid/50 h-6 self-center" />
+
         {/* Sort controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-gray-400 mr-1">Sort:</span>
           <SingleSelectDropdown
             options={SORT_OPTIONS}
             value={sortField}
             onChange={(value) => onSortFieldChange?.(value as SortField)}
             placeholder="Sort by"
-            className="w-36"
+            ariaLabel="Sort by"
+            className="min-w-[140px]"
           />
 
+          {/* Sort direction toggle - matches character editor style */}
           <button
             onClick={() => onSortDirectionChange?.(sortDirection === "asc" ? "desc" : "asc")}
-            className="p-2 rounded border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid transition-colors"
-            title={sortDirection === "asc" ? "Ascending" : "Descending"}
+            className={`px-3 py-2 border rounded-lg text-xs font-mono transition-colors ${
+              sortDirection === "desc"
+                ? "bg-amber-500/20 border-amber-500/50 text-amber-400"
+                : "bg-retro-navy/50 border-retro-grid/50 text-gray-400 hover:text-gray-200 hover:border-retro-cyan/50"
+            }`}
+            aria-label={sortDirection === "asc" ? "Sort ascending (A to Z)" : "Sort descending (Z to A)"}
+            title={sortDirection === "asc" ? "Ascending (A→Z)" : "Descending (Z→A)"}
           >
-            <svg
-              className={`w-4 h-4 transition-transform ${sortDirection === "asc" ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 14l-7 7m0 0l-7-7m7 7V3"
-              />
-            </svg>
+            {sortDirection === "asc" ? "abc" : "cba"}
           </button>
         </div>
       </div>
 
-      {/* Expanded filters */}
-      {!collapsed && (
-        <div className="flex flex-wrap items-center gap-3 p-3 bg-retro-navy/50 rounded border border-retro-grid/30">
-          {/* File size filter */}
-          {onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="File Size"
-              options={fileSizeRangeOptions}
-              selected={fileSizeFilters}
-              onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
-              placeholder="All"
-              className="w-32"
-            />
-          )}
-
+      {/* Expanded filters - matches character editor grid layout */}
+      <div
+        className={`transition-all duration-300 ease-in-out ${
+          !collapsed ? "opacity-100" : "max-h-0 opacity-0 overflow-hidden"
+        }`}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pt-1">
           {/* Origin filter */}
           {onOriginFilterChange && originOptions.length > 0 && (
             <MultiSelectDropdown
@@ -340,8 +331,22 @@ export function LibraryFilters({
               options={originOptions}
               selected={originFilters}
               onChange={(values) => onOriginFilterChange(values as DocumentOrigin[])}
-              placeholder="All"
-              className="w-32"
+              placeholder="Origin"
+              allOptionLabel="Any origin"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* File size filter */}
+          {onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="File Size"
+              options={fileSizeRangeOptions}
+              selected={fileSizeFilters}
+              onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
+              placeholder="File Size"
+              allOptionLabel="Any size"
+              className="min-w-[200px]"
             />
           )}
 
@@ -352,20 +357,9 @@ export function LibraryFilters({
               options={tagOptions}
               selected={tagFilters}
               onChange={(values) => onTagFilterChange(values as string[])}
-              placeholder="All"
-              className="w-32"
-            />
-          )}
-
-          {/* Pinned filter */}
-          {onIsPinnedFilterChange && (
-            <MultiSelectDropdown
-              label="Pinned"
-              options={IS_PINNED_OPTIONS}
-              selected={isPinnedFilters}
-              onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
-              placeholder="All"
-              className="w-28"
+              placeholder="Tags"
+              allOptionLabel="Any tag"
+              className="min-w-[200px]"
             />
           )}
 
@@ -376,8 +370,22 @@ export function LibraryFilters({
               options={sourceOptions}
               selected={sourceFilters}
               onChange={(values) => onSourceFilterChange(values as string[])}
-              placeholder="All"
-              className="w-32"
+              placeholder="Source"
+              allOptionLabel="Any source"
+              className="min-w-[200px]"
+            />
+          )}
+
+          {/* Pinned filter */}
+          {onIsPinnedFilterChange && (
+            <MultiSelectDropdown
+              label="Pinned"
+              options={IS_PINNED_OPTIONS}
+              selected={isPinnedFilters}
+              onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
+              placeholder="Pinned"
+              allOptionLabel="Any"
+              className="min-w-[200px]"
             />
           )}
 
@@ -388,30 +396,33 @@ export function LibraryFilters({
               options={DATE_RANGE_OPTIONS}
               selected={dateRangeFilters}
               onChange={(values) => onDateRangeFilterChange(values as DateRangeFilter[])}
-              placeholder="All"
-              className="w-32"
+              placeholder="Modified"
+              allOptionLabel="Any time"
+              className="min-w-[200px]"
             />
           )}
-
-          {/* Clear filters button */}
-          {activeFilterCount > 0 && onClearFilters && (
-            <button
-              onClick={onClearFilters}
-              className="px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
-            >
-              Clear all
-            </button>
-          )}
         </div>
-      )}
+      </div>
 
-      {/* Pagination row */}
+      {/* Results and pagination row */}
       {pagination && (
         <div className="flex items-center justify-between text-xs text-gray-400">
-          <div>
-            Showing {pagination.items.length} of {pagination.totalItems} document
-            {pagination.totalItems !== 1 ? "s" : ""}
-            {totalCount !== pagination.totalItems && ` (${totalCount} total)`}
+          <div className="flex items-center gap-3">
+            <span>
+              Showing {pagination.items.length} of {pagination.totalItems} document
+              {pagination.totalItems !== 1 ? "s" : ""}
+              {totalCount !== pagination.totalItems && ` (${totalCount} total)`}
+            </span>
+
+            {/* Clear filters button - moved here to match character editor */}
+            {activeFilterCount > 0 && onClearFilters && (
+              <button
+                onClick={onClearFilters}
+                className="px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-3">

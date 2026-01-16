@@ -393,9 +393,13 @@ export function BinaryEditorLibraryPage() {
                   </Button>
                 </Tooltip>
               )}
+              {/* Tour button - subtle gray style matching character editor */}
               <Tooltip content="Take a tour of the Binary ROM Editor" position="bottom">
-                <Button variant="ghost" onClick={onboarding.start}>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button
+                  onClick={onboarding.start}
+                  className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center"
+                >
+                  <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -403,7 +407,8 @@ export function BinaryEditorLibraryPage() {
                       d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                     />
                   </svg>
-                </Button>
+                  <span className="hidden min-[1120px]:inline">Tour</span>
+                </button>
               </Tooltip>
             </div>
           </div>

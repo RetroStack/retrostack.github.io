@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ToolLayout,
@@ -8,6 +8,7 @@ import {
 } from "@/components/layout/ToolLayout";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ToolbarItem } from "@/components/ui/ResponsiveToolbar";
 import { useToast } from "@/hooks/useToast";
 import { useBinaryEditor } from "@/hooks/binary-editor/useBinaryEditor";
 import { useBinarySnapshots } from "@/hooks/binary-editor/useBinarySnapshots";
@@ -34,13 +35,106 @@ import { HexDataGrid } from "@/components/binary-editor/core/HexDataGrid";
 import { CharacterRomPanel } from "@/components/binary-editor/panels/CharacterRomPanel";
 import { EditorHeader } from "@/components/binary-editor/editor/EditorHeader";
 import { EditorFooter } from "@/components/binary-editor/editor/EditorFooter";
-import { EditorToolbar } from "@/components/binary-editor/toolbar/EditorToolbar";
 import { BinaryHistorySlider } from "@/components/binary-editor/toolbar/BinaryHistorySlider";
 import { SnapshotsModal } from "@/components/binary-editor/modals/SnapshotsModal";
 import { ShareModal } from "@/components/binary-editor/modals/ShareModal";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
 import { KeyboardShortcutsHelp } from "@/components/binary-editor/help/KeyboardShortcutsHelp";
 import { useKeyboardShortcuts } from "@/hooks/binary-editor/useKeyboardShortcuts";
+
+// Toolbar Icons
+const Icons = {
+  open: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+    </svg>
+  ),
+  save: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+    </svg>
+  ),
+  saveAs: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16v2a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2m3-2h6l5 5v11M14 3v5h5" />
+    </svg>
+  ),
+  export: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+    </svg>
+  ),
+  undo: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+    </svg>
+  ),
+  redo: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
+    </svg>
+  ),
+  cut: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+    </svg>
+  ),
+  copy: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+    </svg>
+  ),
+  paste: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+    </svg>
+  ),
+  search: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    </svg>
+  ),
+  goTo: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 9l3 3m0 0l-3 3m3-3H8m13 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+  bookmark: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+    </svg>
+  ),
+  checksum: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+    </svg>
+  ),
+  compare: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+    </svg>
+  ),
+  snapshots: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+  share: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+    </svg>
+  ),
+  metadata: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+    </svg>
+  ),
+  help: (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+};
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -80,7 +174,6 @@ export function EditView() {
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);
-  const [isNew, setIsNew] = useState(true);
 
   // Load document on mount
   useEffect(() => {
@@ -198,7 +291,6 @@ export function EditView() {
       try {
         await editor.loadFile(file);
         setHighlightedRegion(null);
-        setIsNew(true);
         showToast(`Opened ${file.name}`, "success");
       } catch (error) {
         console.error("Failed to open file:", error);
@@ -214,7 +306,6 @@ export function EditView() {
     setIsSaving(true);
     try {
       await editor.save();
-      setIsNew(false);
     } catch (error) {
       console.error("Failed to save:", error);
       showToast("Failed to save document", "error");
@@ -302,6 +393,214 @@ export function EditView() {
     },
   });
 
+  // Toolbar actions for ResponsiveToolbar
+  const toolbarActions: ToolbarItem[] = useMemo(() => {
+    const isEmpty = editor.data.length === 0;
+
+    return [
+      // Group 0: File operations
+      {
+        id: "open",
+        label: "Open",
+        icon: Icons.open,
+        onClick: handleOpenFile,
+        tooltip: "Open file",
+        shortcut: "Ctrl+O",
+        priority: 3,
+      },
+      {
+        id: "save",
+        label: "Save",
+        icon: Icons.save,
+        onClick: handleSave,
+        disabled: !editor.isDirty,
+        tooltip: "Save document",
+        shortcut: "Ctrl+S",
+        priority: 3,
+      },
+      {
+        id: "save-as",
+        label: "Save As",
+        icon: Icons.saveAs,
+        onClick: handleSaveAs,
+        tooltip: "Save as new document",
+        priority: 2,
+      },
+      {
+        id: "export",
+        label: "Export",
+        icon: Icons.export,
+        onClick: handleExport,
+        disabled: isEmpty,
+        tooltip: "Export file",
+        shortcut: "Ctrl+E",
+        priority: 2,
+      },
+      { type: "separator" as const, id: "sep-1" },
+
+      // Group 1: Edit operations
+      {
+        id: "undo",
+        label: `Undo${editor.undoCount > 0 ? ` (${editor.undoCount})` : ""}`,
+        icon: Icons.undo,
+        onClick: editor.undo,
+        disabled: !editor.canUndo,
+        tooltip: "Undo",
+        shortcut: "Ctrl+Z",
+        priority: 3,
+      },
+      {
+        id: "redo",
+        label: `Redo${editor.redoCount > 0 ? ` (${editor.redoCount})` : ""}`,
+        icon: Icons.redo,
+        onClick: editor.redo,
+        disabled: !editor.canRedo,
+        tooltip: "Redo",
+        shortcut: "Ctrl+Y",
+        priority: 3,
+      },
+      { type: "separator" as const, id: "sep-2" },
+
+      {
+        id: "cut",
+        label: "Cut",
+        icon: Icons.cut,
+        onClick: editor.cut,
+        disabled: isEmpty,
+        tooltip: "Cut",
+        shortcut: "Ctrl+X",
+        priority: 2,
+      },
+      {
+        id: "copy",
+        label: "Copy",
+        icon: Icons.copy,
+        onClick: editor.copy,
+        disabled: isEmpty,
+        tooltip: "Copy",
+        shortcut: "Ctrl+C",
+        priority: 2,
+      },
+      {
+        id: "paste",
+        label: "Paste",
+        icon: Icons.paste,
+        onClick: editor.paste,
+        tooltip: "Paste",
+        shortcut: "Ctrl+V",
+        priority: 2,
+      },
+      { type: "separator" as const, id: "sep-3" },
+
+      // Group 2: Navigation
+      {
+        id: "search",
+        label: "Search",
+        icon: Icons.search,
+        disabled: isEmpty,
+        tooltip: "Search",
+        shortcut: "Ctrl+F",
+        priority: 1,
+      },
+      {
+        id: "goto",
+        label: "Go to Offset",
+        icon: Icons.goTo,
+        disabled: isEmpty,
+        tooltip: "Go to offset",
+        shortcut: "Ctrl+G",
+        priority: 1,
+      },
+      { type: "separator" as const, id: "sep-4" },
+
+      // Group 3: Bookmarks
+      {
+        id: "bookmark",
+        label: "Bookmarks",
+        icon: Icons.bookmark,
+        disabled: isEmpty,
+        tooltip: "Toggle bookmark",
+        shortcut: "Ctrl+B",
+        priority: 1,
+      },
+      { type: "separator" as const, id: "sep-5" },
+
+      // Group 4: Analysis
+      {
+        id: "checksums",
+        label: "Checksums",
+        icon: Icons.checksum,
+        disabled: isEmpty,
+        tooltip: "Calculate checksums",
+        priority: 0,
+      },
+      {
+        id: "compare",
+        label: "Compare",
+        icon: Icons.compare,
+        tooltip: "Compare files",
+        priority: 0,
+      },
+      { type: "separator" as const, id: "sep-6" },
+
+      // Group 5: Advanced
+      {
+        id: "snapshots",
+        label: "Snapshots",
+        icon: Icons.snapshots,
+        onClick: () => setShowSnapshotsModal(true),
+        tooltip: "Manage snapshots",
+        shortcut: "Ctrl+Shift+S",
+        priority: 1,
+      },
+      {
+        id: "share",
+        label: "Share",
+        icon: Icons.share,
+        onClick: () => setShowShareModal(true),
+        disabled: isEmpty,
+        tooltip: "Share document",
+        priority: 1,
+      },
+      {
+        id: "metadata",
+        label: "Metadata",
+        icon: Icons.metadata,
+        onClick: () => setShowMetadataModal(true),
+        tooltip: "Edit metadata",
+        priority: 1,
+      },
+      { type: "separator" as const, id: "sep-7" },
+
+      // Group 6: Help
+      {
+        id: "help",
+        label: "Help",
+        icon: Icons.help,
+        onClick: () => setShowKeyboardShortcuts(true),
+        tooltip: "Keyboard shortcuts",
+        shortcut: "?",
+        priority: 2,
+      },
+    ];
+  }, [
+    editor.data.length,
+    editor.isDirty,
+    editor.undoCount,
+    editor.redoCount,
+    editor.canUndo,
+    editor.canRedo,
+    editor.undo,
+    editor.redo,
+    editor.cut,
+    editor.copy,
+    editor.paste,
+    handleOpenFile,
+    handleSave,
+    handleSaveAs,
+    handleExport,
+  ]);
+
   if (isInitialLoading || editor.isLoading) {
     return (
       <div className="min-h-screen bg-retro-dark flex items-center justify-center">
@@ -335,119 +634,100 @@ export function EditView() {
     <ToolLayout
       title={editor.document?.name || "Binary ROM Editor"}
       showFooter={false}
+      toolbar={toolbarActions}
     >
-      <ToolContent
-        leftSidebar={
-          <FileInfoPanel
-            document={editor.document}
-            selection={editor.selection}
-            displaySettings={editor.displaySettings}
-          />
-        }
-        leftSidebarTitle="File Info"
-        leftSidebarCollapsible
-        rightSidebar={
-          <div className="flex flex-col h-full overflow-y-auto">
-            <DataInspectorPanel
-              document={editor.document}
-              selection={editor.selection}
-              displaySettings={editor.displaySettings}
-            />
-            {editor.document && editor.data.length > 0 && (
-              <div className="border-t border-retro-grid/30">
-                <CharacterRomPanel
+      {/* Full-height wrapper for header, content, and footer */}
+      <div className="h-full flex flex-col overflow-hidden">
+        {/* Editor Header - full width, row 2 (below ResponsiveToolbar) */}
+        <EditorHeader
+          documentName={editor.document?.name || "Untitled"}
+          isDirty={editor.isDirty}
+          fileSize={editor.data.length}
+          displaySettings={editor.displaySettings}
+          onDisplayModeChange={handleDisplayModeChange}
+          onSave={handleSave}
+          onSaveAs={handleSaveAs}
+          onShare={() => setShowShareModal(true)}
+          onSnapshots={() => setShowSnapshotsModal(true)}
+          onMetadata={() => setShowMetadataModal(true)}
+          onHelp={() => setShowKeyboardShortcuts(true)}
+          className="flex-shrink-0"
+        />
+
+        {/* Main content area with sidebars */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <ToolContent
+            leftSidebar={
+              <FileInfoPanel
+                document={editor.document}
+                selection={editor.selection}
+                displaySettings={editor.displaySettings}
+              />
+            }
+            leftSidebarTitle="File Info"
+            leftSidebarCollapsible
+            rightSidebar={
+              <div className="flex flex-col h-full overflow-y-auto">
+                <DataInspectorPanel
+                  document={editor.document}
+                  selection={editor.selection}
+                  displaySettings={editor.displaySettings}
+                />
+                {editor.document && editor.data.length > 0 && (
+                  <div className="border-t border-retro-grid/30">
+                    <CharacterRomPanel
+                      data={editor.data}
+                      fileName={editor.document.metadata.fileName || editor.document.name}
+                      onSelectRegion={handleSelectRegion}
+                      highlightedRegion={highlightedRegion}
+                    />
+                  </div>
+                )}
+              </div>
+            }
+            rightSidebarTitle="Tools"
+            rightSidebarWidth="280px"
+            rightSidebarCollapsible
+          >
+            {/* Main hex view area */}
+            {editor.document && editor.data.length > 0 ? (
+              <div className="h-full overflow-hidden bg-retro-dark">
+                <HexDataGrid
                   data={editor.data}
-                  fileName={editor.document.metadata.fileName || editor.document.name}
-                  onSelectRegion={handleSelectRegion}
-                  highlightedRegion={highlightedRegion}
+                  displaySettings={editor.displaySettings}
+                  selection={editor.selection}
+                  cursorOffset={editor.cursorOffset}
+                  onSelectionChange={editor.setSelection}
+                  onCursorChange={editor.setCursorOffset}
                 />
               </div>
+            ) : (
+              <EmptyState onOpenFile={handleOpenFile} />
             )}
-          </div>
-        }
-        rightSidebarTitle="Tools"
-        rightSidebarWidth="280px"
-        rightSidebarCollapsible
-      >
-        {/* Main editor area */}
-        <div className="h-full flex flex-col bg-retro-dark">
-          {/* Editor Header */}
-          <EditorHeader
-            documentName={editor.document?.name || "Untitled"}
-            isDirty={editor.isDirty}
-            fileSize={editor.data.length}
-            displaySettings={editor.displaySettings}
-            onDisplayModeChange={handleDisplayModeChange}
-            onSave={handleSave}
-            onSaveAs={handleSaveAs}
-            onShare={() => setShowShareModal(true)}
-            onSnapshots={() => setShowSnapshotsModal(true)}
-            onMetadata={() => setShowMetadataModal(true)}
-            onHelp={() => setShowKeyboardShortcuts(true)}
-          />
-
-          {/* Editor Toolbar */}
-          <EditorToolbar
-            documentName={editor.document?.name}
-            isDirty={editor.isDirty}
-            isEmpty={editor.data.length === 0}
-            displaySettings={editor.displaySettings}
-            onSettingsChange={editor.setDisplaySettings}
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            undoCount={editor.undoCount}
-            redoCount={editor.redoCount}
-            isSaving={isSaving}
-            isNew={isNew}
-            onOpen={handleOpenFile}
-            onSave={handleSave}
-            onSaveAs={handleSaveAs}
-            onExport={handleExport}
-            onUndo={editor.undo}
-            onRedo={editor.redo}
-            onCut={editor.cut}
-            onCopy={editor.copy}
-            onPaste={editor.paste}
-          />
-
-          {/* Main hex view area */}
-          {editor.document && editor.data.length > 0 ? (
-            <div className="flex-1 overflow-hidden">
-              <HexDataGrid
-                data={editor.data}
-                displaySettings={editor.displaySettings}
-                selection={editor.selection}
-                cursorOffset={editor.cursorOffset}
-                onSelectionChange={editor.setSelection}
-                onCursorChange={editor.setCursorOffset}
-              />
-            </div>
-          ) : (
-            <EmptyState onOpenFile={handleOpenFile} />
-          )}
-
-          {/* History Slider */}
-          <BinaryHistorySlider
-            history={editor.history}
-            currentIndex={editor.historyIndex}
-            onJump={editor.jumpToHistory}
-            canRedo={editor.canRedo}
-            totalEntries={editor.totalHistoryEntries}
-            onClear={() => setShowClearHistoryDialog(true)}
-          />
-
-          {/* Editor Footer (status bar) */}
-          <EditorFooter
-            fileSize={editor.data.length}
-            cursorOffset={editor.cursorOffset}
-            selection={editor.selection}
-            displaySettings={editor.displaySettings}
-            isDirty={editor.isDirty}
-            undoCount={editor.undoCount}
-            redoCount={editor.redoCount}
-          />
+          </ToolContent>
         </div>
-      </ToolContent>
+
+        {/* History Slider - full width */}
+        <BinaryHistorySlider
+          history={editor.history}
+          currentIndex={editor.historyIndex}
+          onJump={editor.jumpToHistory}
+          canRedo={editor.canRedo}
+          totalEntries={editor.totalHistoryEntries}
+          onClear={() => setShowClearHistoryDialog(true)}
+        />
+
+        {/* Editor Footer (status bar) - full width */}
+        <EditorFooter
+          fileSize={editor.data.length}
+          cursorOffset={editor.cursorOffset}
+          selection={editor.selection}
+          displaySettings={editor.displaySettings}
+          isDirty={editor.isDirty}
+          undoCount={editor.undoCount}
+          redoCount={editor.redoCount}
+        />
+      </div>
 
       {/* Snapshots Modal */}
       <SnapshotsModal

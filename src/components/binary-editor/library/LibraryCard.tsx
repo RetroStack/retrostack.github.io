@@ -109,13 +109,12 @@ export function LibraryCard({
   const { metadata } = document;
   const isCharacterRom = isCharacterRomDocument(document);
 
-  // Handle card click - either select or edit
+  // Handle card click - only toggle selection in selection mode
   const handleCardClick = () => {
     if (selectionMode && onSelect) {
       onSelect(!isSelected);
-    } else if (onEdit) {
-      onEdit();
     }
+    // Note: Card click does NOT open editor - only the Edit button does
   };
 
   // Format date for display
@@ -199,7 +198,7 @@ export function LibraryCard({
 
   return (
     <div
-      onClick={handleCardClick}
+      onClick={selectionMode ? handleCardClick : undefined}
       className={`card-retro p-4 flex flex-col gap-3 hover-glow-cyan transition-all h-full relative has-[[aria-expanded=true]]:z-50 ${
         metadata.isPinned ? "ring-1 ring-retro-yellow/50" : ""
       } ${isSelected ? "ring-2 ring-retro-cyan bg-retro-cyan/10" : ""} ${
@@ -338,7 +337,10 @@ export function LibraryCard({
           {/* Quick action button */}
           {onEdit && (
             <button
-              onClick={onEdit}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
               className="px-2 py-1 text-xs bg-retro-amber/20 text-retro-amber rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)]"
             >
               Edit
