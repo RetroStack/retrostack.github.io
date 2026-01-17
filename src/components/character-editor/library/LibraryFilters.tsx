@@ -29,6 +29,7 @@ import {
   type OriginFilterValue,
 } from "@/lib/character-editor/library/filters";
 import type { SortDirection, ViewMode } from "@/lib/filters/types";
+import { IS_PINNED_OPTIONS } from "@/lib/filters/filterOptions";
 
 export type SortField =
   | "name"
@@ -64,10 +65,8 @@ export const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "locale", label: "Locale" },
 ];
 
-export const IS_PINNED_OPTIONS: { value: IsPinnedFilterValue; label: string }[] = [
-  { value: "pinned", label: "Pinned" },
-  { value: "not-pinned", label: "Not Pinned" },
-];
+// Re-export IS_PINNED_OPTIONS from shared module for backward compatibility
+export { IS_PINNED_OPTIONS } from "@/lib/filters/filterOptions";
 
 export const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
   { value: "built-in", label: "Built-in" },

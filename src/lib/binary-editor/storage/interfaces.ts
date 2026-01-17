@@ -24,9 +24,11 @@ export type {
   AutoSaveDataBase,
   IAutoSaveStorageBase,
 } from "@/lib/storage/snapshotInterfaces";
+export type { IEntityStorageBase } from "@/lib/storage/entityStorageInterface";
 
 // Import for local use in this file
 import type { IKeyValueStorage } from "@/lib/storage/interfaces";
+import type { IEntityStorageBase } from "@/lib/storage/entityStorageInterface";
 
 // =============================================================================
 // Document Storage Interface
@@ -34,12 +36,18 @@ import type { IKeyValueStorage } from "@/lib/storage/interfaces";
 
 /**
  * Storage interface for binary documents (IndexedDB abstraction)
+ *
+ * Extends IEntityStorageBase with binary-editor-specific methods.
  */
-export interface IBinaryDocumentStorage {
-  /**
-   * Initialize the storage (create database/stores if needed)
-   */
-  initialize(): Promise<void>;
+export interface IBinaryDocumentStorage extends IEntityStorageBase<BinaryDocument> {
+  // Inherited from IEntityStorageBase:
+  // - initialize(): Promise<void>
+  // - getById(id: string): Promise<BinaryDocument | null>
+  // - save(document: BinaryDocument): Promise<string>
+  // - delete(id: string): Promise<void>
+  // - clear(): Promise<void>
+
+  // Binary-editor-specific methods:
 
   /**
    * Get all document metadata (without binary data)
@@ -47,36 +55,15 @@ export interface IBinaryDocumentStorage {
   getAllMetadata(): Promise<BinaryDocumentMetadata[]>;
 
   /**
-   * Get a document by ID (includes binary data)
-   */
-  getById(id: string): Promise<BinaryDocument | null>;
-
-  /**
    * Get serialized document by ID (binary as Base64)
    */
   getSerializedById(id: string): Promise<SerializedBinaryDocument | null>;
-
-  /**
-   * Save a document (insert or update)
-   * @returns The document ID
-   */
-  save(document: BinaryDocument): Promise<string>;
 
   /**
    * Save as a new document with a different name
    * @returns The new document ID
    */
   saveAs(document: BinaryDocument, newName: string): Promise<string>;
-
-  /**
-   * Delete a document by ID
-   */
-  delete(id: string): Promise<void>;
-
-  /**
-   * Delete all documents
-   */
-  clear(): Promise<void>;
 
   /**
    * Check if a document exists

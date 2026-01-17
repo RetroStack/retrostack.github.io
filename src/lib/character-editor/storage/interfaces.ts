@@ -7,37 +7,35 @@
 
 import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "../types";
 import type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase } from "@/lib/storage/snapshotInterfaces";
+import type { IEntityStorageExtended } from "@/lib/storage/entityStorageInterface";
 
 // Re-export shared storage interfaces
 export type { IKeyValueStorage } from "@/lib/storage/interfaces";
 export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
 export type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase };
+export type { IEntityStorageBase, IEntityStorageExtended } from "@/lib/storage/entityStorageInterface";
 
 /**
  * Character set storage interface (IndexedDB abstraction)
  *
  * Provides async CRUD operations for character sets. The real implementation
  * uses IndexedDB with localStorage fallback, but tests can use in-memory storage.
+ *
+ * Extends IEntityStorageExtended with character-editor-specific methods.
  */
-export interface ICharacterSetStorage {
-  /** Initialize the storage (open database, run migrations, etc.) */
-  initialize(): Promise<void>;
-
-  // CRUD operations
-  /** Get all character sets, sorted by pinned first then by update time */
-  getAll(): Promise<SerializedCharacterSet[]>;
-  /** Get a character set by ID */
-  getById(id: string): Promise<SerializedCharacterSet | null>;
-  /** Save (insert or update) a character set, returns the ID */
-  save(characterSet: SerializedCharacterSet): Promise<string>;
-  /** Save as a new character set with a new name, returns the new ID */
-  saveAs(characterSet: SerializedCharacterSet, newName: string): Promise<string>;
-  /** Delete a character set by ID */
-  delete(id: string): Promise<void>;
-
-  // Metadata operations
-  /** Toggle the pinned state of a character set, returns new pinned state */
-  togglePinned(id: string): Promise<boolean>;
+export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedCharacterSet> {
+  // Inherited from IEntityStorageExtended:
+  // - initialize(): Promise<void>
+  // - getById(id: string): Promise<SerializedCharacterSet | null>
+  // - save(entity: SerializedCharacterSet): Promise<string>
+  // - saveAs(entity: SerializedCharacterSet, newName: string): Promise<string>
+  // - delete(id: string): Promise<void>
+  // - clear(): Promise<void>
+  // - getAll(): Promise<SerializedCharacterSet[]>
+  // - togglePinned(id: string): Promise<boolean>
+  // - nameExists(name: string, excludeId?: string): Promise<boolean>
+  // - count(): Promise<number>
+  // - isEmpty(): Promise<boolean>
 
   // Notes operations (user-owned, modifiable on any set including built-in)
   /** Add a note to a character set, returns the created note */
@@ -66,18 +64,6 @@ export interface ICharacterSetStorage {
   getAvailableManufacturers(): Promise<string[]>;
   /** Get unique systems available in the library */
   getAvailableSystems(): Promise<string[]>;
-
-  // Validation
-  /** Check if a character set with the given name exists */
-  nameExists(name: string, excludeId?: string): Promise<boolean>;
-
-  // Utility
-  /** Get count of character sets */
-  count(): Promise<number>;
-  /** Check if library is empty */
-  isEmpty(): Promise<boolean>;
-  /** Clear all data (primarily for testing) */
-  clear(): Promise<void>;
 }
 
 /**

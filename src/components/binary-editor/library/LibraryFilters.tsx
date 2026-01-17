@@ -32,6 +32,7 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "@/lib/binary-editor/library/filters";
 import type { ViewMode } from "@/lib/filters/types";
+import { IS_PINNED_OPTIONS } from "@/lib/filters/filterOptions";
 
 // Re-export shared types for convenience
 export type { ViewMode };
@@ -60,10 +61,8 @@ export const ORIGIN_OPTIONS: { value: DocumentOrigin; label: string }[] = [
   { value: "shared", label: "Shared Link" },
 ];
 
-export const IS_PINNED_OPTIONS: { value: IsPinnedFilterValue; label: string }[] = [
-  { value: "pinned", label: "Pinned" },
-  { value: "not-pinned", label: "Not Pinned" },
-];
+// Re-export IS_PINNED_OPTIONS from shared module for backward compatibility
+export { IS_PINNED_OPTIONS } from "@/lib/filters/filterOptions";
 
 export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
   { value: "today", label: "Today" },

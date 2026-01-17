@@ -10,12 +10,18 @@ import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRo
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
 import type { Snapshot, ISnapshotStorage } from "./interfaces";
+import { DEFAULT_MAX_SNAPSHOTS } from "@/lib/storage/snapshotUtils";
 
 // Re-export Snapshot type for backward compatibility
 export type { Snapshot };
 
 const SNAPSHOTS_STORE = CHARACTER_EDITOR_SNAPSHOTS_STORE;
-const MAX_SNAPSHOTS_PER_SET = 10;
+
+/**
+ * Maximum number of snapshots per character set.
+ * Uses the shared default from snapshotUtils.
+ */
+const MAX_SNAPSHOTS_PER_SET = DEFAULT_MAX_SNAPSHOTS;
 
 /**
  * Get the IndexedDB database (uses shared database from storage.ts)

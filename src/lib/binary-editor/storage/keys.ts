@@ -5,6 +5,8 @@
  * All keys follow the pattern: retrostack-binary-editor-<setting>
  */
 
+import { DEFAULT_MAX_SNAPSHOTS } from "@/lib/storage/snapshotUtils";
+
 // =============================================================================
 // IndexedDB Configuration
 // =============================================================================
@@ -26,9 +28,10 @@ export const BINARY_EDITOR_AUTOSAVE_STORE = "binary-editor-autosave";
 export const BINARY_EDITOR_SNAPSHOTS_STORE = "binary-editor-snapshots";
 
 /**
- * Maximum number of snapshots per document
+ * Maximum number of snapshots per document.
+ * Uses the shared default from snapshotUtils.
  */
-export const MAX_SNAPSHOTS_PER_DOCUMENT = 10;
+export const MAX_SNAPSHOTS_PER_DOCUMENT = DEFAULT_MAX_SNAPSHOTS;
 
 // =============================================================================
 // localStorage Keys

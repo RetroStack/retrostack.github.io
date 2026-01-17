@@ -299,6 +299,70 @@ For multi-selection in grids:
 - Use `useLongPress`, `useSelectionMode`, `useDragSelect` hooks
 - Use `SelectionModeBar` component for floating actions
 
+## Shared Base Patterns
+
+The codebase uses a **base + wrapper** pattern for code reuse across tools.
+
+### Base Hooks (`src/hooks/`)
+
+Shared hooks provide common functionality that tool-specific hooks wrap:
+
+| Base Hook | Purpose | Tool Wrappers |
+|-----------|---------|---------------|
+| `useAutoSaveBase` | Auto-save with recovery detection | `useAutoSave` in each tool |
+| `useSnapshotsBase` | Version management (max 10) | `useSnapshots` in each tool |
+| `useKeyboardShortcutsBase` | Keyboard event handling | `useKeyboardShortcuts` in each tool |
+| `useTipsOverlay` | Tips overlay state | Thin wrappers in each tool |
+| `useDatabaseCorruption` | DB corruption detection | Thin wrappers in each tool |
+
+**Usage Pattern:**
+
+```typescript
+// Base hook defines generic behavior
+export function useAutoSaveBase<TData extends AutoSaveDataBase>(options) { ... }
+
+// Tool-specific wrapper provides storage keys and serialization
+export function useAutoSave(options: UseAutoSaveOptions) {
+  return useAutoSaveBase({
+    storageKey: CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
+    createSaveData: () => ({ /* tool-specific data */ }),
+    ...options,
+  });
+}
+```
+
+### Shared Storage Interfaces (`src/lib/storage/`)
+
+| Interface | Purpose |
+|-----------|---------|
+| `IEntityStorageBase<T>` | Base CRUD for entity storage |
+| `IEntityStorageExtended<T>` | Extended with pinned, nameExists, count |
+| `ISnapshotStorageBase<T>` | Snapshot management |
+| `IKeyValueStorage` | localStorage abstraction |
+
+### Shared Filter Options (`src/lib/filters/`)
+
+| Export | Purpose |
+|--------|---------|
+| `IS_PINNED_OPTIONS` | Pinned filter dropdown options |
+| `COMMON_SORT_OPTIONS` | Common sort fields (updatedAt, createdAt, name) |
+| `BaseLibraryFilterState` | Base filter state for library views |
+
+### Shared Constants
+
+| Constant | Location | Value |
+|----------|----------|-------|
+| `DEFAULT_MAX_SNAPSHOTS` | `snapshotUtils.ts` | 10 |
+| `DEFAULT_AUTO_SAVE_INTERVAL` | `useAutoSaveBase.ts` | 30000ms |
+
+### Adding a New Tool
+
+1. Create storage interfaces extending `IEntityStorageBase` or `IEntityStorageExtended`
+2. Wrap `useAutoSaveBase` with tool-specific storage keys
+3. Wrap `useSnapshotsBase` with tool-specific snapshot type
+4. Use `IS_PINNED_OPTIONS` and extend `BaseLibraryFilterState` for library views
+5. Use `DEFAULT_MAX_SNAPSHOTS` for snapshot limits
+
 ## Testing
 
 ### Structure
