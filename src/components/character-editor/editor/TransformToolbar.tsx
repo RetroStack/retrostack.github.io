@@ -17,7 +17,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { Character } from "@/lib/character-editor/types";
 import {
   rotateCharacter,
@@ -153,7 +153,7 @@ export function TransformToolbar({
   className = "",
   orientation = "vertical",
 }: TransformToolbarProps) {
-  const isMobile = useIsMobile();
+  const isMobile = !useIsDesktop();
   // Auto-switch to horizontal on mobile, or use explicit orientation prop
   const isHorizontal = orientation === "horizontal" || (orientation === "vertical" && isMobile);
   // Track which sections are expanded (default: Shift, Rotate, Flip expanded; Modify, Char collapsed)

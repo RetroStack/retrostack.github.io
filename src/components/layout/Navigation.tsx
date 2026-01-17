@@ -75,7 +75,7 @@ export function TabletNavigation() {
   const enabledItems = NAV_ITEMS.filter((item) => item.enabled);
 
   return (
-    <nav className="hidden md:flex lg:hidden items-center gap-1 overflow-x-auto">
+    <nav className="hidden items-center gap-1 overflow-x-auto">
       {enabledItems.map((item) => (
         <Link
           key={item.label}

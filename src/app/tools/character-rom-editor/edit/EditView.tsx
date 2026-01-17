@@ -93,7 +93,7 @@ import { getActiveColors, CustomColors } from "@/lib/character-editor/data/color
 import { base64ToBinary, parseCharacterRom } from "@/lib/character-editor/import/binary";
 import { useToast } from "@/hooks/useToast";
 import { DrawingToolbar } from "@/components/character-editor/editor/DrawingToolbar";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 /**
  * Edit view for the Character ROM Editor
@@ -102,7 +102,7 @@ export function EditView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const isMobile = useIsMobile();
+  const isMobile = !useIsDesktop();
 
   const { getById, save, deleteSet, loading: libraryLoading } = useCharacterLibrary();
   const toast = useToast();
@@ -1121,7 +1121,7 @@ export function EditView() {
   const isBatchMode = editor.batchSelection.size > 0;
 
   return (
-    <ToolLayout title={characterSet?.metadata.name || "Character Editor"} toolbar={toolbarActions}>
+    <ToolLayout title={characterSet?.metadata.name || "Character Editor"} toolbar={toolbarActions} toolName="Character ROM Editor">
       {/* Main layout wrapper - flex column to keep bottom bars at bottom */}
       <div className="h-full flex flex-col overflow-hidden">
         {/* Consolidated editor header - fixed height */}

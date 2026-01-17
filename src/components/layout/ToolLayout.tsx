@@ -26,7 +26,7 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { ResponsiveToolbar, ToolbarItem } from "@/components/ui/ResponsiveToolbar";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 interface ToolLayoutProps {
   title: string;
@@ -35,6 +35,8 @@ interface ToolLayoutProps {
   showFooter?: boolean;
   fullHeight?: boolean;
   className?: string;
+  /** Tool name to display in the header next to the logo */
+  toolName?: string;
 }
 
 export function ToolLayout({
@@ -44,10 +46,11 @@ export function ToolLayout({
   showFooter = false,
   fullHeight = true,
   className = "",
+  toolName,
 }: ToolLayoutProps) {
   return (
     <div className={`flex flex-col safe-top ${fullHeight ? "viewport-locked" : "min-h-screen"}`}>
-      <Header />
+      <Header toolName={toolName} />
 
       {/* Toolbar */}
       {toolbar && toolbar.length > 0 && (
@@ -150,7 +153,7 @@ export function ToolContent({
   mobileFooter,
   className = "",
 }: ToolContentProps) {
-  const isMobile = useIsMobile();
+  const isMobile = !useIsDesktop();
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
   // Legacy single sidebar support
@@ -304,7 +307,7 @@ export function ToolContent({
     );
   }
 
-  // Desktop sidebar layout (unchanged)
+  // Desktop sidebar layout
   return (
     <div className="h-full flex flex-col lg:flex-row">
       {/* Left Sidebar */}

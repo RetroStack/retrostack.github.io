@@ -20,7 +20,7 @@
 
 import { useState, useRef, useEffect, ReactNode, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsDesktop } from "@/hooks/useMediaQuery";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 
@@ -41,7 +41,7 @@ export function Tooltip({
   delay = 300,
   disabled = false,
 }: TooltipProps) {
-  const isMobile = useIsMobile();
+  const isMobile = !useIsDesktop();
   const [isVisible, setIsVisible] = useState(false);
   const [actualPosition, setActualPosition] = useState(position);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
@@ -50,22 +50,13 @@ export function Tooltip({
   const triggerRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
 
-  // Ensure we only render portal on client
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // On mobile, just render children without tooltip functionality
-  if (isMobile) {
-    return <>{children}</>;
-  }
-
+  // All hooks must be called unconditionally (before any early returns)
   const showTooltip = useCallback(() => {
-    if (disabled) return;
+    if (disabled || isMobile) return;
     timeoutRef.current = setTimeout(() => {
       setIsVisible(true);
     }, delay);
-  }, [delay, disabled]);
+  }, [delay, disabled, isMobile]);
 
   const hideTooltip = useCallback(() => {
     if (timeoutRef.current) {
@@ -75,9 +66,14 @@ export function Tooltip({
     setIsVisible(false);
   }, []);
 
+  // Ensure we only render portal on client
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Calculate position and adjust if tooltip would overflow viewport
   useEffect(() => {
-    if (!isVisible || !tooltipRef.current || !triggerRef.current) return;
+    if (isMobile || !isVisible || !tooltipRef.current || !triggerRef.current) return;
 
     const tooltip = tooltipRef.current;
     const trigger = triggerRef.current;
@@ -132,7 +128,7 @@ export function Tooltip({
     if (newPosition !== actualPosition) {
       setActualPosition(newPosition);
     }
-  }, [isVisible, position, actualPosition]);
+  }, [isMobile, isVisible, position, actualPosition]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -179,7 +175,8 @@ export function Tooltip({
     right: "right-full top-1/2 -translate-y-1/2 border-r-gray-800 border-t-transparent border-b-transparent border-l-transparent",
   };
 
-  const tooltipContent = isVisible && mounted && (
+  // Don't render tooltip content on mobile (but keep wrapper for consistent hydration)
+  const tooltipContent = isVisible && mounted && !isMobile && (
     <div
       ref={tooltipRef}
       role="tooltip"

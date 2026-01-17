@@ -649,7 +649,7 @@ export function EditView() {
   }
 
   return (
-    <ToolLayout title={editor.document?.name || "Binary ROM Editor"} showFooter={false} toolbar={toolbarActions}>
+    <ToolLayout title={editor.document?.name || "Binary ROM Editor"} showFooter={false} toolbar={toolbarActions} toolName="Binary ROM Editor">
       {/* Full-height wrapper for header, content, and footer */}
       <div className="h-full flex flex-col overflow-hidden">
         {/* Editor Header - document info and display mode */}
@@ -700,7 +700,7 @@ export function EditView() {
           >
             {/* Main hex view area */}
             {editor.document && editor.data.length > 0 ? (
-              <div className="h-full overflow-hidden bg-retro-dark">
+              <div className="h-full w-full overflow-hidden bg-retro-dark">
                 <HexDataGrid
                   data={editor.data}
                   displaySettings={editor.displaySettings}

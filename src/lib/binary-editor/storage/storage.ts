@@ -125,6 +125,13 @@ async function migrateLegacyData(): Promise<void> {
       return;
     }
 
+    // Check if the store exists in the shared database
+    if (!sharedDb.objectStoreNames.contains(BINARY_EDITOR_STORE_NAME)) {
+      console.warn("Binary editor store not found in shared database, skipping migration for now");
+      // Don't delete legacy database - keep it for future migration attempts
+      return;
+    }
+
     // Copy documents to shared database
     await new Promise<void>((resolve, reject) => {
       const transaction = sharedDb.transaction([BINARY_EDITOR_STORE_NAME], "readwrite");
@@ -182,6 +189,23 @@ async function openDatabase(): Promise<IDBDatabase> {
   if (!success || !db) {
     throw new Error(error || "Failed to open database");
   }
+
+  // Verify the binary editor store exists
+  if (!db.objectStoreNames.contains(BINARY_EDITOR_STORE_NAME)) {
+    const availableStores = Array.from(db.objectStoreNames);
+    console.error(`Binary editor store "${BINARY_EDITOR_STORE_NAME}" not found in database.`);
+    console.error(`Database version: ${db.version}, Available stores:`, availableStores);
+    console.error(`Expected stores: ${BINARY_EDITOR_STORE_NAME}`);
+
+    // Close the database and try to trigger a fresh open
+    db.close();
+
+    throw new Error(
+      `Binary editor store not found (DB v${db.version}, stores: ${availableStores.join(", ")}). ` +
+      "Please clear your browser's IndexedDB and refresh the page."
+    );
+  }
+
   return db;
 }
 
@@ -219,9 +243,7 @@ export async function saveDocument(doc: BinaryDocument): Promise<void> {
     const request = store.put(serialized);
 
     request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve();
-
-    transaction.oncomplete = () => db.close();
+    transaction.oncomplete = () => resolve();
   });
 }
 
@@ -252,8 +274,6 @@ export async function loadDocument(id: string): Promise<BinaryDocument | null> {
 
       resolve(doc);
     };
-
-    transaction.oncomplete = () => db.close();
   });
 }
 
@@ -269,9 +289,7 @@ export async function deleteDocument(id: string): Promise<void> {
     const request = store.delete(id);
 
     request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve();
-
-    transaction.oncomplete = () => db.close();
+    transaction.oncomplete = () => resolve();
   });
 }
 
@@ -312,8 +330,6 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
 
       resolve(results);
     };
-
-    transaction.oncomplete = () => db.close();
   });
 }
 
@@ -366,8 +382,6 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
 
       resolve(results);
     };
-
-    transaction.oncomplete = () => db.close();
   });
 }
 
@@ -410,8 +424,6 @@ export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]
 
       resolve(results);
     };
-
-    transaction.oncomplete = () => db.close();
   });
 }
 

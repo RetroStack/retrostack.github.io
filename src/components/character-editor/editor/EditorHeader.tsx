@@ -103,12 +103,12 @@ export function EditorHeader({
         className="flex items-center gap-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors whitespace-nowrap"
       >
         <ArrowLeftIcon className="w-3 h-3" />
-        <span className="hidden sm:inline">Back</span>
+        <span className="hidden lg:inline">Back</span>
       </button>
 
       {/* Character set name with read-only/dirty indicator */}
       <div className="flex items-center gap-2 text-sm text-gray-300 min-w-0">
-        <span className="hidden sm:inline truncate max-w-[150px] sm:max-w-[200px]" title={characterSetName}>
+        <span className="hidden lg:inline truncate max-w-[200px]" title={characterSetName}>
           {characterSetName}
         </span>
         {isBuiltIn && (
@@ -127,16 +127,16 @@ export function EditorHeader({
               <span className="relative inline-flex rounded-full h-2 w-2 bg-retro-pink" />
             </span>
             {/* Unsaved badge */}
-            <span className="hidden sm:inline text-xs text-retro-pink font-medium">Unsaved</span>
+            <span className="hidden lg:inline text-xs text-retro-pink font-medium">Unsaved</span>
           </span>
         )}
       </div>
 
       {/* Divider */}
-      <div className="w-px h-4 bg-retro-grid/50 hidden sm:block" />
+      <div className="w-px h-4 bg-retro-grid/50 hidden lg:block" />
 
       {/* Character info */}
-      <div className="hidden sm:flex items-center gap-2 text-sm text-gray-400">
+      <div className="hidden lg:flex items-center gap-2 text-sm text-gray-400">
         <span className="whitespace-nowrap">
           Char <span className="text-retro-cyan">{characterIndex}</span>
           <span className="text-gray-500">/{totalCharacters}</span>

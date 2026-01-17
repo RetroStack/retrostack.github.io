@@ -72,6 +72,28 @@ export const HexDataGrid = memo(function HexDataGrid({
   const [editingOffset, setEditingOffset] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  // Track parent's available height for proper content-based sizing
+  const [maxAvailableHeight, setMaxAvailableHeight] = useState<number>(400);
+
+  // Measure parent's available height on mount and resize
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container?.parentElement) return;
+
+    const measureParent = () => {
+      const parent = container.parentElement;
+      if (parent) {
+        setMaxAvailableHeight(parent.clientHeight || 400);
+      }
+    };
+
+    measureParent();
+
+    // Re-measure on window resize
+    window.addEventListener('resize', measureParent);
+    return () => window.removeEventListener('resize', measureParent);
+  }, [containerRef]);
+
   // Use container height directly from size, with fallback
   const containerHeight = size.height > 0 ? size.height : 400;
 
@@ -312,14 +334,19 @@ export const HexDataGrid = memo(function HexDataGrid({
     scrollToIndex(rowIndex, "auto");
   }, [cursorOffset, displaySettings.bytesPerRow, scrollToIndex]);
 
+  // Compute container height: size to content, but cap at available space
+  // This allows small files to show at their natural height without extra empty space
+  const computedHeight = Math.min(totalHeight, maxAvailableHeight);
+
   return (
     <div
       ref={containerRef}
       className={`
-        h-full overflow-auto focus:outline-none
+        overflow-auto focus:outline-none
         bg-retro-dark
         ${className}
       `}
+      style={{ height: computedHeight }}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}

@@ -13,6 +13,7 @@ import {
 } from "./keys";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/lib/storage/snapshotInterfaces";
+import { openSharedDatabase } from "@/lib/storage/database";
 
 /**
  * Snapshot metadata and data for binary documents
@@ -116,54 +117,16 @@ export function restoreBinarySnapshot(snapshot: BinarySnapshot): Uint8Array {
   return data;
 }
 
-// Database singleton
-let db: IDBDatabase | null = null;
-let dbInitPromise: Promise<IDBDatabase | null> | null = null;
-
 /**
- * Get or initialize the IndexedDB database
+ * Get the shared IndexedDB database
  */
 async function getDatabase(): Promise<IDBDatabase | null> {
-  if (db) return db;
-  if (dbInitPromise) return dbInitPromise;
-
-  dbInitPromise = new Promise((resolve) => {
-    if (typeof window === "undefined") {
-      resolve(null);
-      return;
-    }
-
-    // Use the same database as the character editor
-    const DB_NAME = "retrostack-web";
-    const DB_VERSION = 10; // Increment for new store
-
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onerror = () => {
-      console.error("Failed to open database for snapshots");
-      resolve(null);
-    };
-
-    request.onsuccess = () => {
-      db = request.result;
-      resolve(db);
-    };
-
-    request.onupgradeneeded = (event) => {
-      const database = (event.target as IDBOpenDBRequest).result;
-
-      // Create snapshots store if it doesn't exist
-      if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-        const store = database.createObjectStore(BINARY_EDITOR_SNAPSHOTS_STORE, {
-          keyPath: "id",
-        });
-        store.createIndex("by-document", "documentId", { unique: false });
-        store.createIndex("by-created", "createdAt", { unique: false });
-      }
-    };
-  });
-
-  return dbInitPromise;
+  const { db, success } = await openSharedDatabase();
+  if (!success || !db) {
+    console.error("Failed to open shared database for snapshots");
+    return null;
+  }
+  return db;
 }
 
 /**
@@ -182,7 +145,7 @@ export async function getSnapshotsForDocument(
   return new Promise((resolve, reject) => {
     const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
     const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const index = store.index("by-document");
+    const index = store.index("by-documentId");
     const request = index.getAll(documentId);
 
     request.onsuccess = () => {

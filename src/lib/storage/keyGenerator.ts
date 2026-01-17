@@ -179,6 +179,7 @@ export const SHARED_DB_CONFIG = {
    * - 9: Initial shared version
    * - 10: Character editor updates
    * - 11: Unified storage (binary editor migrated to shared DB)
+   * - 12: Ensure all binary editor stores exist
    */
-  version: 11,
+  version: 12,
 } as const;

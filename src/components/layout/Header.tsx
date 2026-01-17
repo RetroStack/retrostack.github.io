@@ -28,7 +28,12 @@ import { InstallAppButton } from "@/components/ui/InstallAppButton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { SITE_CONFIG } from "@/lib/constants";
 
-export function Header() {
+interface HeaderProps {
+  /** Optional tool name to display next to the logo (e.g., "Character ROM Editor") */
+  toolName?: string;
+}
+
+export function Header({ toolName }: HeaderProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -51,32 +56,44 @@ export function Header() {
       >
         <Container className="h-full">
           <div className="flex items-center justify-between h-full">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
-              <div className="relative w-8 h-8 sm:w-10 sm:h-10 overflow-hidden flex-shrink-0">
-                <Image
-                  src="/images/logo.png"
-                  alt={SITE_CONFIG.name}
-                  width={40}
-                  height={40}
-                  className="object-contain"
-                  priority
-                />
-              </div>
-              <span className="font-display text-[10px] sm:text-xs lg:text-sm group-hover:opacity-80 transition-opacity duration-300 neon-pink">
-                {/* RetroStack with selective letter flicker */}
-                <span>R</span>
-                <span>e</span>
-                <span>t</span>
-                <span className="neon-flicker-fast">r</span>
-                <span>o</span>
-                <span className="neon-flicker-slow">S</span>
-                <span>t</span>
-                <span className="neon-flicker-medium">a</span>
-                <span>c</span>
-                <span>k</span>
-              </span>
-            </Link>
+            {/* Logo and optional tool name */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
+                <div className="relative w-8 h-8 sm:w-10 sm:h-10 overflow-hidden flex-shrink-0">
+                  <Image
+                    src="/images/logo.png"
+                    alt={SITE_CONFIG.name}
+                    width={40}
+                    height={40}
+                    className="object-contain"
+                    priority
+                  />
+                </div>
+                <span className="hidden sm:inline font-display text-[10px] sm:text-xs lg:text-sm group-hover:opacity-80 transition-opacity duration-300 neon-pink">
+                  {/* RetroStack with selective letter flicker */}
+                  <span>R</span>
+                  <span>e</span>
+                  <span>t</span>
+                  <span className="neon-flicker-fast">r</span>
+                  <span>o</span>
+                  <span className="neon-flicker-slow">S</span>
+                  <span>t</span>
+                  <span className="neon-flicker-medium">a</span>
+                  <span>c</span>
+                  <span>k</span>
+                </span>
+              </Link>
+
+              {/* Tool name - shown when in a tool */}
+              {toolName && (
+                <>
+                  <span className="text-retro-grid/50">/</span>
+                  <span className="font-display text-xs sm:text-xs lg:text-sm whitespace-nowrap neon-cyan">
+                    {toolName}
+                  </span>
+                </>
+              )}
+            </div>
 
             {/* Tablet Navigation - visible on tablets (md to lg) */}
             <TabletNavigation />
@@ -86,14 +103,16 @@ export function Header() {
 
             {/* Theme toggle, Install App, Bug Report, and Mobile Menu Button */}
             <div className="flex items-center gap-1 sm:gap-2">
-              <InstallAppButton className="hidden sm:block" />
-              <ThemeToggle className="hidden sm:block" />
+              <ThemeToggle className="hidden lg:block" />
+              {/* Separator */}
+              <div className="hidden lg:block w-px h-5 bg-retro-grid/50 mx-1" />
+              <InstallAppButton className="hidden lg:block" />
               <Tooltip content="Report a bug" position="bottom">
                 <a
                   href="https://github.com/RetroStack/retrostack.github.io/issues"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden sm:flex p-2 rounded-lg transition-colors hover:bg-retro-grid/20"
+                  className="hidden lg:flex p-2 rounded-lg transition-colors hover:bg-retro-grid/20"
                   aria-label="Report a bug"
                 >
                   <svg
@@ -124,10 +143,7 @@ export function Header() {
       </header>
 
       {/* Mobile Menu */}
-      <MobileMenu
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-      />
+      <MobileMenu isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
     </>
   );
 }
