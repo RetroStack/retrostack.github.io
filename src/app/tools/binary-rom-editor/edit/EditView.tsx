@@ -718,7 +718,7 @@ export function EditView() {
         loading={snapshots.loading}
         count={snapshots.count}
         maxSnapshots={snapshots.maxSnapshots}
-        atCapacity={snapshots.atCapacity}
+        isAtCapacity={snapshots.isAtCapacity}
         onCreateSnapshot={handleCreateSnapshot}
         onRestoreSnapshot={handleRestoreSnapshot}
         onDeleteSnapshot={snapshots.deleteSnapshot}

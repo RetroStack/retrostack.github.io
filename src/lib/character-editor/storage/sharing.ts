@@ -7,23 +7,35 @@
 
 import { Character, CharacterSetConfig } from "../types";
 import { serializeCharacterRom, parseCharacterRom } from "../import/binary";
-import { base64urlEncode, base64urlDecode, compressData, decompressData } from "./compression";
+import {
+  base64urlEncode,
+  base64urlDecode,
+  compressData,
+  decompressData,
+  MAX_RECOMMENDED_URL_LENGTH,
+  MAX_URL_LENGTH,
+  extractFromUrl,
+  getHashFromUrl,
+  isUrlWithinRecommendedLength,
+  isUrlWithinMaxLength,
+  getUrlLengthStatus,
+} from "@/lib/storage/sharingUtils";
+
+// Re-export shared utilities for convenience
+export {
+  MAX_RECOMMENDED_URL_LENGTH,
+  MAX_URL_LENGTH,
+  extractFromUrl,
+  getHashFromUrl,
+  isUrlWithinRecommendedLength,
+  isUrlWithinMaxLength,
+  getUrlLengthStatus,
+} from "@/lib/storage/sharingUtils";
 
 /**
  * Share format version prefix
  */
 const SHARE_VERSION_PREFIX = "2:";
-
-/**
- * Maximum URL length recommendation
- * URLs over this length may not work in all browsers/platforms
- */
-export const MAX_RECOMMENDED_URL_LENGTH = 2000;
-
-/**
- * Maximum URL length (absolute limit)
- */
-export const MAX_URL_LENGTH = 8000;
 
 /**
  * Encode a character set for sharing using v2 compressed format.
@@ -162,50 +174,6 @@ export function createShareUrl(encoded: string): string {
   return `${baseUrl}#${encoded}`;
 }
 
-/**
- * Extract encoded data from a share URL
- */
-export function extractFromUrl(url: string): string | null {
-  try {
-    const hashIndex = url.indexOf("#");
-    if (hashIndex === -1) return null;
-    return url.slice(hashIndex + 1);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Get the hash from the current URL
- */
-export function getHashFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  const hash = window.location.hash;
-  return hash ? hash.slice(1) : null;
-}
-
-/**
- * Check if a share URL is within recommended length
- */
-export function isUrlWithinRecommendedLength(url: string): boolean {
-  return url.length <= MAX_RECOMMENDED_URL_LENGTH;
-}
-
-/**
- * Check if a share URL is within absolute maximum length
- */
-export function isUrlWithinMaxLength(url: string): boolean {
-  return url.length <= MAX_URL_LENGTH;
-}
-
-/**
- * Get URL length status
- */
-export function getUrlLengthStatus(url: string): "ok" | "warning" | "error" {
-  if (url.length <= MAX_RECOMMENDED_URL_LENGTH) return "ok";
-  if (url.length <= MAX_URL_LENGTH) return "warning";
-  return "error";
-}
 
 /**
  * Estimate the URL length for a character set with v2 compressed format.

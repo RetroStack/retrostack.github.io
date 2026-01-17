@@ -2,15 +2,16 @@
  * Tips Category Component
  *
  * Displays an expandable category section with icon, title, description,
- * and nested tips. Supports smooth expand/collapse animation.
+ * and nested tips. Wrapper around TipsCategoryBase with character
+ * editor-specific icon rendering.
  *
  * @module components/character-editor/help/TipsCategory
  */
 "use client";
 
-import { TipCategory, TipCategoryIcon } from "@/lib/character-editor/tips/types";
-import { TipItem } from "./TipItem";
-import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
+import type { ReactNode } from "react";
+import { TipsCategoryBase } from "@/components/ui/tips/TipsCategoryBase";
+import type { TipCategory, TipCategoryIcon } from "@/lib/character-editor/tips/types";
 import {
   PencilIcon,
   MapIcon,
@@ -32,10 +33,10 @@ export interface TipsCategoryProps {
 }
 
 /**
- * Category icon component
+ * Render icon for character editor tip categories
  */
-function CategoryIcon({ icon, className = "" }: { icon: TipCategoryIcon; className?: string }) {
-  const iconClass = `w-5 h-5 ${className}`;
+function renderCategoryIcon(icon: TipCategoryIcon): ReactNode {
+  const iconClass = "w-5 h-5";
 
   switch (icon) {
     case "pencil":
@@ -60,60 +61,16 @@ function CategoryIcon({ icon, className = "" }: { icon: TipCategoryIcon; classNa
 }
 
 /**
- * Chevron icon for expand/collapse
- */
-function ChevronIcon({ isExpanded }: { isExpanded: boolean }) {
-  return (
-    <ChevronDownIcon
-      className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-    />
-  );
-}
-
-/**
  * Expandable category section component
  */
 export function TipsCategory({ category, isExpanded, onToggle }: TipsCategoryProps) {
   return (
-    <div className="border border-retro-grid/30 rounded-lg overflow-hidden">
-      {/* Header - clickable to toggle */}
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center gap-3 p-3 text-left hover:bg-retro-purple/10 transition-colors"
-      >
-        {/* Category icon */}
-        <div className="flex-shrink-0 text-retro-cyan">
-          <CategoryIcon icon={category.icon} />
-        </div>
-
-        {/* Title and description */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium text-white">{category.title}</h3>
-            <span className="text-xs text-gray-500">({category.tips.length} tips)</span>
-          </div>
-          <p className="text-xs text-gray-400 mt-0.5 truncate">{category.description}</p>
-        </div>
-
-        {/* Chevron */}
-        <div className="flex-shrink-0 text-gray-400">
-          <ChevronIcon isExpanded={isExpanded} />
-        </div>
-      </button>
-
-      {/* Expandable content */}
-      <div
-        className={`overflow-hidden transition-all duration-200 ease-in-out ${
-          isExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
-        }`}
-      >
-        <div className="border-t border-retro-grid/30 px-3 py-2 bg-retro-dark/30">
-          {category.tips.map((tip) => (
-            <TipItem key={tip.id} tip={tip} />
-          ))}
-        </div>
-      </div>
-    </div>
+    <TipsCategoryBase
+      category={category}
+      isExpanded={isExpanded}
+      onToggle={onToggle}
+      renderIcon={renderCategoryIcon}
+    />
   );
 }
 

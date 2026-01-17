@@ -50,7 +50,7 @@ export interface UseBinarySnapshotsResult {
   /** Maximum snapshots allowed */
   maxSnapshots: number;
   /** Whether at capacity */
-  atCapacity: boolean;
+  isAtCapacity: boolean;
   /** Refresh the snapshots list */
   refresh: () => Promise<void>;
   /**
@@ -175,7 +175,7 @@ export function useBinarySnapshots(
     error: base.error,
     count: base.count,
     maxSnapshots: base.maxSnapshots,
-    atCapacity: base.isAtCapacity,
+    isAtCapacity: base.isAtCapacity,
     refresh: base.refresh,
     createSnapshot: createSnapshotHandler,
     restoreSnapshot: restoreSnapshotHandler,

@@ -7,7 +7,32 @@
  * @module lib/binary-editor/storage/sharing
  */
 
-import { deflateSync, inflateSync } from "fflate";
+import {
+  base64urlEncode,
+  base64urlDecode,
+  compressData,
+  decompressData,
+  MAX_RECOMMENDED_URL_LENGTH,
+  MAX_URL_LENGTH,
+  extractFromUrl,
+  getHashFromUrl,
+  isUrlWithinRecommendedLength,
+  isUrlWithinMaxLength,
+  getUrlLengthStatus,
+  formatFileSize,
+} from "@/lib/storage/sharingUtils";
+
+// Re-export shared utilities for convenience
+export {
+  MAX_RECOMMENDED_URL_LENGTH,
+  MAX_URL_LENGTH,
+  extractFromUrl,
+  getHashFromUrl,
+  isUrlWithinRecommendedLength,
+  isUrlWithinMaxLength,
+  getUrlLengthStatus,
+  formatFileSize,
+} from "@/lib/storage/sharingUtils";
 
 /**
  * Share format version prefix
@@ -15,62 +40,10 @@ import { deflateSync, inflateSync } from "fflate";
 const SHARE_VERSION_PREFIX = "1:";
 
 /**
- * Maximum URL length recommendation
- * URLs over this length may not work in all browsers/platforms
- */
-export const MAX_RECOMMENDED_URL_LENGTH = 2000;
-
-/**
- * Maximum URL length (absolute limit)
- */
-export const MAX_URL_LENGTH = 8000;
-
-/**
  * Maximum recommended file size for sharing (in bytes)
  * After compression, files larger than this may exceed URL limits
  */
 export const MAX_RECOMMENDED_SIZE = 2048;
-
-/**
- * Encode a Uint8Array to base64url string (URL-safe, no padding)
- */
-function base64urlEncode(data: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < data.length; i++) {
-    binary += String.fromCharCode(data[i]);
-  }
-  const base64 = btoa(binary);
-  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-/**
- * Decode a base64url string to Uint8Array
- */
-function base64urlDecode(str: string): Uint8Array {
-  let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = (4 - (base64.length % 4)) % 4;
-  base64 += "=".repeat(pad);
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
-/**
- * Compress data using DEFLATE algorithm
- */
-function compressData(data: Uint8Array): Uint8Array {
-  return deflateSync(data, { level: 9 });
-}
-
-/**
- * Decompress DEFLATE-compressed data
- */
-function decompressData(data: Uint8Array): Uint8Array {
-  return inflateSync(data);
-}
 
 /**
  * Shared binary data structure
@@ -195,50 +168,6 @@ export function createShareUrl(encoded: string): string {
   return `${baseUrl}#${encoded}`;
 }
 
-/**
- * Extract encoded data from a share URL
- */
-export function extractFromUrl(url: string): string | null {
-  try {
-    const hashIndex = url.indexOf("#");
-    if (hashIndex === -1) return null;
-    return url.slice(hashIndex + 1);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Get the hash from the current URL
- */
-export function getHashFromUrl(): string | null {
-  if (typeof window === "undefined") return null;
-  const hash = window.location.hash;
-  return hash ? hash.slice(1) : null;
-}
-
-/**
- * Check if a share URL is within recommended length
- */
-export function isUrlWithinRecommendedLength(url: string): boolean {
-  return url.length <= MAX_RECOMMENDED_URL_LENGTH;
-}
-
-/**
- * Check if a share URL is within absolute maximum length
- */
-export function isUrlWithinMaxLength(url: string): boolean {
-  return url.length <= MAX_URL_LENGTH;
-}
-
-/**
- * Get URL length status
- */
-export function getUrlLengthStatus(url: string): "ok" | "warning" | "error" {
-  if (url.length <= MAX_RECOMMENDED_URL_LENGTH) return "ok";
-  if (url.length <= MAX_URL_LENGTH) return "warning";
-  return "error";
-}
 
 /**
  * Estimate the URL length for binary data with compression.
@@ -302,11 +231,3 @@ export function canShare(dataSize: number): {
   };
 }
 
-/**
- * Format file size for display
- */
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}

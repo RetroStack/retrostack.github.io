@@ -67,7 +67,7 @@ export interface SnapshotsModalProps {
   /** Maximum snapshots allowed */
   maxSnapshots: number;
   /** Whether at capacity */
-  atCapacity: boolean;
+  isAtCapacity: boolean;
   /** Callback to create a snapshot */
   onCreateSnapshot: (name: string, description?: string) => Promise<void>;
   /** Callback to restore a snapshot */
@@ -278,7 +278,7 @@ export function SnapshotsModal({
   loading = false,
   count,
   maxSnapshots,
-  atCapacity,
+  isAtCapacity,
   onCreateSnapshot,
   onRestoreSnapshot,
   onDeleteSnapshot,
@@ -358,12 +358,12 @@ export function SnapshotsModal({
               <Button
                 variant="violet"
                 onClick={() => setShowNewForm(true)}
-                disabled={atCapacity}
+                disabled={isAtCapacity}
                 className="w-full"
               >
-                {atCapacity ? "Maximum Snapshots Reached" : "Create New Snapshot"}
+                {isAtCapacity ? "Maximum Snapshots Reached" : "Create New Snapshot"}
               </Button>
-              {atCapacity && (
+              {isAtCapacity && (
                 <p className="text-xs text-gray-500 mt-2 text-center">
                   Delete an existing snapshot to create a new one.
                 </p>

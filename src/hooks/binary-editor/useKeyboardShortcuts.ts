@@ -13,13 +13,14 @@
  */
 "use client";
 
-import { useEffect, useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useEffect } from "react";
 import {
   type KeyboardShortcutBase,
-  isInputField,
-  matchesShortcut,
   formatShortcutDisplay,
+  matchesShortcut,
+  isInputField,
 } from "@/hooks/useKeyboardShortcuts";
+import { useKeyboardShortcutsBase } from "@/hooks/useKeyboardShortcutsBase";
 
 /**
  * Keyboard shortcut definition
@@ -113,15 +114,15 @@ export interface UseKeyboardShortcutsResult {
   matchesEvent: (shortcut: KeyboardShortcut, event: KeyboardEvent) => boolean;
 }
 
+/** Shortcuts that are allowed to trigger even when focused in input fields */
+const ALLOWED_IN_INPUT_IDS = ["save", "open", "undo", "redo"];
+
 /**
- * Format a shortcut for display using shared utilities
+ * Transform binary editor shortcut for matching
+ * Binary editor uses 'key' as code (e.g., "KeyZ")
  */
-function formatShortcutKey(shortcut: KeyboardShortcut): string {
-  // Map to shared format - binary editor uses 'key' as code (e.g., "KeyZ")
-  return formatShortcutDisplay(
-    { ...shortcut, code: shortcut.key, key: undefined },
-    { useSymbols: false }
-  );
+function transformForMatching(shortcut: KeyboardShortcut): KeyboardShortcutBase {
+  return { ...shortcut, code: shortcut.key, key: undefined };
 }
 
 /**
@@ -131,16 +132,25 @@ function eventMatchesShortcut(
   event: KeyboardEvent,
   shortcut: KeyboardShortcut
 ): boolean {
-  // Map to shared format - binary editor uses 'key' as code (e.g., "KeyZ")
-  // Also handle shift key for single character keys
+  // Handle shift key for single character keys
   const requiresShift = shortcut.shift ?? false;
   if (!requiresShift && event.shiftKey && shortcut.key.length === 1) return false;
 
-  return matchesShortcut({ ...shortcut, code: shortcut.key, key: undefined }, event);
+  return matchesShortcut(transformForMatching(shortcut), event);
+}
+
+/**
+ * Check if shortcut is allowed in input fields
+ */
+function isAllowedInInput(shortcut: KeyboardShortcut, _event: KeyboardEvent): boolean {
+  return ALLOWED_IN_INPUT_IDS.includes(shortcut.id);
 }
 
 /**
  * Hook for handling keyboard shortcuts
+ *
+ * This hook uses useKeyboardShortcutsBase for event handling while
+ * providing binary-editor-specific API (handlers map, category grouping).
  */
 export function useKeyboardShortcuts({
   enabled = true,
@@ -148,6 +158,12 @@ export function useKeyboardShortcuts({
   shortcuts = DEFAULT_SHORTCUTS,
   target,
 }: UseKeyboardShortcutsOptions): UseKeyboardShortcutsResult {
+  // Use ref to avoid stale closure issues with handlers
+  const handlersRef = useRef(handlers);
+  useEffect(() => {
+    handlersRef.current = handlers;
+  }, [handlers]);
+
   // Group shortcuts by category
   const shortcutsByCategory = useMemo(() => {
     const groups: Record<string, KeyboardShortcut[]> = {};
@@ -160,51 +176,19 @@ export function useKeyboardShortcuts({
     return groups;
   }, [shortcuts]);
 
-  // Handle keyboard events
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (!enabled) return;
-
-      // Skip if typing in an input field (with exceptions)
-      if (isInputField(event.target)) {
-        // Allow some shortcuts even in inputs
-        const allowedInInput = ["save", "open", "undo", "redo"];
-        const matchingShortcut = shortcuts.find((s) => eventMatchesShortcut(event, s));
-        if (!matchingShortcut || !allowedInInput.includes(matchingShortcut.id)) {
-          return;
-        }
-      }
-
-      // Find matching shortcut
-      for (const shortcut of shortcuts) {
-        if (eventMatchesShortcut(event, shortcut)) {
-          const handler = handlers[shortcut.id];
-          if (handler) {
-            event.preventDefault();
-            handler();
-            return;
-          }
-        }
-      }
-    },
-    [enabled, shortcuts, handlers]
-  );
-
-  // Attach event listener
-  useEffect(() => {
-    if (!enabled) return;
-
-    const targetElement = target || window;
-    targetElement.addEventListener("keydown", handleKeyDown as EventListener);
-
-    return () => {
-      targetElement.removeEventListener("keydown", handleKeyDown as EventListener);
-    };
-  }, [enabled, target, handleKeyDown]);
+  // Use the base hook for keyboard event handling
+  useKeyboardShortcutsBase({
+    shortcuts,
+    getAction: (shortcut) => handlersRef.current[shortcut.id],
+    enabled,
+    target,
+    isAllowedInInput,
+    transformForMatching,
+  });
 
   // Format shortcut for display
   const formatShortcut = useCallback((shortcut: KeyboardShortcut) => {
-    return formatShortcutKey(shortcut);
+    return formatShortcutDisplay(transformForMatching(shortcut), { useSymbols: false });
   }, []);
 
   // Check if event matches shortcut

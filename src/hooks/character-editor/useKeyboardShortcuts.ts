@@ -14,14 +14,11 @@
  */
 "use client";
 
-import { useEffect, useCallback, useRef } from "react";
 import {
   type KeyboardShortcutBase,
-  isInputField,
-  hasAllowingModifier,
-  matchesShortcut,
   formatShortcutDisplay,
 } from "@/hooks/useKeyboardShortcuts";
+import { useKeyboardShortcutsBase } from "@/hooks/useKeyboardShortcutsBase";
 
 export interface KeyboardShortcut extends KeyboardShortcutBase {
   /** Key character (e.g., "z", "ArrowUp") */
@@ -41,41 +38,22 @@ export interface UseKeyboardShortcutsOptions {
 
 /**
  * Hook for managing keyboard shortcuts
+ *
+ * This is a thin wrapper around useKeyboardShortcutsBase that provides
+ * the character-editor-specific API with inline actions.
  */
-export function useKeyboardShortcuts(shortcuts: KeyboardShortcut[], options: UseKeyboardShortcutsOptions = {}) {
+export function useKeyboardShortcuts(
+  shortcuts: KeyboardShortcut[],
+  options: UseKeyboardShortcutsOptions = {}
+) {
   const { enabled = true, target = null } = options;
-  const shortcutsRef = useRef(shortcuts);
 
-  // Update ref in effect to avoid setting during render
-  useEffect(() => {
-    shortcutsRef.current = shortcuts;
-  }, [shortcuts]);
-
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // Ignore if typing in an input (unless modifier keys are held)
-    if (isInputField(e.target) && !hasAllowingModifier(e)) {
-      return;
-    }
-
-    for (const shortcut of shortcutsRef.current) {
-      if (matchesShortcut(shortcut, e)) {
-        e.preventDefault();
-        shortcut.action();
-        return;
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    const eventTarget = target || window;
-    eventTarget.addEventListener("keydown", handleKeyDown as EventListener);
-
-    return () => {
-      eventTarget.removeEventListener("keydown", handleKeyDown as EventListener);
-    };
-  }, [enabled, target, handleKeyDown]);
+  useKeyboardShortcutsBase({
+    shortcuts,
+    getAction: (s) => s.action,
+    enabled,
+    target,
+  });
 }
 
 /**
