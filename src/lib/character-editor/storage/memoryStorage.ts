@@ -407,6 +407,11 @@ export class InMemorySnapshotStorage implements ISnapshotStorage {
       .sort((a, b) => b.createdAt - a.createdAt);
   }
 
+  // Base interface method (alias for getForCharacterSet)
+  async getForEntity(entityId: string): Promise<Snapshot[]> {
+    return this.getForCharacterSet(entityId);
+  }
+
   async getById(id: string): Promise<Snapshot | null> {
     return this.data.find((s) => s.id === id) ?? null;
   }
@@ -417,6 +422,11 @@ export class InMemorySnapshotStorage implements ISnapshotStorage {
 
   async deleteAllForCharacterSet(characterSetId: string): Promise<void> {
     this.data = this.data.filter((s) => s.characterSetId !== characterSetId);
+  }
+
+  // Base interface method (alias for deleteAllForCharacterSet)
+  async deleteAllForEntity(entityId: string): Promise<void> {
+    return this.deleteAllForCharacterSet(entityId);
   }
 
   async rename(id: string, newName: string): Promise<void> {
