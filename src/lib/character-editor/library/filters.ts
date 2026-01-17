@@ -9,6 +9,25 @@
 import type { SerializedCharacterSet } from "../types";
 import { getCharacterCount } from "../types";
 
+// Re-export common filter types from shared module
+export type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
+
+// Import for local use
+import type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
+
+// Import shared filter utilities
+import {
+  matchesOptionalStringFilter,
+  matchesArrayFilter,
+  matchesPinnedFilter,
+  sortWithPinnedFirst,
+  getUniqueOptionalStrings,
+  getUniqueTags,
+  getUniqueNumbers,
+  getSystemsForManufacturers,
+  removeInvalidSystemFilters,
+} from "@/lib/filters/utils";
+
 /**
  * Sort field options for character sets
  */
@@ -26,12 +45,6 @@ export type SortField =
   | "system"
   | "chip"
   | "locale";
-
-// Re-export common filter types from shared module
-export type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
-
-// Import for local use
-import type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 
 /**
  * Origin filter option values
@@ -201,32 +214,28 @@ export function matchesSizeFilters(
  * Check if a character set matches the manufacturer filter
  */
 export function matchesManufacturerFilter(set: SerializedCharacterSet, manufacturerFilters: string[]): boolean {
-  if (manufacturerFilters.length === 0) return true;
-  return !!set.metadata.manufacturer && manufacturerFilters.includes(set.metadata.manufacturer);
+  return matchesOptionalStringFilter(set, manufacturerFilters, (s) => s.metadata.manufacturer);
 }
 
 /**
  * Check if a character set matches the system filter
  */
 export function matchesSystemFilter(set: SerializedCharacterSet, systemFilters: string[]): boolean {
-  if (systemFilters.length === 0) return true;
-  return !!set.metadata.system && systemFilters.includes(set.metadata.system);
+  return matchesOptionalStringFilter(set, systemFilters, (s) => s.metadata.system);
 }
 
 /**
  * Check if a character set matches the chip filter
  */
 export function matchesChipFilter(set: SerializedCharacterSet, chipFilters: string[]): boolean {
-  if (chipFilters.length === 0) return true;
-  return !!set.metadata.chip && chipFilters.includes(set.metadata.chip);
+  return matchesOptionalStringFilter(set, chipFilters, (s) => s.metadata.chip);
 }
 
 /**
  * Check if a character set matches the locale filter
  */
 export function matchesLocaleFilter(set: SerializedCharacterSet, localeFilters: string[]): boolean {
-  if (localeFilters.length === 0) return true;
-  return !!set.metadata.locale && localeFilters.includes(set.metadata.locale);
+  return matchesOptionalStringFilter(set, localeFilters, (s) => s.metadata.locale);
 }
 
 /**
@@ -242,17 +251,14 @@ export function matchesCharacterCountFilter(set: SerializedCharacterSet, charact
  * Uses OR logic - matches if ANY selected tag is present
  */
 export function matchesTagFilter(set: SerializedCharacterSet, tagFilters: string[]): boolean {
-  if (tagFilters.length === 0) return true;
-  const setTags = set.metadata.tags ?? [];
-  return tagFilters.some((tag) => setTags.includes(tag));
+  return matchesArrayFilter(set, tagFilters, (s) => s.metadata.tags ?? []);
 }
 
 /**
  * Check if a character set matches the source filter
  */
 export function matchesSourceFilter(set: SerializedCharacterSet, sourceFilters: string[]): boolean {
-  if (sourceFilters.length === 0) return true;
-  return !!set.metadata.source && sourceFilters.includes(set.metadata.source);
+  return matchesOptionalStringFilter(set, sourceFilters, (s) => s.metadata.source);
 }
 
 /**
@@ -263,13 +269,7 @@ export function matchesIsPinnedFilter(
   set: SerializedCharacterSet,
   isPinnedFilters: IsPinnedFilterValue[],
 ): boolean {
-  if (isPinnedFilters.length === 0) return true;
-  const isPinned = set.metadata.isPinned ?? false;
-  return isPinnedFilters.some((filter) => {
-    if (filter === "pinned") return isPinned === true;
-    if (filter === "not-pinned") return isPinned === false;
-    return false;
-  });
+  return matchesPinnedFilter(set, isPinnedFilters, (s) => s.metadata.isPinned ?? false);
 }
 
 /**
@@ -372,16 +372,12 @@ export function sortCharacterSets(
   field: SortField,
   direction: SortDirection,
 ): SerializedCharacterSet[] {
-  return [...sets].sort((a, b) => {
-    // Pinned items always come first
-    const aPinned = a.metadata.isPinned ? 1 : 0;
-    const bPinned = b.metadata.isPinned ? 1 : 0;
-    if (aPinned !== bPinned) return bPinned - aPinned;
-
-    // Apply selected sort
-    const comparison = compareByField(a, b, field);
-    return direction === "asc" ? comparison : -comparison;
-  });
+  return sortWithPinnedFirst(
+    sets,
+    (s) => s.metadata.isPinned ?? false,
+    (a, b) => compareByField(a, b, field),
+    direction
+  );
 }
 
 /**
@@ -405,13 +401,7 @@ export function filterAndSortCharacterSets(
  * Get unique manufacturers from character sets
  */
 export function getAvailableManufacturers(sets: SerializedCharacterSet[]): string[] {
-  const manufacturers = new Set<string>();
-  for (const set of sets) {
-    if (set.metadata.manufacturer) {
-      manufacturers.add(set.metadata.manufacturer);
-    }
-  }
-  return Array.from(manufacturers).sort();
+  return getUniqueOptionalStrings(sets, (s) => s.metadata.manufacturer);
 }
 
 /**
@@ -419,81 +409,47 @@ export function getAvailableManufacturers(sets: SerializedCharacterSet[]): strin
  * If manufacturerFilters is provided, only returns systems for those manufacturers
  */
 export function getAvailableSystems(sets: SerializedCharacterSet[], manufacturerFilters?: string[]): string[] {
-  const systems = new Set<string>();
-  const setsToCheck =
-    manufacturerFilters && manufacturerFilters.length > 0
-      ? sets.filter((set) => set.metadata.manufacturer && manufacturerFilters.includes(set.metadata.manufacturer))
-      : sets;
-
-  for (const set of setsToCheck) {
-    if (set.metadata.system) {
-      systems.add(set.metadata.system);
-    }
-  }
-  return Array.from(systems).sort();
+  return getSystemsForManufacturers(
+    sets,
+    manufacturerFilters ?? [],
+    (s) => s.metadata.manufacturer,
+    (s) => s.metadata.system
+  );
 }
 
 /**
  * Get unique chips from character sets
  */
 export function getAvailableChips(sets: SerializedCharacterSet[]): string[] {
-  const chips = new Set<string>();
-  for (const set of sets) {
-    if (set.metadata.chip) {
-      chips.add(set.metadata.chip);
-    }
-  }
-  return Array.from(chips).sort();
+  return getUniqueOptionalStrings(sets, (s) => s.metadata.chip);
 }
 
 /**
  * Get unique locales from character sets
  */
 export function getAvailableLocales(sets: SerializedCharacterSet[]): string[] {
-  const locales = new Set<string>();
-  for (const set of sets) {
-    if (set.metadata.locale) {
-      locales.add(set.metadata.locale);
-    }
-  }
-  return Array.from(locales).sort();
+  return getUniqueOptionalStrings(sets, (s) => s.metadata.locale);
 }
 
 /**
  * Get unique character counts from character sets
  */
 export function getAvailableCharacterCounts(sets: SerializedCharacterSet[]): number[] {
-  const counts = new Set<number>();
-  for (const set of sets) {
-    counts.add(getCharacterCount(set));
-  }
-  return Array.from(counts).sort((a, b) => a - b);
+  return getUniqueNumbers(sets, (s) => getCharacterCount(s));
 }
 
 /**
  * Get unique tags from character sets
  */
 export function getAvailableTags(sets: SerializedCharacterSet[]): string[] {
-  const tags = new Set<string>();
-  for (const set of sets) {
-    for (const tag of set.metadata.tags ?? []) {
-      tags.add(tag);
-    }
-  }
-  return Array.from(tags).sort();
+  return getUniqueTags(sets, (s) => s.metadata.tags ?? []);
 }
 
 /**
  * Get unique sources from character sets
  */
 export function getAvailableSources(sets: SerializedCharacterSet[]): string[] {
-  const sources = new Set<string>();
-  for (const set of sets) {
-    if (set.metadata.source) {
-      sources.add(set.metadata.source);
-    }
-  }
-  return Array.from(sources).sort();
+  return getUniqueOptionalStrings(sets, (s) => s.metadata.source);
 }
 
 /**
@@ -521,17 +477,13 @@ export function getValidSystemsForManufacturers(
   sets: SerializedCharacterSet[],
   manufacturerFilters: string[],
 ): Set<string> {
-  if (manufacturerFilters.length === 0) {
-    return new Set(getAvailableSystems(sets));
-  }
-
-  const validSystems = new Set<string>();
-  for (const set of sets) {
-    if (set.metadata.manufacturer && manufacturerFilters.includes(set.metadata.manufacturer) && set.metadata.system) {
-      validSystems.add(set.metadata.system);
-    }
-  }
-  return validSystems;
+  const validSystems = getSystemsForManufacturers(
+    sets,
+    manufacturerFilters,
+    (s) => s.metadata.manufacturer,
+    (s) => s.metadata.system
+  );
+  return new Set(validSystems);
 }
 
 /**
@@ -546,8 +498,8 @@ export function filterInvalidSystems(
     return currentSystemFilters;
   }
 
-  const validSystems = getValidSystemsForManufacturers(sets, manufacturerFilters);
-  return currentSystemFilters.filter((s) => validSystems.has(s));
+  const validSystems = getAvailableSystems(sets, manufacturerFilters);
+  return removeInvalidSystemFilters(currentSystemFilters, validSystems);
 }
 
 // ============================================================================

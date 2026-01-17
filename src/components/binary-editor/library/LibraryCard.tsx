@@ -18,39 +18,39 @@
 "use client";
 
 import { useMemo } from "react";
-import { OverflowMenu } from "@/components/ui/OverflowMenu";
+import { LibraryCardBase } from "@/components/ui/library/LibraryCardBase";
+import { LibraryCardCompactBase } from "@/components/ui/library/LibraryCardCompactBase";
+import { LibraryCardEmptyBase } from "@/components/ui/library/LibraryCardEmptyBase";
+import type { LibraryCardMenuItem, LibraryItemBase } from "@/components/ui/library/types";
 import type { SerializedBinaryDocument } from "@/lib/binary-editor/types";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
-import { formatRelativeTime, formatDateWithTime } from "@/lib/utils/formatting";
-import { CheckmarkIcon, PinIcon, PinOutlineIcon } from "@/components/ui/icons/StatusIcons";
-import { FileWithLinesIcon, UploadIcon, TrashIcon, FolderOpenIcon } from "@/components/ui/icons/FileIcons";
+import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/components/ui/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/components/ui/icons/UIIcons";
 
-export interface LibraryCardProps {
-  /** Serialized binary document */
-  document: SerializedBinaryDocument;
-  /** Whether the card is selected (for multi-select) */
-  isSelected?: boolean;
-  /** Whether selection mode is active */
-  selectionMode?: boolean;
-  /** Callback when selection changes */
-  onSelect?: (selected: boolean) => void;
-  /** Callback when edit is clicked */
-  onEdit?: () => void;
-  /** Callback when export is clicked */
-  onExport?: () => void;
-  /** Callback when delete is clicked */
-  onDelete?: () => void;
-  /** Callback when duplicate is clicked */
-  onDuplicate?: () => void;
-  /** Callback when rename is clicked */
-  onRename?: () => void;
-  /** Callback when edit metadata is clicked */
-  onEditMetadata?: () => void;
-  /** Callback when pin is toggled */
-  onTogglePinned?: () => void;
-  /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
-  onOpenInCharacterEditor?: () => void;
+/**
+ * Adapter type that extends LibraryItemBase with binary document specific fields
+ */
+interface BinaryDocumentItem extends LibraryItemBase {
+  metadata: SerializedBinaryDocument["metadata"];
+  binaryData: string;
+}
+
+/**
+ * Convert SerializedBinaryDocument to LibraryItemBase compatible format
+ */
+function toLibraryItem(document: SerializedBinaryDocument): BinaryDocumentItem {
+  return {
+    id: document.metadata.id,
+    name: document.metadata.name,
+    isPinned: document.metadata.isPinned,
+    isBuiltIn: document.metadata.isBuiltIn,
+    createdAt: document.metadata.createdAt,
+    updatedAt: document.metadata.updatedAt,
+    description: document.metadata.description,
+    tags: document.metadata.tags,
+    metadata: document.metadata,
+    binaryData: document.binaryData,
+  };
 }
 
 /**
@@ -141,6 +141,33 @@ function getOriginColorClass(origin: string): string {
   }
 }
 
+export interface LibraryCardProps {
+  /** Serialized binary document */
+  document: SerializedBinaryDocument;
+  /** Whether the card is selected (for multi-select) */
+  isSelected?: boolean;
+  /** Whether selection mode is active */
+  selectionMode?: boolean;
+  /** Callback when selection changes */
+  onSelect?: (selected: boolean) => void;
+  /** Callback when edit is clicked */
+  onEdit?: () => void;
+  /** Callback when export is clicked */
+  onExport?: () => void;
+  /** Callback when delete is clicked */
+  onDelete?: () => void;
+  /** Callback when duplicate is clicked */
+  onDuplicate?: () => void;
+  /** Callback when rename is clicked */
+  onRename?: () => void;
+  /** Callback when edit metadata is clicked */
+  onEditMetadata?: () => void;
+  /** Callback when pin is toggled */
+  onTogglePinned?: () => void;
+  /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
+  onOpenInCharacterEditor?: () => void;
+}
+
 /**
  * Card component for displaying a binary document in the library grid
  */
@@ -161,17 +188,9 @@ export function LibraryCard({
   const { metadata } = document;
   const isCharacterRom = isCharacterRomDocument(document);
 
-  // Handle card click - only toggle selection in selection mode
-  const handleCardClick = () => {
-    if (selectionMode && onSelect) {
-      onSelect(!isSelected);
-    }
-    // Note: Card click does NOT open editor - only the Edit button does
-  };
-
   // Build menu items
-  const menuItems = useMemo(() => {
-    const items = [];
+  const menuItems: LibraryCardMenuItem[] = useMemo(() => {
+    const items: LibraryCardMenuItem[] = [];
 
     if (onTogglePinned && !isCharacterRom) {
       // Don't allow pinning character ROMs (they sync from Character Editor)
@@ -247,132 +266,91 @@ export function LibraryCard({
     return items;
   }, [onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete, onTogglePinned, onOpenInCharacterEditor, metadata.isPinned, metadata.isBuiltIn, isCharacterRom]);
 
-  return (
-    <div
-      onClick={selectionMode ? handleCardClick : undefined}
-      className={`card-retro p-4 flex flex-col gap-3 hover-glow-cyan transition-all h-full relative has-[[aria-expanded=true]]:z-50 ${
-        metadata.isPinned ? "ring-1 ring-retro-yellow/50" : ""
-      } ${isSelected ? "ring-2 ring-retro-cyan bg-retro-cyan/10" : ""} ${
-        selectionMode ? "cursor-pointer" : ""
-      }`}
-    >
-      {/* Selection checkbox */}
-      {selectionMode && (
-        <div className="absolute top-2 left-2 z-10">
-          <div
-            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-              isSelected
-                ? "bg-retro-cyan border-retro-cyan"
-                : "border-retro-grid/50 bg-retro-dark/50"
-            }`}
-          >
-            {isSelected && (
-              <CheckmarkIcon className="w-3 h-3 text-retro-dark" />
-            )}
-          </div>
-        </div>
-      )}
+  // Convert to library item format
+  const item = useMemo(() => toLibraryItem(document), [document]);
 
-      {/* Header with title and menu */}
-      <div className={`flex items-start justify-between gap-2 ${selectionMode ? "ml-6" : ""}`}>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-retro-cyan truncate flex items-center gap-1.5">
-            {metadata.isPinned && (
-              <PinIcon className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" />
-            )}
-            {metadata.name}
-          </h3>
-          {metadata.fileName && metadata.fileName !== metadata.name && (
-            <p className="text-[10px] text-gray-500 mt-0.5 truncate">{metadata.fileName}</p>
-          )}
-          {metadata.description && (
-            <p className="text-xs text-gray-400 line-clamp-2 mt-0.5">{metadata.description}</p>
-          )}
-          {metadata.tags && metadata.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-1">
-              {metadata.tags.map((tag, index) => (
-                <span
-                  key={`tag-${index}`}
-                  className="px-1.5 py-0.5 bg-retro-amber/15 text-retro-amber/80 rounded text-[10px]"
-                >
-                  {tag}
-                </span>
+  return (
+    <LibraryCardBase
+      item={item}
+      isSelected={isSelected}
+      selectionMode={selectionMode}
+      onSelect={onSelect}
+      menuItems={menuItems}
+      menuLabel="Document actions"
+      onEdit={onEdit}
+      previewClassName={isCharacterRom ? "bg-retro-violet/10" : "bg-black/30"}
+      renderMetadataLine={(item) => {
+        const itemMeta = (item as BinaryDocumentItem).metadata;
+        if (itemMeta.fileName && itemMeta.fileName !== item.name) {
+          return <span className="truncate">{itemMeta.fileName}</span>;
+        }
+        return null;
+      }}
+      renderPreview={(item) => {
+        const itemData = (item as BinaryDocumentItem).binaryData;
+        return (
+          <div className="relative overflow-hidden w-full">
+            <div className="px-2 py-2 font-mono text-[9px] leading-relaxed flex flex-col items-center">
+              {getHexPreview(itemData, 8).map((line, i) => (
+                <div key={i} className="flex gap-2 whitespace-nowrap">
+                  {/* Address column */}
+                  <span className="text-retro-cyan/60">{line.address}</span>
+                  {/* Hex bytes */}
+                  <span className="text-gray-500">{line.hex}</span>
+                  {/* ASCII interpretation */}
+                  <span className="text-retro-amber/50">{line.ascii}</span>
+                </div>
               ))}
             </div>
-          )}
-        </div>
-
-        <div className="flex-shrink-0">
-          {menuItems.length > 0 && (
-            <OverflowMenu items={menuItems} align="right" label="Document actions" />
-          )}
-        </div>
-      </div>
-
-      {/* Preview area - hex editor style preview with fade */}
-      <div className={`relative overflow-hidden rounded mt-auto ${
-        isCharacterRom ? "bg-retro-violet/10" : "bg-black/30"
-      }`}>
-        <div className="px-2 py-2 font-mono text-[9px] leading-relaxed flex flex-col items-center">
-          {getHexPreview(document.binaryData, 8).map((line, i) => (
-            <div key={i} className="flex gap-2 whitespace-nowrap">
-              {/* Address column */}
-              <span className="text-retro-cyan/60">{line.address}</span>
-              {/* Hex bytes */}
-              <span className="text-gray-500">{line.hex}</span>
-              {/* ASCII interpretation */}
-              <span className="text-retro-amber/50">{line.ascii}</span>
-            </div>
-          ))}
-        </div>
-        {/* Gradient fade at bottom */}
-        <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-retro-dark/90 to-transparent pointer-events-none" />
-        {/* Character ROM indicator in corner */}
-        {isCharacterRom && (
-          <div className="absolute top-1 right-1">
-            <CharacterRomGridIcon className="w-4 h-4 text-retro-violet/60" />
+            {/* Gradient fade at bottom */}
+            <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-retro-dark/90 to-transparent pointer-events-none" />
+            {/* Character ROM indicator in corner */}
+            {isCharacterRom && (
+              <div className="absolute top-1 right-1">
+                <CharacterRomGridIcon className="w-4 h-4 text-retro-violet/60" />
+              </div>
+            )}
           </div>
-        )}
-      </div>
-
-      {/* Footer with size, origin, dates, and actions */}
-      <div className="flex flex-col gap-2 pt-2 border-t border-retro-grid/30 text-[10px]">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        );
+      }}
+      renderFooterBadges={(item) => {
+        const itemMeta = (item as BinaryDocumentItem).metadata;
+        return (
+          <>
             {/* Size badge */}
             <span className="px-1.5 py-0.5 bg-retro-purple/30 text-retro-pink rounded">
-              {formatFileSize(metadata.fileSize)}
+              {formatFileSize(itemMeta.fileSize)}
             </span>
 
             {/* Origin badge - only show for meaningful origins (not "created") */}
-            {metadata.origin !== "created" && (
+            {itemMeta.origin !== "created" && (
               isCharacterRom && onOpenInCharacterEditor ? (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenInCharacterEditor();
                   }}
-                  className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
+                  className={`px-1.5 py-0.5 rounded ${getOriginColorClass(itemMeta.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
                   title="Open in Character Editor"
                 >
-                  {getOriginLabel(metadata.origin)}
+                  {getOriginLabel(itemMeta.origin)}
                 </button>
               ) : (
-                <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(metadata.origin)}`}>
-                  {getOriginLabel(metadata.origin)}
+                <span className={`px-1.5 py-0.5 rounded ${getOriginColorClass(itemMeta.origin)}`}>
+                  {getOriginLabel(itemMeta.origin)}
                 </span>
               )
             )}
 
             {/* Built-in badge */}
-            {metadata.isBuiltIn && (
+            {itemMeta.isBuiltIn && (
               <span className="px-1.5 py-0.5 bg-retro-amber/20 text-retro-amber rounded">
                 Built-in
               </span>
             )}
 
             {/* Character Editor link icon - clickable */}
-            {metadata.linkedCharacterSetId && onOpenInCharacterEditor && (
+            {itemMeta.linkedCharacterSetId && onOpenInCharacterEditor && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -384,35 +362,10 @@ export function LibraryCard({
                 <CharacterRomLinkIcon className="w-3.5 h-3.5" />
               </button>
             )}
-          </div>
-
-          {/* Quick action button */}
-          {onEdit && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-              className="px-2 py-1 text-xs bg-retro-amber/20 text-retro-amber rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)]"
-            >
-              Edit
-            </button>
-          )}
-        </div>
-
-        {/* Dates */}
-        <div className="flex items-center justify-between text-gray-500">
-          <span title={`Created: ${formatDateWithTime(metadata.createdAt)}`}>
-            <span className="text-[8px] text-gray-600">Created:</span>{" "}
-            {formatRelativeTime(metadata.createdAt)}
-          </span>
-          <span title={`Modified: ${formatDateWithTime(metadata.updatedAt)}`}>
-            <span className="text-[8px] text-gray-600">Modified:</span>{" "}
-            {formatRelativeTime(metadata.updatedAt)}
-          </span>
-        </div>
-      </div>
-    </div>
+          </>
+        );
+      }}
+    />
   );
 }
 
@@ -445,116 +398,54 @@ export function LibraryCardCompact({
   onDelete,
   onTogglePinned,
 }: LibraryCardCompactProps) {
-  const { metadata } = document;
 
-  const handleClick = () => {
-    if (selectionMode && onSelect) {
-      onSelect(!isSelected);
-    } else if (onClick) {
-      onClick();
-    }
-  };
+  // Convert to library item format
+  const item = useMemo(() => toLibraryItem(document), [document]);
 
   return (
-    <div
-      onClick={handleClick}
-      className={`
-        group w-full p-3 rounded border text-left transition-all cursor-pointer
-        ${
-          isSelected
-            ? "border-retro-cyan bg-retro-cyan/10"
-            : "border-retro-grid/30 bg-retro-navy/30 hover:border-retro-grid/50"
+    <LibraryCardCompactBase
+      item={item}
+      isSelected={isSelected}
+      selectionMode={selectionMode}
+      onSelect={onSelect}
+      onClick={onClick}
+      onDelete={onDelete}
+      onTogglePinned={onTogglePinned}
+      renderIcon={() => (
+        <div className="flex-shrink-0 bg-black/30 p-1.5 rounded">
+          <FileWithLinesIcon className="w-5 h-5 text-retro-grid/50" />
+        </div>
+      )}
+      renderTitleExtra={(item) => {
+        const itemMeta = (item as BinaryDocumentItem).metadata;
+        if (itemMeta.linkedCharacterSetId) {
+          return <LinkIcon className="w-3 h-3 text-retro-violet flex-shrink-0" />;
         }
-      `}
-    >
-      <div className="flex items-center gap-3">
-        {/* Selection checkbox or pin indicator */}
-        {selectionMode ? (
-          <div
-            className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-              isSelected
-                ? "bg-retro-cyan border-retro-cyan"
-                : "border-retro-grid/50 bg-retro-dark/50"
-            }`}
-          >
-            {isSelected && (
-              <CheckmarkIcon className="w-3 h-3 text-retro-dark" />
-            )}
-          </div>
-        ) : metadata.isPinned ? (
-          <PinIcon className="w-4 h-4 text-retro-amber flex-shrink-0" />
-        ) : (
-          <div className="flex-shrink-0 bg-black/30 p-1.5 rounded">
-            <FileWithLinesIcon className="w-5 h-5 text-retro-grid/50" />
-          </div>
-        )}
-
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-gray-200 truncate flex items-center gap-2">
-            {metadata.name}
-            {metadata.linkedCharacterSetId && (
-              <LinkIcon className="w-3 h-3 text-retro-violet flex-shrink-0" />
-            )}
-          </div>
-          <div className="text-[10px] text-gray-500 flex items-center gap-2">
-            <span>{formatFileSize(metadata.fileSize)}</span>
-            {metadata.origin !== "created" && (
+        return null;
+      }}
+      renderMetadataLine={(item) => {
+        const itemMeta = (item as BinaryDocumentItem).metadata;
+        return (
+          <span className="flex items-center gap-2">
+            <span>{formatFileSize(itemMeta.fileSize)}</span>
+            {itemMeta.origin !== "created" && (
               <>
                 <span>·</span>
-                <span className={getOriginColorClass(metadata.origin).replace("bg-", "text-").split(" ")[1]}>
-                  {getOriginLabel(metadata.origin)}
+                <span className={getOriginColorClass(itemMeta.origin).replace("bg-", "text-").split(" ")[1]}>
+                  {getOriginLabel(itemMeta.origin)}
                 </span>
               </>
             )}
-            {metadata.tags && metadata.tags.length > 0 && (
+            {itemMeta.tags && itemMeta.tags.length > 0 && (
               <>
                 <span>·</span>
-                <span className="text-retro-amber/60">{metadata.tags.length} tags</span>
+                <span className="text-retro-amber/60">{itemMeta.tags.length} tags</span>
               </>
             )}
-          </div>
-        </div>
-
-        {/* Action buttons - only show when not in selection mode */}
-        {!selectionMode && (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            {onTogglePinned && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTogglePinned();
-                }}
-                className={`p-1.5 rounded transition-colors ${
-                  metadata.isPinned
-                    ? "text-retro-amber hover:text-retro-amber/70"
-                    : "text-gray-500 hover:text-retro-amber"
-                }`}
-                title={metadata.isPinned ? "Unpin" : "Pin to top"}
-              >
-                <PinOutlineIcon className="w-4 h-4" filled={metadata.isPinned} />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete();
-                }}
-                className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors"
-                title="Delete"
-              >
-                <TrashIcon className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Selection indicator in selection mode */}
-        {selectionMode && isSelected && (
-          <CheckmarkIcon className="w-4 h-4 text-retro-cyan flex-shrink-0" />
-        )}
-      </div>
-    </div>
+          </span>
+        );
+      }}
+    />
   );
 }
 
@@ -569,36 +460,28 @@ export function LibraryCardEmpty({
   onCreate?: () => void;
 }) {
   return (
-    <div className="card-retro p-6 flex flex-col items-center justify-center gap-4 border-dashed">
-      <div className="w-12 h-12 rounded-full bg-retro-cyan/20 flex items-center justify-center">
-        <UploadIcon className="w-6 h-6 text-retro-cyan" />
-      </div>
-
-      <div className="text-center">
-        <p className="text-sm text-gray-300">Add a binary file</p>
-        <p className="text-xs text-gray-500 mt-1">Open a ROM file or create a new document</p>
-      </div>
-
-      <div className="flex gap-2">
-        {onCreate && (
-          <button
-            onClick={onCreate}
-            className="px-3 py-1.5 text-xs bg-retro-pink/20 text-retro-pink rounded hover:bg-retro-pink/30 transition-colors flex items-center gap-1"
-          >
-            <PlusIcon className="w-3 h-3" />
-            New
-          </button>
-        )}
-        {onOpen && (
-          <button
-            onClick={onOpen}
-            className="px-3 py-1.5 text-xs bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors flex items-center gap-1"
-          >
-            <FolderOpenIcon className="w-3 h-3" />
-            Open
-          </button>
-        )}
-      </div>
-    </div>
+    <LibraryCardEmptyBase
+      icon={<UploadIcon className="w-6 h-6 text-retro-cyan" />}
+      title="Add a binary file"
+      subtitle="Open a ROM file or create a new document"
+      primaryAction={
+        onCreate
+          ? {
+              label: "New",
+              icon: <PlusIcon className="w-3 h-3" />,
+              onClick: onCreate,
+            }
+          : undefined
+      }
+      secondaryAction={
+        onOpen
+          ? {
+              label: "Open",
+              icon: <FolderOpenIcon className="w-3 h-3" />,
+              onClick: onOpen,
+            }
+          : undefined
+      }
+    />
   );
 }

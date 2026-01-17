@@ -20,17 +20,11 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
-import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
-import {
-  SearchIcon,
-  CloseIcon,
-  FilterIcon,
-  FirstPageIcon,
-  LastPageIcon,
-  GridViewIcon,
-  ListViewIcon,
-} from "@/components/ui/icons/UIIcons";
-import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons/ArrowIcons";
+import { SearchIcon, CloseIcon, FilterIcon } from "@/components/ui/icons/UIIcons";
+import { PaginationControls } from "@/components/ui/library/PaginationControls";
+import { SortControls } from "@/components/ui/library/SortControls";
+import { SelectionModeControls } from "@/components/ui/library/SelectionModeControls";
+import { ViewModeToggle } from "@/components/ui/library/ViewModeToggle";
 import {
   PAGE_SIZE_OPTIONS,
   type PageSize,
@@ -390,32 +384,13 @@ export function LibraryFilters({
 
         {/* Sort controls */}
         {onSortFieldChange && onSortDirectionToggle && (
-          <div className="flex gap-1 items-center">
-            <span className="text-xs text-gray-400 mr-1">Sort:</span>
-            {/* Sort field dropdown */}
-            <SingleSelectDropdown
-              options={SORT_OPTIONS}
-              value={sortField}
-              onChange={onSortFieldChange}
-              ariaLabel="Sort by"
-              className="min-w-[180px]"
-            />
-
-            {/* Sort direction toggle button */}
-            <button
-              type="button"
-              onClick={onSortDirectionToggle}
-              className={`px-3 py-2 border rounded-lg text-xs font-mono transition-colors ${
-                sortDirection === "desc"
-                  ? "bg-amber-500/20 border-amber-500/50 text-amber-400"
-                  : "bg-retro-navy/50 border-retro-grid/50 text-gray-400 hover:text-gray-200 hover:border-retro-cyan/50"
-              }`}
-              aria-label={sortDirection === "asc" ? "Sort ascending (A to Z)" : "Sort descending (Z to A)"}
-              title={sortDirection === "asc" ? "Ascending (A→Z)" : "Descending (Z→A)"}
-            >
-              {sortDirection === "asc" ? "abc" : "cba"}
-            </button>
-          </div>
+          <SortControls
+            sortField={sortField}
+            sortDirection={sortDirection}
+            sortOptions={SORT_OPTIONS}
+            onSortFieldChange={onSortFieldChange}
+            onSortDirectionToggle={onSortDirectionToggle}
+          />
         )}
       </div>
 
@@ -582,72 +557,19 @@ export function LibraryFilters({
         </div>
 
         {/* Center: Page navigation */}
-        <div className="flex items-center gap-3">
-          {/* Page size */}
-          {pagination && onPageSizeChange && pagination.totalItems >= 20 && (
-            <div className="flex items-center gap-2">
-              <span>Show:</span>
-              <SingleSelectDropdown
-                options={PAGE_SIZE_OPTIONS.map((size) => ({
-                  value: size,
-                  label: size === "all" ? "All" : String(size),
-                }))}
-                value={pagination.pageSize}
-                onChange={(value) => onPageSizeChange(value as PageSize)}
-                ariaLabel="Items per page"
-                className="w-20"
-                numericSort
-              />
-            </div>
-          )}
-
-          {/* Page navigation */}
-          {pagination && onPageChange && pagination.totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => onPageChange(1)}
-                disabled={!pagination.hasPreviousPage}
-                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                aria-label="First page"
-                title="First page"
-              >
-                <FirstPageIcon className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => onPageChange(pagination.currentPage - 1)}
-                disabled={!pagination.hasPreviousPage}
-                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                aria-label="Previous page"
-                title="Previous page"
-              >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-              </button>
-
-              <span className="px-2 text-gray-300">
-                {pagination.currentPage} / {pagination.totalPages}
-              </span>
-
-              <button
-                onClick={() => onPageChange(pagination.currentPage + 1)}
-                disabled={!pagination.hasNextPage}
-                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                aria-label="Next page"
-                title="Next page"
-              >
-                <ArrowRightIcon className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => onPageChange(pagination.totalPages)}
-                disabled={!pagination.hasNextPage}
-                className="p-1 text-gray-400 hover:text-retro-cyan disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
-                aria-label="Last page"
-                title="Last page"
-              >
-                <LastPageIcon className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
+        {pagination && onPageSizeChange && onPageChange && (
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            hasPreviousPage={pagination.hasPreviousPage}
+            hasNextPage={pagination.hasNextPage}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            pageSizeOptions={PAGE_SIZE_OPTIONS}
+            onPageChange={onPageChange}
+            onPageSizeChange={(size) => onPageSizeChange(size as PageSize)}
+          />
+        )}
 
         {/* Right: Clear filters, view mode toggle, and Select button */}
         <div className="flex items-center gap-3">
@@ -663,71 +585,18 @@ export function LibraryFilters({
 
           {/* View mode toggle */}
           {onViewModeChange && !selectionMode && (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => onViewModeChange("grid")}
-                className={`p-2 rounded transition-colors ${
-                  viewMode === "grid"
-                    ? "bg-retro-cyan/20 text-retro-cyan"
-                    : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
-                }`}
-                title="Grid view"
-              >
-                <GridViewIcon className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => onViewModeChange("list")}
-                className={`p-2 rounded transition-colors ${
-                  viewMode === "list"
-                    ? "bg-retro-cyan/20 text-retro-cyan"
-                    : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
-                }`}
-                title="List view"
-              >
-                <ListViewIcon className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Select button - normal mode */}
-          {onEnterSelectionMode && !selectionMode && (
-            <button
-              onClick={onEnterSelectionMode}
-              className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
-            >
-              Select
-            </button>
+            <ViewModeToggle viewMode={viewMode} onViewModeChange={onViewModeChange} />
           )}
 
           {/* Selection mode controls */}
-          {selectionMode && (
-            <>
-              {onSelectAll && (
-                <button
-                  onClick={onSelectAll}
-                  className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
-                >
-                  Select All
-                </button>
-              )}
-              {onCancelSelection && (
-                <button
-                  onClick={onCancelSelection}
-                  className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
-                >
-                  Cancel
-                </button>
-              )}
-              {onDeleteSelected && selectedCount > 0 && (
-                <button
-                  onClick={onDeleteSelected}
-                  className="px-3 py-1.5 text-xs bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
-                >
-                  Delete ({selectedCount})
-                </button>
-              )}
-            </>
-          )}
+          <SelectionModeControls
+            selectionMode={selectionMode}
+            selectedCount={selectedCount}
+            onEnterSelectionMode={onEnterSelectionMode}
+            onSelectAll={onSelectAll}
+            onCancelSelection={onCancelSelection}
+            onDeleteSelected={onDeleteSelected}
+          />
         </div>
       </div>
     </div>

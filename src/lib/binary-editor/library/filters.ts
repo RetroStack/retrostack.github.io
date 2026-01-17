@@ -14,6 +14,18 @@ export type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 // Import for local use
 import type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 
+// Import shared filter utilities
+import {
+  matchesOptionalStringFilter,
+  matchesArrayFilter,
+  matchesPinnedFilter,
+  sortWithPinnedFirst,
+  getUniqueOptionalStrings,
+  getUniqueTags,
+  getSystemsForManufacturers,
+  removeInvalidSystemFilters,
+} from "@/lib/filters/utils";
+
 /**
  * Sort field options for binary documents
  */
@@ -230,9 +242,7 @@ export function matchesTagFilter(
   doc: SerializedBinaryDocument,
   tagFilters: string[]
 ): boolean {
-  if (tagFilters.length === 0) return true;
-  const docTags = doc.metadata.tags ?? [];
-  return tagFilters.some((tag) => docTags.includes(tag));
+  return matchesArrayFilter(doc, tagFilters, (d) => d.metadata.tags ?? []);
 }
 
 /**
@@ -242,13 +252,7 @@ export function matchesIsPinnedFilter(
   doc: SerializedBinaryDocument,
   isPinnedFilters: IsPinnedFilterValue[]
 ): boolean {
-  if (isPinnedFilters.length === 0) return true;
-  const isPinned = doc.metadata.isPinned ?? false;
-  return isPinnedFilters.some((filter) => {
-    if (filter === "pinned") return isPinned === true;
-    if (filter === "not-pinned") return isPinned === false;
-    return false;
-  });
+  return matchesPinnedFilter(doc, isPinnedFilters, (d) => d.metadata.isPinned ?? false);
 }
 
 /**
@@ -258,6 +262,7 @@ export function matchesSourceFilter(
   doc: SerializedBinaryDocument,
   sourceFilters: string[]
 ): boolean {
+  // Note: source defaults to "yourself" if not set, so we can't use matchesOptionalStringFilter directly
   if (sourceFilters.length === 0) return true;
   const source = doc.metadata.source ?? "yourself";
   return sourceFilters.includes(source);
@@ -270,10 +275,7 @@ export function matchesManufacturerFilter(
   doc: SerializedBinaryDocument,
   manufacturerFilters: string[]
 ): boolean {
-  if (manufacturerFilters.length === 0) return true;
-  const manufacturer = doc.metadata.manufacturer;
-  if (!manufacturer) return false;
-  return manufacturerFilters.includes(manufacturer);
+  return matchesOptionalStringFilter(doc, manufacturerFilters, (d) => d.metadata.manufacturer);
 }
 
 /**
@@ -283,10 +285,7 @@ export function matchesSystemFilter(
   doc: SerializedBinaryDocument,
   systemFilters: string[]
 ): boolean {
-  if (systemFilters.length === 0) return true;
-  const system = doc.metadata.system;
-  if (!system) return false;
-  return systemFilters.includes(system);
+  return matchesOptionalStringFilter(doc, systemFilters, (d) => d.metadata.system);
 }
 
 /**
@@ -296,10 +295,7 @@ export function matchesChipFilter(
   doc: SerializedBinaryDocument,
   chipFilters: string[]
 ): boolean {
-  if (chipFilters.length === 0) return true;
-  const chip = doc.metadata.chip;
-  if (!chip) return false;
-  return chipFilters.includes(chip);
+  return matchesOptionalStringFilter(doc, chipFilters, (d) => d.metadata.chip);
 }
 
 /**
@@ -309,10 +305,7 @@ export function matchesLocaleFilter(
   doc: SerializedBinaryDocument,
   localeFilters: string[]
 ): boolean {
-  if (localeFilters.length === 0) return true;
-  const locale = doc.metadata.locale;
-  if (!locale) return false;
-  return localeFilters.includes(locale);
+  return matchesOptionalStringFilter(doc, localeFilters, (d) => d.metadata.locale);
 }
 
 /**
@@ -441,16 +434,12 @@ export function sortDocuments(
   field: SortField,
   direction: SortDirection
 ): SerializedBinaryDocument[] {
-  return [...docs].sort((a, b) => {
-    // Pinned items always come first
-    const aPinned = a.metadata.isPinned ? 1 : 0;
-    const bPinned = b.metadata.isPinned ? 1 : 0;
-    if (aPinned !== bPinned) return bPinned - aPinned;
-
-    // Apply selected sort
-    const comparison = compareByField(a, b, field);
-    return direction === "asc" ? comparison : -comparison;
-  });
+  return sortWithPinnedFirst(
+    docs,
+    (d) => d.metadata.isPinned ?? false,
+    (a, b) => compareByField(a, b, field),
+    direction
+  );
 }
 
 /**
@@ -474,13 +463,7 @@ export function filterAndSortDocuments(
  * Get unique tags from documents
  */
 export function getAvailableTags(docs: SerializedBinaryDocument[]): string[] {
-  const tags = new Set<string>();
-  for (const doc of docs) {
-    for (const tag of doc.metadata.tags ?? []) {
-      tags.add(tag);
-    }
-  }
-  return Array.from(tags).sort();
+  return getUniqueTags(docs, (d) => d.metadata.tags ?? []);
 }
 
 /**
@@ -506,6 +489,7 @@ export function getAvailableFileSizeRanges(docs: SerializedBinaryDocument[]): Fi
 
 /**
  * Get unique sources from documents
+ * Note: Includes default "yourself" for documents without source
  */
 export function getAvailableSources(docs: SerializedBinaryDocument[]): string[] {
   const sources = new Set<string>();
@@ -520,13 +504,7 @@ export function getAvailableSources(docs: SerializedBinaryDocument[]): string[] 
  * Get unique manufacturers from documents
  */
 export function getAvailableManufacturers(docs: SerializedBinaryDocument[]): string[] {
-  const manufacturers = new Set<string>();
-  for (const doc of docs) {
-    if (doc.metadata.manufacturer) {
-      manufacturers.add(doc.metadata.manufacturer);
-    }
-  }
-  return Array.from(manufacturers).sort();
+  return getUniqueOptionalStrings(docs, (d) => d.metadata.manufacturer);
 }
 
 /**
@@ -537,43 +515,26 @@ export function getAvailableSystems(
   docs: SerializedBinaryDocument[],
   manufacturerFilters: string[] = []
 ): string[] {
-  const systems = new Set<string>();
-  for (const doc of docs) {
-    if (doc.metadata.system) {
-      // If manufacturer filters are active, only include systems from those manufacturers
-      if (manufacturerFilters.length === 0 ||
-          (doc.metadata.manufacturer && manufacturerFilters.includes(doc.metadata.manufacturer))) {
-        systems.add(doc.metadata.system);
-      }
-    }
-  }
-  return Array.from(systems).sort();
+  return getSystemsForManufacturers(
+    docs,
+    manufacturerFilters,
+    (d) => d.metadata.manufacturer,
+    (d) => d.metadata.system
+  );
 }
 
 /**
  * Get unique chips from documents
  */
 export function getAvailableChips(docs: SerializedBinaryDocument[]): string[] {
-  const chips = new Set<string>();
-  for (const doc of docs) {
-    if (doc.metadata.chip) {
-      chips.add(doc.metadata.chip);
-    }
-  }
-  return Array.from(chips).sort();
+  return getUniqueOptionalStrings(docs, (d) => d.metadata.chip);
 }
 
 /**
  * Get unique locales from documents
  */
 export function getAvailableLocales(docs: SerializedBinaryDocument[]): string[] {
-  const locales = new Set<string>();
-  for (const doc of docs) {
-    if (doc.metadata.locale) {
-      locales.add(doc.metadata.locale);
-    }
-  }
-  return Array.from(locales).sort();
+  return getUniqueOptionalStrings(docs, (d) => d.metadata.locale);
 }
 
 /**
@@ -585,7 +546,7 @@ export function filterInvalidSystems(
   manufacturerFilters: string[]
 ): string[] {
   const validSystems = getAvailableSystems(docs, manufacturerFilters);
-  return systemFilters.filter((system) => validSystems.includes(system));
+  return removeInvalidSystemFilters(systemFilters, validSystems);
 }
 
 // ============================================================================

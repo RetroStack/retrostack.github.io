@@ -1,0 +1,96 @@
+/**
+ * Selection Mode Controls Component
+ *
+ * Shared selection mode controls for library views.
+ * Includes Select button for entering selection mode and
+ * Select All, Cancel, Delete buttons when in selection mode.
+ *
+ * @module components/ui/library/SelectionModeControls
+ */
+"use client";
+
+export interface SelectionModeControlsProps {
+  /** Whether selection mode is active */
+  selectionMode: boolean;
+  /** Number of selected items */
+  selectedCount: number;
+  /** Callback to enter selection mode */
+  onEnterSelectionMode?: () => void;
+  /** Callback to select all */
+  onSelectAll?: () => void;
+  /** Callback to cancel selection mode */
+  onCancelSelection?: () => void;
+  /** Callback to delete selected items */
+  onDeleteSelected?: () => void;
+}
+
+/**
+ * Selection mode controls for library views
+ *
+ * Shows "Select" button in normal mode and
+ * "Select All", "Cancel", "Delete (n)" buttons in selection mode.
+ *
+ * @example
+ * ```tsx
+ * <SelectionModeControls
+ *   selectionMode={isSelecting}
+ *   selectedCount={selectedIds.length}
+ *   onEnterSelectionMode={handleEnterSelection}
+ *   onSelectAll={handleSelectAll}
+ *   onCancelSelection={handleCancel}
+ *   onDeleteSelected={handleDelete}
+ * />
+ * ```
+ */
+export function SelectionModeControls({
+  selectionMode,
+  selectedCount,
+  onEnterSelectionMode,
+  onSelectAll,
+  onCancelSelection,
+  onDeleteSelected,
+}: SelectionModeControlsProps) {
+  return (
+    <>
+      {/* Select button - normal mode */}
+      {onEnterSelectionMode && !selectionMode && (
+        <button
+          onClick={onEnterSelectionMode}
+          className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
+        >
+          Select
+        </button>
+      )}
+
+      {/* Selection mode controls */}
+      {selectionMode && (
+        <>
+          {onSelectAll && (
+            <button
+              onClick={onSelectAll}
+              className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
+            >
+              Select All
+            </button>
+          )}
+          {onCancelSelection && (
+            <button
+              onClick={onCancelSelection}
+              className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
+            >
+              Cancel
+            </button>
+          )}
+          {onDeleteSelected && selectedCount > 0 && (
+            <button
+              onClick={onDeleteSelected}
+              className="px-3 py-1.5 text-xs bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors"
+            >
+              Delete ({selectedCount})
+            </button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
