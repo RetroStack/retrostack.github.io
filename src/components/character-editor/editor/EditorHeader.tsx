@@ -106,12 +106,9 @@ export function EditorHeader({
         <span className="hidden sm:inline">Back</span>
       </button>
 
-      {/* Divider */}
-      <div className="w-px h-4 bg-retro-grid/50" />
-
       {/* Character set name with read-only/dirty indicator */}
       <div className="flex items-center gap-2 text-sm text-gray-300 min-w-0">
-        <span className="truncate max-w-[150px] sm:max-w-[200px]" title={characterSetName}>
+        <span className="hidden sm:inline truncate max-w-[150px] sm:max-w-[200px]" title={characterSetName}>
           {characterSetName}
         </span>
         {isBuiltIn && (
@@ -190,9 +187,6 @@ export function EditorHeader({
           </button>
         </Tooltip>
       </div>
-
-      {/* Divider */}
-      <div className="w-px h-4 bg-retro-grid/50" />
 
       {/* Color preset selector */}
       <ColorPresetSelector colors={colors} onColorsChange={onColorsChange} />

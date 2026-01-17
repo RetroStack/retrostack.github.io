@@ -57,6 +57,10 @@ export interface DrawingToolbarProps {
   showBrushSize?: boolean;
   /** Whether fill mode is applicable for current tool */
   showFillMode?: boolean;
+  /** Whether draw/erase mode toggle is applicable for current tool */
+  showDrawModeToggle?: boolean;
+  /** Toolbar orientation */
+  orientation?: "vertical" | "horizontal";
 }
 
 interface ToolButtonProps {
@@ -67,13 +71,14 @@ interface ToolButtonProps {
   tooltip: string;
   shortcut?: string;
   icon: React.ReactNode;
+  tooltipPosition?: "top" | "right" | "bottom" | "left";
 }
 
-function ToolButton({ tool, selectedTool, onClick, disabled, tooltip, shortcut, icon }: ToolButtonProps) {
+function ToolButton({ tool, selectedTool, onClick, disabled, tooltip, shortcut, icon, tooltipPosition = "right" }: ToolButtonProps) {
   const isSelected = tool === selectedTool;
 
   return (
-    <Tooltip content={tooltip} shortcut={shortcut} position="right">
+    <Tooltip content={tooltip} shortcut={shortcut} position={tooltipPosition}>
       <button
         onClick={() => onClick(tool)}
         disabled={disabled}
@@ -103,13 +108,14 @@ interface FillModeToggleProps {
   fillMode: ShapeFillMode;
   onFillModeChange: (mode: ShapeFillMode) => void;
   disabled?: boolean;
+  tooltipPosition?: "top" | "right" | "bottom" | "left";
 }
 
 /**
  * Toggle button for fill mode (outline/filled)
  * Shows current mode icon, amber when filled
  */
-function FillModeToggle({ fillMode, onFillModeChange, disabled }: FillModeToggleProps) {
+function FillModeToggle({ fillMode, onFillModeChange, disabled, tooltipPosition = "right" }: FillModeToggleProps) {
   const isFilled = fillMode === "filled";
 
   const handleToggle = useCallback(() => {
@@ -117,7 +123,7 @@ function FillModeToggle({ fillMode, onFillModeChange, disabled }: FillModeToggle
   }, [isFilled, onFillModeChange]);
 
   return (
-    <Tooltip content={isFilled ? "Filled (click for outline)" : "Outline (click for filled)"} position="right">
+    <Tooltip content={isFilled ? "Filled (click for outline)" : "Outline (click for filled)"} position={tooltipPosition}>
       <button
         onClick={handleToggle}
         disabled={disabled}
@@ -156,6 +162,8 @@ export function DrawingToolbar({
   className = "",
   showBrushSize = true,
   showFillMode = false,
+  showDrawModeToggle = true,
+  orientation = "vertical",
 }: DrawingToolbarProps) {
   const handleToolClick = useCallback(
     (tool: DrawingTool) => {
@@ -165,37 +173,70 @@ export function DrawingToolbar({
   );
 
   const brushSizes: BrushSize[] = [1, 2, 3, 4];
+  const isHorizontal = orientation === "horizontal";
+  const tooltipPosition = isHorizontal ? "top" : "right";
+
+  // Separator component based on orientation
+  const Separator = () => (
+    <div
+      className={
+        isHorizontal
+          ? "h-8 w-px bg-retro-grid/30 mx-2"
+          : "w-full h-px bg-retro-grid/30 my-1"
+      }
+    />
+  );
 
   return (
     <div
       className={`
-        flex flex-col items-center gap-1 py-2 px-1 bg-retro-navy/50 border-r border-retro-grid/30
+        flex items-center gap-1 bg-retro-navy/50
+        ${isHorizontal
+          ? "flex-row flex-wrap justify-center py-2 px-4 border-b border-retro-grid/30"
+          : "flex-col py-2 px-1 border-r border-retro-grid/30"
+        }
         ${className}
       `}
       role="toolbar"
       aria-label="Drawing tools"
     >
       {/* Draw/Erase mode toggle */}
-      <Tooltip content={drawValue ? "Drawing mode (click to erase)" : "Erase mode (click to draw)"} position="right">
+      <Tooltip
+        content={
+          !showDrawModeToggle
+            ? "Pencil toggles pixels automatically"
+            : drawValue
+              ? "Drawing mode (click to erase)"
+              : "Erase mode (click to draw)"
+        }
+        position={tooltipPosition}
+      >
         <button
           onClick={onToggleDrawMode}
-          disabled={disabled}
+          disabled={disabled || !showDrawModeToggle}
           className={`
-            p-2 rounded transition-all duration-150 mb-1
-            ${drawValue ? "" : "bg-amber-500/20 text-amber-400 border border-amber-500/50"}
-            ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+            p-2 rounded transition-all duration-150
+            ${isHorizontal ? "mr-1" : "mb-1"}
+            ${
+              !showDrawModeToggle
+                ? "opacity-20 grayscale border border-dashed border-gray-600"
+                : drawValue
+                  ? ""
+                  : "bg-amber-500/20 text-amber-400 border border-amber-500/50"
+            }
+            ${disabled || !showDrawModeToggle ? "cursor-not-allowed" : "cursor-pointer"}
           `}
           aria-pressed={!drawValue}
           aria-label={drawValue ? "Drawing mode" : "Erase mode"}
         >
-          <EraserIcon className={`w-6 h-6 ${drawValue ? "opacity-50" : ""}`} />
+          <EraserIcon className={`w-6 h-6 ${showDrawModeToggle && drawValue ? "opacity-50" : ""}`} />
         </button>
       </Tooltip>
 
-      <div className="w-full h-px bg-retro-grid/30 my-1" />
+      <Separator />
 
       {/* Tool buttons */}
-      <div className="flex items-center justify-center gap-1">
+      <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
         <ToolButton
           tool="pencil"
           selectedTool={selectedTool}
@@ -204,9 +245,8 @@ export function DrawingToolbar({
           tooltip="Pencil"
           shortcut="P"
           icon={<PencilIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="brush"
           selectedTool={selectedTool}
@@ -215,9 +255,8 @@ export function DrawingToolbar({
           tooltip="Brush"
           shortcut="B"
           icon={<BrushIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="select"
           selectedTool={selectedTool}
@@ -226,9 +265,8 @@ export function DrawingToolbar({
           tooltip="Selection"
           shortcut="S"
           icon={<SelectionIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="line"
           selectedTool={selectedTool}
@@ -237,9 +275,8 @@ export function DrawingToolbar({
           tooltip="Line (Shift for 45°)"
           shortcut="L"
           icon={<LineIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="rectangle"
           selectedTool={selectedTool}
@@ -248,9 +285,8 @@ export function DrawingToolbar({
           tooltip="Rectangle (Shift for square)"
           shortcut="R"
           icon={<RectangleIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="ellipse"
           selectedTool={selectedTool}
@@ -259,9 +295,8 @@ export function DrawingToolbar({
           tooltip="Ellipse (Shift for circle)"
           shortcut="E"
           icon={<EllipseIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
-      </div>
-      <div className="flex items-center justify-center gap-1">
         <ToolButton
           tool="fill"
           selectedTool={selectedTool}
@@ -270,36 +305,41 @@ export function DrawingToolbar({
           tooltip="Fill"
           shortcut="F"
           icon={<FillBucketIcon className="w-6 h-6" />}
+          tooltipPosition={tooltipPosition}
         />
       </div>
 
       {/* Brush size selector (for brush, line, rectangle, ellipse) */}
       {showBrushSize && (
         <>
-          <div className="w-full h-px bg-retro-grid/30 my-1" />
-          <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Size</div>
-          <div className="flex flex-wrap gap-0.5 justify-center max-w-[48px]">
-            {brushSizes.map((size) => (
-              <Tooltip key={size} content={`${size}x${size} pixels`} position="right">
-                <button
-                  onClick={() => onBrushSizeChange(size)}
-                  disabled={disabled}
-                  className={`
-                    w-5 h-5 rounded text-xs font-mono transition-all duration-150
-                    ${
-                      brushSize === size
-                        ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
-                        : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
-                    }
-                    ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                  `}
-                  aria-pressed={brushSize === size}
-                  aria-label={`Brush size ${size}x${size}`}
-                >
-                  {size}
-                </button>
-              </Tooltip>
-            ))}
+          <Separator />
+          <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
+            {!isHorizontal && (
+              <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Size</div>
+            )}
+            <div className={`flex gap-0.5 ${isHorizontal ? "flex-row" : "flex-wrap justify-center max-w-[48px]"}`}>
+              {brushSizes.map((size) => (
+                <Tooltip key={size} content={`${size}x${size} pixels`} position={tooltipPosition}>
+                  <button
+                    onClick={() => onBrushSizeChange(size)}
+                    disabled={disabled}
+                    className={`
+                      w-5 h-5 rounded text-xs font-mono transition-all duration-150
+                      ${
+                        brushSize === size
+                          ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
+                          : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
+                      }
+                      ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                    `}
+                    aria-pressed={brushSize === size}
+                    aria-label={`Brush size ${size}x${size}`}
+                  >
+                    {size}
+                  </button>
+                </Tooltip>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -307,9 +347,18 @@ export function DrawingToolbar({
       {/* Fill mode selector (for rectangle, ellipse) */}
       {showFillMode && (
         <>
-          <div className="w-full h-px bg-retro-grid/30 my-1" />
-          <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Fill</div>
-          <FillModeToggle fillMode={fillMode} onFillModeChange={onFillModeChange} disabled={disabled} />
+          <Separator />
+          <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
+            {!isHorizontal && (
+              <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Fill</div>
+            )}
+            <FillModeToggle
+              fillMode={fillMode}
+              onFillModeChange={onFillModeChange}
+              disabled={disabled}
+              tooltipPosition={tooltipPosition}
+            />
+          </div>
         </>
       )}
     </div>

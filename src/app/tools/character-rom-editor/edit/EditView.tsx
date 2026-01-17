@@ -93,6 +93,7 @@ import { getActiveColors, CustomColors } from "@/lib/character-editor/data/color
 import { base64ToBinary, parseCharacterRom } from "@/lib/character-editor/import/binary";
 import { useToast } from "@/hooks/useToast";
 import { DrawingToolbar } from "@/components/character-editor/editor/DrawingToolbar";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 
 /**
  * Edit view for the Character ROM Editor
@@ -101,6 +102,7 @@ export function EditView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const isMobile = useIsMobile();
 
   const { getById, save, deleteSet, loading: libraryLoading } = useCharacterLibrary();
   const toast = useToast();
@@ -1183,23 +1185,67 @@ export function EditView() {
               />
             }
             rightSidebarWidth="120px"
-            rightSidebarCollapsible={false}
+            rightSidebarCollapsible={true}
+            rightSidebarTitle="Transform"
+            leftSidebarTitle="Characters"
+            additionalMobilePanels={[
+              {
+                id: "drawing",
+                title: "Draw",
+                activeColor: "amber",
+                icon: (
+                  <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                ),
+                content: (
+                  <DrawingToolbar
+                    selectedTool={drawingTools.state.tool}
+                    onToolSelect={drawingTools.setTool}
+                    brushSize={drawingTools.state.brushSize}
+                    onBrushSizeChange={drawingTools.setBrushSize}
+                    fillMode={drawingTools.state.fillMode}
+                    onFillModeChange={drawingTools.setFillMode}
+                    drawValue={drawingTools.state.drawValue}
+                    onToggleDrawMode={drawingTools.toggleDrawMode}
+                    disabled={!selectedCharacter}
+                    showBrushSize={drawingTools.supportsBrushSize()}
+                    showFillMode={drawingTools.supportsFillMode()}
+                    showDrawModeToggle={drawingTools.supportsDrawModeToggle()}
+                    orientation="horizontal"
+                  />
+                ),
+              },
+            ]}
+            mobileFooter={
+              <HistorySlider
+                history={editor.history}
+                currentIndex={editor.historyIndex}
+                onJump={editor.jumpToHistory}
+                canRedo={editor.canRedo}
+                totalEntries={editor.totalHistoryEntries}
+                compact
+              />
+            }
           >
             <div className="w-full h-full flex">
-              {/* Drawing toolbar - left side of canvas */}
-              <DrawingToolbar
-                selectedTool={drawingTools.state.tool}
-                onToolSelect={drawingTools.setTool}
-                brushSize={drawingTools.state.brushSize}
-                onBrushSizeChange={drawingTools.setBrushSize}
-                fillMode={drawingTools.state.fillMode}
-                onFillModeChange={drawingTools.setFillMode}
-                drawValue={drawingTools.state.drawValue}
-                onToggleDrawMode={drawingTools.toggleDrawMode}
-                disabled={!selectedCharacter}
-                showBrushSize={drawingTools.supportsBrushSize()}
-                showFillMode={drawingTools.supportsFillMode()}
-              />
+              {/* Drawing toolbar - left side of canvas (hidden on mobile, shown in bottom drawer instead) */}
+              {!isMobile && (
+                <DrawingToolbar
+                  selectedTool={drawingTools.state.tool}
+                  onToolSelect={drawingTools.setTool}
+                  brushSize={drawingTools.state.brushSize}
+                  onBrushSizeChange={drawingTools.setBrushSize}
+                  fillMode={drawingTools.state.fillMode}
+                  onFillModeChange={drawingTools.setFillMode}
+                  drawValue={drawingTools.state.drawValue}
+                  onToggleDrawMode={drawingTools.toggleDrawMode}
+                  disabled={!selectedCharacter}
+                  showBrushSize={drawingTools.supportsBrushSize()}
+                  showFillMode={drawingTools.supportsFillMode()}
+                  showDrawModeToggle={drawingTools.supportsDrawModeToggle()}
+                />
+              )}
 
               {/* Main canvas area */}
               <div className="flex-1 flex flex-col min-w-0">
@@ -1418,19 +1464,23 @@ export function EditView() {
           </ToolContent>
         </div>
 
-        {/* Fixed bottom bars */}
-        {/* History timeline slider */}
-        <HistorySlider
-          history={editor.history}
-          currentIndex={editor.historyIndex}
-          onJump={editor.jumpToHistory}
-          canRedo={editor.canRedo}
-          totalEntries={editor.totalHistoryEntries}
-          onClear={handleClearHistory}
-        />
+        {/* Fixed bottom bars - desktop only (mobile has these in ToolContent mobileFooter) */}
+        {!isMobile && (
+          <>
+            {/* History timeline slider */}
+            <HistorySlider
+              history={editor.history}
+              currentIndex={editor.historyIndex}
+              onJump={editor.jumpToHistory}
+              canRedo={editor.canRedo}
+              totalEntries={editor.totalHistoryEntries}
+              onClear={handleClearHistory}
+            />
 
-        {/* Keyboard shortcuts footer */}
-        <EditorFooter hoverCoords={hoverCoords} />
+            {/* Keyboard shortcuts footer */}
+            <EditorFooter hoverCoords={hoverCoords} />
+          </>
+        )}
       </div>
 
       {/* Recovery dialog */}

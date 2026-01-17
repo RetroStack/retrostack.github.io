@@ -51,11 +51,7 @@ export function ToolLayout({
 
       {/* Toolbar */}
       {toolbar && toolbar.length > 0 && (
-        <ResponsiveToolbar
-          actions={toolbar}
-          sticky
-          className="mt-[var(--header-height)]"
-        />
+        <ResponsiveToolbar actions={toolbar} sticky className="mt-[var(--header-height)]" />
       )}
 
       {/* Main Content */}
@@ -77,6 +73,22 @@ export function ToolLayout({
       {showFooter && <Footer />}
     </div>
   );
+}
+
+/**
+ * Additional mobile panel configuration
+ */
+export interface MobilePanelConfig {
+  /** Unique identifier for the panel */
+  id: string;
+  /** Title shown in bottom sheet header */
+  title: string;
+  /** Icon component for the tab button */
+  icon: React.ReactNode;
+  /** Panel content */
+  content: React.ReactNode;
+  /** Active color variant */
+  activeColor?: "cyan" | "pink" | "amber";
 }
 
 /**
@@ -113,6 +125,10 @@ interface ToolContentProps {
   rightSidebarCollapsible?: boolean;
   /** Whether to use bottom sheets on mobile (default: true) */
   useBottomSheets?: boolean;
+  /** Additional mobile-only panels shown in bottom tab bar */
+  additionalMobilePanels?: MobilePanelConfig[];
+  /** Footer content to show below the tab bar on mobile (e.g., history slider) */
+  mobileFooter?: React.ReactNode;
   className?: string;
 }
 
@@ -130,10 +146,12 @@ export function ToolContent({
   leftSidebarCollapsible = true,
   rightSidebarCollapsible = true,
   useBottomSheets = true,
+  additionalMobilePanels = [],
+  mobileFooter,
   className = "",
 }: ToolContentProps) {
   const isMobile = useIsMobile();
-  const [activeSheet, setActiveSheet] = useState<"left" | "right" | null>(null);
+  const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
   // Legacy single sidebar support
   const effectiveLeftSidebar = leftSidebar ?? (sidebarPosition === "left" ? sidebar : undefined);
@@ -141,21 +159,29 @@ export function ToolContent({
   const effectiveLeftWidth = leftSidebar ? leftSidebarWidth : sidebarWidth;
   const effectiveRightWidth = rightSidebar ? rightSidebarWidth : sidebarWidth;
 
-  const openLeftSheet = useCallback(() => setActiveSheet("left"), []);
-  const openRightSheet = useCallback(() => setActiveSheet("right"), []);
+  const openSheet = useCallback((id: string) => setActiveSheet(id), []);
   const closeSheet = useCallback(() => setActiveSheet(null), []);
 
   // No sidebars
   if (!effectiveLeftSidebar && !effectiveRightSidebar) {
-    return (
-      <div className={`h-full overflow-auto ${className}`}>
-        {children}
-      </div>
-    );
+    return <div className={`h-full overflow-auto ${className}`}>{children}</div>;
   }
 
   // Mobile bottom sheet layout
-  if (isMobile && useBottomSheets && (leftSidebarCollapsible || rightSidebarCollapsible)) {
+  const hasAnyMobilePanel = leftSidebarCollapsible || rightSidebarCollapsible || additionalMobilePanels.length > 0;
+  if (isMobile && useBottomSheets && hasAnyMobilePanel) {
+    // Helper to get active color classes
+    const getActiveColorClasses = (color: "cyan" | "pink" | "amber" = "cyan") => {
+      switch (color) {
+        case "pink":
+          return "bg-retro-pink/20 text-retro-pink";
+        case "amber":
+          return "bg-retro-amber/20 text-retro-amber";
+        default:
+          return "bg-retro-cyan/20 text-retro-cyan";
+      }
+    };
+
     return (
       <div className="h-full flex flex-col relative">
         {/* Main Content - full height */}
@@ -175,10 +201,10 @@ export function ToolContent({
           <div className="flex justify-around py-2 px-4">
             {effectiveLeftSidebar && leftSidebarCollapsible && (
               <button
-                onClick={openLeftSheet}
+                onClick={() => openSheet("left")}
                 className={`
-                  flex flex-col items-center gap-1 px-4 py-2 rounded-lg
-                  transition-colors min-w-[80px]
+                  flex flex-col items-center gap-1 px-3 py-2 rounded-lg
+                  transition-colors min-w-[60px]
                   ${activeSheet === "left" ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:text-gray-200"}
                 `}
                 aria-label={`Open ${leftSidebarTitle}`}
@@ -189,23 +215,54 @@ export function ToolContent({
                 <span className="text-xs">{leftSidebarTitle}</span>
               </button>
             )}
+            {additionalMobilePanels.map((panel) => (
+              <button
+                key={panel.id}
+                onClick={() => openSheet(panel.id)}
+                className={`
+                  flex flex-col items-center gap-1 px-3 py-2 rounded-lg
+                  transition-colors min-w-[60px]
+                  ${
+                    activeSheet === panel.id
+                      ? getActiveColorClasses(panel.activeColor)
+                      : "text-gray-400 hover:text-gray-200"
+                  }
+                `}
+                aria-label={`Open ${panel.title}`}
+              >
+                <span className="w-5 h-5">{panel.icon}</span>
+                <span className="text-xs">{panel.title}</span>
+              </button>
+            ))}
             {effectiveRightSidebar && rightSidebarCollapsible && (
               <button
-                onClick={openRightSheet}
+                onClick={() => openSheet("right")}
                 className={`
-                  flex flex-col items-center gap-1 px-4 py-2 rounded-lg
-                  transition-colors min-w-[80px]
+                  flex flex-col items-center gap-1 px-3 py-2 rounded-lg
+                  transition-colors min-w-[60px]
                   ${activeSheet === "right" ? "bg-retro-pink/20 text-retro-pink" : "text-gray-400 hover:text-gray-200"}
                 `}
                 aria-label={`Open ${rightSidebarTitle}`}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                  />
                 </svg>
                 <span className="text-xs">{rightSidebarTitle}</span>
               </button>
             )}
           </div>
+
+          {/* Mobile footer (e.g., history slider) - below tab buttons */}
+          {mobileFooter && (
+            <div className="border-t border-retro-grid/30">
+              {mobileFooter}
+            </div>
+          )}
         </div>
 
         {/* Bottom Sheets */}
@@ -214,18 +271,30 @@ export function ToolContent({
             isOpen={activeSheet === "left"}
             onClose={closeSheet}
             title={leftSidebarTitle}
-            expandedHeight="70vh"
+            expandedHeight="60vh"
             collapsedHeight="40vh"
           >
             {effectiveLeftSidebar}
           </BottomSheet>
         )}
+        {additionalMobilePanels.map((panel) => (
+          <BottomSheet
+            key={panel.id}
+            isOpen={activeSheet === panel.id}
+            onClose={closeSheet}
+            title={panel.title}
+            expandedHeight="25vh"
+            collapsedHeight="30vh"
+          >
+            {panel.content}
+          </BottomSheet>
+        ))}
         {effectiveRightSidebar && rightSidebarCollapsible && (
           <BottomSheet
             isOpen={activeSheet === "right"}
             onClose={closeSheet}
             title={rightSidebarTitle}
-            expandedHeight="60vh"
+            expandedHeight="35vh"
             collapsedHeight="35vh"
           >
             {effectiveRightSidebar}
@@ -251,9 +320,7 @@ export function ToolContent({
           `}
           style={{ ["--sidebar-width" as string]: effectiveLeftWidth }}
         >
-          <div className="lg:w-[var(--sidebar-width)] h-full">
-            {effectiveLeftSidebar}
-          </div>
+          <div className="lg:w-[var(--sidebar-width)] h-full">{effectiveLeftSidebar}</div>
         </aside>
       )}
 
@@ -281,9 +348,7 @@ export function ToolContent({
           `}
           style={{ ["--sidebar-width" as string]: effectiveRightWidth }}
         >
-          <div className="lg:w-[var(--sidebar-width)] h-full">
-            {effectiveRightSidebar}
-          </div>
+          <div className="lg:w-[var(--sidebar-width)] h-full">{effectiveRightSidebar}</div>
         </aside>
       )}
     </div>

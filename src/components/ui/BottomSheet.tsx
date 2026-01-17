@@ -210,12 +210,11 @@ export function BottomSheet({
 
   const sheetContent = (
     <>
-      {/* Backdrop */}
+      {/* Backdrop - transparent but captures clicks to close */}
       <div
         className={`
-          fixed inset-0 bg-black/50 z-40
-          transition-opacity duration-300
-          ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"}
+          fixed inset-0 z-40
+          ${isOpen ? "" : "pointer-events-none"}
         `}
         onClick={onClose}
         aria-hidden="true"

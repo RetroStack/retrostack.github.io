@@ -20,6 +20,7 @@
 
 import { useState, useRef, useEffect, ReactNode, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 
@@ -40,6 +41,7 @@ export function Tooltip({
   delay = 300,
   disabled = false,
 }: TooltipProps) {
+  const isMobile = useIsMobile();
   const [isVisible, setIsVisible] = useState(false);
   const [actualPosition, setActualPosition] = useState(position);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
@@ -52,6 +54,11 @@ export function Tooltip({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // On mobile, just render children without tooltip functionality
+  if (isMobile) {
+    return <>{children}</>;
+  }
 
   const showTooltip = useCallback(() => {
     if (disabled) return;

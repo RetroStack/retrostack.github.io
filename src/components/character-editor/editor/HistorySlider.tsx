@@ -31,6 +31,8 @@ interface HistorySliderProps<T> {
   totalEntries?: number;
   /** Callback when user wants to clear history */
   onClear?: () => void;
+  /** Compact mode - only shows the slider, no labels or buttons */
+  compact?: boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ export function HistorySlider<T>({
   canRedo = false,
   totalEntries,
   onClear,
+  compact = false,
 }: HistorySliderProps<T>) {
   const sliderRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -174,7 +177,7 @@ export function HistorySlider<T>({
   if (history.length <= 1 && !canRedo) {
     return (
       <div className="h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center justify-center">
-        <span className="text-[10px] text-gray-500">No history yet</span>
+        <span className="text-[10px] text-gray-500">{compact ? "—" : "No history yet"}</span>
       </div>
     );
   }
@@ -184,11 +187,13 @@ export function HistorySlider<T>({
   const currentLabel = getLabel(currentIndex);
 
   return (
-    <div className="h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center px-4 gap-3">
-      {/* Position counter */}
-      <div className="text-[10px] text-gray-400 w-12 flex-shrink-0 font-mono">
-        {currentIndex + 1}/{total}
-      </div>
+    <div className={`h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center ${compact ? "px-3" : "px-4 gap-3"}`}>
+      {/* Position counter - hidden in compact mode */}
+      {!compact && (
+        <div className="text-[10px] text-gray-400 w-12 flex-shrink-0 font-mono">
+          {currentIndex + 1}/{total}
+        </div>
+      )}
 
       {/* Slider track */}
       <div
@@ -262,16 +267,18 @@ export function HistorySlider<T>({
         )}
       </div>
 
-      {/* Current operation label */}
-      <div
-        className="text-[10px] text-gray-400 w-32 flex-shrink-0 truncate text-right"
-        title={currentLabel || undefined}
-      >
-        {currentLabel || "—"}
-      </div>
+      {/* Current operation label - hidden in compact mode */}
+      {!compact && (
+        <div
+          className="text-[10px] text-gray-400 w-32 flex-shrink-0 truncate text-right"
+          title={currentLabel || undefined}
+        >
+          {currentLabel || "—"}
+        </div>
+      )}
 
-      {/* Clear history button */}
-      {onClear && history.length > 1 && (
+      {/* Clear history button - hidden in compact mode */}
+      {!compact && onClear && history.length > 1 && (
         <button
           type="button"
           onClick={onClear}

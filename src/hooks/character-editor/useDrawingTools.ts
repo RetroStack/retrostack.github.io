@@ -116,6 +116,8 @@ export interface UseDrawingToolsResult {
   supportsBrushSize: (tool?: DrawingTool) => boolean;
   /** Check if tool supports fill mode */
   supportsFillMode: (tool?: DrawingTool) => boolean;
+  /** Check if tool supports draw/erase mode toggle */
+  supportsDrawModeToggle: (tool?: DrawingTool) => boolean;
 
   // Selection operations
   /** Clear the current selection */
@@ -195,6 +197,16 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     (t?: DrawingTool): boolean => {
       const checkTool = t ?? tool;
       return ["rectangle", "ellipse"].includes(checkTool);
+    },
+    [tool],
+  );
+
+  const supportsDrawModeToggle = useCallback(
+    (t?: DrawingTool): boolean => {
+      const checkTool = t ?? tool;
+      // Pencil always toggles pixels, so draw/erase mode doesn't apply
+      // Selection tool also doesn't use draw/erase mode
+      return !["pencil", "select"].includes(checkTool);
     },
     [tool],
   );
@@ -336,10 +348,32 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     return { drawPixels, clearPixels, offset: pendingMove.offset };
   }, [pendingMove, selection]);
 
+  // Track the effective draw value for current stroke (used for pencil toggle mode)
+  const strokeValueRef = useRef<boolean>(true);
+
   // Handle pointer down
   const handlePointerDown = useCallback(
     (row: number, col: number, isRightClick?: boolean) => {
-      const value = isRightClick ? false : drawValue;
+      // Determine draw value based on tool:
+      // - Pencil: toggles pixel (opposite of current pixel state)
+      // - Brush: uses drawValue, right-click inverts it
+      // - Other tools: use drawValue, right-click erases
+      let value: boolean;
+      if (tool === "pencil") {
+        // Pencil toggles - get current pixel state and use opposite
+        const character = getCharacter();
+        const currentPixelState = character.pixels[row]?.[col] ?? false;
+        value = !currentPixelState;
+      } else if (tool === "brush") {
+        // Brush: right-click inverts the draw mode
+        value = isRightClick ? !drawValue : drawValue;
+      } else {
+        // Other tools: right-click erases
+        value = isRightClick ? false : drawValue;
+      }
+
+      // Store the stroke value for continuous drawing
+      strokeValueRef.current = value;
 
       if (tool === "select") {
         // Selection tool
@@ -446,10 +480,13 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
         const character = getCharacter();
         let newChar: Character;
 
+        // Use the stroke value established at pointer down
+        const value = strokeValueRef.current;
+
         if (tool === "brush" && brushSize > 1) {
-          newChar = applyBrush(character, row, col, brushSize, drawValue);
+          newChar = applyBrush(character, row, col, brushSize, value);
         } else {
-          newChar = setPixel(character, row, col, drawValue);
+          newChar = setPixel(character, row, col, value);
         }
 
         updateCharacter(newChar);
@@ -694,6 +731,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     isShapeTool,
     supportsBrushSize,
     supportsFillMode,
+    supportsDrawModeToggle,
     // Selection operations
     clearSelectionArea,
     copyToClipboard,

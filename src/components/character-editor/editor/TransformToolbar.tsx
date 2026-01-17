@@ -17,6 +17,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { Character } from "@/lib/character-editor/types";
 import {
   rotateCharacter,
@@ -122,6 +123,8 @@ export interface TransformToolbarProps {
   disabled?: boolean;
   /** Additional CSS classes */
   className?: string;
+  /** Toolbar orientation */
+  orientation?: "vertical" | "horizontal";
 }
 
 /**
@@ -148,7 +151,11 @@ export function TransformToolbar({
   onImport,
   disabled = false,
   className = "",
+  orientation = "vertical",
 }: TransformToolbarProps) {
+  const isMobile = useIsMobile();
+  // Auto-switch to horizontal on mobile, or use explicit orientation prop
+  const isHorizontal = orientation === "horizontal" || (orientation === "vertical" && isMobile);
   // Track which sections are expanded (default: Shift, Rotate, Flip expanded; Modify, Char collapsed)
   const [expandedSections, setExpandedSections] = useState<Set<ToolbarSectionId>>(
     new Set(["shift", "transform", "modify", "char"]),
@@ -272,6 +279,178 @@ export function TransformToolbar({
     };
   }, [character, characterWidth, characterHeight]);
 
+  // Horizontal layout - Modify | Shift | Transform on top row, Character centered at bottom
+  if (isHorizontal) {
+    return (
+      <div
+        data-testid="transform-toolbar"
+        className={`
+          flex flex-col items-center gap-2 py-3 px-4 bg-retro-navy/50 border-b border-retro-grid/30
+          ${className}
+        `}
+        role="toolbar"
+        aria-label="Character transform tools"
+      >
+        {/* Top row: Modify | Shift | Transform */}
+        <div className="flex items-start justify-center gap-6">
+          {/* Left: Modify */}
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-[10px] font-medium text-gray-500 mb-0.5">Modify</div>
+            <div className="flex items-center gap-1">
+              <ToolbarButton
+                onClick={onInvert}
+                disabled={disabled}
+                tooltip="Invert Colors"
+                shortcut="I"
+                previewContent={previews?.invert}
+              >
+                <InvertIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+            <div className="flex items-center gap-1">
+              <ToolbarButton onClick={onClear} disabled={disabled} tooltip="Clear" previewContent={previews?.clear}>
+                <ClearIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton onClick={onFill} disabled={disabled} tooltip="Fill" previewContent={previews?.fill}>
+                <FillIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+            <div className="flex items-center gap-1">
+              <ToolbarButton onClick={onScale} disabled={disabled} tooltip="Scale Character">
+                <ScaleIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from set" shortcut="C">
+                <CopyFromSetIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+          </div>
+
+          {/* Center: Shift cross */}
+          <div className="flex flex-col items-center gap-0.5">
+            <div className="text-[10px] font-medium text-gray-500 mb-1">Shift</div>
+            <ToolbarButton
+              onClick={handleShiftUp}
+              disabled={disabled}
+              tooltip="Shift Up"
+              shortcut="W"
+              previewContent={previews?.shiftUp}
+            >
+              <ArrowUpIcon className="w-6 h-6" />
+            </ToolbarButton>
+            <div className="flex items-center gap-0.5">
+              <ToolbarButton
+                onClick={handleShiftLeft}
+                disabled={disabled}
+                tooltip="Shift Left"
+                shortcut="A"
+                previewContent={previews?.shiftLeft}
+              >
+                <ArrowLeftIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={() => onCenter?.()}
+                disabled={disabled || !onCenter}
+                tooltip="Center Content"
+                previewContent={previews?.center}
+              >
+                <CenterIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={handleShiftRight}
+                disabled={disabled}
+                tooltip="Shift Right"
+                shortcut="D"
+                previewContent={previews?.shiftRight}
+              >
+                <ArrowRightIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+            <ToolbarButton
+              onClick={handleShiftDown}
+              disabled={disabled}
+              tooltip="Shift Down"
+              shortcut="S"
+              previewContent={previews?.shiftDown}
+            >
+              <ArrowDownIcon className="w-6 h-6" />
+            </ToolbarButton>
+          </div>
+
+          {/* Right: Transform */}
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-[10px] font-medium text-gray-500 mb-0.5">Transform</div>
+            <div className="flex items-center gap-1">
+              <ToolbarButton
+                onClick={handleRotateLeft}
+                disabled={disabled}
+                tooltip="Rotate Left"
+                shortcut="Shift+R"
+                previewContent={previews?.rotateLeft}
+              >
+                <RotateLeftIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={handleRotateRight}
+                disabled={disabled}
+                tooltip="Rotate Right"
+                shortcut="R"
+                previewContent={previews?.rotateRight}
+              >
+                <RotateRightIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+            <div className="flex items-center gap-1">
+              <ToolbarButton
+                onClick={onFlipHorizontal}
+                disabled={disabled}
+                tooltip="Flip Horizontal"
+                shortcut="H"
+                previewContent={previews?.flipHorizontal}
+              >
+                <FlipHorizontalIcon className="w-6 h-6" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={onFlipVertical}
+                disabled={disabled}
+                tooltip="Flip Vertical"
+                shortcut="V"
+                previewContent={previews?.flipVertical}
+              >
+                <FlipVerticalIcon className="w-6 h-6" />
+              </ToolbarButton>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom row: Character group centered */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="text-[10px] font-medium text-gray-500 mb-0.5">Character</div>
+          <div className="flex items-center gap-1">
+            <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut="Ctrl+N">
+              <AddIcon />
+            </ToolbarButton>
+            <ToolbarButton onClick={onDuplicate} disabled={disabled} tooltip="Duplicate selected" shortcut="Ctrl+D">
+              <DuplicateIcon />
+            </ToolbarButton>
+            <ToolbarButton onClick={onImport} disabled={disabled} tooltip="Import characters" shortcut="Ctrl+I">
+              <ImportCharactersIcon className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              onClick={onDelete}
+              disabled={disabled}
+              tooltip="Delete character"
+              shortcut="Del"
+              className="hover:text-red-400"
+            >
+              <DeleteIcon />
+            </ToolbarButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Vertical layout - original with collapsible sections
   return (
     <div
       data-testid="transform-toolbar"
