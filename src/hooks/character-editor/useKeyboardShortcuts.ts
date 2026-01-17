@@ -121,6 +121,7 @@ export function createEditorShortcuts(actions: {
   pasteSelection?: () => void;
   deleteSelectionPixels?: () => void;
   cancelSelection?: () => void;
+  commitSelectionMove?: () => void;
 }): KeyboardShortcut[] {
   return [
     // Undo/Redo
@@ -617,6 +618,16 @@ export function createEditorShortcuts(actions: {
             key: "Escape",
             action: actions.cancelSelection,
             description: "Cancel selection",
+            context: "Selection",
+          },
+        ]
+      : []),
+    ...(actions.commitSelectionMove
+      ? [
+          {
+            key: "Enter",
+            action: actions.commitSelectionMove,
+            description: "Confirm selection move",
             context: "Selection",
           },
         ]

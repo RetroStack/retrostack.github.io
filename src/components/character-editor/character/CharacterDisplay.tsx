@@ -13,7 +13,7 @@
  */
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import { PixelGrid } from "../editor/PixelGrid";
 import { Character } from "@/lib/character-editor/types";
 import { PlusIcon } from "@/components/ui/icons/UIIcons";
@@ -69,8 +69,10 @@ export interface CharacterDisplayProps {
  * Provides two display modes:
  * - small: 1:1 pixel rendering for overview grids
  * - large: Scaled rendering with grid lines for editing
+ *
+ * Memoized to prevent unnecessary re-renders in character grids.
  */
-export function CharacterDisplay({
+export const CharacterDisplay = memo(function CharacterDisplay({
   character,
   mode = "small",
   scale = 20,
@@ -171,12 +173,14 @@ export function CharacterDisplay({
 
     </div>
   );
-}
+});
+
+CharacterDisplay.displayName = "CharacterDisplay";
 
 /**
- * Empty character placeholder
+ * Empty character placeholder (memoized)
  */
-export function EmptyCharacterDisplay({
+export const EmptyCharacterDisplay = memo(function EmptyCharacterDisplay({
   width,
   height,
   mode = "small",
@@ -218,4 +222,6 @@ export function EmptyCharacterDisplay({
       <PlusIcon className="w-6 h-6 text-gray-500" />
     </div>
   );
-}
+});
+
+EmptyCharacterDisplay.displayName = "EmptyCharacterDisplay";

@@ -260,14 +260,29 @@ export function drawRectangle(
   endRow: number,
   endCol: number,
   value: boolean,
-  fillMode: ShapeFillMode = "outline"
+  fillMode: ShapeFillMode = "outline",
+  brushSize: BrushSize = 1
 ): Character {
-  const pixels =
-    fillMode === "filled"
-      ? getRectangleFilledPixels(startRow, startCol, endRow, endCol)
-      : getRectangleOutlinePixels(startRow, startCol, endRow, endCol);
+  if (fillMode === "filled") {
+    const pixels = getRectangleFilledPixels(startRow, startCol, endRow, endCol);
+    return setPixels(character, pixels, value);
+  }
 
-  return setPixels(character, pixels, value);
+  // For outline, apply brush size to each outline pixel
+  const outlinePixels = getRectangleOutlinePixels(startRow, startCol, endRow, endCol);
+
+  if (brushSize === 1) {
+    return setPixels(character, outlinePixels, value);
+  }
+
+  // Expand outline with brush
+  let result = character;
+  for (const { row, col } of outlinePixels) {
+    const brushPixels = getBrushPixels(row, col, brushSize);
+    result = setPixels(result, brushPixels, value);
+  }
+
+  return result;
 }
 
 /**
@@ -454,14 +469,29 @@ export function drawEllipse(
   endRow: number,
   endCol: number,
   value: boolean,
-  fillMode: ShapeFillMode = "outline"
+  fillMode: ShapeFillMode = "outline",
+  brushSize: BrushSize = 1
 ): Character {
-  const pixels =
-    fillMode === "filled"
-      ? getEllipseFilledPixels(startRow, startCol, endRow, endCol)
-      : getEllipseOutlinePixels(startRow, startCol, endRow, endCol);
+  if (fillMode === "filled") {
+    const pixels = getEllipseFilledPixels(startRow, startCol, endRow, endCol);
+    return setPixels(character, pixels, value);
+  }
 
-  return setPixels(character, pixels, value);
+  // For outline, apply brush size to each outline pixel
+  const outlinePixels = getEllipseOutlinePixels(startRow, startCol, endRow, endCol);
+
+  if (brushSize === 1) {
+    return setPixels(character, outlinePixels, value);
+  }
+
+  // Expand outline with brush
+  let result = character;
+  for (const { row, col } of outlinePixels) {
+    const brushPixels = getBrushPixels(row, col, brushSize);
+    result = setPixels(result, brushPixels, value);
+  }
+
+  return result;
 }
 
 /**
@@ -595,15 +625,51 @@ export function getPreviewPixels(
       });
     }
 
-    case "rectangle":
-      return fillMode === "filled"
-        ? getRectangleFilledPixels(startRow, startCol, finalEndRow, finalEndCol)
-        : getRectangleOutlinePixels(startRow, startCol, finalEndRow, finalEndCol);
+    case "rectangle": {
+      if (fillMode === "filled") {
+        return getRectangleFilledPixels(startRow, startCol, finalEndRow, finalEndCol);
+      }
+      const rectPixels = getRectangleOutlinePixels(startRow, startCol, finalEndRow, finalEndCol);
+      if (brushSize === 1) {
+        return rectPixels;
+      }
+      // Expand outline with brush
+      const allRectPixels: Point[] = [];
+      for (const { row, col } of rectPixels) {
+        allRectPixels.push(...getBrushPixels(row, col, brushSize));
+      }
+      // Remove duplicates
+      const seenRect = new Set<string>();
+      return allRectPixels.filter((p) => {
+        const key = `${p.row},${p.col}`;
+        if (seenRect.has(key)) return false;
+        seenRect.add(key);
+        return true;
+      });
+    }
 
-    case "ellipse":
-      return fillMode === "filled"
-        ? getEllipseFilledPixels(startRow, startCol, finalEndRow, finalEndCol)
-        : getEllipseOutlinePixels(startRow, startCol, finalEndRow, finalEndCol);
+    case "ellipse": {
+      if (fillMode === "filled") {
+        return getEllipseFilledPixels(startRow, startCol, finalEndRow, finalEndCol);
+      }
+      const ellipsePixels = getEllipseOutlinePixels(startRow, startCol, finalEndRow, finalEndCol);
+      if (brushSize === 1) {
+        return ellipsePixels;
+      }
+      // Expand outline with brush
+      const allEllipsePixels: Point[] = [];
+      for (const { row, col } of ellipsePixels) {
+        allEllipsePixels.push(...getBrushPixels(row, col, brushSize));
+      }
+      // Remove duplicates
+      const seenEllipse = new Set<string>();
+      return allEllipsePixels.filter((p) => {
+        const key = `${p.row},${p.col}`;
+        if (seenEllipse.has(key)) return false;
+        seenEllipse.add(key);
+        return true;
+      });
+    }
 
     case "fill":
       // Fill doesn't have a preview (it's instant)

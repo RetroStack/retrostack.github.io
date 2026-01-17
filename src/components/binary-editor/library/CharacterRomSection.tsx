@@ -17,6 +17,7 @@
 import { useState, useCallback } from "react";
 import type { SerializedBinaryDocument } from "@/lib/binary-editor/types";
 import { NoCharacterIcon, ChevronDownIcon, ChevronRightIcon, StarIcon } from "@/components/ui/icons/UIIcons";
+import { formatFileSize } from "@/lib/utils/formatting";
 
 export interface CharacterRomSectionProps {
   /** Character ROM documents to display */
@@ -31,15 +32,6 @@ export interface CharacterRomSectionProps {
   onOpen?: (id: string, characterSetId: string) => void;
   /** Callback to retry loading */
   onRetry?: () => void;
-}
-
-/**
- * Format file size for display
- */
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /**

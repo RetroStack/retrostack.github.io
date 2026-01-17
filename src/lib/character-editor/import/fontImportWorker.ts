@@ -55,28 +55,8 @@ export type WorkerResponse =
   | WorkerErrorMessage
   | WorkerCancelledMessage;
 
-// Type definitions for opentype.js
-interface OpenTypeFont {
-  names: {
-    fontFamily?: { en?: string };
-    fullName?: { en?: string };
-  };
-  unitsPerEm: number;
-  ascender: number;
-  descender: number;
-  charToGlyph(char: string): OpenTypeGlyph;
-}
-
-interface OpenTypeGlyph {
-  index: number;
-  advanceWidth: number;
-  getPath(x: number, y: number, fontSize: number): OpenTypePath;
-}
-
-interface OpenTypePath {
-  fill: string;
-  draw(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D): void;
-}
+// Import types from opentype.js (types-only import for Web Worker compatibility)
+import type { Font as OpenTypeFont } from "opentype.js";
 
 // Track cancelled job IDs
 const cancelledJobs = new Set<string>();
@@ -110,8 +90,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { type: "cancel"; id
 
     try {
       // Dynamic import of opentype.js
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const opentype = await import("opentype.js" as any);
+      const opentype = await import("opentype.js");
 
       // Check if cancelled after import
       if (cancelledJobs.has(id)) {
@@ -242,7 +221,7 @@ function renderGlyphToCharacter(
 
   // Calculate metrics
   const scale = fontSize / font.unitsPerEm;
-  const glyphWidth = glyph.advanceWidth * scale;
+  const glyphWidth = (glyph.advanceWidth ?? charWidth / scale) * scale;
   const glyphHeight = (font.ascender - font.descender) * scale;
 
   // Calculate position
@@ -259,7 +238,8 @@ function renderGlyphToCharacter(
   ctx.fillStyle = "black";
   const path = glyph.getPath(x, y, fontSize);
   path.fill = "black";
-  path.draw(ctx);
+  // Cast required as opentype.js types don't include OffscreenCanvasRenderingContext2D
+  path.draw(ctx as unknown as CanvasRenderingContext2D);
 
   // Convert to pixel data
   const imageData = ctx.getImageData(0, 0, charWidth, charHeight);

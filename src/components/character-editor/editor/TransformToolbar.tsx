@@ -48,7 +48,7 @@ import { TransformPreviewContent } from "./TransformPreview";
 import { ToolbarButton, ToolbarDivider } from "./ToolbarPrimitives";
 
 /** Type for toolbar section IDs */
-type ToolbarSectionId = "shift" | "rotate" | "flip" | "modify" | "char";
+type ToolbarSectionId = "shift" | "transform" | "modify" | "char";
 
 /** Collapsible section for toolbar groups */
 interface CollapsibleSectionProps {
@@ -151,7 +151,7 @@ export function TransformToolbar({
 }: TransformToolbarProps) {
   // Track which sections are expanded (default: Shift, Rotate, Flip expanded; Modify, Char collapsed)
   const [expandedSections, setExpandedSections] = useState<Set<ToolbarSectionId>>(
-    new Set(["shift", "rotate", "flip"])
+    new Set(["shift", "transform", "modify", "char"]),
   );
 
   const toggleSection = useCallback((id: ToolbarSectionId) => {
@@ -283,12 +283,7 @@ export function TransformToolbar({
       aria-label="Character transform tools"
     >
       {/* Shift section with cross layout */}
-      <CollapsibleSection
-        id="shift"
-        label="Shift"
-        isExpanded={expandedSections.has("shift")}
-        onToggle={toggleSection}
-      >
+      <CollapsibleSection id="shift" label="Shift" isExpanded={expandedSections.has("shift")} onToggle={toggleSection}>
         <div className="flex flex-col items-center gap-0.5">
           {/* Up button */}
           <ToolbarButton
@@ -349,11 +344,11 @@ export function TransformToolbar({
 
       <ToolbarDivider />
 
-      {/* Rotate section */}
+      {/* Transform section */}
       <CollapsibleSection
-        id="rotate"
-        label="Rotate"
-        isExpanded={expandedSections.has("rotate")}
+        id="transform"
+        label="Transform"
+        isExpanded={expandedSections.has("transform")}
         onToggle={toggleSection}
       >
         <div className="flex items-center justify-center gap-1">
@@ -376,17 +371,6 @@ export function TransformToolbar({
             <RotateRightIcon />
           </ToolbarButton>
         </div>
-      </CollapsibleSection>
-
-      <ToolbarDivider />
-
-      {/* Flip section */}
-      <CollapsibleSection
-        id="flip"
-        label="Flip"
-        isExpanded={expandedSections.has("flip")}
-        onToggle={toggleSection}
-      >
         <div className="flex items-center justify-center gap-1">
           <ToolbarButton
             onClick={onFlipHorizontal}
@@ -452,12 +436,7 @@ export function TransformToolbar({
       <ToolbarDivider />
 
       {/* Character section */}
-      <CollapsibleSection
-        id="char"
-        label="Char"
-        isExpanded={expandedSections.has("char")}
-        onToggle={toggleSection}
-      >
+      <CollapsibleSection id="char" label="Char" isExpanded={expandedSections.has("char")} onToggle={toggleSection}>
         <div className="flex flex-col items-center gap-1">
           <div className="flex items-center gap-1">
             <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut="Ctrl+N">

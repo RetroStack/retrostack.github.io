@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import { PixelGrid } from "../editor/PixelGrid";
 import { Character, CharacterSetConfig } from "@/lib/character-editor/types";
 
@@ -60,8 +60,10 @@ export interface CharacterPreviewProps {
  *
  * Shows a grid of characters that fits within specified dimensions.
  * Useful for thumbnails and previews.
+ *
+ * Memoized to prevent unnecessary re-renders in library lists.
  */
-export function CharacterPreview({
+export const CharacterPreview = memo(function CharacterPreview({
   characters,
   config,
   maxCharacters = 32,
@@ -212,7 +214,9 @@ export function CharacterPreview({
       )}
     </div>
   );
-}
+});
+
+CharacterPreview.displayName = "CharacterPreview";
 
 /**
  * Single character preview with label

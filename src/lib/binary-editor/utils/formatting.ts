@@ -50,44 +50,10 @@ export function bytesToAscii(
 }
 
 // =============================================================================
-// File Size Formatting
+// File Size Formatting (Re-exported from shared utils)
 // =============================================================================
 
-/**
- * Format a file size in bytes as a human-readable string
- * @param bytes Number of bytes
- * @param decimals Number of decimal places
- * @returns Formatted string (e.g., "1.5 KB")
- */
-export function formatFileSize(bytes: number, decimals: number = 2): string {
-  if (bytes === 0) return "0 Bytes";
-
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  if (i === 0) {
-    return `${bytes} Bytes`;
-  }
-
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
-}
-
-/**
- * Format byte count with exact value
- * @param bytes Number of bytes
- * @returns Formatted string (e.g., "1,024 bytes (1 KB)")
- */
-export function formatBytesDetailed(bytes: number): string {
-  const formatted = formatFileSize(bytes);
-  const exact = bytes.toLocaleString();
-
-  if (bytes < 1024) {
-    return `${exact} bytes`;
-  }
-
-  return `${exact} bytes (${formatted})`;
-}
+export { formatFileSize, formatBytesDetailed } from "@/lib/utils/formatting";
 
 // =============================================================================
 // Display Mode Formatting

@@ -31,6 +31,16 @@ import {
 import { Character } from "@/lib/character-editor/types";
 import { setPixel } from "@/lib/character-editor/transforms";
 
+/** Pending move state for non-destructive selection moving */
+export interface PendingMove {
+  /** Original character before move started */
+  originalCharacter: Character;
+  /** Original selection bounds before move started */
+  originalSelection: SelectionBounds;
+  /** Current offset from original position */
+  offset: Point;
+}
+
 export interface DrawingToolState {
   /** Currently selected tool */
   tool: DrawingTool;
@@ -56,6 +66,8 @@ export interface DrawingToolState {
   isMovingSelection: boolean;
   /** Clipboard data for copy/paste */
   clipboard: SelectionData | null;
+  /** Pending move state (non-destructive preview) */
+  pendingMove: PendingMove | null;
 }
 
 export interface UseDrawingToolsOptions {
@@ -122,14 +134,20 @@ export interface UseDrawingToolsResult {
   hasSelection: () => boolean;
   /** Check if clipboard has data */
   hasClipboard: () => boolean;
+  /** Check if a point is inside the current selection (for cursor) */
+  isPointInSelection: (row: number, col: number) => boolean;
+  /** Commit pending move (apply to character) */
+  commitMove: () => void;
+  /** Cancel pending move (restore original) */
+  cancelMove: () => void;
+  /** Get preview pixels for pending move (pixels to draw and clear) */
+  getSelectionMovePreview: () => { drawPixels: Point[]; clearPixels: Point[]; offset: Point } | null;
 }
 
 /**
  * Hook for managing drawing tools in the character editor
  */
-export function useDrawingTools(
-  options: UseDrawingToolsOptions
-): UseDrawingToolsResult {
+export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingToolsResult {
   const { getCharacter, updateCharacter, startBatch, endBatch } = options;
 
   // Tool state
@@ -149,6 +167,7 @@ export function useDrawingTools(
   const [isSelecting, setIsSelecting] = useState(false);
   const [isMovingSelection, setIsMovingSelection] = useState(false);
   const [clipboard, setClipboard] = useState<SelectionData | null>(null);
+  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
   const moveStartRef = useRef<Point | null>(null);
 
   // Track if we're in a batch operation
@@ -156,35 +175,57 @@ export function useDrawingTools(
   const lastPixelRef = useRef<string | null>(null);
 
   // Tool type checks
-  const isShapeTool = useCallback((t?: DrawingTool): boolean => {
-    const checkTool = t ?? tool;
-    return ["line", "rectangle", "ellipse"].includes(checkTool);
-  }, [tool]);
+  const isShapeTool = useCallback(
+    (t?: DrawingTool): boolean => {
+      const checkTool = t ?? tool;
+      return ["line", "rectangle", "ellipse"].includes(checkTool);
+    },
+    [tool],
+  );
 
-  const supportsBrushSize = useCallback((t?: DrawingTool): boolean => {
-    const checkTool = t ?? tool;
-    return ["pencil", "brush", "line"].includes(checkTool);
-  }, [tool]);
+  const supportsBrushSize = useCallback(
+    (t?: DrawingTool): boolean => {
+      const checkTool = t ?? tool;
+      return ["brush", "line", "rectangle", "ellipse"].includes(checkTool);
+    },
+    [tool],
+  );
 
-  const supportsFillMode = useCallback((t?: DrawingTool): boolean => {
-    const checkTool = t ?? tool;
-    return ["rectangle", "ellipse"].includes(checkTool);
-  }, [tool]);
+  const supportsFillMode = useCallback(
+    (t?: DrawingTool): boolean => {
+      const checkTool = t ?? tool;
+      return ["rectangle", "ellipse"].includes(checkTool);
+    },
+    [tool],
+  );
 
   // Tool setters
   const setTool = useCallback((newTool: DrawingTool) => {
+    // Auto-commit pending move when switching tools
+    if (pendingMove && (pendingMove.offset.row !== 0 || pendingMove.offset.col !== 0)) {
+      // Apply the move
+      const newChar = moveSelection(
+        pendingMove.originalCharacter,
+        pendingMove.originalSelection,
+        pendingMove.offset.row,
+        pendingMove.offset.col
+      );
+      updateCharacter(newChar);
+    }
+    setPendingMove(null);
+
     setToolState(newTool);
     // Reset drawing state when changing tools
     setStartPoint(null);
     setCurrentPoint(null);
     setIsDrawingShape(false);
-    // Don't clear selection when switching away from select tool
-    // (allows using other tools while maintaining selection)
+    // Clear selection when switching away from select tool
     if (newTool !== "select") {
+      setSelection(null);
       setIsSelecting(false);
       setIsMovingSelection(false);
     }
-  }, []);
+  }, [pendingMove, updateCharacter]);
 
   const setBrushSize = useCallback((size: BrushSize) => {
     setBrushSizeState(size);
@@ -207,15 +248,93 @@ export function useDrawingTools(
     (row: number, col: number): boolean => {
       if (!selection) return false;
       const rect = getSelectionRect(selection);
-      return (
-        row >= rect.minRow &&
-        row <= rect.maxRow &&
-        col >= rect.minCol &&
-        col <= rect.maxCol
-      );
+      return row >= rect.minRow && row <= rect.maxRow && col >= rect.minCol && col <= rect.maxCol;
     },
-    [selection]
+    [selection],
   );
+
+  // Internal commit move function (applies pending move to character)
+  const commitMoveInternal = useCallback((clearSelection = false) => {
+    if (!pendingMove || (pendingMove.offset.row === 0 && pendingMove.offset.col === 0)) {
+      // No move to commit
+      setPendingMove(null);
+      if (clearSelection) {
+        setSelection(null);
+      }
+      return;
+    }
+
+    // Apply the move to the original character
+    const newChar = moveSelection(
+      pendingMove.originalCharacter,
+      pendingMove.originalSelection,
+      pendingMove.offset.row,
+      pendingMove.offset.col
+    );
+    updateCharacter(newChar);
+    setPendingMove(null);
+    if (clearSelection) {
+      setSelection(null);
+    }
+  }, [pendingMove, updateCharacter]);
+
+  // Public commit move function (clears selection)
+  const commitMove = useCallback(() => {
+    commitMoveInternal(true);
+  }, [commitMoveInternal]);
+
+  // Cancel move function (restores original state and clears selection)
+  const cancelMove = useCallback(() => {
+    if (!pendingMove) return;
+
+    // Restore original character
+    updateCharacter(pendingMove.originalCharacter);
+    // Clear selection
+    setSelection(null);
+    setPendingMove(null);
+  }, [pendingMove, updateCharacter]);
+
+  // Get preview for selection move (pixels to draw and pixels to clear)
+  const getSelectionMovePreview = useCallback((): {
+    drawPixels: Point[];
+    clearPixels: Point[];
+    offset: Point;
+  } | null => {
+    if (!pendingMove || !selection) return null;
+    if (pendingMove.offset.row === 0 && pendingMove.offset.col === 0) return null;
+
+    const rect = getSelectionRect(pendingMove.originalSelection);
+    const drawPixels: Point[] = [];
+    const clearPixels: Point[] = [];
+
+    // Clear ALL pixels in the original selection rectangle
+    for (let row = rect.minRow; row <= rect.maxRow; row++) {
+      for (let col = rect.minCol; col <= rect.maxCol; col++) {
+        clearPixels.push({ row, col });
+      }
+    }
+
+    // Process pixels at new position
+    // - ON pixels: add to drawPixels (will be drawn)
+    // - OFF pixels: add to clearPixels (will clear/overwrite any existing pixel at destination)
+    for (let row = rect.minRow; row <= rect.maxRow; row++) {
+      for (let col = rect.minCol; col <= rect.maxCol; col++) {
+        const isOn = pendingMove.originalCharacter.pixels[row]?.[col];
+        const destRow = row + pendingMove.offset.row;
+        const destCol = col + pendingMove.offset.col;
+
+        if (isOn) {
+          drawPixels.push({ row: destRow, col: destCol });
+        } else {
+          // OFF pixels at destination also need to be cleared
+          // This ensures the preview shows exact result of paste
+          clearPixels.push({ row: destRow, col: destCol });
+        }
+      }
+    }
+
+    return { drawPixels, clearPixels, offset: pendingMove.offset };
+  }, [pendingMove, selection]);
 
   // Handle pointer down
   const handlePointerDown = useCallback(
@@ -228,7 +347,19 @@ export function useDrawingTools(
           // Clicking inside existing selection - start moving
           setIsMovingSelection(true);
           moveStartRef.current = { row, col };
+          // Initialize pending move if not already in one
+          if (!pendingMove) {
+            setPendingMove({
+              originalCharacter: getCharacter(),
+              originalSelection: selection,
+              offset: { row: 0, col: 0 },
+            });
+          }
         } else {
+          // Commit any pending move before starting new selection
+          if (pendingMove) {
+            commitMoveInternal();
+          }
           // Start new selection
           setSelection({ startRow: row, startCol: col, endRow: row, endCol: col });
           setIsSelecting(true);
@@ -262,7 +393,7 @@ export function useDrawingTools(
         updateCharacter(newChar);
       }
     },
-    [tool, drawValue, brushSize, isShapeTool, getCharacter, updateCharacter, startBatch, selection, isPointInSelection]
+    [tool, drawValue, brushSize, isShapeTool, getCharacter, updateCharacter, startBatch, selection, isPointInSelection],
   );
 
   // Handle pointer move
@@ -275,18 +406,22 @@ export function useDrawingTools(
           endRow: row,
           endCol: col,
         });
-      } else if (tool === "select" && isMovingSelection && selection && moveStartRef.current) {
-        // Move the selection
+      } else if (tool === "select" && isMovingSelection && selection && moveStartRef.current && pendingMove) {
+        // Move the selection (update offset for preview)
         const deltaRow = row - moveStartRef.current.row;
         const deltaCol = col - moveStartRef.current.col;
 
         if (deltaRow !== 0 || deltaCol !== 0) {
-          // Move pixels in the character
-          const character = getCharacter();
-          const newChar = moveSelection(character, selection, deltaRow, deltaCol);
-          updateCharacter(newChar);
+          // Update the pending move offset
+          setPendingMove({
+            ...pendingMove,
+            offset: {
+              row: pendingMove.offset.row + deltaRow,
+              col: pendingMove.offset.col + deltaCol,
+            },
+          });
 
-          // Update selection bounds
+          // Update selection bounds to track current position
           setSelection({
             startRow: selection.startRow + deltaRow,
             startCol: selection.startCol + deltaCol,
@@ -320,7 +455,18 @@ export function useDrawingTools(
         updateCharacter(newChar);
       }
     },
-    [tool, brushSize, drawValue, isShapeTool, isDrawingShape, isSelecting, isMovingSelection, selection, getCharacter, updateCharacter]
+    [
+      tool,
+      brushSize,
+      drawValue,
+      isShapeTool,
+      isDrawingShape,
+      isSelecting,
+      isMovingSelection,
+      selection,
+      getCharacter,
+      updateCharacter,
+    ],
   );
 
   // Handle pointer up
@@ -341,23 +487,13 @@ export function useDrawingTools(
 
       // Apply constraints
       if (tool === "line" && shiftHeld) {
-        const snapped = snapToAngle(
-          startPoint.row,
-          startPoint.col,
-          currentPoint.row,
-          currentPoint.col
-        );
+        const snapped = snapToAngle(startPoint.row, startPoint.col, currentPoint.row, currentPoint.col);
         finalEndRow = snapped.row;
         finalEndCol = snapped.col;
       }
 
       if ((tool === "rectangle" || tool === "ellipse") && shiftHeld) {
-        const constrained = constrainToSquare(
-          startPoint.row,
-          startPoint.col,
-          currentPoint.row,
-          currentPoint.col
-        );
+        const constrained = constrainToSquare(startPoint.row, startPoint.col, currentPoint.row, currentPoint.col);
         finalEndRow = constrained.row;
         finalEndCol = constrained.col;
       }
@@ -366,15 +502,7 @@ export function useDrawingTools(
 
       switch (tool) {
         case "line":
-          newChar = drawLine(
-            character,
-            startPoint.row,
-            startPoint.col,
-            finalEndRow,
-            finalEndCol,
-            drawValue,
-            brushSize
-          );
+          newChar = drawLine(character, startPoint.row, startPoint.col, finalEndRow, finalEndCol, drawValue, brushSize);
           break;
         case "rectangle":
           newChar = drawRectangle(
@@ -384,7 +512,8 @@ export function useDrawingTools(
             finalEndRow,
             finalEndCol,
             drawValue,
-            fillMode
+            fillMode,
+            brushSize,
           );
           break;
         case "ellipse":
@@ -395,7 +524,8 @@ export function useDrawingTools(
             finalEndRow,
             finalEndCol,
             drawValue,
-            fillMode
+            fillMode,
+            brushSize,
           );
           break;
         default:
@@ -548,6 +678,7 @@ export function useDrawingTools(
       isSelecting,
       isMovingSelection,
       clipboard,
+      pendingMove,
     },
     setTool,
     setBrushSize,
@@ -572,5 +703,9 @@ export function useDrawingTools(
     cancelSelection,
     hasSelection,
     hasClipboard,
+    isPointInSelection,
+    commitMove,
+    cancelMove,
+    getSelectionMovePreview,
   };
 }

@@ -13,23 +13,18 @@
  */
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo } from "react";
 import {
   GENERAL_ROM_CHIPS,
   type GeneralRomChip,
   getChipTypeName,
   formatChipSize,
 } from "@/lib/binary-editor/data/romChips";
-import { useDropdown } from "@/hooks/useDropdown";
 import {
-  DropdownPanel,
-  DropdownSection,
-  DropdownGroup,
-  DropdownChipButton,
-  DropdownClearButton,
-  Picker3DButton,
-  pickerInputClasses,
-} from "@/components/ui/DropdownPrimitives";
+  ChipSelectBase,
+  type ChipRenderProps,
+  type ChipMatchingProps,
+} from "@/components/ui/selectors/ChipSelectBase";
 
 export interface GeneralRomChipSelectProps {
   /** Currently selected chip (part number with manufacturer) */
@@ -45,17 +40,35 @@ export interface GeneralRomChipSelectProps {
 }
 
 /**
- * Get chips grouped by manufacturer
+ * Render props for GeneralRomChip
  */
-function getChipsByManufacturer(): Record<string, GeneralRomChip[]> {
-  const grouped: Record<string, GeneralRomChip[]> = {};
-  for (const chip of GENERAL_ROM_CHIPS) {
-    if (!grouped[chip.manufacturer]) {
-      grouped[chip.manufacturer] = [];
-    }
-    grouped[chip.manufacturer].push(chip);
-  }
-  return grouped;
+const renderProps: ChipRenderProps<GeneralRomChip> = {
+  getLabel: (chip) => chip.partNumbers[0],
+  getTooltip: (chip) =>
+    `${getChipTypeName(chip.type)} - ${chip.organization}${
+      chip.description ? ` - ${chip.description}` : ""
+    }`,
+  isSelected: (chip, currentValue) =>
+    chip.partNumbers.some(
+      (pn) =>
+        currentValue === `${chip.manufacturer} ${pn}` ||
+        currentValue === pn ||
+        currentValue.includes(pn)
+    ),
+  getValue: (chip) => `${chip.manufacturer} ${chip.partNumbers[0]}`,
+};
+
+/**
+ * Check if a chip matches the search query
+ */
+function matchesSearch(chip: GeneralRomChip, query: string): boolean {
+  return (
+    chip.partNumbers.some((pn) => pn.toLowerCase().includes(query)) ||
+    chip.id.toLowerCase().includes(query) ||
+    chip.type.toLowerCase().includes(query) ||
+    chip.organization.toLowerCase().includes(query) ||
+    (chip.description?.toLowerCase().includes(query) ?? false)
+  );
 }
 
 /**
@@ -68,184 +81,28 @@ export function GeneralRomChipSelect({
   disabled = false,
   className = "",
 }: GeneralRomChipSelectProps) {
-  const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
-  const [searchQuery, setSearchQuery] = useState("");
+  // Create matching props if file size is provided
+  const matchingProps = useMemo<ChipMatchingProps<GeneralRomChip> | undefined>(() => {
+    if (!fileSize) return undefined;
 
-  // Wrapper for toggle that clears search when opening
-  const handleToggle = useCallback(() => {
-    if (!isOpen) {
-      setSearchQuery("");
-    }
-    toggle();
-  }, [isOpen, toggle]);
-
-  // Get chips grouped by manufacturer, sorted alphabetically
-  const chipsByManufacturer = useMemo(() => {
-    const grouped = getChipsByManufacturer();
-    return Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b));
-  }, []);
-
-  // Get chips matching file size
-  const matchingChipIds = useMemo(() => {
-    if (!fileSize) return new Set<string>();
-    return new Set(
-      GENERAL_ROM_CHIPS.filter((c) => c.sizeBytes === fileSize).map((c) => c.id)
-    );
+    return {
+      sectionTitle: `Matching ${formatChipSize(fileSize)} chips`,
+      isMatching: (c) => c.sizeBytes === fileSize,
+    };
   }, [fileSize]);
 
-  // Filter chips based on search query
-  const filteredChipsByManufacturer = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return chipsByManufacturer;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-
-    return chipsByManufacturer
-      .map(([manufacturer, chips]) => {
-        const manufacturerMatches = manufacturer.toLowerCase().includes(query);
-        const matchingChips = chips.filter(
-          (chipInfo) =>
-            manufacturerMatches ||
-            chipInfo.partNumbers.some((pn) => pn.toLowerCase().includes(query)) ||
-            chipInfo.id.toLowerCase().includes(query) ||
-            chipInfo.type.toLowerCase().includes(query) ||
-            chipInfo.organization.toLowerCase().includes(query) ||
-            chipInfo.description?.toLowerCase().includes(query)
-        );
-
-        if (matchingChips.length === 0) {
-          return null;
-        }
-
-        return [manufacturer, matchingChips] as [string, GeneralRomChip[]];
-      })
-      .filter((entry): entry is [string, GeneralRomChip[]] => entry !== null);
-  }, [chipsByManufacturer, searchQuery]);
-
-  // Filter matching chips based on search query
-  const filteredMatchingChips = useMemo(() => {
-    if (!fileSize || matchingChipIds.size === 0) return [];
-
-    const matchingChips = GENERAL_ROM_CHIPS.filter((c) => matchingChipIds.has(c.id));
-
-    if (!searchQuery.trim()) {
-      return matchingChips;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-    return matchingChips.filter(
-      (chipInfo) =>
-        chipInfo.partNumbers.some((pn) => pn.toLowerCase().includes(query)) ||
-        chipInfo.id.toLowerCase().includes(query) ||
-        chipInfo.manufacturer.toLowerCase().includes(query) ||
-        chipInfo.type.toLowerCase().includes(query)
-    );
-  }, [fileSize, matchingChipIds, searchQuery]);
-
-  const handleChipClick = (partNumber: string, chipManufacturer: string) => {
-    onChipChange(`${chipManufacturer} ${partNumber}`);
-    close();
-    setSearchQuery("");
-  };
-
-  const handleClear = () => {
-    onChipChange("");
-    close();
-    setSearchQuery("");
-  };
-
-  const isSelected = (partNumbers: string[], chipManufacturer: string) =>
-    partNumbers.some(
-      (pn) =>
-        chip === `${chipManufacturer} ${pn}` || chip === pn || chip.includes(pn)
-    );
-
-  const hasNoResults =
-    filteredChipsByManufacturer.length === 0 && filteredMatchingChips.length === 0;
-
   return (
-    <div className={`flex gap-2 ${className}`}>
-      {/* Chip input */}
-      <input
-        type="text"
-        value={chip}
-        onChange={(e) => onChipChange(e.target.value)}
-        placeholder="e.g., Intel 27256 or AT28C256"
-        disabled={disabled}
-        className={pickerInputClasses}
-      />
-
-      {/* Picker dropdown */}
-      <div ref={dropdownRef} className="relative flex-shrink-0">
-        <Picker3DButton onClick={handleToggle} disabled={disabled} title="Select ROM chip" />
-
-        {/* Dropdown panel */}
-        {isOpen && (
-          <DropdownPanel width={420} maxHeight={400}>
-            {/* Search input - sticky at top */}
-            <div className="sticky top-0 z-10 p-2 border-b border-retro-grid/30 bg-retro-navy">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search chips by name, manufacturer, or type..."
-                autoFocus
-                className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
-              />
-            </div>
-
-            {/* Clear option */}
-            {chip && !searchQuery && <DropdownClearButton onClick={handleClear} />}
-
-            {hasNoResults ? (
-              <div className="text-center text-gray-500 text-sm py-4">No chips found</div>
-            ) : (
-              <>
-                {/* Matching chips section (if file size is provided) */}
-                {fileSize && filteredMatchingChips.length > 0 && (
-                  <DropdownSection title={`Matching ${formatChipSize(fileSize)} chips`}>
-                    <div className="flex flex-wrap gap-1">
-                      {filteredMatchingChips.map((chipInfo) => (
-                        <DropdownChipButton
-                          key={chipInfo.id}
-                          label={chipInfo.partNumbers[0]}
-                          isSelected={isSelected(chipInfo.partNumbers, chipInfo.manufacturer)}
-                          onClick={() =>
-                            handleChipClick(chipInfo.partNumbers[0], chipInfo.manufacturer)
-                          }
-                          title={`${chipInfo.manufacturer} - ${getChipTypeName(chipInfo.type)} - ${chipInfo.organization}`}
-                        />
-                      ))}
-                    </div>
-                  </DropdownSection>
-                )}
-
-                {/* All chips by manufacturer */}
-                <div className="p-2">
-                  {filteredChipsByManufacturer.map(([manufacturer, chips]) => (
-                    <DropdownGroup key={manufacturer} label={manufacturer}>
-                      {chips.map((chipInfo) => (
-                        <DropdownChipButton
-                          key={chipInfo.id}
-                          label={chipInfo.partNumbers[0]}
-                          isSelected={isSelected(chipInfo.partNumbers, chipInfo.manufacturer)}
-                          onClick={() =>
-                            handleChipClick(chipInfo.partNumbers[0], chipInfo.manufacturer)
-                          }
-                          title={`${getChipTypeName(chipInfo.type)} - ${chipInfo.organization}${
-                            chipInfo.description ? ` - ${chipInfo.description}` : ""
-                          }`}
-                        />
-                      ))}
-                    </DropdownGroup>
-                  ))}
-                </div>
-              </>
-            )}
-          </DropdownPanel>
-        )}
-      </div>
-    </div>
+    <ChipSelectBase
+      value={chip}
+      onChange={onChipChange}
+      chips={GENERAL_ROM_CHIPS}
+      renderProps={renderProps}
+      matchingProps={matchingProps}
+      matchesSearch={matchesSearch}
+      placeholder="e.g., Intel 27256 or AT28C256"
+      searchPlaceholder="Search chips by name, manufacturer, or type..."
+      disabled={disabled}
+      className={className}
+    />
   );
 }

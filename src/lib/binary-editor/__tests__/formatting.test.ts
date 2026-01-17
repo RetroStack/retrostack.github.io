@@ -77,7 +77,7 @@ describe("File Size Formatting", () => {
   describe("formatFileSize", () => {
     it("should format bytes", () => {
       expect(formatFileSize(0)).toBe("0 Bytes");
-      expect(formatFileSize(1)).toBe("1 Bytes");
+      expect(formatFileSize(1)).toBe("1 Byte");
       expect(formatFileSize(512)).toBe("512 Bytes");
     });
 

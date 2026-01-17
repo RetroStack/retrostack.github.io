@@ -2,14 +2,12 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import {
-  ToolLayout,
-  ToolContent,
-} from "@/components/layout/ToolLayout";
+import { ToolLayout, ToolContent } from "@/components/layout/ToolLayout";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ToolbarItem } from "@/components/ui/ResponsiveToolbar";
 import { useToast } from "@/hooks/useToast";
+import { useModalManager } from "@/hooks/useModalManager";
 import { useBinaryEditor } from "@/hooks/binary-editor/useBinaryEditor";
 import { useBinarySnapshots } from "@/hooks/binary-editor/useBinarySnapshots";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
@@ -21,11 +19,7 @@ import {
   createDocumentFromFile,
 } from "@/lib/binary-editor/types";
 import { base64ToBytes } from "@/lib/binary-editor/utils/conversion";
-import {
-  formatFileSize,
-  formatOffset,
-  formatSelectionRange,
-} from "@/lib/binary-editor/utils/formatting";
+import { formatFileSize, formatOffset, formatSelectionRange } from "@/lib/binary-editor/utils/formatting";
 import {
   parseHighlightParams,
   getBinaryEditorNavData,
@@ -40,6 +34,7 @@ import { BinaryHistorySlider } from "@/components/binary-editor/toolbar/BinaryHi
 import { SnapshotsModal } from "@/components/binary-editor/modals/SnapshotsModal";
 import { ShareModal } from "@/components/binary-editor/modals/ShareModal";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
+import { SaveAsModal } from "@/components/binary-editor/modals/SaveAsModal";
 import { KeyboardShortcutsHelp } from "@/components/binary-editor/help/KeyboardShortcutsHelp";
 import { useKeyboardShortcuts } from "@/hooks/binary-editor/useKeyboardShortcuts";
 import {
@@ -105,7 +100,7 @@ export function EditView() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
-  const { getById, loadCharacterRom, save, deleteDocument } = useBinaryLibrary();
+  const { getById, loadCharacterRom, save, deleteDocument, nameExists } = useBinaryLibrary();
 
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -129,15 +124,18 @@ export function EditView() {
     end: number;
   } | null>(null);
 
-  // Modal states
-  const [showSnapshotsModal, setShowSnapshotsModal] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [showClearHistoryDialog, setShowClearHistoryDialog] = useState(false);
-  const [showMetadataModal, setShowMetadataModal] = useState(false);
-  const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [, setShowTipsOverlay] = useState(false);
+  // Modal management - all modals in one place
+  type EditorModal =
+    | "snapshots"
+    | "share"
+    | "clearHistory"
+    | "metadata"
+    | "keyboardShortcuts"
+    | "deleteConfirm"
+    | "resetConfirm"
+    | "saveAs"
+    | "tips";
+  const modals = useModalManager<EditorModal>();
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);
@@ -157,10 +155,7 @@ export function EditView() {
           if (navData) {
             const bytes = getNavDataBytes(navData);
             if (bytes) {
-              const doc = createDocumentFromFile(
-                { name: navData.fileName } as File,
-                bytes
-              );
+              const doc = createDocumentFromFile({ name: navData.fileName } as File, bytes);
               setInitialDocument(doc);
 
               // Apply highlight if provided
@@ -178,12 +173,8 @@ export function EditView() {
         }
 
         // Check for pending file in sessionStorage (from landing page or library)
-        const pendingFileBase64 = sessionStorage.getItem(
-          "binary-editor-pending-file"
-        );
-        const pendingFileName = sessionStorage.getItem(
-          "binary-editor-pending-filename"
-        );
+        const pendingFileBase64 = sessionStorage.getItem("binary-editor-pending-file");
+        const pendingFileName = sessionStorage.getItem("binary-editor-pending-filename");
 
         if (pendingFileBase64 && pendingFileName) {
           // Clear the pending file data
@@ -193,10 +184,7 @@ export function EditView() {
           // Convert Base64 to bytes
           const bytes = base64ToBytes(pendingFileBase64);
           if (bytes) {
-            const doc = createDocumentFromFile(
-              { name: pendingFileName } as File,
-              bytes
-            );
+            const doc = createDocumentFromFile({ name: pendingFileName } as File, bytes);
             setInitialDocument(doc);
 
             // Check for highlight params in URL
@@ -263,12 +251,15 @@ export function EditView() {
   }, [initialDocument, isInitialLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handle selecting a region from the Character ROM panel
-  const handleSelectRegion = useCallback((start: number, end: number) => {
-    setHighlightedRegion({ start, end });
-    editor.setCursorOffset(start);
-    // Also set selection to match the region
-    editor.setSelection({ start, end: end - 1, anchor: start });
-  }, [editor]);
+  const handleSelectRegion = useCallback(
+    (start: number, end: number) => {
+      setHighlightedRegion({ start, end });
+      editor.setCursorOffset(start);
+      // Also set selection to match the region
+      editor.setSelection({ start, end: end - 1, anchor: start });
+    },
+    [editor],
+  );
 
   // Handle file open
   const handleOpenFile = useCallback(async () => {
@@ -305,11 +296,40 @@ export function EditView() {
     }
   }, [editor, showToast]);
 
-  // Handle save as
+  // Handle save as - open modal
   const handleSaveAs = useCallback(() => {
-    // TODO: Implement save as modal
-    showToast("Save As not yet implemented", "info");
-  }, [showToast]);
+    modals.open("saveAs");
+  }, []);
+
+  // Handle save as confirm - create new document with given name
+  const handleSaveAsConfirm = useCallback(
+    async (newName: string, description?: string) => {
+      if (!editor.document) return;
+
+      const newDoc: BinaryDocument = {
+        ...editor.document,
+        id: crypto.randomUUID(),
+        name: newName,
+        metadata: {
+          ...editor.document.metadata,
+          id: crypto.randomUUID(),
+          name: newName,
+          description: description || editor.document.metadata.description,
+          origin: "created",
+          linkedCharacterSetId: undefined,
+          characterEditorId: undefined,
+          isBuiltIn: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        },
+      };
+
+      const newId = await save(newDoc);
+      showToast(`Saved as "${newName}"`, "success");
+      router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+    },
+    [editor.document, save, router, showToast],
+  );
 
   // Handle new document
   const handleNewDocument = useCallback(() => {
@@ -361,7 +381,7 @@ export function EditView() {
       console.error("Failed to delete:", error);
       showToast("Failed to delete document", "error");
     } finally {
-      setShowDeleteConfirm(false);
+      modals.close("deleteConfirm");
     }
   }, [editor.document, deleteDocument, router, showToast]);
 
@@ -369,7 +389,7 @@ export function EditView() {
   const handleReset = useCallback(() => {
     if (!originalDocument) return;
     editor.loadDocument(originalDocument);
-    setShowResetConfirm(false);
+    modals.close("resetConfirm");
     showToast("Changes discarded", "success");
   }, [editor, originalDocument, showToast]);
 
@@ -387,57 +407,74 @@ export function EditView() {
   // Handle clear history
   const handleClearHistoryConfirm = useCallback(() => {
     editor.clearHistory();
-    setShowClearHistoryDialog(false);
+    modals.close("clearHistory");
     showToast("History cleared", "success");
   }, [editor, showToast]);
 
   // Snapshot handlers
-  const handleCreateSnapshot = useCallback(async (name: string, description?: string) => {
-    if (!editor.data) return;
-    await snapshots.createSnapshot(name, editor.data, description);
-    showToast(`Snapshot "${name}" created`, "success");
-  }, [editor.data, snapshots, showToast]);
+  const handleCreateSnapshot = useCallback(
+    async (name: string, description?: string) => {
+      if (!editor.data) return;
+      await snapshots.createSnapshot(name, editor.data, description);
+      showToast(`Snapshot "${name}" created`, "success");
+    },
+    [editor.data, snapshots, showToast],
+  );
 
-  const handleRestoreSnapshot = useCallback(async (snapshotId: string) => {
-    const data = await snapshots.restoreSnapshot(snapshotId);
-    if (data && editor.document) {
-      const restoredDoc: BinaryDocument = {
-        ...editor.document,
-        data,
-        metadata: {
-          ...editor.document.metadata,
-          fileSize: data.length,
-          updatedAt: Date.now(),
-        },
-      };
-      editor.loadDocument(restoredDoc);
-      showToast("Snapshot restored", "success");
-    }
-  }, [snapshots, editor, showToast]);
+  const handleRestoreSnapshot = useCallback(
+    async (snapshotId: string) => {
+      const data = await snapshots.restoreSnapshot(snapshotId);
+      if (data && editor.document) {
+        const restoredDoc: BinaryDocument = {
+          ...editor.document,
+          data,
+          metadata: {
+            ...editor.document.metadata,
+            fileSize: data.length,
+            updatedAt: Date.now(),
+          },
+        };
+        editor.loadDocument(restoredDoc);
+        showToast("Snapshot restored", "success");
+      }
+    },
+    [snapshots, editor, showToast],
+  );
 
   // Display mode change handler
-  const handleDisplayModeChange = useCallback((mode: "hex" | "decimal" | "binary" | "octal") => {
-    editor.setDisplaySettings({ mode });
-  }, [editor]);
+  const handleDisplayModeChange = useCallback(
+    (mode: "hex" | "decimal" | "binary" | "octal") => {
+      editor.setDisplaySettings({ mode });
+    },
+    [editor],
+  );
 
   // Handle metadata save
-  const handleSaveMetadata = useCallback(async (metadata: BinaryDocument["metadata"]) => {
-    if (!editor.document) return;
-    const updatedDoc: BinaryDocument = {
-      ...editor.document,
-      name: metadata.name,
-      metadata,
-    };
-    // Update the document in editor state and save
-    editor.loadDocument(updatedDoc);
-    await editor.save();
-    setShowMetadataModal(false);
-    showToast("Metadata saved", "success");
-  }, [editor, showToast]);
+  const handleSaveMetadata = useCallback(
+    async (metadata: BinaryDocument["metadata"]) => {
+      if (!editor.document) return;
+      const updatedDoc: BinaryDocument = {
+        ...editor.document,
+        name: metadata.name,
+        metadata,
+      };
+      // Update the document in editor state and save
+      editor.loadDocument(updatedDoc);
+      await editor.save();
+      modals.close("metadata");
+      showToast("Metadata saved", "success");
+    },
+    [editor, showToast],
+  );
 
   // Keyboard shortcuts
   const { shortcuts, formatShortcut } = useKeyboardShortcuts({
-    enabled: !showMetadataModal && !showSnapshotsModal && !showShareModal && !showKeyboardShortcuts,
+    enabled:
+      !modals.isOpen("metadata") &&
+      !modals.isOpen("snapshots") &&
+      !modals.isOpen("share") &&
+      !modals.isOpen("keyboardShortcuts") &&
+      !modals.isOpen("saveAs"),
     handlers: {
       open: handleOpenFile,
       save: handleSave,
@@ -499,7 +536,7 @@ export function EditView() {
         id: "delete",
         label: "Delete",
         icon: Icons.delete,
-        onClick: () => setShowDeleteConfirm(true),
+        onClick: () => modals.open("deleteConfirm"),
         disabled: isBuiltIn,
         tooltip: isBuiltIn ? "Cannot delete built-in documents" : "Delete this document",
         priority: 1,
@@ -511,11 +548,11 @@ export function EditView() {
         id: "reset",
         label: "Reset",
         icon: Icons.reset,
-        onClick: () => setShowResetConfirm(true),
+        onClick: () => modals.open("resetConfirm"),
         disabled: !editor.isDirty,
         tooltip: "Discard all unsaved changes",
         shortcut: "Ctrl+Alt+R",
-        priority: 2,
+        priority: 3,
       },
       { type: "separator" as const, id: "sep-2" },
 
@@ -568,7 +605,7 @@ export function EditView() {
         id: "tips",
         label: "Tips",
         icon: Icons.tips,
-        onClick: () => setShowTipsOverlay(true),
+        onClick: () => modals.open("tips"),
         tooltip: "Tips & tricks",
         priority: 0,
       },
@@ -576,10 +613,10 @@ export function EditView() {
         id: "help",
         label: "Help",
         icon: Icons.help,
-        onClick: () => setShowKeyboardShortcuts(true),
+        onClick: () => modals.open("keyboardShortcuts"),
         tooltip: "Keyboard shortcuts",
         shortcut: "?",
-        priority: 3,
+        priority: 0,
       },
     ];
   }, [
@@ -612,11 +649,7 @@ export function EditView() {
   }
 
   return (
-    <ToolLayout
-      title={editor.document?.name || "Binary ROM Editor"}
-      showFooter={false}
-      toolbar={toolbarActions}
-    >
+    <ToolLayout title={editor.document?.name || "Binary ROM Editor"} showFooter={false} toolbar={toolbarActions}>
       {/* Full-height wrapper for header, content, and footer */}
       <div className="h-full flex flex-col overflow-hidden">
         {/* Editor Header - document info and display mode */}
@@ -690,7 +723,7 @@ export function EditView() {
           onJump={editor.jumpToHistory}
           canRedo={editor.canRedo}
           totalEntries={editor.totalHistoryEntries}
-          onClear={() => setShowClearHistoryDialog(true)}
+          onClear={() => modals.open("clearHistory")}
         />
 
         {/* Editor Footer (status bar) - full width */}
@@ -707,8 +740,8 @@ export function EditView() {
 
       {/* Snapshots Modal */}
       <SnapshotsModal
-        isOpen={showSnapshotsModal}
-        onClose={() => setShowSnapshotsModal(false)}
+        isOpen={modals.isOpen("snapshots")}
+        onClose={() => modals.close("snapshots")}
         snapshots={snapshots.snapshots}
         loading={snapshots.loading}
         count={snapshots.count}
@@ -722,8 +755,8 @@ export function EditView() {
 
       {/* Share Modal */}
       <ShareModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
+        isOpen={modals.isOpen("share")}
+        onClose={() => modals.close("share")}
         name={editor.document?.name || "Untitled"}
         data={editor.data}
         description={editor.document?.metadata.description}
@@ -731,44 +764,44 @@ export function EditView() {
 
       {/* Clear History Dialog */}
       <ConfirmDialog
-        isOpen={showClearHistoryDialog}
+        isOpen={modals.isOpen("clearHistory")}
         title="Clear History"
         message="Are you sure you want to clear all undo/redo history? This action cannot be undone."
         confirmLabel="Clear History"
         cancelLabel="Cancel"
         onConfirm={handleClearHistoryConfirm}
-        onCancel={() => setShowClearHistoryDialog(false)}
+        onCancel={() => modals.close("clearHistory")}
         variant="danger"
       />
 
       {/* Delete Document Dialog */}
       <ConfirmDialog
-        isOpen={showDeleteConfirm}
+        isOpen={modals.isOpen("deleteConfirm")}
         title="Delete Document"
         message="Are you sure you want to delete this document? This action cannot be undone."
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={handleDelete}
-        onCancel={() => setShowDeleteConfirm(false)}
+        onCancel={() => modals.close("deleteConfirm")}
         variant="danger"
       />
 
       {/* Reset Dialog */}
       <ConfirmDialog
-        isOpen={showResetConfirm}
+        isOpen={modals.isOpen("resetConfirm")}
         title="Reset Changes"
         message="Are you sure you want to discard all unsaved changes? This will revert to the last saved version."
         confirmLabel="Reset"
         cancelLabel="Cancel"
         onConfirm={handleReset}
-        onCancel={() => setShowResetConfirm(false)}
+        onCancel={() => modals.close("resetConfirm")}
         variant="danger"
       />
 
       {/* Metadata Edit Modal */}
       <MetadataEditModal
-        isOpen={showMetadataModal}
-        onClose={() => setShowMetadataModal(false)}
+        isOpen={modals.isOpen("metadata")}
+        onClose={() => modals.close("metadata")}
         metadata={editor.document?.metadata || null}
         onSave={handleSaveMetadata}
         isSaving={isSaving}
@@ -776,10 +809,19 @@ export function EditView() {
 
       {/* Keyboard Shortcuts Help */}
       <KeyboardShortcutsHelp
-        isOpen={showKeyboardShortcuts}
-        onClose={() => setShowKeyboardShortcuts(false)}
+        isOpen={modals.isOpen("keyboardShortcuts")}
+        onClose={() => modals.close("keyboardShortcuts")}
         shortcuts={shortcuts}
         formatShortcut={formatShortcut}
+      />
+
+      {/* Save As Modal */}
+      <SaveAsModal
+        isOpen={modals.isOpen("saveAs")}
+        onClose={() => modals.close("saveAs")}
+        currentName={editor.document?.name}
+        onCheckNameExists={nameExists}
+        onSave={handleSaveAsConfirm}
       />
     </ToolLayout>
   );
@@ -797,56 +839,34 @@ interface FileInfoPanelProps {
 
 function FileInfoPanel({ document, selection, displaySettings }: FileInfoPanelProps) {
   if (!document) {
-    return (
-      <div className="p-4 text-gray-500 text-sm">No document loaded</div>
-    );
+    return <div className="p-4 text-gray-500 text-sm">No document loaded</div>;
   }
 
   return (
     <div className="p-4 space-y-4 text-sm">
       <div>
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">
-          File Name
-        </div>
-        <div className="text-white font-medium truncate">
-          {document.metadata.fileName || document.name}
-        </div>
+        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">File Name</div>
+        <div className="text-white font-medium truncate">{document.metadata.fileName || document.name}</div>
       </div>
 
       <div>
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">
-          File Size
-        </div>
-        <div className="text-white">
-          {formatFileSize(document.data.length)}
-        </div>
-        <div className="text-gray-500 text-xs">
-          {document.data.length.toLocaleString()} bytes
-        </div>
+        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">File Size</div>
+        <div className="text-white">{formatFileSize(document.data.length)}</div>
+        <div className="text-gray-500 text-xs">{document.data.length.toLocaleString()} bytes</div>
       </div>
 
       {selection && (
         <div>
-          <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">
-            Selection
-          </div>
+          <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">Selection</div>
           <div className="text-retro-cyan text-xs font-mono">
-            {formatSelectionRange(
-              selection.start,
-              selection.end,
-              displaySettings.offsetBase
-            )}
+            {formatSelectionRange(selection.start, selection.end, displaySettings.offsetBase)}
           </div>
         </div>
       )}
 
       <div className="pt-4 border-t border-retro-grid/30">
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-2">
-          Checksums
-        </div>
-        <div className="text-gray-400 text-xs italic">
-          Not calculated yet
-        </div>
+        <div className="text-gray-500 text-xs uppercase tracking-wide mb-2">Checksums</div>
+        <div className="text-gray-400 text-xs italic">Not calculated yet</div>
       </div>
     </div>
   );
@@ -858,17 +878,9 @@ interface DataInspectorPanelProps {
   displaySettings: DisplaySettings;
 }
 
-function DataInspectorPanel({
-  document,
-  selection,
-  displaySettings,
-}: DataInspectorPanelProps) {
+function DataInspectorPanel({ document, selection, displaySettings }: DataInspectorPanelProps) {
   if (!document || !selection) {
-    return (
-      <div className="p-4 text-gray-500 text-sm">
-        Select bytes to inspect their values
-      </div>
-    );
+    return <div className="p-4 text-gray-500 text-sm">Select bytes to inspect their values</div>;
   }
 
   // Get the selected bytes (up to 8 for display)
@@ -876,9 +888,7 @@ function DataInspectorPanel({
   const selectedBytes = document.data.slice(startOffset, startOffset + 8);
 
   if (selectedBytes.length === 0) {
-    return (
-      <div className="p-4 text-gray-500 text-sm">No bytes selected</div>
-    );
+    return <div className="p-4 text-gray-500 text-sm">No bytes selected</div>;
   }
 
   return (
@@ -892,21 +902,12 @@ function DataInspectorPanel({
         label="int8"
         value={
           selectedBytes[0] !== undefined
-            ? (selectedBytes[0] > 127
-                ? selectedBytes[0] - 256
-                : selectedBytes[0]
-              ).toString()
+            ? (selectedBytes[0] > 127 ? selectedBytes[0] - 256 : selectedBytes[0]).toString()
             : "-"
         }
       />
-      <InspectorRow
-        label="hex"
-        value={selectedBytes[0]?.toString(16).toUpperCase().padStart(2, "0") ?? "-"}
-      />
-      <InspectorRow
-        label="binary"
-        value={selectedBytes[0]?.toString(2).padStart(8, "0") ?? "-"}
-      />
+      <InspectorRow label="hex" value={selectedBytes[0]?.toString(16).toUpperCase().padStart(2, "0") ?? "-"} />
+      <InspectorRow label="binary" value={selectedBytes[0]?.toString(2).padStart(8, "0") ?? "-"} />
       <InspectorRow
         label="ASCII"
         value={

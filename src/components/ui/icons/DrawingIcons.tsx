@@ -33,24 +33,28 @@ export function PencilIcon({ className, size, ...props }: IconProps) {
 }
 
 /**
- * Brush icon - multi-pixel brush
+ * Brush icon - multi-pixel brush (classic paint brush)
  */
 export function BrushIcon({ className, size, ...props }: IconProps) {
   return (
     <svg className={getIconClass(size, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
-      {/* Brush handle */}
+      {/* Handle */}
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 3l-6 6" />
+      {/* Ferrule */}
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 9l-2 2" />
+      {/* Bristles - pointed brush tip */}
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
-        d="M9 4l7.5 7.5M5 20l3-3 7-7-4-4-7 7-3 3"
+        d="M10 11l-2 2m2-2l-3 1m3-1l-1 3"
       />
-      {/* Brush bristles */}
+      {/* Brush tip point */}
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
-        d="M8 17a3 3 0 01-3 3c-1.5 0-2-1-2-2 0-1.5 1.5-3 4-3"
+        d="M7 14l-3 3m3-3l-4 2m4-2l-2 4"
       />
     </svg>
   );
@@ -93,20 +97,30 @@ export function EllipseIcon({ className, size, ...props }: IconProps) {
 }
 
 /**
- * Fill bucket icon - flood fill tool
+ * Fill bucket icon - flood fill tool (classic tilted paint bucket)
  */
 export function FillBucketIcon({ className, size, ...props }: IconProps) {
   return (
     <svg className={getIconClass(size, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" {...props}>
-      {/* Paint bucket */}
+      {/* Tilted bucket */}
+      <g transform="rotate(30 12 12)">
+        {/* Bucket body */}
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M6 8l1.5 10h9l1.5-10"
+        />
+        {/* Bucket rim */}
+        <ellipse cx="12" cy="8" rx="6" ry="2" strokeWidth={2} />
+      </g>
+      {/* Paint drop spilling */}
       <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M19 11l-8-8-8 8h4v7a2 2 0 002 2h4a2 2 0 002-2v-7h4z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth={1}
+        d="M20 12c0 0 2.5 3 2.5 5 0 1.4-1.1 2.5-2.5 2.5s-2.5-1.1-2.5-2.5c0-2 2.5-5 2.5-5z"
       />
-      {/* Paint drip */}
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 16c0 1.5-1 3-2 3s-2-1.5-2-3c0-1.5 2-4 2-4s2 2.5 2 4z" />
     </svg>
   );
 }

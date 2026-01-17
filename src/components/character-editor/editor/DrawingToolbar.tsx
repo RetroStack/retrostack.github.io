@@ -73,22 +73,68 @@ function ToolButton({ tool, selectedTool, onClick, disabled, tooltip, shortcut, 
   const isSelected = tool === selectedTool;
 
   return (
-    <Tooltip content={`${tooltip}${shortcut ? ` (${shortcut})` : ""}`} position="right">
+    <Tooltip content={tooltip} shortcut={shortcut} position="right">
       <button
         onClick={() => onClick(tool)}
         disabled={disabled}
         className={`
-          p-2 rounded transition-all duration-150
-          ${isSelected
-            ? "bg-retro-pink/20 text-retro-pink border border-retro-pink/50 shadow-sm shadow-retro-pink/20"
-            : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
+          p-2.5 rounded transition-colors touch-target
+          ${
+            isSelected
+              ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50 shadow-sm shadow-retro-amber/20"
+              : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 border border-transparent"
           }
-          ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+          ${
+            disabled
+              ? "text-gray-600 cursor-not-allowed"
+              : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30"
+          }
         `}
         aria-pressed={isSelected}
         aria-label={tooltip}
       >
         {icon}
+      </button>
+    </Tooltip>
+  );
+}
+
+interface FillModeToggleProps {
+  fillMode: ShapeFillMode;
+  onFillModeChange: (mode: ShapeFillMode) => void;
+  disabled?: boolean;
+}
+
+/**
+ * Toggle button for fill mode (outline/filled)
+ * Shows current mode icon, amber when filled
+ */
+function FillModeToggle({ fillMode, onFillModeChange, disabled }: FillModeToggleProps) {
+  const isFilled = fillMode === "filled";
+
+  const handleToggle = useCallback(() => {
+    onFillModeChange(isFilled ? "outline" : "filled");
+  }, [isFilled, onFillModeChange]);
+
+  return (
+    <Tooltip content={isFilled ? "Filled (click for outline)" : "Outline (click for filled)"} position="right">
+      <button
+        onClick={handleToggle}
+        disabled={disabled}
+        className={`
+          p-2.5 rounded transition-all duration-150 touch-target
+          ${
+            isFilled
+              ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
+              : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
+          }
+          ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+          active:scale-95
+        `}
+        aria-pressed={isFilled}
+        aria-label={isFilled ? "Filled mode" : "Outline mode"}
+      >
+        {isFilled ? <FilledModeIcon className="w-5 h-5" /> : <OutlineModeIcon className="w-5 h-5" />}
       </button>
     </Tooltip>
   );
@@ -115,7 +161,7 @@ export function DrawingToolbar({
     (tool: DrawingTool) => {
       onToolSelect(tool);
     },
-    [onToolSelect]
+    [onToolSelect],
   );
 
   const brushSizes: BrushSize[] = [1, 2, 3, 4];
@@ -136,93 +182,98 @@ export function DrawingToolbar({
           disabled={disabled}
           className={`
             p-2 rounded transition-all duration-150 mb-1
-            ${drawValue
-              ? "bg-retro-cyan/20 text-retro-cyan border border-retro-cyan/50"
-              : "bg-red-500/20 text-red-400 border border-red-500/50"
-            }
+            ${drawValue ? "" : "bg-amber-500/20 text-amber-400 border border-amber-500/50"}
             ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
           `}
           aria-pressed={!drawValue}
           aria-label={drawValue ? "Drawing mode" : "Erase mode"}
         >
-          <EraserIcon className={`w-4 h-4 ${drawValue ? "opacity-50" : ""}`} />
+          <EraserIcon className={`w-6 h-6 ${drawValue ? "opacity-50" : ""}`} />
         </button>
       </Tooltip>
 
       <div className="w-full h-px bg-retro-grid/30 my-1" />
 
       {/* Tool buttons */}
-      <ToolButton
-        tool="pencil"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Pencil"
-        shortcut="P"
-        icon={<PencilIcon className="w-4 h-4" />}
-      />
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="pencil"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Pencil"
+          shortcut="P"
+          icon={<PencilIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="brush"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Brush"
+          shortcut="B"
+          icon={<BrushIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="select"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Selection"
+          shortcut="S"
+          icon={<SelectionIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="line"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Line (Shift for 45°)"
+          shortcut="L"
+          icon={<LineIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="rectangle"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Rectangle (Shift for square)"
+          shortcut="R"
+          icon={<RectangleIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="ellipse"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Ellipse (Shift for circle)"
+          shortcut="E"
+          icon={<EllipseIcon className="w-6 h-6" />}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-1">
+        <ToolButton
+          tool="fill"
+          selectedTool={selectedTool}
+          onClick={handleToolClick}
+          disabled={disabled}
+          tooltip="Fill"
+          shortcut="F"
+          icon={<FillBucketIcon className="w-6 h-6" />}
+        />
+      </div>
 
-      <ToolButton
-        tool="brush"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Brush"
-        shortcut="B"
-        icon={<BrushIcon className="w-4 h-4" />}
-      />
-
-      <ToolButton
-        tool="line"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Line (Shift for 45°)"
-        shortcut="L"
-        icon={<LineIcon className="w-4 h-4" />}
-      />
-
-      <ToolButton
-        tool="rectangle"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Rectangle (Shift for square)"
-        shortcut="R"
-        icon={<RectangleIcon className="w-4 h-4" />}
-      />
-
-      <ToolButton
-        tool="ellipse"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Ellipse (Shift for circle)"
-        shortcut="E"
-        icon={<EllipseIcon className="w-4 h-4" />}
-      />
-
-      <ToolButton
-        tool="fill"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Fill"
-        shortcut="F"
-        icon={<FillBucketIcon className="w-4 h-4" />}
-      />
-
-      <ToolButton
-        tool="select"
-        selectedTool={selectedTool}
-        onClick={handleToolClick}
-        disabled={disabled}
-        tooltip="Selection"
-        shortcut="S"
-        icon={<SelectionIcon className="w-4 h-4" />}
-      />
-
-      {/* Brush size selector (for pencil, brush, line) */}
+      {/* Brush size selector (for brush, line, rectangle, ellipse) */}
       {showBrushSize && (
         <>
           <div className="w-full h-px bg-retro-grid/30 my-1" />
@@ -235,9 +286,10 @@ export function DrawingToolbar({
                   disabled={disabled}
                   className={`
                     w-5 h-5 rounded text-xs font-mono transition-all duration-150
-                    ${brushSize === size
-                      ? "bg-retro-cyan/20 text-retro-cyan border border-retro-cyan/50"
-                      : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
+                    ${
+                      brushSize === size
+                        ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
+                        : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
                     }
                     ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
                   `}
@@ -257,44 +309,7 @@ export function DrawingToolbar({
         <>
           <div className="w-full h-px bg-retro-grid/30 my-1" />
           <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Fill</div>
-          <div className="flex gap-0.5">
-            <Tooltip content="Outline only" position="right">
-              <button
-                onClick={() => onFillModeChange("outline")}
-                disabled={disabled}
-                className={`
-                  p-1.5 rounded transition-all duration-150
-                  ${fillMode === "outline"
-                    ? "bg-retro-violet/20 text-retro-violet border border-retro-violet/50"
-                    : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
-                  }
-                  ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                `}
-                aria-pressed={fillMode === "outline"}
-                aria-label="Outline mode"
-              >
-                <OutlineModeIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
-            <Tooltip content="Filled shape" position="right">
-              <button
-                onClick={() => onFillModeChange("filled")}
-                disabled={disabled}
-                className={`
-                  p-1.5 rounded transition-all duration-150
-                  ${fillMode === "filled"
-                    ? "bg-retro-violet/20 text-retro-violet border border-retro-violet/50"
-                    : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
-                  }
-                  ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                `}
-                aria-pressed={fillMode === "filled"}
-                aria-label="Filled mode"
-              >
-                <FilledModeIcon className="w-4 h-4" />
-              </button>
-            </Tooltip>
-          </div>
+          <FillModeToggle fillMode={fillMode} onFillModeChange={onFillModeChange} disabled={disabled} />
         </>
       )}
     </div>

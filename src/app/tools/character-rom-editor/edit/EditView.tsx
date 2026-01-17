@@ -88,6 +88,7 @@ import { useTipsOverlay } from "@/hooks/character-editor/useTipsOverlay";
 import { useCharacterEditor } from "@/hooks/character-editor/useCharacterEditor";
 import { useDrawingTools } from "@/hooks/character-editor/useDrawingTools";
 import { CharacterSet, AnchorPoint, generateId } from "@/lib/character-editor/types";
+import { getBrushPixels } from "@/lib/character-editor/drawing";
 import { getActiveColors, CustomColors } from "@/lib/character-editor/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/lib/character-editor/import/binary";
 import { useToast } from "@/hooks/useToast";
@@ -134,6 +135,10 @@ export function EditView() {
   // Canvas container ref for zoom-to-fit
   const canvasContainerRef = useRef<HTMLDivElement>(null);
 
+  // Overlay state (declared here so handleZoomToFit can access it)
+  const [overlayCharacterSet, setOverlayCharacterSet] = useState<CharacterSet | null>(null);
+  const [overlayMode, setOverlayMode] = useState<"stretch" | "pixel" | "side-by-side">("pixel");
+
   // Zoom to fit handler - calculates optimal zoom based on container and character size
   const handleZoomToFit = useCallback(() => {
     const container = canvasContainerRef.current;
@@ -150,8 +155,14 @@ export function EditView() {
 
     // Account for padding and grid lines (add some margin for visual comfort)
     const padding = 40;
-    const availableWidth = containerWidth - padding;
+    let availableWidth = containerWidth - padding;
     const availableHeight = containerHeight - padding;
+
+    // In side-by-side mode, each canvas gets half the width minus the gap
+    if (overlayMode === "side-by-side" && overlayCharacterSet) {
+      const gap = 16; // gap-4 = 1rem = 16px
+      availableWidth = (containerWidth - gap) / 2 - padding;
+    }
 
     // Calculate the maximum zoom that fits both dimensions
     const maxZoomWidth = availableWidth / charWidth;
@@ -161,10 +172,78 @@ export function EditView() {
     // Clamp to valid zoom range
     const clampedZoom = Math.max(minZoom, Math.min(maxZoom, optimalZoom));
     setZoom(clampedZoom);
-  }, [editor.config.width, editor.config.height]);
+  }, [editor.config.width, editor.config.height, overlayMode, overlayCharacterSet]);
+
+  // Auto-adjust zoom when entering side-by-side mode if current zoom is too large
+  useEffect(() => {
+    if (overlayMode === "side-by-side" && overlayCharacterSet) {
+      const container = canvasContainerRef.current;
+      if (!container) return;
+
+      const rect = container.getBoundingClientRect();
+      const gap = 16;
+      const padding = 40;
+      const availableWidth = (rect.width - gap) / 2 - padding;
+      const charWidth = editor.config.width;
+
+      // If current zoom would make the canvas wider than available space, zoom to fit
+      const maxZoomForWidth = availableWidth / charWidth;
+      if (zoom > maxZoomForWidth) {
+        handleZoomToFit();
+      }
+    }
+  }, [overlayMode, overlayCharacterSet, zoom, editor.config.width, handleZoomToFit]);
+
+  // Cancel selection when navigating to a different character
+  useEffect(() => {
+    if (drawingTools.state.selection) {
+      // Commit any pending move before clearing
+      if (drawingTools.state.pendingMove) {
+        drawingTools.commitMove();
+      } else {
+        drawingTools.cancelSelection();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only run when selectedIndex changes
+  }, [editor.selectedIndex]);
 
   // Hover coordinates state (for pixel coordinate display)
   const [hoverCoords, setHoverCoords] = useState<{ x: number; y: number } | null>(null);
+
+  // Callback to get hover preview pixels (used for immediate rendering)
+  const getHoverPreview = useCallback(
+    (row: number, col: number) => {
+      const tool = drawingTools.state.tool;
+      const brushSize = drawingTools.state.brushSize;
+
+      // For brush, show the actual brush preview with fill
+      if (tool === "brush") {
+        const pixels = getBrushPixels(row, col, brushSize);
+        return { pixels, type: "brush" as const };
+      }
+
+      // For pencil and other tools, show the cursor outline indicator
+      return { pixels: [{ row, col }], type: "cursor" as const };
+    },
+    [drawingTools.state.tool, drawingTools.state.brushSize],
+  );
+
+  // Stable callback for pixel hover - only updates state when coordinates actually change
+  const handleCanvasPixelHover = useCallback((row: number, col: number) => {
+    setHoverCoords((prev) => {
+      // Only update if coordinates actually changed
+      if (prev && prev.x === col && prev.y === row) {
+        return prev;
+      }
+      return { x: col, y: row };
+    });
+  }, []);
+
+  // Stable callback for pixel leave
+  const handleCanvasPixelLeave = useCallback(() => {
+    setHoverCoords(null);
+    drawingTools.handlePointerLeave();
+  }, [drawingTools]);
 
   // Help modal state
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
@@ -217,11 +296,9 @@ export function EditView() {
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showHexPasteModal, setShowHexPasteModal] = useState(false);
 
-  // Overlay state
-  const [overlayCharacterSet, setOverlayCharacterSet] = useState<CharacterSet | null>(null);
+  // Overlay modal state
   const [showOverlaySearch, setShowOverlaySearch] = useState(false);
   const [showSimilarCharacters, setShowSimilarCharacters] = useState(false);
-  const [overlayMode, setOverlayMode] = useState<"stretch" | "pixel" | "side-by-side">("pixel");
 
   // Leave confirmation state
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
@@ -273,7 +350,7 @@ export function EditView() {
     (
       characters: import("@/lib/character-editor/types").Character[],
       selectedIndices: Set<number>,
-      snapshotName?: string
+      snapshotName?: string,
     ) => {
       if (characterSet) {
         const selectedCount = selectedIndices.size;
@@ -291,7 +368,7 @@ export function EditView() {
           toast.info(
             snapshotName
               ? `Restored ${selectedCount} character${selectedCount !== 1 ? "s" : ""} from: ${snapshotName}`
-              : `Restored ${selectedCount} character${selectedCount !== 1 ? "s" : ""}`
+              : `Restored ${selectedCount} character${selectedCount !== 1 ? "s" : ""}`,
           );
         }
       }
@@ -398,9 +475,7 @@ export function EditView() {
   // Handle export
   const handleExport = useCallback(() => {
     if (id) {
-      router.push(
-        `/tools/character-rom-editor/export?id=${id}&from=editor&editId=${id}`
-      );
+      router.push(`/tools/character-rom-editor/export?id=${id}&from=editor&editId=${id}`);
     }
   }, [id, router]);
 
@@ -684,7 +759,17 @@ export function EditView() {
         cutSelection: drawingTools.hasSelection() ? drawingTools.cutSelection : undefined,
         pasteSelection: drawingTools.hasClipboard() ? drawingTools.pasteFromClipboard : undefined,
         deleteSelectionPixels: drawingTools.hasSelection() ? drawingTools.deleteSelection : undefined,
-        cancelSelection: drawingTools.hasSelection() ? drawingTools.cancelSelection : undefined,
+        cancelSelection: drawingTools.hasSelection()
+          ? () => {
+              // If there's a pending move, cancel it first; otherwise cancel selection
+              if (drawingTools.state.pendingMove) {
+                drawingTools.cancelMove();
+              } else {
+                drawingTools.cancelSelection();
+              }
+            }
+          : undefined,
+        commitSelectionMove: drawingTools.state.pendingMove ? drawingTools.commitMove : undefined,
       }),
     [
       editor,
@@ -758,8 +843,7 @@ export function EditView() {
       label: "New Set",
       tooltip: "Create a new character set",
       icon: <NewDocumentIcon className="w-4 h-4" />,
-      onClick: () =>
-        router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
+      onClick: () => router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
       priority: 3,
     },
     {
@@ -945,10 +1029,7 @@ export function EditView() {
       label: "Import Set",
       tooltip: "Import a character set from file",
       icon: <ImportSetIcon className="w-4 h-4" />,
-      onClick: () =>
-        router.push(
-          `/tools/character-rom-editor/import?from=editor&editId=${id}`
-        ),
+      onClick: () => router.push(`/tools/character-rom-editor/import?from=editor&editId=${id}`),
       priority: 1,
     },
     {
@@ -1122,153 +1203,216 @@ export function EditView() {
 
               {/* Main canvas area */}
               <div className="flex-1 flex flex-col min-w-0">
-                {/* Overlay mode toggle strip - sticky at top of editor area */}
-                {overlayCharacterSet && (
-                <div className="flex-shrink-0 flex items-center gap-2 px-4 py-1.5 bg-retro-navy/80 backdrop-blur-sm border-b border-retro-grid/30 text-xs z-10">
-                  <span className="text-gray-400">Overlay:</span>
-                  <span className="text-retro-amber truncate max-w-[150px]">{overlayCharacterSet.metadata.name}</span>
-                  <span className="text-gray-500">|</span>
-                  <button
-                    onClick={() => setOverlayMode("pixel")}
-                    className={`px-2 py-0.5 rounded transition-colors ${
-                      overlayMode === "pixel" ? "bg-retro-amber/20 text-retro-amber" : "text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    1:1 Pixels
-                  </button>
-                  <button
-                    onClick={() => setOverlayMode("stretch")}
-                    className={`px-2 py-0.5 rounded transition-colors ${
-                      overlayMode === "stretch" ? "bg-retro-amber/20 text-retro-amber" : "text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    Stretch
-                  </button>
-                  <button
-                    onClick={() => setOverlayMode("side-by-side")}
-                    className={`px-2 py-0.5 rounded transition-colors ${
-                      overlayMode === "side-by-side" ? "bg-retro-amber/20 text-retro-amber" : "text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    Side by Side
-                  </button>
-                  <div className="flex-1" />
-                  <button
-                    onClick={() => setOverlayCharacterSet(null)}
-                    className="text-gray-400 hover:text-red-400 transition-colors"
-                    title="Remove overlay"
-                  >
-                    <CloseIcon className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {/* Canvas area wrapper - measurement div is here to account for overlay bar */}
-              <div className="relative flex-1 min-h-0 w-full">
-                {/* Invisible div to measure available space for zoom-to-fit */}
-                <div ref={canvasContainerRef} className="absolute inset-0 pointer-events-none" />
-
-                {/* Side-by-side mode: two-column grid layout */}
-                {overlayMode === "side-by-side" && overlayCharacterSet ? (
-                  <div className="w-full h-full grid grid-cols-2 gap-4">
-                    {/* Left column: Main editor */}
-                    <div className="flex items-center justify-center">
-                      <div className="flex flex-col items-center">
-                        <div className="text-xs text-gray-400 mb-2">
-                          {characterSet?.metadata.name} #{editor.selectedIndex}
+                {/* Canvas area wrapper - contains floating bars and canvas */}
+                <div className="relative flex-1 min-h-0 w-full">
+                  {/* Floating bars container - stacks bars naturally */}
+                  {(overlayCharacterSet || drawingTools.state.selection) && (
+                    <div className="absolute top-0 left-0 right-0 z-20 flex flex-col">
+                      {/* Overlay mode toggle strip */}
+                      {overlayCharacterSet && (
+                        <div className="flex items-center gap-2 px-4 py-1.5 bg-retro-navy/90 backdrop-blur-sm border-b border-retro-grid/30 text-xs">
+                          <span className="text-gray-400">Overlay:</span>
+                          <span className="text-retro-amber truncate max-w-[150px]">
+                            {overlayCharacterSet.metadata.name}
+                          </span>
+                          <span className="text-gray-500 hidden sm:inline">|</span>
+                          <button
+                            onClick={() => setOverlayMode("pixel")}
+                            className={`px-3 py-1 rounded transition-colors touch-target ${
+                              overlayMode === "pixel"
+                                ? "bg-retro-amber/20 text-retro-amber"
+                                : "text-gray-400 hover:text-retro-cyan"
+                            }`}
+                          >
+                            1:1
+                          </button>
+                          <button
+                            onClick={() => setOverlayMode("stretch")}
+                            className={`px-3 py-1 rounded transition-colors touch-target ${
+                              overlayMode === "stretch"
+                                ? "bg-retro-amber/20 text-retro-amber"
+                                : "text-gray-400 hover:text-retro-cyan"
+                            }`}
+                          >
+                            Stretch
+                          </button>
+                          <button
+                            onClick={() => setOverlayMode("side-by-side")}
+                            className={`px-3 py-1 rounded transition-colors touch-target ${
+                              overlayMode === "side-by-side"
+                                ? "bg-retro-amber/20 text-retro-amber"
+                                : "text-gray-400 hover:text-retro-cyan"
+                            }`}
+                          >
+                            Side
+                          </button>
+                          <div className="flex-1" />
+                          <button
+                            onClick={() => setOverlayCharacterSet(null)}
+                            className="p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors touch-target flex items-center justify-center"
+                            title="Remove overlay"
+                          >
+                            <CloseIcon className="w-5 h-5" />
+                          </button>
                         </div>
-                        <EditorCanvas
-                          character={selectedCharacter}
-                          config={editor.config}
-                          onPixelToggle={(row, col, isRightClick) => drawingTools.handlePointerDown(row, col, isRightClick)}
-                          onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
-                          onDragStart={() => {}}
-                          onDragEnd={drawingTools.handlePointerUp}
-                          getPixelState={editor.getSelectedPixelState}
-                          batchMode={isBatchMode}
-                          foregroundColor={colors.foreground}
-                          backgroundColor={colors.background}
-                          gridColor={colors.gridColor}
-                          zoom={zoom}
-                          minZoom={8}
-                          maxZoom={100}
-                          onZoomChange={setZoom}
-                          onPixelHover={(row, col) => setHoverCoords({ x: col, y: row })}
-                          onPixelLeave={() => {
-                            setHoverCoords(null);
-                            drawingTools.handlePointerLeave();
-                          }}
-                          overlayCharacter={null}
-                          overlayConfig={undefined}
-                          overlayMode={overlayMode}
-                          previewPixels={drawingTools.getPreview()}
-                          previewValue={drawingTools.state.drawValue}
-                        />
-                      </div>
+                      )}
+
+                      {/* Selection action strip */}
+                      {drawingTools.state.selection && (
+                        <div className="flex items-center gap-2 px-4 py-1.5 bg-retro-navy/90 backdrop-blur-sm border-b border-retro-grid/30 text-xs">
+                          {drawingTools.state.pendingMove &&
+                          (drawingTools.state.pendingMove.offset.row !== 0 ||
+                            drawingTools.state.pendingMove.offset.col !== 0) ? (
+                            <>
+                              <span className="text-gray-400">Moving selection:</span>
+                              <span className="text-retro-cyan">
+                                ({drawingTools.state.pendingMove.offset.col >= 0 ? "+" : ""}
+                                {drawingTools.state.pendingMove.offset.col},
+                                {drawingTools.state.pendingMove.offset.row >= 0 ? "+" : ""}
+                                {drawingTools.state.pendingMove.offset.row})
+                              </span>
+                              <div className="flex-1" />
+                              <button
+                                onClick={drawingTools.cancelMove}
+                                className="px-3 py-1 rounded text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors touch-target"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                onClick={drawingTools.commitMove}
+                                className="px-3 py-1 rounded bg-retro-cyan/20 text-retro-cyan hover:bg-retro-cyan/30 transition-colors touch-target"
+                              >
+                                Confirm
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-gray-400">Selection active</span>
+                              <div className="flex-1" />
+                              <button
+                                onClick={drawingTools.cancelSelection}
+                                className="px-3 py-1 rounded text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors touch-target"
+                              >
+                                Dismiss
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    {/* Right column: Comparison view */}
-                    <div className="flex items-center justify-center">
-                      <div className="flex flex-col items-center">
-                        <div className="text-xs text-gray-400 mb-2">
-                          {overlayCharacterSet.metadata.name} #{editor.selectedIndex}
-                        </div>
-                        <div className="border border-retro-amber/30 rounded p-1 bg-black/30">
-                          <CharacterDisplay
-                            character={
-                              overlayCharacterSet.characters[editor.selectedIndex] || {
-                                pixels: Array(overlayCharacterSet.config.height)
-                                  .fill(null)
-                                  .map(() => Array(overlayCharacterSet.config.width).fill(false)),
-                              }
+                  )}
+                  {/* Invisible div to measure available space for zoom-to-fit */}
+                  <div ref={canvasContainerRef} className="absolute inset-0 pointer-events-none" />
+
+                  {/* Side-by-side mode: two-column grid layout */}
+                  {overlayMode === "side-by-side" && overlayCharacterSet ? (
+                    <div className="w-full h-full grid grid-cols-2 gap-4">
+                      {/* Left column: Main editor */}
+                      <div className="flex items-center justify-center">
+                        <div className="flex flex-col items-center">
+                          <div className="text-xs text-gray-400 mb-2">
+                            {characterSet?.metadata.name} #{editor.selectedIndex}
+                          </div>
+                          <EditorCanvas
+                            character={selectedCharacter}
+                            config={editor.config}
+                            onPixelToggle={(row, col, isRightClick) =>
+                              drawingTools.handlePointerDown(row, col, isRightClick)
                             }
-                            mode="large"
-                            scale={zoom}
+                            onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
+                            onDragStart={() => {}}
+                            onDragEnd={drawingTools.handlePointerUp}
+                            getPixelState={editor.getSelectedPixelState}
+                            batchMode={isBatchMode}
                             foregroundColor={colors.foreground}
                             backgroundColor={colors.background}
                             gridColor={colors.gridColor}
-                            gridThickness={1}
-                            interactive={false}
+                            zoom={zoom}
+                            minZoom={8}
+                            maxZoom={100}
+                            onZoomChange={setZoom}
+                            onPixelHover={handleCanvasPixelHover}
+                            onPixelLeave={handleCanvasPixelLeave}
+                            overlayCharacter={null}
+                            overlayConfig={undefined}
+                            overlayMode={overlayMode}
+                            previewPixels={drawingTools.getPreview()}
+                            previewValue={drawingTools.state.drawValue}
+                            previewStyle={drawingTools.state.tool === "select" ? "selection" : "fill"}
+                            getHoverPreview={getHoverPreview}
+                            selectionMovePreview={drawingTools.getSelectionMovePreview()}
+                            isPointInSelection={drawingTools.isPointInSelection}
+                            selectionPreviewColor={colors.foreground}
                           />
                         </div>
-                        {!overlayCharacterSet.characters[editor.selectedIndex] && (
-                          <div className="text-xs text-gray-500 mt-1">No character at this index</div>
-                        )}
+                      </div>
+                      {/* Right column: Comparison view */}
+                      <div className="flex items-center justify-center">
+                        <div className="flex flex-col items-center">
+                          <div className="text-xs text-gray-400 mb-2">
+                            {overlayCharacterSet.metadata.name} #{editor.selectedIndex}
+                          </div>
+                          <div className="border border-retro-amber/30 rounded p-1 bg-black/30">
+                            <CharacterDisplay
+                              character={
+                                overlayCharacterSet.characters[editor.selectedIndex] || {
+                                  pixels: Array(overlayCharacterSet.config.height)
+                                    .fill(null)
+                                    .map(() => Array(overlayCharacterSet.config.width).fill(false)),
+                                }
+                              }
+                              mode="large"
+                              scale={zoom}
+                              foregroundColor={colors.foreground}
+                              backgroundColor={colors.background}
+                              gridColor={colors.gridColor}
+                              gridThickness={1}
+                              interactive={false}
+                            />
+                          </div>
+                          {!overlayCharacterSet.characters[editor.selectedIndex] && (
+                            <div className="text-xs text-gray-500 mt-1">No character at this index</div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  /* Normal mode: single centered canvas */
-                  <div className="w-full h-full">
-                    <EditorCanvas
-                      character={selectedCharacter}
-                      config={editor.config}
-                      onPixelToggle={(row, col, isRightClick) => drawingTools.handlePointerDown(row, col, isRightClick)}
-                      onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
-                      onDragStart={() => {}}
-                      onDragEnd={drawingTools.handlePointerUp}
-                      getPixelState={editor.getSelectedPixelState}
-                      batchMode={isBatchMode}
-                      foregroundColor={colors.foreground}
-                      backgroundColor={colors.background}
-                      gridColor={colors.gridColor}
-                      zoom={zoom}
-                      minZoom={8}
-                      maxZoom={100}
-                      onZoomChange={setZoom}
-                      onPixelHover={(row, col) => setHoverCoords({ x: col, y: row })}
-                      onPixelLeave={() => {
-                        setHoverCoords(null);
-                        drawingTools.handlePointerLeave();
-                      }}
-                      overlayCharacter={overlayCharacterSet?.characters[editor.selectedIndex] || null}
-                      overlayConfig={overlayCharacterSet?.config}
-                      overlayMode={overlayMode}
-                      previewPixels={drawingTools.getPreview()}
-                      previewValue={drawingTools.state.drawValue}
-                    />
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    /* Normal mode: single centered canvas */
+                    <div className="w-full h-full">
+                      <EditorCanvas
+                        character={selectedCharacter}
+                        config={editor.config}
+                        onPixelToggle={(row, col, isRightClick) =>
+                          drawingTools.handlePointerDown(row, col, isRightClick)
+                        }
+                        onPixelSet={(row, col) => drawingTools.handlePointerMove(row, col)}
+                        onDragStart={() => {}}
+                        onDragEnd={drawingTools.handlePointerUp}
+                        getPixelState={editor.getSelectedPixelState}
+                        batchMode={isBatchMode}
+                        foregroundColor={colors.foreground}
+                        backgroundColor={colors.background}
+                        gridColor={colors.gridColor}
+                        zoom={zoom}
+                        minZoom={8}
+                        maxZoom={100}
+                        onZoomChange={setZoom}
+                        onPixelHover={handleCanvasPixelHover}
+                        onPixelLeave={handleCanvasPixelLeave}
+                        overlayCharacter={overlayCharacterSet?.characters[editor.selectedIndex] || null}
+                        overlayConfig={overlayCharacterSet?.config}
+                        overlayMode={overlayMode}
+                        previewPixels={drawingTools.getPreview()}
+                        previewValue={drawingTools.state.drawValue}
+                        previewStyle={drawingTools.state.tool === "select" ? "selection" : "fill"}
+                        getHoverPreview={getHoverPreview}
+                        selectionMovePreview={drawingTools.getSelectionMovePreview()}
+                        isPointInSelection={drawingTools.isPointInSelection}
+                        selectionPreviewColor={colors.foreground}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </ToolContent>

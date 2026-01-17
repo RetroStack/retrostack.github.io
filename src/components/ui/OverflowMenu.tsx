@@ -24,8 +24,25 @@ import type { MenuItemWithAction } from "@/components/ui/types";
  */
 export type OverflowMenuItem = MenuItemWithAction;
 
+/**
+ * Separator item for overflow menus
+ */
+export interface OverflowMenuSeparator {
+  type: "separator";
+  id: string;
+}
+
+/**
+ * Union type for all overflow menu item types
+ */
+export type OverflowMenuItemOrSeparator = OverflowMenuItem | OverflowMenuSeparator;
+
+function isOverflowSeparator(item: OverflowMenuItemOrSeparator): item is OverflowMenuSeparator {
+  return "type" in item && item.type === "separator";
+}
+
 interface OverflowMenuProps {
-  items: OverflowMenuItem[];
+  items: OverflowMenuItemOrSeparator[];
   trigger?: React.ReactNode;
   align?: "left" | "right";
   className?: string;
@@ -54,7 +71,9 @@ export function OverflowMenu({
     }
   };
 
-  if (items.length === 0) return null;
+  // Filter out separators to check if there are actual items
+  const actionItems = items.filter((item) => !isOverflowSeparator(item));
+  if (actionItems.length === 0) return null;
 
   return (
     <div ref={dropdownRef} className={`relative ${className}`}>
@@ -87,6 +106,18 @@ export function OverflowMenu({
           aria-orientation="vertical"
         >
           {items.map((item) => {
+            // Render separator
+            if (isOverflowSeparator(item)) {
+              return (
+                <div
+                  key={item.id}
+                  className="h-px bg-retro-grid/50 my-1 mx-2"
+                  role="separator"
+                  aria-hidden="true"
+                />
+              );
+            }
+
             const itemClasses = `
               w-full flex items-center gap-3 px-4 py-3 text-sm text-left
               transition-colors touch-target

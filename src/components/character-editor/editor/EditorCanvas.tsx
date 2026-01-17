@@ -72,12 +72,24 @@ export interface EditorCanvasProps {
   overlayConfig?: CharacterSetConfig;
   /** Overlay rendering mode */
   overlayMode?: "stretch" | "pixel" | "side-by-side";
-  /** Whether keyboard cursor mode is enabled (for accessibility) */
-  keyboardCursorEnabled?: boolean;
   /** Preview pixels for shape tools (line, rectangle, ellipse) */
   previewPixels?: PreviewPoint[];
   /** Value to show for preview pixels (true=foreground, false=background) */
   previewValue?: boolean;
+  /** Style for preview rendering: "fill" for shape tools, "selection" for dashed border */
+  previewStyle?: "fill" | "selection";
+  /** Hover preview pixels (shown when hovering, before clicking) */
+  hoverPixels?: PreviewPoint[];
+  /** Type of hover preview: 'cursor' for simple indicator, 'brush' for brush preview */
+  hoverPreviewType?: "cursor" | "brush";
+  /** Callback to get hover pixels for immediate rendering (bypasses React state for responsiveness) */
+  getHoverPreview?: (row: number, col: number) => { pixels: PreviewPoint[]; type: "cursor" | "brush" };
+  /** Selection move preview (pixels to draw and clear during drag) */
+  selectionMovePreview?: { drawPixels: PreviewPoint[]; clearPixels: PreviewPoint[]; offset: { row: number; col: number } } | null;
+  /** Callback to check if a point is in the selection (for cursor) */
+  isPointInSelection?: (row: number, col: number) => boolean;
+  /** Foreground color for selection move preview */
+  selectionPreviewColor?: string;
 }
 
 /**
@@ -107,21 +119,139 @@ export function EditorCanvas({
   overlayCharacter,
   overlayConfig,
   overlayMode = "pixel",
-  keyboardCursorEnabled = true,
   previewPixels = [],
   previewValue = true,
+  previewStyle = "fill",
+  getHoverPreview,
+  selectionMovePreview,
+  isPointInSelection,
+  selectionPreviewColor = "#ffffff",
 }: EditorCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
-  const cursorCanvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const hoverCanvasRef = useRef<HTMLCanvasElement>(null);
+  const selectionMoveCanvasRef = useRef<HTMLCanvasElement>(null);
+  const getHoverPreviewRef = useRef(getHoverPreview);
+  const previewValueRef = useRef(previewValue);
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean | null>(null);
   const lastPinchDistanceRef = useRef<number | null>(null);
+  const [hoverPos, setHoverPos] = useState<{ row: number; col: number } | null>(null);
 
-  // Keyboard cursor position for accessibility
-  const [cursorPos, setCursorPos] = useState<{ row: number; col: number } | null>(null);
-  const [isCursorActive, setIsCursorActive] = useState(false);
+  // Keep refs in sync
+  useEffect(() => {
+    getHoverPreviewRef.current = getHoverPreview;
+  }, [getHoverPreview]);
+  useEffect(() => {
+    previewValueRef.current = previewValue;
+  }, [previewValue]);
+
+  // Immediate hover preview drawing function (bypasses React render cycle)
+  const drawHoverPreview = useCallback(
+    (row: number, col: number) => {
+      const canvas = hoverCanvasRef.current;
+      if (!canvas || !getHoverPreviewRef.current) return;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // Don't show hover preview if there are active preview pixels (dragging)
+      if (previewPixels.length > 0) return;
+
+      const cellSize = zoom + gridThickness;
+      const canvasWidth = config.width * cellSize + gridThickness;
+      const canvasHeight = config.height * cellSize + gridThickness;
+
+      // Ensure canvas size is correct
+      if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+      }
+
+      // Clear canvas
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      // Get hover preview from callback
+      const preview = getHoverPreviewRef.current(row, col);
+      if (!preview || preview.pixels.length === 0) return;
+
+      if (preview.type === "brush") {
+        // Brush preview - show actual brush shape with semi-transparent fill
+        ctx.fillStyle = previewValueRef.current
+          ? "rgba(0, 245, 255, 0.4)" // cyan for drawing
+          : "rgba(255, 42, 109, 0.4)"; // pink for erasing
+
+        for (const pixel of preview.pixels) {
+          if (pixel.row >= 0 && pixel.row < config.height && pixel.col >= 0 && pixel.col < config.width) {
+            const x = pixel.col * cellSize + gridThickness;
+            const y = pixel.row * cellSize + gridThickness;
+            ctx.fillRect(x, y, zoom, zoom);
+          }
+        }
+      } else {
+        // Cursor preview - show a crosshair/indicator (cyan for draw, pink for erase)
+        const pixel = preview.pixels[0];
+        if (pixel && pixel.row >= 0 && pixel.row < config.height && pixel.col >= 0 && pixel.col < config.width) {
+          const x = pixel.col * cellSize + gridThickness;
+          const y = pixel.row * cellSize + gridThickness;
+
+          // Use cyan for drawing, pink for erasing
+          const cursorColor = previewValueRef.current ? "#00f5ff" : "#ff2a6d";
+
+          // Draw crosshair border
+          ctx.strokeStyle = cursorColor;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, zoom, zoom);
+
+          // Draw corner accents
+          ctx.fillStyle = cursorColor;
+          const cornerSize = Math.min(4, Math.floor(zoom / 4));
+          // Top-left
+          ctx.fillRect(x, y, cornerSize, 2);
+          ctx.fillRect(x, y, 2, cornerSize);
+          // Top-right
+          ctx.fillRect(x + zoom - cornerSize, y, cornerSize, 2);
+          ctx.fillRect(x + zoom - 2, y, 2, cornerSize);
+          // Bottom-left
+          ctx.fillRect(x, y + zoom - 2, cornerSize, 2);
+          ctx.fillRect(x, y + zoom - cornerSize, 2, cornerSize);
+          // Bottom-right
+          ctx.fillRect(x + zoom - cornerSize, y + zoom - 2, cornerSize, 2);
+          ctx.fillRect(x + zoom - 2, y + zoom - cornerSize, 2, cornerSize);
+        }
+      }
+    },
+    [zoom, gridThickness, config.width, config.height, previewPixels.length]
+  );
+
+  // Clear hover preview
+  const clearHoverPreview = useCallback(() => {
+    const canvas = hoverCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }, []);
+
+  // Wrapped hover callback that also draws immediately and tracks position
+  const handlePixelHover = useCallback(
+    (row: number, col: number) => {
+      setHoverPos({ row, col });
+      onPixelHover?.(row, col);
+      if (getHoverPreviewRef.current) {
+        drawHoverPreview(row, col);
+      }
+    },
+    [onPixelHover, drawHoverPreview]
+  );
+
+  // Wrapped leave callback that also clears hover preview
+  const handlePixelLeave = useCallback(() => {
+    setHoverPos(null);
+    onPixelLeave?.();
+    clearHoverPreview();
+  }, [onPixelLeave, clearHoverPreview]);
 
   // Calculate mixed pixels for batch editing display
   const mixedPixels = useMemo(() => {
@@ -231,21 +361,111 @@ export function EditorCanvas({
     // If no preview pixels, nothing to draw
     if (previewPixels.length === 0) return;
 
-    // Semi-transparent color for preview
-    const previewColor = previewValue
-      ? "rgba(0, 245, 255, 0.5)" // cyan for drawing
-      : "rgba(255, 42, 109, 0.5)"; // pink for erasing
-    ctx.fillStyle = previewColor;
+    if (previewStyle === "selection") {
+      // Selection style: draw dashed cyan border around the bounds
+      // Calculate bounding box from preview pixels
+      let minRow = Infinity, maxRow = -Infinity;
+      let minCol = Infinity, maxCol = -Infinity;
 
-    // Draw each preview pixel
-    for (const { row, col } of previewPixels) {
+      for (const { row, col } of previewPixels) {
+        if (row >= 0 && row < config.height && col >= 0 && col < config.width) {
+          minRow = Math.min(minRow, row);
+          maxRow = Math.max(maxRow, row);
+          minCol = Math.min(minCol, col);
+          maxCol = Math.max(maxCol, col);
+        }
+      }
+
+      if (minRow <= maxRow && minCol <= maxCol) {
+        // Calculate pixel coordinates for the selection border
+        const x = minCol * cellSize + gridThickness;
+        const y = minRow * cellSize + gridThickness;
+        const width = (maxCol - minCol + 1) * cellSize - gridThickness;
+        const height = (maxRow - minRow + 1) * cellSize - gridThickness;
+
+        // Draw dashed cyan border
+        ctx.strokeStyle = "#00ffff"; // bright cyan for selection
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(x, y, width, height);
+
+        // Draw corner markers for better visibility
+        ctx.fillStyle = "#00ffff";
+        const markerSize = 4;
+        // Top-left
+        ctx.fillRect(x, y, markerSize, 2);
+        ctx.fillRect(x, y, 2, markerSize);
+        // Top-right
+        ctx.fillRect(x + width - markerSize, y, markerSize, 2);
+        ctx.fillRect(x + width - 2, y, 2, markerSize);
+        // Bottom-left
+        ctx.fillRect(x, y + height - 2, markerSize, 2);
+        ctx.fillRect(x, y + height - markerSize, 2, markerSize);
+        // Bottom-right
+        ctx.fillRect(x + width - markerSize, y + height - 2, markerSize, 2);
+        ctx.fillRect(x + width - 2, y + height - markerSize, 2, markerSize);
+      }
+    } else {
+      // Fill style: semi-transparent fill for each pixel
+      const previewColor = previewValue
+        ? "rgba(0, 245, 255, 0.5)" // cyan for drawing
+        : "rgba(255, 42, 109, 0.5)"; // pink for erasing
+      ctx.fillStyle = previewColor;
+
+      // Draw each preview pixel
+      for (const { row, col } of previewPixels) {
+        if (row >= 0 && row < config.height && col >= 0 && col < config.width) {
+          const x = col * cellSize + gridThickness;
+          const y = row * cellSize + gridThickness;
+          ctx.fillRect(x, y, zoom, zoom);
+        }
+      }
+    }
+  }, [previewPixels, previewValue, previewStyle, config.width, config.height, zoom, gridThickness]);
+
+  // Render selection move preview
+  useEffect(() => {
+    const canvas = selectionMoveCanvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Calculate canvas dimensions
+    const cellSize = zoom + gridThickness;
+    const canvasWidth = config.width * cellSize + gridThickness;
+    const canvasHeight = config.height * cellSize + gridThickness;
+
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+
+    // Clear canvas
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+    // If no selection move preview, nothing to draw
+    if (!selectionMovePreview) return;
+    if (selectionMovePreview.drawPixels.length === 0 && selectionMovePreview.clearPixels.length === 0) return;
+
+    // First, draw background color where pixels will be cleared (original position)
+    ctx.fillStyle = backgroundColor;
+    for (const { row, col } of selectionMovePreview.clearPixels) {
       if (row >= 0 && row < config.height && col >= 0 && col < config.width) {
         const x = col * cellSize + gridThickness;
         const y = row * cellSize + gridThickness;
         ctx.fillRect(x, y, zoom, zoom);
       }
     }
-  }, [previewPixels, previewValue, config.width, config.height, zoom, gridThickness]);
+
+    // Then, draw foreground color where pixels will be added (new position)
+    ctx.fillStyle = selectionPreviewColor;
+    for (const { row, col } of selectionMovePreview.drawPixels) {
+      if (row >= 0 && row < config.height && col >= 0 && col < config.width) {
+        const x = col * cellSize + gridThickness;
+        const y = row * cellSize + gridThickness;
+        ctx.fillRect(x, y, zoom, zoom);
+      }
+    }
+  }, [selectionMovePreview, selectionPreviewColor, backgroundColor, config.width, config.height, zoom, gridThickness]);
 
   const handlePixelClick = useCallback(
     (row: number, col: number, isRightClick?: boolean) => {
@@ -345,127 +565,6 @@ export function EditorCanvas({
     lastPinchDistanceRef.current = null;
   }, []);
 
-  // Keyboard navigation for accessibility
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!keyboardCursorEnabled || !character) return;
-
-      const navigationKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
-      const actionKeys = [" ", "Enter"];
-
-      if (navigationKeys.includes(e.key) || actionKeys.includes(e.key)) {
-        e.preventDefault();
-
-        // Activate cursor if not active
-        if (!isCursorActive) {
-          setIsCursorActive(true);
-          setCursorPos({ row: 0, col: 0 });
-          return;
-        }
-
-        const currentRow = cursorPos?.row ?? 0;
-        const currentCol = cursorPos?.col ?? 0;
-
-        if (actionKeys.includes(e.key)) {
-          // Toggle pixel at cursor position
-          onPixelToggle?.(currentRow, currentCol);
-        } else {
-          // Navigation
-          let newRow = currentRow;
-          let newCol = currentCol;
-
-          switch (e.key) {
-            case "ArrowUp":
-              newRow = Math.max(0, currentRow - 1);
-              break;
-            case "ArrowDown":
-              newRow = Math.min(config.height - 1, currentRow + 1);
-              break;
-            case "ArrowLeft":
-              newCol = Math.max(0, currentCol - 1);
-              break;
-            case "ArrowRight":
-              newCol = Math.min(config.width - 1, currentCol + 1);
-              break;
-            case "Home":
-              newRow = 0;
-              newCol = 0;
-              break;
-            case "End":
-              newRow = config.height - 1;
-              newCol = config.width - 1;
-              break;
-          }
-
-          setCursorPos({ row: newRow, col: newCol });
-          // Update hover display with cursor position
-          onPixelHover?.(newRow, newCol);
-        }
-      }
-    },
-    [keyboardCursorEnabled, character, isCursorActive, cursorPos, config.height, config.width, onPixelToggle, onPixelHover]
-  );
-
-  // Handle focus/blur to show/hide cursor
-  const handleFocus = useCallback(() => {
-    if (keyboardCursorEnabled && character) {
-      setIsCursorActive(true);
-      if (!cursorPos) {
-        setCursorPos({ row: 0, col: 0 });
-      }
-    }
-  }, [keyboardCursorEnabled, character, cursorPos]);
-
-  const handleBlur = useCallback(() => {
-    setIsCursorActive(false);
-  }, []);
-
-  // Draw keyboard cursor overlay
-  useEffect(() => {
-    const canvas = cursorCanvasRef.current;
-    if (!canvas || !isCursorActive || !cursorPos) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    // Calculate canvas dimensions
-    const cellSize = zoom + gridThickness;
-    const canvasWidth = config.width * cellSize + gridThickness;
-    const canvasHeight = config.height * cellSize + gridThickness;
-
-    canvas.width = canvasWidth;
-    canvas.height = canvasHeight;
-
-    // Clear canvas
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-
-    // Draw cursor highlight
-    const x = cursorPos.col * cellSize + gridThickness;
-    const y = cursorPos.row * cellSize + gridThickness;
-
-    // Draw animated border
-    ctx.strokeStyle = "#00f5ff"; // retro-cyan
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 2]);
-    ctx.strokeRect(x - 1, y - 1, zoom + 2, zoom + 2);
-
-    // Draw corner markers for better visibility
-    ctx.fillStyle = "#00f5ff";
-    const markerSize = 4;
-    // Top-left
-    ctx.fillRect(x - 1, y - 1, markerSize, 2);
-    ctx.fillRect(x - 1, y - 1, 2, markerSize);
-    // Top-right
-    ctx.fillRect(x + zoom - markerSize + 1, y - 1, markerSize, 2);
-    ctx.fillRect(x + zoom - 1, y - 1, 2, markerSize);
-    // Bottom-left
-    ctx.fillRect(x - 1, y + zoom - 1, markerSize, 2);
-    ctx.fillRect(x - 1, y + zoom - markerSize + 1, 2, markerSize);
-    // Bottom-right
-    ctx.fillRect(x + zoom - markerSize + 1, y + zoom - 1, markerSize, 2);
-    ctx.fillRect(x + zoom - 1, y + zoom - markerSize + 1, 2, markerSize);
-  }, [isCursorActive, cursorPos, zoom, gridThickness, config.width, config.height]);
-
   // Set up passive: false for touch events to allow preventDefault
   useEffect(() => {
     const container = containerRef.current;
@@ -496,29 +595,23 @@ export function EditorCanvas({
     );
   }
 
-  // Calculate canvas dimensions for cursor overlay
+  // Calculate canvas dimensions for overlays
   const cellSize = zoom + gridThickness;
-  const cursorCanvasWidth = config.width * cellSize + gridThickness;
-  const cursorCanvasHeight = config.height * cellSize + gridThickness;
 
-  // ARIA label for current cursor position
-  const cursorAriaLabel = cursorPos && isCursorActive
-    ? `Pixel at row ${cursorPos.row + 1}, column ${cursorPos.col + 1}, ${character?.pixels[cursorPos.row]?.[cursorPos.col] ? "on" : "off"}`
-    : "Pixel editor canvas";
+  // Determine cursor based on whether hovering over selection
+  const isOverSelection = hoverPos && isPointInSelection?.(hoverPos.row, hoverPos.col);
+  const cursorStyle = isOverSelection ? "move" : "crosshair";
 
   return (
     <div
       ref={containerRef}
       data-testid="editor-canvas"
-      className={`flex items-center justify-center w-full h-full overflow-hidden ${className} ${isCursorActive ? "ring-2 ring-retro-cyan/50 rounded" : ""}`}
-      tabIndex={0}
+      className={`flex items-center justify-center w-full h-full overflow-hidden ${className}`}
+      style={{ cursor: cursorStyle }}
       role="application"
-      aria-label={cursorAriaLabel}
+      aria-label="Pixel editor canvas"
       aria-roledescription="Pixel editor"
       onWheel={handleWheel}
-      onKeyDown={handleKeyDown}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -536,25 +629,11 @@ export function EditorCanvas({
             onPixelClick={handlePixelClick}
             onPixelDrag={handlePixelDrag}
             onDragEnd={handleDragEnd}
-            onPixelHover={onPixelHover}
-            onPixelLeave={onPixelLeave}
+            onPixelHover={handlePixelHover}
+            onPixelLeave={handlePixelLeave}
             interactive={true}
             mixedPixels={mixedPixels}
           />
-          {/* Keyboard cursor overlay */}
-          {isCursorActive && cursorPos && (
-            <canvas
-              ref={cursorCanvasRef}
-              className="absolute top-0 left-0 pointer-events-none"
-              style={{
-                imageRendering: "pixelated",
-                zIndex: 15,
-                width: cursorCanvasWidth,
-                height: cursorCanvasHeight,
-              }}
-              aria-hidden="true"
-            />
-          )}
           {/* Overlay canvas for tracing another character set (not shown in side-by-side mode) */}
           {overlayConfig &&
             overlayMode !== "side-by-side" &&
@@ -582,6 +661,34 @@ export function EditorCanvas({
               style={{
                 imageRendering: "pixelated",
                 zIndex: 12,
+                width: config.width * cellSize + gridThickness,
+                height: config.height * cellSize + gridThickness,
+              }}
+              aria-hidden="true"
+            />
+          )}
+          {/* Hover preview canvas (shown when hovering before clicking) */}
+          {getHoverPreview && (
+            <canvas
+              ref={hoverCanvasRef}
+              className="absolute top-0 left-0 pointer-events-none"
+              style={{
+                imageRendering: "pixelated",
+                zIndex: 11,
+                width: config.width * cellSize + gridThickness,
+                height: config.height * cellSize + gridThickness,
+              }}
+              aria-hidden="true"
+            />
+          )}
+          {/* Selection move preview canvas (shown when dragging selection) */}
+          {selectionMovePreview && (selectionMovePreview.drawPixels.length > 0 || selectionMovePreview.clearPixels.length > 0) && (
+            <canvas
+              ref={selectionMoveCanvasRef}
+              className="absolute top-0 left-0 pointer-events-none"
+              style={{
+                imageRendering: "pixelated",
+                zIndex: 13,
                 width: config.width * cellSize + gridThickness,
                 height: config.height * cellSize + gridThickness,
               }}

@@ -106,6 +106,7 @@ export function ColorPresetSelector({
         }`}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        aria-label={`Color scheme: ${displayName}`}
       >
         {/* Color preview */}
         <div className="flex gap-0.5">
@@ -213,7 +214,7 @@ export function ColorPresetSelector({
               </div>
             </div>
           ) : (
-            <div className="py-1 max-h-80 overflow-y-auto">
+            <div className="py-1 max-h-80 overflow-y-auto" role="listbox" aria-label="Color presets">
               {COLOR_PRESETS.map((preset) => (
                 <button
                   key={preset.id}

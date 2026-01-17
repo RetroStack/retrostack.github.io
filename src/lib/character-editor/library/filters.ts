@@ -510,6 +510,6 @@ export {
   DEFAULT_PAGE_SIZE,
   paginateItems,
   parsePageSize,
-} from "@/lib/pagination";
+} from "@/lib/pagination/paginationUtils";
 
-export type { PageSize, PaginationState, PaginatedResult } from "@/lib/pagination";
+export type { PageSize, PaginationState, PaginatedResult } from "@/lib/pagination/paginationUtils";

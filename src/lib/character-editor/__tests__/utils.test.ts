@@ -14,36 +14,30 @@ import { CharacterSetConfig } from "@/lib/character-editor/types";
 
 describe("formatFileSize", () => {
   it("formats bytes correctly", () => {
-    expect(formatFileSize(0)).toBe("0 B");
-    expect(formatFileSize(1)).toBe("1 B");
-    expect(formatFileSize(512)).toBe("512 B");
-    expect(formatFileSize(1023)).toBe("1023 B");
+    expect(formatFileSize(0)).toBe("0 Bytes");
+    expect(formatFileSize(1)).toBe("1 Byte");
+    expect(formatFileSize(512)).toBe("512 Bytes");
+    expect(formatFileSize(1023)).toBe("1023 Bytes");
   });
 
   it("formats kilobytes correctly", () => {
-    expect(formatFileSize(1024)).toBe("1.0 KB");
+    expect(formatFileSize(1024)).toBe("1 KB");
     expect(formatFileSize(1536)).toBe("1.5 KB");
-    expect(formatFileSize(2048)).toBe("2.0 KB");
-    expect(formatFileSize(10240)).toBe("10.0 KB");
-    expect(formatFileSize(1024 * 1024 - 1)).toBe("1024.0 KB");
+    expect(formatFileSize(2048)).toBe("2 KB");
+    expect(formatFileSize(10240)).toBe("10 KB");
+    expect(formatFileSize(1024 * 1024 - 1)).toBe("1024 KB");
   });
 
   it("formats megabytes correctly", () => {
-    expect(formatFileSize(1024 * 1024)).toBe("1.0 MB");
+    expect(formatFileSize(1024 * 1024)).toBe("1 MB");
     expect(formatFileSize(1024 * 1024 * 1.5)).toBe("1.5 MB");
-    expect(formatFileSize(1024 * 1024 * 10)).toBe("10.0 MB");
-    expect(formatFileSize(1024 * 1024 * 100)).toBe("100.0 MB");
+    expect(formatFileSize(1024 * 1024 * 10)).toBe("10 MB");
+    expect(formatFileSize(1024 * 1024 * 100)).toBe("100 MB");
   });
 
-  it("handles large file sizes", () => {
-    expect(formatFileSize(1024 * 1024 * 1024)).toBe("1024.0 MB");
-    expect(formatFileSize(1024 * 1024 * 2048)).toBe("2048.0 MB");
-  });
-
-  it("handles edge case of negative numbers", () => {
-    // The function does not explicitly handle negative numbers,
-    // so it will treat them as bytes
-    expect(formatFileSize(-1)).toBe("-1 B");
+  it("handles large file sizes (gigabytes)", () => {
+    expect(formatFileSize(1024 * 1024 * 1024)).toBe("1 GB");
+    expect(formatFileSize(1024 * 1024 * 2048)).toBe("2 GB");
   });
 });
 

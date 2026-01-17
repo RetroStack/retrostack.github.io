@@ -26,32 +26,7 @@ import type { BinarySnapshot } from "@/lib/binary-editor/storage/snapshots";
 import { CameraIcon, SpinnerIcon, CloseIcon, EditIcon } from "@/components/ui/icons/UIIcons";
 import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
 import { DeleteIcon } from "@/components/ui/icons/ActionIcons";
-
-/**
- * Format file size for display
- */
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-/**
- * Format relative time
- */
-function formatRelativeTime(timestamp: number): string {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const seconds = Math.floor(diff / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  if (minutes > 0) return `${minutes}m ago`;
-  return "Just now";
-}
+import { formatFileSize, formatRelativeTime } from "@/lib/utils/formatting";
 
 export interface SnapshotsModalProps {
   /** Whether the modal is open */

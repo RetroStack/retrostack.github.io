@@ -12,31 +12,9 @@
  * Note: Requires opentype.js to be installed: npm install opentype.js
  */
 
+import type { Font as OpenTypeFont } from "opentype.js";
 import { Character } from "../types";
 import type { WorkerRequest, WorkerResponse } from "./fontImportWorker";
-
-// Type definitions for opentype.js (optional dependency)
-interface OpenTypeFont {
-  names: {
-    fontFamily?: { en?: string };
-    fullName?: { en?: string };
-  };
-  unitsPerEm: number;
-  ascender: number;
-  descender: number;
-  charToGlyph(char: string): OpenTypeGlyph;
-}
-
-interface OpenTypeGlyph {
-  index: number;
-  advanceWidth: number;
-  getPath(x: number, y: number, fontSize: number): OpenTypePath;
-}
-
-interface OpenTypePath {
-  fill: string;
-  draw(ctx: CanvasRenderingContext2D): void;
-}
 
 /**
  * Options for importing from a font file
@@ -119,10 +97,9 @@ export function isOpentypeAvailable(): boolean {
  */
 export async function loadFontFile(file: File): Promise<OpenTypeFont> {
   // Dynamic import of opentype.js with error handling
-  let opentype: { parse: (buffer: ArrayBuffer) => OpenTypeFont };
+  let opentype: typeof import("opentype.js");
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    opentype = await import("opentype.js" as any);
+    opentype = await import("opentype.js");
   } catch {
     throw new Error(
       "Font import requires the opentype.js library. Please install it with: npm install opentype.js"
@@ -182,7 +159,7 @@ function renderGlyphToCharacter(
 
   // Calculate metrics
   const scale = fontSize / font.unitsPerEm;
-  const glyphWidth = glyph.advanceWidth * scale;
+  const glyphWidth = (glyph.advanceWidth ?? charWidth / scale) * scale;
   const glyphHeight = (font.ascender - font.descender) * scale;
 
   // Calculate position

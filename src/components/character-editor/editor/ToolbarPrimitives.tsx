@@ -46,9 +46,10 @@ export function ToolbarButton({
         disabled={disabled}
         className={`
           p-2.5 rounded transition-colors touch-target
-          ${disabled
-            ? "text-gray-600 cursor-not-allowed"
-            : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30"
+          ${
+            disabled
+              ? "text-gray-600 cursor-not-allowed"
+              : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30"
           }
           ${className}
         `}
@@ -70,9 +71,5 @@ export function ToolbarDivider() {
  * Section label component for toolbars
  */
 export function ToolbarLabel({ children }: { children: ReactNode }) {
-  return (
-    <div className="text-[10px] text-gray-500 uppercase tracking-wider text-center mb-1">
-      {children}
-    </div>
-  );
+  return <div className="text-[10px] text-gray-500 uppercase tracking-wider text-center mb-1">{children}</div>;
 }

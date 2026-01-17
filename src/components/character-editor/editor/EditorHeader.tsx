@@ -93,7 +93,10 @@ export function EditorHeader({
   const controlCharInfo = getControlCharInfo(characterIndex);
 
   return (
-    <div data-testid="editor-header" className={`flex items-center gap-4 px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 ${className}`}>
+    <div
+      data-testid="editor-header"
+      className={`flex items-center gap-4 px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 ${className}`}
+    >
       {/* Back button */}
       <button
         onClick={onBack}
@@ -127,9 +130,7 @@ export function EditorHeader({
               <span className="relative inline-flex rounded-full h-2 w-2 bg-retro-pink" />
             </span>
             {/* Unsaved badge */}
-            <span className="hidden sm:inline text-xs text-retro-pink font-medium">
-              Unsaved
-            </span>
+            <span className="hidden sm:inline text-xs text-retro-pink font-medium">Unsaved</span>
           </span>
         )}
       </div>
@@ -168,27 +169,24 @@ export function EditorHeader({
           <button
             onClick={handleZoomOut}
             disabled={zoom <= minZoom}
-            className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 text-gray-400 hover:text-retro-cyan disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <ZoomOutIcon className="w-4 h-4" />
+            <ZoomOutIcon className="w-6 h-6" />
           </button>
         </Tooltip>
-        <span className="text-xs text-gray-500 w-10 text-center">{zoom}x</span>
+        <span className="text-s text-gray-500 w-10 text-center">{zoom}x</span>
         <Tooltip content="Zoom in" shortcut="+">
           <button
             onClick={handleZoomIn}
             disabled={zoom >= maxZoom}
-            className="p-1 text-gray-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+            className="p-1 text-gray-400 hover:text-retro-cyan disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <ZoomInIcon className="w-4 h-4" />
+            <ZoomInIcon className="w-6 h-6" />
           </button>
         </Tooltip>
         <Tooltip content="Zoom to fit" shortcut="0">
-          <button
-            onClick={onZoomToFit}
-            className="p-1 text-gray-400 hover:text-white ml-1"
-          >
-            <ZoomToFitIcon className="w-4 h-4" />
+          <button onClick={onZoomToFit} className="p-1 text-gray-400 hover:text-retro-cyan ml-1">
+            <ZoomToFitIcon className="w-6 h-6" />
           </button>
         </Tooltip>
       </div>

@@ -16,7 +16,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- DOM measurement requires effect */
 
 import { useRef, useState, useEffect, useCallback } from "react";
-import { OverflowMenu, OverflowMenuItem } from "./OverflowMenu";
+import { OverflowMenu, type OverflowMenuItemOrSeparator } from "./OverflowMenu";
 import { Tooltip } from "./Tooltip";
 
 export interface ToolbarAction {
@@ -124,40 +124,81 @@ export function ResponsiveToolbar({
     return () => observer.disconnect();
   }, [calculateVisibleItems]);
 
+  // Helper to remove consecutive, leading, and trailing separators
+  const cleanupSeparators = (items: ToolbarItem[]): ToolbarItem[] => {
+    return items.filter((item, index, arr) => {
+      if (!isSeparator(item)) return true;
+      // Remove leading separators
+      if (index === 0) return false;
+      // Remove trailing separators
+      if (index === arr.length - 1) return false;
+      // Remove consecutive separators (keep only first)
+      const prevItem = arr[index - 1];
+      if (isSeparator(prevItem)) return false;
+      // Check if there's a non-separator item after this one
+      const hasActionAfter = arr.slice(index + 1).some((i) => !isSeparator(i));
+      if (!hasActionAfter) return false;
+      return true;
+    });
+  };
+
   // Filter visible and overflow items while maintaining original order
-  const visibleActions: ToolbarItem[] = [];
-  const overflowActions: ToolbarAction[] = [];
+  const rawVisibleActions: ToolbarItem[] = [];
+  const rawOverflowItems: ToolbarItem[] = [];
 
   for (const item of actions) {
     if (isSeparator(item)) {
-      // Include separator only if there are visible items after it
-      const remainingItems = actions.slice(actions.indexOf(item) + 1);
+      // Check if separator should go in visible area
+      const itemIndex = actions.indexOf(item);
+      const remainingItems = actions.slice(itemIndex + 1);
+      const previousItems = actions.slice(0, itemIndex);
+
       const hasVisibleAfter = remainingItems.some(
         (i) => !isSeparator(i) && !hiddenIds.has(i.id)
       );
-      // Also check if there are visible items before it
-      const previousItems = actions.slice(0, actions.indexOf(item));
       const hasVisibleBefore = previousItems.some(
         (i) => !isSeparator(i) && !hiddenIds.has(i.id)
       );
+
+      const hasOverflowAfter = remainingItems.some(
+        (i) => !isSeparator(i) && hiddenIds.has(i.id)
+      );
+      const hasOverflowBefore = previousItems.some(
+        (i) => !isSeparator(i) && hiddenIds.has(i.id)
+      );
+
+      // Add to visible if it separates visible items
       if (hasVisibleAfter && hasVisibleBefore) {
-        visibleActions.push(item);
+        rawVisibleActions.push(item);
+      }
+      // Add to overflow if it separates overflow items
+      if (hasOverflowAfter && hasOverflowBefore) {
+        rawOverflowItems.push(item);
       }
     } else if (hiddenIds.has(item.id)) {
-      overflowActions.push(item);
+      rawOverflowItems.push(item);
     } else {
-      visibleActions.push(item);
+      rawVisibleActions.push(item);
     }
   }
 
-  // Sort overflow items by their original order for consistent menu
-  const overflowItems: OverflowMenuItem[] = overflowActions.map((action) => ({
-    id: action.id,
-    label: action.label,
-    icon: action.icon,
-    onClick: action.onClick,
-    disabled: action.disabled,
-  }));
+  // Clean up consecutive/leading/trailing separators
+  const visibleActions = cleanupSeparators(rawVisibleActions);
+  const overflowItems = cleanupSeparators(rawOverflowItems);
+
+  // Convert overflow items to menu format
+  const overflowMenuItems: OverflowMenuItemOrSeparator[] = overflowItems.map((item) => {
+    if (isSeparator(item)) {
+      return { type: "separator" as const, id: item.id };
+    }
+    return {
+      id: item.id,
+      label: item.label,
+      icon: item.icon,
+      onClick: item.onClick,
+      disabled: item.disabled,
+    };
+  });
 
   return (
     <div
@@ -214,9 +255,9 @@ export function ResponsiveToolbar({
       </div>
 
       {/* Overflow Menu */}
-      {overflowItems.length > 0 && (
+      {overflowMenuItems.length > 0 && (
         <OverflowMenu
-          items={overflowItems}
+          items={overflowMenuItems}
           align="right"
           label="More actions"
         />

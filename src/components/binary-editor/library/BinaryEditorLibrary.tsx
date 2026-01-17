@@ -61,6 +61,7 @@ const RecentFileItem = memo(function RecentFileItem({
   return (
     <button
       onClick={() => onOpen(file.id)}
+      aria-label={`Open recent file: ${file.name}`}
       className="flex items-center gap-2 px-3 py-2 rounded hover:bg-retro-grid/20 transition-colors text-left w-full"
     >
       <ClockIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />

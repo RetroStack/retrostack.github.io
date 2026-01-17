@@ -1,0 +1,146 @@
+/**
+ * Tests for shared formatting utilities
+ */
+
+import {
+  formatFileSize,
+  formatBytesDetailed,
+  formatRelativeTime,
+  formatDateWithTime,
+  formatTimestamp,
+} from "../formatting";
+
+describe("formatFileSize", () => {
+  describe("bytes", () => {
+    it("formats zero bytes", () => {
+      expect(formatFileSize(0)).toBe("0 Bytes");
+    });
+
+    it("formats singular byte", () => {
+      expect(formatFileSize(1)).toBe("1 Byte");
+    });
+
+    it("formats plural bytes", () => {
+      expect(formatFileSize(2)).toBe("2 Bytes");
+      expect(formatFileSize(512)).toBe("512 Bytes");
+      expect(formatFileSize(1023)).toBe("1023 Bytes");
+    });
+  });
+
+  describe("kilobytes", () => {
+    it("formats exact kilobytes", () => {
+      expect(formatFileSize(1024)).toBe("1 KB");
+      expect(formatFileSize(2048)).toBe("2 KB");
+      expect(formatFileSize(10240)).toBe("10 KB");
+    });
+
+    it("formats fractional kilobytes", () => {
+      expect(formatFileSize(1536)).toBe("1.5 KB");
+      expect(formatFileSize(2560)).toBe("2.5 KB");
+    });
+  });
+
+  describe("megabytes", () => {
+    it("formats exact megabytes", () => {
+      expect(formatFileSize(1024 * 1024)).toBe("1 MB");
+      expect(formatFileSize(1024 * 1024 * 10)).toBe("10 MB");
+    });
+
+    it("formats fractional megabytes", () => {
+      expect(formatFileSize(1024 * 1024 * 1.5)).toBe("1.5 MB");
+    });
+  });
+
+  describe("gigabytes", () => {
+    it("formats gigabytes", () => {
+      expect(formatFileSize(1024 * 1024 * 1024)).toBe("1 GB");
+      expect(formatFileSize(1024 * 1024 * 1024 * 2)).toBe("2 GB");
+    });
+  });
+
+  describe("decimal places", () => {
+    it("respects custom decimal places", () => {
+      expect(formatFileSize(1536, 0)).toBe("2 KB");
+      expect(formatFileSize(1536, 1)).toBe("1.5 KB");
+      expect(formatFileSize(1536, 2)).toBe("1.5 KB");
+    });
+
+    it("uses default of 1 decimal place", () => {
+      expect(formatFileSize(1536)).toBe("1.5 KB");
+    });
+  });
+});
+
+describe("formatBytesDetailed", () => {
+  it("shows only byte count for small files", () => {
+    expect(formatBytesDetailed(0)).toBe("0 bytes");
+    expect(formatBytesDetailed(512)).toBe("512 bytes");
+    expect(formatBytesDetailed(1023)).toBe("1,023 bytes");
+  });
+
+  it("shows both exact and human-readable for larger files", () => {
+    expect(formatBytesDetailed(1024)).toBe("1,024 bytes (1 KB)");
+    expect(formatBytesDetailed(1536)).toBe("1,536 bytes (1.5 KB)");
+    expect(formatBytesDetailed(1048576)).toBe("1,048,576 bytes (1 MB)");
+  });
+
+  it("formats large numbers with thousand separators", () => {
+    expect(formatBytesDetailed(1000000)).toMatch(/^1,000,000 bytes/);
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const NOW = Date.now();
+
+  it('returns "Just now" for very recent times', () => {
+    expect(formatRelativeTime(NOW)).toBe("Just now");
+    expect(formatRelativeTime(NOW - 30 * 1000)).toBe("Just now");
+  });
+
+  it("formats minutes ago", () => {
+    expect(formatRelativeTime(NOW - 1 * 60 * 1000)).toBe("1 minute ago");
+    expect(formatRelativeTime(NOW - 5 * 60 * 1000)).toBe("5 minutes ago");
+    expect(formatRelativeTime(NOW - 59 * 60 * 1000)).toBe("59 minutes ago");
+  });
+
+  it("formats hours ago", () => {
+    expect(formatRelativeTime(NOW - 1 * 60 * 60 * 1000)).toBe("1 hour ago");
+    expect(formatRelativeTime(NOW - 2 * 60 * 60 * 1000)).toBe("2 hours ago");
+    expect(formatRelativeTime(NOW - 23 * 60 * 60 * 1000)).toBe("23 hours ago");
+  });
+
+  it("formats days ago", () => {
+    expect(formatRelativeTime(NOW - 1 * 24 * 60 * 60 * 1000)).toBe("1 day ago");
+    expect(formatRelativeTime(NOW - 3 * 24 * 60 * 60 * 1000)).toBe("3 days ago");
+    expect(formatRelativeTime(NOW - 7 * 24 * 60 * 60 * 1000)).toBe("7 days ago");
+  });
+
+  it("uses singular form correctly", () => {
+    expect(formatRelativeTime(NOW - 1 * 60 * 1000)).toBe("1 minute ago");
+    expect(formatRelativeTime(NOW - 1 * 60 * 60 * 1000)).toBe("1 hour ago");
+    expect(formatRelativeTime(NOW - 1 * 24 * 60 * 60 * 1000)).toBe("1 day ago");
+  });
+});
+
+describe("formatDateWithTime", () => {
+  it("returns a formatted date string", () => {
+    const timestamp = new Date("2024-01-15T15:30:00").getTime();
+    const result = formatDateWithTime(timestamp);
+
+    // Check that it contains expected parts (exact format depends on locale)
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+    expect(result).toContain("2024");
+    expect(result).toContain("15");
+  });
+});
+
+describe("formatTimestamp", () => {
+  it("returns a locale-formatted date string", () => {
+    const timestamp = Date.now();
+    const result = formatTimestamp(timestamp);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+});
