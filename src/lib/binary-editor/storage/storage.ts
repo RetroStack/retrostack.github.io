@@ -700,3 +700,166 @@ export function exportBytes(
 
   URL.revokeObjectURL(url);
 }
+
+// =============================================================================
+// IBinaryDocumentStorage Implementation (IndexedDB)
+// =============================================================================
+
+import type { IBinaryDocumentStorage } from "./interfaces";
+
+/**
+ * IndexedDB-based binary document storage class
+ *
+ * Wraps the existing function-based storage to implement IBinaryDocumentStorage.
+ */
+class IndexedDBBinaryDocumentStorage implements IBinaryDocumentStorage {
+  async initialize(): Promise<void> {
+    // Initialize by opening the database
+    await openDatabase();
+  }
+
+  async getById(id: string): Promise<BinaryDocument | null> {
+    return loadDocument(id);
+  }
+
+  async save(doc: BinaryDocument): Promise<string> {
+    await saveDocument(doc);
+    return doc.id;
+  }
+
+  async delete(id: string): Promise<void> {
+    return deleteDocument(id);
+  }
+
+  async clear(): Promise<void> {
+    const docs = await this.getAllMetadata();
+    for (const doc of docs) {
+      await deleteDocument(doc.id);
+    }
+  }
+
+  async getAllMetadata(): Promise<BinaryDocumentMetadata[]> {
+    return getAllDocumentMetadata();
+  }
+
+  async getSerializedById(id: string): Promise<SerializedBinaryDocument | null> {
+    const docs = await getAllSerializedDocuments();
+    return docs.find((d) => d.metadata.id === id) || null;
+  }
+
+  async saveAs(doc: BinaryDocument, newName: string): Promise<string> {
+    const newId = crypto.randomUUID();
+    const now = Date.now();
+
+    const newDoc: BinaryDocument = {
+      ...doc,
+      id: newId,
+      name: newName,
+      metadata: {
+        ...doc.metadata,
+        id: newId,
+        name: newName,
+        createdAt: now,
+        updatedAt: now,
+      },
+    };
+
+    await saveDocument(newDoc);
+    return newId;
+  }
+
+  async exists(id: string): Promise<boolean> {
+    const doc = await loadDocument(id);
+    return doc !== null;
+  }
+
+  async getStorageSize(): Promise<number> {
+    const docs = await getAllSerializedDocuments();
+    let totalSize = 0;
+    for (const doc of docs) {
+      // Approximate size: metadata + binary data
+      totalSize += doc.binaryData.length;
+      totalSize += JSON.stringify(doc.metadata).length;
+    }
+    return totalSize;
+  }
+
+  /**
+   * Get the storage backend type (for debugging)
+   */
+  getStorageType(): string {
+    return "indexeddb";
+  }
+}
+
+// =============================================================================
+// Storage Factory with Automatic Fallback
+// =============================================================================
+
+import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
+import { isIndexedDBAvailable } from "@/lib/storage/database";
+import type { IKeyValueStorage } from "@/lib/storage/interfaces";
+
+/** Storage backend type */
+export type StorageBackendType = "indexeddb" | "localstorage";
+
+/** Result of storage creation */
+export interface BinaryDocumentStorageResult {
+  storage: IBinaryDocumentStorage;
+  backend: StorageBackendType;
+}
+
+/**
+ * Create binary document storage with automatic fallback
+ *
+ * Tries IndexedDB first, falls back to localStorage if unavailable.
+ * The storage interface is the same regardless of backend.
+ *
+ * @param kvStorage - Optional key-value storage for testing
+ * @returns Promise resolving to storage with backend metadata
+ *
+ * @example
+ * ```typescript
+ * const { storage, backend } = await createBinaryDocumentStorageWithFallback();
+ * console.log(`Using ${backend} storage`);
+ * const metadata = await storage.getAllMetadata();
+ * ```
+ */
+export async function createBinaryDocumentStorageWithFallback(
+  kvStorage?: IKeyValueStorage
+): Promise<BinaryDocumentStorageResult> {
+  // Try IndexedDB first if available
+  if (isIndexedDBAvailable()) {
+    try {
+      const idbStorage = new IndexedDBBinaryDocumentStorage();
+      await idbStorage.initialize();
+      console.log("[Binary Editor] Using IndexedDB storage");
+      return { storage: idbStorage, backend: "indexeddb" };
+    } catch (error) {
+      console.warn("[Binary Editor] IndexedDB initialization failed:", error);
+    }
+  }
+
+  // Fall back to localStorage
+  console.log("[Binary Editor] Using localStorage fallback");
+  const lsStorage = new LocalStorageBinaryDocumentStorage(kvStorage);
+  await lsStorage.initialize();
+  return { storage: lsStorage, backend: "localstorage" };
+}
+
+/**
+ * Create binary document storage (simple version without metadata)
+ *
+ * @param kvStorage - Optional key-value storage for testing
+ * @returns Promise resolving to storage instance
+ */
+export async function createBinaryDocumentStorage(
+  kvStorage?: IKeyValueStorage
+): Promise<IBinaryDocumentStorage> {
+  const result = await createBinaryDocumentStorageWithFallback(kvStorage);
+  return result.storage;
+}
+
+// Export the localStorage storage class for direct use if needed
+export { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
+export { IndexedDBBinaryDocumentStorage };

@@ -1022,3 +1022,78 @@ export type { AutoSaveData, IKeyValueStorage, ICharacterSetStorage } from "./int
 
 // Export the localStorage wrapper factory for use in other modules
 export { createLocalStorageWrapper };
+
+// =============================================================================
+// Storage Factory with Automatic Fallback
+// =============================================================================
+
+import { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";
+import { isIndexedDBAvailable as checkIndexedDBAvailable } from "@/lib/storage/database";
+
+/** Storage backend type */
+export type StorageBackendType = "indexeddb" | "localstorage";
+
+/** Result of storage creation */
+export interface CharacterStorageResult {
+  storage: ICharacterSetStorage;
+  backend: StorageBackendType;
+}
+
+/**
+ * Create character set storage with automatic fallback
+ *
+ * Tries IndexedDB first, falls back to localStorage if unavailable.
+ * The storage interface is the same regardless of backend.
+ *
+ * @param kvStorage - Optional key-value storage for testing
+ * @returns Promise resolving to storage with backend metadata
+ *
+ * @example
+ * ```typescript
+ * const { storage, backend } = await createCharacterSetStorage();
+ * console.log(`Using ${backend} storage`);
+ * const sets = await storage.getAll();
+ * ```
+ */
+export async function createCharacterSetStorage(
+  kvStorage?: IKeyValueStorage
+): Promise<CharacterStorageResult> {
+  // Try IndexedDB first if available
+  if (checkIndexedDBAvailable()) {
+    try {
+      const idbStorage = new CharacterStorage(kvStorage);
+      await idbStorage.initialize();
+
+      // Check if initialization actually succeeded (db is not null)
+      const db = (idbStorage as unknown as { db: IDBDatabase | null }).db;
+      if (db !== null) {
+        console.log("[Character Editor] Using IndexedDB storage");
+        return { storage: idbStorage, backend: "indexeddb" };
+      }
+    } catch (error) {
+      console.warn("[Character Editor] IndexedDB initialization failed:", error);
+    }
+  }
+
+  // Fall back to localStorage
+  console.log("[Character Editor] Using localStorage fallback");
+  const lsStorage = new LocalStorageCharacterSetStorage(kvStorage);
+  await lsStorage.initialize();
+  return { storage: lsStorage, backend: "localstorage" };
+}
+
+/**
+ * Create character set storage (simple version without metadata)
+ *
+ * @param kvStorage - Optional key-value storage for testing
+ * @returns Promise resolving to storage instance
+ */
+export async function createCharacterStorage(
+  kvStorage?: IKeyValueStorage
+): Promise<ICharacterSetStorage> {
+  const result = await createCharacterSetStorage(kvStorage);
+  return result.storage;
+}
+
+// Export the localStorage storage class for direct use if needed
+export { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";

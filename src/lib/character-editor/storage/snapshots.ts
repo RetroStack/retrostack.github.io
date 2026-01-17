@@ -252,3 +252,91 @@ export const indexedDBSnapshotStorage: ISnapshotStorage = {
   getForCharacterSet: getSnapshotsForCharacterSet,
   deleteAllForCharacterSet: deleteAllSnapshotsForCharacterSet,
 };
+
+// =============================================================================
+// localStorage Fallback for Snapshots
+// =============================================================================
+
+import {
+  LocalStorageSnapshotStorage,
+  type LocalStorageSnapshotConfig,
+} from "@/lib/storage/localStorageSnapshotStorage";
+import { isIndexedDBAvailable } from "@/lib/storage/database";
+import type { IKeyValueStorage } from "@/lib/storage/interfaces";
+
+/**
+ * Configuration for character editor snapshot localStorage storage
+ */
+const characterEditorSnapshotConfig: LocalStorageSnapshotConfig<Snapshot> = {
+  toolName: "character-editor",
+  getEntityId: (snapshot) => snapshot.characterSetId,
+  maxSnapshots: MAX_SNAPSHOTS_PER_SET,
+  serialize: (snapshot) => JSON.stringify(snapshot),
+  deserialize: (data) => JSON.parse(data) as Snapshot,
+};
+
+/**
+ * localStorage-backed snapshot storage for character editor
+ * Wraps LocalStorageSnapshotStorage with character-editor-specific interface
+ */
+class LocalStorageCharacterEditorSnapshotStorage implements ISnapshotStorage {
+  private baseStorage: LocalStorageSnapshotStorage<Snapshot>;
+
+  constructor(kvStorage?: IKeyValueStorage) {
+    this.baseStorage = new LocalStorageSnapshotStorage(
+      characterEditorSnapshotConfig,
+      kvStorage
+    );
+  }
+
+  // ISnapshotStorageBase methods
+  save = (snapshot: Snapshot) => this.baseStorage.save(snapshot);
+  getForEntity = (entityId: string) => this.baseStorage.getForEntity(entityId);
+  getById = (id: string) => this.baseStorage.getById(id);
+  delete = (id: string) => this.baseStorage.delete(id);
+  deleteAllForEntity = (entityId: string) => this.baseStorage.deleteAllForEntity(entityId);
+  rename = (id: string, newName: string) => this.baseStorage.rename(id, newName);
+  getCount = (entityId: string) => this.baseStorage.getCount(entityId);
+  isAtCapacity = (entityId: string) => this.baseStorage.isAtCapacity(entityId);
+  getMaxSnapshots = () => this.baseStorage.getMaxSnapshots();
+
+  // Character-editor-specific aliases
+  getForCharacterSet = (characterSetId: string) => this.baseStorage.getForEntity(characterSetId);
+  deleteAllForCharacterSet = (characterSetId: string) => this.baseStorage.deleteAllForEntity(characterSetId);
+}
+
+/** Storage backend type */
+export type SnapshotStorageBackendType = "indexeddb" | "localstorage";
+
+/** Result of storage creation */
+export interface SnapshotStorageResult {
+  storage: ISnapshotStorage;
+  backend: SnapshotStorageBackendType;
+}
+
+/**
+ * Create snapshot storage with automatic IndexedDB -> localStorage fallback
+ *
+ * @param kvStorage - Optional key-value storage for testing
+ * @returns Promise resolving to storage with backend metadata
+ */
+export async function createSnapshotStorage(
+  kvStorage?: IKeyValueStorage
+): Promise<SnapshotStorageResult> {
+  // Check if IndexedDB is available and database/store exists
+  if (isIndexedDBAvailable()) {
+    const db = await getDatabase();
+    if (db !== null) {
+      console.log("[Character Editor Snapshots] Using IndexedDB storage");
+      return { storage: indexedDBSnapshotStorage, backend: "indexeddb" };
+    }
+  }
+
+  // Fall back to localStorage
+  console.log("[Character Editor Snapshots] Using localStorage fallback");
+  const lsStorage = new LocalStorageCharacterEditorSnapshotStorage(kvStorage);
+  return { storage: lsStorage, backend: "localstorage" };
+}
+
+// Export the localStorage snapshot storage class for direct use if needed
+export { LocalStorageCharacterEditorSnapshotStorage };
