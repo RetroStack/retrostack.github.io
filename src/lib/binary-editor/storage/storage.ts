@@ -408,6 +408,8 @@ export async function renameDocument(id: string, newName: string): Promise<void>
  * Get display settings from localStorage
  */
 export function getDisplaySettings(): DisplaySettings | null {
+  if (typeof window === "undefined") return null;
+
   const stored = localStorage.getItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY);
   if (!stored) return null;
 
@@ -422,6 +424,7 @@ export function getDisplaySettings(): DisplaySettings | null {
  * Save display settings to localStorage
  */
 export function setDisplaySettings(settings: DisplaySettings): void {
+  if (typeof window === "undefined") return;
   localStorage.setItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY, JSON.stringify(settings));
 }
 
@@ -438,6 +441,8 @@ export interface RecentFile {
  * Get recent files from localStorage
  */
 export function getRecentFiles(): RecentFile[] {
+  if (typeof window === "undefined") return [];
+
   const stored = localStorage.getItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
   if (!stored) return [];
 
@@ -452,6 +457,8 @@ export function getRecentFiles(): RecentFile[] {
  * Add a file to recent files
  */
 export function addRecentFile(id: string, name: string): void {
+  if (typeof window === "undefined") return;
+
   const recent = getRecentFiles();
 
   // Remove existing entry with same id
@@ -470,6 +477,7 @@ export function addRecentFile(id: string, name: string): void {
  * Clear recent files
  */
 export function clearRecentFiles(): void {
+  if (typeof window === "undefined") return;
   localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
 }
 

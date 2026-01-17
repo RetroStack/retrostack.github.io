@@ -162,7 +162,6 @@ export function EditView() {
                 bytes
               );
               setInitialDocument(doc);
-              showToast(`Opened from Character Editor`, "success");
 
               // Apply highlight if provided
               if (navData.highlightStart !== undefined && navData.highlightEnd !== undefined) {
@@ -199,7 +198,6 @@ export function EditView() {
               bytes
             );
             setInitialDocument(doc);
-            showToast(`Opened ${pendingFileName}`, "success");
 
             // Check for highlight params in URL
             const highlightParams = parseHighlightParams(searchParams);
@@ -216,7 +214,6 @@ export function EditView() {
             const doc = await loadCharacterRom(charSetId);
             if (doc) {
               setInitialDocument(doc);
-              showToast(`Opened character ROM`, "success");
             } else {
               throw new Error("Character ROM not found");
             }
@@ -235,7 +232,6 @@ export function EditView() {
 
               if (doc) {
                 setInitialDocument(doc);
-                showToast(`Opened ${doc.name}`, "success");
               } else {
                 throw new Error("Document not found");
               }
@@ -287,7 +283,6 @@ export function EditView() {
       try {
         await editor.loadFile(file);
         setHighlightedRegion(null);
-        showToast(`Opened ${file.name}`, "success");
       } catch (error) {
         console.error("Failed to open file:", error);
         showToast("Failed to open file", "error");
