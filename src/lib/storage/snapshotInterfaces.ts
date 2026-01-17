@@ -74,11 +74,12 @@ export interface AutoSaveDataBase {
 }
 
 /**
- * Generic auto-save storage interface
+ * Generic auto-save storage interface (sync)
  *
  * Provides operations for auto-save functionality. Uses key-value storage
  * under the hood but provides a typed interface for auto-save data.
  *
+ * @deprecated Use IAsyncAutoSaveStorageBase for new code
  * @template TAutoSaveData - The auto-save data type, must extend AutoSaveDataBase
  */
 export interface IAutoSaveStorageBase<TAutoSaveData extends AutoSaveDataBase> {
@@ -96,4 +97,30 @@ export interface IAutoSaveStorageBase<TAutoSaveData extends AutoSaveDataBase> {
 
   /** Get auto-save timestamp */
   getTimestamp(): number | null;
+}
+
+/**
+ * Generic async auto-save storage interface
+ *
+ * Provides async operations for auto-save functionality. This interface
+ * is preferred over IAutoSaveStorageBase as it allows migration to
+ * IndexedDB or remote storage in the future.
+ *
+ * @template TAutoSaveData - The auto-save data type, must extend AutoSaveDataBase
+ */
+export interface IAsyncAutoSaveStorageBase<TAutoSaveData extends AutoSaveDataBase> {
+  /** Check if auto-save data exists */
+  hasAutoSave(): Promise<boolean>;
+
+  /** Get auto-saved data */
+  get(): Promise<TAutoSaveData | null>;
+
+  /** Save auto-save data */
+  save(data: TAutoSaveData): Promise<void>;
+
+  /** Clear auto-save data */
+  clear(): Promise<void>;
+
+  /** Get auto-save timestamp */
+  getTimestamp(): Promise<number | null>;
 }

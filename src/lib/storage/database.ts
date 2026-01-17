@@ -1,0 +1,387 @@
+/**
+ * Shared Database Manager
+ *
+ * Provides a unified IndexedDB database for all tools in the application.
+ * Handles database opening, upgrades, and corruption detection.
+ *
+ * @module lib/storage/database
+ */
+
+import {
+  SHARED_DB_CONFIG,
+  CHARACTER_EDITOR_STORES,
+  BINARY_EDITOR_STORES,
+} from "./keyGenerator";
+import {
+  isCorruptionError,
+  sharedDatabaseCorruption,
+} from "./corruption";
+
+// =============================================================================
+// Types
+// =============================================================================
+
+/**
+ * Store configuration for database setup
+ */
+export interface StoreConfig {
+  /** Store name */
+  name: string;
+  /** Key path for the store */
+  keyPath: string;
+  /** Whether to auto-increment keys */
+  autoIncrement?: boolean;
+  /** Indexes to create */
+  indexes?: Array<{
+    name: string;
+    keyPath: string | string[];
+    options?: IDBIndexParameters;
+  }>;
+}
+
+/**
+ * Database open result
+ */
+export interface DatabaseOpenResult {
+  /** The opened database, or null if failed */
+  db: IDBDatabase | null;
+  /** Whether the database was successfully opened */
+  success: boolean;
+  /** Error message if failed */
+  error?: string;
+}
+
+// =============================================================================
+// Store Configurations
+// =============================================================================
+
+/**
+ * Character Editor store configurations
+ */
+const CHARACTER_EDITOR_STORE_CONFIGS: StoreConfig[] = [
+  {
+    name: CHARACTER_EDITOR_STORES.main,
+    keyPath: "metadata.id",
+    indexes: [
+      { name: "by-name", keyPath: "metadata.name" },
+      { name: "by-updated", keyPath: "metadata.updatedAt" },
+      { name: "by-size", keyPath: "sizeKey" },
+      { name: "by-manufacturer", keyPath: "metadata.manufacturer" },
+      { name: "by-system", keyPath: "metadata.system" },
+      { name: "by-locale", keyPath: "metadata.locale" },
+    ],
+  },
+  {
+    name: CHARACTER_EDITOR_STORES.snapshots,
+    keyPath: "id",
+    indexes: [
+      { name: "by-characterSetId", keyPath: "characterSetId" },
+      { name: "by-createdAt", keyPath: "createdAt" },
+    ],
+  },
+];
+
+/**
+ * Binary Editor store configurations
+ */
+const BINARY_EDITOR_STORE_CONFIGS: StoreConfig[] = [
+  {
+    name: BINARY_EDITOR_STORES.main,
+    keyPath: "id",
+    indexes: [
+      { name: "name", keyPath: "name" },
+      { name: "updatedAt", keyPath: "metadata.updatedAt" },
+    ],
+  },
+  {
+    name: BINARY_EDITOR_STORES.snapshots,
+    keyPath: "id",
+    indexes: [
+      { name: "by-documentId", keyPath: "documentId" },
+      { name: "by-createdAt", keyPath: "createdAt" },
+    ],
+  },
+  {
+    name: BINARY_EDITOR_STORES.autosave,
+    keyPath: "id",
+  },
+];
+
+/**
+ * All store configurations for the shared database
+ */
+const ALL_STORE_CONFIGS: StoreConfig[] = [
+  ...CHARACTER_EDITOR_STORE_CONFIGS,
+  ...BINARY_EDITOR_STORE_CONFIGS,
+];
+
+// =============================================================================
+// Database Utilities
+// =============================================================================
+
+/**
+ * Check if IndexedDB is available
+ *
+ * Returns false during SSR or in browsers without IndexedDB support.
+ */
+export function isIndexedDBAvailable(): boolean {
+  if (typeof window === "undefined") return false;
+  if (typeof indexedDB === "undefined") return false;
+
+  // Additional check for private browsing modes
+  try {
+    indexedDB.open("__test__").onerror = () => {};
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Create a store if it doesn't exist
+ */
+function createStoreIfNeeded(
+  db: IDBDatabase,
+  config: StoreConfig
+): IDBObjectStore | null {
+  if (db.objectStoreNames.contains(config.name)) {
+    return null;
+  }
+
+  const store = db.createObjectStore(config.name, {
+    keyPath: config.keyPath,
+    autoIncrement: config.autoIncrement,
+  });
+
+  // Create indexes
+  if (config.indexes) {
+    for (const index of config.indexes) {
+      store.createIndex(index.name, index.keyPath, index.options);
+    }
+  }
+
+  return store;
+}
+
+/**
+ * Ensure indexes exist on a store
+ */
+function ensureIndexes(
+  store: IDBObjectStore,
+  indexes: StoreConfig["indexes"]
+): void {
+  if (!indexes) return;
+
+  for (const index of indexes) {
+    if (!store.indexNames.contains(index.name)) {
+      store.createIndex(index.name, index.keyPath, index.options);
+    }
+  }
+}
+
+// =============================================================================
+// Database Manager
+// =============================================================================
+
+/**
+ * Singleton database instance
+ */
+let dbInstance: IDBDatabase | null = null;
+let dbInitPromise: Promise<DatabaseOpenResult> | null = null;
+
+/**
+ * Open the shared database
+ *
+ * Returns a cached instance if already open. Handles all store creation
+ * and upgrades for both character editor and binary editor.
+ *
+ * @returns Promise resolving to the database open result
+ *
+ * @example
+ * ```typescript
+ * const { db, success, error } = await openSharedDatabase();
+ * if (success && db) {
+ *   const transaction = db.transaction(["character-editor-sets"], "readonly");
+ *   // ... use database
+ * }
+ * ```
+ */
+export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
+  // Return cached instance if available
+  if (dbInstance) {
+    return { db: dbInstance, success: true };
+  }
+
+  // Return existing promise if initialization is in progress
+  if (dbInitPromise) {
+    return dbInitPromise;
+  }
+
+  // Check if IndexedDB is available
+  if (!isIndexedDBAvailable()) {
+    return {
+      db: null,
+      success: false,
+      error: "IndexedDB is not available",
+    };
+  }
+
+  // Start initialization
+  dbInitPromise = new Promise<DatabaseOpenResult>((resolve) => {
+    const request = indexedDB.open(
+      SHARED_DB_CONFIG.name,
+      SHARED_DB_CONFIG.version
+    );
+
+    request.onerror = () => {
+      const error = request.error;
+      console.error("Failed to open shared database:", error);
+
+      // Check for corruption
+      if (error && isCorruptionError(error)) {
+        sharedDatabaseCorruption.setCorrupted(
+          error.message || "Database appears to be corrupted and cannot be opened."
+        );
+      }
+
+      dbInitPromise = null;
+      resolve({
+        db: null,
+        success: false,
+        error: error?.message || "Failed to open database",
+      });
+    };
+
+    request.onsuccess = () => {
+      dbInstance = request.result;
+
+      // Handle database close (e.g., due to version change in another tab)
+      dbInstance.onclose = () => {
+        dbInstance = null;
+        dbInitPromise = null;
+      };
+
+      dbInstance.onversionchange = () => {
+        dbInstance?.close();
+        dbInstance = null;
+        dbInitPromise = null;
+      };
+
+      resolve({ db: dbInstance, success: true });
+    };
+
+    request.onupgradeneeded = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      const transaction = (event.target as IDBOpenDBRequest).transaction!;
+      const oldVersion = event.oldVersion;
+
+      console.log(
+        `Upgrading database from version ${oldVersion} to ${SHARED_DB_CONFIG.version}`
+      );
+
+      // Handle transaction errors
+      transaction.onerror = (txEvent) => {
+        const txError = (txEvent.target as IDBTransaction).error;
+        console.error("Database upgrade transaction error:", txError);
+        if (txError && isCorruptionError(txError)) {
+          sharedDatabaseCorruption.setCorrupted(
+            txError.message || "Database upgrade failed - database may be corrupted."
+          );
+        }
+      };
+
+      transaction.onabort = (txEvent) => {
+        const txError = (txEvent.target as IDBTransaction).error;
+        console.error("Database upgrade transaction aborted:", txError);
+        if (txError && isCorruptionError(txError)) {
+          sharedDatabaseCorruption.setCorrupted(
+            txError.message || "Database upgrade aborted - database may be corrupted."
+          );
+        }
+      };
+
+      // Create all stores that don't exist
+      for (const config of ALL_STORE_CONFIGS) {
+        const newStore = createStoreIfNeeded(db, config);
+
+        // If store already existed, ensure indexes are up to date
+        if (!newStore && db.objectStoreNames.contains(config.name)) {
+          try {
+            const existingStore = transaction.objectStore(config.name);
+            ensureIndexes(existingStore, config.indexes);
+          } catch (e) {
+            // Store might not be in this transaction's scope
+            console.warn(`Could not update indexes for ${config.name}:`, e);
+          }
+        }
+      }
+    };
+  });
+
+  return dbInitPromise;
+}
+
+/**
+ * Close the shared database connection
+ *
+ * Call this when the application is shutting down or when you need
+ * to force a reconnection.
+ */
+export function closeSharedDatabase(): void {
+  if (dbInstance) {
+    dbInstance.close();
+    dbInstance = null;
+  }
+  dbInitPromise = null;
+}
+
+/**
+ * Reset the shared database
+ *
+ * Deletes all data and recreates the database. Use with caution.
+ * This is typically used when the database is corrupted.
+ *
+ * @returns Promise that resolves when the database has been reset
+ */
+export async function resetSharedDatabase(): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  // Close any existing connection
+  closeSharedDatabase();
+
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(SHARED_DB_CONFIG.name);
+
+    request.onerror = () => {
+      console.error("Failed to delete database:", request.error);
+      reject(request.error);
+    };
+
+    request.onsuccess = () => {
+      console.log("Database deleted successfully");
+      sharedDatabaseCorruption.clear();
+      resolve();
+    };
+
+    request.onblocked = () => {
+      console.warn("Database deletion blocked - close all tabs and try again");
+    };
+  });
+}
+
+/**
+ * Get the current database instance without opening
+ *
+ * Returns null if the database hasn't been opened yet.
+ */
+export function getSharedDatabaseInstance(): IDBDatabase | null {
+  return dbInstance;
+}
+
+// =============================================================================
+// Re-exports for convenience
+// =============================================================================
+
+export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES };
+export { sharedDatabaseCorruption, isCorruptionError };
+export type { CorruptionState, CorruptionCallback, ICorruptionManager } from "./corruption";

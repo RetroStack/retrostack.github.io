@@ -121,6 +121,7 @@ export interface CommonStoreNames {
  * Create common IndexedDB store names for a tool
  *
  * @param toolName - The tool identifier
+ * @param mainStoreSuffix - Suffix for main store (default: "sets")
  * @returns Object with store names
  *
  * @example
@@ -128,22 +129,56 @@ export interface CommonStoreNames {
  * const stores = createCommonStoreNames("character-editor");
  * // stores.main = "character-editor-sets"
  * // stores.snapshots = "character-editor-snapshots"
+ *
+ * const binaryStores = createCommonStoreNames("binary-editor", "documents");
+ * // binaryStores.main = "binary-editor-documents"
  * ```
  */
-export function createCommonStoreNames(toolName: string): CommonStoreNames {
+export function createCommonStoreNames(
+  toolName: string,
+  mainStoreSuffix: string = "sets"
+): CommonStoreNames {
   return {
-    main: `${toolName}-sets`,
+    main: `${toolName}-${mainStoreSuffix}`,
     snapshots: `${toolName}-snapshots`,
     autosave: `${toolName}-autosave`,
   };
 }
 
+// =============================================================================
+// Tool-specific Store Names (pre-defined for consistency)
+// =============================================================================
+
+/** Character Editor IndexedDB store names */
+export const CHARACTER_EDITOR_STORES = createCommonStoreNames("character-editor", "sets");
+
+/** Binary Editor IndexedDB store names */
+export const BINARY_EDITOR_STORES = createCommonStoreNames("binary-editor", "documents");
+
+/** All store names used in the shared database */
+export const ALL_STORE_NAMES = [
+  CHARACTER_EDITOR_STORES.main,
+  CHARACTER_EDITOR_STORES.snapshots,
+  CHARACTER_EDITOR_STORES.autosave,
+  BINARY_EDITOR_STORES.main,
+  BINARY_EDITOR_STORES.snapshots,
+  BINARY_EDITOR_STORES.autosave,
+] as const;
+
 /**
  * Shared IndexedDB configuration
+ *
+ * All tools use this single database. Bump version when schema changes.
  */
 export const SHARED_DB_CONFIG = {
-  /** Database name */
+  /** Database name - single shared database for all tools */
   name: "retrostack-web",
-  /** Current database version - bump when schema changes */
-  version: 9,
+  /**
+   * Current database version - bump when schema changes
+   * Version history:
+   * - 9: Initial shared version
+   * - 10: Character editor updates
+   * - 11: Unified storage (binary editor migrated to shared DB)
+   */
+  version: 11,
 } as const;

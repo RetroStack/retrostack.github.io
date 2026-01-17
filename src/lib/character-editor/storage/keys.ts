@@ -10,25 +10,30 @@
  * - Storage key values: retrostack-character-editor-<setting>
  */
 
-// =============================================================================
-// IndexedDB Configuration (shared across app)
-// =============================================================================
-
-/** IndexedDB database name */
-export const DB_NAME = "retrostack-web";
-
-/** IndexedDB version - bump this when adding new object stores or indexes */
-export const DB_VERSION = 10;
+import {
+  SHARED_DB_CONFIG,
+  CHARACTER_EDITOR_STORES,
+} from "@/lib/storage/keyGenerator";
 
 // =============================================================================
-// Character Editor IndexedDB Stores
+// IndexedDB Configuration (from shared config)
+// =============================================================================
+
+/** IndexedDB database name (from shared config) */
+export const DB_NAME = SHARED_DB_CONFIG.name;
+
+/** IndexedDB version (from shared config) */
+export const DB_VERSION = SHARED_DB_CONFIG.version;
+
+// =============================================================================
+// Character Editor IndexedDB Stores (from shared config)
 // =============================================================================
 
 /** IndexedDB store for character sets */
-export const CHARACTER_EDITOR_STORE_NAME = "character-editor-sets";
+export const CHARACTER_EDITOR_STORE_NAME = CHARACTER_EDITOR_STORES.main;
 
 /** IndexedDB store for character editor snapshots */
-export const CHARACTER_EDITOR_SNAPSHOTS_STORE = "character-editor-snapshots";
+export const CHARACTER_EDITOR_SNAPSHOTS_STORE = CHARACTER_EDITOR_STORES.snapshots;
 
 // =============================================================================
 // Character Editor localStorage Keys

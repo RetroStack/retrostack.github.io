@@ -6,26 +6,36 @@
  */
 
 import { DEFAULT_MAX_SNAPSHOTS } from "@/lib/storage/snapshotUtils";
+import {
+  SHARED_DB_CONFIG,
+  BINARY_EDITOR_STORES,
+} from "@/lib/storage/keyGenerator";
 
 // =============================================================================
-// IndexedDB Configuration
+// IndexedDB Configuration (from shared config)
 // =============================================================================
+
+/** Shared database name */
+export const DB_NAME = SHARED_DB_CONFIG.name;
+
+/** Shared database version */
+export const DB_VERSION = SHARED_DB_CONFIG.version;
 
 /**
  * Store name for binary documents in IndexedDB
  * Added to the shared retrostack-web database
  */
-export const BINARY_EDITOR_STORE_NAME = "binary-editor-documents";
+export const BINARY_EDITOR_STORE_NAME = BINARY_EDITOR_STORES.main;
 
 /**
  * Store name for auto-save data
  */
-export const BINARY_EDITOR_AUTOSAVE_STORE = "binary-editor-autosave";
+export const BINARY_EDITOR_AUTOSAVE_STORE = BINARY_EDITOR_STORES.autosave;
 
 /**
  * Store name for snapshots in IndexedDB
  */
-export const BINARY_EDITOR_SNAPSHOTS_STORE = "binary-editor-snapshots";
+export const BINARY_EDITOR_SNAPSHOTS_STORE = BINARY_EDITOR_STORES.snapshots;
 
 /**
  * Maximum number of snapshots per document.

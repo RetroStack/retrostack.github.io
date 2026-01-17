@@ -29,7 +29,7 @@ import {
 } from "@/lib/binary-editor/utils/clipboard";
 import {
   indexedDBDocumentStorage,
-  localSettingsStorage,
+  settingsStorage,
   exportDocument,
   exportBytes,
 } from "@/lib/binary-editor/storage/storage";
@@ -166,13 +166,19 @@ export function useBinaryEditor({
   const [document, setDocument] = useState<BinaryDocument | null>(initialDocument);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Display settings
+  // Display settings - start with defaults, load from storage async
   const [displaySettings, setDisplaySettingsState] = useState<DisplaySettings>(
-    () => {
-      const stored = localSettingsStorage.getDisplaySettings();
-      return stored || DEFAULT_DISPLAY_SETTINGS;
-    }
+    DEFAULT_DISPLAY_SETTINGS
   );
+
+  // Load display settings from async storage on mount
+  useEffect(() => {
+    settingsStorage.getDisplaySettings().then((stored) => {
+      if (stored) {
+        setDisplaySettingsState(stored);
+      }
+    });
+  }, []);
 
   // Edit operations with undo/redo and history slider support
   const {
@@ -289,8 +295,8 @@ export function useBinaryEditor({
 
         loadDocument(doc);
 
-        // Add to recent files
-        localSettingsStorage.addRecentFile(doc.id, doc.name);
+        // Add to recent files (async, fire-and-forget)
+        settingsStorage.addRecentFile(doc.id, doc.name);
       } finally {
         setIsLoading(false);
       }
@@ -436,7 +442,8 @@ export function useBinaryEditor({
     (updates: Partial<DisplaySettings>) => {
       setDisplaySettingsState((prev) => {
         const newSettings = { ...prev, ...updates };
-        localSettingsStorage.setDisplaySettings(newSettings);
+        // Async save to storage (fire-and-forget)
+        settingsStorage.setDisplaySettings(newSettings);
         return newSettings;
       });
     },

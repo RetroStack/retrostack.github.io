@@ -16,8 +16,14 @@ import type {
 } from "../types";
 
 // Re-export shared storage interfaces
-export type { IKeyValueStorage } from "@/lib/storage/interfaces";
-export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
+export type { IKeyValueStorage, IAsyncKeyValueStorage } from "@/lib/storage/interfaces";
+export {
+  createLocalStorageWrapper,
+  createMemoryStorage,
+  createAsyncLocalStorageWrapper,
+  createAsyncMemoryStorage,
+  asyncLocalStorage,
+} from "@/lib/storage/interfaces";
 export type {
   SnapshotBase,
   ISnapshotStorageBase,
@@ -77,67 +83,69 @@ export interface IBinaryDocumentStorage extends IEntityStorageBase<BinaryDocumen
 }
 
 // =============================================================================
-// Settings Storage Interface
+// Settings Storage Interface (Async)
 // =============================================================================
 
 /**
- * Storage interface for editor settings
+ * Async storage interface for editor settings
+ *
+ * All methods are async to allow for future migration to IndexedDB or remote storage.
  */
 export interface ISettingsStorage {
   /**
    * Get display settings
    */
-  getDisplaySettings(): DisplaySettings | null;
+  getDisplaySettings(): Promise<DisplaySettings | null>;
 
   /**
    * Save display settings
    */
-  setDisplaySettings(settings: DisplaySettings): void;
+  setDisplaySettings(settings: DisplaySettings): Promise<void>;
 
   /**
    * Get recent files list
    */
-  getRecentFiles(): BinaryDocumentMetadata[];
+  getRecentFiles(): Promise<BinaryDocumentMetadata[]>;
 
   /**
    * Add a file to recent files
    */
-  addRecentFile(metadata: BinaryDocumentMetadata): void;
+  addRecentFile(metadata: BinaryDocumentMetadata): Promise<void>;
 
   /**
    * Remove a file from recent files
    */
-  removeRecentFile(id: string): void;
+  removeRecentFile(id: string): Promise<void>;
 
   /**
    * Clear recent files
    */
-  clearRecentFiles(): void;
+  clearRecentFiles(): Promise<void>;
 
   /**
    * Get search history
    */
-  getSearchHistory(): SearchQuery[];
+  getSearchHistory(): Promise<SearchQuery[]>;
 
   /**
    * Add to search history
    */
-  addSearchHistory(query: SearchQuery): void;
+  addSearchHistory(query: SearchQuery): Promise<void>;
 
   /**
    * Clear search history
    */
-  clearSearchHistory(): void;
+  clearSearchHistory(): Promise<void>;
 
   /**
    * Get user-defined templates
    */
-  getUserTemplates(): RomTemplate[];
+  getUserTemplates(): Promise<RomTemplate[]>;
 
   /**
    * Save user-defined templates
    */
-  setUserTemplates(templates: RomTemplate[]): void;
+  setUserTemplates(templates: RomTemplate[]): Promise<void>;
 }
 
 // =============================================================================
@@ -145,38 +153,40 @@ export interface ISettingsStorage {
 // =============================================================================
 
 /**
- * Storage interface for bookmarks
+ * Async storage interface for bookmarks
+ *
+ * All methods are async to allow for future migration to IndexedDB or remote storage.
  */
 export interface IBookmarkStorage {
   /**
    * Get all bookmarks for a document
    */
-  getBookmarks(documentId: string): Bookmark[];
+  getBookmarks(documentId: string): Promise<Bookmark[]>;
 
   /**
    * Save bookmarks for a document
    */
-  setBookmarks(documentId: string, bookmarks: Bookmark[]): void;
+  setBookmarks(documentId: string, bookmarks: Bookmark[]): Promise<void>;
 
   /**
    * Add a bookmark
    */
-  addBookmark(documentId: string, bookmark: Bookmark): void;
+  addBookmark(documentId: string, bookmark: Bookmark): Promise<void>;
 
   /**
    * Remove a bookmark
    */
-  removeBookmark(documentId: string, bookmarkId: string): void;
+  removeBookmark(documentId: string, bookmarkId: string): Promise<void>;
 
   /**
    * Update a bookmark
    */
-  updateBookmark(documentId: string, bookmark: Bookmark): void;
+  updateBookmark(documentId: string, bookmark: Bookmark): Promise<void>;
 
   /**
    * Clear all bookmarks for a document
    */
-  clearBookmarks(documentId: string): void;
+  clearBookmarks(documentId: string): Promise<void>;
 }
 
 // =============================================================================
@@ -196,33 +206,35 @@ export interface AutoSaveData {
 }
 
 /**
- * Storage interface for auto-save functionality
+ * Async storage interface for auto-save functionality
+ *
+ * All methods are async to allow for future migration to IndexedDB or remote storage.
  */
 export interface IAutoSaveStorage {
   /**
    * Check if auto-save data exists
    */
-  hasAutoSave(): boolean;
+  hasAutoSave(): Promise<boolean>;
 
   /**
    * Get auto-saved data
    */
-  getAutoSave(): AutoSaveData | null;
+  getAutoSave(): Promise<AutoSaveData | null>;
 
   /**
    * Save auto-save data
    */
-  setAutoSave(data: AutoSaveData): void;
+  setAutoSave(data: AutoSaveData): Promise<void>;
 
   /**
    * Clear auto-save data
    */
-  clearAutoSave(): void;
+  clearAutoSave(): Promise<void>;
 
   /**
    * Get auto-save timestamp
    */
-  getAutoSaveTimestamp(): number | null;
+  getAutoSaveTimestamp(): Promise<number | null>;
 }
 
 // =============================================================================
@@ -243,12 +255,17 @@ export interface IBinaryEditorStorage {
 // Storage Options for Hooks
 // =============================================================================
 
+// Import for local use
+import type { IAsyncKeyValueStorage } from "@/lib/storage/interfaces";
+
 /**
  * Options for hooks that use storage
  */
 export interface StorageOptions {
-  /** Key-value storage (defaults to localStorage) */
+  /** Key-value storage (defaults to localStorage) - deprecated, use asyncKvStorage */
   kvStorage?: IKeyValueStorage;
+  /** Async key-value storage (defaults to async localStorage wrapper) */
+  asyncKvStorage?: IAsyncKeyValueStorage;
   /** Document storage (defaults to IndexedDB implementation) */
   documentStorage?: IBinaryDocumentStorage;
 }

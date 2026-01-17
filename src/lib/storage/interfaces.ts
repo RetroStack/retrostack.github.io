@@ -23,6 +23,22 @@ export interface IKeyValueStorage {
 }
 
 /**
+ * Async key-value storage interface
+ *
+ * Provides an async key-value storage interface that can be implemented
+ * by localStorage, IndexedDB, remote APIs, or any other async backend.
+ * Use this interface for new code to allow easy migration to async storage.
+ */
+export interface IAsyncKeyValueStorage {
+  /** Get a value by key, returns null if not found */
+  getItem(key: string): Promise<string | null>;
+  /** Set a value by key */
+  setItem(key: string, value: string): Promise<void>;
+  /** Remove a value by key */
+  removeItem(key: string): Promise<void>;
+}
+
+/**
  * Create a localStorage wrapper that implements IKeyValueStorage
  *
  * Safely handles SSR environments where localStorage may not be available.
@@ -61,3 +77,51 @@ export function createMemoryStorage(): IKeyValueStorage {
     },
   };
 }
+
+// =============================================================================
+// Async Storage Implementations
+// =============================================================================
+
+/**
+ * Create an async localStorage wrapper that implements IAsyncKeyValueStorage
+ *
+ * Safely handles SSR environments where localStorage may not be available.
+ * Returns promises that resolve immediately (localStorage is synchronous).
+ */
+export function createAsyncLocalStorageWrapper(): IAsyncKeyValueStorage {
+  return {
+    getItem: async (key: string) => {
+      if (typeof window === "undefined") return null;
+      return localStorage.getItem(key);
+    },
+    setItem: async (key: string, value: string) => {
+      if (typeof window === "undefined") return;
+      localStorage.setItem(key, value);
+    },
+    removeItem: async (key: string) => {
+      if (typeof window === "undefined") return;
+      localStorage.removeItem(key);
+    },
+  };
+}
+
+/**
+ * Create an async in-memory storage implementation for testing
+ *
+ * Useful for unit tests that shouldn't depend on browser APIs.
+ */
+export function createAsyncMemoryStorage(): IAsyncKeyValueStorage {
+  const store = new Map<string, string>();
+  return {
+    getItem: async (key: string) => store.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      store.set(key, value);
+    },
+    removeItem: async (key: string) => {
+      store.delete(key);
+    },
+  };
+}
+
+/** Default async localStorage instance */
+export const asyncLocalStorage = createAsyncLocalStorageWrapper();

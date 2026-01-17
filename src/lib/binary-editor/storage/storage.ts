@@ -2,7 +2,7 @@
  * Binary Editor Storage Implementation
  *
  * Provides simple storage implementations for the binary editor.
- * Uses localStorage for settings and IndexedDB for documents.
+ * Uses localStorage for settings and the shared IndexedDB for documents.
  *
  * @module lib/binary-editor/storage/storage
  */
@@ -11,53 +11,35 @@ import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryD
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import {
   BINARY_EDITOR_STORE_NAME,
-  BINARY_EDITOR_AUTOSAVE_STORE,
   BINARY_EDITOR_STORAGE_KEY_DISPLAY,
   BINARY_EDITOR_STORAGE_KEY_RECENT,
 } from "./keys";
+import type { IAsyncKeyValueStorage } from "@/lib/storage/interfaces";
+import { asyncLocalStorage } from "@/lib/storage/interfaces";
+import {
+  openSharedDatabase,
+  sharedDatabaseCorruption,
+  type CorruptionState,
+} from "@/lib/storage/database";
 
 // =============================================================================
-// Database Corruption State
+// Database Corruption State (uses shared manager)
 // =============================================================================
 
 /**
  * State tracking for database corruption detection
+ * @deprecated Use sharedDatabaseCorruption from @/lib/storage/database instead
  */
 export interface DatabaseCorruptionState {
   isCorrupted: boolean;
   errorMessage?: string;
 }
 
-let corruptionState: DatabaseCorruptionState = {
-  isCorrupted: false,
-};
-
-type CorruptionListener = (state: DatabaseCorruptionState) => void;
-const corruptionListeners = new Set<CorruptionListener>();
-
-/**
- * Notify all listeners of corruption state change
- */
-function notifyCorruptionListeners(): void {
-  corruptionListeners.forEach((listener) => listener({ ...corruptionState }));
-}
-
-/**
- * Mark the database as corrupted
- */
-function setDatabaseCorrupted(errorMessage: string): void {
-  corruptionState = {
-    isCorrupted: true,
-    errorMessage,
-  };
-  notifyCorruptionListeners();
-}
-
 /**
  * Get current database corruption state
  */
 export function getDatabaseCorruptionState(): DatabaseCorruptionState {
-  return { ...corruptionState };
+  return sharedDatabaseCorruption.getState();
 }
 
 /**
@@ -65,61 +47,142 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
  * @param listener - Callback when corruption is detected
  * @returns Unsubscribe function
  */
-export function onDatabaseCorruption(listener: CorruptionListener): () => void {
-  corruptionListeners.add(listener);
-  return () => corruptionListeners.delete(listener);
+export function onDatabaseCorruption(
+  listener: (state: CorruptionState) => void
+): () => void {
+  return sharedDatabaseCorruption.subscribe(listener);
 }
 
 // =============================================================================
-// IndexedDB Configuration
+// Legacy Database Migration
 // =============================================================================
 
-const IDB_DATABASE_NAME = "retrostack-binary-editor";
-const IDB_VERSION = 1;
+const LEGACY_DB_NAME = "retrostack-binary-editor";
 
 /**
- * Open IndexedDB database with corruption detection
+ * Check if legacy database exists and needs migration
  */
-async function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(IDB_DATABASE_NAME, IDB_VERSION);
+async function checkLegacyDatabase(): Promise<boolean> {
+  if (typeof indexedDB === "undefined") return false;
 
-    request.onerror = () => {
-      const error = request.error;
-      // Detect known corruption error patterns
-      const errorMessage = error?.message || String(error);
-      if (
-        errorMessage.includes("InvalidStateError") ||
-        errorMessage.includes("corrupt") ||
-        errorMessage.includes("Internal error opening backing store")
-      ) {
-        setDatabaseCorrupted(
-          "The binary editor database appears to be corrupted. Your data may be unrecoverable."
-        );
-      }
-      reject(error);
+  return new Promise((resolve) => {
+    const request = indexedDB.open(LEGACY_DB_NAME);
+    request.onsuccess = () => {
+      const db = request.result;
+      const hasData = db.objectStoreNames.length > 0;
+      db.close();
+      resolve(hasData);
     };
+    request.onerror = () => resolve(false);
+  });
+}
 
-    request.onsuccess = () => resolve(request.result);
+/**
+ * Migrate data from legacy database to shared database
+ */
+async function migrateLegacyData(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
 
-    request.onupgradeneeded = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
+  const hasLegacy = await checkLegacyDatabase();
+  if (!hasLegacy) return;
 
-      // Create documents store
-      if (!db.objectStoreNames.contains(BINARY_EDITOR_STORE_NAME)) {
-        const store = db.createObjectStore(BINARY_EDITOR_STORE_NAME, {
-          keyPath: "id",
-        });
-        store.createIndex("name", "name", { unique: false });
-        store.createIndex("updatedAt", "metadata.updatedAt", { unique: false });
+  console.log("Migrating binary editor data from legacy database...");
+
+  try {
+    // Open legacy database
+    const legacyDb = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(LEGACY_DB_NAME);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    // Get all documents from legacy database
+    const legacyDocs = await new Promise<unknown[]>((resolve, reject) => {
+      if (!legacyDb.objectStoreNames.contains("binary-editor-documents")) {
+        resolve([]);
+        return;
+      }
+      const transaction = legacyDb.transaction(["binary-editor-documents"], "readonly");
+      const store = transaction.objectStore("binary-editor-documents");
+      const request = store.getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    legacyDb.close();
+
+    if (legacyDocs.length === 0) {
+      console.log("No documents to migrate");
+      // Delete empty legacy database
+      await deleteLegacyDatabase();
+      return;
+    }
+
+    // Open shared database and copy documents
+    const { db: sharedDb } = await openSharedDatabase();
+    if (!sharedDb) {
+      console.error("Failed to open shared database for migration");
+      return;
+    }
+
+    // Copy documents to shared database
+    await new Promise<void>((resolve, reject) => {
+      const transaction = sharedDb.transaction([BINARY_EDITOR_STORE_NAME], "readwrite");
+      const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
+
+      for (const doc of legacyDocs) {
+        store.put(doc);
       }
 
-      // Create auto-save store
-      if (!db.objectStoreNames.contains(BINARY_EDITOR_AUTOSAVE_STORE)) {
-        db.createObjectStore(BINARY_EDITOR_AUTOSAVE_STORE, { keyPath: "id" });
-      }
+      transaction.oncomplete = () => {
+        console.log(`Migrated ${legacyDocs.length} documents to shared database`);
+        resolve();
+      };
+      transaction.onerror = () => reject(transaction.error);
+    });
+
+    // Delete legacy database after successful migration
+    await deleteLegacyDatabase();
+  } catch (error) {
+    console.error("Failed to migrate legacy data:", error);
+  }
+}
+
+/**
+ * Delete the legacy database
+ */
+async function deleteLegacyDatabase(): Promise<void> {
+  return new Promise((resolve) => {
+    const request = indexedDB.deleteDatabase(LEGACY_DB_NAME);
+    request.onsuccess = () => {
+      console.log("Legacy database deleted");
+      resolve();
+    };
+    request.onerror = () => {
+      console.warn("Failed to delete legacy database");
+      resolve();
     };
   });
+}
+
+// Run migration on module load (if in browser)
+if (typeof window !== "undefined") {
+  migrateLegacyData().catch(console.error);
+}
+
+// =============================================================================
+// IndexedDB Access (uses shared database)
+// =============================================================================
+
+/**
+ * Open the shared database for binary editor operations
+ */
+async function openDatabase(): Promise<IDBDatabase> {
+  const { db, success, error } = await openSharedDatabase();
+  if (!success || !db) {
+    throw new Error(error || "Failed to open database");
+  }
+  return db;
 }
 
 // =============================================================================
@@ -401,11 +464,100 @@ export async function renameDocument(id: string, newName: string): Promise<void>
 }
 
 // =============================================================================
-// Settings Storage Functions
+// Settings Storage Functions (Async)
 // =============================================================================
 
 /**
- * Get display settings from localStorage
+ * Recent file entry
+ */
+export interface RecentFile {
+  id: string;
+  name: string;
+  openedAt: string;
+}
+
+/**
+ * Creates an async settings storage adapter
+ *
+ * Uses IAsyncKeyValueStorage for all operations, making it easy to
+ * replace localStorage with IndexedDB or remote storage in the future.
+ *
+ * @param storage - Async key-value storage (defaults to asyncLocalStorage)
+ */
+export function createSettingsStorage(storage: IAsyncKeyValueStorage = asyncLocalStorage) {
+  return {
+    /**
+     * Get display settings
+     */
+    async getDisplaySettings(): Promise<DisplaySettings | null> {
+      const stored = await storage.getItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY);
+      if (!stored) return null;
+
+      try {
+        return JSON.parse(stored) as DisplaySettings;
+      } catch {
+        return null;
+      }
+    },
+
+    /**
+     * Save display settings
+     */
+    async setDisplaySettings(settings: DisplaySettings): Promise<void> {
+      await storage.setItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY, JSON.stringify(settings));
+    },
+
+    /**
+     * Get recent files
+     */
+    async getRecentFiles(): Promise<RecentFile[]> {
+      const stored = await storage.getItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
+      if (!stored) return [];
+
+      try {
+        return JSON.parse(stored);
+      } catch {
+        return [];
+      }
+    },
+
+    /**
+     * Add a file to recent files
+     */
+    async addRecentFile(id: string, name: string): Promise<void> {
+      const recent = await this.getRecentFiles();
+
+      // Remove existing entry with same id
+      const filtered = recent.filter((f) => f.id !== id);
+
+      // Add to front
+      filtered.unshift({ id, name, openedAt: new Date().toISOString() });
+
+      // Keep only last 10
+      const limited = filtered.slice(0, 10);
+
+      await storage.setItem(BINARY_EDITOR_STORAGE_KEY_RECENT, JSON.stringify(limited));
+    },
+
+    /**
+     * Clear recent files
+     */
+    async clearRecentFiles(): Promise<void> {
+      await storage.removeItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
+    },
+  };
+}
+
+/** Default settings storage instance using async localStorage */
+export const settingsStorage = createSettingsStorage();
+
+// =============================================================================
+// Legacy Sync Functions (deprecated - use settingsStorage instead)
+// =============================================================================
+
+/**
+ * Get display settings from localStorage (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage.getDisplaySettings() instead
  */
 export function getDisplaySettings(): DisplaySettings | null {
   if (typeof window === "undefined") return null;
@@ -421,7 +573,8 @@ export function getDisplaySettings(): DisplaySettings | null {
 }
 
 /**
- * Save display settings to localStorage
+ * Save display settings to localStorage (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage.setDisplaySettings() instead
  */
 export function setDisplaySettings(settings: DisplaySettings): void {
   if (typeof window === "undefined") return;
@@ -429,16 +582,8 @@ export function setDisplaySettings(settings: DisplaySettings): void {
 }
 
 /**
- * Recent file entry
- */
-export interface RecentFile {
-  id: string;
-  name: string;
-  openedAt: string;
-}
-
-/**
- * Get recent files from localStorage
+ * Get recent files from localStorage (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage.getRecentFiles() instead
  */
 export function getRecentFiles(): RecentFile[] {
   if (typeof window === "undefined") return [];
@@ -454,7 +599,8 @@ export function getRecentFiles(): RecentFile[] {
 }
 
 /**
- * Add a file to recent files
+ * Add a file to recent files (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage.addRecentFile() instead
  */
 export function addRecentFile(id: string, name: string): void {
   if (typeof window === "undefined") return;
@@ -474,7 +620,8 @@ export function addRecentFile(id: string, name: string): void {
 }
 
 /**
- * Clear recent files
+ * Clear recent files (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage.clearRecentFiles() instead
  */
 export function clearRecentFiles(): void {
   if (typeof window === "undefined") return;
@@ -502,7 +649,8 @@ export const indexedDBDocumentStorage = {
 };
 
 /**
- * LocalStorage-based settings storage object
+ * LocalStorage-based settings storage object (sync, for backwards compatibility)
+ * @deprecated Use settingsStorage instead for async operations
  */
 export const localSettingsStorage = {
   getDisplaySettings,
