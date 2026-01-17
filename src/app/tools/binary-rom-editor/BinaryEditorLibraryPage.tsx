@@ -124,7 +124,7 @@ export function BinaryEditorLibraryPage() {
         setIsLoading(false);
       }
     },
-    [router, toast]
+    [router, toast],
   );
 
   // Handle drag events
@@ -138,7 +138,7 @@ export function BinaryEditorLibraryPage() {
         handleFileSelect(file);
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -163,7 +163,7 @@ export function BinaryEditorLibraryPage() {
         fileInputRef.current.value = "";
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   // Handle open file click
@@ -186,7 +186,7 @@ export function BinaryEditorLibraryPage() {
     (id: string) => {
       router.push(`/tools/binary-rom-editor/export?id=${id}`);
     },
-    [router]
+    [router],
   );
 
   // Handle delete document
@@ -231,7 +231,7 @@ export function BinaryEditorLibraryPage() {
         toast.error("Failed to toggle pin");
       }
     },
-    [library, toast]
+    [library, toast],
   );
 
   // Handle duplicate (works for both binary docs and character ROMs)
@@ -274,7 +274,7 @@ export function BinaryEditorLibraryPage() {
         toast.error("Failed to duplicate document");
       }
     },
-    [library, router, toast]
+    [library, router, toast],
   );
 
   // Handle open document (including character ROMs)
@@ -293,7 +293,7 @@ export function BinaryEditorLibraryPage() {
       // Regular binary document
       router.push(`/tools/binary-rom-editor/edit?id=${id}`);
     },
-    [router, library]
+    [router, library],
   );
 
   // Handle open in Character Editor (for character ROMs)
@@ -307,7 +307,7 @@ export function BinaryEditorLibraryPage() {
         }
       }
     },
-    [router, library]
+    [router, library],
   );
 
   // Handle rename (quick name change)
@@ -319,7 +319,7 @@ export function BinaryEditorLibraryPage() {
         setRenameName(doc.metadata.name);
       }
     },
-    [library.documents]
+    [library.documents],
   );
 
   // Confirm rename
@@ -367,7 +367,7 @@ export function BinaryEditorLibraryPage() {
         setIsSavingMetadata(false);
       }
     },
-    [library, toast]
+    [library, toast],
   );
 
   // Selection handlers
@@ -440,20 +440,20 @@ export function BinaryEditorLibraryPage() {
               <Tooltip content="Create a new empty document" position="bottom">
                 <Button variant="pink" onClick={handleCreate}>
                   <PlusIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                  <span className="hidden min-[1120px]:inline">Add ROM</span>
+                  <span className="hidden min-[1120px]:inline">Add</span>
                 </Button>
               </Tooltip>
               <Tooltip content="Import from Intel HEX, S-Record, or other formats" position="bottom">
                 <Button variant="cyan" onClick={handleImport}>
                   <UploadIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                  <span className="hidden min-[1120px]:inline">Import ROM</span>
+                  <span className="hidden min-[1120px]:inline">Import</span>
                 </Button>
               </Tooltip>
               {isOwnerMode && (
                 <Tooltip content="Export all documents (owner mode)" position="bottom">
                   <Button href="/tools/binary-rom-editor/export-all" variant="amber">
                     <UploadFileIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                    <span className="hidden min-[1120px]:inline">Export All</span>
+                    <span className="hidden min-[1120px]:inline">Export</span>
                   </Button>
                 </Tooltip>
               )}
@@ -599,7 +599,6 @@ export function BinaryEditorLibraryPage() {
               </div>
             </div>
           )}
-
         </Container>
       </main>
 

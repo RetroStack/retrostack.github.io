@@ -453,9 +453,7 @@ export function CharacterEditorLibrary() {
 
   const handleSelectAll = useCallback(() => {
     // Select all items on current page (excluding built-in)
-    const selectableIds = paginatedResult.items
-      .filter((set) => !set.metadata.isBuiltIn)
-      .map((set) => set.metadata.id);
+    const selectableIds = paginatedResult.items.filter((set) => !set.metadata.isBuiltIn).map((set) => set.metadata.id);
     setSelectedIds(new Set(selectableIds));
   }, [paginatedResult.items]);
 
@@ -568,7 +566,7 @@ export function CharacterEditorLibrary() {
                   <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  <span className="hidden min-[1120px]:inline">Add ROM</span>
+                  <span className="hidden min-[1120px]:inline">Add</span>
                 </Button>
               </Tooltip>
               <Tooltip content="Import from binary, image, font, or code" position="bottom">
@@ -581,7 +579,7 @@ export function CharacterEditorLibrary() {
                       d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                     />
                   </svg>
-                  <span className="hidden min-[1120px]:inline">Import ROM</span>
+                  <span className="hidden min-[1120px]:inline">Import</span>
                 </Button>
               </Tooltip>
               {isOwnerMode && (
@@ -595,7 +593,7 @@ export function CharacterEditorLibrary() {
                         d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
                       />
                     </svg>
-                    <span className="hidden min-[1120px]:inline">Export All</span>
+                    <span className="hidden min-[1120px]:inline">Export</span>
                   </Button>
                 </Tooltip>
               )}
@@ -836,10 +834,7 @@ export function CharacterEditorLibrary() {
       />
 
       {/* Database corruption dialog */}
-      <DatabaseCorruptionDialog
-        isOpen={isCorrupted}
-        errorMessage={errorMessage}
-      />
+      <DatabaseCorruptionDialog isOpen={isCorrupted} errorMessage={errorMessage} />
     </div>
   );
 }

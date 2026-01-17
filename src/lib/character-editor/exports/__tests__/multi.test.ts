@@ -16,6 +16,7 @@ import {
   calculateTotalSize,
   validateArrangementOptions,
   calculateRomBlocks,
+  calculateSlotAssignments,
   formatAddress,
   formatByteSize,
   generateMultiRomBinary,
@@ -160,6 +161,7 @@ describe("getEffectiveSlotSize", () => {
       fixedSlotSize: 4096,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(getEffectiveSlotSize(roms, options)).toBe(4096);
   });
@@ -174,6 +176,7 @@ describe("getEffectiveSlotSize", () => {
       fixedSlotSize: 4096,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(getEffectiveSlotSize(roms, options)).toBe(2048);
   });
@@ -184,6 +187,7 @@ describe("getEffectiveSlotSize", () => {
       fixedSlotSize: 4096,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(getEffectiveSlotSize([], options)).toBe(0);
   });
@@ -200,6 +204,7 @@ describe("calculateTotalSize", () => {
       fixedSlotSize: 4096,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(calculateTotalSize(roms, options)).toBe(4096); // 2 * 2048
   });
@@ -214,6 +219,7 @@ describe("calculateTotalSize", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(calculateTotalSize(roms, options)).toBe(4096); // 2 * 2048 (with padding)
   });
@@ -227,6 +233,7 @@ describe("validateArrangementOptions", () => {
       fixedSlotSize: 1024,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(validateArrangementOptions(roms, options)).toBeNull();
   });
@@ -241,6 +248,7 @@ describe("validateArrangementOptions", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(validateArrangementOptions(roms, options)).toBeNull();
   });
@@ -254,6 +262,7 @@ describe("validateArrangementOptions", () => {
       fixedSlotSize: 1024,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const error = validateArrangementOptions(roms, options);
     expect(error).not.toBeNull();
@@ -269,6 +278,7 @@ describe("calculateRomBlocks", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(calculateRomBlocks([], options)).toEqual([]);
   });
@@ -280,6 +290,7 @@ describe("calculateRomBlocks", () => {
       fixedSlotSize: 4096,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     expect(blocks.length).toBe(1);
@@ -296,6 +307,7 @@ describe("calculateRomBlocks", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     expect(blocks.length).toBe(2);
@@ -306,7 +318,7 @@ describe("calculateRomBlocks", () => {
     expect(blocks[1].endAddress).toBe(2048);
   });
 
-  it("should use bit-reversal order for MSB addressing with 4 ROMs", () => {
+  it("should use bit-reversal order for MSB addressing with 4 ROMs in slot mode", () => {
     // For 4 ROMs (2 bits): 00→00, 01→10, 10→01, 11→11
     // So order becomes: ROM0, ROM2, ROM1, ROM3
     const roms: RomEntry[] = [
@@ -316,10 +328,11 @@ describe("calculateRomBlocks", () => {
       createRomEntry("3", "ROM3", 256, 8, 8, 3),
     ];
     const options: MultiArrangementOptions = {
-      useFixedSize: false,
-      fixedSlotSize: 2048,
+      useFixedSize: true, // Slot mode required for MSB addressing
+      fixedSlotSize: 256,
       fillerByte: 0x00,
       addressingDirection: "msb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     expect(blocks.length).toBe(4);
@@ -330,22 +343,55 @@ describe("calculateRomBlocks", () => {
     expect(blocks[3].label).toBe("ROM3"); // 11 → 11
   });
 
-  it("should keep same order for MSB with 2 ROMs (1 bit)", () => {
+  it("should keep same order for MSB with 2 ROMs (1 bit) in slot mode", () => {
     // For 2 ROMs (1 bit): 0→0, 1→1 - no change
     const roms: RomEntry[] = [
       createRomEntry("0", "ROM0", 256, 8, 8, 0),
       createRomEntry("1", "ROM1", 256, 8, 8, 1),
     ];
     const options: MultiArrangementOptions = {
-      useFixedSize: false,
-      fixedSlotSize: 2048,
+      useFixedSize: true, // Slot mode required for MSB addressing
+      fixedSlotSize: 256,
       fillerByte: 0x00,
       addressingDirection: "msb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     expect(blocks.length).toBe(2);
     expect(blocks[0].label).toBe("ROM0");
     expect(blocks[1].label).toBe("ROM1");
+  });
+
+  it("should use sequential order in pack mode (useFixedSize=false)", () => {
+    // Pack mode ignores addressingDirection and just concatenates sequentially
+    // createRomEntry(id, name, charCount, width=8, height=8) => size = charCount * (width/8 * height)
+    // 32 chars * 8 bytes = 256 bytes
+    // 64 chars * 8 bytes = 512 bytes
+    // 16 chars * 8 bytes = 128 bytes
+    const roms: RomEntry[] = [
+      createRomEntry("0", "ROM0", 32, 8, 8, 0),  // 256 bytes
+      createRomEntry("1", "ROM1", 64, 8, 8, 1),  // 512 bytes
+      createRomEntry("2", "ROM2", 16, 8, 8, 2),  // 128 bytes
+    ];
+    const options: MultiArrangementOptions = {
+      useFixedSize: false, // Pack mode
+      fixedSlotSize: 2048,
+      fillerByte: 0x00,
+      addressingDirection: "msb", // Should be ignored in pack mode
+      invertAddressBits: false,
+    };
+    const blocks = calculateRomBlocks(roms, options);
+    expect(blocks.length).toBe(3);
+    // Sequential order with actual ROM sizes
+    expect(blocks[0].label).toBe("ROM0");
+    expect(blocks[0].startAddress).toBe(0);
+    expect(blocks[0].size).toBe(256);
+    expect(blocks[1].label).toBe("ROM1");
+    expect(blocks[1].startAddress).toBe(256);
+    expect(blocks[1].size).toBe(512);
+    expect(blocks[2].label).toBe("ROM2");
+    expect(blocks[2].startAddress).toBe(768);
+    expect(blocks[2].size).toBe(128);
   });
 });
 
@@ -395,6 +441,7 @@ describe("generateMultiRomBinary", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const result = generateMultiRomBinary([], defaultBinaryOptions, options);
     expect(result.length).toBe(0);
@@ -407,6 +454,7 @@ describe("generateMultiRomBinary", () => {
       fixedSlotSize: 2048,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const result = generateMultiRomBinary(roms, defaultBinaryOptions, options);
     expect(result.length).toBe(32);
@@ -419,6 +467,7 @@ describe("generateMultiRomBinary", () => {
       fixedSlotSize: 64,
       fillerByte: 0xff,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const result = generateMultiRomBinary(roms, defaultBinaryOptions, options);
     expect(result.length).toBe(64);
@@ -448,6 +497,7 @@ describe("generateMultiRomBinary", () => {
       fixedSlotSize: 8,
       fillerByte: 0x00,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
 
     const optionsMsb: MultiArrangementOptions = {
@@ -455,6 +505,7 @@ describe("generateMultiRomBinary", () => {
       fixedSlotSize: 8,
       fillerByte: 0x00,
       addressingDirection: "msb",
+      invertAddressBits: false,
     };
 
     const resultLsb = generateMultiRomBinary(roms, defaultBinaryOptions, optionsLsb);
@@ -667,6 +718,7 @@ describe("needsFillerBytes", () => {
       fixedSlotSize: 4096,
       fillerByte: 0,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(needsFillerBytes(roms, options)).toBe(false);
   });
@@ -678,6 +730,7 @@ describe("needsFillerBytes", () => {
       fixedSlotSize: 2048,
       fillerByte: 0,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(needsFillerBytes(roms, options)).toBe(false);
   });
@@ -689,6 +742,7 @@ describe("needsFillerBytes", () => {
       fixedSlotSize: 4096, // Larger than ROM
       fillerByte: 0,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     expect(needsFillerBytes(roms, options)).toBe(true);
   });
@@ -726,6 +780,7 @@ describe("calculateRomBlocks with selectionIndex", () => {
       fixedSlotSize: 2048,
       fillerByte: 0,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     expect(blocks[0].selectionIndex).toBe(0);
@@ -741,10 +796,282 @@ describe("calculateRomBlocks with selectionIndex", () => {
       fixedSlotSize: 2048,
       fillerByte: 0,
       addressingDirection: "lsb",
+      invertAddressBits: false,
     };
     const blocks = calculateRomBlocks(roms, options);
     // First block is ROM, second is filler
     expect(blocks[0].selectionIndex).toBe(0);
     expect(blocks[1].selectionIndex).toBe(0); // Filler has same index as its ROM
+  });
+});
+
+describe("calculateSlotAssignments", () => {
+  it("should return empty array for 0 ROMs", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: false,
+    };
+    expect(calculateSlotAssignments(0, options)).toEqual([]);
+  });
+
+  it("should assign sequential slots for LSB without inversion", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: false,
+    };
+    expect(calculateSlotAssignments(4, options)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("should assign bit-reversed slots for MSB without inversion", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "msb",
+      invertAddressBits: false,
+    };
+    // 2-bit reversal: 00→00, 01→10, 10→01, 11→11
+    expect(calculateSlotAssignments(4, options)).toEqual([0, 2, 1, 3]);
+  });
+
+  it("should assign inverted slots for LSB with inversion", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: true,
+    };
+    // ROM 0 → slot ~0 & 3 = 3
+    // ROM 1 → slot ~1 & 3 = 2
+    // ROM 2 → slot ~2 & 3 = 1
+    // ROM 3 → slot ~3 & 3 = 0
+    expect(calculateSlotAssignments(4, options)).toEqual([3, 2, 1, 0]);
+  });
+
+  it("should assign bit-reversed then inverted slots for MSB with inversion", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "msb",
+      invertAddressBits: true,
+    };
+    // First bit-reverse: 00→00, 01→10, 10→01, 11→11 → [0, 2, 1, 3]
+    // Then invert each: ~0&3=3, ~2&3=1, ~1&3=2, ~3&3=0 → [3, 1, 2, 0]
+    expect(calculateSlotAssignments(4, options)).toEqual([3, 1, 2, 0]);
+  });
+
+  it("should handle 2 ROMs with inversion", () => {
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 2048,
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: true,
+    };
+    // 1-bit inversion: ROM 0 → ~0 & 1 = 1, ROM 1 → ~1 & 1 = 0
+    expect(calculateSlotAssignments(2, options)).toEqual([1, 0]);
+  });
+});
+
+describe("calculateRomBlocks with invertAddressBits", () => {
+  it("should reverse ROM order in binary for LSB + invert", () => {
+    const roms: RomEntry[] = [
+      createRomEntry("0", "ROM0", 256, 8, 8, 0),
+      createRomEntry("1", "ROM1", 256, 8, 8, 1),
+      createRomEntry("2", "ROM2", 256, 8, 8, 2),
+      createRomEntry("3", "ROM3", 256, 8, 8, 3),
+    ];
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 256, // No filler, each ROM fills its slot
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: true,
+    };
+    const blocks = calculateRomBlocks(roms, options);
+
+    // With inversion, ROM order in file should be reversed:
+    // Slot 0: ROM3 (because ROM3 index 3 → slot ~3&3 = 0)
+    // Slot 1: ROM2 (because ROM2 index 2 → slot ~2&3 = 1)
+    // Slot 2: ROM1 (because ROM1 index 1 → slot ~1&3 = 2)
+    // Slot 3: ROM0 (because ROM0 index 0 → slot ~0&3 = 3)
+    expect(blocks.length).toBe(4);
+    expect(blocks[0].label).toBe("ROM3");
+    expect(blocks[0].romIndex).toBe(3);
+    expect(blocks[0].selectionIndex).toBe(0);
+
+    expect(blocks[1].label).toBe("ROM2");
+    expect(blocks[1].romIndex).toBe(2);
+    expect(blocks[1].selectionIndex).toBe(1);
+
+    expect(blocks[2].label).toBe("ROM1");
+    expect(blocks[2].romIndex).toBe(1);
+    expect(blocks[2].selectionIndex).toBe(2);
+
+    expect(blocks[3].label).toBe("ROM0");
+    expect(blocks[3].romIndex).toBe(0);
+    expect(blocks[3].selectionIndex).toBe(3);
+  });
+
+  it("should include romIndex in all blocks", () => {
+    // Create small ROMs (32 chars × 8 bytes = 256 bytes each)
+    const roms: RomEntry[] = [
+      createRomEntry("0", "ROM0", 32, 8, 8, 0), // 256 bytes
+      createRomEntry("1", "ROM1", 32, 8, 8, 1), // 256 bytes
+    ];
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 512, // Slot is 512, ROM is 256, so filler blocks will be added
+      fillerByte: 0,
+      addressingDirection: "lsb",
+      invertAddressBits: true,
+    };
+    const blocks = calculateRomBlocks(roms, options);
+
+    // Should have 4 blocks: ROM1, filler, ROM0, filler
+    // With invert: ROM0 → slot 1, ROM1 → slot 0
+    expect(blocks.length).toBe(4);
+    expect(blocks[0].label).toBe("ROM1"); // ROM1 at slot 0
+    expect(blocks[0].romIndex).toBe(1);
+    expect(blocks[1].isFiller).toBe(true); // Filler for ROM1's slot
+    expect(blocks[1].romIndex).toBe(-1);
+    expect(blocks[2].label).toBe("ROM0"); // ROM0 at slot 1
+    expect(blocks[2].romIndex).toBe(0);
+    expect(blocks[3].isFiller).toBe(true); // Filler for ROM0's slot
+    expect(blocks[3].romIndex).toBe(-1);
+  });
+});
+
+describe("generateMultiRomBinary with invertAddressBits", () => {
+  const defaultBinaryOptions: MultiBinaryOptions = {
+    padding: "right",
+    bitDirection: "msb",
+    byteOrder: "big",
+  };
+
+  it("should write ROMs in reversed order for LSB + invert", () => {
+    // Create ROMs with identifiable first bytes
+    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    rom0.characters[0].pixels[0] = [true, true, true, true, false, false, false, false]; // 0xF0
+
+    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1);
+    rom1.characters[0].pixels[0] = [false, false, false, false, true, true, true, true]; // 0x0F
+
+    const rom2 = createRomEntry("2", "ROM2", 1, 8, 8, 2);
+    rom2.characters[0].pixels[0] = [true, false, true, false, true, false, true, false]; // 0xAA
+
+    const rom3 = createRomEntry("3", "ROM3", 1, 8, 8, 3);
+    rom3.characters[0].pixels[0] = [false, true, false, true, false, true, false, true]; // 0x55
+
+    const roms = [rom0, rom1, rom2, rom3];
+
+    const optionsNoInvert: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 8,
+      fillerByte: 0x00,
+      addressingDirection: "lsb",
+      invertAddressBits: false,
+    };
+
+    const optionsInvert: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 8,
+      fillerByte: 0x00,
+      addressingDirection: "lsb",
+      invertAddressBits: true,
+    };
+
+    const resultNoInvert = generateMultiRomBinary(roms, defaultBinaryOptions, optionsNoInvert);
+    const resultInvert = generateMultiRomBinary(roms, defaultBinaryOptions, optionsInvert);
+
+    // Without invert: ROM0, ROM1, ROM2, ROM3 in order
+    expect(resultNoInvert[0]).toBe(0xF0);  // ROM0 at slot 0
+    expect(resultNoInvert[8]).toBe(0x0F);  // ROM1 at slot 1
+    expect(resultNoInvert[16]).toBe(0xAA); // ROM2 at slot 2
+    expect(resultNoInvert[24]).toBe(0x55); // ROM3 at slot 3
+
+    // With invert: ROM3, ROM2, ROM1, ROM0 (reversed)
+    expect(resultInvert[0]).toBe(0x55);  // ROM3 at slot 0 (ROM3 idx=3 → slot ~3&3=0)
+    expect(resultInvert[8]).toBe(0xAA);  // ROM2 at slot 1 (ROM2 idx=2 → slot ~2&3=1)
+    expect(resultInvert[16]).toBe(0x0F); // ROM1 at slot 2 (ROM1 idx=1 → slot ~1&3=2)
+    expect(resultInvert[24]).toBe(0xF0); // ROM0 at slot 3 (ROM0 idx=0 → slot ~0&3=3)
+  });
+
+  it("should handle MSB + invert correctly", () => {
+    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    rom0.characters[0].pixels[0] = [true, true, true, true, false, false, false, false]; // 0xF0
+
+    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1);
+    rom1.characters[0].pixels[0] = [false, false, false, false, true, true, true, true]; // 0x0F
+
+    const rom2 = createRomEntry("2", "ROM2", 1, 8, 8, 2);
+    rom2.characters[0].pixels[0] = [true, false, true, false, true, false, true, false]; // 0xAA
+
+    const rom3 = createRomEntry("3", "ROM3", 1, 8, 8, 3);
+    rom3.characters[0].pixels[0] = [false, true, false, true, false, true, false, true]; // 0x55
+
+    const roms = [rom0, rom1, rom2, rom3];
+
+    const optionsMsbInvert: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 8,
+      fillerByte: 0x00,
+      addressingDirection: "msb",
+      invertAddressBits: true,
+    };
+
+    const result = generateMultiRomBinary(roms, defaultBinaryOptions, optionsMsbInvert);
+
+    // MSB + invert:
+    // ROM0: bitRev(0)=0 → invert(0)=3 → slot 3
+    // ROM1: bitRev(1)=2 → invert(2)=1 → slot 1
+    // ROM2: bitRev(2)=1 → invert(1)=2 → slot 2
+    // ROM3: bitRev(3)=3 → invert(3)=0 → slot 0
+    expect(result[0]).toBe(0x55);  // ROM3 at slot 0
+    expect(result[8]).toBe(0x0F);  // ROM1 at slot 1
+    expect(result[16]).toBe(0xAA); // ROM2 at slot 2
+    expect(result[24]).toBe(0xF0); // ROM0 at slot 3
+  });
+});
+
+describe("formatRomSelectionBits with inversion", () => {
+  it("should invert bits for display when invert=true", () => {
+    // For 4 ROMs (2 bits):
+    // Slot 0 with invert: user needs to input ~0 & 3 = 3 ("11")
+    // Slot 1 with invert: user needs to input ~1 & 3 = 2 ("10")
+    // Slot 2 with invert: user needs to input ~2 & 3 = 1 ("01")
+    // Slot 3 with invert: user needs to input ~3 & 3 = 0 ("00")
+    expect(formatRomSelectionBits(0, 4, "bin", true)).toBe("11");
+    expect(formatRomSelectionBits(1, 4, "bin", true)).toBe("10");
+    expect(formatRomSelectionBits(2, 4, "bin", true)).toBe("01");
+    expect(formatRomSelectionBits(3, 4, "bin", true)).toBe("00");
+  });
+
+  it("should invert decimal values when invert=true", () => {
+    expect(formatRomSelectionBits(0, 4, "dec", true)).toBe("3");
+    expect(formatRomSelectionBits(1, 4, "dec", true)).toBe("2");
+    expect(formatRomSelectionBits(2, 4, "dec", true)).toBe("1");
+    expect(formatRomSelectionBits(3, 4, "dec", true)).toBe("0");
+  });
+
+  it("should handle 2 ROMs with inversion", () => {
+    // 1 bit: ~0 & 1 = 1, ~1 & 1 = 0
+    expect(formatRomSelectionBits(0, 2, "bin", true)).toBe("1");
+    expect(formatRomSelectionBits(1, 2, "bin", true)).toBe("0");
+  });
+
+  it("should not invert when invert=false", () => {
+    expect(formatRomSelectionBits(0, 4, "bin", false)).toBe("00");
+    expect(formatRomSelectionBits(1, 4, "bin", false)).toBe("01");
+    expect(formatRomSelectionBits(2, 4, "bin", false)).toBe("10");
+    expect(formatRomSelectionBits(3, 4, "bin", false)).toBe("11");
   });
 });

@@ -76,6 +76,8 @@ export interface MultiArrangementOptions {
   fillerByte: number;
   /** Addressing direction: 'lsb' = ROM0 at low address, 'msb' = ROM0 at high address */
   addressingDirection: "lsb" | "msb";
+  /** Invert address bits for negative logic (active-low, e.g., pull-down DIP switches) */
+  invertAddressBits: boolean;
 }
 
 /**
@@ -114,8 +116,10 @@ export interface RomBlock {
   label: string;
   /** Size in bytes */
   size: number;
-  /** ROM selection index (0, 1, 2, ...) for display */
+  /** Physical slot index (position in binary file) */
   selectionIndex: number;
+  /** Original ROM index in user's list (0 for first ROM, 1 for second, etc.) */
+  romIndex: number;
 }
 
 /**
@@ -138,6 +142,7 @@ export function getDefaultArrangementOptions(): MultiArrangementOptions {
     fixedSlotSize: 2048, // 2K default
     fillerByte: 0x00,
     addressingDirection: "lsb",
+    invertAddressBits: false,
   };
 }
 
@@ -202,6 +207,11 @@ export function calculateTotalSize(
   roms: RomEntry[],
   arrangementOptions: MultiArrangementOptions
 ): number {
+  if (!arrangementOptions.useFixedSize) {
+    // Pack mode: sum of all ROM sizes
+    return roms.reduce((sum, rom) => sum + rom.size, 0);
+  }
+  // Slot mode: uniform slots
   const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
   return slotSize * roms.length;
 }
@@ -229,7 +239,49 @@ export function validateArrangementOptions(
 }
 
 /**
- * Calculate ROM blocks for visual preview
+ * Calculate the slot assignments for ROMs based on addressing options.
+ * Returns an array where result[romIndex] = slotIndex (position in binary file).
+ *
+ * The slot index determines where in the binary file each ROM is written.
+ * The selection index shown in the preview represents the address bits needed
+ * to select that ROM.
+ */
+export function calculateSlotAssignments(
+  romCount: number,
+  arrangementOptions: MultiArrangementOptions
+): number[] {
+  if (romCount === 0) return [];
+
+  const bitCount = getRomSelectionBitCount(romCount);
+  const slotCount = 1 << bitCount; // 2^bitCount slots needed
+  const mask = slotCount - 1;
+
+  const assignments: number[] = [];
+
+  for (let romIndex = 0; romIndex < romCount; romIndex++) {
+    let slotIndex = romIndex;
+
+    // Apply MSB bit-reversal if needed
+    if (arrangementOptions.addressingDirection === "msb") {
+      slotIndex = reverseBits(romIndex, bitCount);
+    }
+
+    // Apply inversion for negative logic
+    // When inverted, ROM 0 should be at slot (2^k - 1), ROM 1 at slot (2^k - 2), etc.
+    if (arrangementOptions.invertAddressBits && bitCount > 0) {
+      slotIndex = (~slotIndex) & mask;
+    }
+
+    assignments.push(slotIndex);
+  }
+
+  return assignments;
+}
+
+/**
+ * Calculate ROM blocks for visual preview.
+ * The blocks are ordered by their position in the binary file (slot index),
+ * so the preview accurately shows the sequence ROMs are written.
  */
 export function calculateRomBlocks(
   roms: RomEntry[],
@@ -239,37 +291,46 @@ export function calculateRomBlocks(
     return [];
   }
 
-  const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
   const blocks: RomBlock[] = [];
 
-  // For MSB addressing, we need bit-reversal permutation
-  // LSB: ROM 0 at slot 0, ROM 1 at slot 1, ROM 2 at slot 2, ROM 3 at slot 3
-  // MSB: ROM 0 at slot 0, ROM 1 at slot 2, ROM 2 at slot 1, ROM 3 at slot 3 (for 4 ROMs)
-  let orderedRoms: { rom: RomEntry; selectionIndex: number }[];
-
-  if (arrangementOptions.addressingDirection === "lsb") {
-    // LSB: ROMs in sequential order
-    orderedRoms = roms.map((rom, index) => ({ rom, selectionIndex: index }));
-  } else {
-    // MSB: ROMs in bit-reversed order
-    const bitReversalOrder = getBitReversalOrder(roms.length);
-    // Create array of [rom, targetSlot] and sort by targetSlot
-    const romWithSlots = roms.map((rom, index) => ({
-      rom,
-      originalIndex: index,
-      targetSlot: bitReversalOrder[index],
-    }));
-    // Sort by target slot position
-    romWithSlots.sort((a, b) => a.targetSlot - b.targetSlot);
-    orderedRoms = romWithSlots.map((item, slotIndex) => ({
-      rom: item.rom,
-      selectionIndex: slotIndex,
-    }));
+  // Pack mode: simple sequential concatenation
+  if (!arrangementOptions.useFixedSize) {
+    let currentAddress = 0;
+    for (let i = 0; i < roms.length; i++) {
+      const rom = roms[i];
+      blocks.push({
+        rom,
+        isFiller: false,
+        startAddress: currentAddress,
+        endAddress: currentAddress + rom.size,
+        color: rom.color,
+        label: rom.name,
+        size: rom.size,
+        selectionIndex: i,
+        romIndex: i,
+      });
+      currentAddress += rom.size;
+    }
+    return blocks;
   }
+
+  // Slot mode: uniform slots with addressing
+  const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
+  const slotAssignments = calculateSlotAssignments(roms.length, arrangementOptions);
+
+  // Create array of ROMs with their slot assignments, then sort by slot position
+  const romsWithSlots = roms.map((rom, romIndex) => ({
+    rom,
+    romIndex,
+    slotIndex: slotAssignments[romIndex],
+  }));
+
+  // Sort by slot index to get the order ROMs appear in the binary file
+  romsWithSlots.sort((a, b) => a.slotIndex - b.slotIndex);
 
   let currentAddress = 0;
 
-  for (const { rom, selectionIndex } of orderedRoms) {
+  for (const { rom, romIndex, slotIndex } of romsWithSlots) {
     // Add ROM block
     blocks.push({
       rom,
@@ -279,11 +340,12 @@ export function calculateRomBlocks(
       color: rom.color,
       label: rom.name,
       size: rom.size,
-      selectionIndex,
+      selectionIndex: slotIndex,
+      romIndex,
     });
 
-    // Add filler block if needed (when using fixed size and ROM is smaller)
-    if (arrangementOptions.useFixedSize && rom.size < slotSize) {
+    // Add filler block if ROM is smaller than slot
+    if (rom.size < slotSize) {
       const fillerSize = slotSize - rom.size;
       blocks.push({
         rom: null,
@@ -293,7 +355,8 @@ export function calculateRomBlocks(
         color: "#374151", // gray-700
         label: "Filler",
         size: fillerSize,
-        selectionIndex,
+        selectionIndex: slotIndex,
+        romIndex: -1, // Filler blocks don't have a ROM index
       });
     }
 
@@ -344,6 +407,29 @@ export function generateMultiRomBinary(
     return new Uint8Array(0);
   }
 
+  // Pack mode: simple sequential concatenation
+  if (!arrangementOptions.useFixedSize) {
+    const totalSize = roms.reduce((sum, rom) => sum + rom.size, 0);
+    const output = new Uint8Array(totalSize);
+    let offset = 0;
+
+    for (const rom of roms) {
+      const exportConfig: CharacterSetConfig = {
+        ...rom.config,
+        padding: binaryOptions.padding,
+        bitDirection: binaryOptions.bitDirection,
+        byteOrder: binaryOptions.byteOrder,
+      };
+
+      const romBytes = serializeCharacterRom(rom.characters, exportConfig);
+      output.set(romBytes, offset);
+      offset += romBytes.length;
+    }
+
+    return output;
+  }
+
+  // Slot mode: uniform slots with filler and addressing
   const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
   const totalSize = slotSize * roms.length;
 
@@ -351,23 +437,14 @@ export function generateMultiRomBinary(
   const output = new Uint8Array(totalSize);
   output.fill(arrangementOptions.fillerByte);
 
-  // For MSB addressing, we need bit-reversal permutation
-  let romSlotAssignments: { rom: RomEntry; slotIndex: number }[];
-
-  if (arrangementOptions.addressingDirection === "lsb") {
-    // LSB: ROMs in sequential order
-    romSlotAssignments = roms.map((rom, index) => ({ rom, slotIndex: index }));
-  } else {
-    // MSB: ROMs placed at bit-reversed positions
-    const bitReversalOrder = getBitReversalOrder(roms.length);
-    romSlotAssignments = roms.map((rom, index) => ({
-      rom,
-      slotIndex: bitReversalOrder[index],
-    }));
-  }
+  // Get slot assignments (handles LSB/MSB and inversion)
+  const slotAssignments = calculateSlotAssignments(roms.length, arrangementOptions);
 
   // Write each ROM at its assigned slot position
-  for (const { rom, slotIndex } of romSlotAssignments) {
+  for (let romIndex = 0; romIndex < roms.length; romIndex++) {
+    const rom = roms[romIndex];
+    const slotIndex = slotAssignments[romIndex];
+
     const exportConfig: CharacterSetConfig = {
       ...rom.config,
       padding: binaryOptions.padding,
@@ -474,17 +551,27 @@ export function getRomSelectionBitStart(slotSize: number): number {
  * @param romIndex - Index of the ROM (0, 1, 2, ...)
  * @param totalRoms - Total number of ROMs
  * @param format - "dec" or "bin"
+ * @param invert - Invert the bits for negative logic (active-low)
  */
 export function formatRomSelectionBits(
   romIndex: number,
   totalRoms: number,
-  format: "dec" | "bin"
+  format: "dec" | "bin",
+  invert: boolean = false
 ): string {
   const bitCount = getRomSelectionBitCount(totalRoms);
-  if (format === "dec") {
-    return romIndex.toString();
+
+  // Apply inversion: flip all bits within the bit count
+  let value = romIndex;
+  if (invert && bitCount > 0) {
+    const mask = (1 << bitCount) - 1; // e.g., for 2 bits: 0b11
+    value = (~romIndex) & mask; // Invert and mask to bit count
   }
-  return romIndex.toString(2).padStart(bitCount, "0");
+
+  if (format === "dec") {
+    return value.toString();
+  }
+  return value.toString(2).padStart(bitCount, "0");
 }
 
 /**
