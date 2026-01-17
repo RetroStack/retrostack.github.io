@@ -16,16 +16,13 @@
 
 import Link from "next/link";
 import { useDropdown } from "@/hooks/useDropdown";
+import type { MenuItemWithAction } from "@/components/ui/types";
 
-export interface OverflowMenuItem {
-  id: string;
-  label: string;
-  icon?: React.ReactNode;
-  onClick?: () => void;
-  href?: string;
-  disabled?: boolean;
-  variant?: "default" | "danger";
-}
+/**
+ * Menu item for overflow menus
+ * Extends MenuItemWithAction with no additional fields.
+ */
+export type OverflowMenuItem = MenuItemWithAction;
 
 interface OverflowMenuProps {
   items: OverflowMenuItem[];

@@ -30,7 +30,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   cyan: "btn-neon btn-neon-cyan",
   violet: "btn-neon btn-neon-violet",
   amber: "btn-neon btn-neon-amber",
-  ghost: "bg-transparent text-retro-cyan hover:text-retro-pink transition-colors",
+  ghost: "bg-transparent text-retro-cyan hover:text-retro-pink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-retro-cyan focus-visible:outline-offset-2",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

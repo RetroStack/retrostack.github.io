@@ -8,6 +8,7 @@
  */
 
 import type { ReactNode } from "react";
+import type { MenuItemBase } from "@/components/ui/types";
 
 /**
  * Base interface for library items (documents, character sets, etc.)
@@ -25,13 +26,12 @@ export interface LibraryItemBase {
 }
 
 /**
- * Menu item definition for overflow menu
+ * Menu item definition for library card overflow menu.
+ * Extends MenuItemBase with a required onClick handler.
  */
-export interface LibraryCardMenuItem {
-  id: string;
-  label: string;
+export interface LibraryCardMenuItem extends MenuItemBase {
+  /** Click handler for the menu item */
   onClick: () => void;
-  variant?: "default" | "danger";
 }
 
 /**

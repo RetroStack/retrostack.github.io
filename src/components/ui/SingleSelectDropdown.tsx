@@ -14,8 +14,9 @@
  */
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDropdown } from "@/hooks/useDropdown";
+import { useDropdownFiltering } from "@/hooks/useDropdownFiltering";
 
 export interface SingleSelectDropdownProps<T extends string | number> {
   /** Available options */
@@ -67,25 +68,11 @@ export function SingleSelectDropdown<T extends string | number>({
   );
 
   // Sort options and filter by search query
-  const filteredOptions = useMemo(() => {
-    const sorted = [...options].sort((a, b) => {
-      if (numericSort) {
-        const numA = parseFloat(a.label);
-        const numB = parseFloat(b.label);
-        if (!isNaN(numA) && !isNaN(numB)) {
-          return numA - numB;
-        }
-      }
-      return a.label.localeCompare(b.label);
-    });
-
-    if (!searchQuery.trim()) {
-      return sorted;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-    return sorted.filter((option) => option.label.toLowerCase().includes(query));
-  }, [options, searchQuery, numericSort]);
+  const filteredOptions = useDropdownFiltering({
+    options,
+    searchQuery,
+    numericSort,
+  });
 
   const selectedOption = options.find((o) => o.value === value);
   const displayText = selectedOption?.label ?? placeholder ?? "";

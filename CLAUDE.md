@@ -363,6 +363,46 @@ export function useAutoSave(options: UseAutoSaveOptions) {
 4. Use `IS_PINNED_OPTIONS` and extend `BaseLibraryFilterState` for library views
 5. Use `DEFAULT_MAX_SNAPSHOTS` for snapshot limits
 
+### Adapter Pattern for Library Cards
+
+When creating library card components that use `LibraryCardBase`, implement a `toLibraryItem()` adapter function to convert tool-specific types to `LibraryItemBase`:
+
+```typescript
+// In LibraryCard.tsx
+import type { LibraryItemBase } from "@/components/ui/library/types";
+import type { SerializedCharacterSet } from "@/lib/character-editor/types";
+
+/**
+ * Convert CharacterSet to LibraryItemBase for the base component
+ */
+function toLibraryItem(characterSet: SerializedCharacterSet): LibraryItemBase {
+  const { metadata } = characterSet;
+  return {
+    id: metadata.id,
+    name: metadata.name,
+    isPinned: metadata.isPinned,
+    isBuiltIn: metadata.isBuiltIn,
+    createdAt: metadata.createdAt,
+    updatedAt: metadata.updatedAt,
+    description: metadata.description,
+    tags: metadata.tags,
+  };
+}
+
+// Usage in component
+<LibraryCardBase
+  item={toLibraryItem(characterSet)}
+  menuItems={menuItems}
+  renderPreview={(item) => <CharacterPreview {...} />}
+  // ...
+/>
+```
+
+This pattern:
+- Keeps tool-specific types separate from shared base types
+- Provides type-safe conversion at component boundaries
+- Makes the mapping explicit and easy to maintain
+
 ## Testing
 
 ### Structure

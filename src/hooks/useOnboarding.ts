@@ -20,7 +20,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING } from "@/lib/character-editor/storage/keys";
-import { IKeyValueStorage } from "@/lib/character-editor/storage/interfaces";
+import {
+  IKeyValueStorage,
+  createLocalStorageWrapper,
+} from "@/lib/storage/interfaces";
 
 /**
  * A single step in the onboarding tour
@@ -52,18 +55,8 @@ interface OnboardingState {
   updatedAt: number;
 }
 
-/**
- * Default localStorage wrapper that implements IKeyValueStorage
- */
-const defaultStorage: IKeyValueStorage = {
-  getItem: (key) => (typeof window !== "undefined" ? localStorage.getItem(key) : null),
-  setItem: (key, value) => {
-    if (typeof window !== "undefined") localStorage.setItem(key, value);
-  },
-  removeItem: (key) => {
-    if (typeof window !== "undefined") localStorage.removeItem(key);
-  },
-};
+/** Default localStorage wrapper for SSR-safe storage */
+const defaultStorage = createLocalStorageWrapper();
 
 /**
  * Get the default onboarding state

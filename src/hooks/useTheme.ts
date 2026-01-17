@@ -18,24 +18,17 @@
 /* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage */
 
 import { useState, useEffect, useCallback } from "react";
-import { IKeyValueStorage } from "@/lib/character-editor/storage/interfaces";
+import {
+  IKeyValueStorage,
+  createLocalStorageWrapper,
+} from "@/lib/storage/interfaces";
 
 export type Theme = "dark" | "light" | "system";
 
 const THEME_STORAGE_KEY = "retrostack-theme";
 
-/**
- * Default localStorage wrapper that implements IKeyValueStorage
- */
-const defaultStorage: IKeyValueStorage = {
-  getItem: (key) => (typeof window !== "undefined" ? localStorage.getItem(key) : null),
-  setItem: (key, value) => {
-    if (typeof window !== "undefined") localStorage.setItem(key, value);
-  },
-  removeItem: (key) => {
-    if (typeof window !== "undefined") localStorage.removeItem(key);
-  },
-};
+/** Default localStorage wrapper for SSR-safe storage */
+const defaultStorage = createLocalStorageWrapper();
 
 /**
  * Get the system color scheme preference

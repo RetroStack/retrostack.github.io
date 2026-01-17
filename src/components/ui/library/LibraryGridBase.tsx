@@ -59,9 +59,10 @@ export interface LibraryGridBaseProps<T> {
 }
 
 /**
- * Default skeleton card for grid view
+ * Default skeleton card for grid view.
+ * Exported for use by tool-specific grids that don't use LibraryGridBase.
  */
-function DefaultGridSkeleton() {
+export function LibraryGridSkeleton() {
   return (
     <div className="card-retro p-4 animate-pulse">
       {/* Title skeleton */}
@@ -95,9 +96,10 @@ function DefaultGridSkeleton() {
 }
 
 /**
- * Default skeleton row for list view
+ * Default skeleton row for list view.
+ * Exported for use by tool-specific grids that don't use LibraryGridBase.
  */
-function DefaultListSkeleton() {
+export function LibraryListSkeleton() {
   return (
     <div className="flex items-center gap-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30 animate-pulse">
       <div className="w-6 h-6 bg-retro-grid/20 rounded" />
@@ -156,8 +158,8 @@ export function LibraryGridBase<T>({
   renderCard,
   renderCompactCard,
   renderEmptyState,
-  renderGridSkeleton = DefaultGridSkeleton,
-  renderListSkeleton = DefaultListSkeleton,
+  renderGridSkeleton = LibraryGridSkeleton,
+  renderListSkeleton = LibraryListSkeleton,
   onRetry,
   gridClassName = "grid-fluid gap-4",
   listClassName = "space-y-2",

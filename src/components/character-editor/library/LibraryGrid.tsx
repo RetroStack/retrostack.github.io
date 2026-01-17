@@ -17,6 +17,10 @@
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
 import { SerializedCharacterSet } from "@/lib/character-editor/types";
 import { SadFaceIcon, ErrorIcon } from "@/components/ui/icons/StatusIcons";
+import {
+  LibraryGridSkeleton,
+  LibraryListSkeleton,
+} from "@/components/ui/library/LibraryGridBase";
 
 /**
  * View mode options
@@ -79,7 +83,7 @@ export function LibraryGrid({
   onCreate,
   className = "",
 }: LibraryGridProps) {
-  // Show loading skeletons
+  // Show loading skeletons (use shared components from base)
   if (loading) {
     if (viewMode === "list") {
       return (
@@ -94,7 +98,7 @@ export function LibraryGrid({
     return (
       <div className={`grid-fluid gap-4 ${className}`}>
         {Array.from({ length: 4 }).map((_, i) => (
-          <LibraryCardSkeleton key={i} />
+          <LibraryGridSkeleton key={i} />
         ))}
       </div>
     );
@@ -164,59 +168,6 @@ export function LibraryGrid({
           />
         );
       })}
-    </div>
-  );
-}
-
-/**
- * Skeleton loading card for grid view
- */
-function LibraryCardSkeleton() {
-  return (
-    <div className="card-retro p-4 animate-pulse">
-      {/* Title skeleton */}
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <div className="flex-1">
-          <div className="h-4 bg-retro-grid/30 rounded w-3/4" />
-          <div className="h-3 bg-retro-grid/20 rounded w-full mt-2" />
-        </div>
-        <div className="w-6 h-6 bg-retro-grid/20 rounded" />
-      </div>
-
-      {/* Preview skeleton */}
-      <div className="h-16 bg-black/30 rounded mb-3" />
-
-      {/* Metadata skeleton */}
-      <div className="flex gap-2 mb-3">
-        <div className="h-4 w-12 bg-retro-grid/20 rounded" />
-        <div className="h-4 w-16 bg-retro-grid/20 rounded" />
-      </div>
-
-      {/* Footer skeleton */}
-      <div className="flex items-center justify-between pt-2 border-t border-retro-grid/30">
-        <div className="h-3 w-20 bg-retro-grid/20 rounded" />
-        <div className="flex gap-1">
-          <div className="h-6 w-12 bg-retro-grid/20 rounded" />
-          <div className="h-6 w-14 bg-retro-grid/20 rounded" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Skeleton loading row for list view
- */
-function LibraryListSkeleton() {
-  return (
-    <div className="flex items-center gap-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30 animate-pulse">
-      <div className="w-6 h-6 bg-retro-grid/20 rounded" />
-      <div className="flex-1">
-        <div className="h-4 bg-retro-grid/30 rounded w-48" />
-        <div className="h-3 bg-retro-grid/20 rounded w-32 mt-1" />
-      </div>
-      <div className="h-3 w-16 bg-retro-grid/20 rounded" />
-      <div className="h-3 w-20 bg-retro-grid/20 rounded" />
     </div>
   );
 }
