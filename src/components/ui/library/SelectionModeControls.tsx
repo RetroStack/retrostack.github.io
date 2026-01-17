@@ -22,6 +22,8 @@ export interface SelectionModeControlsProps {
   onCancelSelection?: () => void;
   /** Callback to delete selected items */
   onDeleteSelected?: () => void;
+  /** Callback to export selected items */
+  onExportSelected?: () => void;
 }
 
 /**
@@ -49,6 +51,7 @@ export function SelectionModeControls({
   onSelectAll,
   onCancelSelection,
   onDeleteSelected,
+  onExportSelected,
 }: SelectionModeControlsProps) {
   return (
     <>
@@ -79,6 +82,14 @@ export function SelectionModeControls({
               className="px-3 py-1.5 text-xs border border-retro-grid/50 text-gray-400 hover:text-white hover:border-retro-grid rounded transition-colors"
             >
               Cancel
+            </button>
+          )}
+          {onExportSelected && selectedCount > 0 && (
+            <button
+              onClick={onExportSelected}
+              className="px-3 py-1.5 text-xs bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
+            >
+              Export ({selectedCount})
             </button>
           )}
           {onDeleteSelected && selectedCount > 0 && (

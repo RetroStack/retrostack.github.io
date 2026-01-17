@@ -114,6 +114,8 @@ export interface LibraryFiltersBaseProps<TSortField extends string = string> {
   onCancelSelection?: () => void;
   /** Callback to delete selected items */
   onDeleteSelected?: () => void;
+  /** Callback to export selected items */
+  onExportSelected?: () => void;
 
   // View mode controls
   /** Current view mode */
@@ -172,6 +174,7 @@ export function LibraryFiltersBase<TSortField extends string = string>({
   onSelectAll,
   onCancelSelection,
   onDeleteSelected,
+  onExportSelected,
 
   // View mode
   viewMode = "grid",
@@ -310,6 +313,7 @@ export function LibraryFiltersBase<TSortField extends string = string>({
             onSelectAll={onSelectAll}
             onCancelSelection={onCancelSelection}
             onDeleteSelected={onDeleteSelected}
+            onExportSelected={onExportSelected}
           />
         </div>
       </div>

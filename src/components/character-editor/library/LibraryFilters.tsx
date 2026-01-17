@@ -178,6 +178,8 @@ export interface LibraryFiltersProps {
   onCancelSelection?: () => void;
   /** Callback to delete selected items */
   onDeleteSelected?: () => void;
+  /** Callback to export selected items */
+  onExportSelected?: () => void;
 }
 
 /**
@@ -233,6 +235,7 @@ export function LibraryFilters({
   onSelectAll,
   onCancelSelection,
   onDeleteSelected,
+  onExportSelected,
 }: LibraryFiltersProps) {
   // State for collapsible filter section
   const [filtersExpanded, setFiltersExpanded] = useState(false);
@@ -529,6 +532,7 @@ export function LibraryFilters({
       onSelectAll={onSelectAll}
       onCancelSelection={onCancelSelection}
       onDeleteSelected={onDeleteSelected}
+      onExportSelected={onExportSelected}
       // View mode
       viewMode={viewMode}
       onViewModeChange={onViewModeChange}

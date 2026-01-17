@@ -472,6 +472,19 @@ export function CharacterEditorLibrary() {
     setDeleteMultipleIds(Array.from(selectedIds));
   }, [selectedIds]);
 
+  const handleExportSelected = useCallback(() => {
+    if (selectedIds.size === 0) return;
+
+    const ids = Array.from(selectedIds);
+    if (ids.length === 1) {
+      // Single selection - use the existing export page
+      router.push(`/tools/character-rom-editor/export?id=${ids[0]}`);
+    } else {
+      // Multiple selection - use the multi-ROM export page
+      router.push(`/tools/character-rom-editor/export-multi?ids=${ids.join(",")}`);
+    }
+  }, [selectedIds, router]);
+
   const confirmDeleteMultiple = useCallback(async () => {
     if (deleteMultipleIds.length === 0) return;
 
@@ -641,6 +654,7 @@ export function CharacterEditorLibrary() {
               onSelectAll={handleSelectAll}
               onCancelSelection={handleCancelSelection}
               onDeleteSelected={handleDeleteSelected}
+              onExportSelected={handleExportSelected}
             />
           </div>
 
