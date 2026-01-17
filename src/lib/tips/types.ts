@@ -7,6 +7,44 @@
  */
 
 /**
+ * Base interface for a single tip
+ * Tool-specific types can extend this or use it directly
+ */
+export interface TipBase {
+  /** Unique tip ID */
+  id: string;
+  /** Short tip title */
+  title: string;
+  /** Detailed tip description */
+  description: string;
+  /** Optional keyboard shortcut to highlight */
+  shortcut?: string;
+  /** Optional image path (relative to /images/tips/) */
+  image?: string;
+  /** Optional alt text for accessibility */
+  imageAlt?: string;
+}
+
+/**
+ * Base interface for a tip category
+ * Generic over icon type to allow tool-specific icon sets
+ */
+export interface TipCategoryBase<TIcon extends string = string> {
+  /** Unique category ID */
+  id: string;
+  /** Category display name */
+  title: string;
+  /** Category icon identifier */
+  icon: TIcon;
+  /** Short category description */
+  description: string;
+  /** Tips within this category */
+  tips: TipBase[];
+  /** Whether category is expanded by default */
+  defaultExpanded?: boolean;
+}
+
+/**
  * User preferences for the tips overlay
  */
 export interface TipsOverlayPreferences {

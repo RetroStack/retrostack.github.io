@@ -9,29 +9,13 @@ import { Character, CharacterSetConfig, generateId } from "../types";
 import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "../import/binary";
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
+import type { Snapshot, ISnapshotStorage } from "./interfaces";
+
+// Re-export Snapshot type for backward compatibility
+export type { Snapshot };
 
 const SNAPSHOTS_STORE = CHARACTER_EDITOR_SNAPSHOTS_STORE;
 const MAX_SNAPSHOTS_PER_SET = 10;
-
-/**
- * Snapshot metadata and data
- */
-export interface Snapshot {
-  /** Unique snapshot ID */
-  id: string;
-  /** ID of the character set this snapshot belongs to */
-  characterSetId: string;
-  /** User-provided name for the snapshot */
-  name: string;
-  /** When the snapshot was created */
-  createdAt: number;
-  /** Binary data as base64 */
-  binaryData: string;
-  /** Character set config at time of snapshot */
-  config: CharacterSetConfig;
-  /** Number of characters in the snapshot */
-  characterCount: number;
-}
 
 /**
  * Get the IndexedDB database (uses shared database from storage.ts)
@@ -241,3 +225,24 @@ export async function isAtSnapshotCapacity(characterSetId: string): Promise<bool
 export function getMaxSnapshots(): number {
   return MAX_SNAPSHOTS_PER_SET;
 }
+
+/**
+ * Default snapshot storage implementation
+ * Implements ISnapshotStorage with both base interface and character-editor-specific methods
+ */
+export const indexedDBSnapshotStorage: ISnapshotStorage = {
+  // Base interface methods (ISnapshotStorageBase)
+  save: saveSnapshot,
+  getForEntity: getSnapshotsForCharacterSet,
+  getById: getSnapshotById,
+  delete: deleteSnapshot,
+  deleteAllForEntity: deleteAllSnapshotsForCharacterSet,
+  rename: renameSnapshot,
+  getCount: getSnapshotCount,
+  isAtCapacity: isAtSnapshotCapacity,
+  getMaxSnapshots,
+
+  // Character-editor-specific method aliases
+  getForCharacterSet: getSnapshotsForCharacterSet,
+  deleteAllForCharacterSet: deleteAllSnapshotsForCharacterSet,
+};

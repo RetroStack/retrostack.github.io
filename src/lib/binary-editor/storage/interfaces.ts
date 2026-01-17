@@ -18,6 +18,12 @@ import type {
 // Re-export shared storage interfaces
 export type { IKeyValueStorage } from "@/lib/storage/interfaces";
 export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
+export type {
+  SnapshotBase,
+  ISnapshotStorageBase,
+  AutoSaveDataBase,
+  IAutoSaveStorageBase,
+} from "@/lib/storage/snapshotInterfaces";
 
 // Import for local use in this file
 import type { IKeyValueStorage } from "@/lib/storage/interfaces";

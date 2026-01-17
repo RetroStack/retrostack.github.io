@@ -12,19 +12,15 @@ import {
   MAX_SNAPSHOTS_PER_DOCUMENT,
 } from "./keys";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+import type { SnapshotBase, ISnapshotStorageBase } from "@/lib/storage/snapshotInterfaces";
 
 /**
- * Snapshot metadata and data
+ * Snapshot metadata and data for binary documents
+ * Extends SnapshotBase for compatibility with shared hooks
  */
-export interface BinarySnapshot {
-  /** Unique snapshot ID */
-  id: string;
+export interface BinarySnapshot extends SnapshotBase {
   /** ID of the binary document this snapshot belongs to */
   documentId: string;
-  /** User-provided name for the snapshot */
-  name: string;
-  /** When the snapshot was created */
-  createdAt: number;
   /** Binary data as base64 */
   binaryData: string;
   /** Size of the binary data in bytes */
@@ -37,15 +33,29 @@ export interface BinarySnapshot {
 
 /**
  * Storage interface for dependency injection
+ * Extends base interface with binary-specific naming for backward compatibility
  */
-export interface IBinarySnapshotStorage {
+export interface IBinarySnapshotStorage extends ISnapshotStorageBase<BinarySnapshot> {
+  // Base interface methods are inherited:
+  // - save, getForEntity, getById, delete, deleteAllForEntity, rename
+  // - getCount, isAtCapacity, getMaxSnapshots
+
+  // Legacy method aliases for backward compatibility
+  /** @deprecated Use getForEntity instead */
   getSnapshotsForDocument(documentId: string): Promise<BinarySnapshot[]>;
+  /** @deprecated Use getById instead */
   getSnapshotById(id: string): Promise<BinarySnapshot | null>;
+  /** @deprecated Use save instead */
   saveSnapshot(snapshot: BinarySnapshot): Promise<void>;
+  /** @deprecated Use delete instead */
   deleteSnapshot(id: string): Promise<void>;
+  /** @deprecated Use deleteAllForEntity instead */
   deleteAllSnapshotsForDocument(documentId: string): Promise<void>;
+  /** @deprecated Use rename instead */
   renameSnapshot(id: string, newName: string): Promise<void>;
+  /** @deprecated Use getCount instead */
   getSnapshotCount(documentId: string): Promise<number>;
+  /** @deprecated Use isAtCapacity instead */
   isAtSnapshotCapacity(documentId: string): Promise<boolean>;
 }
 
@@ -337,8 +347,21 @@ export function getMaxSnapshots(): number {
 
 /**
  * Default snapshot storage implementation
+ * Implements ISnapshotStorageBase with legacy method aliases
  */
 export const indexedDBSnapshotStorage: IBinarySnapshotStorage = {
+  // Base interface methods (ISnapshotStorageBase)
+  save: saveSnapshot,
+  getForEntity: getSnapshotsForDocument,
+  getById: getSnapshotById,
+  delete: deleteSnapshot,
+  deleteAllForEntity: deleteAllSnapshotsForDocument,
+  rename: renameSnapshot,
+  getCount: getSnapshotCount,
+  isAtCapacity: isAtSnapshotCapacity,
+  getMaxSnapshots,
+
+  // Legacy method aliases for backward compatibility
   getSnapshotsForDocument,
   getSnapshotById,
   saveSnapshot,

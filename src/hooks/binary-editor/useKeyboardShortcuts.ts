@@ -14,23 +14,23 @@
 "use client";
 
 import { useEffect, useCallback, useMemo } from "react";
+import {
+  type KeyboardShortcutBase,
+  isInputField,
+  matchesShortcut,
+  formatShortcutDisplay,
+} from "@/hooks/useKeyboardShortcuts";
 
 /**
  * Keyboard shortcut definition
  */
-export interface KeyboardShortcut {
+export interface KeyboardShortcut extends Omit<KeyboardShortcutBase, "description" | "context"> {
   /** Unique identifier */
   id: string;
   /** Display label */
   label: string;
-  /** Key code (e.g., "KeyS", "KeyZ") */
+  /** Key code (e.g., "KeyS", "KeyZ") - mapped to code for shared utilities */
   key: string;
-  /** Requires Ctrl/Cmd key */
-  ctrl?: boolean;
-  /** Requires Shift key */
-  shift?: boolean;
-  /** Requires Alt key */
-  alt?: boolean;
   /** Description for help */
   description?: string;
   /** Category for grouping */
@@ -114,70 +114,29 @@ export interface UseKeyboardShortcutsResult {
 }
 
 /**
- * Format a shortcut for display
+ * Format a shortcut for display using shared utilities
  */
 function formatShortcutKey(shortcut: KeyboardShortcut): string {
-  const parts: string[] = [];
-
-  if (shortcut.ctrl) {
-    parts.push(navigator.platform.includes("Mac") ? "Cmd" : "Ctrl");
-  }
-  if (shortcut.alt) {
-    parts.push(navigator.platform.includes("Mac") ? "Option" : "Alt");
-  }
-  if (shortcut.shift) {
-    parts.push("Shift");
-  }
-
-  // Format the key
-  let keyLabel = shortcut.key;
-  if (keyLabel.startsWith("Key")) {
-    keyLabel = keyLabel.slice(3);
-  } else if (keyLabel.startsWith("Digit")) {
-    keyLabel = keyLabel.slice(5);
-  } else {
-    // Map special keys
-    const keyMap: Record<string, string> = {
-      ArrowUp: "\u2191",
-      ArrowDown: "\u2193",
-      ArrowLeft: "\u2190",
-      ArrowRight: "\u2192",
-      Delete: "Del",
-      Backspace: "Backspace",
-      Enter: "Enter",
-      Escape: "Esc",
-      Home: "Home",
-      End: "End",
-      PageUp: "PgUp",
-      PageDown: "PgDn",
-    };
-    keyLabel = keyMap[keyLabel] || keyLabel;
-  }
-
-  parts.push(keyLabel);
-  return parts.join("+");
+  // Map to shared format - binary editor uses 'key' as code (e.g., "KeyZ")
+  return formatShortcutDisplay(
+    { ...shortcut, code: shortcut.key, key: undefined },
+    { useSymbols: false }
+  );
 }
 
 /**
- * Check if a keyboard event matches a shortcut
+ * Check if a keyboard event matches a shortcut using shared utilities
  */
 function eventMatchesShortcut(
   event: KeyboardEvent,
   shortcut: KeyboardShortcut
 ): boolean {
-  // Check modifier keys
-  const ctrlOrMeta = event.ctrlKey || event.metaKey;
-  if (shortcut.ctrl && !ctrlOrMeta) return false;
-  if (!shortcut.ctrl && ctrlOrMeta) return false;
+  // Map to shared format - binary editor uses 'key' as code (e.g., "KeyZ")
+  // Also handle shift key for single character keys
+  const requiresShift = shortcut.shift ?? false;
+  if (!requiresShift && event.shiftKey && shortcut.key.length === 1) return false;
 
-  if (shortcut.shift && !event.shiftKey) return false;
-  if (!shortcut.shift && event.shiftKey && shortcut.key.length === 1) return false;
-
-  if (shortcut.alt && !event.altKey) return false;
-  if (!shortcut.alt && event.altKey) return false;
-
-  // Check key
-  return event.code === shortcut.key || event.key === shortcut.key;
+  return matchesShortcut({ ...shortcut, code: shortcut.key, key: undefined }, event);
 }
 
 /**
@@ -206,13 +165,8 @@ export function useKeyboardShortcuts({
     (event: KeyboardEvent) => {
       if (!enabled) return;
 
-      // Skip if typing in an input field
-      const target = event.target as HTMLElement;
-      if (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.isContentEditable
-      ) {
+      // Skip if typing in an input field (with exceptions)
+      if (isInputField(event.target)) {
         // Allow some shortcuts even in inputs
         const allowedInInput = ["save", "open", "undo", "redo"];
         const matchingShortcut = shortcuts.find((s) => eventMatchesShortcut(event, s));

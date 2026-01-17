@@ -17,18 +17,15 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Character, CharacterSetConfig } from "@/lib/character-editor/types";
 import {
   createSnapshot,
   restoreSnapshot,
-  saveSnapshot as saveSnapshotToDb,
-  getSnapshotsForCharacterSet,
-  deleteSnapshot as deleteSnapshotFromDb,
-  renameSnapshot as renameSnapshotInDb,
-  getMaxSnapshots,
+  indexedDBSnapshotStorage,
 } from "@/lib/character-editor/storage/snapshots";
 import type { ISnapshotStorage, Snapshot } from "@/lib/character-editor/storage/interfaces";
+import { useSnapshotsBase } from "@/hooks/useSnapshotsBase";
 
 export interface UseSnapshotsOptions {
   /** Character set ID to manage snapshots for */
@@ -41,38 +38,6 @@ export interface UseSnapshotsOptions {
    * Pass a mock implementation for testing.
    */
   storage?: ISnapshotStorage;
-}
-
-/**
- * Create a default adapter that wraps the existing IndexedDB functions
- */
-function createDefaultSnapshotStorage(): ISnapshotStorage {
-  return {
-    save: saveSnapshotToDb,
-    getForCharacterSet: getSnapshotsForCharacterSet,
-    getById: async (id: string) => {
-      // Not directly available, would need to search through all
-      const allSets = await getSnapshotsForCharacterSet("");
-      return allSets.find((s) => s.id === id) ?? null;
-    },
-    delete: deleteSnapshotFromDb,
-    deleteAllForCharacterSet: async (characterSetId: string) => {
-      const snapshots = await getSnapshotsForCharacterSet(characterSetId);
-      for (const snapshot of snapshots) {
-        await deleteSnapshotFromDb(snapshot.id);
-      }
-    },
-    rename: renameSnapshotInDb,
-    getCount: async (characterSetId: string) => {
-      const snapshots = await getSnapshotsForCharacterSet(characterSetId);
-      return snapshots.length;
-    },
-    isAtCapacity: async (characterSetId: string) => {
-      const count = (await getSnapshotsForCharacterSet(characterSetId)).length;
-      return count >= getMaxSnapshots();
-    },
-    getMaxSnapshots,
-  };
 }
 
 export interface UseSnapshotsResult {
@@ -104,135 +69,60 @@ export interface UseSnapshotsResult {
 
 /**
  * Hook for managing snapshots of character sets
+ *
+ * This is a thin wrapper around useSnapshotsBase that provides
+ * character-editor-specific API for saving and restoring snapshots.
  */
 export function useSnapshots(options: UseSnapshotsOptions): UseSnapshotsResult {
   const { characterSetId, enabled = true, storage: providedStorage } = options;
 
-  // Use injected storage or default adapter
+  // Use injected storage or default implementation
   const storage = useMemo(
-    () => providedStorage ?? createDefaultSnapshotStorage(),
+    () => providedStorage ?? indexedDBSnapshotStorage,
     [providedStorage]
   );
 
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Use the base hook for common snapshot logic
+  const base = useSnapshotsBase<Snapshot, Character[]>({
+    entityId: characterSetId,
+    enabled,
+    storage,
+  });
 
-  const maxSnapshots = storage.getMaxSnapshots();
-
-  // Load snapshots when character set changes
-  const refresh = useCallback(async () => {
-    if (!characterSetId || !enabled) {
-      setSnapshots([]);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const loaded = await storage.getForCharacterSet(characterSetId);
-      setSnapshots(loaded);
-    } catch (e) {
-      console.error("Failed to load snapshots:", e);
-      setError(e instanceof Error ? e.message : "Failed to load snapshots");
-      setSnapshots([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [characterSetId, enabled, storage]);
-
-  // Load snapshots on mount and when character set changes
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  // Save a new snapshot
+  // Wrap saveNewSnapshot to provide character-editor-specific API
   const saveNewSnapshot = useCallback(
     async (
       name: string,
       characters: Character[],
       config: CharacterSetConfig
     ): Promise<boolean> => {
-      if (!characterSetId) {
-        setError("No character set ID");
-        return false;
-      }
+      if (!characterSetId) return false;
 
-      try {
-        const snapshot = createSnapshot(characterSetId, name, characters, config);
-        await storage.save(snapshot);
-        await refresh();
-        return true;
-      } catch (e) {
-        console.error("Failed to save snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to save snapshot");
-        return false;
-      }
+      return base.saveNewSnapshot(name, () =>
+        createSnapshot(characterSetId, name, characters, config)
+      );
     },
-    [characterSetId, refresh, storage]
+    [characterSetId, base]
   );
 
-  // Restore a snapshot
-  const restore = useCallback(async (snapshotId: string): Promise<Character[] | null> => {
-    try {
-      const snapshot = snapshots.find((s) => s.id === snapshotId);
-      if (!snapshot) {
-        setError("Snapshot not found");
-        return null;
-      }
-
-      const characters = restoreSnapshot(snapshot);
-      return characters;
-    } catch (e) {
-      console.error("Failed to restore snapshot:", e);
-      setError(e instanceof Error ? e.message : "Failed to restore snapshot");
-      return null;
-    }
-  }, [snapshots]);
-
-  // Delete a snapshot
-  const remove = useCallback(
-    async (snapshotId: string): Promise<boolean> => {
-      try {
-        await storage.delete(snapshotId);
-        await refresh();
-        return true;
-      } catch (e) {
-        console.error("Failed to delete snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to delete snapshot");
-        return false;
-      }
+  // Wrap restore to provide character-editor-specific API
+  const restore = useCallback(
+    async (snapshotId: string): Promise<Character[] | null> => {
+      return base.restore(snapshotId, restoreSnapshot);
     },
-    [refresh, storage]
-  );
-
-  // Rename a snapshot
-  const rename = useCallback(
-    async (snapshotId: string, newName: string): Promise<boolean> => {
-      try {
-        await storage.rename(snapshotId, newName);
-        await refresh();
-        return true;
-      } catch (e) {
-        console.error("Failed to rename snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to rename snapshot");
-        return false;
-      }
-    },
-    [refresh, storage]
+    [base]
   );
 
   return {
-    snapshots,
-    loading,
-    error,
+    snapshots: base.snapshots,
+    loading: base.loading,
+    error: base.error,
     saveNewSnapshot,
     restore,
-    remove,
-    rename,
-    refresh,
-    isAtCapacity: snapshots.length >= maxSnapshots,
-    maxSnapshots,
+    remove: base.remove,
+    rename: base.rename,
+    refresh: base.refresh,
+    isAtCapacity: base.isAtCapacity,
+    maxSnapshots: base.maxSnapshots,
   };
 }

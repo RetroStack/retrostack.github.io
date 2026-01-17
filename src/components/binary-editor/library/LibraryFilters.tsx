@@ -19,12 +19,8 @@
 
 import { useCallback, useMemo } from "react";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
+import { LibraryFiltersBase } from "@/components/ui/library/LibraryFiltersBase";
 import type { DocumentOrigin } from "@/lib/binary-editor/types";
-import { SearchIcon, CloseIcon, FilterIcon } from "@/components/ui/icons/UIIcons";
-import { PaginationControls } from "@/components/ui/library/PaginationControls";
-import { SortControls } from "@/components/ui/library/SortControls";
-import { SelectionModeControls } from "@/components/ui/library/SelectionModeControls";
-import { ViewModeToggle } from "@/components/ui/library/ViewModeToggle";
 import {
   type FileSizeRange,
   type IsPinnedFilterValue,
@@ -220,7 +216,6 @@ export function LibraryFilters({
   onSortFieldChange,
   onSortDirectionChange,
   pagination,
-  pageSize,
   onPageSizeChange,
   onPageChange,
   collapsed = false,
@@ -237,11 +232,6 @@ export function LibraryFilters({
   onCancelSelection,
   onDeleteSelected,
 }: LibraryFiltersProps) {
-  // Toggle collapsed state
-  const toggleCollapsed = useCallback(() => {
-    onCollapsedChange?.(!collapsed);
-  }, [collapsed, onCollapsedChange]);
-
   // Convert available values to dropdown options
   const fileSizeRangeOptions = useMemo(
     () =>
@@ -283,256 +273,218 @@ export function LibraryFilters({
     [availableLocales],
   );
 
-  return (
-    <div className="flex flex-col gap-3">
-      {/* Search and toggle row */}
-      <div className="flex items-center gap-3">
-        {/* Search input */}
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder="Search documents..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 pl-9 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
-          />
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-          {searchQuery && (
-            <button
-              onClick={() => onSearchChange("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
-            >
-              <CloseIcon className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter toggle button */}
-        <button
-          onClick={toggleCollapsed}
-          className={`flex items-center gap-1 px-3 py-2 border rounded-lg transition-colors ${
-            !collapsed
-              ? "bg-amber-500/20 border-amber-500/50 text-amber-400"
-              : activeFilterCount > 0
-                ? "bg-retro-cyan/20 border-retro-cyan text-retro-cyan"
-                : "bg-retro-navy/50 border-retro-grid/50 text-gray-400 hover:text-gray-200 hover:border-retro-grid"
-          }`}
-          aria-expanded={!collapsed}
-          aria-label={!collapsed ? "Hide filters" : "Show filters"}
-          title={!collapsed ? "Hide filters" : "Show filters"}
-        >
-          <FilterIcon className="w-4 h-4" />
-          {activeFilterCount > 0 && (
-            <span className="text-xs font-medium">{activeFilterCount}</span>
-          )}
-        </button>
-
-        {/* Vertical separator */}
-        <div className="w-px bg-retro-grid/50 h-6 self-center" />
-
-        {/* Sort controls */}
-        {onSortFieldChange && onSortDirectionChange && (
-          <SortControls
-            sortField={sortField}
-            sortDirection={sortDirection}
-            sortOptions={SORT_OPTIONS}
-            onSortFieldChange={(field) => onSortFieldChange(field as SortField)}
-            onSortDirectionToggle={() => onSortDirectionChange(sortDirection === "asc" ? "desc" : "asc")}
+  // Render tool-specific filter dropdowns
+  const renderFilters = useCallback(
+    () => (
+      <>
+        {/* Origin filter */}
+        {onOriginFilterChange && originOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Origin"
+            options={originOptions}
+            selected={originFilters}
+            onChange={(values) => onOriginFilterChange(values as DocumentOrigin[])}
+            placeholder="Origin"
+            allOptionLabel="Any origin"
+            className="min-w-[200px]"
           />
         )}
-      </div>
 
-      {/* Expanded filters - matches character editor grid layout */}
-      <div
-        className={`transition-all duration-300 ease-in-out ${
-          !collapsed ? "opacity-100" : "max-h-0 opacity-0 overflow-hidden"
-        }`}
-      >
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pt-1">
-          {/* Origin filter */}
-          {onOriginFilterChange && originOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Origin"
-              options={originOptions}
-              selected={originFilters}
-              onChange={(values) => onOriginFilterChange(values as DocumentOrigin[])}
-              placeholder="Origin"
-              allOptionLabel="Any origin"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Manufacturer filter */}
+        {onManufacturerFilterChange && manufacturerOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Manufacturer"
+            options={manufacturerOptions}
+            selected={manufacturerFilters}
+            onChange={(values) => onManufacturerFilterChange(values as string[])}
+            placeholder="Manufacturer"
+            allOptionLabel="Any manufacturer"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Manufacturer filter */}
-          {onManufacturerFilterChange && manufacturerOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Manufacturer"
-              options={manufacturerOptions}
-              selected={manufacturerFilters}
-              onChange={(values) => onManufacturerFilterChange(values as string[])}
-              placeholder="Manufacturer"
-              allOptionLabel="Any manufacturer"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* System filter */}
+        {onSystemFilterChange && systemOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="System"
+            options={systemOptions}
+            selected={systemFilters}
+            onChange={(values) => onSystemFilterChange(values as string[])}
+            placeholder="System"
+            allOptionLabel="Any system"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* System filter */}
-          {onSystemFilterChange && systemOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="System"
-              options={systemOptions}
-              selected={systemFilters}
-              onChange={(values) => onSystemFilterChange(values as string[])}
-              placeholder="System"
-              allOptionLabel="Any system"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Chip filter */}
+        {onChipFilterChange && chipOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Chip"
+            options={chipOptions}
+            selected={chipFilters}
+            onChange={(values) => onChipFilterChange(values as string[])}
+            placeholder="Chip"
+            allOptionLabel="Any chip"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Chip filter */}
-          {onChipFilterChange && chipOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Chip"
-              options={chipOptions}
-              selected={chipFilters}
-              onChange={(values) => onChipFilterChange(values as string[])}
-              placeholder="Chip"
-              allOptionLabel="Any chip"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Locale filter */}
+        {onLocaleFilterChange && localeOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Locale"
+            options={localeOptions}
+            selected={localeFilters}
+            onChange={(values) => onLocaleFilterChange(values as string[])}
+            placeholder="Locale"
+            allOptionLabel="Any locale"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Locale filter */}
-          {onLocaleFilterChange && localeOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Locale"
-              options={localeOptions}
-              selected={localeFilters}
-              onChange={(values) => onLocaleFilterChange(values as string[])}
-              placeholder="Locale"
-              allOptionLabel="Any locale"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* File size filter */}
+        {onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="File Size"
+            options={fileSizeRangeOptions}
+            selected={fileSizeFilters}
+            onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
+            placeholder="File Size"
+            allOptionLabel="Any size"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* File size filter */}
-          {onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="File Size"
-              options={fileSizeRangeOptions}
-              selected={fileSizeFilters}
-              onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
-              placeholder="File Size"
-              allOptionLabel="Any size"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Tag filter */}
+        {onTagFilterChange && tagOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Tags"
+            options={tagOptions}
+            selected={tagFilters}
+            onChange={(values) => onTagFilterChange(values as string[])}
+            placeholder="Tags"
+            allOptionLabel="Any tag"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Tag filter */}
-          {onTagFilterChange && tagOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Tags"
-              options={tagOptions}
-              selected={tagFilters}
-              onChange={(values) => onTagFilterChange(values as string[])}
-              placeholder="Tags"
-              allOptionLabel="Any tag"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Source filter */}
+        {onSourceFilterChange && sourceOptions.length > 0 && (
+          <MultiSelectDropdown
+            label="Source"
+            options={sourceOptions}
+            selected={sourceFilters}
+            onChange={(values) => onSourceFilterChange(values as string[])}
+            placeholder="Source"
+            allOptionLabel="Any source"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Source filter */}
-          {onSourceFilterChange && sourceOptions.length > 0 && (
-            <MultiSelectDropdown
-              label="Source"
-              options={sourceOptions}
-              selected={sourceFilters}
-              onChange={(values) => onSourceFilterChange(values as string[])}
-              placeholder="Source"
-              allOptionLabel="Any source"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Pinned filter */}
+        {onIsPinnedFilterChange && (
+          <MultiSelectDropdown
+            label="Pinned"
+            options={IS_PINNED_OPTIONS}
+            selected={isPinnedFilters}
+            onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
+            placeholder="Pinned"
+            allOptionLabel="Any"
+            className="min-w-[200px]"
+          />
+        )}
 
-          {/* Pinned filter */}
-          {onIsPinnedFilterChange && (
-            <MultiSelectDropdown
-              label="Pinned"
-              options={IS_PINNED_OPTIONS}
-              selected={isPinnedFilters}
-              onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
-              placeholder="Pinned"
-              allOptionLabel="Any"
-              className="min-w-[200px]"
-            />
-          )}
+        {/* Date range filter */}
+        {onDateRangeFilterChange && (
+          <MultiSelectDropdown
+            label="Modified"
+            options={DATE_RANGE_OPTIONS}
+            selected={dateRangeFilters}
+            onChange={(values) => onDateRangeFilterChange(values as DateRangeFilter[])}
+            placeholder="Modified"
+            allOptionLabel="Any time"
+            className="min-w-[200px]"
+          />
+        )}
+      </>
+    ),
+    [
+      originOptions,
+      originFilters,
+      onOriginFilterChange,
+      manufacturerOptions,
+      manufacturerFilters,
+      onManufacturerFilterChange,
+      systemOptions,
+      systemFilters,
+      onSystemFilterChange,
+      chipOptions,
+      chipFilters,
+      onChipFilterChange,
+      localeOptions,
+      localeFilters,
+      onLocaleFilterChange,
+      fileSizeRangeOptions,
+      fileSizeFilters,
+      onFileSizeFilterChange,
+      tagOptions,
+      tagFilters,
+      onTagFilterChange,
+      sourceOptions,
+      sourceFilters,
+      onSourceFilterChange,
+      isPinnedFilters,
+      onIsPinnedFilterChange,
+      dateRangeFilters,
+      onDateRangeFilterChange,
+    ],
+  );
 
-          {/* Date range filter */}
-          {onDateRangeFilterChange && (
-            <MultiSelectDropdown
-              label="Modified"
-              options={DATE_RANGE_OPTIONS}
-              selected={dateRangeFilters}
-              onChange={(values) => onDateRangeFilterChange(values as DateRangeFilter[])}
-              placeholder="Modified"
-              allOptionLabel="Any time"
-              className="min-w-[200px]"
-            />
-          )}
-        </div>
-      </div>
+  // Handle sort direction toggle
+  const handleSortDirectionToggle = useCallback(() => {
+    onSortDirectionChange?.(sortDirection === "asc" ? "desc" : "asc");
+  }, [sortDirection, onSortDirectionChange]);
 
-      {/* Results and pagination row */}
-      <div className="flex items-center justify-between text-xs text-gray-400">
-        {/* Left: Document count */}
-        <div className="flex items-center gap-3">
-          <span>
-            {totalCount} document{totalCount !== 1 ? "s" : ""}
-          </span>
-        </div>
-
-          {/* Center: Page navigation */}
-          {pagination && onPageSizeChange && onPageChange && pageSize && (
-            <PaginationControls
-              currentPage={pagination.currentPage}
-              totalPages={pagination.totalPages}
-              hasPreviousPage={pagination.hasPreviousPage}
-              hasNextPage={pagination.hasNextPage}
-              totalItems={pagination.totalItems}
-              pageSize={pageSize}
-              pageSizeOptions={PAGE_SIZE_OPTIONS}
-              onPageChange={onPageChange}
-              onPageSizeChange={(size) => onPageSizeChange(size as PageSize)}
-            />
-          )}
-
-          {/* Right: Clear filters, view mode toggle, and Select button */}
-          <div className="flex items-center gap-3">
-            {/* Clear filters button */}
-            {activeFilterCount > 0 && onClearFilters && !selectionMode && (
-              <button
-                onClick={onClearFilters}
-                className="px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
-              >
-                Clear filters
-              </button>
-            )}
-
-            {/* View mode toggle */}
-            {onViewModeChange && !selectionMode && (
-              <ViewModeToggle viewMode={viewMode} onViewModeChange={onViewModeChange} />
-            )}
-
-            {/* Selection mode controls */}
-            <SelectionModeControls
-              selectionMode={selectionMode}
-              selectedCount={selectedCount}
-              onEnterSelectionMode={onEnterSelectionMode}
-              onSelectAll={onSelectAll}
-              onCancelSelection={onCancelSelection}
-              onDeleteSelected={onDeleteSelected}
-            />
-          </div>
-        </div>
-    </div>
+  return (
+    <LibraryFiltersBase<SortField>
+      // Search
+      searchQuery={searchQuery}
+      onSearchChange={onSearchChange}
+      searchPlaceholder="Search documents..."
+      // Filter toggle
+      filtersExpanded={!collapsed}
+      onFiltersExpandedChange={(expanded) => onCollapsedChange?.(!expanded)}
+      activeFilterCount={activeFilterCount}
+      // Filter grid
+      renderFilters={renderFilters}
+      // Results
+      totalCount={totalCount}
+      itemLabel="documents"
+      itemLabelSingular="document"
+      // Sort
+      sortField={sortField}
+      sortDirection={sortDirection}
+      sortOptions={SORT_OPTIONS}
+      onSortFieldChange={(field) => onSortFieldChange?.(field as SortField)}
+      onSortDirectionToggle={handleSortDirectionToggle}
+      // Pagination
+      pagination={pagination}
+      pageSizeOptions={PAGE_SIZE_OPTIONS}
+      onPageSizeChange={onPageSizeChange ? (size) => onPageSizeChange(size as PageSize) : undefined}
+      onPageChange={onPageChange}
+      // Selection
+      selectionMode={selectionMode}
+      onEnterSelectionMode={onEnterSelectionMode}
+      selectedCount={selectedCount}
+      onSelectAll={onSelectAll}
+      onCancelSelection={onCancelSelection}
+      onDeleteSelected={onDeleteSelected}
+      // View mode
+      viewMode={viewMode}
+      onViewModeChange={onViewModeChange}
+      // Clear filters
+      onClearFilters={onClearFilters}
+      hasActiveFilters={activeFilterCount > 0 || searchQuery.length > 0}
+    />
   );
 }

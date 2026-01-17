@@ -7,8 +7,10 @@
  * @module lib/binary-editor/tips/types
  */
 
+import { TipBase, TipCategoryBase } from "@/lib/tips/types";
+
 /**
- * Icon identifiers for tip categories
+ * Icon identifiers for tip categories (binary editor specific)
  */
 export type TipCategoryIcon =
   | "hex"
@@ -23,34 +25,17 @@ export type TipCategoryIcon =
 
 /**
  * A single tip within a category
+ * Uses shared TipBase which includes optional image/imageAlt fields
  */
-export interface Tip {
-  /** Unique tip ID */
-  id: string;
-  /** Short tip title */
-  title: string;
-  /** Detailed tip description */
-  description: string;
-  /** Optional keyboard shortcut to highlight */
-  shortcut?: string;
-}
+export type Tip = TipBase;
 
 /**
  * A category containing multiple tips
+ * Uses shared TipCategoryBase with binary editor specific icons
  */
-export interface TipCategory {
-  /** Unique category ID */
-  id: string;
-  /** Category display name */
-  title: string;
-  /** Category icon identifier */
-  icon: TipCategoryIcon;
-  /** Short category description */
-  description: string;
+export interface TipCategory extends TipCategoryBase<TipCategoryIcon> {
   /** Tips within this category */
   tips: Tip[];
-  /** Whether category is expanded by default */
-  defaultExpanded?: boolean;
 }
 
 // Re-export shared preferences types

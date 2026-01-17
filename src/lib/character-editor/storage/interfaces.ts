@@ -6,10 +6,12 @@
  */
 
 import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "../types";
+import type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase } from "@/lib/storage/snapshotInterfaces";
 
 // Re-export shared storage interfaces
 export type { IKeyValueStorage } from "@/lib/storage/interfaces";
 export { createLocalStorageWrapper, createMemoryStorage } from "@/lib/storage/interfaces";
+export type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase };
 
 /**
  * Character set storage interface (IndexedDB abstraction)
@@ -80,16 +82,11 @@ export interface ICharacterSetStorage {
 
 /**
  * Snapshot data structure
+ * Extends SnapshotBase for compatibility with shared hooks
  */
-export interface Snapshot {
-  /** Unique snapshot ID */
-  id: string;
+export interface Snapshot extends SnapshotBase {
   /** ID of the character set this snapshot belongs to */
   characterSetId: string;
-  /** User-provided name for the snapshot */
-  name: string;
-  /** When the snapshot was created */
-  createdAt: number;
   /** Binary data as base64 */
   binaryData: string;
   /** Character set config at time of snapshot */
@@ -103,26 +100,18 @@ export interface Snapshot {
  *
  * Provides async operations for snapshot management. Snapshots are named
  * versions of character sets that users can create and restore.
+ * Extends base interface with character-editor-specific naming.
  */
-export interface ISnapshotStorage {
-  /** Save a snapshot */
-  save(snapshot: Snapshot): Promise<void>;
-  /** Get all snapshots for a character set, sorted by created date (newest first) */
+export interface ISnapshotStorage extends ISnapshotStorageBase<Snapshot> {
+  // Base interface methods are inherited:
+  // - save, getForEntity, getById, delete, deleteAllForEntity, rename
+  // - getCount, isAtCapacity, getMaxSnapshots
+
+  // Character-editor-specific method aliases
+  /** Alias for getForEntity with character-set-specific naming */
   getForCharacterSet(characterSetId: string): Promise<Snapshot[]>;
-  /** Get a snapshot by ID */
-  getById(id: string): Promise<Snapshot | null>;
-  /** Delete a snapshot by ID */
-  delete(id: string): Promise<void>;
-  /** Delete all snapshots for a character set */
+  /** Alias for deleteAllForEntity with character-set-specific naming */
   deleteAllForCharacterSet(characterSetId: string): Promise<void>;
-  /** Rename a snapshot */
-  rename(id: string, newName: string): Promise<void>;
-  /** Get snapshot count for a character set */
-  getCount(characterSetId: string): Promise<number>;
-  /** Check if snapshots are at capacity for a character set */
-  isAtCapacity(characterSetId: string): Promise<boolean>;
-  /** Get maximum snapshots allowed per character set */
-  getMaxSnapshots(): number;
 }
 
 /**

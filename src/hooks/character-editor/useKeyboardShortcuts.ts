@@ -15,16 +15,21 @@
 "use client";
 
 import { useEffect, useCallback, useRef } from "react";
+import {
+  type KeyboardShortcutBase,
+  isInputField,
+  hasAllowingModifier,
+  matchesShortcut,
+  formatShortcutDisplay,
+} from "@/hooks/useKeyboardShortcuts";
 
-export interface KeyboardShortcut {
+export interface KeyboardShortcut extends KeyboardShortcutBase {
+  /** Key character (e.g., "z", "ArrowUp") */
   key: string;
-  ctrl?: boolean;
-  shift?: boolean;
-  alt?: boolean;
-  meta?: boolean;
+  /** Action to execute when shortcut is triggered */
   action: () => void;
+  /** Human-readable description (required in character editor) */
   description: string;
-  context?: string;
 }
 
 export interface UseKeyboardShortcutsOptions {
@@ -47,21 +52,13 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcut[], options: Use
   }, [shortcuts]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // Ignore if typing in an input
-    const tagName = (e.target as HTMLElement)?.tagName?.toLowerCase();
-    if (tagName === "input" || tagName === "textarea" || tagName === "select") {
-      // Allow certain shortcuts even in inputs
-      const isModified = e.ctrlKey || e.metaKey;
-      if (!isModified) return;
+    // Ignore if typing in an input (unless modifier keys are held)
+    if (isInputField(e.target) && !hasAllowingModifier(e)) {
+      return;
     }
 
     for (const shortcut of shortcutsRef.current) {
-      const keyMatch = e.key.toLowerCase() === shortcut.key.toLowerCase();
-      const ctrlMatch = !!shortcut.ctrl === (e.ctrlKey || e.metaKey);
-      const shiftMatch = !!shortcut.shift === e.shiftKey;
-      const altMatch = !!shortcut.alt === e.altKey;
-
-      if (keyMatch && ctrlMatch && shiftMatch && altMatch) {
+      if (matchesShortcut(shortcut, e)) {
         e.preventDefault();
         shortcut.action();
         return;
@@ -85,34 +82,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcut[], options: Use
  * Format a shortcut for display
  */
 export function formatShortcut(shortcut: KeyboardShortcut): string {
-  const parts: string[] = [];
-  const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
-
-  if (shortcut.ctrl) {
-    parts.push(isMac ? "⌘" : "Ctrl");
-  }
-  if (shortcut.alt) {
-    parts.push(isMac ? "⌥" : "Alt");
-  }
-  if (shortcut.shift) {
-    parts.push(isMac ? "⇧" : "Shift");
-  }
-
-  // Format the key
-  let key = shortcut.key;
-  if (key === " ") key = "Space";
-  else if (key === "ArrowUp") key = "↑";
-  else if (key === "ArrowDown") key = "↓";
-  else if (key === "ArrowLeft") key = "←";
-  else if (key === "ArrowRight") key = "→";
-  else if (key === "Escape") key = "Esc";
-  else if (key === "Delete") key = "Del";
-  else if (key === "Backspace") key = "⌫";
-  else key = key.toUpperCase();
-
-  parts.push(key);
-
-  return parts.join(isMac ? "" : "+");
+  return formatShortcutDisplay(shortcut);
 }
 
 /**

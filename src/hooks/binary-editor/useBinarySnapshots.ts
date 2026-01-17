@@ -13,15 +13,15 @@
  */
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import {
   type BinarySnapshot,
   type IBinarySnapshotStorage,
   indexedDBSnapshotStorage,
   createBinarySnapshot,
   restoreBinarySnapshot,
-  getMaxSnapshots,
 } from "@/lib/binary-editor/storage/snapshots";
+import { useSnapshotsBase } from "@/hooks/useSnapshotsBase";
 
 /**
  * Options for useBinarySnapshots hook
@@ -86,6 +86,9 @@ export interface UseBinarySnapshotsResult {
 /**
  * Hook for managing binary document snapshots
  *
+ * This is a thin wrapper around useSnapshotsBase that provides
+ * binary-editor-specific API for saving and restoring snapshots.
+ *
  * @param documentId - ID of the document to manage snapshots for
  * @param options - Optional configuration including storage dependency injection
  */
@@ -99,138 +102,81 @@ export function useBinarySnapshots(
     [options?.storage]
   );
 
-  // State
-  const [snapshots, setSnapshots] = useState<BinarySnapshot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Use the base hook for common snapshot logic
+  const base = useSnapshotsBase<BinarySnapshot, Uint8Array>({
+    entityId: documentId,
+    enabled: true,
+    storage,
+  });
 
-  // Computed values
-  const count = snapshots.length;
-  const maxSnapshots = getMaxSnapshots();
-  const atCapacity = count >= maxSnapshots;
-
-  // Load snapshots
-  const loadSnapshots = useCallback(async () => {
-    if (!documentId) {
-      setSnapshots([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-
-      const snaps = await storage.getSnapshotsForDocument(documentId);
-      setSnapshots(snaps);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load snapshots");
-    } finally {
-      setLoading(false);
-    }
-  }, [documentId, storage]);
-
-  // Initial load
-  useEffect(() => {
-    loadSnapshots();
-  }, [loadSnapshots]);
-
-  // Refresh
-  const refresh = useCallback(async () => {
-    await loadSnapshots();
-  }, [loadSnapshots]);
-
-  // Create snapshot
+  // Wrap createSnapshot to provide binary-editor-specific API
   const createSnapshotHandler = useCallback(
     async (name: string, data: Uint8Array, description?: string): Promise<void> => {
       if (!documentId) {
         throw new Error("No document ID");
       }
 
-      try {
-        const snapshot = createBinarySnapshot(documentId, name, data, description);
-        await storage.saveSnapshot(snapshot);
-        await refresh();
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Failed to create snapshot";
-        setError(message);
-        throw new Error(message);
+      const success = await base.saveNewSnapshot(name, () =>
+        createBinarySnapshot(documentId, name, data, description)
+      );
+
+      if (!success) {
+        throw new Error(base.error || "Failed to create snapshot");
       }
     },
-    [documentId, storage, refresh]
+    [documentId, base]
   );
 
-  // Restore snapshot
+  // Wrap restoreSnapshot to provide binary-editor-specific API
   const restoreSnapshotHandler = useCallback(
     async (snapshotId: string): Promise<Uint8Array> => {
-      try {
-        const snapshot = await storage.getSnapshotById(snapshotId);
-        if (!snapshot) {
-          throw new Error("Snapshot not found");
-        }
-
-        return restoreBinarySnapshot(snapshot);
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Failed to restore snapshot";
-        setError(message);
-        throw new Error(message);
+      const result = await base.restore(snapshotId, restoreBinarySnapshot);
+      if (!result) {
+        throw new Error(base.error || "Failed to restore snapshot");
       }
+      return result;
     },
-    [storage]
+    [base]
   );
 
-  // Delete snapshot
+  // Wrap deleteSnapshot to throw on error (matching original API)
   const deleteSnapshotHandler = useCallback(
     async (snapshotId: string): Promise<void> => {
-      try {
-        await storage.deleteSnapshot(snapshotId);
-        await refresh();
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Failed to delete snapshot";
-        setError(message);
-        throw new Error(message);
+      const success = await base.remove(snapshotId);
+      if (!success) {
+        throw new Error(base.error || "Failed to delete snapshot");
       }
     },
-    [storage, refresh]
+    [base]
   );
 
-  // Delete all snapshots
+  // Wrap deleteAllSnapshots to throw on error (matching original API)
   const deleteAllSnapshotsHandler = useCallback(async (): Promise<void> => {
-    if (!documentId) return;
-
-    try {
-      await storage.deleteAllSnapshotsForDocument(documentId);
-      await refresh();
-    } catch (e) {
-      const message = e instanceof Error ? e.message : "Failed to delete all snapshots";
-      setError(message);
-      throw new Error(message);
+    const success = await base.removeAll();
+    if (!success) {
+      throw new Error(base.error || "Failed to delete all snapshots");
     }
-  }, [documentId, storage, refresh]);
+  }, [base]);
 
-  // Rename snapshot
+  // Wrap renameSnapshot to throw on error (matching original API)
   const renameSnapshotHandler = useCallback(
     async (snapshotId: string, newName: string): Promise<void> => {
-      try {
-        await storage.renameSnapshot(snapshotId, newName);
-        await refresh();
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Failed to rename snapshot";
-        setError(message);
-        throw new Error(message);
+      const success = await base.rename(snapshotId, newName);
+      if (!success) {
+        throw new Error(base.error || "Failed to rename snapshot");
       }
     },
-    [storage, refresh]
+    [base]
   );
 
   return {
-    snapshots,
-    loading,
-    error,
-    count,
-    maxSnapshots,
-    atCapacity,
-    refresh,
+    snapshots: base.snapshots,
+    loading: base.loading,
+    error: base.error,
+    count: base.count,
+    maxSnapshots: base.maxSnapshots,
+    atCapacity: base.isAtCapacity,
+    refresh: base.refresh,
     createSnapshot: createSnapshotHandler,
     restoreSnapshot: restoreSnapshotHandler,
     deleteSnapshot: deleteSnapshotHandler,
@@ -245,45 +191,73 @@ export function useBinarySnapshots(
 export function createMockSnapshotStorage(): IBinarySnapshotStorage {
   const snapshots = new Map<string, BinarySnapshot>();
 
+  const getSnapshotsForDocument = async (docId: string) => {
+    return Array.from(snapshots.values())
+      .filter((s) => s.documentId === docId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  };
+
+  const getSnapshotById = async (id: string) => snapshots.get(id) ?? null;
+
+  const saveSnapshot = async (snapshot: BinarySnapshot) => {
+    const docSnapshots = Array.from(snapshots.values()).filter(
+      (s) => s.documentId === snapshot.documentId
+    );
+    if (docSnapshots.length >= 10) {
+      throw new Error("Maximum of 10 snapshots per document");
+    }
+    snapshots.set(snapshot.id, snapshot);
+  };
+
+  const deleteSnapshot = async (id: string) => {
+    snapshots.delete(id);
+  };
+
+  const deleteAllSnapshotsForDocument = async (docId: string) => {
+    for (const [id, snapshot] of snapshots.entries()) {
+      if (snapshot.documentId === docId) {
+        snapshots.delete(id);
+      }
+    }
+  };
+
+  const renameSnapshot = async (id: string, newName: string) => {
+    const snapshot = snapshots.get(id);
+    if (!snapshot) throw new Error("Snapshot not found");
+    snapshots.set(id, { ...snapshot, name: newName });
+  };
+
+  const getSnapshotCount = async (docId: string) => {
+    return Array.from(snapshots.values()).filter((s) => s.documentId === docId).length;
+  };
+
+  const isAtSnapshotCapacity = async (docId: string) => {
+    const count = Array.from(snapshots.values()).filter(
+      (s) => s.documentId === docId
+    ).length;
+    return count >= 10;
+  };
+
   return {
-    getSnapshotsForDocument: async (documentId: string) => {
-      return Array.from(snapshots.values())
-        .filter((s) => s.documentId === documentId)
-        .sort((a, b) => b.createdAt - a.createdAt);
-    },
-    getSnapshotById: async (id: string) => snapshots.get(id) ?? null,
-    saveSnapshot: async (snapshot: BinarySnapshot) => {
-      const docSnapshots = Array.from(snapshots.values()).filter(
-        (s) => s.documentId === snapshot.documentId
-      );
-      if (docSnapshots.length >= 10) {
-        throw new Error("Maximum of 10 snapshots per document");
-      }
-      snapshots.set(snapshot.id, snapshot);
-    },
-    deleteSnapshot: async (id: string) => {
-      snapshots.delete(id);
-    },
-    deleteAllSnapshotsForDocument: async (documentId: string) => {
-      for (const [id, snapshot] of snapshots.entries()) {
-        if (snapshot.documentId === documentId) {
-          snapshots.delete(id);
-        }
-      }
-    },
-    renameSnapshot: async (id: string, newName: string) => {
-      const snapshot = snapshots.get(id);
-      if (!snapshot) throw new Error("Snapshot not found");
-      snapshots.set(id, { ...snapshot, name: newName });
-    },
-    getSnapshotCount: async (documentId: string) => {
-      return Array.from(snapshots.values()).filter((s) => s.documentId === documentId).length;
-    },
-    isAtSnapshotCapacity: async (documentId: string) => {
-      const count = Array.from(snapshots.values()).filter(
-        (s) => s.documentId === documentId
-      ).length;
-      return count >= 10;
-    },
+    // Base interface methods
+    save: saveSnapshot,
+    getForEntity: getSnapshotsForDocument,
+    getById: getSnapshotById,
+    delete: deleteSnapshot,
+    deleteAllForEntity: deleteAllSnapshotsForDocument,
+    rename: renameSnapshot,
+    getCount: getSnapshotCount,
+    isAtCapacity: isAtSnapshotCapacity,
+    getMaxSnapshots: () => 10,
+
+    // Legacy method aliases
+    getSnapshotsForDocument,
+    getSnapshotById,
+    saveSnapshot,
+    deleteSnapshot,
+    deleteAllSnapshotsForDocument,
+    renameSnapshot,
+    getSnapshotCount,
+    isAtSnapshotCapacity,
   };
 }

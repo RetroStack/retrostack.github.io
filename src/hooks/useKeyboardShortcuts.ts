@@ -1,0 +1,205 @@
+/**
+ * Shared Keyboard Shortcuts Utilities
+ *
+ * Common utilities for keyboard shortcut handling across editors.
+ * This module provides:
+ * - Platform detection (Mac vs Windows/Linux)
+ * - Shortcut formatting with platform-specific symbols
+ * - Event matching with support for both key and code properties
+ * - Input field detection for conditional shortcut handling
+ *
+ * @module hooks/useKeyboardShortcuts
+ */
+
+/**
+ * Base interface for keyboard shortcuts supporting both key and code patterns
+ */
+export interface KeyboardShortcutBase {
+  /** Key character (e.g., "z", "ArrowUp") - used by character editor */
+  key?: string;
+  /** Key code (e.g., "KeyZ", "ArrowUp") - used by binary editor */
+  code?: string;
+  /** Requires Ctrl/Cmd key */
+  ctrl?: boolean;
+  /** Requires Shift key */
+  shift?: boolean;
+  /** Requires Alt/Option key */
+  alt?: boolean;
+  /** Requires Meta key (rarely used directly, typically merged with ctrl) */
+  meta?: boolean;
+  /** Human-readable description (optional for compatibility) */
+  description?: string;
+  /** Optional grouping/context */
+  context?: string;
+}
+
+/**
+ * Detect if running on Mac platform
+ */
+export function isMacPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Mac/.test(navigator.platform);
+}
+
+/**
+ * Check if the event target is an input field
+ * @param target - The event target element
+ * @returns True if the target is an input, textarea, select, or contenteditable
+ */
+export function isInputField(target: EventTarget | null): boolean {
+  if (!target || !(target instanceof HTMLElement)) return false;
+  const tagName = target.tagName?.toLowerCase();
+  return (
+    tagName === "input" ||
+    tagName === "textarea" ||
+    tagName === "select" ||
+    target.isContentEditable
+  );
+}
+
+/**
+ * Check if modifier keys allow shortcut execution in input fields
+ * (Shortcuts with Ctrl/Cmd are typically allowed even in inputs)
+ */
+export function hasAllowingModifier(event: KeyboardEvent): boolean {
+  return event.ctrlKey || event.metaKey;
+}
+
+/**
+ * Check if a keyboard event matches a shortcut definition
+ * Supports both key (character-based) and code (physical key) matching
+ */
+export function matchesShortcut(
+  shortcut: KeyboardShortcutBase,
+  event: KeyboardEvent
+): boolean {
+  // Check modifier keys - treat ctrl and meta as equivalent for cross-platform support
+  const ctrlOrMeta = event.ctrlKey || event.metaKey;
+  const requiresCtrl = shortcut.ctrl ?? false;
+  const requiresAlt = shortcut.alt ?? false;
+  const requiresShift = shortcut.shift ?? false;
+
+  if (requiresCtrl !== ctrlOrMeta) return false;
+  if (requiresAlt !== event.altKey) return false;
+  if (requiresShift !== event.shiftKey) return false;
+
+  // Check key match - support both key and code properties
+  if (shortcut.key) {
+    // Key-based matching (case-insensitive for letters)
+    if (event.key.toLowerCase() === shortcut.key.toLowerCase()) {
+      return true;
+    }
+  }
+
+  if (shortcut.code) {
+    // Code-based matching
+    if (event.code === shortcut.code) {
+      return true;
+    }
+    // Fallback: also check event.key for special keys like F3, Delete, etc.
+    if (event.key === shortcut.code) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Key display mappings for special keys
+ */
+const KEY_DISPLAY_MAP: Record<string, string> = {
+  " ": "Space",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+  Escape: "Esc",
+  Delete: "Del",
+  Backspace: "⌫",
+  Enter: "Enter",
+  Home: "Home",
+  End: "End",
+  PageUp: "PgUp",
+  PageDown: "PgDn",
+};
+
+/**
+ * Code display mappings (strip prefix from KeyX, DigitX)
+ */
+function formatKeyCode(code: string): string {
+  if (code.startsWith("Key")) {
+    return code.slice(3);
+  }
+  if (code.startsWith("Digit")) {
+    return code.slice(5);
+  }
+  return KEY_DISPLAY_MAP[code] || code;
+}
+
+/**
+ * Format a shortcut for display with platform-specific symbols
+ *
+ * Mac uses symbols: ⌘ (Cmd), ⌥ (Option), ⇧ (Shift), ⌃ (Control)
+ * Windows/Linux uses text: Ctrl+, Alt+, Shift+
+ *
+ * @param shortcut - The shortcut to format
+ * @param options - Formatting options
+ */
+export function formatShortcutDisplay(
+  shortcut: KeyboardShortcutBase,
+  options: {
+    /** Use Mac symbols (⌘, ⌥, ⇧) vs text (Cmd, Option, Shift) */
+    useSymbols?: boolean;
+    /** Separator between parts (default: "" for Mac symbols, "+" for text) */
+    separator?: string;
+  } = {}
+): string {
+  const isMac = isMacPlatform();
+  const useSymbols = options.useSymbols ?? isMac;
+  const separator = options.separator ?? (useSymbols ? "" : "+");
+
+  const parts: string[] = [];
+
+  // Add modifiers in standard order: Ctrl/Cmd, Alt/Option, Shift
+  if (shortcut.ctrl) {
+    parts.push(useSymbols ? "⌘" : isMac ? "Cmd" : "Ctrl");
+  }
+  if (shortcut.alt) {
+    parts.push(useSymbols ? "⌥" : isMac ? "Option" : "Alt");
+  }
+  if (shortcut.shift) {
+    parts.push(useSymbols ? "⇧" : "Shift");
+  }
+
+  // Format the key
+  let keyDisplay: string;
+  if (shortcut.key) {
+    keyDisplay = KEY_DISPLAY_MAP[shortcut.key] || shortcut.key.toUpperCase();
+  } else if (shortcut.code) {
+    keyDisplay = formatKeyCode(shortcut.code);
+  } else {
+    keyDisplay = "?";
+  }
+
+  parts.push(keyDisplay);
+
+  return parts.join(separator);
+}
+
+/**
+ * Group shortcuts by context/category
+ */
+export function groupShortcutsByContext<T extends KeyboardShortcutBase>(
+  shortcuts: T[]
+): Record<string, T[]> {
+  const groups: Record<string, T[]> = {};
+  for (const shortcut of shortcuts) {
+    const context = shortcut.context || "Other";
+    if (!groups[context]) {
+      groups[context] = [];
+    }
+    groups[context].push(shortcut);
+  }
+  return groups;
+}
