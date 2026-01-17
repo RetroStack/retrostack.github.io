@@ -9,18 +9,10 @@
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
-import {
-  BINARY_EDITOR_STORE_NAME,
-  BINARY_EDITOR_STORAGE_KEY_DISPLAY,
-  BINARY_EDITOR_STORAGE_KEY_RECENT,
-} from "./keys";
+import { BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_RECENT } from "./keys";
 import type { IAsyncKeyValueStorage } from "@/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/lib/storage/interfaces";
-import {
-  openSharedDatabase,
-  sharedDatabaseCorruption,
-  type CorruptionState,
-} from "@/lib/storage/database";
+import { openSharedDatabase, sharedDatabaseCorruption, type CorruptionState } from "@/lib/storage/database";
 
 // =============================================================================
 // Database Corruption State (uses shared manager)
@@ -47,9 +39,7 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
  * @param listener - Callback when corruption is detected
  * @returns Unsubscribe function
  */
-export function onDatabaseCorruption(
-  listener: (state: CorruptionState) => void
-): () => void {
+export function onDatabaseCorruption(listener: (state: CorruptionState) => void): () => void {
   return sharedDatabaseCorruption.subscribe(listener);
 }
 
@@ -202,7 +192,7 @@ async function openDatabase(): Promise<IDBDatabase> {
 
     throw new Error(
       `Binary editor store not found (DB v${db.version}, stores: ${availableStores.join(", ")}). ` +
-      "Please clear your browser's IndexedDB and refresh the page."
+        "Please clear your browser's IndexedDB and refresh the page.",
     );
   }
 
@@ -324,9 +314,7 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
       }));
 
       // Sort by updatedAt descending
-      results.sort(
-        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-      );
+      results.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
       resolve(results);
     };
@@ -359,12 +347,14 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
 
       const results: SerializedBinaryDocument[] = request.result.map((doc: StoredDoc) => {
         // Normalize timestamps - handle both ISO strings and numbers
-        const updatedAt = typeof doc.metadata.updatedAt === 'string'
-          ? new Date(doc.metadata.updatedAt).getTime()
-          : (doc.metadata.updatedAt ?? Date.now());
-        const createdAt = typeof doc.metadata.createdAt === 'string'
-          ? new Date(doc.metadata.createdAt).getTime()
-          : (doc.metadata.createdAt ?? Date.now());
+        const updatedAt =
+          typeof doc.metadata.updatedAt === "string"
+            ? new Date(doc.metadata.updatedAt).getTime()
+            : doc.metadata.updatedAt ?? Date.now();
+        const createdAt =
+          typeof doc.metadata.createdAt === "string"
+            ? new Date(doc.metadata.createdAt).getTime()
+            : doc.metadata.createdAt ?? Date.now();
 
         return {
           metadata: {
@@ -375,8 +365,8 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
             createdAt,
           },
           binaryData: doc.data,
-          regions: (doc.regions ?? []) as SerializedBinaryDocument['regions'],
-          bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument['bookmarks'],
+          regions: (doc.regions ?? []) as SerializedBinaryDocument["regions"],
+          bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument["bookmarks"],
         };
       });
 
@@ -406,12 +396,14 @@ export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]
 
       const results: BinaryDocumentMetadata[] = request.result.map((doc: StoredDoc) => {
         // Normalize timestamps
-        const updatedAt = typeof doc.metadata.updatedAt === 'string'
-          ? new Date(doc.metadata.updatedAt).getTime()
-          : (doc.metadata.updatedAt ?? Date.now());
-        const createdAt = typeof doc.metadata.createdAt === 'string'
-          ? new Date(doc.metadata.createdAt).getTime()
-          : (doc.metadata.createdAt ?? Date.now());
+        const updatedAt =
+          typeof doc.metadata.updatedAt === "string"
+            ? new Date(doc.metadata.updatedAt).getTime()
+            : doc.metadata.updatedAt ?? Date.now();
+        const createdAt =
+          typeof doc.metadata.createdAt === "string"
+            ? new Date(doc.metadata.createdAt).getTime()
+            : doc.metadata.createdAt ?? Date.now();
 
         return {
           ...doc.metadata,
@@ -463,9 +455,7 @@ export async function updateDocumentMetadata(id: string, updates: Partial<Binary
  */
 export async function documentNameExists(name: string, excludeId?: string): Promise<boolean> {
   const allDocs = await getAllDocumentMetadata();
-  return allDocs.some(
-    (doc) => doc.name.toLowerCase() === name.toLowerCase() && doc.id !== excludeId
-  );
+  return allDocs.some((doc) => doc.name.toLowerCase() === name.toLowerCase() && doc.id !== excludeId);
 }
 
 /**
@@ -696,10 +686,7 @@ export function exportDocument(doc: BinaryDocument): void {
 /**
  * Export selected bytes as a file
  */
-export function exportBytes(
-  bytes: Uint8Array,
-  filename: string = "selection.bin"
-): void {
+export function exportBytes(bytes: Uint8Array, filename: string = "selection.bin"): void {
   // Create a copy of the data to avoid SharedArrayBuffer issues
   const dataCopy = new Uint8Array(bytes);
   const blob = new Blob([dataCopy.buffer as ArrayBuffer], { type: "application/octet-stream" });
@@ -838,7 +825,7 @@ export interface BinaryDocumentStorageResult {
  * ```
  */
 export async function createBinaryDocumentStorageWithFallback(
-  kvStorage?: IKeyValueStorage
+  kvStorage?: IKeyValueStorage,
 ): Promise<BinaryDocumentStorageResult> {
   // Try IndexedDB first if available
   if (isIndexedDBAvailable()) {
@@ -865,9 +852,7 @@ export async function createBinaryDocumentStorageWithFallback(
  * @param kvStorage - Optional key-value storage for testing
  * @returns Promise resolving to storage instance
  */
-export async function createBinaryDocumentStorage(
-  kvStorage?: IKeyValueStorage
-): Promise<IBinaryDocumentStorage> {
+export async function createBinaryDocumentStorage(kvStorage?: IKeyValueStorage): Promise<IBinaryDocumentStorage> {
   const result = await createBinaryDocumentStorageWithFallback(kvStorage);
   return result.storage;
 }

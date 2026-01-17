@@ -28,13 +28,14 @@ import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
+import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
 import { NeonText } from "@/components/effects/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { BinaryFormatSection } from "@/components/character-editor/selectors/BinaryFormatSection";
 import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
 import { useToast } from "@/hooks/useToast";
-import { PaddingDirection, BitDirection, ByteOrder, bytesPerCharacter } from "@/lib/character-editor/types";
-import { downloadBlob } from "@/lib/character-editor/import/binary";
+import { PaddingDirection, BitDirection, ByteOrder, bytesPerCharacter, Character, CharacterSetConfig, SerializedCharacterSet } from "@/lib/character-editor/types";
+import { downloadBlob, deserializeCharacterSet } from "@/lib/character-editor/import/binary";
 import {
   RomEntry,
   MultiBinaryOptions,
@@ -48,13 +49,16 @@ import {
   calculateTotalSize,
   validateArrangementOptions,
   calculateRomBlocks,
-  formatAddress,
   formatByteSize,
   generateMultiRomBinary,
   generateMultiRomFilename,
   createMultiRomBlob,
-  FIXED_SIZE_PRESETS,
   FILLER_BYTE_PRESETS,
+  generateSlotSizeOptions,
+  needsFillerBytes,
+  formatRomSelectionBits,
+  formatRomSelectionBitsRange,
+  getEffectiveSlotSize,
 } from "@/lib/character-editor/exports/multi";
 
 /**
@@ -106,23 +110,10 @@ function SortableRomItem({ rom, index, onRemove }: SortableRomItemProps) {
 
       {/* Color indicator */}
       <div
-        className="w-3 h-10 rounded-sm shrink-0"
+        className="w-3 h-8 rounded-sm shrink-0"
         style={{ backgroundColor: rom.color }}
         title={`ROM ${index + 1}`}
       />
-
-      {/* ROM preview */}
-      <div className="shrink-0 border border-retro-grid/30 rounded overflow-hidden">
-        <CharacterPreview
-          characters={rom.characters}
-          config={rom.config}
-          maxCharacters={8}
-          maxWidth={64}
-          maxHeight={32}
-          scale={2}
-          forceColumns={8}
-        />
-      </div>
 
       {/* ROM info */}
       <div className="flex-1 min-w-0">
@@ -158,20 +149,9 @@ function DragOverlayRomItem({ rom }: { rom: RomEntry }) {
         </svg>
       </div>
       <div
-        className="w-3 h-10 rounded-sm shrink-0"
+        className="w-3 h-8 rounded-sm shrink-0"
         style={{ backgroundColor: rom.color }}
       />
-      <div className="shrink-0 border border-retro-grid/30 rounded overflow-hidden">
-        <CharacterPreview
-          characters={rom.characters}
-          config={rom.config}
-          maxCharacters={8}
-          maxWidth={64}
-          maxHeight={32}
-          scale={2}
-          forceColumns={8}
-        />
-      </div>
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
         <div className="text-xs text-gray-500">
@@ -188,19 +168,29 @@ function DragOverlayRomItem({ rom }: { rom: RomEntry }) {
 interface BinaryLayoutPreviewProps {
   blocks: RomBlock[];
   totalSize: number;
+  totalRoms: number;
+  slotSize: number;
   previewOptions: MultiPreviewOptions;
   onAddressFormatChange: (format: MultiPreviewOptions["addressFormat"]) => void;
   highlightedRomId: string | null;
   onBlockClick: (romId: string | null) => void;
+  onExport: () => void;
+  exporting: boolean;
+  exportDisabled: boolean;
 }
 
 function BinaryLayoutPreview({
   blocks,
   totalSize,
+  totalRoms,
+  slotSize,
   previewOptions,
   onAddressFormatChange,
   highlightedRomId,
   onBlockClick,
+  onExport,
+  exporting,
+  exportDisabled,
 }: BinaryLayoutPreviewProps) {
   if (blocks.length === 0) {
     return (
@@ -213,13 +203,19 @@ function BinaryLayoutPreview({
     );
   }
 
+  // Get ROM selection bits info
+  const selectionBitsRange = formatRomSelectionBitsRange(slotSize, totalRoms);
+
+  // Minimum block height for readability
+  const minBlockHeight = 40;
+
   return (
     <div className="space-y-3">
       {/* Address format selector */}
       <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-400">Address Format</span>
+        <span className="text-xs text-gray-400">ROM Selection Format</span>
         <div className="flex gap-1">
-          {(["hex", "dec", "oct", "bin"] as const).map((fmt) => (
+          {(["dec", "bin"] as const).map((fmt) => (
             <button
               key={fmt}
               onClick={() => onAddressFormatChange(fmt)}
@@ -235,11 +231,13 @@ function BinaryLayoutPreview({
         </div>
       </div>
 
-      {/* Block diagram */}
+      {/* Block diagram - proportional sizing */}
       <div className="bg-black/30 rounded-lg p-3 space-y-1">
         {blocks.map((block, index) => {
           const isHighlighted = block.rom?.id === highlightedRomId;
-          const heightPercent = Math.max((block.size / totalSize) * 100, 8); // min 8% for visibility
+          // Calculate height proportionally - use percentage of base height, with minimum
+          const sizePercent = (block.size / totalSize) * 100;
+          const blockHeight = Math.max(sizePercent * 2.5, minBlockHeight); // 2.5px per percent = 250px for 100%
 
           return (
             <div
@@ -254,7 +252,7 @@ function BinaryLayoutPreview({
                 }
               `}
               style={{
-                minHeight: `${Math.max(heightPercent * 2, 40)}px`,
+                height: `${blockHeight}px`,
                 background: block.isFiller
                   ? `repeating-linear-gradient(
                       45deg,
@@ -276,7 +274,7 @@ function BinaryLayoutPreview({
               )}
 
               {/* Content */}
-              <div className="flex items-center justify-between px-3 py-2 ml-1">
+              <div className="flex items-center justify-between px-3 py-1 ml-1 h-full">
                 <div className="flex-1 min-w-0">
                   <div
                     className={`text-sm font-medium truncate ${
@@ -289,22 +287,285 @@ function BinaryLayoutPreview({
                     {formatByteSize(block.size)}
                   </div>
                 </div>
-                <div className="text-right text-xs font-mono text-gray-400">
-                  <div>{formatAddress(block.startAddress, previewOptions.addressFormat)}</div>
-                  <div>{formatAddress(block.endAddress - 1, previewOptions.addressFormat)}</div>
-                </div>
+                {/* Show ROM selection bits for non-filler blocks */}
+                {!block.isFiller && (
+                  <div className="text-right text-xs font-mono text-gray-400">
+                    <div>{formatRomSelectionBits(block.selectionIndex, totalRoms, previewOptions.addressFormat)}</div>
+                    <div className="text-[10px] text-gray-500">({block.selectionIndex})</div>
+                  </div>
+                )}
               </div>
             </div>
           );
         })}
       </div>
 
+      {/* ROM selection info */}
+      {selectionBitsRange && (
+        <div className="flex justify-between items-center text-xs">
+          <span className="text-gray-400">ROM Selection</span>
+          <span className="font-mono text-gray-300">{selectionBitsRange}</span>
+        </div>
+      )}
+
       {/* Total size */}
       <div className="flex justify-between items-center pt-2 border-t border-retro-grid/30">
         <span className="text-xs text-gray-400">Total Size</span>
         <span className="text-sm font-mono text-retro-cyan">{formatByteSize(totalSize)}</span>
       </div>
+
+      {/* Download button */}
+      <Button
+        onClick={onExport}
+        variant="pink"
+        className="w-full"
+        disabled={exporting || exportDisabled}
+      >
+        {exporting ? (
+          <>
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
+            Exporting...
+          </>
+        ) : (
+          <>
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            Download Binary ({formatByteSize(totalSize)})
+          </>
+        )}
+      </Button>
     </div>
+  );
+}
+
+/**
+ * Modal for adding additional ROMs from the library
+ */
+interface AddRomsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAddRoms: (characterSetIds: string[]) => void;
+  excludeIds: string[];
+}
+
+// Helper to get preview data from serialized character set
+function useCharacterPreviewData(
+  serialized: SerializedCharacterSet
+): { characters: Character[]; config: CharacterSetConfig } {
+  return useMemo(() => {
+    try {
+      const deserialized = deserializeCharacterSet(serialized);
+      return {
+        characters: deserialized.characters,
+        config: deserialized.config,
+      };
+    } catch {
+      return { characters: [], config: serialized.config };
+    }
+  }, [serialized]);
+}
+
+function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalProps) {
+  const { characterSets, loading } = useCharacterLibrary();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter out already-added ROMs and apply search
+  const availableSets = useMemo(() => {
+    return characterSets.filter((set) => {
+      // Exclude already-added ROMs
+      if (excludeIds.includes(set.metadata.id)) return false;
+
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          set.metadata.name.toLowerCase().includes(query) ||
+          set.metadata.description?.toLowerCase().includes(query) ||
+          set.metadata.manufacturer?.toLowerCase().includes(query) ||
+          set.metadata.system?.toLowerCase().includes(query)
+        );
+      }
+
+      return true;
+    });
+  }, [characterSets, excludeIds, searchQuery]);
+
+  const handleToggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  }, []);
+
+  const handleConfirm = useCallback(() => {
+    onAddRoms(Array.from(selectedIds));
+    setSelectedIds(new Set());
+    setSearchQuery("");
+    onClose();
+  }, [selectedIds, onAddRoms, onClose]);
+
+  const handleClose = useCallback(() => {
+    setSelectedIds(new Set());
+    setSearchQuery("");
+    onClose();
+  }, [onClose]);
+
+  return (
+    <Modal isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" ariaLabel="Add ROMs from library">
+      <ModalHeader onClose={handleClose} showCloseButton>
+        <h2 className="text-lg font-medium text-white">Add ROMs from Library</h2>
+      </ModalHeader>
+
+      {/* Search */}
+      <div className="px-4 py-3 border-b border-retro-grid/30">
+        <div className="relative">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search character sets..."
+            className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          />
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        {selectedIds.size > 0 && (
+          <p className="text-xs text-retro-cyan mt-2">
+            {selectedIds.size} ROM{selectedIds.size !== 1 ? "s" : ""} selected
+          </p>
+        )}
+      </div>
+
+      <ModalContent scrollable className="p-4">
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <div className="w-8 h-8 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : availableSets.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            {searchQuery
+              ? "No character sets match your search"
+              : excludeIds.length > 0
+                ? "All character sets have been added"
+                : "No character sets available"}
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            {availableSets.map((set) => (
+              <AddRomsListItem
+                key={set.metadata.id}
+                characterSet={set}
+                isSelected={selectedIds.has(set.metadata.id)}
+                onToggle={() => handleToggleSelect(set.metadata.id)}
+              />
+            ))}
+          </div>
+        )}
+      </ModalContent>
+
+      <ModalActions
+        onCancel={handleClose}
+        onConfirm={handleConfirm}
+        cancelLabel="Cancel"
+        confirmLabel={`Add ${selectedIds.size} ROM${selectedIds.size !== 1 ? "s" : ""}`}
+        confirmDisabled={selectedIds.size === 0}
+        confirmVariant="cyan"
+      />
+    </Modal>
+  );
+}
+
+/**
+ * List item for AddRomsModal - separate component to use hooks properly
+ */
+interface AddRomsListItemProps {
+  characterSet: SerializedCharacterSet;
+  isSelected: boolean;
+  onToggle: () => void;
+}
+
+function AddRomsListItem({ characterSet, isSelected, onToggle }: AddRomsListItemProps) {
+  // Deserialize for preview
+  const { characters, config } = useCharacterPreviewData(characterSet);
+  const size = characters.length * bytesPerCharacter(config);
+
+  return (
+    <button
+      onClick={onToggle}
+      className={`
+        w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors
+        ${isSelected
+          ? "border-retro-cyan bg-retro-cyan/10"
+          : "border-retro-grid/30 hover:border-retro-grid/50 hover:bg-retro-navy/30"
+        }
+      `}
+    >
+      {/* Checkbox */}
+      <div className={`
+        w-5 h-5 rounded border flex-shrink-0 flex items-center justify-center
+        ${isSelected
+          ? "border-retro-cyan bg-retro-cyan text-black"
+          : "border-gray-500"
+        }
+      `}>
+        {isSelected && (
+          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+          </svg>
+        )}
+      </div>
+
+      {/* Mini preview */}
+      <div className="w-10 h-10 bg-black/50 rounded flex-shrink-0 p-1 flex items-center justify-center">
+        <CharacterPreview
+          characters={characters.slice(0, 16)}
+          config={config}
+          maxWidth={32}
+          maxHeight={32}
+        />
+      </div>
+
+      {/* Info */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-white truncate">{characterSet.metadata.name}</span>
+          {characterSet.metadata.isBuiltIn && (
+            <span className="px-1.5 py-0.5 text-[10px] bg-retro-purple/30 text-retro-pink rounded">
+              Built-in
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+          <span>{characters.length} chars</span>
+          <span>·</span>
+          <span>{formatByteSize(size)}</span>
+          {characterSet.metadata.manufacturer && (
+            <>
+              <span>·</span>
+              <span className="truncate">{characterSet.metadata.manufacturer}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </button>
   );
 }
 
@@ -340,8 +601,12 @@ export function ExportMultiView() {
   // Filename
   const [filename, setFilename] = useState("");
 
-  // Custom filler byte input
-  const [customFillerByte, setCustomFillerByte] = useState("00");
+  // Custom filler byte state - track custom mode separately
+  const [useCustomFiller, setUseCustomFiller] = useState(false);
+  const [customFillerInput, setCustomFillerInput] = useState("00");
+
+  // Add ROMs modal
+  const [showAddRomsModal, setShowAddRomsModal] = useState(false);
 
   // Sensors for drag-and-drop
   const sensors = useSensors(
@@ -445,6 +710,37 @@ export function ExportMultiView() {
   // ROM IDs for sortable context
   const romIds = useMemo(() => roms.map((r) => r.id), [roms]);
 
+  // Dynamic slot size options based on largest ROM
+  const slotSizeOptions = useMemo(
+    () => generateSlotSizeOptions(roms),
+    [roms]
+  );
+
+  // Calculate effective slot size for display
+  const effectiveSlotSize = useMemo(
+    () => getEffectiveSlotSize(roms, arrangementOptions),
+    [roms, arrangementOptions]
+  );
+
+  // Whether filler byte option should be shown
+  const showFillerByteOption = useMemo(
+    () => needsFillerBytes(roms, arrangementOptions),
+    [roms, arrangementOptions]
+  );
+
+  // Auto-update slot size when ROMs change and current size is below minimum
+  useEffect(() => {
+    if (roms.length > 0 && slotSizeOptions.length > 0) {
+      const minSlotSize = slotSizeOptions[0].value;
+      if (arrangementOptions.fixedSlotSize < minSlotSize) {
+        setArrangementOptions((prev) => ({
+          ...prev,
+          fixedSlotSize: minSlotSize,
+        }));
+      }
+    }
+  }, [roms, slotSizeOptions, arrangementOptions.fixedSlotSize]);
+
   // Handlers
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveId(event.active.id as string);
@@ -477,12 +773,8 @@ export function ExportMultiView() {
 
   const handleFlipSequence = useCallback(() => {
     setRoms((prev) => {
-      const reversed = [...prev].reverse();
-      // Re-assign colors to maintain order
-      return reversed.map((r, index) => ({
-        ...r,
-        color: getRomColor(index),
-      }));
+      // Reverse the sequence but keep original colors with each ROM
+      return [...prev].reverse();
     });
   }, []);
 
@@ -506,14 +798,24 @@ export function ExportMultiView() {
     setArrangementOptions((prev) => ({ ...prev, fixedSlotSize }));
   }, []);
 
-  const handleFillerByteChange = useCallback((fillerByte: number) => {
-    setArrangementOptions((prev) => ({ ...prev, fillerByte }));
-    setCustomFillerByte(fillerByte.toString(16).padStart(2, "0").toUpperCase());
-  }, []);
+  const handleFillerPresetChange = useCallback((value: number) => {
+    if (value === -1) {
+      // Custom selected - enable custom mode but keep current filler value
+      setUseCustomFiller(true);
+      setCustomFillerInput(
+        arrangementOptions.fillerByte.toString(16).padStart(2, "0").toUpperCase()
+      );
+    } else {
+      // Preset selected
+      setUseCustomFiller(false);
+      setArrangementOptions((prev) => ({ ...prev, fillerByte: value }));
+    }
+  }, [arrangementOptions.fillerByte]);
 
-  const handleCustomFillerByteChange = useCallback((value: string) => {
-    setCustomFillerByte(value);
-    const parsed = parseInt(value, 16);
+  const handleCustomFillerInput = useCallback((input: string) => {
+    const cleaned = input.replace(/[^0-9a-fA-F]/g, "").slice(0, 2).toUpperCase();
+    setCustomFillerInput(cleaned);
+    const parsed = parseInt(cleaned || "0", 16);
     if (!isNaN(parsed) && parsed >= 0 && parsed <= 255) {
       setArrangementOptions((prev) => ({ ...prev, fillerByte: parsed }));
     }
@@ -536,6 +838,36 @@ export function ExportMultiView() {
   const handleBlockClick = useCallback((romId: string | null) => {
     setHighlightedRomId((prev) => (prev === romId ? null : romId));
   }, []);
+
+  const handleAddRoms = useCallback(
+    async (characterSetIds: string[]) => {
+      const newRoms: RomEntry[] = [];
+      let colorIndex = roms.length;
+
+      for (const id of characterSetIds) {
+        const characterSet = await getById(id);
+        if (characterSet) {
+          const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
+          newRoms.push({
+            id: `rom-${characterSet.metadata.id}-${Date.now()}-${colorIndex}`,
+            characterSetId: characterSet.metadata.id,
+            name: characterSet.metadata.name,
+            characters: characterSet.characters,
+            config: characterSet.config,
+            size,
+            color: getRomColor(colorIndex),
+          });
+          colorIndex++;
+        }
+      }
+
+      if (newRoms.length > 0) {
+        setRoms((prev) => [...prev, ...newRoms]);
+        toast.success(`Added ${newRoms.length} ROM${newRoms.length !== 1 ? "s" : ""}`);
+      }
+    },
+    [roms.length, getById, toast]
+  );
 
   const handleExport = useCallback(async () => {
     if (roms.length === 0) {
@@ -663,29 +995,42 @@ export function ExportMultiView() {
                     </Link>
                   </div>
                 ) : (
-                  <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                  >
-                    <SortableContext items={romIds} strategy={verticalListSortingStrategy}>
-                      <div className="space-y-2">
-                        {roms.map((rom, index) => (
-                          <SortableRomItem
-                            key={rom.id}
-                            rom={rom}
-                            index={index}
-                            onRemove={handleRemoveRom}
-                          />
-                        ))}
-                      </div>
-                    </SortableContext>
+                  <>
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragStart={handleDragStart}
+                      onDragEnd={handleDragEnd}
+                    >
+                      <SortableContext items={romIds} strategy={verticalListSortingStrategy}>
+                        <div className="space-y-2">
+                          {roms.map((rom, index) => (
+                            <SortableRomItem
+                              key={rom.id}
+                              rom={rom}
+                              index={index}
+                              onRemove={handleRemoveRom}
+                            />
+                          ))}
+                        </div>
+                      </SortableContext>
 
-                    <DragOverlay>
-                      {activeRom && <DragOverlayRomItem rom={activeRom} />}
-                    </DragOverlay>
-                  </DndContext>
+                      <DragOverlay>
+                        {activeRom && <DragOverlayRomItem rom={activeRom} />}
+                      </DragOverlay>
+                    </DndContext>
+
+                    {/* Add ROM button */}
+                    <button
+                      onClick={() => setShowAddRomsModal(true)}
+                      className="w-full mt-3 py-2 border border-dashed border-retro-grid/50 rounded text-sm text-gray-400 hover:text-retro-cyan hover:border-retro-cyan transition-colors flex items-center justify-center gap-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add ROM
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -724,7 +1069,7 @@ export function ExportMultiView() {
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Slot Size</label>
                         <SingleSelectDropdown
-                          options={FIXED_SIZE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
+                          options={slotSizeOptions}
                           value={arrangementOptions.fixedSlotSize}
                           onChange={handleFixedSlotSizeChange}
                           ariaLabel="Fixed slot size"
@@ -735,8 +1080,8 @@ export function ExportMultiView() {
                       </div>
                     )}
 
-                    {/* Filler byte selector */}
-                    {arrangementOptions.useFixedSize && (
+                    {/* Filler byte selector - only show when there's actually fill space */}
+                    {showFillerByteOption && (
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Filler Byte</label>
                         <div className="flex gap-2">
@@ -746,27 +1091,19 @@ export function ExportMultiView() {
                                 ...FILLER_BYTE_PRESETS.map((p) => ({ value: p.value, label: p.label })),
                                 { value: -1, label: "Custom..." },
                               ]}
-                              value={
-                                FILLER_BYTE_PRESETS.some((p) => p.value === arrangementOptions.fillerByte)
-                                  ? arrangementOptions.fillerByte
-                                  : -1
-                              }
-                              onChange={(v) => {
-                                if (v !== -1) {
-                                  handleFillerByteChange(v);
-                                }
-                              }}
+                              value={useCustomFiller ? -1 : arrangementOptions.fillerByte}
+                              onChange={handleFillerPresetChange}
                               ariaLabel="Filler byte"
                             />
                           </div>
-                          {!FILLER_BYTE_PRESETS.some((p) => p.value === arrangementOptions.fillerByte) && (
+                          {useCustomFiller && (
                             <div className="w-20">
                               <div className="flex items-center">
                                 <span className="text-xs text-gray-500 mr-1">$</span>
                                 <input
                                   type="text"
-                                  value={customFillerByte}
-                                  onChange={(e) => handleCustomFillerByteChange(e.target.value.toUpperCase())}
+                                  value={customFillerInput}
+                                  onChange={(e) => handleCustomFillerInput(e.target.value)}
                                   maxLength={2}
                                   className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono focus:outline-none focus:border-retro-cyan"
                                   placeholder="00"
@@ -812,7 +1149,7 @@ export function ExportMultiView() {
                   </div>
                 </div>
 
-                {/* Filename and export */}
+                {/* Filename */}
                 <div className="border-t border-retro-grid/30 pt-4">
                   <label htmlFor="filename" className="block text-xs font-medium text-gray-400 mb-1">
                     Filename
@@ -825,47 +1162,26 @@ export function ExportMultiView() {
                     className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
                     placeholder="multi-rom.bin"
                   />
-
-                  <Button
-                    onClick={handleExport}
-                    variant="pink"
-                    className="w-full mt-4"
-                    disabled={exporting || roms.length === 0 || !!validationError}
-                  >
-                    {exporting ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                          />
-                        </svg>
-                        Download Binary ({formatByteSize(totalSize)})
-                      </>
-                    )}
-                  </Button>
                 </div>
               </div>
             </div>
 
             {/* Right: Preview */}
             <div className="lg:col-span-1">
-              <h2 className="text-sm font-medium text-gray-300 mb-4">Binary Layout</h2>
+              <h2 className="text-sm font-medium text-gray-300 mb-4">Binary Layout Preview</h2>
               <div className="card-retro p-4">
                 <BinaryLayoutPreview
                   blocks={romBlocks}
                   totalSize={totalSize}
+                  totalRoms={roms.length}
+                  slotSize={effectiveSlotSize}
                   previewOptions={previewOptions}
                   onAddressFormatChange={handleAddressFormatChange}
                   highlightedRomId={highlightedRomId}
                   onBlockClick={handleBlockClick}
+                  onExport={handleExport}
+                  exporting={exporting}
+                  exportDisabled={roms.length === 0 || !!validationError}
                 />
               </div>
             </div>
@@ -874,6 +1190,14 @@ export function ExportMultiView() {
       </main>
 
       <Footer />
+
+      {/* Add ROMs Modal */}
+      <AddRomsModal
+        isOpen={showAddRomsModal}
+        onClose={() => setShowAddRomsModal(false)}
+        onAddRoms={handleAddRoms}
+        excludeIds={roms.map((r) => r.characterSetId)}
+      />
     </div>
   );
 }

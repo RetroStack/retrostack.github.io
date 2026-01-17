@@ -3,13 +3,13 @@
  *
  * Displays all centralized icons with their names for reference.
  *
- * @module app/tools/icon-showcase/page
+ * @module app/dev/icon-showcase/page
  */
 import { Metadata } from "next";
 import { IconShowcaseView } from "./IconShowcaseView";
 
 export const metadata: Metadata = {
-  title: "Icon Showcase | RetroStack",
+  title: "Icon Showcase | RetroStack Dev",
   description: "Browse all available icons in the RetroStack design system",
 };
 

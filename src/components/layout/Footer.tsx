@@ -73,6 +73,33 @@ export function Footer() {
                 </div>
               );
             })}
+
+            {/* Dev Links - only visible in owner mode */}
+            {isOwnerMode && (
+              <div>
+                <h3 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-amber mb-3 sm:mb-4">
+                  Dev
+                </h3>
+                <ul className="space-y-1 sm:space-y-2">
+                  <li>
+                    <Link
+                      href="/dev/component-showcase"
+                      className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-amber transition-colors duration-200"
+                    >
+                      Component Showcase
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dev/icon-showcase"
+                      className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-amber transition-colors duration-200"
+                    >
+                      Icon Showcase
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Bottom Bar */}

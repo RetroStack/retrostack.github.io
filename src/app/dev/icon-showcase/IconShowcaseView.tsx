@@ -3,7 +3,7 @@
  *
  * Client component displaying all centralized icons organized by category.
  *
- * @module app/tools/icon-showcase/IconShowcaseView
+ * @module app/dev/icon-showcase/IconShowcaseView
  */
 "use client";
 
