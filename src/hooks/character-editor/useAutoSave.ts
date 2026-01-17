@@ -10,28 +10,38 @@
  * - Recovery data detection on mount
  * - Clear on manual save
  *
+ * This is a thin wrapper around useAutoSaveBase with character-editor-specific
+ * serialization and storage key.
+ *
  * Supports dependency injection for testing via IKeyValueStorage.
  *
  * @module hooks/character-editor/useAutoSave
  */
 "use client";
 
-import { useEffect, useCallback, useRef, useState, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Character, CharacterSetConfig } from "@/lib/character-editor/types";
 import { serializeCharacterRom, binaryToBase64 } from "@/lib/character-editor/import/binary";
 import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/lib/character-editor/storage/keys";
-import { createLocalStorageWrapper, type IKeyValueStorage } from "@/lib/character-editor/storage/storage";
-import { useTimer } from "@/hooks/useTimer";
+import { type IKeyValueStorage } from "@/lib/storage/interfaces";
+import {
+  useAutoSaveBase,
+  type AutoSaveDataBase,
+  type UseAutoSaveBaseResult,
+} from "@/hooks/useAutoSaveBase";
 
-const AUTO_SAVE_INTERVAL = 30000; // 30 seconds
-
-export interface AutoSaveData {
+/**
+ * Auto-save data structure for character editor
+ */
+export interface AutoSaveData extends AutoSaveDataBase {
+  /** @deprecated Use entityId instead */
   characterSetId: string;
+  /** Base64-encoded binary data */
   binaryData: string;
+  /** Character set configuration */
   config: CharacterSetConfig;
+  /** Currently selected character index */
   selectedIndex: number;
-  timestamp: number;
-  isDirty: boolean;
 }
 
 export interface UseAutoSaveOptions {
@@ -71,7 +81,10 @@ export interface UseAutoSaveResult {
 }
 
 /**
- * Hook for auto-saving editor state
+ * Hook for auto-saving character editor state
+ *
+ * This is a thin wrapper around useAutoSaveBase that provides
+ * character-editor-specific serialization and API.
  */
 export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveResult {
   const {
@@ -84,113 +97,52 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveResult {
     kvStorage,
   } = options;
 
-  // Use injected storage or default to localStorage wrapper
-  const storage = useMemo(
-    () => kvStorage ?? createLocalStorageWrapper(),
-    [kvStorage]
+  // Memoize the createSaveData function to avoid unnecessary recreations
+  const createSaveData = useCallback((): AutoSaveData => {
+    const binaryData = characters.length > 0
+      ? binaryToBase64(serializeCharacterRom(characters, config))
+      : "";
+
+    return {
+      entityId: characterSetId!,
+      characterSetId: characterSetId!, // For backwards compatibility
+      binaryData,
+      config,
+      selectedIndex,
+      timestamp: Date.now(),
+      isDirty,
+    };
+  }, [characterSetId, characters, config, selectedIndex, isDirty]);
+
+  // Custom validation that also checks characterSetId field for backwards compatibility
+  const validateRecoveryData = useCallback(
+    (data: AutoSaveData, entityId: string): boolean => {
+      // Check both entityId and legacy characterSetId for backwards compatibility
+      const idMatches = data.entityId === entityId || data.characterSetId === entityId;
+      return idMatches && data.isDirty;
+    },
+    []
   );
 
-  const [recoveryData, setRecoveryData] = useState<AutoSaveData | null>(null);
-  const lastSaveRef = useRef<number>(0);
-  const saveTimer = useTimer();
+  // Use the base hook
+  const base: UseAutoSaveBaseResult<AutoSaveData> = useAutoSaveBase<AutoSaveData>({
+    entityId: characterSetId,
+    isDirty,
+    enabled: enabled && characters.length > 0,
+    storageKey: CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
+    createSaveData,
+    validateRecoveryData,
+    kvStorage,
+  });
 
-  // Check for recovery data on mount
-  useEffect(() => {
-    if (!characterSetId) return;
-
-    try {
-      const saved = storage.getItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
-      if (saved) {
-        const data: AutoSaveData = JSON.parse(saved);
-        // Only offer recovery if it's for the same character set and is dirty
-        if (data.characterSetId === characterSetId && data.isDirty) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional recovery data load
-          setRecoveryData(data);
-        }
-      }
-    } catch {
-      // Ignore errors reading auto-save
-    }
-  }, [characterSetId, storage]);
-
-  // Save function
-  const saveNow = useCallback(() => {
-    if (!characterSetId || !enabled || characters.length === 0) return;
-
-    try {
-      const binaryData = binaryToBase64(serializeCharacterRom(characters, config));
-      const data: AutoSaveData = {
-        characterSetId,
-        binaryData,
-        config,
-        selectedIndex,
-        timestamp: Date.now(),
-        isDirty,
-      };
-      storage.setItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE, JSON.stringify(data));
-      lastSaveRef.current = Date.now();
-    } catch (e) {
-      console.error("Auto-save failed:", e);
-    }
-  }, [characterSetId, characters, config, selectedIndex, isDirty, enabled, storage]);
-
-  // Auto-save on interval when dirty
-  useEffect(() => {
-    if (!enabled || !isDirty || !characterSetId) {
-      saveTimer.clear();
-      return;
-    }
-
-    // Schedule next save
-    const timeSinceLastSave = Date.now() - lastSaveRef.current;
-    const delay = Math.max(0, AUTO_SAVE_INTERVAL - timeSinceLastSave);
-
-    saveTimer.set(saveNow, delay);
-  }, [enabled, isDirty, characterSetId, saveNow, saveTimer]);
-
-  // Save before unload
-  useEffect(() => {
-    if (!enabled || !isDirty) return;
-
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      saveNow();
-      e.preventDefault();
-      e.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [enabled, isDirty, saveNow]);
-
-  const recover = useCallback((): AutoSaveData | null => {
-    const data = recoveryData;
-    setRecoveryData(null);
-    return data;
-  }, [recoveryData]);
-
-  const discard = useCallback(() => {
-    setRecoveryData(null);
-    try {
-      storage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
-    } catch {
-      // Ignore errors
-    }
-  }, [storage]);
-
-  const clearAutoSave = useCallback(() => {
-    try {
-      storage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
-    } catch {
-      // Ignore errors
-    }
-  }, [storage]);
-
-  return {
-    hasRecoveryData: recoveryData !== null,
-    recoveryData,
-    recover,
-    discard,
-    clearAutoSave,
-    saveNow,
-  };
+  // Transform the result to match the expected interface
+  // (base uses generic naming, we use character-editor-specific naming)
+  return useMemo(() => ({
+    hasRecoveryData: base.hasRecoveryData,
+    recoveryData: base.recoveryData,
+    recover: base.recover,
+    discard: base.discard,
+    clearAutoSave: base.clearAutoSave,
+    saveNow: base.saveNow,
+  }), [base]);
 }

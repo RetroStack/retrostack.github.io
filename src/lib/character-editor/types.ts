@@ -7,6 +7,17 @@
  * - Metadata for library storage
  */
 
+import type { EntityNote } from "@/lib/types/metadata";
+
+// Re-export shared types for backwards compatibility
+export type { EntityNote };
+
+/**
+ * Note attached to a character set
+ * @see EntityNote in @/lib/types/metadata for the shared interface
+ */
+export type CharacterSetNote = EntityNote;
+
 // Padding direction for byte alignment
 export type PaddingDirection = "left" | "right";
 
@@ -71,34 +82,22 @@ export interface Character {
   pixels: boolean[][];
 }
 
-/**
- * Note attached to a character set
- */
-export interface CharacterSetNote {
-  /** Unique identifier */
-  id: string;
-  /** Note content (text) */
-  text: string;
-  /** When the note was created */
-  createdAt: number;
-  /** When the note was last updated */
-  updatedAt: number;
-}
+// CharacterSetNote is now an alias for EntityNote (defined above)
+
+import type { UserMetadata as BaseUserMetadata } from "@/lib/types/metadata";
 
 /**
  * User-owned metadata (modifiable even for built-in sets)
- * These fields represent user preferences, not character set data.
- * They are preserved when built-in character sets are updated.
+ * @see UserMetadata in @/lib/types/metadata for the shared interface
  */
-export interface UserMetadata {
-  /** Whether this character set is pinned to appear first */
-  isPinned?: boolean;
-  /** User notes attached to this character set */
-  notes?: CharacterSetNote[];
-}
+export type UserMetadata = BaseUserMetadata;
 
 /**
  * Character set metadata for library storage
+ *
+ * Implements the same fields as BaseEntityMetadata from @/lib/types/metadata,
+ * but with stricter typing (required fields instead of optional) for character
+ * editor specific needs. See BaseEntityMetadata for documentation of shared fields.
  *
  * Note: isPinned and notes are "user-owned" fields that can be modified
  * even on built-in character sets and are preserved during updates.

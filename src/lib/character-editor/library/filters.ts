@@ -15,6 +15,9 @@ export type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 // Import for local use
 import type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 
+// Import shared filter state base
+import type { BaseLibraryFilterState } from "@/lib/filters/filterState";
+
 // Import shared filter utilities
 import {
   matchesOptionalStringFilter,
@@ -62,38 +65,34 @@ export type OriginFilterValue =
 
 /**
  * Library filter state
+ *
+ * Extends BaseLibraryFilterState with character-editor-specific filters.
+ * See BaseLibraryFilterState for inherited fields (searchQuery, manufacturerFilters, etc.)
  */
-export interface LibraryFilterState {
-  searchQuery: string;
+export interface LibraryFilterState extends BaseLibraryFilterState {
+  /** Character width filters (OR logic) */
   widthFilters: number[];
+  /** Character height filters (OR logic) */
   heightFilters: number[];
+  /** Character count filters (OR logic) */
   characterCountFilters: number[];
-  manufacturerFilters: string[];
-  systemFilters: string[];
-  chipFilters: string[];
-  localeFilters: string[];
-  tagFilters: string[];
-  sourceFilters: string[];
-  isPinnedFilters: IsPinnedFilterValue[];
+  /** Origin/source filters (OR logic) */
   originFilters: OriginFilterValue[];
 }
+
+// Import base filter state creation
+import { createEmptyBaseFilterState } from "@/lib/filters/filterState";
 
 /**
  * Create an empty filter state
  */
 export function createEmptyFilterState(): LibraryFilterState {
   return {
-    searchQuery: "",
+    ...createEmptyBaseFilterState(),
+    // Character-editor-specific filters
     widthFilters: [],
     heightFilters: [],
     characterCountFilters: [],
-    manufacturerFilters: [],
-    systemFilters: [],
-    chipFilters: [],
-    localeFilters: [],
-    tagFilters: [],
-    sourceFilters: [],
-    isPinnedFilters: [],
     originFilters: [],
   };
 }

@@ -239,7 +239,7 @@ export function createMockSnapshotStorage(): IBinarySnapshotStorage {
   };
 
   return {
-    // Base interface methods
+    // Base interface methods (ISnapshotStorageBase)
     save: saveSnapshot,
     getForEntity: getSnapshotsForDocument,
     getById: getSnapshotById,
@@ -250,7 +250,7 @@ export function createMockSnapshotStorage(): IBinarySnapshotStorage {
     isAtCapacity: isAtSnapshotCapacity,
     getMaxSnapshots: () => 10,
 
-    // Legacy method aliases
+    // IBinarySnapshotStorage legacy method aliases (required for interface compatibility)
     getSnapshotsForDocument,
     getSnapshotById,
     saveSnapshot,

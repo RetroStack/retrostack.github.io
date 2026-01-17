@@ -14,6 +14,10 @@ export type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 // Import for local use
 import type { SortDirection, IsPinnedFilterValue } from "@/lib/filters/types";
 
+// Import shared filter state base
+import type { BaseLibraryFilterState } from "@/lib/filters/filterState";
+import { createEmptyBaseFilterState } from "@/lib/filters/filterState";
+
 // Import shared filter utilities
 import {
   matchesOptionalStringFilter,
@@ -58,19 +62,17 @@ export type DateRangeFilter =
 
 /**
  * Library filter state
+ *
+ * Extends BaseLibraryFilterState with binary-editor-specific filters.
+ * See BaseLibraryFilterState for inherited fields (searchQuery, manufacturerFilters, etc.)
  */
-export interface LibraryFilterState {
-  searchQuery: string;
+export interface LibraryFilterState extends BaseLibraryFilterState {
+  /** File size range filters (OR logic) */
   fileSizeFilters: FileSizeRange[];
+  /** Origin/source type filters (OR logic) */
   originFilters: DocumentOrigin[];
-  tagFilters: string[];
-  isPinnedFilters: IsPinnedFilterValue[];
-  sourceFilters: string[];
+  /** Date range filters (OR logic) */
   dateRangeFilters: DateRangeFilter[];
-  manufacturerFilters: string[];
-  systemFilters: string[];
-  chipFilters: string[];
-  localeFilters: string[];
 }
 
 /**
@@ -78,17 +80,11 @@ export interface LibraryFilterState {
  */
 export function createEmptyFilterState(): LibraryFilterState {
   return {
-    searchQuery: "",
+    ...createEmptyBaseFilterState(),
+    // Binary-editor-specific filters
     fileSizeFilters: [],
     originFilters: [],
-    tagFilters: [],
-    isPinnedFilters: [],
-    sourceFilters: [],
     dateRangeFilters: [],
-    manufacturerFilters: [],
-    systemFilters: [],
-    chipFilters: [],
-    localeFilters: [],
   };
 }
 

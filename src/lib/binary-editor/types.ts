@@ -5,6 +5,8 @@
  * selection, display settings, regions, bookmarks, and search functionality.
  */
 
+import type { BaseEntityMetadata } from "@/lib/types/metadata";
+
 // =============================================================================
 // Core Document Types
 // =============================================================================
@@ -23,39 +25,23 @@ export interface BinaryDocument {
 
 /**
  * Metadata for a binary document (stored separately from binary data)
+ *
+ * Extends BaseEntityMetadata with binary-specific fields like fileName, fileSize, origin, etc.
+ * See BaseEntityMetadata in @/lib/types/metadata for documentation of inherited fields.
  */
-export interface BinaryDocumentMetadata {
-  id: string;
-  name: string;
+export interface BinaryDocumentMetadata extends BaseEntityMetadata {
+  /** Original file name */
   fileName: string;
+  /** File size in bytes */
   fileSize: number;
-  createdAt: number;
-  updatedAt: number;
+  /** Document checksums */
   checksums?: DocumentChecksums;
   /** Origin of the document */
   origin: DocumentOrigin;
   /** For documents imported from Character Editor */
   characterEditorId?: string;
-  /** Optional description */
-  description?: string;
-  /** Source attribution ("yourself" for user-created, or URL/name for external source) */
-  source?: string;
-  /** Manufacturer of the hardware this binary is for (e.g., "Intel", "Commodore") */
-  manufacturer?: string;
-  /** System/platform this binary is for (e.g., "8080", "C64") */
-  system?: string;
-  /** ROM chip this binary is intended for (e.g., "Intel 27256", "AT28C256") */
-  chip?: string;
-  /** Locale/region this binary is optimized for (e.g., "US", "UK", "German") */
-  locale?: string;
-  /** Whether this document is pinned to top of library */
-  isPinned?: boolean;
-  /** User-defined tags */
-  tags?: string[];
   /** For documents linked to a character set (dual-mode editing) */
   linkedCharacterSetId?: string;
-  /** Whether this is a built-in/read-only document */
-  isBuiltIn?: boolean;
 }
 
 /**
