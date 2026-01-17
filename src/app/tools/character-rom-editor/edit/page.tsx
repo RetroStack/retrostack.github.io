@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { EditView } from "./EditView";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Edit Character Set - RetroStack",
@@ -20,8 +21,13 @@ function LoadingFallback() {
 
 export default function EditPage() {
   return (
-    <Suspense fallback={<LoadingFallback />}>
-      <EditView />
-    </Suspense>
+    <ErrorBoundary
+      title="Editor Error"
+      message="The character editor encountered an error. Your work may have been auto-saved."
+    >
+      <Suspense fallback={<LoadingFallback />}>
+        <EditView />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

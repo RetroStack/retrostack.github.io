@@ -1,22 +1,15 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
-import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
+import { ImportWizardLayout } from "@/components/character-editor/import/ImportWizardLayout";
 import { MetadataStep } from "@/components/character-editor/import/MetadataStep";
 import { DimensionPresetSelector } from "@/components/character-editor/selectors/DimensionPresetSelector";
 import { PaddingDirectionSelector } from "@/components/character-editor/selectors/PaddingDirectionSelector";
 import { BitDirectionSelector } from "@/components/character-editor/selectors/BitDirectionSelector";
 import { ByteOrderSelector } from "@/components/character-editor/selectors/ByteOrderSelector";
-import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
-import { useEditorReturn } from "@/hooks/character-editor/useEditorReturn";
+import { useImportWizardState } from "@/hooks/character-editor/useImportWizardState";
 import { useResizeObserver } from "@/hooks/useResizeObserver";
 import {
   TextImportOptions,
@@ -24,9 +17,7 @@ import {
   parseTextToCharacters,
   getParseResultSummary,
 } from "@/lib/character-editor/import/textImport";
-import { CharacterSetConfig, Character, generateId } from "@/lib/character-editor/types";
-
-type WizardStep = 1 | 2 | 3;
+import { CharacterSetConfig, Character } from "@/lib/character-editor/types";
 
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
 
@@ -34,37 +25,36 @@ const STEP_LABELS = ["Configure", "Metadata", "Save"];
  * Text import view - Import characters from pasted byte data
  */
 export function TextImportView() {
-  const router = useRouter();
-  const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
-  const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
-  const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
+  const {
+    step,
+    handleNext,
+    handleBack,
+    metadata,
+    setName,
+    setDescription,
+    setManufacturer,
+    setSystem,
+    setChip,
+    setLocale,
+    setSource,
+    setTags,
+    saving,
+    saveError,
+    handleSave,
+    importHubUrl,
+    isMetadataValid,
+  } = useImportWizardState({
+    origin: "text",
+    initialName: "Imported Character Set",
+  });
 
-  // Current step
-  const [step, setStep] = useState<WizardStep>(1);
+  const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
 
   // Step 1: Text input state
   const [textInput, setTextInput] = useState("");
 
   // Import options
   const [options, setOptions] = useState<TextImportOptions>(getDefaultTextImportOptions());
-
-  // Step 2: Metadata state
-  const [name, setName] = useState("Imported Character Set");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-
-  // Saving state
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Parse result
   const parseResult = useMemo(() => {
@@ -117,118 +107,31 @@ export function TextImportView() {
   const hasText = textInput.trim().length > 0;
   const hasCharacters = parseResult && parseResult.characters.length > 0;
   const canProceedStep1 = hasCharacters;
-  const canProceedStep2 = name.trim().length > 0;
-  const canSave = canProceedStep1 && canProceedStep2;
+  const canSave = canProceedStep1 && isMetadataValid;
 
   // Update option handlers
   const updateOption = useCallback(<K extends keyof TextImportOptions>(key: K, value: TextImportOptions[K]) => {
     setOptions((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const handleNext = useCallback(() => {
-    if (step < 3) {
-      setStep((step + 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleBack = useCallback(() => {
-    if (step > 1) {
-      setStep((step - 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleSave = useCallback(
-    async (openEditor: boolean = false) => {
-      if (!parseResult || !name.trim()) {
-        setSaveError("Please provide a name for the character set");
-        return;
-      }
-
-      try {
-        setSaving(true);
-        setSaveError(null);
-
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "text" as const,
-          },
-          config: parseResult.config,
-          characters: parseResult.characters,
-        };
-
-        await save(characterSet);
-
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
-      } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
-      } finally {
-        setSaving(false);
-      }
+  // Save handler that uses the hook's handleSave with parsed data
+  const onSave = useCallback(
+    (openEditor: boolean) => {
+      if (!parseResult) return;
+      handleSave(parseResult.characters, parseResult.config, openEditor);
     },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router]
+    [parseResult, handleSave]
   );
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-6">
-            <Link
-              href={importHubUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              Back to Import
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Import from Code</NeonText>
-            </h1>
-          </div>
-
-          {/* Step indicator */}
-          <ImportStepIndicator
-            currentStep={step}
-            totalSteps={3}
-            labels={STEP_LABELS}
-          />
-
-          {/* Step content */}
-          <div className="max-w-4xl mx-auto">
-            {/* Step 1: Configure */}
+    <ImportWizardLayout
+      title="Import from Code"
+      currentStep={step}
+      stepLabels={STEP_LABELS}
+      backUrl={importHubUrl}
+      maxContentWidth="max-w-4xl"
+    >
+      {/* Step 1: Configure */}
             {step === 1 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
@@ -441,21 +344,21 @@ Examples:
             {step === 2 && (
               <div className="space-y-6 max-w-2xl mx-auto">
                 <MetadataStep
-                  name={name}
+                  name={metadata.name}
                   onNameChange={setName}
-                  description={description}
+                  description={metadata.description}
                   onDescriptionChange={setDescription}
-                  manufacturer={manufacturer}
+                  manufacturer={metadata.manufacturer}
                   onManufacturerChange={setManufacturer}
-                  system={system}
+                  system={metadata.system}
                   onSystemChange={setSystem}
-                  chip={chip}
+                  chip={metadata.chip}
                   onChipChange={setChip}
-                  locale={locale}
+                  locale={metadata.locale}
                   onLocaleChange={setLocale}
-                  source={source}
+                  source={metadata.source}
                   onSourceChange={setSource}
-                  tags={tags}
+                  tags={metadata.tags}
                   onTagsChange={setTags}
                 />
 
@@ -466,7 +369,7 @@ Examples:
                   </Button>
                   <Button
                     onClick={handleNext}
-                    disabled={!canProceedStep2}
+                    disabled={!isMetadataValid}
                     variant="cyan"
                   >
                     Next
@@ -492,7 +395,7 @@ Examples:
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="text-gray-500">Name:</span>
-                      <span className="ml-2 text-gray-200">{name}</span>
+                      <span className="ml-2 text-gray-200">{metadata.name}</span>
                     </div>
                     <div>
                       <span className="text-gray-500">Characters:</span>
@@ -502,10 +405,10 @@ Examples:
                       <span className="text-gray-500">Dimensions:</span>
                       <span className="ml-2 text-gray-200">{config.width}x{config.height}</span>
                     </div>
-                    {description && (
+                    {metadata.description && (
                       <div className="col-span-2">
                         <span className="text-gray-500">Description:</span>
-                        <span className="ml-2 text-gray-200">{description}</span>
+                        <span className="ml-2 text-gray-200">{metadata.description}</span>
                       </div>
                     )}
                   </div>
@@ -548,14 +451,14 @@ Examples:
                   </Button>
                   <div className="flex gap-3">
                     <Button
-                      onClick={() => handleSave(false)}
+                      onClick={() => onSave(false)}
                       disabled={!canSave || saving}
                       variant="cyan"
                     >
                       {saving ? "Saving..." : "Save to Library"}
                     </Button>
                     <Button
-                      onClick={() => handleSave(true)}
+                      onClick={() => onSave(true)}
                       disabled={!canSave || saving}
                       variant="pink"
                     >
@@ -565,11 +468,6 @@ Examples:
                 </div>
               </div>
             )}
-          </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+    </ImportWizardLayout>
   );
 }

@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { EditView } from "./EditView";
 import { SpinnerIcon } from "@/components/ui/icons/UIIcons";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Edit - Binary ROM Editor - RetroStack",
@@ -21,8 +22,13 @@ function EditViewLoader() {
 
 export default function BinaryEditorEditPage() {
   return (
-    <Suspense fallback={<EditViewLoader />}>
-      <EditView />
-    </Suspense>
+    <ErrorBoundary
+      title="Editor Error"
+      message="The binary editor encountered an error. Your work may have been auto-saved."
+    >
+      <Suspense fallback={<EditViewLoader />}>
+        <EditView />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

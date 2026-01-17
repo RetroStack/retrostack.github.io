@@ -25,31 +25,18 @@ test.describe("Character Editor - Library Page", () => {
   });
 
   test("displays character set cards", async ({ page }) => {
-    // Wait for character sets to load (they come from IndexedDB/built-in data)
-    // Look for library cards or grid items
-    const libraryContent = page.locator('[class*="library"], [class*="grid"]').first();
-    await expect(libraryContent).toBeVisible({ timeout: 10000 });
+    // Wait for character sets to load by looking for edit links (stable selector)
+    const editLink = page.locator('a[href*="/edit?id="]').first();
+    await expect(editLink).toBeVisible({ timeout: 10000 });
   });
 
   test("can navigate to edit page from library", async ({ page }) => {
-    // Wait for the page to load character sets
-    await page.waitForTimeout(1000);
+    // Wait for edit links to be visible (indicates content has loaded)
+    const editLink = page.locator('a[href*="/edit?id="]').first();
+    await expect(editLink).toBeVisible({ timeout: 10000 });
 
-    // Look for an "Edit" button or a character set card to click
-    const editButton = page.getByRole("button", { name: /edit/i }).first();
-    const cardLink = page.locator('a[href*="/edit"]').first();
-
-    if (await editButton.isVisible()) {
-      await editButton.click();
-    } else if (await cardLink.isVisible()) {
-      await cardLink.click();
-    } else {
-      // Click on a character set card which should navigate to edit
-      const card = page.locator('[class*="card"], [class*="Card"]').first();
-      if (await card.isVisible()) {
-        await card.click();
-      }
-    }
+    // Click the first edit link
+    await editLink.click();
 
     // Should navigate to edit page
     await expect(page).toHaveURL(/\/edit\?id=/, { timeout: 5000 });
@@ -59,8 +46,8 @@ test.describe("Character Editor - Library Page", () => {
 test.describe("Character Editor - Library Pagination", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
-    // Wait for library to load
-    await page.waitForTimeout(1500);
+    // Wait for library to load by checking for edit links
+    await page.locator('a[href*="/edit?id="]').first().waitFor({ state: "visible", timeout: 10000 });
   });
 
   test("displays pagination controls when there are enough items", async ({ page }) => {
@@ -101,9 +88,9 @@ test.describe("Character Editor - Library Pagination", () => {
     const showLabel = page.locator("text=Show:");
 
     if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Count initial cards
-      const initialCards = page.locator('[class*="Card"]').filter({ has: page.locator('a[href*="/edit"]') });
-      const initialCount = await initialCards.count();
+      // Count initial cards using stable selector
+      const editLinks = page.locator('a[href*="/edit?id="]');
+      const initialCount = await editLinks.count();
 
       // Click on page size dropdown and select a different option
       const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
@@ -113,12 +100,11 @@ test.describe("Character Editor - Library Pagination", () => {
       const optionAll = page.locator('[role="option"]').filter({ hasText: "All" });
       await optionAll.click();
 
-      // Wait for update
-      await page.waitForTimeout(500);
+      // Wait for dropdown to close and content to update
+      await expect(optionAll).not.toBeVisible({ timeout: 3000 });
 
       // Count cards after selecting "All"
-      const newCards = page.locator('[class*="Card"]').filter({ has: page.locator('a[href*="/edit"]') });
-      const newCount = await newCards.count();
+      const newCount = await editLinks.count();
 
       // If there were more items than initial page size, count should increase
       // At minimum, count should be >= initial count
@@ -144,7 +130,7 @@ test.describe("Character Editor - Library Pagination", () => {
           const nextButton = page.locator('button[aria-label="Next page"]');
           if (await nextButton.isEnabled()) {
             await nextButton.click();
-            await page.waitForTimeout(300);
+            await page.waitForLoadState("domcontentloaded");
 
             // Verify page changed
             const newPageText = await pageIndicator.textContent();
@@ -158,7 +144,7 @@ test.describe("Character Editor - Library Pagination", () => {
           const prevButton = page.locator('button[aria-label="Previous page"]');
           if (await prevButton.isEnabled()) {
             await prevButton.click();
-            await page.waitForTimeout(300);
+            await page.waitForLoadState("domcontentloaded");
           }
         }
       }
@@ -180,7 +166,7 @@ test.describe("Character Editor - Library Pagination", () => {
           const lastButton = page.locator('button[aria-label="Last page"]');
           if (await lastButton.isEnabled()) {
             await lastButton.click();
-            await page.waitForTimeout(300);
+            await page.waitForLoadState("domcontentloaded");
 
             // Verify we're on last page
             const newPageText = await pageIndicator.textContent();
@@ -194,7 +180,7 @@ test.describe("Character Editor - Library Pagination", () => {
           const firstButton = page.locator('button[aria-label="First page"]');
           if (await firstButton.isEnabled()) {
             await firstButton.click();
-            await page.waitForTimeout(300);
+            await page.waitForLoadState("domcontentloaded");
 
             // Verify we're on first page
             const finalPageText = await pageIndicator.textContent();
@@ -217,7 +203,7 @@ test.describe("Character Editor - Library Pagination", () => {
     const searchInput = page.locator('input[placeholder*="Search"]');
     if (await searchInput.isVisible()) {
       await searchInput.fill("Commodore");
-      await page.waitForTimeout(500);
+      await page.waitForLoadState("domcontentloaded");
 
       // Result count should update to show filtered count
       const filteredText = page.locator("text=/Showing \\d+ of \\d+/");
@@ -239,7 +225,7 @@ test.describe("Character Editor - Library Pagination", () => {
       const nextButton = page.locator('button[aria-label="Next page"]');
       if (await nextButton.isEnabled()) {
         await nextButton.click();
-        await page.waitForTimeout(300);
+        await page.waitForLoadState("domcontentloaded");
 
         // Verify we're on page 2
         let pageText = await pageIndicator.textContent();
@@ -249,7 +235,7 @@ test.describe("Character Editor - Library Pagination", () => {
           const searchInput = page.locator('input[placeholder*="Search"]');
           if (await searchInput.isVisible()) {
             await searchInput.fill("a");
-            await page.waitForTimeout(500);
+            await page.waitForLoadState("domcontentloaded");
 
             // Page should reset to 1 after filter change
             if (await pageIndicator.isVisible()) {
@@ -275,7 +261,7 @@ test.describe("Character Editor - Library Pagination", () => {
 
       const optionAll = page.locator('[role="option"]').filter({ hasText: "All" });
       await optionAll.click();
-      await page.waitForTimeout(500);
+      await page.waitForLoadState("domcontentloaded");
 
       // Page navigation should be hidden (no page indicator when showing all)
       const pageIndicator = page.locator("text=/\\d+\\s*\\/\\s*\\d+/");
@@ -296,14 +282,16 @@ test.describe("Character Editor - Library Pagination", () => {
 
       const option50 = page.locator('[role="option"]').filter({ hasText: "50" });
       await option50.click();
-      await page.waitForTimeout(500);
+      await page.waitForLoadState("domcontentloaded");
 
       // Reload the page
       await page.reload({ waitUntil: "networkidle" });
-      await page.waitForTimeout(1000);
+
+      // Wait for dropdown to be visible
+      const dropdownButton = page.locator('button[aria-label="Items per page"]');
+      await expect(dropdownButton).toBeVisible({ timeout: 5000 });
 
       // Verify page size is still 50
-      const dropdownButton = page.locator('button[aria-label="Items per page"]');
       const buttonText = await dropdownButton.textContent();
       expect(buttonText).toContain("50");
     }
@@ -315,24 +303,19 @@ test.describe("Character Editor - Edit Page", () => {
     // Navigate to library first
     await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
 
-    // Wait for content to load
-    await page.waitForTimeout(1500);
-
-    // Find and click on a character set to edit
-    // First try to find an edit link or button
+    // Wait for edit links to be visible (indicates content has loaded)
     const editLink = page.locator('a[href*="/edit?id="]').first();
+    await expect(editLink).toBeVisible({ timeout: 10000 });
 
-    if (await editLink.isVisible({ timeout: 3000 })) {
-      await editLink.click();
-    } else {
-      // Try clicking on a card that might lead to edit
-      const card = page.locator('[role="button"], [class*="card"]').first();
-      await card.click();
-    }
+    // Click the first edit link
+    await editLink.click();
 
     // Wait for edit page to load
     await page.waitForURL(/\/edit\?id=/, { timeout: 10000 });
     await page.waitForLoadState("networkidle");
+
+    // Wait for canvas to be visible (indicates editor is ready)
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 5000 });
   });
 
   test("loads editor page with all main components", async ({ page }) => {
@@ -436,7 +419,7 @@ test.describe("Character Editor - Character Navigation", () => {
       const gridItems = page.locator('[role="option"], [data-grid-index]');
       if ((await gridItems.count()) > 1) {
         await gridItems.nth(1).click();
-        await page.waitForTimeout(200);
+        await page.waitForLoadState("domcontentloaded");
 
         // Index display should update (or at least be visible)
         await expect(indexDisplay).toBeVisible();
@@ -461,7 +444,7 @@ test.describe("Character Editor - Keyboard Navigation", () => {
 
     // Press arrow right/down to move to next character
     await page.keyboard.press("ArrowRight");
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
 
     // Check if selection moved (should now select next item)
     const newSelected = page.locator('[aria-selected="true"]').first();
@@ -490,7 +473,7 @@ test.describe("Character Editor - Keyboard Navigation", () => {
 
     // Now press Ctrl+Z to undo
     await page.keyboard.press("Control+z");
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
 
     // Undo button should still be available (or disabled if nothing to undo)
     // The test passes if no error occurred
@@ -524,14 +507,14 @@ test.describe("Character Editor - Pixel Editing", () => {
     const clickY = box!.height / 3;
 
     await canvas.click({ position: { x: clickX, y: clickY } });
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
 
     // The canvas should re-render (we can't easily verify pixel state,
     // but we verify the interaction doesn't cause errors)
 
     // Click again to toggle back
     await canvas.click({ position: { x: clickX, y: clickY } });
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
   });
 
   test("drag painting works on canvas", async ({ page }) => {
@@ -553,7 +536,7 @@ test.describe("Character Editor - Pixel Editing", () => {
     await page.mouse.up();
 
     // The operation should complete without errors
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
   });
 
   test("canvas shows crosshair cursor for interactive mode", async ({ page }) => {
@@ -594,7 +577,7 @@ test.describe("Character Editor - Transform Operations", () => {
     if (await flipHBtn.isVisible({ timeout: 2000 })) {
       // Click the button
       await flipHBtn.click();
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Verify no errors occurred (button should still be visible)
       await expect(flipHBtn).toBeVisible();
@@ -608,11 +591,11 @@ test.describe("Character Editor - Transform Operations", () => {
     if (await invertBtn.isVisible({ timeout: 2000 })) {
       // Click invert
       await invertBtn.click();
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Click again to invert back
       await invertBtn.click();
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Button should still be functional
       await expect(invertBtn).toBeEnabled();
@@ -625,7 +608,7 @@ test.describe("Character Editor - Transform Operations", () => {
 
     if (await shiftUpBtn.isVisible({ timeout: 2000 })) {
       await shiftUpBtn.click();
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
       await expect(shiftUpBtn).toBeEnabled();
     }
   });
@@ -643,7 +626,7 @@ test.describe("Character Editor - Transform Operations", () => {
 
     // Press R to rotate
     await page.keyboard.press("r");
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
 
     // No error should occur
   });
@@ -654,11 +637,11 @@ test.describe("Character Editor - Transform Operations", () => {
 
     // Press I to invert
     await page.keyboard.press("i");
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
 
     // Press I again to invert back
     await page.keyboard.press("i");
-    await page.waitForTimeout(100);
+    await page.waitForLoadState("domcontentloaded");
   });
 });
 
@@ -686,11 +669,11 @@ test.describe("Character Editor - Undo/Redo", () => {
     if (box) {
       // Make a pixel change
       await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Undo with Ctrl+Z
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
     }
 
     // Undo button might now be disabled (no more history)
@@ -705,15 +688,15 @@ test.describe("Character Editor - Undo/Redo", () => {
     if (box) {
       // Make a change
       await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Undo
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Redo with Ctrl+Y
       await page.keyboard.press("Control+y");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
     }
   });
 
@@ -725,15 +708,15 @@ test.describe("Character Editor - Undo/Redo", () => {
     if (box) {
       // Make a change
       await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Undo
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Redo with Ctrl+Shift+Z
       await page.keyboard.press("Control+Shift+z");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
     }
   });
 
@@ -745,23 +728,23 @@ test.describe("Character Editor - Undo/Redo", () => {
     if (box) {
       // Make multiple changes
       await canvas.click({ position: { x: box.width / 3, y: box.height / 3 } });
-      await page.waitForTimeout(50);
+      await page.waitForLoadState("domcontentloaded");
       await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForTimeout(50);
+      await page.waitForLoadState("domcontentloaded");
       await canvas.click({ position: { x: (box.width * 2) / 3, y: (box.height * 2) / 3 } });
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Undo multiple times
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(50);
+      await page.waitForLoadState("domcontentloaded");
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(50);
+      await page.waitForLoadState("domcontentloaded");
       await page.keyboard.press("Control+z");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
 
       // Redo once
       await page.keyboard.press("Control+y");
-      await page.waitForTimeout(100);
+      await page.waitForLoadState("domcontentloaded");
     }
   });
 });
@@ -841,26 +824,17 @@ async function navigateToEditPage(page: Page): Promise<void> {
   // Go to library first
   await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
 
-  // Wait for content to load
-  await page.waitForTimeout(1500);
-
-  // Find and click on a character set to edit
+  // Wait for edit links to be visible (indicates content has loaded)
   const editLink = page.locator('a[href*="/edit?id="]').first();
+  await expect(editLink).toBeVisible({ timeout: 10000 });
 
-  if (await editLink.isVisible({ timeout: 5000 })) {
-    await editLink.click();
-  } else {
-    // Try alternative navigation - click on a card
-    const card = page.locator('[class*="card"], [class*="Card"]').first();
-    if (await card.isVisible()) {
-      await card.click();
-    }
-  }
+  // Click the first edit link
+  await editLink.click();
 
   // Wait for edit page to load
   await page.waitForURL(/\/edit\?id=/, { timeout: 10000 });
   await page.waitForLoadState("networkidle");
 
-  // Additional wait for React to hydrate
-  await page.waitForTimeout(500);
+  // Wait for canvas to be visible (indicates editor is ready)
+  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 5000 });
 }

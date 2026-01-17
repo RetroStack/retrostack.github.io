@@ -17,22 +17,13 @@
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
 import { useTimer } from "@/hooks/useTimer";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/lib/storage/interfaces";
+import type { AutoSaveDataBase } from "@/lib/storage/snapshotInterfaces";
+
+// Re-export for consumers that import from this module
+export type { AutoSaveDataBase };
 
 /** Default auto-save interval in milliseconds */
 export const DEFAULT_AUTO_SAVE_INTERVAL = 30000; // 30 seconds
-
-/**
- * Base auto-save data structure
- * Tool-specific hooks extend this with their own fields
- */
-export interface AutoSaveDataBase {
-  /** Entity ID being edited */
-  entityId: string;
-  /** Timestamp of the auto-save */
-  timestamp: number;
-  /** Whether the data was dirty when saved */
-  isDirty: boolean;
-}
 
 /**
  * Options for the useAutoSaveBase hook

@@ -298,9 +298,10 @@ export function CharacterEditorLibrary() {
         await togglePinned(id);
       } catch (e) {
         console.error("Failed to toggle pinned:", e);
+        toast.error("Failed to toggle pinned status");
       }
     },
-    [togglePinned],
+    [togglePinned, toast],
   );
 
   const handleEditMetadata = useCallback((id: string) => {

@@ -71,6 +71,8 @@ export interface AutoSaveDataBase {
   entityId: string;
   /** Timestamp of the auto-save */
   timestamp: number;
+  /** Whether the data was dirty (had unsaved changes) when saved */
+  isDirty: boolean;
 }
 
 /**

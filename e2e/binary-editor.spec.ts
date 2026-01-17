@@ -101,7 +101,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
     await page.reload({ waitUntil: "networkidle" });
 
     // Wait for content to load
-    await page.waitForTimeout(1000);
+    await page.waitForLoadState("domcontentloaded");
 
     // The page content should now include hex bytes
     const pageContent = await page.content();
@@ -128,7 +128,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
     }, base64);
 
     await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("domcontentloaded");
 
     // Should show file size (256 bytes) somewhere on the page
     const pageContent = await page.content();
@@ -150,7 +150,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
     }, base64);
 
     await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("domcontentloaded");
 
     // Try to click on a hex cell
     const hexCell = page.locator('[data-offset]').first();
@@ -181,7 +181,7 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
     }, base64);
 
     await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(500);
+    await page.waitForLoadState("domcontentloaded");
   }
 
   test("arrow keys navigate without errors", async ({ page }) => {
