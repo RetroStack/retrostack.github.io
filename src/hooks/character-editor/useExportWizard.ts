@@ -33,6 +33,11 @@ import {
   getDefaultJsonOptions,
   getBackNavigation,
 } from "@/lib/character-editor/exports/wizardTypes";
+import {
+  buildWizardUrl,
+  parseWizardFullUrl,
+  type WizardUrlFullState,
+} from "@/lib/character-editor/exports/urlSerialization";
 import { getDefaultLayoutOptions } from "@/lib/character-editor/exports/multiTypes";
 import {
   getDefaultCHeaderOptions,
@@ -196,6 +201,13 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // Track if initial URL state has been applied
   const initializedRef = useRef(false);
 
+  // URL sync refs for preventing circular updates and debouncing
+  const urlSyncRef = useRef({
+    isUpdatingFromUrl: false,    // Flag to prevent circular URL→state→URL loops
+    lastSerializedUrl: "",       // Compare before updating to avoid unnecessary replaceState
+    updateTimer: null as ReturnType<typeof setTimeout> | null,
+  });
+
   // Core state - initialize with defaults, URL state applied in effect
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -276,26 +288,44 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         setLoading(true);
         setError(null);
 
-        // Parse URL state
-        const urlState = parseWizardUrlState(searchParams);
+        // Parse full URL state including hash for format options
+        const hash = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+        const fullState = parseWizardFullUrl(searchParams, hash);
+
+        // Mark that we're updating from URL to prevent circular updates
+        urlSyncRef.current.isUpdatingFromUrl = true;
 
         // Apply URL state
-        if (urlState.format) {
-          setExportFormat(urlState.format);
-          setFormatOptions(getDefaultFormatOptions(urlState.format));
+        if (fullState.format) {
+          setExportFormat(fullState.format);
+          // Use format options from URL if available, otherwise use defaults
+          if (fullState.formatOptions) {
+            setFormatOptions(fullState.formatOptions);
+          } else {
+            setFormatOptions(getDefaultFormatOptions(fullState.format));
+          }
         }
-        if (urlState.step) {
-          setCurrentStep(urlState.step);
+        if (fullState.step) {
+          setCurrentStep(fullState.step);
         }
-        if (urlState.ids && urlState.ids.length > 0) {
-          setSelectedRomIds(urlState.ids);
-          await loadRomsFromIds(urlState.ids);
+        if (fullState.ids && fullState.ids.length > 0) {
+          setSelectedRomIds(fullState.ids);
+          await loadRomsFromIds(fullState.ids);
         }
-        if (urlState.source) {
-          setSource(urlState.source);
+        if (fullState.source) {
+          setSource(fullState.source);
         }
+        if (fullState.filename) {
+          setFilename(fullState.filename);
+        }
+
+        // Reset the flag after state updates complete
+        requestAnimationFrame(() => {
+          urlSyncRef.current.isUpdatingFromUrl = false;
+        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to initialize wizard");
+        urlSyncRef.current.isUpdatingFromUrl = false;
       } finally {
         setLoading(false);
       }
@@ -305,15 +335,93 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libraryLoading]);
 
-  // Update URL when ROM IDs change
-  const updateUrl = useCallback((ids: string[]) => {
-    const params = new URLSearchParams();
-    if (ids.length > 0) {
-      params.set("ids", ids.join(","));
+  // Legacy updateUrl function - kept for backward compatibility with ROM management
+  // but now deferred to the debounced URL sync effect for actual updates
+  const updateUrl = useCallback((_ids: string[]) => {
+    // URL updates are now handled by the debounced URL sync effect
+    // This function is kept to maintain the existing API but no longer
+    // directly updates the URL - that's handled by the central sync effect
+  }, []);
+
+  // Debounced URL sync when state changes
+  useEffect(() => {
+    // Don't sync until initialized
+    if (!initializedRef.current) return;
+    // Don't sync if we're currently updating from URL (prevents circular updates)
+    if (urlSyncRef.current.isUpdatingFromUrl) return;
+
+    // Clear existing timer
+    if (urlSyncRef.current.updateTimer) {
+      clearTimeout(urlSyncRef.current.updateTimer);
     }
-    const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
-    window.history.replaceState(null, "", newUrl);
-  }, [pathname]);
+
+    // Debounce 300ms to batch rapid state changes
+    urlSyncRef.current.updateTimer = setTimeout(() => {
+      const state: WizardUrlFullState = {
+        ids: selectedRomIds,
+        format: exportFormat,
+        step: currentStep,
+        source,
+        filename: filename || undefined,
+        formatOptions,
+      };
+
+      const url = buildWizardUrl(state, pathname);
+
+      // Only update if URL actually changed
+      if (url !== urlSyncRef.current.lastSerializedUrl) {
+        urlSyncRef.current.lastSerializedUrl = url;
+        window.history.replaceState(null, "", url);
+      }
+    }, 300);
+
+    return () => {
+      if (urlSyncRef.current.updateTimer) {
+        clearTimeout(urlSyncRef.current.updateTimer);
+      }
+    };
+  }, [selectedRomIds, exportFormat, currentStep, source, filename, formatOptions, pathname]);
+
+  // Handle browser back/forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash.slice(1);
+      const fullState = parseWizardFullUrl(params, hash);
+
+      // Mark that we're updating from URL
+      urlSyncRef.current.isUpdatingFromUrl = true;
+
+      // Apply state from URL
+      if (fullState.ids) {
+        setSelectedRomIds(fullState.ids);
+        loadRomsFromIds(fullState.ids);
+      }
+      if (fullState.format) {
+        setExportFormat(fullState.format);
+      }
+      if (fullState.step) {
+        setCurrentStep(fullState.step);
+      }
+      if (fullState.source) {
+        setSource(fullState.source);
+      }
+      if (fullState.filename) {
+        setFilename(fullState.filename);
+      }
+      if (fullState.formatOptions) {
+        setFormatOptions(fullState.formatOptions);
+      }
+
+      // Reset the flag after state updates complete
+      requestAnimationFrame(() => {
+        urlSyncRef.current.isUpdatingFromUrl = false;
+      });
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [loadRomsFromIds]);
 
   // ROM management
   const addRom = useCallback(async (id: string) => {
@@ -672,17 +780,36 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
   // Refresh from URL
   const refreshFromUrl = useCallback(async () => {
-    const urlState = parseWizardUrlState(searchParams);
-    if (urlState.ids) {
-      setSelectedRomIds(urlState.ids);
-      await loadRomsFromIds(urlState.ids);
+    const hash = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+    const fullState = parseWizardFullUrl(searchParams, hash);
+
+    // Mark that we're updating from URL
+    urlSyncRef.current.isUpdatingFromUrl = true;
+
+    if (fullState.ids) {
+      setSelectedRomIds(fullState.ids);
+      await loadRomsFromIds(fullState.ids);
     }
-    if (urlState.format) {
-      setExportFormat(urlState.format);
+    if (fullState.format) {
+      setExportFormat(fullState.format);
     }
-    if (urlState.step) {
-      setCurrentStep(urlState.step);
+    if (fullState.step) {
+      setCurrentStep(fullState.step);
     }
+    if (fullState.source) {
+      setSource(fullState.source);
+    }
+    if (fullState.filename) {
+      setFilename(fullState.filename);
+    }
+    if (fullState.formatOptions) {
+      setFormatOptions(fullState.formatOptions);
+    }
+
+    // Reset the flag after state updates complete
+    requestAnimationFrame(() => {
+      urlSyncRef.current.isUpdatingFromUrl = false;
+    });
   }, [searchParams, loadRomsFromIds]);
 
   return {

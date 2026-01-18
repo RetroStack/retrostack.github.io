@@ -351,20 +351,6 @@ export function parseWizardUrlState(searchParams: URLSearchParams): WizardUrlSta
 }
 
 /**
- * Check if a string is a valid wizard export format
- */
-function isValidFormat(format: string): format is WizardExportFormat {
-  return ["binary", "source-code", "png", "reference-sheet", "json"].includes(format);
-}
-
-/**
- * Check if a string is a valid source tool
- */
-function isValidSource(source: string): source is WizardSourceTool {
-  return ["character-rom-editor", "binary-rom-editor"].includes(source);
-}
-
-/**
  * Serialize wizard state to URL search params
  */
 export function serializeWizardUrlState(state: WizardUrlState): string {
@@ -388,6 +374,28 @@ export function serializeWizardUrlState(state: WizardUrlState): string {
 
   const result = params.toString();
   return result ? `?${result}` : "";
+}
+
+/**
+ * Check if a string is a valid wizard export format
+ */
+export function isValidFormat(format: string): format is WizardExportFormat {
+  return ["binary", "source-code", "png", "reference-sheet", "json"].includes(format);
+}
+
+/**
+ * Check if a string is a valid source tool
+ */
+export function isValidSource(source: string): source is WizardSourceTool {
+  return ["character-rom-editor", "binary-rom-editor"].includes(source);
+}
+
+/**
+ * Extended wizard URL state that includes format options and filename
+ */
+export interface WizardUrlFullState extends WizardUrlState {
+  formatOptions?: FormatOptions;
+  filename?: string;
 }
 
 /**
