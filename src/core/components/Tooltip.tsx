@@ -39,7 +39,7 @@ export function Tooltip({
   delay = 300,
   disabled = false,
 }: TooltipProps) {
-  const isTouchScreen = !useIsTouchScreen();
+  const isTouchScreen = useIsTouchScreen();
   const [isVisible, setIsVisible] = useState(false);
   const [actualPosition, setActualPosition] = useState(position);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
