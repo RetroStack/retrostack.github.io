@@ -85,10 +85,12 @@ interface FormatCardProps {
   format: ExportFormatMeta;
   isSelected: boolean;
   isMultiRom: boolean;
+  isDisabled?: boolean;
+  disabledReason?: string;
   onSelect: () => void;
 }
 
-function FormatCard({ format, isSelected, isMultiRom, onSelect }: FormatCardProps) {
+function FormatCard({ format, isSelected, isMultiRom, isDisabled, disabledReason, onSelect }: FormatCardProps) {
   const colorClasses = {
     cyan: {
       icon: "text-retro-cyan",
@@ -118,13 +120,21 @@ function FormatCard({ format, isSelected, isMultiRom, onSelect }: FormatCardProp
 
   const colors = colorClasses[format.iconColor];
 
+  const handleClick = () => {
+    if (isDisabled) return;
+    onSelect();
+  };
+
   return (
     <button
-      onClick={onSelect}
+      onClick={handleClick}
+      disabled={isDisabled}
       className={`
-        w-full text-left p-4 rounded-lg border-2 transition-all
+        w-full text-left p-4 rounded-lg border-2 transition-all relative
         ${
-          isSelected
+          isDisabled
+            ? "border-retro-grid/20 opacity-50 cursor-not-allowed"
+            : isSelected
             ? `${colors.border} ${colors.bg}`
             : "border-retro-grid/30 hover:border-retro-grid/50 hover:bg-retro-navy/30"
         }
@@ -132,30 +142,32 @@ function FormatCard({ format, isSelected, isMultiRom, onSelect }: FormatCardProp
     >
       <div className="flex items-start gap-4">
         {/* Icon */}
-        <div className={`w-12 h-12 rounded-lg ${colors.iconBg} flex items-center justify-center shrink-0`}>
-          <FormatIcon format={format.id} className={colors.icon} />
+        <div className={`w-12 h-12 rounded-lg ${isDisabled ? "bg-gray-700/20" : colors.iconBg} flex items-center justify-center shrink-0`}>
+          <FormatIcon format={format.id} className={isDisabled ? "text-gray-600" : colors.icon} />
         </div>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className={`text-base font-medium ${isSelected ? "text-white" : "text-gray-200"}`}>
+            <h3 className={`text-base font-medium ${isDisabled ? "text-gray-500" : isSelected ? "text-white" : "text-gray-200"}`}>
               {format.name}
             </h3>
-            {isSelected && (
+            {isSelected && !isDisabled && (
               <svg className={`w-5 h-5 ${colors.icon}`} fill="currentColor" viewBox="0 0 24 24">
                 <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
               </svg>
             )}
           </div>
-          <p className="text-sm text-gray-400 mt-1">{format.description}</p>
+          <p className={`text-sm mt-1 ${isDisabled ? "text-gray-600" : "text-gray-400"}`}>
+            {isDisabled && disabledReason ? disabledReason : format.description}
+          </p>
 
           {/* Extensions and multi-ROM support */}
           <div className="flex items-center gap-3 mt-2 text-xs">
-            <span className="text-gray-500">
+            <span className={isDisabled ? "text-gray-600" : "text-gray-500"}>
               {format.extensions.join(", ")}
             </span>
-            {isMultiRom && format.supportsMultiRom && (
+            {!isDisabled && isMultiRom && format.supportsMultiRom && (
               <span className="px-1.5 py-0.5 rounded bg-retro-cyan/20 text-retro-cyan">
                 Multi-ROM
               </span>
@@ -171,7 +183,10 @@ function FormatCard({ format, isSelected, isMultiRom, onSelect }: FormatCardProp
  * Step 2: Format Selection
  */
 export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
-  const { exportFormat, setExportFormat, isMultiRom } = wizard;
+  const { exportFormat, setExportFormat, isMultiRom, roms } = wizard;
+
+  // Check if all ROMs are character sets (required for some formats)
+  const allAreCharacterSets = roms.every(rom => rom.type === "character-set");
 
   // Group formats by category
   const dataFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "data");
@@ -184,15 +199,20 @@ export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
       <div>
         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Data Formats</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          {dataFormats.map((format) => (
-            <FormatCard
-              key={format.id}
-              format={format}
-              isSelected={exportFormat === format.id}
-              isMultiRom={isMultiRom}
-              onSelect={() => setExportFormat(format.id)}
-            />
-          ))}
+          {dataFormats.map((format) => {
+            const isDisabled = format.requiresCharacterSet && !allAreCharacterSets;
+            return (
+              <FormatCard
+                key={format.id}
+                format={format}
+                isSelected={exportFormat === format.id}
+                isMultiRom={isMultiRom}
+                isDisabled={isDisabled}
+                disabledReason={format.disabledReason}
+                onSelect={() => setExportFormat(format.id)}
+              />
+            );
+          })}
         </div>
       </div>
 
@@ -200,15 +220,20 @@ export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
       <div>
         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Code Formats</h3>
         <div className="grid gap-3">
-          {codeFormats.map((format) => (
-            <FormatCard
-              key={format.id}
-              format={format}
-              isSelected={exportFormat === format.id}
-              isMultiRom={isMultiRom}
-              onSelect={() => setExportFormat(format.id)}
-            />
-          ))}
+          {codeFormats.map((format) => {
+            const isDisabled = format.requiresCharacterSet && !allAreCharacterSets;
+            return (
+              <FormatCard
+                key={format.id}
+                format={format}
+                isSelected={exportFormat === format.id}
+                isMultiRom={isMultiRom}
+                isDisabled={isDisabled}
+                disabledReason={format.disabledReason}
+                onSelect={() => setExportFormat(format.id)}
+              />
+            );
+          })}
         </div>
       </div>
 
@@ -216,15 +241,20 @@ export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
       <div>
         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Visual Formats</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          {visualFormats.map((format) => (
-            <FormatCard
-              key={format.id}
-              format={format}
-              isSelected={exportFormat === format.id}
-              isMultiRom={isMultiRom}
-              onSelect={() => setExportFormat(format.id)}
-            />
-          ))}
+          {visualFormats.map((format) => {
+            const isDisabled = format.requiresCharacterSet && !allAreCharacterSets;
+            return (
+              <FormatCard
+                key={format.id}
+                format={format}
+                isSelected={exportFormat === format.id}
+                isMultiRom={isMultiRom}
+                isDisabled={isDisabled}
+                disabledReason={format.disabledReason}
+                onSelect={() => setExportFormat(format.id)}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

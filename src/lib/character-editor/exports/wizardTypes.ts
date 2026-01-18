@@ -48,6 +48,10 @@ export interface ExportFormatMeta {
   supportsMultiRom: boolean;
   /** Icon color for the format card */
   iconColor: "cyan" | "pink" | "amber" | "violet";
+  /** Whether this format requires all entries to be character sets */
+  requiresCharacterSet?: boolean;
+  /** Message to show when format is disabled due to raw binaries */
+  disabledReason?: string;
 }
 
 /**
@@ -89,6 +93,8 @@ export const WIZARD_FORMAT_INFO: ExportFormatMeta[] = [
     extensions: [".png", ".zip"],
     supportsMultiRom: true,
     iconColor: "pink",
+    requiresCharacterSet: true,
+    disabledReason: "PNG export requires character sets (not raw binaries)",
   },
   {
     id: "reference-sheet",
@@ -98,6 +104,8 @@ export const WIZARD_FORMAT_INFO: ExportFormatMeta[] = [
     extensions: [".pdf"],
     supportsMultiRom: true,
     iconColor: "violet",
+    requiresCharacterSet: true,
+    disabledReason: "Reference sheets require character sets (not raw binaries)",
   },
 ];
 
@@ -235,6 +243,11 @@ export function isJsonFormat(options: FormatOptions): options is JsonFormatOptio
 }
 
 /**
+ * Type of ROM entry
+ */
+export type RomEntryType = "character-set" | "raw-binary";
+
+/**
  * ROM entry for the wizard
  */
 export interface WizardRomEntry {
@@ -243,6 +256,8 @@ export interface WizardRomEntry {
   characterCount: number;
   size: number;
   colorIndex: number;
+  /** Type of ROM - character set or raw binary */
+  type: RomEntryType;
 }
 
 /**

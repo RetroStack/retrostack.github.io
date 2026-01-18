@@ -236,6 +236,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
             characterCount: characterSet.characters.length,
             size,
             colorIndex: i,
+            type: "character-set",
           });
           loadedSets.set(id, characterSet);
         }
@@ -321,6 +322,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       characterCount: characterSet.characters.length,
       size,
       colorIndex: roms.length,
+      type: "character-set",
     };
 
     setRoms(prev => [...prev, newRom]);
