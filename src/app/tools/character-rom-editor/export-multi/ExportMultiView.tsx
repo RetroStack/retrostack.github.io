@@ -26,9 +26,6 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
-import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
 import { NeonText } from "@/components/effects/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
@@ -47,28 +44,38 @@ import {
 import { downloadBlob, deserializeCharacterSet, characterToBytes } from "@/lib/character-editor/import/binary";
 import {
   RomEntry,
+  RomBlock,
   MultiBinaryOptions,
   MultiArrangementOptions,
   MultiPreviewOptions,
-  RomBlock,
   getDefaultBinaryOptions,
   getDefaultArrangementOptions,
   getDefaultPreviewOptions,
   getRomColor,
-  calculateTotalSize,
-  validateArrangementOptions,
-  calculateRomBlocks,
   formatByteSize,
-  generateMultiRomBinary,
   generateMultiRomFilename,
   createMultiRomBlob,
-  FILLER_BYTE_PRESETS,
   generateSlotSizeOptions,
-  needsFillerBytes,
   formatRomSelectionBits,
   formatRomSelectionBitsRange,
   getEffectiveSlotSize,
+  // New layout system
+  LayoutMode,
+  LayoutOptions,
+  getDefaultLayoutOptions,
+  isSlotMode,
+  validateLayoutOptions,
+  generateBinaryByMode,
+  calculateTotalSizeByMode,
+  calculateBlocksByMode,
 } from "@/lib/character-editor/exports/multi";
+import { ModeSelector } from "./components/ModeSelector";
+import { SlotOptions } from "./components/SlotOptions";
+import { PageAlignedOptions } from "./components/PageAlignedOptions";
+import { BankedOptions } from "./components/BankedOptions";
+import { InterleavedOptions } from "./components/InterleavedOptions";
+import { MirroredOptions } from "./components/MirroredOptions";
+import { SplitOptions } from "./components/SplitOptions";
 
 /**
  * Sortable ROM list item component
@@ -585,18 +592,17 @@ export function ExportMultiView() {
   // Binary format options
   const [binaryOptions, setBinaryOptions] = useState<MultiBinaryOptions>(getDefaultBinaryOptions());
 
-  // Arrangement options
+  // Arrangement options (legacy - kept for backward compatibility)
   const [arrangementOptions, setArrangementOptions] = useState<MultiArrangementOptions>(getDefaultArrangementOptions());
+
+  // New layout options system
+  const [layoutOptions, setLayoutOptions] = useState<LayoutOptions>({ mode: "pack" });
 
   // Preview options
   const [previewOptions, setPreviewOptions] = useState<MultiPreviewOptions>(getDefaultPreviewOptions());
 
   // Filename
   const [filename, setFilename] = useState("");
-
-  // Custom filler byte state - track custom mode separately
-  const [useCustomFiller, setUseCustomFiller] = useState(false);
-  const [customFillerInput, setCustomFillerInput] = useState("00");
 
   // Add ROMs modal
   const [showAddRomsModal, setShowAddRomsModal] = useState(false);
@@ -682,17 +688,18 @@ export function ExportMultiView() {
     return roms.find((r) => r.id === activeId) ?? null;
   }, [activeId, roms]);
 
-  // Calculate ROM blocks for preview
-  const romBlocks = useMemo(() => calculateRomBlocks(roms, arrangementOptions), [roms, arrangementOptions]);
+  // Calculate ROM blocks for preview (uses new layout system)
+  const romBlocks = useMemo(() => calculateBlocksByMode(roms, layoutOptions), [roms, layoutOptions]);
 
-  // Calculate total size
-  const totalSize = useMemo(() => calculateTotalSize(roms, arrangementOptions), [roms, arrangementOptions]);
+  // Calculate total size (uses new layout system)
+  const totalSize = useMemo(() => calculateTotalSizeByMode(roms, layoutOptions), [roms, layoutOptions]);
 
-  // Validate arrangement
-  const validationError = useMemo(
-    () => validateArrangementOptions(roms, arrangementOptions),
-    [roms, arrangementOptions],
+  // Validate layout options (new system)
+  const layoutValidation = useMemo(
+    () => validateLayoutOptions(roms, layoutOptions),
+    [roms, layoutOptions],
   );
+  const validationError = layoutValidation.error;
 
   // ROM IDs for sortable context
   const romIds = useMemo(() => roms.map((r) => r.id), [roms]);
@@ -702,9 +709,6 @@ export function ExportMultiView() {
 
   // Calculate effective slot size for display
   const effectiveSlotSize = useMemo(() => getEffectiveSlotSize(roms, arrangementOptions), [roms, arrangementOptions]);
-
-  // Whether filler byte option should be shown
-  const showFillerByteOption = useMemo(() => needsFillerBytes(roms, arrangementOptions), [roms, arrangementOptions]);
 
   // Bit layout preview - show first row of first character from first ROM
   const bitLayout = useMemo(() => {
@@ -802,47 +806,34 @@ export function ExportMultiView() {
     setBinaryOptions((prev) => ({ ...prev, byteOrder }));
   }, []);
 
-  const handleUseFixedSizeChange = useCallback((useFixedSize: boolean) => {
-    setArrangementOptions((prev) => ({ ...prev, useFixedSize }));
-  }, []);
+  // Handler for mode changes (new layout system)
+  const handleModeChange = useCallback((mode: LayoutMode) => {
+    // Get default options for the new mode, using the first ROM's size for mirrored mode
+    const romSize = roms.length > 0 ? roms[0].size : 2048;
+    setLayoutOptions(getDefaultLayoutOptions(mode, romSize));
 
-  const handleFixedSlotSizeChange = useCallback((fixedSlotSize: number) => {
-    setArrangementOptions((prev) => ({ ...prev, fixedSlotSize }));
-  }, []);
+    // Also update legacy arrangement options for backward compatibility
+    setArrangementOptions((prev) => ({
+      ...prev,
+      useFixedSize: mode === "slot",
+    }));
+  }, [roms]);
 
-  const handleFillerPresetChange = useCallback(
-    (value: number) => {
-      if (value === -1) {
-        // Custom selected - enable custom mode but keep current filler value
-        setUseCustomFiller(true);
-        setCustomFillerInput(arrangementOptions.fillerByte.toString(16).padStart(2, "0").toUpperCase());
-      } else {
-        // Preset selected
-        setUseCustomFiller(false);
-        setArrangementOptions((prev) => ({ ...prev, fillerByte: value }));
-      }
-    },
-    [arrangementOptions.fillerByte],
-  );
+  // Handler for layout options changes (new layout system)
+  const handleLayoutOptionsChange = useCallback((newOptions: LayoutOptions) => {
+    setLayoutOptions(newOptions);
 
-  const handleCustomFillerInput = useCallback((input: string) => {
-    const cleaned = input
-      .replace(/[^0-9a-fA-F]/g, "")
-      .slice(0, 2)
-      .toUpperCase();
-    setCustomFillerInput(cleaned);
-    const parsed = parseInt(cleaned || "0", 16);
-    if (!isNaN(parsed) && parsed >= 0 && parsed <= 255) {
-      setArrangementOptions((prev) => ({ ...prev, fillerByte: parsed }));
+    // Sync with legacy arrangement options if in slot mode
+    if (isSlotMode(newOptions)) {
+      setArrangementOptions((prev) => ({
+        ...prev,
+        useFixedSize: true,
+        fixedSlotSize: newOptions.slotSize,
+        fillerByte: newOptions.fillerByte,
+        addressingDirection: newOptions.addressingDirection,
+        invertAddressBits: newOptions.invertAddressBits,
+      }));
     }
-  }, []);
-
-  const handleAddressingDirectionChange = useCallback((addressingDirection: "lsb" | "msb") => {
-    setArrangementOptions((prev) => ({ ...prev, addressingDirection }));
-  }, []);
-
-  const handleInvertAddressBitsChange = useCallback((invertAddressBits: boolean) => {
-    setArrangementOptions((prev) => ({ ...prev, invertAddressBits }));
   }, []);
 
   const handleAddressFormatChange = useCallback((addressFormat: MultiPreviewOptions["addressFormat"]) => {
@@ -902,7 +893,8 @@ export function ExportMultiView() {
     setExporting(true);
 
     try {
-      const binary = generateMultiRomBinary(roms, binaryOptions, arrangementOptions);
+      // Use new layout system for binary generation
+      const binary = generateBinaryByMode(roms, binaryOptions, layoutOptions);
       const blob = createMultiRomBlob(binary);
       const exportFilename = filename.endsWith(".bin") ? filename : `${filename}.bin`;
       downloadBlob(blob, exportFilename);
@@ -913,7 +905,7 @@ export function ExportMultiView() {
     } finally {
       setExporting(false);
     }
-  }, [roms, binaryOptions, arrangementOptions, filename, validationError, toast]);
+  }, [roms, binaryOptions, layoutOptions, filename, validationError, toast]);
 
   // Determine max character width for byte order visibility
   const maxCharacterWidth = useMemo(() => Math.max(...roms.map((r) => r.config.width), 8), [roms]);
@@ -1120,192 +1112,76 @@ export function ExportMultiView() {
                   </div>
                 )}
 
-                {/* Arrangement options */}
+                {/* Arrangement options - New Layout System */}
                 <div className="border-t border-retro-grid/30 pt-4">
                   <h3 className="text-xs font-medium text-gray-400 mb-3">Arrangement</h3>
 
-                  {/* Mode selection - Pack vs Slot */}
-                  <div className="space-y-3">
-                    <div>
-                      <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-                        Layout Mode
-                        <Tooltip
-                          content={
-                            <div className="space-y-1">
-                              <div>
-                                <strong>Pack:</strong> Sequential concatenation without padding or addressing
-                              </div>
-                              <div>
-                                <strong>Slot:</strong> Fixed-size slots with filler bytes for address-based ROM
-                                selection
-                              </div>
-                            </div>
-                          }
-                          position="top"
-                        >
-                          <span className="cursor-help text-gray-500 hover:text-gray-300">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                              />
-                            </svg>
-                          </span>
-                        </Tooltip>
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleUseFixedSizeChange(false)}
-                          className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
-                            !arrangementOptions.useFixedSize
-                              ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
-                              : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
-                          }`}
-                        >
-                          Pack
-                        </button>
-                        <button
-                          onClick={() => handleUseFixedSizeChange(true)}
-                          className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
-                            arrangementOptions.useFixedSize
-                              ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
-                              : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
-                          }`}
-                        >
-                          Slot
-                        </button>
-                      </div>
-                    </div>
+                  <div className="space-y-4">
+                    {/* Mode Selector */}
+                    <ModeSelector
+                      mode={layoutOptions.mode}
+                      onModeChange={handleModeChange}
+                      roms={roms}
+                    />
 
-                    {/* Slot mode options */}
-                    {arrangementOptions.useFixedSize && (
-                      <div>
-                        <label className="block text-xs text-gray-400 mb-1.5">Slot Size</label>
-                        <SingleSelectDropdown
-                          options={slotSizeOptions}
-                          value={arrangementOptions.fixedSlotSize}
-                          onChange={handleFixedSlotSizeChange}
-                          ariaLabel="Fixed slot size"
-                        />
-                        {validationError && <p className="text-xs text-red-400 mt-1">{validationError}</p>}
-                      </div>
+                    {/* Mode-specific options */}
+                    {layoutOptions.mode === "slot" && (
+                      <SlotOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
                     )}
 
-                    {/* Filler byte selector - only show when there's actually fill space */}
-                    {showFillerByteOption && (
-                      <div>
-                        <label className="block text-xs text-gray-400 mb-1.5">Filler Byte</label>
-                        <div className="flex gap-2">
-                          <div className="flex-1">
-                            <SingleSelectDropdown
-                              options={[
-                                ...FILLER_BYTE_PRESETS.map((p) => ({ value: p.value, label: p.label })),
-                                { value: -1, label: "Custom..." },
-                              ]}
-                              value={useCustomFiller ? -1 : arrangementOptions.fillerByte}
-                              onChange={handleFillerPresetChange}
-                              ariaLabel="Filler byte"
-                            />
-                          </div>
-                          {useCustomFiller && (
-                            <div className="w-20">
-                              <div className="flex items-center">
-                                <span className="text-xs text-gray-500 mr-1">$</span>
-                                <input
-                                  type="text"
-                                  value={customFillerInput}
-                                  onChange={(e) => handleCustomFillerInput(e.target.value)}
-                                  maxLength={2}
-                                  className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono focus:outline-none focus:border-retro-cyan"
-                                  placeholder="00"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                    {layoutOptions.mode === "page-aligned" && (
+                      <PageAlignedOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
                     )}
 
-                    {/* Addressing direction - only in slot mode */}
-                    {arrangementOptions.useFixedSize && (
-                      <div>
-                        <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
-                          Addressing Direction
-                          <Tooltip
-                            content={
-                              <div className="space-y-1">
-                                <div>
-                                  <strong>LSB:</strong> ROM 1 at lowest address, ROM N at highest
-                                </div>
-                                <div>
-                                  <strong>MSB:</strong> ROM 1 at highest address, ROM N at lowest
-                                </div>
-                              </div>
-                            }
-                            position="top"
-                          >
-                            <span className="cursor-help text-gray-500 hover:text-gray-300">
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                            </span>
-                          </Tooltip>
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleAddressingDirectionChange("lsb")}
-                            className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
-                              arrangementOptions.addressingDirection === "lsb"
-                                ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
-                                : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
-                            }`}
-                          >
-                            LSB
-                          </button>
-                          <button
-                            onClick={() => handleAddressingDirectionChange("msb")}
-                            className={`flex-1 px-3 py-2 text-xs rounded border transition-colors ${
-                              arrangementOptions.addressingDirection === "msb"
-                                ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
-                                : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
-                            }`}
-                          >
-                            MSB
-                          </button>
-                        </div>
-                      </div>
+                    {layoutOptions.mode === "banked" && (
+                      <BankedOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
                     )}
 
-                    {/* Invert address bits - only in slot mode */}
-                    {arrangementOptions.useFixedSize && (
-                      <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
-                        <ToggleSwitch
-                          checked={arrangementOptions.invertAddressBits}
-                          onChange={handleInvertAddressBitsChange}
-                        />
-                        <span className="flex items-center gap-1">
-                          Invert address bits
-                          <Tooltip content="For negative logic (active-low, pull-down addressing)" position="top">
-                            <span className="cursor-help text-gray-500 hover:text-gray-300">
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                            </span>
-                          </Tooltip>
-                        </span>
-                      </label>
+                    {layoutOptions.mode === "interleaved" && (
+                      <InterleavedOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
+                    )}
+
+                    {layoutOptions.mode === "mirrored" && (
+                      <MirroredOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
+                    )}
+
+                    {layoutOptions.mode === "split" && (
+                      <SplitOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
+                    )}
+
+                    {/* Validation warnings */}
+                    {layoutValidation.warnings.length > 0 && (
+                      <div className="space-y-1">
+                        {layoutValidation.warnings.map((warning, i) => (
+                          <p key={i} className="text-xs text-amber-400">
+                            {warning}
+                          </p>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1325,8 +1201,8 @@ export function ExportMultiView() {
                   onAddressFormatChange={handleAddressFormatChange}
                   highlightedRomId={highlightedRomId}
                   onBlockClick={handleBlockClick}
-                  isSlotMode={arrangementOptions.useFixedSize}
-                  invertAddressBits={arrangementOptions.invertAddressBits}
+                  isSlotMode={layoutOptions.mode === "slot"}
+                  invertAddressBits={isSlotMode(layoutOptions) ? layoutOptions.invertAddressBits : false}
                 />
               </div>
             </div>

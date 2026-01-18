@@ -10,6 +10,20 @@
 import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "../types";
 import { serializeCharacterRom } from "../import/binary";
 
+// Re-export new type system
+export * from "./multiTypes";
+export * from "./multiValidation";
+export { calculateBlocksByMode } from "./multiPreview";
+export {
+  getInterleavedPreviewInfo,
+  getMirroredPreviewInfo,
+  getSplitPreviewInfo,
+  type InterleavedPreviewInfo,
+  type MirroredPreviewInfo,
+  type SplitPreviewInfo,
+} from "./multiPreview";
+export { generateBinaryByMode, calculateTotalSizeByMode } from "./multiModes";
+
 /**
  * Color palette for ROM identification in the visual preview.
  * 10 distinct colors that work well on dark backgrounds.
