@@ -41,7 +41,7 @@ src/
 │   ├── tools/           # Tools pages (character-rom-editor, etc.)
 │   └── resources/       # Resources pages
 ├── components/
-│   ├── layout/          # Header, Footer, Navigation, ToolLayout
+│   ├── layout/          # Header, Footer, Navigation, PageLayout, ToolLayout
 │   ├── sections/        # Page sections
 │   ├── ui/              # Reusable primitives (Button, Card, ToggleSwitch, etc.)
 │   │   └── icons/       # Centralized icon components
@@ -98,17 +98,125 @@ src/app/tools/my-tool/
 └── MyToolView.tsx    # "use client" with all logic
 ```
 
-### ToolLayout
+### Two Layout Types
 
-All tool pages use `ToolLayout` wrapper:
+| Type | Component | Use Case |
+|------|-----------|----------|
+| Standard Pages | `PageLayout` | Library, hub, form pages |
+| Full-Page Tool | `ToolLayout` + `ToolContent` | Editors with sidebars and toolbars |
 
-```typescript
+Note: Homepage uses custom section composition. WizardLayout extends PageLayout pattern for multi-step flows.
+
+### PageLayout
+
+Use for standard scrollable pages with consistent header:
+- Library/listing pages
+- Hub pages (e.g., import method selection)
+- Form pages (e.g., add new item)
+
+```tsx
+import { PageLayout } from "@/components/layout/PageLayout";
+
+<PageLayout
+  title="Character ROM Editor"
+  titleColor="cyan"
+  description="Design and edit character sets"
+  backUrl="/tools"
+  backText="Back to Tools"
+  headerActions={<Button>Add</Button>}
+  containerSize="default"
+>
+  {/* Page content */}
+</PageLayout>
+```
+
+Props:
+- `title`: Page title (required)
+- `titleColor`: NeonText color - "pink" | "cyan" | "amber" | "violet" (default: "cyan")
+- `description`: Optional description below title
+- `backUrl`: Back link URL (required)
+- `backText`: Back link text (default: "Back")
+- `headerActions`: Action buttons in header (right side on desktop, below title on mobile)
+- `containerSize`: "narrow" | "default" | "wide" | "full" (default: "default")
+- `showFooter`: Show footer (default: true)
+- `className`: Additional className for main element
+
+### WizardLayout
+
+Use for multi-step wizard flows (extends PageLayout pattern with steps + sidebar):
+
+```tsx
+import { WizardLayout } from "@/components/ui/wizard/WizardLayout";
+
+<WizardLayout
+  title="Export Wizard"
+  currentStep={step}
+  stepLabels={["Select", "Configure", "Export"]}
+  backUrl="/tools/editor"
+  sidebar={<Preview />}
+  showSidebar={step >= 2}
+>
+  {/* Step content */}
+</WizardLayout>
+```
+
+### ToolLayout (Full-Page Editors)
+
+Use for viewport-locked editing tools:
+- Character editor canvas
+- Binary ROM editor
+
+```tsx
 import { ToolLayout, ToolContent, ToolSidebar } from "@/components/layout/ToolLayout";
+
+<ToolLayout title="Editor" toolbar={toolbarItems}>
+  <ToolContent
+    leftSidebar={<CharacterList />}
+    rightSidebar={<Tools />}
+  >
+    {/* Canvas content */}
+  </ToolContent>
+</ToolLayout>
 ```
 
 ### Navigation
 
 Add new pages in `/src/lib/constants.ts`.
+
+## Mobile Design Patterns
+
+### Breakpoint
+
+- **lg (1024px)**: Primary mobile/desktop breakpoint
+- Below lg: Mobile layout with panels/drawers
+- Above lg: Desktop layout with sidebars
+
+### Mobile Adaptations by Layout
+
+| Layout | Desktop | Mobile |
+|--------|---------|--------|
+| PageLayout | Standard responsive | Header stacks vertically |
+| WizardLayout | Sidebar visible | PullUpDrawer from bottom |
+| ToolLayout | Left/right sidebars | BottomSheet + Tab bar |
+
+### Responsive Classes
+
+```typescript
+// Desktop only
+"hidden lg:block"
+
+// Mobile only
+"lg:hidden"
+
+// Hide text, show on desktop (for buttons)
+"hidden lg:inline"
+```
+
+### Mobile Components
+
+- `PullUpDrawer` - Simple toggle drawer for WizardLayout sidebars
+- `BottomSheet` - Multi-snap drawer for ToolLayout sidebars (complex editors)
+- `useIsDesktop()` - Hook to detect lg+ breakpoint
 
 ## Component Patterns
 
@@ -582,7 +690,8 @@ export function myFunction(paramName: Type): ReturnType {
 | ------------------------------------------------- | ----------------------------- |
 | `/src/app/globals.css`                            | All styling                   |
 | `/src/lib/constants.ts`                           | Nav items, config             |
-| `/src/components/layout/ToolLayout.tsx`           | Tool page wrapper             |
+| `/src/components/layout/PageLayout.tsx`           | Standard page wrapper         |
+| `/src/components/layout/ToolLayout.tsx`           | Full-page tool wrapper        |
 | `/src/hooks/useDropdown.ts`                       | Dropdown state                |
 | `/src/hooks/useModalManager.ts`                   | Modal management              |
 | `/src/hooks/useResizeObserver.ts`                 | Element size observation      |

@@ -6,7 +6,7 @@ import { ToolLayout, ToolContent } from "@/components/layout/ToolLayout";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ToolbarItem } from "@/components/ui/ResponsiveToolbar";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { useModalManager } from "@/hooks/useModalManager";
 import { useBinaryEditor } from "@/hooks/binary-editor/useBinaryEditor";
 import { useBinarySnapshots } from "@/hooks/binary-editor/useBinarySnapshots";
@@ -649,7 +649,12 @@ export function EditView() {
   }
 
   return (
-    <ToolLayout title={editor.document?.name || "Binary ROM Editor"} showFooter={false} toolbar={toolbarActions} toolName="Binary ROM Editor">
+    <ToolLayout
+      title={editor.document?.name || "Binary ROM Editor"}
+      showFooter={false}
+      toolbar={toolbarActions}
+      toolName="Binary ROM Editor"
+    >
       {/* Full-height wrapper for header, content, and footer */}
       <div className="h-full flex flex-col overflow-hidden">
         {/* Editor Header - document info and display mode */}

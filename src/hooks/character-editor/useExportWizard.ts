@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import {
   WizardStep,
   WizardExportFormat,
@@ -171,11 +171,15 @@ function getDefaultFormatOptions(format: WizardExportFormat, romName: string = "
 function generateFilename(roms: WizardRomEntry[], format: WizardExportFormat): string {
   if (roms.length === 0) return "export";
 
-  const baseName = roms.length === 1
-    ? roms[0].name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-    : roms.length <= 3
-    ? roms.map(r => r.name.split(/\s+/)[0].toLowerCase()).join("-")
-    : `multi-rom-${roms.length}`;
+  const baseName =
+    roms.length === 1
+      ? roms[0].name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+      : roms.length <= 3
+        ? roms.map((r) => r.name.split(/\s+/)[0].toLowerCase()).join("-")
+        : `multi-rom-${roms.length}`;
 
   const extensions: Record<WizardExportFormat, string> = {
     binary: ".bin",
@@ -202,8 +206,8 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
   // URL sync refs for preventing circular updates and debouncing
   const urlSyncRef = useRef({
-    isUpdatingFromUrl: false,    // Flag to prevent circular URL→state→URL loops
-    lastSerializedUrl: "",       // Compare before updating to avoid unnecessary replaceState
+    isUpdatingFromUrl: false, // Flag to prevent circular URL→state→URL loops
+    lastSerializedUrl: "", // Compare before updating to avoid unnecessary replaceState
     updateTimer: null as ReturnType<typeof setTimeout> | null,
   });
 
@@ -220,9 +224,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
   // Format state
   const [exportFormat, setExportFormat] = useState<WizardExportFormat>("binary");
-  const [formatOptions, setFormatOptions] = useState<FormatOptions>(
-    getDefaultFormatOptions("binary")
-  );
+  const [formatOptions, setFormatOptions] = useState<FormatOptions>(getDefaultFormatOptions("binary"));
 
   // Source tracking for back navigation
   const [source, setSource] = useState<WizardSourceTool | undefined>(undefined);
@@ -236,45 +238,48 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   const backNavigation = useMemo(() => getBackNavigation(source), [source]);
 
   // Load ROMs from IDs
-  const loadRomsFromIds = useCallback(async (ids: string[]) => {
-    if (ids.length === 0) {
-      setRoms([]);
-      setLoadedCharacterSets(new Map());
-      return;
-    }
-
-    const loadedRoms: WizardRomEntry[] = [];
-    const loadedSets = new Map<string, CharacterSet>();
-
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
-      try {
-        const characterSet = await getById(id);
-        if (characterSet) {
-          const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
-          loadedRoms.push({
-            id,
-            name: characterSet.metadata.name,
-            characterCount: characterSet.characters.length,
-            size,
-            colorIndex: i,
-            type: "character-set",
-          });
-          loadedSets.set(id, characterSet);
-        }
-      } catch (e) {
-        console.error(`Failed to load character set ${id}:`, e);
+  const loadRomsFromIds = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) {
+        setRoms([]);
+        setLoadedCharacterSets(new Map());
+        return;
       }
-    }
 
-    setRoms(loadedRoms);
-    setLoadedCharacterSets(loadedSets);
+      const loadedRoms: WizardRomEntry[] = [];
+      const loadedSets = new Map<string, CharacterSet>();
 
-    // Update filename if not set
-    if (!filename && loadedRoms.length > 0) {
-      setFilename(generateFilename(loadedRoms, exportFormat));
-    }
-  }, [getById, filename, exportFormat]);
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        try {
+          const characterSet = await getById(id);
+          if (characterSet) {
+            const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
+            loadedRoms.push({
+              id,
+              name: characterSet.metadata.name,
+              characterCount: characterSet.characters.length,
+              size,
+              colorIndex: i,
+              type: "character-set",
+            });
+            loadedSets.set(id, characterSet);
+          }
+        } catch (e) {
+          console.error(`Failed to load character set ${id}:`, e);
+        }
+      }
+
+      setRoms(loadedRoms);
+      setLoadedCharacterSets(loadedSets);
+
+      // Update filename if not set
+      if (!filename && loadedRoms.length > 0) {
+        setFilename(generateFilename(loadedRoms, exportFormat));
+      }
+    },
+    [getById, filename, exportFormat],
+  );
 
   // Initial load from URL state - runs once after library is ready
   useEffect(() => {
@@ -331,7 +336,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     }
 
     init();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libraryLoading]);
 
   // Legacy updateUrl function - kept for backward compatibility with ROM management
@@ -423,81 +428,90 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   }, [loadRomsFromIds]);
 
   // ROM management
-  const addRom = useCallback(async (id: string) => {
-    if (selectedRomIds.includes(id)) return;
+  const addRom = useCallback(
+    async (id: string) => {
+      if (selectedRomIds.includes(id)) return;
 
-    const characterSet = await getById(id);
-    if (!characterSet) {
-      toast.error("Character set not found");
-      return;
-    }
+      const characterSet = await getById(id);
+      if (!characterSet) {
+        toast.error("Character set not found");
+        return;
+      }
 
-    const newIds = [...selectedRomIds, id];
-    setSelectedRomIds(newIds);
-    updateUrl(newIds);
+      const newIds = [...selectedRomIds, id];
+      setSelectedRomIds(newIds);
+      updateUrl(newIds);
 
-    const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
-    const newRom: WizardRomEntry = {
-      id,
-      name: characterSet.metadata.name,
-      characterCount: characterSet.characters.length,
-      size,
-      colorIndex: roms.length,
-      type: "character-set",
-    };
+      const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
+      const newRom: WizardRomEntry = {
+        id,
+        name: characterSet.metadata.name,
+        characterCount: characterSet.characters.length,
+        size,
+        colorIndex: roms.length,
+        type: "character-set",
+      };
 
-    setRoms(prev => [...prev, newRom]);
-    setLoadedCharacterSets(prev => new Map(prev).set(id, characterSet));
-  }, [selectedRomIds, roms.length, getById, toast, updateUrl]);
+      setRoms((prev) => [...prev, newRom]);
+      setLoadedCharacterSets((prev) => new Map(prev).set(id, characterSet));
+    },
+    [selectedRomIds, roms.length, getById, toast, updateUrl],
+  );
 
-  const addRoms = useCallback(async (ids: string[]) => {
-    const newIds = ids.filter(id => !selectedRomIds.includes(id));
-    if (newIds.length === 0) return;
+  const addRoms = useCallback(
+    async (ids: string[]) => {
+      const newIds = ids.filter((id) => !selectedRomIds.includes(id));
+      if (newIds.length === 0) return;
 
-    const allIds = [...selectedRomIds, ...newIds];
-    setSelectedRomIds(allIds);
-    updateUrl(allIds);
+      const allIds = [...selectedRomIds, ...newIds];
+      setSelectedRomIds(allIds);
+      updateUrl(allIds);
 
-    await loadRomsFromIds(allIds);
-    toast.success(`Added ${newIds.length} ROM${newIds.length !== 1 ? "s" : ""}`);
-  }, [selectedRomIds, loadRomsFromIds, toast, updateUrl]);
+      await loadRomsFromIds(allIds);
+      toast.success(`Added ${newIds.length} ROM${newIds.length !== 1 ? "s" : ""}`);
+    },
+    [selectedRomIds, loadRomsFromIds, toast, updateUrl],
+  );
 
-  const removeRom = useCallback((id: string) => {
-    const newIds = selectedRomIds.filter(romId => romId !== id);
-    setSelectedRomIds(newIds);
-    updateUrl(newIds);
+  const removeRom = useCallback(
+    (id: string) => {
+      const newIds = selectedRomIds.filter((romId) => romId !== id);
+      setSelectedRomIds(newIds);
+      updateUrl(newIds);
 
-    // Update roms with re-indexed colors
-    setRoms(prev => prev
-      .filter(rom => rom.id !== id)
-      .map((rom, index) => ({ ...rom, colorIndex: index }))
-    );
-    setLoadedCharacterSets(prev => {
-      const newMap = new Map(prev);
-      newMap.delete(id);
-      return newMap;
-    });
-  }, [selectedRomIds, updateUrl]);
+      // Update roms with re-indexed colors
+      setRoms((prev) => prev.filter((rom) => rom.id !== id).map((rom, index) => ({ ...rom, colorIndex: index })));
+      setLoadedCharacterSets((prev) => {
+        const newMap = new Map(prev);
+        newMap.delete(id);
+        return newMap;
+      });
+    },
+    [selectedRomIds, updateUrl],
+  );
 
-  const reorderRoms = useCallback((fromIndex: number, toIndex: number) => {
-    // Compute new order first
-    const newIds = [...selectedRomIds];
-    const [removedId] = newIds.splice(fromIndex, 1);
-    newIds.splice(toIndex, 0, removedId);
+  const reorderRoms = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      // Compute new order first
+      const newIds = [...selectedRomIds];
+      const [removedId] = newIds.splice(fromIndex, 1);
+      newIds.splice(toIndex, 0, removedId);
 
-    // Update state
-    setSelectedRomIds(newIds);
-    setRoms(prev => {
-      const newRoms = [...prev];
-      const [removed] = newRoms.splice(fromIndex, 1);
-      newRoms.splice(toIndex, 0, removed);
-      // Re-index colors
-      return newRoms.map((rom, index) => ({ ...rom, colorIndex: index }));
-    });
+      // Update state
+      setSelectedRomIds(newIds);
+      setRoms((prev) => {
+        const newRoms = [...prev];
+        const [removed] = newRoms.splice(fromIndex, 1);
+        newRoms.splice(toIndex, 0, removed);
+        // Re-index colors
+        return newRoms.map((rom, index) => ({ ...rom, colorIndex: index }));
+      });
 
-    // Update URL after state updates (not inside setter)
-    updateUrl(newIds);
-  }, [selectedRomIds, updateUrl]);
+      // Update URL after state updates (not inside setter)
+      updateUrl(newIds);
+    },
+    [selectedRomIds, updateUrl],
+  );
 
   const clearRoms = useCallback(() => {
     setSelectedRomIds([]);
@@ -507,48 +521,51 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   }, [updateUrl]);
 
   // Format selection
-  const handleSetExportFormat = useCallback((format: WizardExportFormat) => {
-    setExportFormat(format);
-    const romName = roms.length > 0 ? roms[0].name : "";
-    setFormatOptions(getDefaultFormatOptions(format, romName));
-    setFilename(generateFilename(roms, format));
-  }, [roms]);
+  const handleSetExportFormat = useCallback(
+    (format: WizardExportFormat) => {
+      setExportFormat(format);
+      const romName = roms.length > 0 ? roms[0].name : "";
+      setFormatOptions(getDefaultFormatOptions(format, romName));
+      setFilename(generateFilename(roms, format));
+    },
+    [roms],
+  );
 
   // Format options updates
   const updateFormatOptions = useCallback((options: Partial<FormatOptions>) => {
-    setFormatOptions(prev => ({ ...prev, ...options } as FormatOptions));
+    setFormatOptions((prev) => ({ ...prev, ...options }) as FormatOptions);
   }, []);
 
   const updateBinaryOptions = useCallback((options: Partial<BinaryFormatOptions>) => {
-    setFormatOptions(prev => {
+    setFormatOptions((prev) => {
       if (prev.format !== "binary") return prev;
       return { ...prev, ...options };
     });
   }, []);
 
   const updateSourceCodeOptions = useCallback((options: Partial<SourceCodeFormatOptions>) => {
-    setFormatOptions(prev => {
+    setFormatOptions((prev) => {
       if (prev.format !== "source-code") return prev;
       return { ...prev, ...options };
     });
   }, []);
 
   const updatePngOptions = useCallback((options: Partial<PngFormatOptions>) => {
-    setFormatOptions(prev => {
+    setFormatOptions((prev) => {
       if (prev.format !== "png") return prev;
       return { ...prev, ...options };
     });
   }, []);
 
   const updateReferenceSheetOptions = useCallback((options: Partial<ReferenceSheetFormatOptions>) => {
-    setFormatOptions(prev => {
+    setFormatOptions((prev) => {
       if (prev.format !== "reference-sheet") return prev;
       return { ...prev, ...options };
     });
   }, []);
 
   const updateJsonOptions = useCallback((options: Partial<JsonFormatOptions>) => {
-    setFormatOptions(prev => {
+    setFormatOptions((prev) => {
       if (prev.format !== "json") return prev;
       return { ...prev, ...options };
     });
@@ -584,18 +601,19 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     }
   }, [canGoBack, currentStep]);
 
-  const goToStep = useCallback((step: WizardStep) => {
-    // Only allow going to completed steps or current step
-    if (step <= currentStep || step === 1) {
-      setCurrentStep(step);
-    }
-  }, [currentStep]);
+  const goToStep = useCallback(
+    (step: WizardStep) => {
+      // Only allow going to completed steps or current step
+      if (step <= currentStep || step === 1) {
+        setCurrentStep(step);
+      }
+    },
+    [currentStep],
+  );
 
   // Get character sets from loaded map as array
   const getCharacterSetsArray = useCallback((): CharacterSet[] => {
-    return roms
-      .map((rom) => loadedCharacterSets.get(rom.id))
-      .filter((cs): cs is CharacterSet => cs !== undefined);
+    return roms.map((rom) => loadedCharacterSets.get(rom.id)).filter((cs): cs is CharacterSet => cs !== undefined);
   }, [roms, loadedCharacterSets]);
 
   // Convert to RomEntry for binary export
@@ -649,9 +667,10 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         }
 
         case "json": {
-          const jsonContent = roms.length === 1
-            ? exportToJson(characterSets[0], formatOptions)
-            : exportMultipleToJson(characterSets, formatOptions);
+          const jsonContent =
+            roms.length === 1
+              ? exportToJson(characterSets[0], formatOptions)
+              : exportMultipleToJson(characterSets, formatOptions);
           blob = createJsonBlob(jsonContent);
           if (!exportFilename.endsWith(".json")) {
             exportFilename += ".json";
@@ -666,9 +685,10 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
               exportFilename = exportFilename.replace(/\.(h|asm)$/, "") + ".zip";
             }
           } else {
-            const content = formatOptions.language === "c-header"
-              ? exportToCombinedCHeader(characterSets, formatOptions)
-              : exportToCombinedAssembly(characterSets, formatOptions);
+            const content =
+              formatOptions.language === "c-header"
+                ? exportToCombinedCHeader(characterSets, formatOptions)
+                : exportToCombinedAssembly(characterSets, formatOptions);
             blob = createSourceCodeBlob(content, formatOptions.language === "c-header");
             const ext = formatOptions.language === "c-header" ? ".h" : ".asm";
             if (!exportFilename.endsWith(ext)) {
@@ -763,9 +783,10 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         return false;
       }
 
-      const content = formatOptions.language === "c-header"
-        ? exportToCombinedCHeader(characterSets, formatOptions)
-        : exportToCombinedAssembly(characterSets, formatOptions);
+      const content =
+        formatOptions.language === "c-header"
+          ? exportToCombinedCHeader(characterSets, formatOptions)
+          : exportToCombinedAssembly(characterSets, formatOptions);
 
       await navigator.clipboard.writeText(content);
       toast.success("Copied to clipboard");

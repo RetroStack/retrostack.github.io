@@ -3,8 +3,8 @@
 import { useCallback } from "react";
 import Link from "next/link";
 import { WizardLayout } from "@/components/ui/wizard/WizardLayout";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Button } from "@/components/ui/Button";
 import { useExportWizard } from "@/hooks/character-editor/useExportWizard";
 import { RomSelectionStep } from "./steps/RomSelectionStep";
@@ -47,11 +47,14 @@ export function ExportWizardView() {
   } = wizard;
 
   // Handle step click for navigation
-  const handleStepClick = useCallback((step: number) => {
-    if (step >= 1 && step <= 4) {
-      goToStep(step as 1 | 2 | 3 | 4);
-    }
-  }, [goToStep]);
+  const handleStepClick = useCallback(
+    (step: number) => {
+      if (step >= 1 && step <= 4) {
+        goToStep(step as 1 | 2 | 3 | 4);
+      }
+    },
+    [goToStep],
+  );
 
   // Loading state
   if (loading) {
@@ -81,10 +84,7 @@ export function ExportWizardView() {
               />
             </svg>
             <h2 className="text-lg font-medium text-red-400">{error}</h2>
-            <Link
-              href="/tools"
-              className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
-            >
+            <Link href="/tools" className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
               Back to Tools
             </Link>
           </div>
@@ -136,31 +136,18 @@ export function ExportWizardView() {
   // Render navigation buttons
   const renderNavigation = () => (
     <div className="mt-8 flex justify-between items-center">
-      <Button
-        variant="ghost"
-        onClick={goBack}
-        disabled={!canGoBack}
-        className={!canGoBack ? "invisible" : ""}
-      >
+      <Button variant="ghost" onClick={goBack} disabled={!canGoBack} className={!canGoBack ? "invisible" : ""}>
         <ChevronLeftIcon className="w-4 h-4 mr-1" />
         Back
       </Button>
 
       {currentStep < 4 ? (
-        <Button
-          variant="cyan"
-          onClick={goNext}
-          disabled={!canGoNext}
-        >
+        <Button variant="cyan" onClick={goNext} disabled={!canGoNext}>
           Next
           <ChevronRightIcon className="w-4 h-4 ml-1" />
         </Button>
       ) : (
-        <Button
-          variant="pink"
-          onClick={wizard.executeExport}
-          disabled={wizard.exporting || !wizard.filename}
-        >
+        <Button variant="pink" onClick={wizard.executeExport} disabled={wizard.exporting || !wizard.filename}>
           {wizard.exporting ? (
             <>
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />

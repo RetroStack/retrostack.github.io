@@ -17,10 +17,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { Button } from "@/components/ui/Button";
 import {
   decodeBinaryData,
@@ -31,7 +31,7 @@ import {
 import { indexedDBDocumentStorage } from "@/lib/binary-editor/storage/storage";
 import { downloadExport } from "@/lib/binary-editor/export/formats";
 import type { BinaryDocument, BinaryDocumentMetadata } from "@/lib/binary-editor/types";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { ChevronLeftIcon, SpinnerIcon } from "@/components/ui/icons/UIIcons";
 import { DownloadIcon, SaveIcon } from "@/components/ui/icons/ActionIcons";
 import { FileIcon } from "@/components/ui/icons/FileIcons";
@@ -91,17 +91,13 @@ function HexDump({
       <div className="bg-retro-dark/50 border border-retro-grid/30 rounded p-4">
         {lines.map((line) => (
           <div key={line.offset} className="flex whitespace-pre">
-            <span className="text-retro-cyan w-20 flex-shrink-0">
-              {line.offset.toString(16).padStart(8, "0")}
-            </span>
+            <span className="text-retro-cyan w-20 flex-shrink-0">{line.offset.toString(16).padStart(8, "0")}</span>
             <span className="text-gray-300 flex-1">{line.hex}</span>
             <span className="text-retro-amber ml-4">{line.ascii}</span>
           </div>
         ))}
         {truncated && (
-          <div className="text-gray-500 mt-2 text-center">
-            ... {data.length - displayLength} more bytes ...
-          </div>
+          <div className="text-gray-500 mt-2 text-center">... {data.length - displayLength} more bytes ...</div>
         )}
       </div>
     </div>
@@ -222,9 +218,7 @@ export function SharedBinaryView() {
             <div className="max-w-2xl mx-auto">
               <div className="card-retro p-8 text-center">
                 <ErrorIcon className="w-16 h-16 text-red-400 mx-auto mb-4" />
-                <h2 className="text-lg font-medium text-white mb-2">
-                  Unable to Load Shared Data
-                </h2>
+                <h2 className="text-lg font-medium text-white mb-2">Unable to Load Shared Data</h2>
                 <p className="text-gray-400 mb-6">{error}</p>
                 <Link href="/tools/binary-rom-editor">
                   <Button variant="cyan">Go to Binary Editor</Button>
@@ -251,31 +245,17 @@ export function SharedBinaryView() {
                       <FileIcon className="w-7 h-7 text-retro-cyan" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-semibold text-white">
-                        {sharedData.name}
-                      </h2>
-                      {sharedData.description && (
-                        <p className="text-sm text-gray-400 mt-1">
-                          {sharedData.description}
-                        </p>
-                      )}
+                      <h2 className="text-xl font-semibold text-white">{sharedData.name}</h2>
+                      {sharedData.description && <p className="text-sm text-gray-400 mt-1">{sharedData.description}</p>}
                     </div>
                   </div>
 
                   <div className="flex gap-2">
-                    <Button
-                      variant="ghost"
-                      onClick={handleDownload}
-                      title="Download as file"
-                    >
+                    <Button variant="ghost" onClick={handleDownload} title="Download as file">
                       <DownloadIcon className="w-4 h-4 mr-1.5" />
                       Download
                     </Button>
-                    <Button
-                      variant="cyan"
-                      onClick={handleSaveToLibrary}
-                      disabled={isSaving}
-                    >
+                    <Button variant="cyan" onClick={handleSaveToLibrary} disabled={isSaving}>
                       {isSaving ? (
                         <>
                           <SpinnerIcon className="w-4 h-4 mr-1.5 animate-spin" />
@@ -295,21 +275,15 @@ export function SharedBinaryView() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-retro-grid/30">
                   <div>
                     <p className="text-xs text-gray-500 uppercase">Size</p>
-                    <p className="text-sm text-white mt-1">
-                      {formatFileSize(sharedData.data.length)}
-                    </p>
+                    <p className="text-sm text-white mt-1">{formatFileSize(sharedData.data.length)}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 uppercase">Bytes</p>
-                    <p className="text-sm text-white mt-1 font-mono">
-                      {sharedData.data.length.toLocaleString()}
-                    </p>
+                    <p className="text-sm text-white mt-1 font-mono">{sharedData.data.length.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 uppercase">Checksum</p>
-                    <p className="text-sm text-white mt-1 font-mono">
-                      {checksum}
-                    </p>
+                    <p className="text-sm text-white mt-1 font-mono">{checksum}</p>
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 uppercase">Format</p>
@@ -320,9 +294,7 @@ export function SharedBinaryView() {
 
               {/* Hex dump preview */}
               <div>
-                <h3 className="text-sm font-medium text-gray-300 mb-3">
-                  Hex Preview
-                </h3>
+                <h3 className="text-sm font-medium text-gray-300 mb-3">Hex Preview</h3>
                 <HexDump data={sharedData.data} />
               </div>
 

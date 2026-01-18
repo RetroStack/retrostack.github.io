@@ -19,7 +19,7 @@ import { Container } from "@/components/ui/Container";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { NAV_ITEMS, SOCIAL_LINKS, SITE_CONFIG } from "@/lib/constants";
 import { useOwnerMode } from "@/hooks/useOwnerMode";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -28,10 +28,7 @@ export function Footer() {
 
   const handleCopyrightClick = () => {
     toggleOwnerMode();
-    showToast(
-      isOwnerMode ? "Owner mode disabled" : "Owner mode enabled",
-      "info"
-    );
+    showToast(isOwnerMode ? "Owner mode disabled" : "Owner mode enabled", "info");
   };
 
   return (

@@ -14,8 +14,8 @@
 import type { Metadata } from "next";
 import { VT323, Press_Start_2P, Orbitron } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "@/components/ui/ToastProvider";
-import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { ToastProvider } from "@/components/core/toast/ToastProvider";
+import { ServiceWorkerRegistration } from "@/components/core/ServiceWorkerRegistration";
 import { description, title } from "@/lib/constants";
 
 const vt323 = VT323({

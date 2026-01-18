@@ -3,12 +3,12 @@
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
 import { MetadataStep } from "@/components/character-editor/import/MetadataStep";
@@ -145,7 +145,7 @@ export function BdfImportView() {
         handleFileSelect(droppedFile);
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -211,7 +211,7 @@ export function BdfImportView() {
         setSaving(false);
       }
     },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router]
+    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router],
   );
 
   return (
@@ -297,7 +297,12 @@ export function BdfImportView() {
                       </div>
                     ) : (
                       <label htmlFor="bdf-file-input" className="cursor-pointer block">
-                        <svg className="w-12 h-12 mx-auto mb-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg
+                          className="w-12 h-12 mx-auto mb-3 text-gray-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"

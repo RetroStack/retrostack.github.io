@@ -3,11 +3,11 @@
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
 import { MetadataStep } from "@/components/character-editor/import/MetadataStep";
@@ -144,7 +144,7 @@ export function PsfImportView() {
         handleFileSelect(droppedFile);
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -210,7 +210,7 @@ export function PsfImportView() {
         setSaving(false);
       }
     },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router]
+    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router],
   );
 
   return (
@@ -233,9 +233,7 @@ export function PsfImportView() {
             <h1 className="text-2xl sm:text-3xl font-display">
               <NeonText color="amber">Import PSF Font</NeonText>
             </h1>
-            <p className="text-sm text-gray-400 mt-1">
-              Import characters from Linux PC Screen Font files
-            </p>
+            <p className="text-sm text-gray-400 mt-1">Import characters from Linux PC Screen Font files</p>
           </div>
 
           {/* Step indicator */}
@@ -297,7 +295,12 @@ export function PsfImportView() {
                       </div>
                     ) : (
                       <label htmlFor="psf-file-input" className="cursor-pointer block">
-                        <svg className="w-12 h-12 mx-auto mb-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg
+                          className="w-12 h-12 mx-auto mb-3 text-gray-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -360,11 +363,7 @@ export function PsfImportView() {
                     </div>
                   </div>
 
-                  {fontInfo && (
-                    <p className="text-xs text-gray-500">
-                      Original dimensions: {fontInfo.dimensions}
-                    </p>
-                  )}
+                  {fontInfo && <p className="text-xs text-gray-500">Original dimensions: {fontInfo.dimensions}</p>}
 
                   {/* Glyph range */}
                   <div className="grid grid-cols-2 gap-4">
@@ -396,7 +395,7 @@ export function PsfImportView() {
                             ...prev,
                             endGlyph: Math.max(
                               prev.startGlyph,
-                              Math.min(font ? font.header.glyphCount - 1 : 255, parseInt(e.target.value) || 255)
+                              Math.min(font ? font.header.glyphCount - 1 : 255, parseInt(e.target.value) || 255),
                             ),
                           }))
                         }
@@ -412,31 +411,30 @@ export function PsfImportView() {
                   )}
 
                   {/* Anchor selection for resizing */}
-                  {font && (options.targetWidth !== font.header.width || options.targetHeight !== font.header.height) && (
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-2">Anchor Point (for resize)</label>
-                      <div className="grid grid-cols-3 gap-1">
-                        {ANCHOR_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value}
-                            onClick={() => setOptions((prev) => ({ ...prev, anchor: opt.value }))}
-                            className={`px-2 py-1 text-xs rounded border transition-colors ${
-                              options.anchor === opt.value
-                                ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
-                                : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+                  {font &&
+                    (options.targetWidth !== font.header.width || options.targetHeight !== font.header.height) && (
+                      <div>
+                        <label className="block text-xs text-gray-400 mb-2">Anchor Point (for resize)</label>
+                        <div className="grid grid-cols-3 gap-1">
+                          {ANCHOR_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.value}
+                              onClick={() => setOptions((prev) => ({ ...prev, anchor: opt.value }))}
+                              className={`px-2 py-1 text-xs rounded border transition-colors ${
+                                options.anchor === opt.value
+                                  ? "border-retro-cyan bg-retro-cyan/20 text-retro-cyan"
+                                  : "border-retro-grid/50 text-gray-400 hover:border-retro-grid"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   {parseResult && (
-                    <p className="text-sm text-gray-400">
-                      {parseResult.importedCount} characters will be imported
-                    </p>
+                    <p className="text-sm text-gray-400">{parseResult.importedCount} characters will be imported</p>
                   )}
                 </div>
               )}

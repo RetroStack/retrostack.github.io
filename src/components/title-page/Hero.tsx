@@ -18,8 +18,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { GridBackground } from "@/components/effects/GridBackground";
-import { NeonText } from "@/components/effects/NeonText";
+import { GridBackground } from "@/components/title-page/GridBackground";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { Container } from "@/components/ui/Container";
 import { SITE_CONFIG } from "@/lib/constants";
 

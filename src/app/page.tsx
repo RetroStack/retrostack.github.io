@@ -12,12 +12,12 @@
  *
  * @module app/page
  */
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Hero } from "@/components/sections/Hero";
-import { SystemsPreview } from "@/components/sections/SystemsPreview";
-import { ToolsPreview } from "@/components/sections/ToolsPreview";
-import { CallToAction } from "@/components/sections/CallToAction";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
+import { Hero } from "@/components/title-page/Hero";
+import { SystemsPreview } from "@/components/title-page/SystemsPreview";
+import { ToolsPreview } from "@/components/title-page/ToolsPreview";
+import { CallToAction } from "@/components/title-page/CallToAction";
 import { NAV_ITEMS } from "@/lib/constants";
 
 // Check if sections are enabled in navigation

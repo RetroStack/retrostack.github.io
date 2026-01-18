@@ -2,12 +2,8 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
 import {
   LibraryGrid,
   LibraryGridEmptyResults,
@@ -24,7 +20,7 @@ import { OnboardingTour } from "@/components/character-editor/help/OnboardingTou
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
 import { useDatabaseCorruption } from "@/hooks/character-editor/useDatabaseCorruption";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { useOnboarding, CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/hooks/useOnboarding";
 import { useOwnerMode } from "@/hooks/useOwnerMode";
 import { DatabaseCorruptionDialog } from "@/components/character-editor/DatabaseCorruptionDialog";
@@ -511,174 +507,155 @@ export function CharacterEditorLibrary() {
   // Find the set for metadata editing
   const setToEditMetadata = editMetadataId ? characterSets.find((s) => s.metadata.id === editMetadataId) : null;
 
+  // Header actions for the library page
+  const headerActions = (
+    <>
+      {onboarding.hasCompleted || onboarding.hasDismissed ? (
+        <Tooltip content="Restart onboarding tour" position="bottom">
+          <button
+            onClick={onboarding.start}
+            className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
+          >
+            <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span className="hidden min-[1120px]:inline">Tour</span>
+          </button>
+        </Tooltip>
+      ) : null}
+      <Tooltip content="Create a new character set from scratch" position="bottom">
+        <Button href="/tools/character-rom-editor/add" variant="pink">
+          <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          <span className="hidden min-[1120px]:inline">Add</span>
+        </Button>
+      </Tooltip>
+      <Tooltip content="Import from binary, image, font, or code" position="bottom">
+        <Button href="/tools/character-rom-editor/import" variant="cyan">
+          <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+            />
+          </svg>
+          <span className="hidden min-[1120px]:inline">Import</span>
+        </Button>
+      </Tooltip>
+      {isOwnerMode && (
+        <Tooltip content="Export multiple character sets to JSON" position="bottom">
+          <Button href="/tools/character-rom-editor/export-all" variant="amber">
+            <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+              />
+            </svg>
+            <span className="hidden min-[1120px]:inline">Export</span>
+          </Button>
+        </Tooltip>
+      )}
+    </>
+  );
+
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
+    <PageLayout
+      title="Character ROM Editor"
+      titleColor="cyan"
+      description="Design, edit, and export character sets for vintage computer systems"
+      backUrl="/tools"
+      backText="Back to Tools"
+      headerActions={headerActions}
+    >
+      {/* Filters */}
+      <div className="mb-6">
+        <LibraryFilters
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          availableSizes={availableSizes}
+          widthFilters={widthFilters}
+          heightFilters={heightFilters}
+          onSizeFilterChange={handleSizeFilterChange}
+          availableCharacterCounts={availableCharacterCounts}
+          characterCountFilters={characterCountFilters}
+          onCharacterCountFilterChange={handleCharacterCountFilterChange}
+          availableManufacturers={availableManufacturers}
+          availableSystems={availableSystems}
+          manufacturerFilters={manufacturerFilters}
+          systemFilters={systemFilters}
+          onManufacturerFilterChange={handleManufacturerFilterChange}
+          onSystemFilterChange={handleSystemFilterChange}
+          availableChips={availableChips}
+          chipFilters={chipFilters}
+          onChipFilterChange={handleChipFilterChange}
+          availableLocales={availableLocales}
+          localeFilters={localeFilters}
+          onLocaleFilterChange={handleLocaleFilterChange}
+          availableTags={availableTags}
+          tagFilters={tagFilters}
+          onTagFilterChange={handleTagFilterChange}
+          availableSources={availableSources}
+          sourceFilters={sourceFilters}
+          onSourceFilterChange={handleSourceFilterChange}
+          isPinnedFilters={isPinnedFilters}
+          onIsPinnedFiltersChange={handleIsPinnedFiltersChange}
+          availableOrigins={availableOrigins}
+          originFilters={originFilters}
+          onOriginFilterChange={handleOriginFilterChange}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onSortFieldChange={handleSortFieldChange}
+          onSortDirectionToggle={handleSortDirectionToggle}
+          totalCount={characterSets.length}
+          filteredCount={filteredSets.length}
+          pagination={paginatedResult}
+          onPageSizeChange={handlePageSizeChange}
+          onPageChange={handlePageChange}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          selectionMode={selectionMode}
+          onEnterSelectionMode={handleEnterSelectionMode}
+          selectedCount={selectedIds.size}
+          onSelectAll={handleSelectAll}
+          onCancelSelection={handleCancelSelection}
+          onDeleteSelected={handleDeleteSelected}
+          onExportSelected={handleExportSelected}
+        />
+      </div>
 
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container>
-          {/* Page header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <Link
-                href="/tools"
-                className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-              >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                Back to Tools
-              </Link>
-              <h1 className="text-2xl sm:text-3xl font-display">
-                <NeonText color="cyan">Character ROM Editor</NeonText>
-              </h1>
-              <p className="text-sm text-gray-400 mt-2">
-                Design, edit, and export character sets for vintage computer systems
-              </p>
-            </div>
-
-            <div className="flex gap-2">
-              {onboarding.hasCompleted || onboarding.hasDismissed ? (
-                <Tooltip content="Restart onboarding tour" position="bottom">
-                  <button
-                    onClick={onboarding.start}
-                    className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
-                  >
-                    <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <span className="hidden min-[1120px]:inline">Tour</span>
-                  </button>
-                </Tooltip>
-              ) : null}
-              <Tooltip content="Create a new character set from scratch" position="bottom">
-                <Button href="/tools/character-rom-editor/add" variant="pink">
-                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                  <span className="hidden min-[1120px]:inline">Add</span>
-                </Button>
-              </Tooltip>
-              <Tooltip content="Import from binary, image, font, or code" position="bottom">
-                <Button href="/tools/character-rom-editor/import" variant="cyan">
-                  <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
-                  <span className="hidden min-[1120px]:inline">Import</span>
-                </Button>
-              </Tooltip>
-              {isOwnerMode && (
-                <Tooltip content="Export multiple character sets to JSON" position="bottom">
-                  <Button href="/tools/character-rom-editor/export-all" variant="amber">
-                    <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
-                    <span className="hidden min-[1120px]:inline">Export</span>
-                  </Button>
-                </Tooltip>
-              )}
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="mb-6">
-            <LibraryFilters
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              availableSizes={availableSizes}
-              widthFilters={widthFilters}
-              heightFilters={heightFilters}
-              onSizeFilterChange={handleSizeFilterChange}
-              availableCharacterCounts={availableCharacterCounts}
-              characterCountFilters={characterCountFilters}
-              onCharacterCountFilterChange={handleCharacterCountFilterChange}
-              availableManufacturers={availableManufacturers}
-              availableSystems={availableSystems}
-              manufacturerFilters={manufacturerFilters}
-              systemFilters={systemFilters}
-              onManufacturerFilterChange={handleManufacturerFilterChange}
-              onSystemFilterChange={handleSystemFilterChange}
-              availableChips={availableChips}
-              chipFilters={chipFilters}
-              onChipFilterChange={handleChipFilterChange}
-              availableLocales={availableLocales}
-              localeFilters={localeFilters}
-              onLocaleFilterChange={handleLocaleFilterChange}
-              availableTags={availableTags}
-              tagFilters={tagFilters}
-              onTagFilterChange={handleTagFilterChange}
-              availableSources={availableSources}
-              sourceFilters={sourceFilters}
-              onSourceFilterChange={handleSourceFilterChange}
-              isPinnedFilters={isPinnedFilters}
-              onIsPinnedFiltersChange={handleIsPinnedFiltersChange}
-              availableOrigins={availableOrigins}
-              originFilters={originFilters}
-              onOriginFilterChange={handleOriginFilterChange}
-              sortField={sortField}
-              sortDirection={sortDirection}
-              onSortFieldChange={handleSortFieldChange}
-              onSortDirectionToggle={handleSortDirectionToggle}
-              totalCount={characterSets.length}
-              filteredCount={filteredSets.length}
-              pagination={paginatedResult}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={handlePageChange}
-              viewMode={viewMode}
-              onViewModeChange={setViewMode}
-              selectionMode={selectionMode}
-              onEnterSelectionMode={handleEnterSelectionMode}
-              selectedCount={selectedIds.size}
-              onSelectAll={handleSelectAll}
-              onCancelSelection={handleCancelSelection}
-              onDeleteSelected={handleDeleteSelected}
-              onExportSelected={handleExportSelected}
-            />
-          </div>
-
-          {/* Content */}
-          {error ? (
-            <LibraryGridError error={error} onRetry={refresh} />
-          ) : hasActiveFilters && filteredSets.length === 0 ? (
-            <LibraryGridEmptyResults onClearFilters={handleClearFilters} />
-          ) : (
-            <LibraryGrid
-              characterSets={paginatedResult.items}
-              viewMode={viewMode}
-              loading={loading}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              onSelect={handleSelect}
-              onEdit={handleEdit}
-              onExport={handleExport}
-              onDelete={handleDelete}
-              onDuplicate={handleDuplicate}
-              onRename={handleRename}
-              onEditMetadata={handleEditMetadata}
-              onTogglePinned={handleTogglePinned}
-              onImport={handleImport}
-              onCreate={handleCreate}
-            />
-          )}
-        </Container>
-      </main>
-
-      <Footer />
+      {/* Content */}
+      {error ? (
+        <LibraryGridError error={error} onRetry={refresh} />
+      ) : hasActiveFilters && filteredSets.length === 0 ? (
+        <LibraryGridEmptyResults onClearFilters={handleClearFilters} />
+      ) : (
+        <LibraryGrid
+          characterSets={paginatedResult.items}
+          viewMode={viewMode}
+          loading={loading}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onSelect={handleSelect}
+          onEdit={handleEdit}
+          onExport={handleExport}
+          onDelete={handleDelete}
+          onDuplicate={handleDuplicate}
+          onRename={handleRename}
+          onEditMetadata={handleEditMetadata}
+          onTogglePinned={handleTogglePinned}
+          onImport={handleImport}
+          onCreate={handleCreate}
+        />
+      )}
 
       {/* Delete confirmation modal */}
       {deleteId && setToDelete && (
@@ -830,6 +807,6 @@ export function CharacterEditorLibrary() {
 
       {/* Database corruption dialog */}
       <DatabaseCorruptionDialog isOpen={isCorrupted} errorMessage={errorMessage} />
-    </div>
+    </PageLayout>
   );
 }

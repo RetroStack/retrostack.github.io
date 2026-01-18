@@ -2,12 +2,8 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
 import { MetadataStep } from "@/components/character-editor/import/MetadataStep";
 import { LibraryCardCompact } from "@/components/character-editor/library/LibraryCard";
@@ -265,38 +261,13 @@ export function AddView() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-6">
-            <Link
-              href={backUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              {backLabel}
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Create Character Set</NeonText>
-            </h1>
-          </div>
-
-          {/* Step indicator */}
+    <PageLayout
+      title="Create Character Set"
+      titleColor="amber"
+      backUrl={backUrl}
+      backText={backLabel}
+    >
+      {/* Step indicator */}
           <ImportStepIndicator
             currentStep={step}
             totalSteps={totalSteps}
@@ -682,11 +653,7 @@ export function AddView() {
                 </div>
               </div>
             )}
-          </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 }

@@ -10,34 +10,18 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { useEditorReturn } from "@/hooks/binary-editor/useEditorReturn";
-import {
-  type ImportFormat,
-  IMPORT_FORMATS,
-  importFile,
-  type ImportResult,
-} from "@/lib/binary-editor/import/formats";
+import { type ImportFormat, IMPORT_FORMATS, importFile, type ImportResult } from "@/lib/binary-editor/import/formats";
 import { indexedDBDocumentStorage } from "@/lib/binary-editor/storage/storage";
 import type { BinaryDocument, BinaryDocumentMetadata } from "@/lib/binary-editor/types";
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { LightbulbIcon } from "@/components/ui/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/components/ui/icons/FileIcons";
-import {
-  TerminalIcon,
-  MicrochipIcon,
-  CodeIcon,
-  ListViewIcon,
-  ChevronLeftIcon,
-  CircleCheckIcon,
-} from "@/components/ui/icons/UIIcons";
+import { TerminalIcon, MicrochipIcon, CodeIcon, ListViewIcon, CircleCheckIcon } from "@/components/ui/icons/UIIcons";
 import { CheckmarkStrokeIcon } from "@/components/ui/icons/StatusIcons";
 
 interface FormatOption {
@@ -167,7 +151,7 @@ export function ImportHubView() {
         setIsImporting(false);
       }
     },
-    [selectedFormat]
+    [selectedFormat],
   );
 
   // Handle import confirmation
@@ -179,7 +163,8 @@ export function ImportHubView() {
 
     try {
       // Use editable name or fallback
-      const docName = editableName.trim() || importResult.name || importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
+      const docName =
+        editableName.trim() || importResult.name || importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
       const docId = crypto.randomUUID();
 
       // Add tag based on import format
@@ -197,9 +182,10 @@ export function ImportHubView() {
         updatedAt: Date.now(),
         origin: "uploaded",
         source: "yourself",
-        description: importResult.startAddress !== undefined
-          ? `Imported from ${importResult.format} (address: 0x${importResult.startAddress.toString(16)})`
-          : `Imported from ${importResult.format}`,
+        description:
+          importResult.startAddress !== undefined
+            ? `Imported from ${importResult.format} (address: 0x${importResult.startAddress.toString(16)})`
+            : `Imported from ${importResult.format}`,
         tags: tags.length > 0 ? tags : undefined,
       };
 
@@ -245,222 +231,194 @@ export function ImportHubView() {
   }, [selectedFormat]);
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
+    <PageLayout
+      title="Import Binary"
+      titleColor="amber"
+      description="Import binary data from various file formats"
+      backUrl={backUrl}
+      backText={backLabel}
+    >
+      {/* Import result view */}
+      {importResult && (
+        <div className="max-w-2xl mx-auto mb-8">
+          <div className="card-retro p-6">
+            {importSuccess ? (
+              /* Success state */
+              <>
+                <div className="text-center py-4">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <CheckmarkStrokeIcon className="w-8 h-8 text-green-400" />
+                  </div>
+                  <h2 className="text-lg font-medium text-white mb-2">Import Successful!</h2>
+                  <p className="text-sm text-gray-400">&quot;{editableName}&quot; has been added to your library</p>
+                </div>
+                <div className="mt-6 flex justify-center gap-3">
+                  <Button variant="ghost" onClick={handleReset}>
+                    Import Another
+                  </Button>
+                  <Button variant="cyan" onClick={() => router.push("/tools/binary-rom-editor")}>
+                    Go to Library
+                  </Button>
+                </div>
+              </>
+            ) : (
+              /* Preview state */
+              <>
+                <h2 className="text-lg font-medium text-white mb-4">Import Preview</h2>
 
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-8">
-            <Link
-              href={backUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <ChevronLeftIcon className="w-3 h-3" />
-              {backLabel}
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Import Binary</NeonText>
-            </h1>
-            <p className="text-gray-400 mt-2">
-              Import binary data from various file formats
-            </p>
-          </div>
+                {/* Editable name field */}
+                <div className="mb-4">
+                  <label className="block text-xs text-gray-400 mb-1">Document Name</label>
+                  <input
+                    type="text"
+                    value={editableName}
+                    onChange={(e) => setEditableName(e.target.value)}
+                    placeholder="Enter document name"
+                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                  />
+                </div>
 
-          {/* Import result view */}
-          {importResult && (
-            <div className="max-w-2xl mx-auto mb-8">
-              <div className="card-retro p-6">
-                {importSuccess ? (
-                  /* Success state */
-                  <>
-                    <div className="text-center py-4">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
-                        <CheckmarkStrokeIcon className="w-8 h-8 text-green-400" />
-                      </div>
-                      <h2 className="text-lg font-medium text-white mb-2">Import Successful!</h2>
-                      <p className="text-sm text-gray-400">
-                        &quot;{editableName}&quot; has been added to your library
-                      </p>
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Format:</span>
+                    <span className="text-white">{importResult.format}</span>
+                  </div>
+                  {importResult.fileName && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">File:</span>
+                      <span className="text-white">{importResult.fileName}</span>
                     </div>
-                    <div className="mt-6 flex justify-center gap-3">
-                      <Button variant="ghost" onClick={handleReset}>
-                        Import Another
-                      </Button>
-                      <Button variant="cyan" onClick={() => router.push("/tools/binary-rom-editor")}>
-                        Go to Library
-                      </Button>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Size:</span>
+                    <span className="text-white">
+                      {formatFileSize(importResult.data.length)}
+                      <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
+                    </span>
+                  </div>
+                  {importResult.startAddress !== undefined && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Address Range:</span>
+                      <span className="text-white font-mono">
+                        0x{importResult.startAddress.toString(16).padStart(4, "0")} - 0x
+                        {(importResult.endAddress ?? importResult.startAddress).toString(16).padStart(4, "0")}
+                      </span>
                     </div>
-                  </>
-                ) : (
-                  /* Preview state */
-                  <>
-                    <h2 className="text-lg font-medium text-white mb-4">Import Preview</h2>
-
-                    {/* Editable name field */}
-                    <div className="mb-4">
-                      <label className="block text-xs text-gray-400 mb-1">Document Name</label>
-                      <input
-                        type="text"
-                        value={editableName}
-                        onChange={(e) => setEditableName(e.target.value)}
-                        placeholder="Enter document name"
-                        className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
-                      />
+                  )}
+                  {importResult.entryPoint !== undefined && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Entry Point:</span>
+                      <span className="text-white font-mono">
+                        0x{importResult.entryPoint.toString(16).padStart(4, "0")}
+                      </span>
                     </div>
+                  )}
+                </div>
 
-                    <div className="space-y-3 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Format:</span>
-                        <span className="text-white">{importResult.format}</span>
-                      </div>
-                      {importResult.fileName && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-400">File:</span>
-                          <span className="text-white">{importResult.fileName}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Size:</span>
-                        <span className="text-white">
-                          {formatFileSize(importResult.data.length)}
-                          <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
-                        </span>
-                      </div>
-                      {importResult.startAddress !== undefined && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-400">Address Range:</span>
-                          <span className="text-white font-mono">
-                            0x{importResult.startAddress.toString(16).padStart(4, "0")} -
-                            0x{(importResult.endAddress ?? importResult.startAddress).toString(16).padStart(4, "0")}
-                          </span>
-                        </div>
-                      )}
-                      {importResult.entryPoint !== undefined && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-400">Entry Point:</span>
-                          <span className="text-white font-mono">
-                            0x{importResult.entryPoint.toString(16).padStart(4, "0")}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {importResult.warnings.length > 0 && (
-                      <div className="mt-4 p-3 bg-retro-amber/10 border border-retro-amber/30 rounded">
-                        <h3 className="text-sm font-medium text-retro-amber mb-2">Warnings</h3>
-                        <ul className="text-xs text-gray-400 space-y-1">
-                          {importResult.warnings.map((warning, i) => (
-                            <li key={i}>{warning}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    <div className="mt-6 flex gap-3">
-                      <Button variant="ghost" onClick={handleReset}>
-                        Cancel
-                      </Button>
-                      <Button variant="cyan" onClick={handleImport} disabled={isImporting || !editableName.trim()}>
-                        {isImporting ? "Importing..." : "Import to Library"}
-                      </Button>
-                    </div>
-                  </>
+                {importResult.warnings.length > 0 && (
+                  <div className="mt-4 p-3 bg-retro-amber/10 border border-retro-amber/30 rounded">
+                    <h3 className="text-sm font-medium text-retro-amber mb-2">Warnings</h3>
+                    <ul className="text-xs text-gray-400 space-y-1">
+                      {importResult.warnings.map((warning, i) => (
+                        <li key={i}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-              </div>
-            </div>
-          )}
 
-          {/* Format selection and file upload */}
-          {!importResult && (
-            <>
-              {/* Format options grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto mb-8">
-                {FORMAT_OPTIONS.map((option) => {
-                  const colors = colorClasses[option.color];
-                  const isSelected = selectedFormat === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      onClick={() => setSelectedFormat(option.id)}
-                      className={`
+                <div className="mt-6 flex gap-3">
+                  <Button variant="ghost" onClick={handleReset}>
+                    Cancel
+                  </Button>
+                  <Button variant="cyan" onClick={handleImport} disabled={isImporting || !editableName.trim()}>
+                    {isImporting ? "Importing..." : "Import to Library"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Format selection and file upload */}
+      {!importResult && (
+        <>
+          {/* Format options grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto mb-8">
+            {FORMAT_OPTIONS.map((option) => {
+              const colors = colorClasses[option.color];
+              const isSelected = selectedFormat === option.id;
+              return (
+                <button
+                  key={option.id}
+                  onClick={() => setSelectedFormat(option.id)}
+                  className={`
                         card-retro p-4 text-left transition-all group
                         border ${isSelected ? colors.selected : `${colors.border} ${colors.borderHover} ${colors.bg}`}
                       `}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={`
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`
                           w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0
                           ${colors.iconBg}
                         `}
-                        >
-                          <span className={colors.icon}>{option.icon}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h2 className="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">
-                            {option.title}
-                          </h2>
-                          <p className="text-xs text-gray-500 group-hover:text-gray-400 transition-colors mt-0.5">
-                            {option.description}
-                          </p>
-                        </div>
-                        {isSelected && (
-                          <CircleCheckIcon className="w-5 h-5 text-retro-cyan flex-shrink-0" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                    >
+                      <span className={colors.icon}>{option.icon}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">
+                        {option.title}
+                      </h2>
+                      <p className="text-xs text-gray-500 group-hover:text-gray-400 transition-colors mt-0.5">
+                        {option.description}
+                      </p>
+                    </div>
+                    {isSelected && <CircleCheckIcon className="w-5 h-5 text-retro-cyan flex-shrink-0" />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-              {/* File upload section */}
-              <div className="max-w-xl mx-auto">
-                <div
-                  className={`
+          {/* File upload section */}
+          <div className="max-w-xl mx-auto">
+            <div
+              className={`
                     border-2 border-dashed border-retro-grid/50 rounded-lg p-8 text-center
                     hover:border-retro-cyan/50 transition-colors
                     ${isImporting ? "opacity-50 pointer-events-none" : ""}
                   `}
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    onChange={handleFileSelect}
-                    accept={getAcceptAttribute()}
-                    className="hidden"
-                    id="file-input"
-                    disabled={isImporting}
-                  />
-                  <label
-                    htmlFor="file-input"
-                    className="cursor-pointer flex flex-col items-center"
-                  >
-                    <UploadIcon className="w-12 h-12 text-gray-500 mb-4" />
-                    <span className="text-gray-300 mb-1">
-                      {isImporting ? "Processing..." : "Click to upload a file"}
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      {selectedFormat === "auto"
-                        ? "Format will be detected automatically"
-                        : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`}
-                    </span>
-                  </label>
-                </div>
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={handleFileSelect}
+                accept={getAcceptAttribute()}
+                className="hidden"
+                id="file-input"
+                disabled={isImporting}
+              />
+              <label htmlFor="file-input" className="cursor-pointer flex flex-col items-center">
+                <UploadIcon className="w-12 h-12 text-gray-500 mb-4" />
+                <span className="text-gray-300 mb-1">{isImporting ? "Processing..." : "Click to upload a file"}</span>
+                <span className="text-xs text-gray-500">
+                  {selectedFormat === "auto"
+                    ? "Format will be detected automatically"
+                    : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`}
+                </span>
+              </label>
+            </div>
 
-                {/* Error display */}
-                {error && (
-                  <div className="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
-                    <p className="text-sm text-red-400">{error}</p>
-                  </div>
-                )}
+            {/* Error display */}
+            {error && (
+              <div className="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+                <p className="text-sm text-red-400">{error}</p>
               </div>
-            </>
-          )}
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+            )}
+          </div>
+        </>
+      )}
+    </PageLayout>
   );
 }

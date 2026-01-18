@@ -3,12 +3,12 @@
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
 import { MetadataStep } from "@/components/character-editor/import/MetadataStep";
@@ -62,9 +62,7 @@ export function FontImportView() {
   const [progress, setProgress] = useState<{ processed: number; total: number } | null>(null);
 
   // Import options
-  const [options, setOptions] = useState<FontImportOptions>(
-    getDefaultFontImportOptions()
-  );
+  const [options, setOptions] = useState<FontImportOptions>(getDefaultFontImportOptions());
 
   // Step 2: Metadata state
   const [name, setName] = useState("");
@@ -83,7 +81,7 @@ export function FontImportView() {
   // Preview of character range
   const rangePreview = useMemo(
     () => getCharacterRangePreview(options.startCode, options.endCode),
-    [options.startCode, options.endCode]
+    [options.startCode, options.endCode],
   );
 
   // Character count
@@ -93,12 +91,15 @@ export function FontImportView() {
   const characters: Character[] = parseResult?.characters || [];
 
   // Config derived from options
-  const config: CharacterSetConfig = useMemo(() => ({
-    width: options.charWidth,
-    height: options.charHeight,
-    padding: "right",
-    bitDirection: "msb",
-  }), [options.charWidth, options.charHeight]);
+  const config: CharacterSetConfig = useMemo(
+    () => ({
+      width: options.charWidth,
+      height: options.charHeight,
+      padding: "right",
+      bitDirection: "msb",
+    }),
+    [options.charWidth, options.charHeight],
+  );
 
   // Calculate responsive preview dimensions
   const previewDimensions = useMemo(() => {
@@ -182,9 +183,7 @@ export function FontImportView() {
           }
 
           if (message.includes("opentype") || message.includes("Cannot find module")) {
-            setError(
-              "Font import requires the opentype.js library. Please install it with: npm install opentype.js"
-            );
+            setError("Font import requires the opentype.js library. Please install it with: npm install opentype.js");
           } else {
             setError(message);
           }
@@ -212,9 +211,7 @@ export function FontImportView() {
     setParseResult(null);
 
     if (!isValidFontFile(selectedFile)) {
-      setError(
-        `Invalid file type. Please select a font file (${getSupportedFontExtensions()})`
-      );
+      setError(`Invalid file type. Please select a font file (${getSupportedFontExtensions()})`);
       return;
     }
 
@@ -235,7 +232,7 @@ export function FontImportView() {
         handleFileSelect(files[0]);
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -249,24 +246,18 @@ export function FontImportView() {
         handleFileSelect(files[0]);
       }
     },
-    [handleFileSelect]
+    [handleFileSelect],
   );
 
   // Update option handlers
-  const updateOption = useCallback(
-    <K extends keyof FontImportOptions>(key: K, value: FontImportOptions[K]) => {
-      setOptions((prev) => ({ ...prev, [key]: value }));
-    },
-    []
-  );
+  const updateOption = useCallback(<K extends keyof FontImportOptions>(key: K, value: FontImportOptions[K]) => {
+    setOptions((prev) => ({ ...prev, [key]: value }));
+  }, []);
 
   // Apply character range preset
-  const applyRangePreset = useCallback(
-    (startCode: number, endCode: number) => {
-      setOptions((prev) => ({ ...prev, startCode, endCode }));
-    },
-    []
-  );
+  const applyRangePreset = useCallback((startCode: number, endCode: number) => {
+    setOptions((prev) => ({ ...prev, startCode, endCode }));
+  }, []);
 
   const handleNext = useCallback(() => {
     if (step < 3) {
@@ -327,7 +318,7 @@ export function FontImportView() {
         setSaving(false);
       }
     },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, config, save, router]
+    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, config, save, router],
   );
 
   return (
@@ -342,18 +333,8 @@ export function FontImportView() {
               href={importHubUrl}
               className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
               Back to Import
             </Link>
@@ -363,11 +344,7 @@ export function FontImportView() {
           </div>
 
           {/* Step indicator */}
-          <ImportStepIndicator
-            currentStep={step}
-            totalSteps={3}
-            labels={STEP_LABELS}
-          />
+          <ImportStepIndicator currentStep={step} totalSteps={3} labels={STEP_LABELS} />
 
           {/* Step content */}
           <div className="max-w-4xl mx-auto">
@@ -378,12 +355,8 @@ export function FontImportView() {
                   /* File upload */
                   <div className="space-y-4">
                     <div className="text-center mb-6">
-                      <h2 className="text-lg font-medium text-gray-200 mb-2">
-                        Upload Font File
-                      </h2>
-                      <p className="text-sm text-gray-400">
-                        Select a TTF, OTF, or WOFF font file
-                      </p>
+                      <h2 className="text-lg font-medium text-gray-200 mb-2">Upload Font File</h2>
+                      <p className="text-sm text-gray-400">Select a TTF, OTF, or WOFF font file</p>
                     </div>
 
                     <input
@@ -405,28 +378,35 @@ export function FontImportView() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M12 6v14" />
                         </svg>
                       </div>
-                      <p className="text-sm text-gray-300 mb-1">
-                        Drag and drop a font file here
-                      </p>
-                      <p className="text-xs text-gray-500 mb-3">
-                        or click to browse
-                      </p>
-                      <p className="text-[10px] text-gray-600">
-                        Supports: {getSupportedFontExtensions()}
-                      </p>
+                      <p className="text-sm text-gray-300 mb-1">Drag and drop a font file here</p>
+                      <p className="text-xs text-gray-500 mb-3">or click to browse</p>
+                      <p className="text-[10px] text-gray-600">Supports: {getSupportedFontExtensions()}</p>
                     </div>
 
                     {error && (
                       <div className="flex items-start gap-2 text-sm text-red-400">
-                        <svg className="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        <svg
+                          className="w-4 h-4 mt-0.5 flex-shrink-0"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                          />
                         </svg>
                         <span>{error}</span>
                       </div>
                     )}
 
                     <div className="text-xs text-gray-500 space-y-1">
-                      <p><strong>Tip:</strong> TrueType (.ttf), OpenType (.otf), and Web Open Font Format (.woff) files are supported.</p>
+                      <p>
+                        <strong>Tip:</strong> TrueType (.ttf), OpenType (.otf), and Web Open Font Format (.woff) files
+                        are supported.
+                      </p>
                       <p>The font will be rasterized at the specified size to create bitmap characters.</p>
                     </div>
                   </div>
@@ -449,14 +429,8 @@ export function FontImportView() {
                             Change
                           </button>
                         </div>
-                        <div className="text-sm text-gray-200 truncate">
-                          {file.name}
-                        </div>
-                        {parseResult && (
-                          <div className="text-xs text-gray-500 mt-1">
-                            {parseResult.fontFamily}
-                          </div>
-                        )}
+                        <div className="text-sm text-gray-200 truncate">{file.name}</div>
+                        {parseResult && <div className="text-xs text-gray-500 mt-1">{parseResult.fontFamily}</div>}
                       </div>
 
                       {/* Character dimensions */}
@@ -481,9 +455,7 @@ export function FontImportView() {
 
                         <div className="grid grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">
-                              Width
-                            </label>
+                            <label className="block text-xs text-gray-500 mb-1">Width</label>
                             <input
                               type="number"
                               min={4}
@@ -494,9 +466,7 @@ export function FontImportView() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">
-                              Height
-                            </label>
+                            <label className="block text-xs text-gray-500 mb-1">Height</label>
                             <input
                               type="number"
                               min={4}
@@ -507,9 +477,7 @@ export function FontImportView() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">
-                              Font Size
-                            </label>
+                            <label className="block text-xs text-gray-500 mb-1">Font Size</label>
                             <input
                               type="number"
                               min={4}
@@ -548,9 +516,7 @@ export function FontImportView() {
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">
-                              Start Code
-                            </label>
+                            <label className="block text-xs text-gray-500 mb-1">Start Code</label>
                             <input
                               type="number"
                               min={0}
@@ -561,9 +527,7 @@ export function FontImportView() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">
-                              End Code
-                            </label>
+                            <label className="block text-xs text-gray-500 mb-1">End Code</label>
                             <input
                               type="number"
                               min={0}
@@ -587,9 +551,7 @@ export function FontImportView() {
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">
-                              Threshold
-                            </label>
+                            <label className="text-xs text-gray-500">Threshold</label>
                             <span className="text-xs text-gray-400">{options.threshold}</span>
                           </div>
                           <input
@@ -604,9 +566,7 @@ export function FontImportView() {
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">
-                              Baseline Offset
-                            </label>
+                            <label className="text-xs text-gray-500">Baseline Offset</label>
                             <span className="text-xs text-gray-400">{options.baselineOffset}</span>
                           </div>
                           <input
@@ -625,7 +585,11 @@ export function FontImportView() {
                             checked={options.centerGlyphs}
                             onChange={(checked) => updateOption("centerGlyphs", checked)}
                           />
-                          <label htmlFor="centerGlyphs" className="text-xs text-gray-400 cursor-pointer" onClick={() => updateOption("centerGlyphs", !options.centerGlyphs)}>
+                          <label
+                            htmlFor="centerGlyphs"
+                            className="text-xs text-gray-400 cursor-pointer"
+                            onClick={() => updateOption("centerGlyphs", !options.centerGlyphs)}
+                          >
                             Center glyphs in cells
                           </label>
                         </div>
@@ -636,12 +600,8 @@ export function FontImportView() {
                     <div className="flex flex-col min-h-0 flex-1">
                       <div className="card-retro p-3 flex flex-col flex-1 min-h-[300px] lg:min-h-[400px]">
                         <div className="flex items-center justify-between mb-2 flex-shrink-0">
-                          <span className="text-xs font-medium text-gray-400">
-                            Preview
-                          </span>
-                          {loading && (
-                            <span className="text-xs text-retro-purple">Processing...</span>
-                          )}
+                          <span className="text-xs font-medium text-gray-400">Preview</span>
+                          {loading && <span className="text-xs text-retro-purple">Processing...</span>}
                           {parseResult && !loading && (
                             <span className="text-xs text-gray-500">
                               {parseResult.importedCount} glyphs, {parseResult.missingCount} missing
@@ -652,8 +612,18 @@ export function FontImportView() {
 
                         {error ? (
                           <div className="flex items-start gap-2 text-sm text-red-400 py-8">
-                            <svg className="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            <svg
+                              className="w-4 h-4 mt-0.5 flex-shrink-0"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                              />
                             </svg>
                             <span>{error}</span>
                           </div>
@@ -705,9 +675,7 @@ export function FontImportView() {
                           <p>
                             Characters will be created at {options.charWidth}x{options.charHeight} pixels.
                           </p>
-                          <p>
-                            Adjust font size and threshold for best results.
-                          </p>
+                          <p>Adjust font size and threshold for best results.</p>
                         </div>
                       )}
                     </div>
@@ -716,11 +684,7 @@ export function FontImportView() {
 
                 {/* Navigation */}
                 <div className="flex justify-end pt-4">
-                  <Button
-                    onClick={handleNext}
-                    disabled={!canProceedStep1}
-                    variant="cyan"
-                  >
+                  <Button onClick={handleNext} disabled={!canProceedStep1} variant="cyan">
                     Next
                   </Button>
                 </div>
@@ -754,11 +718,7 @@ export function FontImportView() {
                   <Button onClick={handleBack} variant="ghost">
                     Back
                   </Button>
-                  <Button
-                    onClick={handleNext}
-                    disabled={!canProceedStep2}
-                    variant="cyan"
-                  >
+                  <Button onClick={handleNext} disabled={!canProceedStep2} variant="cyan">
                     Next
                   </Button>
                 </div>
@@ -769,12 +729,8 @@ export function FontImportView() {
             {step === 3 && (
               <div className="space-y-6 max-w-2xl mx-auto">
                 <div className="text-center mb-6">
-                  <h2 className="text-lg font-medium text-gray-200 mb-2">
-                    Review & Save
-                  </h2>
-                  <p className="text-sm text-gray-400">
-                    Review your character set and save to library
-                  </p>
+                  <h2 className="text-lg font-medium text-gray-200 mb-2">Review & Save</h2>
+                  <p className="text-sm text-gray-400">Review your character set and save to library</p>
                 </div>
 
                 {/* Summary */}
@@ -790,7 +746,9 @@ export function FontImportView() {
                     </div>
                     <div>
                       <span className="text-gray-500">Dimensions:</span>
-                      <span className="ml-2 text-gray-200">{config.width}x{config.height}</span>
+                      <span className="ml-2 text-gray-200">
+                        {config.width}x{config.height}
+                      </span>
                     </div>
                     {parseResult && (
                       <div>
@@ -810,9 +768,7 @@ export function FontImportView() {
                 {/* Preview */}
                 <div className="card-retro p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-medium text-gray-300">
-                      Preview
-                    </span>
+                    <span className="text-sm font-medium text-gray-300">Preview</span>
                     <span className="text-xs text-gray-500">
                       {config.width}x{config.height} - {characters.length} characters
                     </span>
@@ -831,11 +787,7 @@ export function FontImportView() {
                 </div>
 
                 {/* Error message */}
-                {saveError && (
-                  <div className="text-sm text-red-400 text-center">
-                    {saveError}
-                  </div>
-                )}
+                {saveError && <div className="text-sm text-red-400 text-center">{saveError}</div>}
 
                 {/* Navigation */}
                 <div className="flex justify-between pt-4">
@@ -843,18 +795,10 @@ export function FontImportView() {
                     Back
                   </Button>
                   <div className="flex gap-3">
-                    <Button
-                      onClick={() => handleSave(false)}
-                      disabled={!canSave || saving}
-                      variant="cyan"
-                    >
+                    <Button onClick={() => handleSave(false)} disabled={!canSave || saving} variant="cyan">
                       {saving ? "Saving..." : "Save to Library"}
                     </Button>
-                    <Button
-                      onClick={() => handleSave(true)}
-                      disabled={!canSave || saving}
-                      variant="pink"
-                    >
+                    <Button onClick={() => handleSave(true)} disabled={!canSave || saving} variant="pink">
                       {saving ? "Saving..." : "Save & Edit"}
                     </Button>
                   </div>

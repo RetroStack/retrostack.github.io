@@ -13,12 +13,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import {
-  Modal,
-  ModalHeader,
-  ModalContent,
-  ModalFooter,
-} from "@/components/ui/Modal";
+import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import {
   encodeBinaryData,
@@ -29,7 +24,7 @@ import {
   MAX_RECOMMENDED_URL_LENGTH,
   MAX_URL_LENGTH,
 } from "@/lib/binary-editor/storage/sharing";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { ShareIcon, SpinnerIcon } from "@/components/ui/icons/UIIcons";
 import { CopyIcon } from "@/components/ui/icons/ActionIcons";
 import { ErrorIcon, WarningIcon } from "@/components/ui/icons/StatusIcons";
@@ -50,13 +45,7 @@ export interface ShareModalProps {
 /**
  * Share modal for creating shareable URLs
  */
-export function ShareModal({
-  isOpen,
-  onClose,
-  name,
-  data,
-  description,
-}: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, name, data, description }: ShareModalProps) {
   const { showToast } = useToast();
 
   // Check if data can be shared
@@ -152,8 +141,8 @@ export function ShareModal({
                   <div className="flex items-start gap-2">
                     <WarningIcon className="w-4 h-4 text-retro-amber flex-shrink-0 mt-0.5" />
                     <p className="text-xs text-retro-amber">
-                      URL is {shareUrl.length.toLocaleString()} characters.
-                      Some platforms may not support URLs this long.
+                      URL is {shareUrl.length.toLocaleString()} characters. Some platforms may not support URLs this
+                      long.
                     </p>
                   </div>
                 </div>
@@ -161,9 +150,7 @@ export function ShareModal({
 
               {/* URL display */}
               <div>
-                <label className="block text-sm text-gray-400 mb-1">
-                  Share URL
-                </label>
+                <label className="block text-sm text-gray-400 mb-1">Share URL</label>
                 <div className="relative">
                   <input
                     type="text"
@@ -182,17 +169,15 @@ export function ShareModal({
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
                   {shareUrl.length.toLocaleString()} characters
-                  {urlStatus === "ok" && (
-                    <span className="text-green-400 ml-2">(within limits)</span>
-                  )}
+                  {urlStatus === "ok" && <span className="text-green-400 ml-2">(within limits)</span>}
                 </p>
               </div>
 
               {/* Info */}
               <div className="p-3 bg-retro-cyan/5 border border-retro-cyan/20 rounded-lg">
                 <p className="text-xs text-gray-400">
-                  Anyone with this link can view the binary data.
-                  The data is compressed and encoded in the URL itself - no server storage is used.
+                  Anyone with this link can view the binary data. The data is compressed and encoded in the URL itself -
+                  no server storage is used.
                 </p>
               </div>
 
@@ -201,16 +186,18 @@ export function ShareModal({
                 <p>URL length limits:</p>
                 <ul className="ml-4 list-disc">
                   <li>
-                    <span className="text-green-400">&lt; {MAX_RECOMMENDED_URL_LENGTH.toLocaleString()}</span>
-                    {" "}characters: Works everywhere
+                    <span className="text-green-400">&lt; {MAX_RECOMMENDED_URL_LENGTH.toLocaleString()}</span>{" "}
+                    characters: Works everywhere
                   </li>
                   <li>
-                    <span className="text-retro-amber">{MAX_RECOMMENDED_URL_LENGTH.toLocaleString()} - {MAX_URL_LENGTH.toLocaleString()}</span>
-                    {" "}characters: May not work on all platforms
+                    <span className="text-retro-amber">
+                      {MAX_RECOMMENDED_URL_LENGTH.toLocaleString()} - {MAX_URL_LENGTH.toLocaleString()}
+                    </span>{" "}
+                    characters: May not work on all platforms
                   </li>
                   <li>
-                    <span className="text-red-400">&gt; {MAX_URL_LENGTH.toLocaleString()}</span>
-                    {" "}characters: Not supported
+                    <span className="text-red-400">&gt; {MAX_URL_LENGTH.toLocaleString()}</span> characters: Not
+                    supported
                   </li>
                 </ul>
               </div>

@@ -3,12 +3,12 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Button } from "@/components/ui/Button";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
 import type { BinaryDocument } from "@/lib/binary-editor/types";
 import {
@@ -154,18 +154,10 @@ export function ExportView() {
   const [filename, setFilename] = useState("");
 
   // Format-specific options
-  const [cArrayOptions, setCArrayOptions] = useState<CArrayOptions>(
-    getDefaultCArrayOptions("")
-  );
-  const [assemblyOptions, setAssemblyOptions] = useState<AssemblyOptions>(
-    getDefaultAssemblyOptions("")
-  );
-  const [intelHexOptions, setIntelHexOptions] = useState<IntelHexOptions>(
-    getDefaultIntelHexOptions()
-  );
-  const [sRecordOptions, setSRecordOptions] = useState<SRecordOptions>(
-    getDefaultSRecordOptions()
-  );
+  const [cArrayOptions, setCArrayOptions] = useState<CArrayOptions>(getDefaultCArrayOptions(""));
+  const [assemblyOptions, setAssemblyOptions] = useState<AssemblyOptions>(getDefaultAssemblyOptions(""));
+  const [intelHexOptions, setIntelHexOptions] = useState<IntelHexOptions>(getDefaultIntelHexOptions());
+  const [sRecordOptions, setSRecordOptions] = useState<SRecordOptions>(getDefaultSRecordOptions());
 
   // Export state
   const [exporting, setExporting] = useState(false);
@@ -376,7 +368,8 @@ export function ExportView() {
             </Link>
             <h1 className="text-2xl font-bold text-white mb-2">Export Binary Data</h1>
             <p className="text-gray-400">
-              Export &quot;{document?.name}&quot; ({formatFileSize(document?.data.length || 0)}) in your preferred format
+              Export &quot;{document?.name}&quot; ({formatFileSize(document?.data.length || 0)}) in your preferred
+              format
             </p>
           </div>
 
@@ -435,42 +428,21 @@ export function ExportView() {
                 </div>
 
                 {/* Format-specific options */}
-                {format === "c-array" && (
-                  <CArrayOptionsPanel
-                    options={cArrayOptions}
-                    onChange={setCArrayOptions}
-                  />
-                )}
+                {format === "c-array" && <CArrayOptionsPanel options={cArrayOptions} onChange={setCArrayOptions} />}
 
                 {format === "assembly" && (
-                  <AssemblyOptionsPanel
-                    options={assemblyOptions}
-                    onChange={setAssemblyOptions}
-                  />
+                  <AssemblyOptionsPanel options={assemblyOptions} onChange={setAssemblyOptions} />
                 )}
 
                 {format === "intel-hex" && (
-                  <IntelHexOptionsPanel
-                    options={intelHexOptions}
-                    onChange={setIntelHexOptions}
-                  />
+                  <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} />
                 )}
 
-                {format === "s-record" && (
-                  <SRecordOptionsPanel
-                    options={sRecordOptions}
-                    onChange={setSRecordOptions}
-                  />
-                )}
+                {format === "s-record" && <SRecordOptionsPanel options={sRecordOptions} onChange={setSRecordOptions} />}
 
                 {/* Export button */}
                 <div className="pt-4 border-t border-retro-grid/30">
-                  <Button
-                    variant="cyan"
-                    onClick={handleExport}
-                    disabled={exporting || !document}
-                    className="w-full"
-                  >
+                  <Button variant="cyan" onClick={handleExport} disabled={exporting || !document} className="w-full">
                     {exporting ? "Exporting..." : "Export File"}
                   </Button>
                 </div>
@@ -537,9 +509,7 @@ export function ExportView() {
                     <p>File size: {formatFileSize(document?.data.length || 0)}</p>
                     <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
                   </div>
-                  {previewLines.totalLines > 0 && (
-                    <p className="text-gray-600">{previewLines.totalLines} lines</p>
-                  )}
+                  {previewLines.totalLines > 0 && <p className="text-gray-600">{previewLines.totalLines} lines</p>}
                 </div>
               </div>
             </div>
@@ -781,7 +751,8 @@ function IntelHexOptionsPanel({ options, onChange }: IntelHexOptionsPanelProps) 
       </div>
 
       <p className="text-xs text-gray-500 mt-2">
-        Intel HEX is a text format for representing binary data. It&apos;s commonly used for programming EPROMs and microcontrollers.
+        Intel HEX is a text format for representing binary data. It&apos;s commonly used for programming EPROMs and
+        microcontrollers.
       </p>
     </div>
   );
@@ -839,7 +810,8 @@ function SRecordOptionsPanel({ options, onChange }: SRecordOptionsPanelProps) {
       </div>
 
       <p className="text-xs text-gray-500 mt-2">
-        Motorola S-Record is a file format for storing binary data. Choose the format based on your target address space.
+        Motorola S-Record is a file format for storing binary data. Choose the format based on your target address
+        space.
       </p>
     </div>
   );

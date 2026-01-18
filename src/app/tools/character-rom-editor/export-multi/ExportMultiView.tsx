@@ -22,16 +22,16 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { BinaryFormatSection } from "@/components/character-editor/selectors/BinaryFormatSection";
 import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import {
   PaddingDirection,
   BitDirection,
@@ -287,8 +287,8 @@ function BinaryLayoutPreview({
                   block.isFiller
                     ? "border-dashed border-gray-600"
                     : isHighlighted
-                    ? "border-retro-cyan ring-1 ring-retro-cyan"
-                    : "border-transparent hover:border-gray-500"
+                      ? "border-retro-cyan ring-1 ring-retro-cyan"
+                      : "border-transparent hover:border-gray-500"
                 }
               `}
               style={{
@@ -324,10 +324,21 @@ function BinaryLayoutPreview({
                       {formatAddress(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions)}
                       {addressDisplayOptions.showPageNumbers && (
                         <span className="text-gray-500 ml-1">
-                          (P{getPageNumber(addressDisplayOptions.baseAddress + block.startAddress, addressDisplayOptions.pageSize)}
-                          {getPageNumber(addressDisplayOptions.baseAddress + block.startAddress, addressDisplayOptions.pageSize) !==
-                            getPageNumber(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions.pageSize) &&
-                            `-${getPageNumber(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions.pageSize)}`})
+                          (P
+                          {getPageNumber(
+                            addressDisplayOptions.baseAddress + block.startAddress,
+                            addressDisplayOptions.pageSize,
+                          )}
+                          {getPageNumber(
+                            addressDisplayOptions.baseAddress + block.startAddress,
+                            addressDisplayOptions.pageSize,
+                          ) !==
+                            getPageNumber(
+                              addressDisplayOptions.baseAddress + block.endAddress - 1,
+                              addressDisplayOptions.pageSize,
+                            ) &&
+                            `-${getPageNumber(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions.pageSize)}`}
+                          )
                         </span>
                       )}
                     </div>
@@ -504,8 +515,8 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
             {searchQuery
               ? "No character sets match your search"
               : excludeIds.length > 0
-              ? "All character sets have been added"
-              : "No character sets available"}
+                ? "All character sets have been added"
+                : "No character sets available"}
           </div>
         ) : (
           <div className="grid gap-2">
@@ -645,7 +656,7 @@ export function ExportMultiView() {
 
   // Address display options
   const [addressDisplayOptions, setAddressDisplayOptions] = useState<AddressDisplayOptions>(
-    getDefaultAddressDisplayOptions()
+    getDefaultAddressDisplayOptions(),
   );
 
   // Filename
@@ -742,10 +753,7 @@ export function ExportMultiView() {
   const totalSize = useMemo(() => calculateTotalSizeByMode(roms, layoutOptions), [roms, layoutOptions]);
 
   // Validate layout options (new system)
-  const layoutValidation = useMemo(
-    () => validateLayoutOptions(roms, layoutOptions),
-    [roms, layoutOptions],
-  );
+  const layoutValidation = useMemo(() => validateLayoutOptions(roms, layoutOptions), [roms, layoutOptions]);
   const validationError = layoutValidation.error;
 
   // ROM IDs for sortable context
@@ -854,17 +862,20 @@ export function ExportMultiView() {
   }, []);
 
   // Handler for mode changes (new layout system)
-  const handleModeChange = useCallback((mode: LayoutMode) => {
-    // Get default options for the new mode, using the first ROM's size for mirrored mode
-    const romSize = roms.length > 0 ? roms[0].size : 2048;
-    setLayoutOptions(getDefaultLayoutOptions(mode, romSize));
+  const handleModeChange = useCallback(
+    (mode: LayoutMode) => {
+      // Get default options for the new mode, using the first ROM's size for mirrored mode
+      const romSize = roms.length > 0 ? roms[0].size : 2048;
+      setLayoutOptions(getDefaultLayoutOptions(mode, romSize));
 
-    // Also update legacy arrangement options for backward compatibility
-    setArrangementOptions((prev) => ({
-      ...prev,
-      useFixedSize: mode === "slot",
-    }));
-  }, [roms]);
+      // Also update legacy arrangement options for backward compatibility
+      setArrangementOptions((prev) => ({
+        ...prev,
+        useFixedSize: mode === "slot",
+      }));
+    },
+    [roms],
+  );
 
   // Handler for layout options changes (new layout system)
   const handleLayoutOptionsChange = useCallback((newOptions: LayoutOptions) => {
@@ -1169,27 +1180,15 @@ export function ExportMultiView() {
 
                   <div className="space-y-4">
                     {/* Mode Selector */}
-                    <ModeSelector
-                      mode={layoutOptions.mode}
-                      onModeChange={handleModeChange}
-                      roms={roms}
-                    />
+                    <ModeSelector mode={layoutOptions.mode} onModeChange={handleModeChange} roms={roms} />
 
                     {/* Mode-specific options */}
                     {layoutOptions.mode === "pack" && (
-                      <PackOptions
-                        options={layoutOptions}
-                        onOptionsChange={handleLayoutOptionsChange}
-                        roms={roms}
-                      />
+                      <PackOptions options={layoutOptions} onOptionsChange={handleLayoutOptionsChange} roms={roms} />
                     )}
 
                     {layoutOptions.mode === "slot" && (
-                      <SlotOptions
-                        options={layoutOptions}
-                        onOptionsChange={handleLayoutOptionsChange}
-                        roms={roms}
-                      />
+                      <SlotOptions options={layoutOptions} onOptionsChange={handleLayoutOptionsChange} roms={roms} />
                     )}
 
                     {layoutOptions.mode === "page-aligned" && (
@@ -1201,11 +1200,7 @@ export function ExportMultiView() {
                     )}
 
                     {layoutOptions.mode === "banked" && (
-                      <BankedOptions
-                        options={layoutOptions}
-                        onOptionsChange={handleLayoutOptionsChange}
-                        roms={roms}
-                      />
+                      <BankedOptions options={layoutOptions} onOptionsChange={handleLayoutOptionsChange} roms={roms} />
                     )}
 
                     {layoutOptions.mode === "interleaved" && (
@@ -1225,11 +1220,7 @@ export function ExportMultiView() {
                     )}
 
                     {layoutOptions.mode === "split" && (
-                      <SplitOptions
-                        options={layoutOptions}
-                        onOptionsChange={handleLayoutOptionsChange}
-                        roms={roms}
-                      />
+                      <SplitOptions options={layoutOptions} onOptionsChange={handleLayoutOptionsChange} roms={roms} />
                     )}
 
                     {/* Validation warnings */}

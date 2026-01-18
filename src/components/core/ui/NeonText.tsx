@@ -21,7 +21,7 @@
  */
 import { HTMLAttributes } from "react";
 
-type NeonColor = "pink" | "cyan" | "violet" | "amber";
+type NeonColor = "pink" | "cyan" | "amber" | "violet";
 
 interface NeonTextProps extends HTMLAttributes<HTMLElement> {
   color?: NeonColor;
@@ -33,15 +33,15 @@ interface NeonTextProps extends HTMLAttributes<HTMLElement> {
 const colorStyles: Record<NeonColor, string> = {
   pink: "neon-pink",
   cyan: "neon-cyan",
-  violet: "neon-violet",
   amber: "neon-amber",
+  violet: "neon-violet",
 };
 
 const glowStyles: Record<NeonColor, string> = {
   pink: "neon-glow-pink",
   cyan: "neon-glow-cyan",
-  violet: "neon-glow-violet",
   amber: "neon-glow-amber",
+  violet: "neon-glow-violet",
 };
 
 export function NeonText({

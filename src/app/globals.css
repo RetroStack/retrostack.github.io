@@ -5,11 +5,14 @@
   --retro-dark: #0a0a1a;
   --retro-navy: #1a1a3e;
   --retro-purple: #2d1b4e;
+
   --retro-pink: #ff2a6d;
   --retro-cyan: #00f5ff;
   --retro-violet: #9d4edd;
   --retro-amber: #ffb800;
+
   --retro-grid: #5e5e99;
+
   --retro-pink-glow: rgba(255, 42, 109, 0.6);
   --retro-cyan-glow: rgba(0, 245, 255, 0.6);
   --retro-violet-glow: rgba(157, 78, 221, 0.6);
@@ -61,14 +64,14 @@ html.light {
   /* Accent colors - deeper/richer for better visibility on light bg */
   --retro-pink: #c41850;
   --retro-cyan: #007a85;
-  --retro-violet: #6b2d9e;
   --retro-amber: #b87f00;
+  --retro-violet: #6b2d9e;
 
   /* Glow effects - slightly stronger for light mode */
   --retro-pink-glow: rgba(196, 24, 80, 0.5);
   --retro-cyan-glow: rgba(0, 122, 133, 0.5);
-  --retro-violet-glow: rgba(107, 45, 158, 0.5);
   --retro-amber-glow: rgba(184, 127, 0, 0.5);
+  --retro-violet-glow: rgba(107, 45, 158, 0.5);
 
   /* Text colors - WCAG AA compliant on white */
   --text-primary: #1a1a2e;

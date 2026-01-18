@@ -9,7 +9,7 @@ import {
   getOperationIcon,
 } from "@/hooks/character-editor/useChangeLog";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/components/ui/Modal";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 
 export interface ChangeLogModalProps {
   isOpen: boolean;

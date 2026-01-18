@@ -22,11 +22,11 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Header } from "./Header";
-import { Footer } from "./Footer";
+import { Header } from "./views/Header";
+import { Footer } from "./views/Footer";
 import { ResponsiveToolbar, ToolbarItem } from "@/components/ui/ResponsiveToolbar";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsSmallScreen } from "@/hooks/useMediaQuery";
 
 interface ToolLayoutProps {
   title: string;
@@ -153,7 +153,7 @@ export function ToolContent({
   mobileFooter,
   className = "",
 }: ToolContentProps) {
-  const isMobile = !useIsDesktop();
+  const isSmallScreen = useIsSmallScreen();
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
   // Legacy single sidebar support
@@ -172,7 +172,7 @@ export function ToolContent({
 
   // Mobile bottom sheet layout
   const hasAnyMobilePanel = leftSidebarCollapsible || rightSidebarCollapsible || additionalMobilePanels.length > 0;
-  if (isMobile && useBottomSheets && hasAnyMobilePanel) {
+  if (isSmallScreen && useBottomSheets && hasAnyMobilePanel) {
     // Helper to get active color classes
     const getActiveColorClasses = (color: "cyan" | "pink" | "amber" = "cyan") => {
       switch (color) {
@@ -261,11 +261,7 @@ export function ToolContent({
           </div>
 
           {/* Mobile footer (e.g., history slider) - below tab buttons */}
-          {mobileFooter && (
-            <div className="border-t border-retro-grid/30">
-              {mobileFooter}
-            </div>
-          )}
+          {mobileFooter && <div className="border-t border-retro-grid/30">{mobileFooter}</div>}
         </div>
 
         {/* Bottom Sheets */}

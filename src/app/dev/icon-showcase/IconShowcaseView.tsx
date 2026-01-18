@@ -8,7 +8,7 @@
 "use client";
 
 import { useState } from "react";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 
 // UI Icons
 import {
@@ -135,12 +135,7 @@ import {
 } from "@/components/ui/icons/ActionIcons";
 
 // Arrow Icons
-import {
-  ArrowUpIcon,
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-} from "@/components/ui/icons/ArrowIcons";
+import { ArrowUpIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons/ArrowIcons";
 
 // Drawing Icons
 import {
@@ -373,9 +368,7 @@ function IconCard({
       <div className="w-12 h-12 flex items-center justify-center rounded bg-retro-dark/50">
         <Icon className={`${sizeClasses[size]} text-retro-cyan`} />
       </div>
-      <span className="text-xs text-gray-400 text-center font-mono truncate max-w-full">
-        {name}
-      </span>
+      <span className="text-xs text-gray-400 text-center font-mono truncate max-w-full">{name}</span>
     </div>
   );
 }
@@ -425,9 +418,7 @@ export function IconShowcaseView() {
   const filteredCategories = iconCategories
     .map((category) => ({
       ...category,
-      icons: category.icons.filter((icon) =>
-        icon.name.toLowerCase().includes(searchQuery.toLowerCase())
-      ),
+      icons: category.icons.filter((icon) => icon.name.toLowerCase().includes(searchQuery.toLowerCase())),
     }))
     .filter((category) => category.icons.length > 0);
 
@@ -479,9 +470,7 @@ export function IconShowcaseView() {
                   key={size}
                   onClick={() => setIconSize(size)}
                   className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                    iconSize === size
-                      ? "bg-retro-cyan text-retro-dark"
-                      : "bg-retro-dark text-gray-400 hover:text-white"
+                    iconSize === size ? "bg-retro-cyan text-retro-dark" : "bg-retro-dark text-gray-400 hover:text-white"
                   }`}
                 >
                   {size.toUpperCase()}
@@ -530,7 +519,7 @@ export function IconShowcaseView() {
             <div>
               <p className="text-gray-400 mb-2">Import icons from their respective category files:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-{`import { SearchIcon, CloseIcon } from "@/components/ui/icons/UIIcons";
+                {`import { SearchIcon, CloseIcon } from "@/components/ui/icons/UIIcons";
 import { CheckmarkIcon, ErrorIcon } from "@/components/ui/icons/StatusIcons";
 import { UploadIcon, TrashIcon } from "@/components/ui/icons/FileIcons";
 import { PencilIcon, BrushIcon } from "@/components/ui/icons/EditorIcons";
@@ -541,7 +530,7 @@ import { MonitorIcon } from "@/components/ui/icons/OnboardingIcons";`}
             <div>
               <p className="text-gray-400 mb-2">Use icons in your components:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-{`<SearchIcon className="w-4 h-4 text-gray-500" />
+                {`<SearchIcon className="w-4 h-4 text-gray-500" />
 <CheckmarkIcon className="w-6 h-6 text-green-500" />
 <SpinnerIcon className="w-8 h-8 text-retro-cyan animate-spin" />`}
               </pre>
@@ -549,8 +538,13 @@ import { MonitorIcon } from "@/components/ui/icons/OnboardingIcons";`}
             <div>
               <p className="text-gray-400 mb-2">All icons support the following props:</p>
               <ul className="list-disc list-inside text-gray-400 space-y-1">
-                <li><code className="text-retro-amber">className</code> - Custom CSS classes</li>
-                <li><code className="text-retro-amber">size</code> - Preset size (&quot;sm&quot;, &quot;md&quot;, &quot;lg&quot;)</li>
+                <li>
+                  <code className="text-retro-amber">className</code> - Custom CSS classes
+                </li>
+                <li>
+                  <code className="text-retro-amber">size</code> - Preset size (&quot;sm&quot;, &quot;md&quot;,
+                  &quot;lg&quot;)
+                </li>
                 <li>All standard SVG attributes</li>
               </ul>
             </div>

@@ -21,14 +21,10 @@ import { useCharacterRomSync } from "@/hooks/binary-editor/useCharacterRomSync";
 import { LibraryFilters } from "./LibraryFilters";
 import { LibraryGrid, type LibraryViewMode } from "./LibraryGrid";
 import { CharacterRomSection } from "./CharacterRomSection";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import {
-  getRecentFiles,
-  clearRecentFiles,
-  type RecentFile,
-} from "@/lib/binary-editor/storage/storage";
+import { getRecentFiles, clearRecentFiles, type RecentFile } from "@/lib/binary-editor/storage/storage";
 import { formatRelativeTime } from "@/lib/binary-editor/utils/formatting";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
 import type { BinaryDocumentMetadata } from "@/lib/binary-editor/types";
@@ -54,10 +50,7 @@ interface RecentFileItemProps {
   onOpen: (id: string) => void;
 }
 
-const RecentFileItem = memo(function RecentFileItem({
-  file,
-  onOpen,
-}: RecentFileItemProps) {
+const RecentFileItem = memo(function RecentFileItem({ file, onOpen }: RecentFileItemProps) {
   return (
     <button
       onClick={() => onOpen(file.id)}
@@ -81,9 +74,7 @@ function EmptyState({ onOpenFile }: { onOpenFile: () => void }) {
     <div className="text-center py-12">
       <ArchiveIcon className="w-16 h-16 mx-auto text-gray-600 mb-4" />
       <h3 className="text-lg font-medium text-white mb-2">No saved documents</h3>
-      <p className="text-gray-400 mb-4">
-        Open a ROM file to get started
-      </p>
+      <p className="text-gray-400 mb-4">Open a ROM file to get started</p>
       <Button variant="pink" onClick={onOpenFile}>
         Open File
       </Button>
@@ -94,11 +85,7 @@ function EmptyState({ onOpenFile }: { onOpenFile: () => void }) {
 /**
  * BinaryEditorLibrary Component
  */
-export function BinaryEditorLibrary({
-  onSelectDocument,
-  variant = "full",
-  onClose,
-}: BinaryEditorLibraryProps) {
+export function BinaryEditorLibrary({ onSelectDocument, variant = "full", onClose }: BinaryEditorLibraryProps) {
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -141,7 +128,7 @@ export function BinaryEditorLibrary({
       onSelectDocument(id);
       router.push(`/tools/binary-rom-editor/edit?id=${id}`);
     },
-    [onSelectDocument, router]
+    [onSelectDocument, router],
   );
 
   // Handle open character ROM (from Character Editor)
@@ -150,7 +137,7 @@ export function BinaryEditorLibrary({
       // Navigate to edit page with both IDs
       router.push(`/tools/binary-rom-editor/edit?charSetId=${characterSetId}`);
     },
-    [router]
+    [router],
   );
 
   // Handle delete document
@@ -195,7 +182,7 @@ export function BinaryEditorLibrary({
         showToast("Failed to toggle pin", "error");
       }
     },
-    [library, showToast]
+    [library, showToast],
   );
 
   // Handle duplicate document
@@ -215,7 +202,7 @@ export function BinaryEditorLibrary({
         showToast("Failed to duplicate document", "error");
       }
     },
-    [library, showToast, router]
+    [library, showToast, router],
   );
 
   // Handle rename (quick name change)
@@ -227,7 +214,7 @@ export function BinaryEditorLibrary({
         setRenameName(doc.metadata.name);
       }
     },
-    [library.documents]
+    [library.documents],
   );
 
   // Confirm rename
@@ -275,7 +262,7 @@ export function BinaryEditorLibrary({
         setIsSavingMetadata(false);
       }
     },
-    [library, showToast]
+    [library, showToast],
   );
 
   // Handle selection
@@ -341,10 +328,7 @@ export function BinaryEditorLibrary({
         <div className="flex items-center justify-between px-3 py-2 border-b border-retro-grid/30">
           <h3 className="text-sm font-medium text-white">Library</h3>
           {onClose && (
-            <button
-              onClick={onClose}
-              className="p-1 text-gray-400 hover:text-white transition-colors"
-            >
+            <button onClick={onClose} className="p-1 text-gray-400 hover:text-white transition-colors">
               <CloseIcon className="w-4 h-4" />
             </button>
           )}
@@ -364,9 +348,7 @@ export function BinaryEditorLibrary({
         {/* Documents list */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {library.filteredDocuments.length === 0 ? (
-            <div className="text-center py-8 text-gray-500 text-sm">
-              No documents found
-            </div>
+            <div className="text-center py-8 text-gray-500 text-sm">No documents found</div>
           ) : (
             library.filteredDocuments.map((doc) => (
               <button
@@ -374,9 +356,7 @@ export function BinaryEditorLibrary({
                 onClick={() => handleOpen(doc.metadata.id)}
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-retro-grid/20 transition-colors text-left group"
               >
-                {doc.metadata.isPinned && (
-                  <StarIcon className="w-3 h-3 text-retro-amber flex-shrink-0" />
-                )}
+                {doc.metadata.isPinned && <StarIcon className="w-3 h-3 text-retro-amber flex-shrink-0" />}
                 <ChipIcon className="w-4 h-4 text-retro-pink flex-shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-white truncate">{doc.metadata.name}</div>
@@ -391,10 +371,7 @@ export function BinaryEditorLibrary({
           <div className="border-t border-retro-grid/30">
             <div className="px-3 py-2 flex items-center justify-between">
               <span className="text-xs text-gray-400 uppercase tracking-wider">Recent</span>
-              <button
-                onClick={handleClearRecent}
-                className="text-xs text-gray-500 hover:text-white"
-              >
+              <button onClick={handleClearRecent} className="text-xs text-gray-500 hover:text-white">
                 Clear
               </button>
             </div>
@@ -428,7 +405,6 @@ export function BinaryEditorLibrary({
           </Button>
         </div>
       </div>
-
 
       {/* Filters */}
       {library.totalCount > 0 && (
@@ -508,10 +484,7 @@ export function BinaryEditorLibrary({
         <div className="pt-6 border-t border-retro-grid/30">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-white">Recent Files</h3>
-            <button
-              onClick={handleClearRecent}
-              className="text-sm text-gray-400 hover:text-white transition-colors"
-            >
+            <button onClick={handleClearRecent} className="text-sm text-gray-400 hover:text-white transition-colors">
               Clear Recent
             </button>
           </div>

@@ -20,7 +20,7 @@
 "use client";
 
 import { useContext } from "react";
-import { ToastContext, ToastContextType } from "@/components/ui/ToastProvider";
+import { ToastContext, ToastContextType } from "@/components/core/toast/ToastProvider";
 
 export function useToast(): ToastContextType {
   const context = useContext(ToastContext);

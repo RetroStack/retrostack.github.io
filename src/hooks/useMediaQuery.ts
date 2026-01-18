@@ -38,7 +38,7 @@ function getInitialMatch(query: string): boolean {
  * const prefersTouch = useMediaQuery('(pointer: coarse)');
  * const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
  */
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => getInitialMatch(query));
 
   useEffect(() => {
@@ -70,26 +70,14 @@ export function useMediaQuery(query: string): boolean {
  * Predefined breakpoint hooks for common responsive patterns.
  * These match Tailwind CSS default breakpoints.
  */
-export function useIsMobile(): boolean {
-  return useMediaQuery("(max-width: 639px)");
+export function useIsSmallScreen(): boolean {
+  return useMediaQuery("(max-width: 1023px)");
 }
 
-export function useIsTablet(): boolean {
-  return useMediaQuery("(min-width: 640px) and (max-width: 1023px)");
-}
-
-export function useIsDesktop(): boolean {
+export function useIsLargeScreen(): boolean {
   return useMediaQuery("(min-width: 1024px)");
 }
 
-export function useIsWideDesktop(): boolean {
-  return useMediaQuery("(min-width: 1280px)");
-}
-
-export function usePrefersTouch(): boolean {
+export function useIsTouchScreen(): boolean {
   return useMediaQuery("(pointer: coarse)");
-}
-
-export function usePrefersReducedMotion(): boolean {
-  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }

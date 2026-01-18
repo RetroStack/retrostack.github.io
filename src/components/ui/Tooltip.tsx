@@ -11,8 +11,6 @@
  * - Keyboard shortcut display support
  * - Both string and ReactNode content
  *
- * Also exports TooltipButton for convenient icon button + tooltip combo.
- *
  * @module components/ui/Tooltip
  */
 "use client";
@@ -20,7 +18,7 @@
 
 import { useState, useRef, useEffect, ReactNode, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsTouchScreen } from "@/hooks/useMediaQuery";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 
@@ -41,7 +39,7 @@ export function Tooltip({
   delay = 300,
   disabled = false,
 }: TooltipProps) {
-  const isMobile = !useIsDesktop();
+  const isTouchScreen = !useIsTouchScreen();
   const [isVisible, setIsVisible] = useState(false);
   const [actualPosition, setActualPosition] = useState(position);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
@@ -52,11 +50,11 @@ export function Tooltip({
 
   // All hooks must be called unconditionally (before any early returns)
   const showTooltip = useCallback(() => {
-    if (disabled || isMobile) return;
+    if (disabled || isTouchScreen) return;
     timeoutRef.current = setTimeout(() => {
       setIsVisible(true);
     }, delay);
-  }, [delay, disabled, isMobile]);
+  }, [delay, disabled, isTouchScreen]);
 
   const hideTooltip = useCallback(() => {
     if (timeoutRef.current) {
@@ -73,7 +71,7 @@ export function Tooltip({
 
   // Calculate position and adjust if tooltip would overflow viewport
   useEffect(() => {
-    if (isMobile || !isVisible || !tooltipRef.current || !triggerRef.current) return;
+    if (isTouchScreen || !isVisible || !tooltipRef.current || !triggerRef.current) return;
 
     const tooltip = tooltipRef.current;
     const trigger = triggerRef.current;
@@ -128,7 +126,7 @@ export function Tooltip({
     if (newPosition !== actualPosition) {
       setActualPosition(newPosition);
     }
-  }, [isMobile, isVisible, position, actualPosition]);
+  }, [isTouchScreen, isVisible, position, actualPosition]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -170,13 +168,15 @@ export function Tooltip({
 
   const arrowStyles: Record<TooltipPosition, string> = {
     top: "top-full left-1/2 -translate-x-1/2 border-t-gray-800 border-l-transparent border-r-transparent border-b-transparent",
-    bottom: "bottom-full left-1/2 -translate-x-1/2 border-b-gray-800 border-l-transparent border-r-transparent border-t-transparent",
+    bottom:
+      "bottom-full left-1/2 -translate-x-1/2 border-b-gray-800 border-l-transparent border-r-transparent border-t-transparent",
     left: "left-full top-1/2 -translate-y-1/2 border-l-gray-800 border-t-transparent border-b-transparent border-r-transparent",
-    right: "right-full top-1/2 -translate-y-1/2 border-r-gray-800 border-t-transparent border-b-transparent border-l-transparent",
+    right:
+      "right-full top-1/2 -translate-y-1/2 border-r-gray-800 border-t-transparent border-b-transparent border-l-transparent",
   };
 
   // Don't render tooltip content on mobile (but keep wrapper for consistent hydration)
-  const tooltipContent = isVisible && mounted && !isMobile && (
+  const tooltipContent = isVisible && mounted && !isTouchScreen && (
     <div
       ref={tooltipRef}
       role="tooltip"
@@ -197,9 +197,7 @@ export function Tooltip({
         </span>
       )}
       {/* Arrow */}
-      <div
-        className={`absolute w-0 h-0 border-4 ${arrowStyles[actualPosition]}`}
-      />
+      <div className={`absolute w-0 h-0 border-4 ${arrowStyles[actualPosition]}`} />
     </div>
   );
 
@@ -215,27 +213,5 @@ export function Tooltip({
       {children}
       {mounted && tooltipContent && createPortal(tooltipContent, document.body)}
     </div>
-  );
-}
-
-// Convenience component for icon buttons with tooltips
-interface TooltipButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  tooltip: string;
-  shortcut?: string;
-  tooltipPosition?: TooltipPosition;
-  children: ReactNode;
-}
-
-export function TooltipButton({
-  tooltip,
-  shortcut,
-  tooltipPosition = "top",
-  children,
-  ...props
-}: TooltipButtonProps) {
-  return (
-    <Tooltip content={tooltip} shortcut={shortcut} position={tooltipPosition}>
-      <button {...props}>{children}</button>
-    </Tooltip>
   );
 }

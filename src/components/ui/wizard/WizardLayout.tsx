@@ -10,10 +10,10 @@
 
 import { ReactNode } from "react";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { PullUpDrawer } from "@/components/ui/PullUpDrawer";
 import { StepIndicator, StepIndicatorProps } from "./StepIndicator";
 import { ChevronLeftIcon } from "@/components/ui/icons/NavigationIcons";
@@ -137,9 +137,7 @@ export function WizardLayout({
             <h1 className="text-2xl sm:text-3xl font-display">
               <NeonText color={titleColor}>{title}</NeonText>
             </h1>
-            {subtitle && (
-              <p className="text-sm text-gray-400 mt-2">{subtitle}</p>
-            )}
+            {subtitle && <p className="text-sm text-gray-400 mt-2">{subtitle}</p>}
           </div>
 
           {/* Step indicator */}
@@ -155,9 +153,7 @@ export function WizardLayout({
 
           {/* Content area with optional sidebar */}
           {hasSidebar ? (
-            <div
-              className={`flex gap-6 w-fit mx-auto ${sidebarPosition === "left" ? "flex-row-reverse" : ""}`}
-            >
+            <div className={`flex gap-6 w-fit mx-auto ${sidebarPosition === "left" ? "flex-row-reverse" : ""}`}>
               {/* Main content - constrained width */}
               <div className={`${maxContentWidth}`}>{children}</div>
 

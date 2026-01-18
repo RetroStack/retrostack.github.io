@@ -15,24 +15,20 @@
 import { useTheme } from "@/hooks/useTheme";
 import { Tooltip } from "@/components/ui/Tooltip";
 
-export interface ThemeToggleProps {
+export interface ThemeButtonProps {
   className?: string;
 }
 
 /**
  * Theme toggle button component
  */
-export function ThemeToggle({ className = "" }: ThemeToggleProps) {
+export function ThemeButton({ className = "" }: ThemeButtonProps) {
   const { resolvedTheme, toggleTheme, mounted } = useTheme();
 
   // Don't render until mounted to avoid hydration mismatch
   if (!mounted) {
     return (
-      <button
-        className={`p-2 rounded-lg transition-colors ${className}`}
-        aria-label="Toggle theme"
-        disabled
-      >
+      <button className={`p-2 rounded-lg transition-colors ${className}`} aria-label="Toggle theme" disabled>
         <div className="w-5 h-5" />
       </button>
     );
@@ -49,12 +45,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
       >
         {isDark ? (
           // Sun icon for dark mode (shows sun to indicate clicking will switch to light)
-          <svg
-            className="w-5 h-5 text-yellow-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
+          <svg className="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -64,12 +55,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
           </svg>
         ) : (
           // Moon icon for light mode (shows moon to indicate clicking will switch to dark)
-          <svg
-            className="w-5 h-5 text-retro-cyan"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
+          <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"

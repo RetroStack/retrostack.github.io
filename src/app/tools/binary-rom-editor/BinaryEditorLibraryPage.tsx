@@ -3,7 +3,7 @@
  *
  * Main landing page for the Binary ROM Editor, providing a library-first
  * experience similar to the Character ROM Editor. Features:
- * - Full-page library view with Header/Footer/Container
+ * - Full-page library view with PageLayout
  * - Filter, sort, and paginate binary documents
  * - Character ROM integration (view character sets from Character Editor)
  * - File drop zone for quick import
@@ -15,18 +15,14 @@
 
 import { useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LibraryFilters } from "@/components/binary-editor/library/LibraryFilters";
 import { LibraryGrid, type LibraryViewMode } from "@/components/binary-editor/library/LibraryGrid";
 import { useBinaryLibrary } from "@/hooks/binary-editor/useBinaryLibrary";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { useOwnerMode } from "@/hooks/useOwnerMode";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { OnboardingTour } from "@/components/character-editor/help/OnboardingTour";
@@ -35,7 +31,7 @@ import { BINARY_EDITOR_STORAGE_KEY_ONBOARDING, MAX_FILE_SIZE } from "@/lib/binar
 import { formatFileSize } from "@/lib/binary-editor/utils/formatting";
 import { readFileAsBytes } from "@/lib/binary-editor/utils/conversion";
 import { MetadataEditModal } from "@/components/binary-editor/modals/MetadataEditModal";
-import { ChevronLeftIcon, HelpIcon, PlusIcon, ChipIcon } from "@/components/ui/icons/UIIcons";
+import { HelpIcon, PlusIcon, ChipIcon } from "@/components/ui/icons/UIIcons";
 import { UploadIcon, UploadFileIcon } from "@/components/ui/icons/FileIcons";
 
 /**
@@ -397,212 +393,193 @@ export function BinaryEditorLibraryPage() {
     setDeleteMultipleIds(Array.from(selectedIds));
   }, [selectedIds]);
 
+  // Header actions for the library page
+  const headerActions = (
+    <>
+      {/* Tour button - subtle gray style matching character editor */}
+      <Tooltip content="Take a tour of the Binary ROM Editor" position="bottom">
+        <button
+          onClick={onboarding.start}
+          className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
+        >
+          <HelpIcon className="w-4 h-4 min-[1120px]:mr-1" />
+          <span className="hidden min-[1120px]:inline">Tour</span>
+        </button>
+      </Tooltip>
+      <Tooltip content="Create a new empty document" position="bottom">
+        <Button variant="pink" onClick={handleCreate}>
+          <PlusIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
+          <span className="hidden min-[1120px]:inline">Add</span>
+        </Button>
+      </Tooltip>
+      <Tooltip content="Import from Intel HEX, S-Record, or other formats" position="bottom">
+        <Button variant="cyan" onClick={handleImport}>
+          <UploadIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
+          <span className="hidden min-[1120px]:inline">Import</span>
+        </Button>
+      </Tooltip>
+      {isOwnerMode && (
+        <Tooltip content="Export all documents (owner mode)" position="bottom">
+          <Button href="/tools/binary-rom-editor/export-all" variant="amber">
+            <UploadFileIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
+            <span className="hidden min-[1120px]:inline">Export</span>
+          </Button>
+        </Tooltip>
+      )}
+    </>
+  );
+
   return (
-    <div
-      className="min-h-screen flex flex-col safe-top"
-      onDrop={handleDrop}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
+    <PageLayout
+      title="Binary ROM Editor"
+      titleColor="cyan"
+      description="View and edit ROM files with hex editing, pattern search, and checksum verification"
+      backUrl="/tools"
+      backText="Back to Tools"
+      headerActions={headerActions}
     >
-      <Header />
+      {/* Drag and drop wrapper */}
+      <div onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          onChange={handleFileInputChange}
+          accept=".bin,.rom,.chr,.fnt,.dat,.hex,.img,.prg,.nes,.sfc,.smc,.gb,.gbc,.gba,.n64,.z64,.v64,.md,.smd,.gen,.gg,.sms,.pce,.a26,.a78,.lnx,.jag,.cdi,.nds,.3ds,.cia,.xci,.nsp,.wad,.dol,.gcm,.iso,.wbfs,.cso,.pbp,.chd,.srec,.s19,.s28,.s37,.ihex"
+          className="hidden"
+        />
 
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container>
-          {/* Page header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <Link
-                href="/tools"
-                className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-              >
-                <ChevronLeftIcon className="w-3 h-3" />
-                Back to Tools
-              </Link>
-              <h1 className="text-2xl sm:text-3xl font-display">
-                <NeonText color="cyan">Binary ROM Editor</NeonText>
-              </h1>
-              <p className="text-sm text-gray-400 mt-2">
-                View and edit ROM files with hex editing, pattern search, and checksum verification
-              </p>
-            </div>
-
-            <div className="flex gap-2">
-              {/* Tour button - subtle gray style matching character editor */}
-              <Tooltip content="Take a tour of the Binary ROM Editor" position="bottom">
-                <button
-                  onClick={onboarding.start}
-                  className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
-                >
-                  <HelpIcon className="w-4 h-4 min-[1120px]:mr-1" />
-                  <span className="hidden min-[1120px]:inline">Tour</span>
-                </button>
-              </Tooltip>
-              <Tooltip content="Create a new empty document" position="bottom">
-                <Button variant="pink" onClick={handleCreate}>
-                  <PlusIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                  <span className="hidden min-[1120px]:inline">Add</span>
-                </Button>
-              </Tooltip>
-              <Tooltip content="Import from Intel HEX, S-Record, or other formats" position="bottom">
-                <Button variant="cyan" onClick={handleImport}>
-                  <UploadIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                  <span className="hidden min-[1120px]:inline">Import</span>
-                </Button>
-              </Tooltip>
-              {isOwnerMode && (
-                <Tooltip content="Export all documents (owner mode)" position="bottom">
-                  <Button href="/tools/binary-rom-editor/export-all" variant="amber">
-                    <UploadFileIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
-                    <span className="hidden min-[1120px]:inline">Export</span>
-                  </Button>
-                </Tooltip>
-              )}
+        {/* Drag overlay */}
+        {isDragging && (
+          <div className="fixed inset-0 z-50 bg-retro-dark/90 flex items-center justify-center">
+            <div className="text-center">
+              <UploadFileIcon className="w-16 h-16 mx-auto text-retro-cyan mb-4" />
+              <p className="text-xl text-retro-cyan">Drop file to open</p>
+              <p className="text-sm text-gray-400 mt-2">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
             </div>
           </div>
+        )}
 
-          {/* Hidden file input */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            onChange={handleFileInputChange}
-            accept=".bin,.rom,.chr,.fnt,.dat,.hex,.img,.prg,.nes,.sfc,.smc,.gb,.gbc,.gba,.n64,.z64,.v64,.md,.smd,.gen,.gg,.sms,.pce,.a26,.a78,.lnx,.jag,.cdi,.nds,.3ds,.cia,.xci,.nsp,.wad,.dol,.gcm,.iso,.wbfs,.cso,.pbp,.chd,.srec,.s19,.s28,.s37,.ihex"
-            className="hidden"
-          />
-
-          {/* Drag overlay */}
-          {isDragging && (
-            <div className="fixed inset-0 z-50 bg-retro-dark/90 flex items-center justify-center">
-              <div className="text-center">
-                <UploadFileIcon className="w-16 h-16 mx-auto text-retro-cyan mb-4" />
-                <p className="text-xl text-retro-cyan">Drop file to open</p>
-                <p className="text-sm text-gray-400 mt-2">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
-              </div>
+        {/* Library content */}
+        {library.totalCount > 0 ? (
+          <>
+            {/* Filters */}
+            <div className="mb-6">
+              <LibraryFilters
+                searchQuery={library.filters.searchQuery}
+                onSearchChange={library.setSearchQuery}
+                availableFileSizeRanges={library.availableFileSizeRanges}
+                fileSizeFilters={library.filters.fileSizeFilters}
+                onFileSizeFilterChange={library.setFileSizeFilters}
+                availableOrigins={library.availableOrigins}
+                originFilters={library.filters.originFilters}
+                onOriginFilterChange={library.setOriginFilters}
+                availableTags={library.availableTags}
+                tagFilters={library.filters.tagFilters}
+                onTagFilterChange={library.setTagFilters}
+                isPinnedFilters={library.filters.isPinnedFilters}
+                onIsPinnedFilterChange={library.setIsPinnedFilters}
+                availableManufacturers={library.availableManufacturers}
+                manufacturerFilters={library.filters.manufacturerFilters}
+                onManufacturerFilterChange={library.setManufacturerFilters}
+                availableSystems={library.availableSystems}
+                systemFilters={library.filters.systemFilters}
+                onSystemFilterChange={library.setSystemFilters}
+                availableChips={library.availableChips}
+                chipFilters={library.filters.chipFilters}
+                onChipFilterChange={library.setChipFilters}
+                availableLocales={library.availableLocales}
+                localeFilters={library.filters.localeFilters}
+                onLocaleFilterChange={library.setLocaleFilters}
+                availableSources={library.availableSources}
+                sourceFilters={library.filters.sourceFilters}
+                onSourceFilterChange={library.setSourceFilters}
+                sortField={library.sortField}
+                sortDirection={library.sortDirection}
+                onSortFieldChange={library.setSortField}
+                onSortDirectionChange={library.setSortDirection}
+                pagination={library.paginatedDocuments}
+                pageSize={library.pageSize}
+                onPageSizeChange={library.setPageSize}
+                onPageChange={library.setCurrentPage}
+                collapsed={library.filtersCollapsed}
+                onCollapsedChange={library.setFiltersCollapsed}
+                totalCount={library.totalCount}
+                activeFilterCount={library.activeFilterCount}
+                onClearFilters={library.clearFilters}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                selectionMode={selectionMode}
+                onEnterSelectionMode={() => setSelectionMode(true)}
+                selectedCount={selectedIds.size}
+                onSelectAll={handleSelectAll}
+                onCancelSelection={handleClearSelection}
+                onDeleteSelected={handleBulkDelete}
+              />
             </div>
-          )}
 
-          {/* Library content */}
-          {library.totalCount > 0 ? (
-            <>
-              {/* Filters */}
-              <div className="mb-6">
-                <LibraryFilters
-                  searchQuery={library.filters.searchQuery}
-                  onSearchChange={library.setSearchQuery}
-                  availableFileSizeRanges={library.availableFileSizeRanges}
-                  fileSizeFilters={library.filters.fileSizeFilters}
-                  onFileSizeFilterChange={library.setFileSizeFilters}
-                  availableOrigins={library.availableOrigins}
-                  originFilters={library.filters.originFilters}
-                  onOriginFilterChange={library.setOriginFilters}
-                  availableTags={library.availableTags}
-                  tagFilters={library.filters.tagFilters}
-                  onTagFilterChange={library.setTagFilters}
-                  isPinnedFilters={library.filters.isPinnedFilters}
-                  onIsPinnedFilterChange={library.setIsPinnedFilters}
-                  availableManufacturers={library.availableManufacturers}
-                  manufacturerFilters={library.filters.manufacturerFilters}
-                  onManufacturerFilterChange={library.setManufacturerFilters}
-                  availableSystems={library.availableSystems}
-                  systemFilters={library.filters.systemFilters}
-                  onSystemFilterChange={library.setSystemFilters}
-                  availableChips={library.availableChips}
-                  chipFilters={library.filters.chipFilters}
-                  onChipFilterChange={library.setChipFilters}
-                  availableLocales={library.availableLocales}
-                  localeFilters={library.filters.localeFilters}
-                  onLocaleFilterChange={library.setLocaleFilters}
-                  availableSources={library.availableSources}
-                  sourceFilters={library.filters.sourceFilters}
-                  onSourceFilterChange={library.setSourceFilters}
-                  sortField={library.sortField}
-                  sortDirection={library.sortDirection}
-                  onSortFieldChange={library.setSortField}
-                  onSortDirectionChange={library.setSortDirection}
-                  pagination={library.paginatedDocuments}
-                  pageSize={library.pageSize}
-                  onPageSizeChange={library.setPageSize}
-                  onPageChange={library.setCurrentPage}
-                  collapsed={library.filtersCollapsed}
-                  onCollapsedChange={library.setFiltersCollapsed}
-                  totalCount={library.totalCount}
-                  activeFilterCount={library.activeFilterCount}
-                  onClearFilters={library.clearFilters}
-                  viewMode={viewMode}
-                  onViewModeChange={setViewMode}
-                  selectionMode={selectionMode}
-                  onEnterSelectionMode={() => setSelectionMode(true)}
-                  selectedCount={selectedIds.size}
-                  onSelectAll={handleSelectAll}
-                  onCancelSelection={handleClearSelection}
-                  onDeleteSelected={handleBulkDelete}
-                />
-              </div>
-
-              {/* Document grid */}
-              <div className="mb-8">
-                <LibraryGrid
-                  documents={library.paginatedDocuments.items}
-                  viewMode={viewMode}
-                  loading={library.loading}
-                  error={library.error}
-                  selectionMode={selectionMode}
-                  selectedIds={selectedIds}
-                  onSelect={handleSelect}
-                  onOpen={handleOpen}
-                  onExport={handleExport}
-                  onDelete={setDeleteId}
-                  onDuplicate={handleDuplicate}
-                  onRename={handleRename}
-                  onEditMetadata={handleEditMetadata}
-                  onTogglePin={handleTogglePin}
-                  onOpenInCharacterEditor={handleOpenInCharacterEditor}
-                  onClearFilters={library.clearFilters}
-                  onOpenFile={handleOpenFile}
-                  onCreate={handleCreate}
-                  onRetry={library.refresh}
-                  showEmptyCard={false}
-                />
-              </div>
-            </>
-          ) : (
-            /* Empty state - show drop zone */
+            {/* Document grid */}
             <div className="mb-8">
-              <div
-                className={`
+              <LibraryGrid
+                documents={library.paginatedDocuments.items}
+                viewMode={viewMode}
+                loading={library.loading}
+                error={library.error}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onSelect={handleSelect}
+                onOpen={handleOpen}
+                onExport={handleExport}
+                onDelete={setDeleteId}
+                onDuplicate={handleDuplicate}
+                onRename={handleRename}
+                onEditMetadata={handleEditMetadata}
+                onTogglePin={handleTogglePin}
+                onOpenInCharacterEditor={handleOpenInCharacterEditor}
+                onClearFilters={library.clearFilters}
+                onOpenFile={handleOpenFile}
+                onCreate={handleCreate}
+                onRetry={library.refresh}
+                showEmptyCard={false}
+              />
+            </div>
+          </>
+        ) : (
+          /* Empty state - show drop zone */
+          <div className="mb-8">
+            <div
+              className={`
                   max-w-2xl mx-auto p-8 lg:p-12 rounded-lg border-2 border-dashed
                   transition-all duration-200 text-center
                   ${isDragging ? "border-retro-cyan bg-retro-cyan/10" : "border-retro-grid/50 hover:border-retro-grid"}
                   ${isLoading ? "opacity-50 pointer-events-none" : ""}
                 `}
-              >
-                <div className="mb-6">
-                  <ChipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
-                </div>
-
-                <h2 className="text-xl font-semibold text-white mb-2">
-                  {isDragging ? "Drop file here" : "Open a ROM file to get started"}
-                </h2>
-                <p className="text-gray-400 mb-6">Drag and drop a file here, or use the buttons above</p>
-
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button variant="pink" size="lg" onClick={handleOpenFile} disabled={isLoading}>
-                    <UploadFileIcon className="w-5 h-5 mr-2" />
-                    Open File
-                  </Button>
-                  <Button variant="ghost" size="lg" onClick={handleCreate} disabled={isLoading}>
-                    <PlusIcon className="w-5 h-5 mr-2" />
-                    Create Empty
-                  </Button>
-                </div>
-
-                <p className="text-xs text-gray-500 mt-6">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
+            >
+              <div className="mb-6">
+                <ChipIcon className={`w-16 h-16 mx-auto ${isDragging ? "text-retro-cyan" : "text-retro-pink"}`} />
               </div>
-            </div>
-          )}
-        </Container>
-      </main>
 
-      <Footer />
+              <h2 className="text-xl font-semibold text-white mb-2">
+                {isDragging ? "Drop file here" : "Open a ROM file to get started"}
+              </h2>
+              <p className="text-gray-400 mb-6">Drag and drop a file here, or use the buttons above</p>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button variant="pink" size="lg" onClick={handleOpenFile} disabled={isLoading}>
+                  <UploadFileIcon className="w-5 h-5 mr-2" />
+                  Open File
+                </Button>
+                <Button variant="ghost" size="lg" onClick={handleCreate} disabled={isLoading}>
+                  <PlusIcon className="w-5 h-5 mr-2" />
+                  Create Empty
+                </Button>
+              </div>
+
+              <p className="text-xs text-gray-500 mt-6">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Delete confirmation dialog (single) */}
       <ConfirmDialog
@@ -703,6 +680,6 @@ export function BinaryEditorLibraryPage() {
         onPrev={onboarding.prev}
         onSkip={onboarding.skip}
       />
-    </div>
+    </PageLayout>
   );
 }

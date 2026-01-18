@@ -2,14 +2,10 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
 import { TagInput } from "@/components/ui/TagInput";
-import { ChevronLeftIcon, PlusIcon, SearchIcon } from "@/components/ui/icons/UIIcons";
+import { PlusIcon, SearchIcon } from "@/components/ui/icons/UIIcons";
 import { CopyIcon } from "@/components/ui/icons/ActionIcons";
 import { ManufacturerSystemSelect } from "@/components/character-editor/selectors/ManufacturerSystemSelect";
 import { GeneralRomChipSelect } from "@/components/binary-editor/selectors/GeneralRomChipSelect";
@@ -235,26 +231,13 @@ export function AddView() {
   ]);
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-6">
-            <Link
-              href="/tools/binary-rom-editor"
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <ChevronLeftIcon className="w-3 h-3" />
-              Back to Library
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Create Binary Document</NeonText>
-            </h1>
-          </div>
-
-          {/* Step indicator */}
+    <PageLayout
+      title="Create Binary Document"
+      titleColor="amber"
+      backUrl="/tools/binary-rom-editor"
+      backText="Back to Library"
+    >
+      {/* Step indicator */}
           <ImportStepIndicator
             currentStep={step}
             totalSteps={totalSteps}
@@ -727,11 +710,7 @@ export function AddView() {
                 </div>
               </div>
             )}
-          </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 }

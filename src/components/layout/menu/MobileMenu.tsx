@@ -18,9 +18,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { NAV_ITEMS, SOCIAL_LINKS } from "@/lib/constants";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { InstallAppButton } from "@/components/ui/InstallAppButton";
 import { CloseIcon } from "@/components/ui/icons/ActionIcons";
+import { RootButtons } from "@/components/layout/menu/RootButtons";
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -77,37 +76,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
         {/* Close button, theme toggle, install app, and bug report */}
         <div className="p-3 sm:p-4 border-b border-retro-grid flex justify-between items-center">
           <div className="flex items-center gap-1">
-            <ThemeToggle />
-            {/* Separator */}
-            <div className="w-px h-5 bg-retro-grid/50 mx-1" />
-            <InstallAppButton />
-            <a
-              href="https://github.com/RetroStack/retrostack.github.io/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="touch-target flex items-center justify-center p-2 rounded-lg transition-colors hover:bg-retro-grid/20"
-              aria-label="Report a bug"
-            >
-              <svg
-                className="w-5 h-5 text-text-secondary hover:text-retro-pink transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8c-2.21 0-4 1.79-4 4v4c0 2.21 1.79 4 4 4s4-1.79 4-4v-4c0-2.21-1.79-4-4-4z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8V6m0 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 6H4m2 4H4m16-4h-2m2 4h-2M7 10l-2-2m12 2l2-2M7 18l-2 2m12-2l2 2"
-                />
-              </svg>
-            </a>
+            <RootButtons />
           </div>
           <button
             onClick={onClose}

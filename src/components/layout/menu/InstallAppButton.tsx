@@ -11,9 +11,9 @@
 "use client";
 
 import { useState } from "react";
-import { useInstallPrompt } from "@/hooks/useInstallPrompt";
+import { useInstallPrompt } from "@/components/layout/menu/hooks/useInstallPrompt";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { IOSInstallModal } from "@/components/ui/IOSInstallModal";
+import { IOSInstallModal } from "@/components/layout/menu/IOSInstallModal";
 
 export interface InstallAppButtonProps {
   /** Additional CSS classes */

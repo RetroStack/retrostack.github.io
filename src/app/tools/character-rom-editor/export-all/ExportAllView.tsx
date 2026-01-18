@@ -27,7 +27,7 @@ import {
   getAvailableSources,
   getAvailableOrigins,
 } from "@/lib/character-editor/library/filters";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 
 /**
  * Export format for JSON file
@@ -254,9 +254,7 @@ export function ExportAllView() {
               Back to Library
             </Link>
             <h1 className="text-2xl font-bold text-retro-cyan">Export Character Sets</h1>
-            <p className="text-sm text-gray-400 mt-1">
-              Select character sets to export to a single JSON file
-            </p>
+            <p className="text-sm text-gray-400 mt-1">Select character sets to export to a single JSON file</p>
           </div>
 
           {/* Filters */}
@@ -335,11 +333,7 @@ export function ExportAllView() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {selectedIds.size > 0 && (
-                <span className="text-xs text-gray-500">
-                  Est. size: {totalSizeEstimate}
-                </span>
-              )}
+              {selectedIds.size > 0 && <span className="text-xs text-gray-500">Est. size: {totalSizeEstimate}</span>}
               <button
                 onClick={handleExport}
                 disabled={selectedIds.size === 0 || exporting}
@@ -359,9 +353,7 @@ export function ExportAllView() {
                 ))}
               </div>
             ) : filteredSets.length === 0 ? (
-              <LibraryGridEmptyResults
-                onClearFilters={() => setFilters(createEmptyFilterState())}
-              />
+              <LibraryGridEmptyResults onClearFilters={() => setFilters(createEmptyFilterState())} />
             ) : (
               <div className="flex flex-col gap-2 pb-4">
                 {filteredSets.map((set) => (

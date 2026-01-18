@@ -3,13 +3,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
+import { PageLayout } from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
-import { NeonText } from "@/components/effects/NeonText";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { PixelGrid } from "@/components/character-editor/editor/PixelGrid";
 import { ColorPresetSelector } from "@/components/character-editor/selectors/ColorPresetSelector";
@@ -385,58 +382,42 @@ export function ExportView() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col safe-top">
-        <Header />
-        <main className="flex-1 flex items-center justify-center bg-retro-dark">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <svg className="w-16 h-16 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-            <h2 className="text-lg font-medium text-red-400">{error}</h2>
-            <Link
-              href={backUrl}
-              className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
-            >
-              {backLabel}
-            </Link>
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <PageLayout
+        title="Export Character ROM"
+        titleColor="amber"
+        backUrl={backUrl}
+        backText={backLabel}
+      >
+        <div className="flex flex-col items-center gap-4 text-center py-16">
+          <svg className="w-16 h-16 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
+          </svg>
+          <h2 className="text-lg font-medium text-red-400">{error}</h2>
+          <Link
+            href={backUrl}
+            className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
+          >
+            {backLabel}
+          </Link>
+        </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container>
-          {/* Page header */}
-          <div className="mb-8">
-            <Link
-              href={backUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              {backLabel}
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Export Character ROM</NeonText>
-            </h1>
-            <p className="text-sm text-gray-400 mt-2">
-              Export &quot;{characterSet?.metadata.name}&quot; in various formats
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-3 gap-6">
+    <PageLayout
+      title="Export Character ROM"
+      titleColor="amber"
+      description={`Export "${characterSet?.metadata.name}" in various formats`}
+      backUrl={backUrl}
+      backText={backLabel}
+    >
+      <div className="grid lg:grid-cols-3 gap-6">
             {/* Left: Format selection */}
             <div className="lg:col-span-1">
               <h2 className="text-sm font-medium text-gray-300 mb-4">Format</h2>
@@ -1693,10 +1674,6 @@ export function ExportView() {
               </div>
             </div>
           </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

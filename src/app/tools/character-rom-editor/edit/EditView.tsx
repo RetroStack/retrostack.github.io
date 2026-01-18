@@ -91,9 +91,9 @@ import { CharacterSet, AnchorPoint, generateId } from "@/lib/character-editor/ty
 import { getBrushPixels } from "@/lib/character-editor/drawing";
 import { getActiveColors, CustomColors } from "@/lib/character-editor/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/lib/character-editor/import/binary";
-import { useToast } from "@/hooks/useToast";
+import { useToast } from "@/components/core/toast/useToast";
 import { DrawingToolbar } from "@/components/character-editor/editor/DrawingToolbar";
-import { useIsDesktop } from "@/hooks/useMediaQuery";
+import { useIsSmallScreen } from "@/hooks/useMediaQuery";
 
 /**
  * Edit view for the Character ROM Editor
@@ -102,7 +102,7 @@ export function EditView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const isMobile = !useIsDesktop();
+  const isSmallScreen = useIsSmallScreen();
 
   const { getById, save, deleteSet, loading: libraryLoading } = useCharacterLibrary();
   const toast = useToast();
@@ -1121,7 +1121,11 @@ export function EditView() {
   const isBatchMode = editor.batchSelection.size > 0;
 
   return (
-    <ToolLayout title={characterSet?.metadata.name || "Character Editor"} toolbar={toolbarActions} toolName="Character ROM Editor">
+    <ToolLayout
+      title={characterSet?.metadata.name || "Character Editor"}
+      toolbar={toolbarActions}
+      toolName="Character ROM Editor"
+    >
       {/* Main layout wrapper - flex column to keep bottom bars at bottom */}
       <div className="h-full flex flex-col overflow-hidden">
         {/* Consolidated editor header - fixed height */}
@@ -1195,7 +1199,12 @@ export function EditView() {
                 activeColor: "amber",
                 icon: (
                   <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
                   </svg>
                 ),
                 content: (
@@ -1230,7 +1239,7 @@ export function EditView() {
           >
             <div className="w-full h-full flex">
               {/* Drawing toolbar - left side of canvas (hidden on mobile, shown in bottom drawer instead) */}
-              {!isMobile && (
+              {!isSmallScreen && (
                 <DrawingToolbar
                   selectedTool={drawingTools.state.tool}
                   onToolSelect={drawingTools.setTool}
@@ -1465,7 +1474,7 @@ export function EditView() {
         </div>
 
         {/* Fixed bottom bars - desktop only (mobile has these in ToolContent mobileFooter) */}
-        {!isMobile && (
+        {!isSmallScreen && (
           <>
             {/* History timeline slider */}
             <HistorySlider

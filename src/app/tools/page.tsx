@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/components/sections/PlaceholderPage";
+import { PlaceholderPage } from "@/components/core/ui/PlaceholderPage";
 import { NAV_ITEMS } from "@/lib/constants";
 
 export const metadata: Metadata = {

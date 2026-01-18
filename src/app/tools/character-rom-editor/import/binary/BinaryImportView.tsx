@@ -3,11 +3,11 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/views/Header";
+import { Footer } from "@/components/layout/views/Footer";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { ImportDropZone } from "@/components/character-editor/import/ImportDropZone";
 import { CharacterPreview } from "@/components/character-editor/character/CharacterPreview";
 import { ImportStepIndicator } from "@/components/character-editor/import/ImportStepIndicator";
@@ -116,10 +116,7 @@ export function BinaryImportView() {
         const bytes = getNavDataBytes(navData);
         if (bytes) {
           // Create an ArrayBuffer copy from the Uint8Array
-          const arrayBuffer = bytes.buffer.slice(
-            bytes.byteOffset,
-            bytes.byteOffset + bytes.byteLength
-          ) as ArrayBuffer;
+          const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
           // Create a virtual File object
           const virtualFile = new File([arrayBuffer], navData.fileName, {
@@ -200,25 +197,19 @@ export function BinaryImportView() {
     }
   }, [step]);
 
-  const handleWidthChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = parseInt(e.target.value, 10);
-      if (!isNaN(value) && value >= 1 && value <= 16) {
-        setConfig((prev) => ({ ...prev, width: value }));
-      }
-    },
-    []
-  );
+  const handleWidthChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value, 10);
+    if (!isNaN(value) && value >= 1 && value <= 16) {
+      setConfig((prev) => ({ ...prev, width: value }));
+    }
+  }, []);
 
-  const handleHeightChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = parseInt(e.target.value, 10);
-      if (!isNaN(value) && value >= 1 && value <= 16) {
-        setConfig((prev) => ({ ...prev, height: value }));
-      }
-    },
-    []
-  );
+  const handleHeightChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value, 10);
+    if (!isNaN(value) && value >= 1 && value <= 16) {
+      setConfig((prev) => ({ ...prev, height: value }));
+    }
+  }, []);
 
   const handlePaddingChange = useCallback((padding: PaddingDirection) => {
     setConfig((prev) => ({ ...prev, padding }));
@@ -317,7 +308,7 @@ export function BinaryImportView() {
         setSaving(false);
       }
     },
-    [fileData, name, description, source, manufacturer, system, chip, locale, tags, config, characters, save, router]
+    [fileData, name, description, source, manufacturer, system, chip, locale, tags, config, characters, save, router],
   );
 
   return (
@@ -333,18 +324,8 @@ export function BinaryImportView() {
                 href="/tools/binary-rom-editor/edit"
                 className="text-xs text-gray-500 hover:text-retro-pink transition-colors mb-2 inline-flex items-center gap-1"
               >
-                <svg
-                  className="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 Back to Binary Editor
               </Link>
@@ -353,41 +334,25 @@ export function BinaryImportView() {
                 href={importHubUrl}
                 className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
               >
-                <svg
-                  className="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 Back to Import
               </Link>
             )}
             <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">
-                {fromBinaryEditor ? "Import from Binary Editor" : "Import Binary ROM"}
-              </NeonText>
+              <NeonText color="amber">{fromBinaryEditor ? "Import from Binary Editor" : "Import Binary ROM"}</NeonText>
             </h1>
             {fromBinaryEditor && sourceInfo && (
               <p className="text-sm text-gray-400 mt-2">
-                Region at offset 0x{sourceInfo.offset.toString(16).toUpperCase()} -
-                0x{sourceInfo.endOffset.toString(16).toUpperCase()}
+                Region at offset 0x{sourceInfo.offset.toString(16).toUpperCase()} - 0x
+                {sourceInfo.endOffset.toString(16).toUpperCase()}
               </p>
             )}
           </div>
 
           {/* Step indicator */}
-          <ImportStepIndicator
-            currentStep={step}
-            totalSteps={3}
-            labels={STEP_LABELS}
-          />
+          <ImportStepIndicator currentStep={step} totalSteps={3} labels={STEP_LABELS} />
 
           {/* Step content */}
           <div className="max-w-2xl mx-auto">
@@ -395,12 +360,8 @@ export function BinaryImportView() {
             {step === 1 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h2 className="text-lg font-medium text-gray-200 mb-2">
-                    Upload ROM File
-                  </h2>
-                  <p className="text-sm text-gray-400">
-                    Select a binary ROM file containing character data
-                  </p>
+                  <h2 className="text-lg font-medium text-gray-200 mb-2">Upload ROM File</h2>
+                  <p className="text-sm text-gray-400">Select a binary ROM file containing character data</p>
                 </div>
 
                 <ImportDropZone
@@ -422,12 +383,7 @@ export function BinaryImportView() {
                 {EXAMPLE_FILES.length > 0 && (
                   <div className="card-retro p-4">
                     <div className="flex items-center gap-2 mb-3">
-                      <svg
-                        className="w-5 h-5 text-retro-cyan"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
+                      <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -435,9 +391,7 @@ export function BinaryImportView() {
                           d="M13 10V3L4 14h7v7l9-11h-7z"
                         />
                       </svg>
-                      <h3 className="text-sm font-medium text-gray-200">
-                        Quick Start with Example Files
-                      </h3>
+                      <h3 className="text-sm font-medium text-gray-200">Quick Start with Example Files</h3>
                     </div>
                     <div className="space-y-2">
                       {EXAMPLE_FILES.map((example) => (
@@ -465,9 +419,7 @@ export function BinaryImportView() {
                             <div className="text-sm font-medium text-gray-200 group-hover:text-retro-cyan transition-colors">
                               {example.name}
                             </div>
-                            <div className="text-xs text-gray-500">
-                              {example.description}
-                            </div>
+                            <div className="text-xs text-gray-500">{example.description}</div>
                           </div>
                           <svg
                             className="w-5 h-5 text-gray-600 group-hover:text-retro-cyan transition-colors"
@@ -475,12 +427,7 @@ export function BinaryImportView() {
                             stroke="currentColor"
                             viewBox="0 0 24 24"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M9 5l7 7-7 7"
-                            />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                           </svg>
                         </button>
                       ))}
@@ -490,11 +437,7 @@ export function BinaryImportView() {
 
                 {/* Navigation */}
                 <div className="flex justify-end pt-4">
-                  <Button
-                    onClick={handleNext}
-                    disabled={!canProceedStep1}
-                    variant="cyan"
-                  >
+                  <Button onClick={handleNext} disabled={!canProceedStep1} variant="cyan">
                     Next
                   </Button>
                 </div>
@@ -528,11 +471,7 @@ export function BinaryImportView() {
                   <Button onClick={handleBack} variant="ghost">
                     Back
                   </Button>
-                  <Button
-                    onClick={handleNext}
-                    disabled={!canProceedStep2}
-                    variant="cyan"
-                  >
+                  <Button onClick={handleNext} disabled={!canProceedStep2} variant="cyan">
                     Next
                   </Button>
                 </div>
@@ -543,27 +482,18 @@ export function BinaryImportView() {
             {step === 3 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h2 className="text-lg font-medium text-gray-200 mb-2">
-                    Configure Binary Format
-                  </h2>
-                  <p className="text-sm text-gray-400">
-                    Adjust settings until the preview looks correct
-                  </p>
+                  <h2 className="text-lg font-medium text-gray-200 mb-2">Configure Binary Format</h2>
+                  <p className="text-sm text-gray-400">Adjust settings until the preview looks correct</p>
                 </div>
 
                 {/* Configuration */}
                 <div className="card-retro p-4 space-y-5">
                   {/* Dimensions */}
                   <div>
-                    <h3 className="text-sm font-medium text-gray-300 mb-3">
-                      Character Dimensions
-                    </h3>
+                    <h3 className="text-sm font-medium text-gray-300 mb-3">Character Dimensions</h3>
                     <div className="grid grid-cols-2 gap-4 max-w-xs">
                       <div>
-                        <label
-                          htmlFor="width"
-                          className="block text-xs text-gray-500 mb-1"
-                        >
+                        <label htmlFor="width" className="block text-xs text-gray-500 mb-1">
                           Width (pixels)
                         </label>
                         <input
@@ -577,10 +507,7 @@ export function BinaryImportView() {
                         />
                       </div>
                       <div>
-                        <label
-                          htmlFor="height"
-                          className="block text-xs text-gray-500 mb-1"
-                        >
+                        <label htmlFor="height" className="block text-xs text-gray-500 mb-1">
                           Height (pixels)
                         </label>
                         <input
@@ -609,40 +536,23 @@ export function BinaryImportView() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Padding direction */}
                     <div>
-                      <h3 className="text-sm font-medium text-gray-300 mb-2">
-                        Bit Padding
-                      </h3>
-                      <PaddingDirectionSelector
-                        value={config.padding}
-                        onChange={handlePaddingChange}
-                      />
+                      <h3 className="text-sm font-medium text-gray-300 mb-2">Bit Padding</h3>
+                      <PaddingDirectionSelector value={config.padding} onChange={handlePaddingChange} />
                     </div>
 
                     {/* Bit direction */}
                     <div>
-                      <h3 className="text-sm font-medium text-gray-300 mb-2">
-                        Bit Direction
-                      </h3>
-                      <BitDirectionSelector
-                        value={config.bitDirection}
-                        onChange={handleBitDirectionChange}
-                      />
+                      <h3 className="text-sm font-medium text-gray-300 mb-2">Bit Direction</h3>
+                      <BitDirectionSelector value={config.bitDirection} onChange={handleBitDirectionChange} />
                     </div>
                   </div>
 
                   {/* Byte order - only for multi-byte rows (width > 8) */}
                   {config.width > 8 && (
                     <div>
-                      <h3 className="text-sm font-medium text-gray-300 mb-2">
-                        Byte Order
-                      </h3>
-                      <ByteOrderSelector
-                        value={config.byteOrder ?? "big"}
-                        onChange={handleByteOrderChange}
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        Controls byte arrangement in multi-byte rows
-                      </p>
+                      <h3 className="text-sm font-medium text-gray-300 mb-2">Byte Order</h3>
+                      <ByteOrderSelector value={config.byteOrder ?? "big"} onChange={handleByteOrderChange} />
+                      <p className="text-xs text-gray-500 mt-1">Controls byte arrangement in multi-byte rows</p>
                     </div>
                   )}
 
@@ -657,9 +567,7 @@ export function BinaryImportView() {
                 {/* Preview - full width, larger */}
                 <div className="card-retro p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-medium text-gray-300">
-                      Preview
-                    </span>
+                    <span className="text-sm font-medium text-gray-300">Preview</span>
                     <span className="text-xs text-gray-500">
                       {config.width}x{config.height} - {characters.length} character
                       {characters.length !== 1 ? "s" : ""} detected
@@ -697,22 +605,14 @@ export function BinaryImportView() {
                           d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                         />
                       </svg>
-                      <p className="text-sm text-gray-400">
-                        No characters detected
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Try adjusting the dimensions
-                      </p>
+                      <p className="text-sm text-gray-400">No characters detected</p>
+                      <p className="text-xs text-gray-500 mt-1">Try adjusting the dimensions</p>
                     </div>
                   )}
                 </div>
 
                 {/* Error message */}
-                {saveError && (
-                  <div className="text-sm text-red-400 text-center">
-                    {saveError}
-                  </div>
-                )}
+                {saveError && <div className="text-sm text-red-400 text-center">{saveError}</div>}
 
                 {/* Navigation */}
                 <div className="flex justify-between pt-4">
@@ -720,18 +620,10 @@ export function BinaryImportView() {
                     Back
                   </Button>
                   <div className="flex gap-3">
-                    <Button
-                      onClick={() => handleSave(false)}
-                      disabled={!canSave || saving}
-                      variant="cyan"
-                    >
+                    <Button onClick={() => handleSave(false)} disabled={!canSave || saving} variant="cyan">
                       {saving ? "Saving..." : "Save to Library"}
                     </Button>
-                    <Button
-                      onClick={() => handleSave(true)}
-                      disabled={!canSave || saving}
-                      variant="pink"
-                    >
+                    <Button onClick={() => handleSave(true)} disabled={!canSave || saving} variant="pink">
                       {saving ? "Saving..." : "Save & Edit"}
                     </Button>
                   </div>

@@ -14,7 +14,7 @@
  * @module components/sections/CallToAction
  */
 import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { SOCIAL_LINKS } from "@/lib/constants";
 
 export function CallToAction() {
@@ -32,8 +32,8 @@ export function CallToAction() {
 
           {/* Description */}
           <p className="text-gray-300 text-lg mb-10 max-w-2xl mx-auto">
-            RetroStack is open source and community-driven. Contribute to our projects,
-            report issues, or support development through Patreon.
+            RetroStack is open source and community-driven. Contribute to our projects, report issues, or support
+            development through Patreon.
           </p>
 
           {/* CTA Buttons */}

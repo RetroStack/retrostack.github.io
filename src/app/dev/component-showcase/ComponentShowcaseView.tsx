@@ -9,14 +9,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 import { TagInput } from "@/components/ui/TagInput";
-import { Tooltip, TooltipButton } from "@/components/ui/Tooltip";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { TabbedPanel, TabDefinition } from "@/components/ui/TabbedPanel";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -45,9 +45,7 @@ function ComponentSection({
           Import from: <code className="text-retro-cyan">@/components/ui/{importPath}</code>
         </p>
       </div>
-      <div className="p-6 rounded-lg bg-retro-navy/30 border border-retro-grid/30">
-        {children}
-      </div>
+      <div className="p-6 rounded-lg bg-retro-navy/30 border border-retro-grid/30">{children}</div>
     </section>
   );
 }
@@ -76,7 +74,12 @@ export function ComponentShowcaseView() {
   const tabDefinitions: TabDefinition[] = [
     { id: "tab1", label: "First Tab", content: <div className="p-4 text-gray-300">Content for the first tab</div> },
     { id: "tab2", label: "Second Tab", content: <div className="p-4 text-gray-300">Content for the second tab</div> },
-    { id: "tab3", label: "Third Tab", content: <div className="p-4 text-gray-300">Content for the third tab</div>, disabled: true },
+    {
+      id: "tab3",
+      label: "Third Tab",
+      content: <div className="p-4 text-gray-300">Content for the third tab</div>,
+      disabled: true,
+    },
   ];
 
   return (
@@ -139,17 +142,13 @@ export function ComponentShowcaseView() {
               <CardHeader>
                 <CardTitle>Card with Hover</CardTitle>
               </CardHeader>
-              <CardContent>
-                This card has hover glow enabled (default).
-              </CardContent>
+              <CardContent>This card has hover glow enabled (default).</CardContent>
             </Card>
             <Card hover={false}>
               <CardHeader>
                 <CardTitle>Card without Hover</CardTitle>
               </CardHeader>
-              <CardContent>
-                This card has hover glow disabled.
-              </CardContent>
+              <CardContent>This card has hover glow disabled.</CardContent>
             </Card>
           </div>
         </ComponentSection>
@@ -162,14 +161,8 @@ export function ComponentShowcaseView() {
         >
           <div className="space-y-4">
             <div className="flex items-center gap-4">
-              <ToggleSwitch
-                checked={toggleValue}
-                onChange={setToggleValue}
-                aria-label="Demo toggle"
-              />
-              <span className="text-sm text-gray-300">
-                {toggleValue ? "On" : "Off"}
-              </span>
+              <ToggleSwitch checked={toggleValue} onChange={setToggleValue} aria-label="Demo toggle" />
+              <span className="text-sm text-gray-300">{toggleValue ? "On" : "Off"}</span>
             </div>
             <div className="flex items-center gap-4">
               <ToggleSwitch
@@ -196,9 +189,7 @@ export function ComponentShowcaseView() {
               onChange={setSingleSelectValue}
               ariaLabel="Single select demo"
             />
-            <p className="mt-2 text-xs text-gray-500">
-              Selected: {singleSelectValue}
-            </p>
+            <p className="mt-2 text-xs text-gray-500">Selected: {singleSelectValue}</p>
           </div>
         </ComponentSection>
 
@@ -216,9 +207,7 @@ export function ComponentShowcaseView() {
               onChange={setMultiSelectValues}
               placeholder="Select options..."
             />
-            <p className="mt-2 text-xs text-gray-500">
-              Selected: {multiSelectValues.join(", ") || "none"}
-            </p>
+            <p className="mt-2 text-xs text-gray-500">Selected: {multiSelectValues.join(", ") || "none"}</p>
           </div>
         </ComponentSection>
 
@@ -229,15 +218,8 @@ export function ComponentShowcaseView() {
           importPath="TagInput"
         >
           <div className="max-w-md">
-            <TagInput
-              tags={tags}
-              onTagsChange={setTags}
-              placeholder="Add tags..."
-              maxTags={5}
-            />
-            <p className="mt-2 text-xs text-gray-500">
-              Press comma or Enter to add. Click tag to remove.
-            </p>
+            <TagInput tags={tags} onTagsChange={setTags} placeholder="Add tags..." maxTags={5} />
+            <p className="mt-2 text-xs text-gray-500">Press comma or Enter to add. Click tag to remove.</p>
           </div>
         </ComponentSection>
 
@@ -257,13 +239,6 @@ export function ComponentShowcaseView() {
             <Tooltip content="With shortcut" shortcut="Ctrl+S" position="top">
               <Button variant="ghost">With shortcut</Button>
             </Tooltip>
-            <TooltipButton
-              tooltip="Settings"
-              shortcut="Ctrl+,"
-              className="p-2 text-gray-400 hover:text-white transition-colors"
-            >
-              <GearIcon className="w-5 h-5" />
-            </TooltipButton>
           </div>
         </ComponentSection>
 
@@ -274,11 +249,7 @@ export function ComponentShowcaseView() {
           importPath="TabbedPanel"
         >
           <div className="bg-retro-dark rounded-lg overflow-hidden">
-            <TabbedPanel
-              tabs={tabDefinitions}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-            />
+            <TabbedPanel tabs={tabDefinitions} activeTab={activeTab} onTabChange={setActiveTab} />
           </div>
         </ComponentSection>
 
@@ -298,9 +269,7 @@ export function ComponentShowcaseView() {
               <h2 className="text-lg font-medium text-white">Modal Title</h2>
             </ModalHeader>
             <ModalContent>
-              <p className="text-gray-300">
-                This is an example modal with header, content, and actions.
-              </p>
+              <p className="text-gray-300">This is an example modal with header, content, and actions.</p>
             </ModalContent>
             <ModalActions
               onCancel={() => setModalOpen(false)}
@@ -365,24 +334,43 @@ export function ComponentShowcaseView() {
             <div>
               <h3 className="text-retro-cyan font-medium mb-2">Form Inputs</h3>
               <ul className="list-disc list-inside text-gray-400 space-y-1">
-                <li>Use <code className="text-retro-amber">ToggleSwitch</code> instead of checkboxes</li>
-                <li>Use <code className="text-retro-amber">SingleSelectDropdown</code> or <code className="text-retro-amber">MultiSelectDropdown</code> instead of native selects</li>
-                <li>Use <code className="text-retro-amber">TagInput</code> for comma-separated values</li>
+                <li>
+                  Use <code className="text-retro-amber">ToggleSwitch</code> instead of checkboxes
+                </li>
+                <li>
+                  Use <code className="text-retro-amber">SingleSelectDropdown</code> or{" "}
+                  <code className="text-retro-amber">MultiSelectDropdown</code> instead of native selects
+                </li>
+                <li>
+                  Use <code className="text-retro-amber">TagInput</code> for comma-separated values
+                </li>
               </ul>
             </div>
             <div>
               <h3 className="text-retro-cyan font-medium mb-2">Feedback &amp; Overlays</h3>
               <ul className="list-disc list-inside text-gray-400 space-y-1">
-                <li>Use <code className="text-retro-amber">Modal</code> for complex dialogs with forms</li>
-                <li>Use <code className="text-retro-amber">ConfirmDialog</code> for simple confirmation prompts</li>
-                <li>Use <code className="text-retro-amber">Tooltip</code> for hover information</li>
-                <li>Use <code className="text-retro-amber">useToast</code> hook for notifications</li>
+                <li>
+                  Use <code className="text-retro-amber">Modal</code> for complex dialogs with forms
+                </li>
+                <li>
+                  Use <code className="text-retro-amber">ConfirmDialog</code> for simple confirmation prompts
+                </li>
+                <li>
+                  Use <code className="text-retro-amber">Tooltip</code> for hover information
+                </li>
+                <li>
+                  Use <code className="text-retro-amber">useToast</code> hook for notifications
+                </li>
               </ul>
             </div>
             <div>
               <h3 className="text-retro-cyan font-medium mb-2">More Components</h3>
               <p className="text-gray-400">
-                See also: <code className="text-retro-amber">BottomSheet</code>, <code className="text-retro-amber">OverflowMenu</code>, <code className="text-retro-amber">ResponsiveToolbar</code>, <code className="text-retro-amber">SelectionModeBar</code>, <code className="text-retro-amber">ErrorBoundary</code>
+                See also: <code className="text-retro-amber">BottomSheet</code>,{" "}
+                <code className="text-retro-amber">OverflowMenu</code>,{" "}
+                <code className="text-retro-amber">ResponsiveToolbar</code>,{" "}
+                <code className="text-retro-amber">SelectionModeBar</code>,{" "}
+                <code className="text-retro-amber">ErrorBoundary</code>
               </p>
             </div>
           </div>

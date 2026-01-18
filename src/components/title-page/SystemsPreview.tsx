@@ -16,7 +16,7 @@
  */
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { NeonText } from "@/components/core/ui/NeonText";
 import { FEATURED_SYSTEMS } from "@/lib/constants";
 
 export function SystemsPreview() {

@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { useEditorReturn } from "@/hooks/character-editor/useEditorReturn";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { Container } from "@/components/ui/Container";
-import { NeonText } from "@/components/effects/NeonText";
+import { PageLayout } from "@/components/layout/PageLayout";
 
 interface ImportOption {
   title: string;
@@ -179,41 +176,14 @@ export function ImportHubView() {
   const editorParams = buildEditorReturnParams();
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-8">
-            <Link
-              href={backUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              {backLabel}
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Import Character Set</NeonText>
-            </h1>
-            <p className="text-gray-400 mt-2">
-              Choose how you want to import your character set
-            </p>
-          </div>
-
-          {/* Import options grid */}
+    <PageLayout
+      title="Import Character Set"
+      titleColor="amber"
+      description="Choose how you want to import your character set"
+      backUrl={backUrl}
+      backText={backLabel}
+    >
+      {/* Import options grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
             {IMPORT_OPTIONS.map((option) => {
               const colors = colorClasses[option.color];
@@ -264,11 +234,7 @@ export function ImportHubView() {
                 </Link>
               );
             })}
-          </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 }
