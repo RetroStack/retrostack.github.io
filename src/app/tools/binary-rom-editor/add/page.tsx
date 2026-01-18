@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { AddView } from "./AddView";
+import { Page as AddView } from "@/tools/binary-editor/views/add/Page";
 
 export default function AddPage() {
   return (

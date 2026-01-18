@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { PsfImportView } from "./PsfImportView";
+import { Page as PsfImportView } from "@/tools/character-editor/views/import/psf/Page";
 
 export const metadata: Metadata = {
   title: "Import PSF Font - RetroStack",

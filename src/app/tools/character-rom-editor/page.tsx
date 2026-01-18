@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { CharacterEditorLibrary } from "./CharacterEditorLibrary";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as CharacterEditorLibrary } from "@/tools/character-editor/views/Page";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Character ROM Editor - RetroStack",
@@ -10,10 +10,7 @@ export const metadata: Metadata = {
 
 export default function CharacterROMEditorPage() {
   return (
-    <ErrorBoundary
-      title="Library Error"
-      message="The character library encountered an error. Please try again."
-    >
+    <ErrorBoundary title="Library Error" message="The character library encountered an error. Please try again.">
       <CharacterEditorLibrary />
     </ErrorBoundary>
   );

@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { ImportHubView } from "./ImportHubView";
+import { Page as ImportHubView } from "@/tools/character-editor/views/import/Page";
 
 export const metadata: Metadata = {
   title: "Import Character Set - RetroStack",

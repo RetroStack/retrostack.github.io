@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { BinaryEditorLibraryPage } from "./BinaryEditorLibraryPage";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as BinaryEditorLibraryPage } from "@/tools/binary-editor/views/Page";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Binary ROM Editor - RetroStack",
@@ -10,10 +10,7 @@ export const metadata: Metadata = {
 
 export default function BinaryROMEditorPage() {
   return (
-    <ErrorBoundary
-      title="Library Error"
-      message="The binary library encountered an error. Please try again."
-    >
+    <ErrorBoundary title="Library Error" message="The binary library encountered an error. Please try again.">
       <BinaryEditorLibraryPage />
     </ErrorBoundary>
   );

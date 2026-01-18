@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { SharedBinaryView } from "./SharedBinaryView";
+import { Page as SharedBinaryView } from "@/tools/binary-editor/views/shared/Page";
 
 export const metadata: Metadata = {
   title: "Shared Binary - RetroStack",

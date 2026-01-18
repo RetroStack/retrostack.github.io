@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { EditView } from "./EditView";
-import { SpinnerIcon } from "@/components/ui/icons/UIIcons";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as EditView } from "@/tools/binary-editor/views/edit/Page";
+import { SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Edit - Binary ROM Editor - RetroStack",

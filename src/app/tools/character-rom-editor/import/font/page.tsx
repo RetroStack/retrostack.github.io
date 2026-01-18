@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { FontImportView } from "./FontImportView";
+import { Page as FontImportView } from "@/tools/character-editor/views/import/font/Page";
 
 export const metadata: Metadata = {
   title: "Import from Font - RetroStack",

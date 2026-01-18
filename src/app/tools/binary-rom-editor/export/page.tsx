@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { ExportView } from "./ExportView";
-import { SpinnerIcon } from "@/components/ui/icons/UIIcons";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as ExportView } from "@/tools/binary-editor/views/export/Page";
+import { SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata = {
   title: "Export Binary ROM | RetroStack",
@@ -21,10 +21,7 @@ function LoadingFallback() {
 
 export default function ExportPage() {
   return (
-    <ErrorBoundary
-      title="Export Error"
-      message="The export view encountered an error. Please try again."
-    >
+    <ErrorBoundary title="Export Error" message="The export view encountered an error. Please try again.">
       <Suspense fallback={<LoadingFallback />}>
         <ExportView />
       </Suspense>

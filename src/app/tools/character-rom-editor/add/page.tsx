@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { AddView } from "./AddView";
+import { Page as AddView } from "@/tools/character-editor/views/add/Page";
 
 export default function AddPage() {
   return (

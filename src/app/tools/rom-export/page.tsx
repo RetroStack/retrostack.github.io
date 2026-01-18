@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { ExportWizardView } from "./ExportWizardView";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as ExportWizardView } from "@/tools/rom-export/views/Page";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "ROM Export - RetroStack",
@@ -21,10 +21,7 @@ function LoadingFallback() {
 
 export default function RomExportPage() {
   return (
-    <ErrorBoundary
-      title="Export Error"
-      message="The ROM export tool encountered an error. Please try again."
-    >
+    <ErrorBoundary title="Export Error" message="The ROM export tool encountered an error. Please try again.">
       <Suspense fallback={<LoadingFallback />}>
         <ExportWizardView />
       </Suspense>

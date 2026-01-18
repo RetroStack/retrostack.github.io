@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { EditView } from "./EditView";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as EditView } from "@/tools/character-editor/views/edit/Page";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Edit Character Set - RetroStack",

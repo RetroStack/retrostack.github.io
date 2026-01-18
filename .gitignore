@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Git worktrees for parallel development
 /.tree/
+
+# CLAUDE
+CLAUDE.local.md

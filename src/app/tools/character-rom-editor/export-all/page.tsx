@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { ExportAllView } from "./ExportAllView";
+import { Page as ExportAllView } from "@/tools/character-editor/views/export-all/Page";
 
 export const metadata: Metadata = {
   title: "Export All Character Sets - RetroStack",

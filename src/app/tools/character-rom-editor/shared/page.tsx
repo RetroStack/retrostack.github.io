@@ -3,19 +3,11 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
-import { CharacterPreviewGrid } from "@/components/character-editor/character/CharacterGrid";
-import {
-  decodeCharacterSet,
-  getHashFromUrl,
-} from "@/lib/character-editor/storage/sharing";
-import {
-  Character,
-  CharacterSetConfig,
-  CharacterSet,
-  generateId,
-} from "@/lib/character-editor/types";
-import { useCharacterLibrary } from "@/hooks/character-editor/useCharacterLibrary";
+import { Button } from "@/core/components/Button";
+import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
+import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
+import { Character, CharacterSetConfig, CharacterSet, generateId } from "@/tools/character-editor/lib/types";
+import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 
 interface DecodedSet {
   name: string;
@@ -109,12 +101,7 @@ function SharedPageContent() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-retro-dark p-4">
         <div className="w-full max-w-md text-center">
-          <svg
-            className="w-16 h-16 mx-auto mb-4 text-red-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
+          <svg className="w-16 h-16 mx-auto mb-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -157,7 +144,12 @@ function SharedPageContent() {
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded bg-retro-cyan/10 flex items-center justify-center">
                 <svg className="w-6 h-6 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+                  />
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
@@ -167,9 +159,7 @@ function SharedPageContent() {
                 </p>
               </div>
             </div>
-            {decodedSet.description && (
-              <p className="text-sm text-gray-500 mt-3">{decodedSet.description}</p>
-            )}
+            {decodedSet.description && <p className="text-sm text-gray-500 mt-3">{decodedSet.description}</p>}
           </div>
 
           {/* Character preview */}
@@ -205,12 +195,7 @@ function SharedPageContent() {
               />
             </div>
             <div className="flex gap-2">
-              <Button
-                onClick={handleImport}
-                disabled={importing}
-                variant="cyan"
-                className="flex-1"
-              >
+              <Button onClick={handleImport} disabled={importing} variant="cyan" className="flex-1">
                 {importing ? "Importing..." : "Import to Library"}
               </Button>
               <Link href="/tools/character-rom-editor">
@@ -236,14 +221,16 @@ function SharedPageContent() {
 
 export default function SharedPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-retro-dark">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-gray-400">Loading...</span>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-retro-dark">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
+            <span className="text-sm text-gray-400">Loading...</span>
+          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <SharedPageContent />
     </Suspense>
   );

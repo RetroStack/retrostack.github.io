@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/components/core/ui/PlaceholderPage";
+import { PlaceholderPage } from "@/core/components/PlaceholderPage";
 
 export const metadata: Metadata = {
   title: "Schematic Viewer - RetroStack",

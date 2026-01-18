@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { TextImportView } from "./TextImportView";
+import { Page as TextImportView } from "@/tools/character-editor/views/import/text/Page";
 
 export const metadata: Metadata = {
   title: "Import from Code - RetroStack",

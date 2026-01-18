@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { BdfImportView } from "./BdfImportView";
+import { Page as BdfImportView } from "@/tools/character-editor/views/import/bdf/Page";
 
 export const metadata: Metadata = {
   title: "Import BDF Font - RetroStack",

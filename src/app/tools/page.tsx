@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/components/core/ui/PlaceholderPage";
-import { NAV_ITEMS } from "@/lib/constants";
+import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { NAV_ITEMS } from "@/core/lib/constants";
 
 export const metadata: Metadata = {
   title: "Tools - RetroStack",

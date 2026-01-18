@@ -7,7 +7,7 @@
  */
 
 import type { Metadata } from "next";
-import { CompareView } from "./CompareView";
+import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
 
 export const metadata: Metadata = {
   title: "Compare ROMs - Binary ROM Editor | RetroStack",

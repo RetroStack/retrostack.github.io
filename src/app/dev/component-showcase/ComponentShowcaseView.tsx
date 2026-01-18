@@ -9,18 +9,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { NeonText } from "@/components/core/ui/NeonText";
-import { Button } from "@/components/ui/Button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
-import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
-import { SingleSelectDropdown } from "@/components/ui/SingleSelectDropdown";
-import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
-import { TagInput } from "@/components/ui/TagInput";
-import { Tooltip } from "@/components/ui/Tooltip";
-import { TabbedPanel, TabDefinition } from "@/components/ui/TabbedPanel";
-import { Modal, ModalHeader, ModalContent, ModalActions } from "@/components/ui/Modal";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { GearIcon } from "@/components/ui/icons/UIIcons";
+import { NeonText } from "@/core/components/NeonText";
+import { Button } from "@/core/components/Button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/core/components/Card";
+import { ToggleSwitch } from "@/core/components/ToggleSwitch";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { MultiSelectDropdown } from "@/core/components/MultiSelectDropdown";
+import { TagInput } from "@/core/components/TagInput";
+import { Tooltip } from "@/core/components/Tooltip";
+import { TabbedPanel, TabDefinition } from "@/core/components/TabbedPanel";
+import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { GearIcon } from "@/core/components/icons/UIIcons";
 
 /**
  * Component section wrapper
@@ -42,7 +42,7 @@ function ComponentSection({
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{title}</h2>
         <p className="text-sm text-gray-400">{description}</p>
         <p className="text-xs text-gray-500 mt-1">
-          Import from: <code className="text-retro-cyan">@/components/ui/{importPath}</code>
+          Import from: <code className="text-retro-cyan">@/lib/ui/{importPath}</code>
         </p>
       </div>
       <div className="p-6 rounded-lg bg-retro-navy/30 border border-retro-grid/30">{children}</div>

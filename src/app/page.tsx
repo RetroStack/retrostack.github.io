@@ -12,13 +12,13 @@
  *
  * @module app/page
  */
-import { Header } from "@/components/layout/views/Header";
-import { Footer } from "@/components/layout/views/Footer";
-import { Hero } from "@/components/title-page/Hero";
-import { SystemsPreview } from "@/components/title-page/SystemsPreview";
-import { ToolsPreview } from "@/components/title-page/ToolsPreview";
-import { CallToAction } from "@/components/title-page/CallToAction";
-import { NAV_ITEMS } from "@/lib/constants";
+import { Header } from "@/layout/views/Header";
+import { Footer } from "@/layout/views/Footer";
+import { Hero } from "@/home/components/Hero";
+import { SystemsPreview } from "@/home/components/SystemsPreview";
+import { ToolsPreview } from "@/home/components/ToolsPreview";
+import { CallToAction } from "@/home/components/CallToAction";
+import { NAV_ITEMS } from "@/core/lib/constants";
 
 // Check if sections are enabled in navigation
 const isSystemsEnabled = NAV_ITEMS.find((item) => item.label === "Systems")?.enabled ?? false;

@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { BinaryImportView } from "./BinaryImportView";
+import { Page as BinaryImportView } from "@/tools/character-editor/views/import/binary/Page";
 
 export const metadata: Metadata = {
   title: "Import Binary ROM - RetroStack",

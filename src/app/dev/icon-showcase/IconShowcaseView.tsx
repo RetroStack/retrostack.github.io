@@ -8,7 +8,7 @@
 "use client";
 
 import { useState } from "react";
-import { NeonText } from "@/components/core/ui/NeonText";
+import { NeonText } from "@/core/components/NeonText";
 
 // UI Icons
 import {
@@ -63,7 +63,7 @@ import {
   SnapshotsIcon,
   TrashDetailedIcon,
   DuplicateDocIcon,
-} from "@/components/ui/icons/UIIcons";
+} from "@/core/components/icons/UIIcons";
 
 // Status Icons
 import {
@@ -78,7 +78,7 @@ import {
   SettingsIcon,
   WarningIcon,
   CircleFilledIcon,
-} from "@/components/ui/icons/StatusIcons";
+} from "@/core/components/icons/StatusIcons";
 
 // File Icons
 import {
@@ -100,7 +100,7 @@ import {
   ImportSetIcon,
   ExportSetIcon,
   PasteHexIcon,
-} from "@/components/ui/icons/FileIcons";
+} from "@/core/components/icons/FileIcons";
 
 // Onboarding Icons
 import {
@@ -118,7 +118,7 @@ import {
   ExportDocIcon,
   LightbulbIcon as OnboardingLightbulbIcon,
   PencilIcon as OnboardingPencilIcon,
-} from "@/components/ui/icons/OnboardingIcons";
+} from "@/core/components/icons/OnboardingIcons";
 
 // Action Icons
 import {
@@ -132,10 +132,10 @@ import {
   LightbulbIcon,
   DownloadIcon as ActionDownloadIcon,
   SaveIcon as ActionSaveIcon,
-} from "@/components/ui/icons/ActionIcons";
+} from "@/core/components/icons/ActionIcons";
 
 // Arrow Icons
-import { ArrowUpIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons/ArrowIcons";
+import { ArrowUpIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from "@/core/components/icons/ArrowIcons";
 
 // Drawing Icons
 import {
@@ -149,7 +149,7 @@ import {
   OutlineModeIcon,
   FilledModeIcon,
   SelectionIcon,
-} from "@/components/ui/icons/DrawingIcons";
+} from "@/core/components/icons/DrawingIcons";
 
 // Transform Icons
 import {
@@ -159,7 +159,7 @@ import {
   FlipVerticalIcon,
   ScaleIcon,
   CenterIcon,
-} from "@/components/ui/icons/TransformIcons";
+} from "@/core/components/icons/TransformIcons";
 
 // Define icon categories with their icons
 const iconCategories = [
@@ -395,7 +395,7 @@ function CategorySection({
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{name}</h2>
         <p className="text-sm text-gray-400">{description}</p>
         <p className="text-xs text-gray-500 mt-1">
-          Import from: <code className="text-retro-cyan">@/components/ui/icons/{importPath}</code>
+          Import from: <code className="text-retro-cyan">@/lib/ui/icons/{importPath}</code>
         </p>
       </div>
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
@@ -519,12 +519,12 @@ export function IconShowcaseView() {
             <div>
               <p className="text-gray-400 mb-2">Import icons from their respective category files:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-                {`import { SearchIcon, CloseIcon } from "@/components/ui/icons/UIIcons";
-import { CheckmarkIcon, ErrorIcon } from "@/components/ui/icons/StatusIcons";
-import { UploadIcon, TrashIcon } from "@/components/ui/icons/FileIcons";
-import { PencilIcon, BrushIcon } from "@/components/ui/icons/EditorIcons";
-import { RotateLeftIcon } from "@/components/ui/icons/TransformIcons";
-import { MonitorIcon } from "@/components/ui/icons/OnboardingIcons";`}
+                {`import { SearchIcon, CloseIcon } from "@/lib/ui/icons/UIIcons";
+import { CheckmarkIcon, ErrorIcon } from "@/lib/ui/icons/StatusIcons";
+import { UploadIcon, TrashIcon } from "@/lib/ui/icons/FileIcons";
+import { PencilIcon, BrushIcon } from "@/lib/ui/icons/EditorIcons";
+import { RotateLeftIcon } from "@/lib/ui/icons/TransformIcons";
+import { MonitorIcon } from "@/lib/ui/icons/OnboardingIcons";`}
               </pre>
             </div>
             <div>

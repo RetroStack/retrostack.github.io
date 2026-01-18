@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { ExportMultiView } from "./ExportMultiView";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { Page as ExportMultiView } from "@/tools/character-editor/views/export-multi/Page";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "Export Multiple ROMs - RetroStack",
@@ -21,10 +21,7 @@ function LoadingFallback() {
 
 export default function ExportMultiPage() {
   return (
-    <ErrorBoundary
-      title="Export Error"
-      message="The multi-ROM export view encountered an error. Please try again."
-    >
+    <ErrorBoundary title="Export Error" message="The multi-ROM export view encountered an error. Please try again.">
       <Suspense fallback={<LoadingFallback />}>
         <ExportMultiView />
       </Suspense>
