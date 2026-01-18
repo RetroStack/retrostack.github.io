@@ -30,11 +30,16 @@ import { RootButtons } from "@/layout/menu/RootButtons";
 interface HeaderProps {
   /** Optional tool name to display next to the logo (e.g., "Character ROM Editor") */
   toolName?: string;
+  /** Optional shorter tool name for small screens (e.g., "Char ROM Editor") */
+  toolNameShort?: string;
 }
 
-export function Header({ toolName }: HeaderProps = {}) {
+export function Header({ toolName, toolNameShort }: HeaderProps = {}) {
   const isSmallScreen = useIsSmallScreen();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Use short name on small screens if available, otherwise fall back to full name
+  const displayToolName = isSmallScreen && toolNameShort ? toolNameShort : toolName;
   const [scrolled, setScrolled] = useState(false); // Track if page is scrolled for glass effect
 
   useEffect(() => {
@@ -55,10 +60,10 @@ export function Header({ toolName }: HeaderProps = {}) {
         style={{ height: "var(--header-height)" }}
       >
         <Container className="h-full">
-          <div className="flex items-center justify-between h-full">
+          <div className="flex items-center justify-between h-full gap-2">
             {/* Logo and optional tool name */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <Link href="/" className="flex items-center gap-2 sm:gap-3 group flex-shrink-0">
                 <div className="relative w-8 h-8 sm:w-10 sm:h-10 overflow-hidden flex-shrink-0">
                   <Image
                     src="/images/logo.png"
@@ -84,12 +89,19 @@ export function Header({ toolName }: HeaderProps = {}) {
                 </span>
               </Link>
 
-              {/* Tool name - shown when in a tool */}
-              {toolName && (
+              {/* Tool name - shown when in a tool, truncates if space is limited */}
+              {displayToolName && (
                 <>
-                  <span className="text-retro-grid/50">/</span>
-                  <span className="font-display text-xs sm:text-xs lg:text-sm whitespace-nowrap neon-cyan">
-                    {toolName}
+                  <span className="text-retro-grid/50 flex-shrink-0">/</span>
+                  {/* Wrapper with negative margin to compensate for glow padding */}
+                  <span className="min-w-0 -my-2 -mx-3">
+                    {/* Inner span with padding for glow, truncation for overflow */}
+                    <span
+                      className="block font-display text-xs sm:text-xs lg:text-sm py-2 px-3 overflow-hidden text-ellipsis whitespace-nowrap neon-cyan"
+                      title={displayToolName}
+                    >
+                      {displayToolName}
+                    </span>
                   </span>
                 </>
               )}
@@ -99,7 +111,7 @@ export function Header({ toolName }: HeaderProps = {}) {
             {!isSmallScreen && <Navigation />}
 
             {/* Theme toggle, Install App, Bug Report, and Mobile Menu Button */}
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
               <RootButtons />
 
               {isSmallScreen && <HamburgerButton onClick={() => setMobileMenuOpen(true)} />}

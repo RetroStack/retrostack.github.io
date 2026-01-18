@@ -37,6 +37,8 @@ interface ToolLayoutProps {
   className?: string;
   /** Tool name to display in the header next to the logo */
   toolName?: string;
+  /** Shorter tool name for small screens (falls back to toolName if not provided) */
+  toolNameShort?: string;
 }
 
 export function ToolLayout({
@@ -47,10 +49,11 @@ export function ToolLayout({
   fullHeight = true,
   className = "",
   toolName,
+  toolNameShort,
 }: ToolLayoutProps) {
   return (
     <div className={`flex flex-col safe-top ${fullHeight ? "viewport-locked" : "min-h-screen"}`}>
-      <Header toolName={toolName} />
+      <Header toolName={toolName} toolNameShort={toolNameShort} />
 
       {/* Toolbar */}
       {toolbar && toolbar.length > 0 && (
