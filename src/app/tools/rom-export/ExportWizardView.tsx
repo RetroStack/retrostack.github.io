@@ -18,8 +18,8 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons/Navigat
 /**
  * Export Wizard main view component
  *
- * A 4-step wizard for exporting character sets in various formats:
- * 1. Select ROMs - Choose and order character sets
+ * A 4-step wizard for exporting ROMs in various formats:
+ * 1. Select ROMs - Choose and order ROMs
  * 2. Choose Format - Select export format (Binary, Code, PNG, etc.)
  * 3. Configure Options - Format-specific settings
  * 4. Preview & Download - Review and export
@@ -42,6 +42,8 @@ export function ExportWizardView() {
     canGoNext,
     canGoBack,
     roms,
+    backNavigation,
+    exportFormat,
   } = wizard;
 
   // Handle step click for navigation
@@ -57,7 +59,7 @@ export function ExportWizardView() {
       <div className="min-h-screen flex items-center justify-center bg-retro-dark">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-gray-400">Loading character sets...</span>
+          <span className="text-sm text-gray-400">Loading ROMs...</span>
         </div>
       </div>
     );
@@ -80,10 +82,10 @@ export function ExportWizardView() {
             </svg>
             <h2 className="text-lg font-medium text-red-400">{error}</h2>
             <Link
-              href="/tools/character-rom-editor"
+              href="/tools"
               className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
             >
-              Back to Character Editor
+              Back to Tools
             </Link>
           </div>
         </main>
@@ -92,35 +94,21 @@ export function ExportWizardView() {
     );
   }
 
-  // Get step title
-  const getStepTitle = () => {
-    switch (currentStep) {
-      case 1:
-        return "Select Character Sets";
-      case 2:
-        return "Choose Export Format";
-      case 3:
-        return "Configure Options";
-      case 4:
-        return "Preview & Download";
-      default:
-        return "Export Wizard";
-    }
-  };
+  // Tool title (static - step context comes from the step indicator)
+  const toolTitle = "ROM Export";
 
-  // Get step subtitle
+  // Get step subtitle (shows current state, not instructions)
   const getStepSubtitle = () => {
+    const romCount = `${roms.length} ROM${roms.length !== 1 ? "s" : ""} selected`;
     switch (currentStep) {
       case 1:
-        return roms.length === 0
-          ? "Add character sets from your library to export"
-          : `${roms.length} character set${roms.length !== 1 ? "s" : ""} selected`;
+        return roms.length === 0 ? "No ROMs selected" : romCount;
       case 2:
-        return "Select the format for your export";
+        return romCount;
       case 3:
-        return "Configure format-specific options";
+        return `${romCount} · ${exportFormat.replace("-", " ")}`;
       case 4:
-        return "Review and download your export";
+        return `${romCount} · ${exportFormat.replace("-", " ")}`;
       default:
         return "";
     }
@@ -198,12 +186,12 @@ export function ExportWizardView() {
 
   return (
     <WizardLayout
-      title={getStepTitle()}
-      titleColor="amber"
+      title={toolTitle}
+      titleColor="cyan"
       currentStep={currentStep}
       stepLabels={stepLabels}
-      backUrl="/tools/character-rom-editor"
-      backText="Back to Character Editor"
+      backUrl={backNavigation.url}
+      backText={backNavigation.text}
       subtitle={getStepSubtitle()}
       stepAccentColor="cyan"
       clickableSteps

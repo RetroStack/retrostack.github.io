@@ -282,12 +282,40 @@ export function getRomColor(index: number): (typeof ROM_COLORS)[number] {
 }
 
 /**
+ * Valid source tools that can link to the ROM Export wizard
+ */
+export type WizardSourceTool = "character-rom-editor" | "binary-rom-editor";
+
+/**
+ * Back navigation info based on source
+ */
+export interface WizardBackNavigation {
+  url: string;
+  text: string;
+}
+
+/**
+ * Get back navigation info based on source tool
+ */
+export function getBackNavigation(source?: WizardSourceTool): WizardBackNavigation {
+  switch (source) {
+    case "character-rom-editor":
+      return { url: "/tools/character-rom-editor", text: "Back to Character Editor" };
+    case "binary-rom-editor":
+      return { url: "/tools/binary-rom-editor", text: "Back to Binary ROM Editor" };
+    default:
+      return { url: "/tools", text: "Back to Tools" };
+  }
+}
+
+/**
  * Wizard state for URL serialization
  */
 export interface WizardUrlState {
   ids?: string[];
   format?: WizardExportFormat;
   step?: WizardStep;
+  source?: WizardSourceTool;
 }
 
 /**
@@ -314,6 +342,11 @@ export function parseWizardUrlState(searchParams: URLSearchParams): WizardUrlSta
     }
   }
 
+  const source = searchParams.get("source");
+  if (source && isValidSource(source)) {
+    state.source = source;
+  }
+
   return state;
 }
 
@@ -322,6 +355,13 @@ export function parseWizardUrlState(searchParams: URLSearchParams): WizardUrlSta
  */
 function isValidFormat(format: string): format is WizardExportFormat {
   return ["binary", "source-code", "png", "reference-sheet", "json"].includes(format);
+}
+
+/**
+ * Check if a string is a valid source tool
+ */
+function isValidSource(source: string): source is WizardSourceTool {
+  return ["character-rom-editor", "binary-rom-editor"].includes(source);
 }
 
 /**
@@ -340,6 +380,10 @@ export function serializeWizardUrlState(state: WizardUrlState): string {
 
   if (state.step && state.step > 1) {
     params.set("step", state.step.toString());
+  }
+
+  if (state.source) {
+    params.set("source", state.source);
   }
 
   const result = params.toString();

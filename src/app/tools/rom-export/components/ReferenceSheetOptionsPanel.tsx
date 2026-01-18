@@ -121,7 +121,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
 
         {isMultiRom && sheetOptions.outputFormat === "pdf" && (
           <p className="text-xs text-gray-500 mt-2">
-            Multi-page PDF: one page per character set
+            Multi-page PDF: one page per ROM
           </p>
         )}
       </div>
@@ -142,7 +142,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                 })
               }
               className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
-              placeholder="Character Set Title"
+              placeholder="ROM Title"
             />
           </div>
 

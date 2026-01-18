@@ -96,7 +96,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
           {/* File info */}
           <div className="mt-4 pt-4 border-t border-retro-grid/30 space-y-2">
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Character Sets:</span>
+              <span className="text-gray-500">ROMs:</span>
               <span className="text-gray-300">{roms.length}</span>
             </div>
             <div className="flex justify-between text-xs">
@@ -138,7 +138,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
 
           {/* ROM list summary */}
           <div>
-            <h4 className="text-xs font-medium text-gray-400 mb-2">Included Character Sets</h4>
+            <h4 className="text-xs font-medium text-gray-400 mb-2">Included ROMs</h4>
             <div className="space-y-1 max-h-[200px] overflow-y-auto">
               {roms.map((rom) => {
                 const color = getRomColor(rom.colorIndex);

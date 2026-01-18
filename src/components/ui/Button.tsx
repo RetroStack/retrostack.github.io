@@ -40,9 +40,10 @@ const sizeStyles: Record<ButtonSize, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className = "", variant = "pink", size = "md", children, href, ...props }, ref) => {
+  ({ className = "", variant = "pink", size = "md", children, href, disabled, ...props }, ref) => {
     const baseStyles = "inline-flex items-center justify-center font-ui font-semibold uppercase tracking-wider rounded transition-all duration-300";
-    const styles = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`;
+    const disabledStyles = disabled ? "opacity-40 cursor-not-allowed" : "";
+    const styles = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${disabledStyles} ${className}`;
 
     if (href) {
       return (
@@ -53,7 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     }
 
     return (
-      <button ref={ref} className={styles} {...props}>
+      <button ref={ref} className={styles} disabled={disabled} {...props}>
         {children}
       </button>
     );

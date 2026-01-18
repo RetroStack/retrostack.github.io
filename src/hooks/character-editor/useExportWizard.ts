@@ -27,8 +27,11 @@ import {
   ReferenceSheetFormatOptions,
   JsonFormatOptions,
   WizardRomEntry,
+  WizardSourceTool,
+  WizardBackNavigation,
   parseWizardUrlState,
   getDefaultJsonOptions,
+  getBackNavigation,
 } from "@/lib/character-editor/exports/wizardTypes";
 import { getDefaultLayoutOptions } from "@/lib/character-editor/exports/multiTypes";
 import {
@@ -112,6 +115,10 @@ export interface UseExportWizardReturn {
   isMultiRom: boolean;
   totalSize: number;
   refreshFromUrl: () => Promise<void>;
+
+  // Navigation
+  source: WizardSourceTool | undefined;
+  backNavigation: WizardBackNavigation;
 }
 
 /**
@@ -206,12 +213,16 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     getDefaultFormatOptions("binary")
   );
 
+  // Source tracking for back navigation
+  const [source, setSource] = useState<WizardSourceTool | undefined>(undefined);
+
   // Filename
   const [filename, setFilename] = useState("");
 
   // Derived state
   const isMultiRom = roms.length > 1;
   const totalSize = useMemo(() => roms.reduce((sum, rom) => sum + rom.size, 0), [roms]);
+  const backNavigation = useMemo(() => getBackNavigation(source), [source]);
 
   // Load ROMs from IDs
   const loadRomsFromIds = useCallback(async (ids: string[]) => {
@@ -279,6 +290,9 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         if (urlState.ids && urlState.ids.length > 0) {
           setSelectedRomIds(urlState.ids);
           await loadRomsFromIds(urlState.ids);
+        }
+        if (urlState.source) {
+          setSource(urlState.source);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to initialize wizard");
@@ -719,5 +733,9 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     isMultiRom,
     totalSize,
     refreshFromUrl,
+
+    // Navigation
+    source,
+    backNavigation,
   };
 }

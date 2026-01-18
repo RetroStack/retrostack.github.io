@@ -101,7 +101,12 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
           </svg>
         ) : (
           <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+            />
           </svg>
         )}
       </div>
@@ -219,7 +224,14 @@ function AddRomsListItem({
 
       {/* Mini preview */}
       <div className="w-36 h-14 bg-black/50 rounded flex-shrink-0 p-1 flex items-center justify-center">
-        <CharacterPreview characters={characters} config={config} maxCharacters={96} maxWidth={128} maxHeight={48} forceColumns={16} />
+        <CharacterPreview
+          characters={characters}
+          config={config}
+          maxCharacters={96}
+          maxWidth={128}
+          maxHeight={48}
+          forceColumns={16}
+        />
       </div>
 
       {/* Info */}
@@ -227,7 +239,9 @@ function AddRomsListItem({
         <div className="flex items-center gap-2 overflow-hidden">
           <span className="text-sm text-white truncate">{characterSet.metadata.name}</span>
           {characterSet.metadata.isBuiltIn && (
-            <span className="px-1.5 py-0.5 text-[10px] bg-retro-purple/30 text-retro-pink rounded flex-shrink-0">Built-in</span>
+            <span className="px-1.5 py-0.5 text-[10px] bg-retro-purple/30 text-retro-pink rounded flex-shrink-0">
+              Built-in
+            </span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500 overflow-hidden">
@@ -295,7 +309,7 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
   return (
     <Modal isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" ariaLabel="Add ROMs from library">
       <ModalHeader onClose={handleClose} showCloseButton>
-        <h2 className="text-lg font-medium text-white">Add Character Sets</h2>
+        <h2 className="text-lg font-medium text-white">Add ROMs</h2>
       </ModalHeader>
 
       <div className="px-4 py-3 border-b border-retro-grid/30">
@@ -304,7 +318,7 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search character sets..."
+            placeholder="Search ROMs..."
             className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
           />
           <svg
@@ -321,11 +335,7 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
             />
           </svg>
         </div>
-        {selectedIds.size > 0 && (
-          <p className="text-xs text-retro-cyan mt-2">
-            {selectedIds.size} selected
-          </p>
-        )}
+        {selectedIds.size > 0 && <p className="text-xs text-retro-cyan mt-2">{selectedIds.size} selected</p>}
       </div>
 
       <ModalContent scrollable className="!p-0">
@@ -337,10 +347,10 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
           ) : availableSets.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               {searchQuery
-                ? "No character sets match your search"
+                ? "No ROMs match your search"
                 : excludeIds.length > 0
-                ? "All character sets have been added"
-                : "No character sets available"}
+                ? "All ROMs have been added"
+                : "No ROMs available"}
             </div>
           ) : (
             <div className="grid gap-2">
@@ -391,7 +401,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+    }),
   );
 
   const activeRom = useMemo(() => {
@@ -405,21 +415,27 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
     setActiveId(event.active.id as string);
   }, []);
 
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      setActiveId(null);
 
-    if (over && active.id !== over.id) {
-      const oldIndex = roms.findIndex((r) => r.id === active.id);
-      const newIndex = roms.findIndex((r) => r.id === over.id);
-      reorderRoms(oldIndex, newIndex);
-    }
-  }, [roms, reorderRoms]);
+      if (over && active.id !== over.id) {
+        const oldIndex = roms.findIndex((r) => r.id === active.id);
+        const newIndex = roms.findIndex((r) => r.id === over.id);
+        reorderRoms(oldIndex, newIndex);
+      }
+    },
+    [roms, reorderRoms],
+  );
 
-  const handleAddRoms = useCallback((ids: string[]) => {
-    addRoms(ids);
-    setShowAddModal(false);
-  }, [addRoms]);
+  const handleAddRoms = useCallback(
+    (ids: string[]) => {
+      addRoms(ids);
+      setShowAddModal(false);
+    },
+    [addRoms],
+  );
 
   const totalSize = useMemo(() => roms.reduce((sum, rom) => sum + rom.size, 0), [roms]);
 
@@ -428,10 +444,10 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
       {/* ROM list */}
       <div className="card-retro p-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-medium text-gray-300">Selected Character Sets</h3>
+          <h3 className="text-sm font-medium text-gray-300">Selected ROMs</h3>
           {roms.length > 0 && (
             <span className="text-xs text-gray-500">
-              {roms.length} set{roms.length !== 1 ? "s" : ""} · {formatByteSize(totalSize)}
+              {roms.length} ROM{roms.length !== 1 ? "s" : ""} · {formatByteSize(totalSize)}
             </span>
           )}
         </div>
@@ -446,12 +462,12 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
                 d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
               />
             </svg>
-            <p className="text-sm text-gray-500 mb-4">No character sets selected</p>
-            <Button variant="cyan" onClick={() => setShowAddModal(true)}>
+            <p className="text-sm text-gray-500 mb-4">No ROMs selected</p>
+            <Button variant="amber" onClick={() => setShowAddModal(true)}>
               <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              Add Character Sets
+              Add ROMs
             </Button>
           </div>
         ) : (
@@ -475,7 +491,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
 
             <button
               onClick={() => setShowAddModal(true)}
-              className="w-full mt-4 py-2 border border-dashed border-retro-grid/50 rounded text-sm text-gray-400 hover:text-retro-cyan hover:border-retro-cyan transition-colors flex items-center justify-center gap-1"
+              className="w-full mt-4 py-2 border border-dashed border-retro-grid/50 rounded text-sm text-gray-400 hover:text-retro-amber hover:border-retro-amber transition-colors flex items-center justify-center gap-1"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -490,9 +506,8 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
       <div className="bg-retro-navy/30 rounded-lg p-4 border border-retro-grid/20">
         <h4 className="text-xs font-medium text-gray-400 mb-2">Tips</h4>
         <ul className="text-xs text-gray-500 space-y-1">
-          <li>• Drag and drop to reorder character sets</li>
-          <li>• Order matters for binary exports with multiple ROMs</li>
-          <li>• Different export formats support different features for multi-ROM exports</li>
+          <li>• Drag and drop to reorder ROMs</li>
+          <li>• Different export formats support different features</li>
         </ul>
       </div>
 

@@ -759,6 +759,17 @@ body {
   box-shadow: 0 0 8px var(--retro-amber), 0 0 15px var(--retro-amber);
 }
 
+.btn-neon:disabled {
+  box-shadow: none;
+  border-color: var(--retro-grid);
+  color: var(--retro-grid);
+}
+
+.btn-neon:disabled:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Card Styles */
 .card-retro {
   background: linear-gradient(135deg, rgba(26, 26, 62, 0.8) 0%, rgba(45, 27, 78, 0.6) 100%);

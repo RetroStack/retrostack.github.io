@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 export const metadata: Metadata = {
   title: "ROM Export - RetroStack",
-  description: "Export ROMs and character sets in various formats including binary ROM, source code, PNG, and more.",
+  description: "Export ROMs in various formats including binary, source code, PNG, and more.",
 };
 
 function LoadingFallback() {

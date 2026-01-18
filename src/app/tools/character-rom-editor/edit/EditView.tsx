@@ -477,7 +477,7 @@ export function EditView() {
   // Handle export
   const handleExport = useCallback(() => {
     if (id) {
-      router.push(`/tools/rom-export?ids=${id}&from=editor&editId=${id}`);
+      router.push(`/tools/rom-export?ids=${id}&source=character-rom-editor`);
     }
   }, [id, router]);
 
