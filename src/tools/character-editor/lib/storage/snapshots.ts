@@ -110,11 +110,24 @@ export async function getSnapshotsForCharacterSet(characterSetId: string): Promi
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([SNAPSHOTS_STORE], "readonly");
     const store = transaction.objectStore(SNAPSHOTS_STORE);
-    const index = store.index("by-character-set");
-    const request = index.getAll(characterSetId);
+
+    // Check if the index exists - if not, fall back to manual filtering
+    let request: IDBRequest<Snapshot[]>;
+    if (store.indexNames.contains("by-character-set")) {
+      const index = store.index("by-character-set");
+      request = index.getAll(characterSetId);
+    } else {
+      // Fallback: get all and filter manually
+      console.warn("Snapshots index 'by-character-set' not found, using fallback query");
+      request = store.getAll() as IDBRequest<Snapshot[]>;
+    }
 
     request.onsuccess = () => {
-      const snapshots = request.result as Snapshot[];
+      let snapshots = request.result as Snapshot[];
+      // Filter by characterSetId if we used the fallback
+      if (!store.indexNames.contains("by-character-set")) {
+        snapshots = snapshots.filter((s) => s.characterSetId === characterSetId);
+      }
       // Sort by created date, newest first
       snapshots.sort((a, b) => b.createdAt - a.createdAt);
       resolve(snapshots);

@@ -423,6 +423,15 @@ class CharacterStorage implements ICharacterSetStorage {
           });
           snapshotsStore.createIndex("by-character-set", "characterSetId", { unique: false });
           snapshotsStore.createIndex("by-created", "createdAt", { unique: false });
+        } else {
+          // Ensure indexes exist on existing snapshots store (migration fix)
+          const snapshotsStore = transaction.objectStore(CHARACTER_EDITOR_SNAPSHOTS_STORE);
+          if (!snapshotsStore.indexNames.contains("by-character-set")) {
+            snapshotsStore.createIndex("by-character-set", "characterSetId", { unique: false });
+          }
+          if (!snapshotsStore.indexNames.contains("by-created")) {
+            snapshotsStore.createIndex("by-created", "createdAt", { unique: false });
+          }
         }
       };
     });
