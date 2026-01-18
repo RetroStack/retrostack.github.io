@@ -80,6 +80,12 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Hex editor for viewing and editing ROM files",
         enabled: true,
       },
+      {
+        label: "ROM Export",
+        href: "/tools/rom-export",
+        description: "Export ROMs in various formats",
+        enabled: true,
+      },
       { label: "Emulators", href: "/tools/emulators", description: "Z80, 6502 emulators", enabled: false },
       { label: "Assemblers", href: "/tools/assemblers", description: "Assembly language tools", enabled: false },
       {

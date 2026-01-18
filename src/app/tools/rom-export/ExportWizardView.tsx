@@ -83,7 +83,7 @@ export function ExportWizardView() {
               href="/tools/character-rom-editor"
               className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
             >
-              Back to Library
+              Back to Character Editor
             </Link>
           </div>
         </main>
@@ -203,7 +203,7 @@ export function ExportWizardView() {
       currentStep={currentStep}
       stepLabels={stepLabels}
       backUrl="/tools/character-rom-editor"
-      backText="Back to Library"
+      backText="Back to Character Editor"
       subtitle={getStepSubtitle()}
       stepAccentColor="cyan"
       clickableSteps

@@ -230,7 +230,7 @@ export function CharacterEditorLibrary() {
 
   const handleExport = useCallback(
     (id: string) => {
-      router.push(`/tools/character-rom-editor/export-wizard?ids=${id}`);
+      router.push(`/tools/rom-export?ids=${id}`);
     },
     [router],
   );
@@ -475,7 +475,7 @@ export function CharacterEditorLibrary() {
 
     const ids = Array.from(selectedIds);
     // Use the export wizard for both single and multiple selections
-    router.push(`/tools/character-rom-editor/export-wizard?ids=${ids.join(",")}`);
+    router.push(`/tools/rom-export?ids=${ids.join(",")}`);
   }, [selectedIds, router]);
 
   const confirmDeleteMultiple = useCallback(async () => {

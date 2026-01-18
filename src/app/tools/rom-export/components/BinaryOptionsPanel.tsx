@@ -3,14 +3,14 @@
 import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/hooks/character-editor/useExportWizard";
 import { BinaryFormatSection } from "@/components/character-editor/selectors/BinaryFormatSection";
-import { ModeSelector } from "../../export-multi/components/ModeSelector";
-import { PackOptions } from "../../export-multi/components/PackOptions";
-import { SlotOptions } from "../../export-multi/components/SlotOptions";
-import { PageAlignedOptions } from "../../export-multi/components/PageAlignedOptions";
-import { BankedOptions } from "../../export-multi/components/BankedOptions";
-import { InterleavedOptions } from "../../export-multi/components/InterleavedOptions";
-import { MirroredOptions } from "../../export-multi/components/MirroredOptions";
-import { SplitOptions } from "../../export-multi/components/SplitOptions";
+import { ModeSelector } from "@/app/tools/character-rom-editor/export-multi/components/ModeSelector";
+import { PackOptions } from "@/app/tools/character-rom-editor/export-multi/components/PackOptions";
+import { SlotOptions } from "@/app/tools/character-rom-editor/export-multi/components/SlotOptions";
+import { PageAlignedOptions } from "@/app/tools/character-rom-editor/export-multi/components/PageAlignedOptions";
+import { BankedOptions } from "@/app/tools/character-rom-editor/export-multi/components/BankedOptions";
+import { InterleavedOptions } from "@/app/tools/character-rom-editor/export-multi/components/InterleavedOptions";
+import { MirroredOptions } from "@/app/tools/character-rom-editor/export-multi/components/MirroredOptions";
+import { SplitOptions } from "@/app/tools/character-rom-editor/export-multi/components/SplitOptions";
 import { isBinaryFormat } from "@/lib/character-editor/exports/wizardTypes";
 import {
   LayoutMode,
