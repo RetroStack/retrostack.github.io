@@ -110,6 +110,12 @@ export interface FillerOptions {
  */
 export interface PackLayoutOptions {
   mode: "pack";
+  /** Optional: Pad output to specific size in bytes */
+  padToSize?: number;
+  /** Optional: Pad output to next power of 2 */
+  padToPowerOf2?: boolean;
+  /** Filler byte when padding (default 0x00) */
+  fillerByte?: number;
 }
 
 /**
@@ -120,6 +126,8 @@ export interface SlotLayoutOptions extends FillerOptions {
   slotSize: number;
   addressingDirection: "lsb" | "msb";
   invertAddressBits: boolean;
+  /** Base address for display/filename (visual only) */
+  baseAddress?: number;
 }
 
 /**
@@ -128,6 +136,10 @@ export interface SlotLayoutOptions extends FillerOptions {
 export interface PageAlignedLayoutOptions extends FillerOptions {
   mode: "page-aligned";
   pageSize: number;
+  /** Base address for display (visual only) */
+  baseAddress?: number;
+  /** Minimum total output size (pads at end if needed) */
+  minimumTotalSize?: number;
 }
 
 /**
@@ -143,6 +155,8 @@ export interface BankedLayoutOptions extends FillerOptions {
   bankSize: number;
   headerFormat: BankHeaderFormat;
   addressingDirection: "lsb" | "msb";
+  /** Base address for display (visual only) */
+  baseAddress?: number;
 }
 
 /**
@@ -157,6 +171,8 @@ export interface InterleavedLayoutOptions extends FillerOptions {
   mode: "interleaved";
   unit: InterleaveUnit;
   padShorter: boolean;
+  /** Swap byte order within word/dword units (only applicable for word/dword) */
+  swapByteOrder?: boolean;
 }
 
 /**
@@ -165,6 +181,12 @@ export interface InterleavedLayoutOptions extends FillerOptions {
 export interface MirroredLayoutOptions {
   mode: "mirrored";
   targetSize: number;
+  /** Base address for display (visual only) */
+  baseAddress?: number;
+  /** Filler byte for partial mirrors (default 0x00) */
+  fillerByte?: number;
+  /** If ROM > target, truncate instead of error */
+  truncateToTarget?: boolean;
 }
 
 /**
@@ -178,12 +200,23 @@ export type SplitWordSize = 16 | 32;
 export type SplitByteOrder = "high-first" | "low-first";
 
 /**
+ * Odd size handling strategy for split mode
+ */
+export type OddSizeHandling = "pad" | "truncate";
+
+/**
  * Split mode options
  */
 export interface SplitLayoutOptions {
   mode: "split";
   wordSize: SplitWordSize;
   byteOrder: SplitByteOrder;
+  /** Download as ZIP with separate files for each section */
+  outputSeparateFiles?: boolean;
+  /** Handle non-aligned ROM sizes: pad or truncate */
+  oddSizeHandling?: OddSizeHandling;
+  /** Filler byte when padding (default 0x00) */
+  fillerByte?: number;
 }
 
 /**
@@ -197,6 +230,40 @@ export type LayoutOptions =
   | InterleavedLayoutOptions
   | MirroredLayoutOptions
   | SplitLayoutOptions;
+
+/**
+ * Address format for display
+ */
+export type AddressFormat = "hex" | "decimal";
+
+/**
+ * Address display options (visual only - affects preview, not binary output)
+ */
+export interface AddressDisplayOptions {
+  /** Show addresses in preview */
+  showAddresses: boolean;
+  /** Address format: hex ($0000) or decimal */
+  format: AddressFormat;
+  /** Starting address offset */
+  baseAddress: number;
+  /** Show page numbers in preview */
+  showPageNumbers: boolean;
+  /** Page size for page number calculations (default 256) */
+  pageSize: number;
+}
+
+/**
+ * Get default address display options
+ */
+export function getDefaultAddressDisplayOptions(): AddressDisplayOptions {
+  return {
+    showAddresses: false,
+    format: "hex",
+    baseAddress: 0,
+    showPageNumbers: false,
+    pageSize: 256,
+  };
+}
 
 /**
  * Type guard for Pack mode
@@ -251,7 +318,11 @@ export function isSplitMode(options: LayoutOptions): options is SplitLayoutOptio
  * Get default options for Pack mode
  */
 export function getDefaultPackOptions(): PackLayoutOptions {
-  return { mode: "pack" };
+  return {
+    mode: "pack",
+    padToPowerOf2: false,
+    fillerByte: 0x00,
+  };
 }
 
 /**
@@ -300,6 +371,7 @@ export function getDefaultInterleavedOptions(): InterleavedLayoutOptions {
     unit: "byte",
     padShorter: true,
     fillerByte: 0x00,
+    swapByteOrder: false,
   };
 }
 
@@ -316,6 +388,8 @@ export function getDefaultMirroredOptions(romSize: number = 2048): MirroredLayou
   return {
     mode: "mirrored",
     targetSize,
+    fillerByte: 0x00,
+    truncateToTarget: false,
   };
 }
 
@@ -327,6 +401,9 @@ export function getDefaultSplitOptions(): SplitLayoutOptions {
     mode: "split",
     wordSize: 16,
     byteOrder: "high-first",
+    outputSeparateFiles: false,
+    oddSizeHandling: "truncate",
+    fillerByte: 0x00,
   };
 }
 

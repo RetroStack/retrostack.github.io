@@ -117,9 +117,9 @@ const maxHeightClasses: Record<ModalMaxHeight, string> = {
 };
 
 const confirmVariantClasses: Record<ModalActionVariant, string> = {
-  cyan: "bg-retro-cyan/20 border-retro-cyan text-retro-cyan hover:bg-retro-cyan/30",
-  pink: "bg-retro-pink/20 border-retro-pink text-retro-pink hover:bg-retro-pink/30",
-  danger: "bg-red-500/20 border-red-500 text-red-400 hover:bg-red-500/30",
+  cyan: "btn-neon-cyan",
+  pink: "btn-neon-pink",
+  danger: "bg-red-500/20 border border-red-500 text-red-400 hover:bg-red-500/30",
 };
 
 // ============================================================================
@@ -254,7 +254,7 @@ export function ModalContent({
   scrollable = false,
 }: ModalContentProps) {
   return (
-    <div className={`p-6 ${scrollable ? "overflow-y-auto flex-1" : ""} ${className}`}>
+    <div className={`p-6 ${scrollable ? "overflow-y-auto overflow-x-hidden flex-1" : ""} ${className}`}>
       {children}
     </div>
   );
@@ -282,7 +282,7 @@ export function ModalFooter({ children, className = "" }: ModalFooterProps) {
 
 /**
  * Standard action buttons for modals (Cancel + Confirm pattern).
- * Provides consistent styling across all modals.
+ * Uses text button for cancel and glow button for confirm.
  */
 export function ModalActions({
   onCancel,
@@ -297,17 +297,17 @@ export function ModalActions({
   const variantClass = confirmVariantClasses[confirmVariant];
 
   return (
-    <div className={`flex gap-3 p-6 pt-0 ${className}`}>
+    <div className={`flex justify-end gap-4 p-4 border-t border-retro-grid/30 ${className}`}>
       <button
         onClick={onCancel}
-        className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+        className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors"
       >
         {cancelLabel}
       </button>
       <button
         onClick={onConfirm}
         disabled={confirmDisabled || isLoading}
-        className={`flex-1 px-4 py-2 text-sm border rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${variantClass}`}
+        className={`px-6 py-2 text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed btn-neon ${variantClass}`}
       >
         {isLoading ? "..." : confirmLabel}
       </button>

@@ -230,7 +230,7 @@ export function CharacterEditorLibrary() {
 
   const handleExport = useCallback(
     (id: string) => {
-      router.push(`/tools/character-rom-editor/export?id=${id}`);
+      router.push(`/tools/character-rom-editor/export-wizard?ids=${id}`);
     },
     [router],
   );
@@ -474,13 +474,8 @@ export function CharacterEditorLibrary() {
     if (selectedIds.size === 0) return;
 
     const ids = Array.from(selectedIds);
-    if (ids.length === 1) {
-      // Single selection - use the existing export page
-      router.push(`/tools/character-rom-editor/export?id=${ids[0]}`);
-    } else {
-      // Multiple selection - use the multi-ROM export page
-      router.push(`/tools/character-rom-editor/export-multi?ids=${ids.join(",")}`);
-    }
+    // Use the export wizard for both single and multiple selections
+    router.push(`/tools/character-rom-editor/export-wizard?ids=${ids.join(",")}`);
   }, [selectedIds, router]);
 
   const confirmDeleteMultiple = useCallback(async () => {

@@ -77,6 +77,16 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
     [options, onOptionsChange]
   );
 
+  const handleSwapByteOrderChange = useCallback(
+    (swapByteOrder: boolean) => {
+      onOptionsChange({ ...options, swapByteOrder });
+    },
+    [options, onOptionsChange]
+  );
+
+  // Show byte swap option only for word/dword units
+  const showByteSwap = options.unit === "word" || options.unit === "dword";
+
   return (
     <div className="space-y-3">
       {/* Interleave Unit */}
@@ -132,6 +142,35 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
           {roms.length > 0 && generatePatternPreview(roms, options.unit)}
         </div>
       </div>
+
+      {/* Swap Byte Order - only show for word/dword */}
+      {showByteSwap && (
+        <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+          <ToggleSwitch checked={options.swapByteOrder ?? false} onChange={handleSwapByteOrderChange} />
+          <span className="flex items-center gap-1">
+            Swap byte order
+            <Tooltip
+              content={
+                options.unit === "word"
+                  ? "Swap bytes within each 16-bit word (big-endian to little-endian or vice versa)"
+                  : "Swap bytes within each 32-bit dword (reverse byte order)"
+              }
+              position="top"
+            >
+              <span className="cursor-help text-gray-500 hover:text-gray-300">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </span>
+            </Tooltip>
+          </span>
+        </label>
+      )}
 
       {/* Pad Shorter ROMs - only show if sizes differ */}
       {hasDifferentSizes && (

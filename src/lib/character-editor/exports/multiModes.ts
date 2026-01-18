@@ -34,20 +34,51 @@ function serializeRom(rom: RomEntry, binaryOptions: MultiBinaryOptions): Uint8Ar
 }
 
 /**
- * Generate binary using Pack mode - simple sequential concatenation
+ * Calculate the next power of 2 greater than or equal to n
+ */
+function nextPowerOf2(n: number): number {
+  if (n <= 0) return 1;
+  n--;
+  n |= n >> 1;
+  n |= n >> 2;
+  n |= n >> 4;
+  n |= n >> 8;
+  n |= n >> 16;
+  return n + 1;
+}
+
+/**
+ * Generate binary using Pack mode - simple sequential concatenation with optional padding
  */
 export function generatePackBinary(
   roms: RomEntry[],
-  binaryOptions: MultiBinaryOptions
+  binaryOptions: MultiBinaryOptions,
+  options?: { padToSize?: number; padToPowerOf2?: boolean; fillerByte?: number }
 ): Uint8Array {
   if (roms.length === 0) {
     return new Uint8Array(0);
   }
 
-  const totalSize = roms.reduce((sum, rom) => sum + rom.size, 0);
-  const output = new Uint8Array(totalSize);
-  let offset = 0;
+  const rawSize = roms.reduce((sum, rom) => sum + rom.size, 0);
+  const fillerByte = options?.fillerByte ?? 0x00;
 
+  // Determine final size
+  let totalSize = rawSize;
+  if (options?.padToSize && options.padToSize > rawSize) {
+    totalSize = options.padToSize;
+  } else if (options?.padToPowerOf2) {
+    totalSize = nextPowerOf2(rawSize);
+  }
+
+  const output = new Uint8Array(totalSize);
+
+  // Fill with filler byte if padding
+  if (totalSize > rawSize) {
+    output.fill(fillerByte);
+  }
+
+  // Write ROM data
+  let offset = 0;
   for (const rom of roms) {
     const romBytes = serializeRom(rom, binaryOptions);
     output.set(romBytes, offset);
@@ -271,6 +302,7 @@ export function generateInterleavedBinary(
   }
 
   const unitSize = options.unit === "byte" ? 1 : options.unit === "word" ? 2 : 4;
+  const swapByteOrder = options.swapByteOrder ?? false;
 
   // Serialize all ROMs
   const romData = roms.map((rom) => serializeRom(rom, binaryOptions));
@@ -293,13 +325,27 @@ export function generateInterleavedBinary(
     for (let romIdx = 0; romIdx < roms.length; romIdx++) {
       const data = romData[romIdx];
       const srcOffset = u * unitSize;
+
+      // Get bytes for this unit
+      const unitBytes: number[] = [];
       for (let b = 0; b < unitSize; b++) {
         if (srcOffset + b < data.length) {
-          output[outIdx] = data[srcOffset + b];
+          unitBytes.push(data[srcOffset + b]);
         } else if (options.padShorter) {
-          output[outIdx] = options.fillerByte;
+          unitBytes.push(options.fillerByte);
+        } else {
+          unitBytes.push(0);
         }
-        outIdx++;
+      }
+
+      // Swap byte order if enabled (for word/dword units only)
+      if (swapByteOrder && unitSize > 1) {
+        unitBytes.reverse();
+      }
+
+      // Write unit bytes to output
+      for (let b = 0; b < unitSize; b++) {
+        output[outIdx++] = unitBytes[b];
       }
     }
   }
@@ -323,13 +369,21 @@ export function generateMirroredBinary(
   const rom = roms[0];
   const romBytes = serializeRom(rom, binaryOptions);
   const targetSize = options.targetSize;
+  const fillerByte = options.fillerByte ?? 0x00;
 
   if (romBytes.length >= targetSize) {
-    // ROM is already >= target size, return as-is
+    // ROM is already >= target size
+    if (options.truncateToTarget) {
+      // Truncate to target size
+      return romBytes.subarray(0, targetSize);
+    }
+    // Return as-is (full ROM size)
     return romBytes;
   }
 
   const output = new Uint8Array(targetSize);
+  // Pre-fill with filler byte (for partial mirrors)
+  output.fill(fillerByte);
 
   // Repeat the ROM data to fill the target size
   let offset = 0;
@@ -357,10 +411,26 @@ export function generateSplitBinary(
 
   // Split mode uses only the first ROM
   const rom = roms[0];
-  const romBytes = serializeRom(rom, binaryOptions);
+  let romBytes = serializeRom(rom, binaryOptions);
   const bytesPerWord = options.wordSize / 8;
+  const oddSizeHandling = options.oddSizeHandling ?? "truncate";
+  const fillerByte = options.fillerByte ?? 0x00;
 
-  // Calculate word count (truncate incomplete words)
+  // Handle non-aligned ROM sizes
+  const remainder = romBytes.length % bytesPerWord;
+  if (remainder > 0) {
+    if (oddSizeHandling === "pad") {
+      // Pad to next word boundary
+      const paddedLength = romBytes.length + (bytesPerWord - remainder);
+      const paddedBytes = new Uint8Array(paddedLength);
+      paddedBytes.fill(fillerByte);
+      paddedBytes.set(romBytes, 0);
+      romBytes = paddedBytes;
+    }
+    // For "truncate", we just calculate wordCount below which already handles it
+  }
+
+  // Calculate word count
   const wordCount = Math.floor(romBytes.length / bytesPerWord);
   const outputSize = wordCount * bytesPerWord;
 
@@ -408,7 +478,11 @@ export function generateBinaryByMode(
 ): Uint8Array {
   switch (layoutOptions.mode) {
     case "pack":
-      return generatePackBinary(roms, binaryOptions);
+      return generatePackBinary(roms, binaryOptions, {
+        padToSize: layoutOptions.padToSize,
+        padToPowerOf2: layoutOptions.padToPowerOf2,
+        fillerByte: layoutOptions.fillerByte,
+      });
     case "slot":
       return generateSlotBinary(roms, binaryOptions, layoutOptions);
     case "page-aligned":
@@ -436,8 +510,16 @@ export function calculateTotalSizeByMode(
   }
 
   switch (layoutOptions.mode) {
-    case "pack":
-      return roms.reduce((sum, rom) => sum + rom.size, 0);
+    case "pack": {
+      const rawSize = roms.reduce((sum, rom) => sum + rom.size, 0);
+      if (layoutOptions.padToSize && layoutOptions.padToSize > rawSize) {
+        return layoutOptions.padToSize;
+      }
+      if (layoutOptions.padToPowerOf2) {
+        return nextPowerOf2(rawSize);
+      }
+      return rawSize;
+    }
 
     case "slot":
       return layoutOptions.slotSize * roms.length;

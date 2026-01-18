@@ -184,22 +184,30 @@ export const CharacterPreview = memo(function CharacterPreview({
         bloomIntensity={bloomIntensity}
       />
 
-      {/* Character borders overlay */}
+      {/* Character grid lines overlay - drawn between characters, not inside */}
       {showCharacterBorders && columns > 0 && rows > 0 && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${columns}, ${charCellWidth}px)`,
-            gridTemplateRows: `repeat(${rows}, ${charCellHeight}px)`,
-          }}
-        >
-          {displayChars.map((_, index) => (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {/* Vertical lines */}
+          {Array.from({ length: columns - 1 }, (_, i) => (
             <div
-              key={index}
+              key={`v-${i}`}
+              className="absolute top-0 bottom-0"
               style={{
-                border: `1px solid ${characterBorderColor}`,
-                boxSizing: "border-box",
+                left: `${(i + 1) * charCellWidth}px`,
+                width: "1px",
+                backgroundColor: characterBorderColor,
+              }}
+            />
+          ))}
+          {/* Horizontal lines */}
+          {Array.from({ length: rows - 1 }, (_, i) => (
+            <div
+              key={`h-${i}`}
+              className="absolute left-0 right-0"
+              style={{
+                top: `${(i + 1) * charCellHeight}px`,
+                height: "1px",
+                backgroundColor: characterBorderColor,
               }}
             />
           ))}

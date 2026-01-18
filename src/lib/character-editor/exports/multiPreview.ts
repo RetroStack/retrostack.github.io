@@ -10,6 +10,7 @@ import type { RomEntry, RomBlock } from "./multi";
 import { calculateSlotAssignments } from "./multi";
 import type {
   LayoutOptions,
+  PackLayoutOptions,
   SlotLayoutOptions,
   PageAlignedLayoutOptions,
   BankedLayoutOptions,
@@ -55,9 +56,23 @@ export interface SplitPreviewInfo {
 }
 
 /**
+ * Calculate the next power of 2 greater than or equal to n
+ */
+function nextPowerOf2(n: number): number {
+  if (n <= 0) return 1;
+  n--;
+  n |= n >> 1;
+  n |= n >> 2;
+  n |= n >> 4;
+  n |= n >> 8;
+  n |= n >> 16;
+  return n + 1;
+}
+
+/**
  * Calculate ROM blocks for Pack mode
  */
-export function calculatePackBlocks(roms: RomEntry[]): RomBlock[] {
+export function calculatePackBlocks(roms: RomEntry[], options?: PackLayoutOptions): RomBlock[] {
   if (roms.length === 0) {
     return [];
   }
@@ -79,6 +94,32 @@ export function calculatePackBlocks(roms: RomEntry[]): RomBlock[] {
       romIndex: i,
     });
     currentAddress += rom.size;
+  }
+
+  // Add padding block if needed
+  if (options) {
+    const rawSize = currentAddress;
+    let totalSize = rawSize;
+
+    if (options.padToSize && options.padToSize > rawSize) {
+      totalSize = options.padToSize;
+    } else if (options.padToPowerOf2) {
+      totalSize = nextPowerOf2(rawSize);
+    }
+
+    if (totalSize > rawSize) {
+      blocks.push({
+        rom: null,
+        isFiller: true,
+        startAddress: currentAddress,
+        endAddress: totalSize,
+        color: "#374151", // gray-700
+        label: "Padding",
+        size: totalSize - rawSize,
+        selectionIndex: -1,
+        romIndex: -1,
+      });
+    }
   }
 
   return blocks;
@@ -570,7 +611,7 @@ export function calculateBlocksByMode(
 ): RomBlock[] {
   switch (layoutOptions.mode) {
     case "pack":
-      return calculatePackBlocks(roms);
+      return calculatePackBlocks(roms, layoutOptions);
     case "slot":
       return calculateSlotBlocks(roms, layoutOptions);
     case "page-aligned":

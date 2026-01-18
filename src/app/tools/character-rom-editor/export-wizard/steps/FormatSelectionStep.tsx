@@ -1,0 +1,232 @@
+"use client";
+
+import { UseExportWizardReturn } from "@/hooks/character-editor/useExportWizard";
+import {
+  WizardExportFormat,
+  WIZARD_FORMAT_INFO,
+  ExportFormatMeta,
+} from "@/lib/character-editor/exports/wizardTypes";
+
+interface FormatSelectionStepProps {
+  wizard: UseExportWizardReturn;
+}
+
+/**
+ * Format card icons
+ */
+function FormatIcon({ format, className = "" }: { format: WizardExportFormat; className?: string }) {
+  const iconClass = `w-8 h-8 ${className}`;
+
+  switch (format) {
+    case "binary":
+      return (
+        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+          />
+        </svg>
+      );
+    case "json":
+      return (
+        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M4 6h16M4 10h16M4 14h16M4 18h16"
+          />
+        </svg>
+      );
+    case "source-code":
+      return (
+        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+          />
+        </svg>
+      );
+    case "png":
+      return (
+        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+          />
+        </svg>
+      );
+    case "reference-sheet":
+      return (
+        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+          />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+/**
+ * Format card component
+ */
+interface FormatCardProps {
+  format: ExportFormatMeta;
+  isSelected: boolean;
+  isMultiRom: boolean;
+  onSelect: () => void;
+}
+
+function FormatCard({ format, isSelected, isMultiRom, onSelect }: FormatCardProps) {
+  const colorClasses = {
+    cyan: {
+      icon: "text-retro-cyan",
+      border: "border-retro-cyan",
+      bg: "bg-retro-cyan/10",
+      iconBg: "bg-retro-cyan/20",
+    },
+    pink: {
+      icon: "text-retro-pink",
+      border: "border-retro-pink",
+      bg: "bg-retro-pink/10",
+      iconBg: "bg-retro-pink/20",
+    },
+    amber: {
+      icon: "text-retro-amber",
+      border: "border-retro-amber",
+      bg: "bg-retro-amber/10",
+      iconBg: "bg-retro-amber/20",
+    },
+    violet: {
+      icon: "text-retro-violet",
+      border: "border-retro-violet",
+      bg: "bg-retro-violet/10",
+      iconBg: "bg-retro-violet/20",
+    },
+  };
+
+  const colors = colorClasses[format.iconColor];
+
+  return (
+    <button
+      onClick={onSelect}
+      className={`
+        w-full text-left p-4 rounded-lg border-2 transition-all
+        ${
+          isSelected
+            ? `${colors.border} ${colors.bg}`
+            : "border-retro-grid/30 hover:border-retro-grid/50 hover:bg-retro-navy/30"
+        }
+      `}
+    >
+      <div className="flex items-start gap-4">
+        {/* Icon */}
+        <div className={`w-12 h-12 rounded-lg ${colors.iconBg} flex items-center justify-center shrink-0`}>
+          <FormatIcon format={format.id} className={colors.icon} />
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className={`text-base font-medium ${isSelected ? "text-white" : "text-gray-200"}`}>
+              {format.name}
+            </h3>
+            {isSelected && (
+              <svg className={`w-5 h-5 ${colors.icon}`} fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+              </svg>
+            )}
+          </div>
+          <p className="text-sm text-gray-400 mt-1">{format.description}</p>
+
+          {/* Extensions and multi-ROM support */}
+          <div className="flex items-center gap-3 mt-2 text-xs">
+            <span className="text-gray-500">
+              {format.extensions.join(", ")}
+            </span>
+            {isMultiRom && format.supportsMultiRom && (
+              <span className="px-1.5 py-0.5 rounded bg-retro-cyan/20 text-retro-cyan">
+                Multi-ROM
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/**
+ * Step 2: Format Selection
+ */
+export function FormatSelectionStep({ wizard }: FormatSelectionStepProps) {
+  const { exportFormat, setExportFormat, isMultiRom } = wizard;
+
+  // Group formats by category
+  const dataFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "data");
+  const codeFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "code");
+  const visualFormats = WIZARD_FORMAT_INFO.filter((f) => f.category === "visual");
+
+  return (
+    <div className="space-y-8">
+      {/* Data formats */}
+      <div>
+        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Data Formats</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {dataFormats.map((format) => (
+            <FormatCard
+              key={format.id}
+              format={format}
+              isSelected={exportFormat === format.id}
+              isMultiRom={isMultiRom}
+              onSelect={() => setExportFormat(format.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Code formats */}
+      <div>
+        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Code Formats</h3>
+        <div className="grid gap-3">
+          {codeFormats.map((format) => (
+            <FormatCard
+              key={format.id}
+              format={format}
+              isSelected={exportFormat === format.id}
+              isMultiRom={isMultiRom}
+              onSelect={() => setExportFormat(format.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Visual formats */}
+      <div>
+        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-3">Visual Formats</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {visualFormats.map((format) => (
+            <FormatCard
+              key={format.id}
+              format={format}
+              isSelected={exportFormat === format.id}
+              isMultiRom={isMultiRom}
+              onSelect={() => setExportFormat(format.id)}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

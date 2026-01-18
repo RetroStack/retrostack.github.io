@@ -227,6 +227,15 @@ bg-gradient-to-b from-gray-600/50 to-gray-700/50
 border border-retro-cyan/50 shadow-md text-retro-cyan
 ```
 
+### Modal Action Buttons
+
+For modal dialogs with Cancel/Confirm actions:
+
+- **Cancel**: Plain text button (no border, no background)
+- **Confirm/Affirmative**: Glow button (neon style with `btn-neon-cyan` or `btn-neon-pink`)
+
+Use `ModalActions` component which implements this pattern automatically.
+
 ## Responsive Design
 
 - Standard Tailwind breakpoints (sm: 640px, md: 768px, lg: 1024px, xl: 1280px)

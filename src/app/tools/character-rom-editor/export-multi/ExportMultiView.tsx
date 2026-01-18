@@ -62,7 +62,9 @@ import {
   // New layout system
   LayoutMode,
   LayoutOptions,
+  AddressDisplayOptions,
   getDefaultLayoutOptions,
+  getDefaultAddressDisplayOptions,
   isSlotMode,
   validateLayoutOptions,
   generateBinaryByMode,
@@ -70,12 +72,14 @@ import {
   calculateBlocksByMode,
 } from "@/lib/character-editor/exports/multi";
 import { ModeSelector } from "./components/ModeSelector";
+import { PackOptions } from "./components/PackOptions";
 import { SlotOptions } from "./components/SlotOptions";
 import { PageAlignedOptions } from "./components/PageAlignedOptions";
 import { BankedOptions } from "./components/BankedOptions";
 import { InterleavedOptions } from "./components/InterleavedOptions";
 import { MirroredOptions } from "./components/MirroredOptions";
 import { SplitOptions } from "./components/SplitOptions";
+import { AddressDisplayPanel } from "./components/AddressDisplayPanel";
 
 /**
  * Sortable ROM list item component
@@ -166,6 +170,25 @@ function DragOverlayRomItem({ rom }: { rom: RomEntry }) {
 }
 
 /**
+ * Format an address according to display options
+ */
+function formatAddress(address: number, options: AddressDisplayOptions): string {
+  if (options.format === "decimal") {
+    return address.toString();
+  }
+  // Hex format
+  const hexDigits = address > 0xffff ? 6 : 4;
+  return "$" + address.toString(16).toUpperCase().padStart(hexDigits, "0");
+}
+
+/**
+ * Calculate page number for an address
+ */
+function getPageNumber(address: number, pageSize: number): number {
+  return Math.floor(address / pageSize);
+}
+
+/**
  * Binary layout preview component
  */
 interface BinaryLayoutPreviewProps {
@@ -181,6 +204,8 @@ interface BinaryLayoutPreviewProps {
   isSlotMode: boolean;
   /** Whether to invert address bits (for negative logic) */
   invertAddressBits: boolean;
+  /** Address display options */
+  addressDisplayOptions: AddressDisplayOptions;
 }
 
 function BinaryLayoutPreview({
@@ -194,6 +219,7 @@ function BinaryLayoutPreview({
   onBlockClick,
   isSlotMode,
   invertAddressBits,
+  addressDisplayOptions,
 }: BinaryLayoutPreviewProps) {
   if (blocks.length === 0) {
     return (
@@ -290,6 +316,22 @@ function BinaryLayoutPreview({
               {/* Content */}
               <div className="flex items-center justify-between px-3 py-1 ml-1 h-full">
                 <div className="flex-1 min-w-0">
+                  {/* Address display when enabled */}
+                  {addressDisplayOptions.showAddresses && (
+                    <div className="text-[10px] font-mono text-retro-amber mb-0.5">
+                      {formatAddress(addressDisplayOptions.baseAddress + block.startAddress, addressDisplayOptions)}
+                      {" - "}
+                      {formatAddress(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions)}
+                      {addressDisplayOptions.showPageNumbers && (
+                        <span className="text-gray-500 ml-1">
+                          (P{getPageNumber(addressDisplayOptions.baseAddress + block.startAddress, addressDisplayOptions.pageSize)}
+                          {getPageNumber(addressDisplayOptions.baseAddress + block.startAddress, addressDisplayOptions.pageSize) !==
+                            getPageNumber(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions.pageSize) &&
+                            `-${getPageNumber(addressDisplayOptions.baseAddress + block.endAddress - 1, addressDisplayOptions.pageSize)}`})
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div
                     className={`text-sm font-medium truncate ${
                       block.isFiller ? "text-gray-500 italic" : "text-gray-200"
@@ -601,6 +643,11 @@ export function ExportMultiView() {
   // Preview options
   const [previewOptions, setPreviewOptions] = useState<MultiPreviewOptions>(getDefaultPreviewOptions());
 
+  // Address display options
+  const [addressDisplayOptions, setAddressDisplayOptions] = useState<AddressDisplayOptions>(
+    getDefaultAddressDisplayOptions()
+  );
+
   // Filename
   const [filename, setFilename] = useState("");
 
@@ -842,6 +889,10 @@ export function ExportMultiView() {
 
   const handleBlockClick = useCallback((romId: string | null) => {
     setHighlightedRomId((prev) => (prev === romId ? null : romId));
+  }, []);
+
+  const handleAddressDisplayOptionsChange = useCallback((options: AddressDisplayOptions) => {
+    setAddressDisplayOptions(options);
   }, []);
 
   const handleAddRoms = useCallback(
@@ -1125,6 +1176,14 @@ export function ExportMultiView() {
                     />
 
                     {/* Mode-specific options */}
+                    {layoutOptions.mode === "pack" && (
+                      <PackOptions
+                        options={layoutOptions}
+                        onOptionsChange={handleLayoutOptionsChange}
+                        roms={roms}
+                      />
+                    )}
+
                     {layoutOptions.mode === "slot" && (
                       <SlotOptions
                         options={layoutOptions}
@@ -1183,6 +1242,12 @@ export function ExportMultiView() {
                         ))}
                       </div>
                     )}
+
+                    {/* Address Display Panel */}
+                    <AddressDisplayPanel
+                      options={addressDisplayOptions}
+                      onOptionsChange={handleAddressDisplayOptionsChange}
+                    />
                   </div>
                 </div>
               </div>
@@ -1203,6 +1268,7 @@ export function ExportMultiView() {
                   onBlockClick={handleBlockClick}
                   isSlotMode={layoutOptions.mode === "slot"}
                   invertAddressBits={isSlotMode(layoutOptions) ? layoutOptions.invertAddressBits : false}
+                  addressDisplayOptions={addressDisplayOptions}
                 />
               </div>
             </div>

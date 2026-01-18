@@ -231,10 +231,17 @@ export function validateMirroredOptions(
 
   const rom = roms[0];
 
-  // Target size must be >= ROM size
-  if (options.targetSize < rom.size) {
+  // Target size must be >= ROM size (unless truncate is enabled)
+  if (options.targetSize < rom.size && !options.truncateToTarget) {
     return failure(
-      `Target size (${formatByteSize(options.targetSize)}) must be at least ROM size (${formatByteSize(rom.size)})`
+      `Target size (${formatByteSize(options.targetSize)}) must be at least ROM size (${formatByteSize(rom.size)}). Enable "Truncate if larger" to allow.`
+    );
+  }
+
+  // Warn if truncating
+  if (options.targetSize < rom.size && options.truncateToTarget) {
+    warnings.push(
+      `ROM will be truncated from ${formatByteSize(rom.size)} to ${formatByteSize(options.targetSize)}`
     );
   }
 
@@ -243,8 +250,8 @@ export function validateMirroredOptions(
     warnings.push("Target size is not a power of 2, which may cause addressing issues");
   }
 
-  // Warn if target size is not a multiple of ROM size
-  if (options.targetSize % rom.size !== 0) {
+  // Warn if target size is not a multiple of ROM size (only when mirroring, not truncating)
+  if (options.targetSize > rom.size && options.targetSize % rom.size !== 0) {
     warnings.push(
       `Target size is not a multiple of ROM size. Final mirror will be partial.`
     );

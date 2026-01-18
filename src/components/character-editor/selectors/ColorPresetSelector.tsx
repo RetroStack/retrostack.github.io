@@ -101,31 +101,33 @@ export function ColorPresetSelector({
       <button
         onClick={toggle}
         data-testid="color-preset-trigger"
-        className={`flex items-center gap-2 px-3 py-1.5 bg-retro-navy/50 border rounded text-sm text-gray-200 transition-colors ${
+        className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 bg-retro-navy/50 border rounded text-sm text-left transition-colors ${
           isOpen ? "border-retro-cyan" : "border-retro-grid/50 hover:border-retro-grid"
-        }`}
+        } text-gray-200`}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label={`Color scheme: ${displayName}`}
       >
-        {/* Color preview */}
-        <div className="flex gap-0.5">
-          <div
-            className="w-3 h-3 rounded-sm border border-white/20"
-            style={{ backgroundColor: colors.foreground }}
-          />
-          <div
-            className="w-3 h-3 rounded-sm border border-white/20"
-            style={{ backgroundColor: colors.background }}
-          />
+        {/* Left side: color swatches + name */}
+        <div className="flex items-center gap-2 truncate">
+          <div className="flex gap-0.5 flex-shrink-0">
+            <div
+              className="w-3 h-3 rounded-sm border border-white/20"
+              style={{ backgroundColor: colors.foreground }}
+            />
+            <div
+              className="w-3 h-3 rounded-sm border border-white/20"
+              style={{ backgroundColor: colors.background }}
+            />
+          </div>
+          <span className="truncate">{displayName}</span>
         </div>
-        <span className="hidden sm:inline">{displayName}</span>
-        <ChevronDownIcon className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDownIcon className={`w-4 h-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {/* Dropdown */}
       {isOpen && (
-        <div data-testid="color-preset-dropdown" className={`absolute right-0 w-64 bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl z-50 overflow-hidden ${dropUp ? "bottom-full mb-1" : "mt-1"}`}>
+        <div data-testid="color-preset-dropdown" className={`absolute z-50 w-full bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl overflow-hidden ${dropUp ? "bottom-full mb-1" : "mt-1"}`}>
           {showCustomPicker ? (
             <div className="p-3 space-y-3">
               <div className="flex items-center justify-between">

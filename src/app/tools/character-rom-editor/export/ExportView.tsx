@@ -462,6 +462,16 @@ export function ExportView() {
                     <p className="text-xs text-gray-500 mt-1">{f.description}</p>
                   </button>
                 ))}
+
+                {/* Advanced Export Link */}
+                {id && (
+                  <Link
+                    href={`/tools/character-rom-editor/export-multi?ids=${id}`}
+                    className="block text-center text-xs text-gray-500 hover:text-retro-cyan transition-colors pt-3 mt-1 border-t border-retro-grid/20"
+                  >
+                    Need mirroring or byte splitting? Use <span className="text-retro-amber">Advanced Export</span> →
+                  </Link>
+                )}
               </div>
             </div>
 
