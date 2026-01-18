@@ -559,10 +559,10 @@ function serializePngOptions(options: PngOptions): Record<string, unknown> {
   if (options.backgroundColor !== "#000000")
     result[PNG_KEYS.backgroundColor] = options.backgroundColor;
   if (options.transparent) result[PNG_KEYS.transparent] = 1;
-  if (options.scanlines) result[PNG_KEYS.scanlines] = 1;
+  if (!options.scanlines) result[PNG_KEYS.scanlines] = 0;
   if (options.scanlinesIntensity !== 50)
     result[PNG_KEYS.scanlinesIntensity] = options.scanlinesIntensity;
-  if (options.bloom) result[PNG_KEYS.bloom] = 1;
+  if (!options.bloom) result[PNG_KEYS.bloom] = 0;
   if (options.bloomIntensity !== 40)
     result[PNG_KEYS.bloomIntensity] = options.bloomIntensity;
 
@@ -581,9 +581,9 @@ function deserializePngOptions(data: Record<string, unknown>): PngOptions {
     foregroundColor: (data[PNG_KEYS.foregroundColor] as string) ?? "#ffffff",
     backgroundColor: (data[PNG_KEYS.backgroundColor] as string) ?? "#000000",
     transparent: data[PNG_KEYS.transparent] === 1,
-    scanlines: data[PNG_KEYS.scanlines] === 1,
+    scanlines: data[PNG_KEYS.scanlines] !== 0,
     scanlinesIntensity: (data[PNG_KEYS.scanlinesIntensity] as number) ?? 50,
-    bloom: data[PNG_KEYS.bloom] === 1,
+    bloom: data[PNG_KEYS.bloom] !== 0,
     bloomIntensity: (data[PNG_KEYS.bloomIntensity] as number) ?? 40,
   };
 }
@@ -637,10 +637,10 @@ function serializeReferenceSheetOptions(
   if (options.nonPrintableAsciiColor !== "#666666")
     result[REF_SHEET_KEYS.nonPrintableAsciiColor] =
       options.nonPrintableAsciiColor;
-  if (options.scanlines) result[REF_SHEET_KEYS.scanlines] = 1;
+  if (!options.scanlines) result[REF_SHEET_KEYS.scanlines] = 0;
   if (options.scanlinesIntensity !== 50)
     result[REF_SHEET_KEYS.scanlinesIntensity] = options.scanlinesIntensity;
-  if (options.bloom) result[REF_SHEET_KEYS.bloom] = 1;
+  if (!options.bloom) result[REF_SHEET_KEYS.bloom] = 0;
   if (options.bloomIntensity !== 40)
     result[REF_SHEET_KEYS.bloomIntensity] = options.bloomIntensity;
 
@@ -688,10 +688,10 @@ function deserializeReferenceSheetOptions(
     asciiColor: (data[REF_SHEET_KEYS.asciiColor] as string) ?? "#ffffff",
     nonPrintableAsciiColor:
       (data[REF_SHEET_KEYS.nonPrintableAsciiColor] as string) ?? "#666666",
-    scanlines: data[REF_SHEET_KEYS.scanlines] === 1,
+    scanlines: data[REF_SHEET_KEYS.scanlines] !== 0,
     scanlinesIntensity:
       (data[REF_SHEET_KEYS.scanlinesIntensity] as number) ?? 50,
-    bloom: data[REF_SHEET_KEYS.bloom] === 1,
+    bloom: data[REF_SHEET_KEYS.bloom] !== 0,
     bloomIntensity: (data[REF_SHEET_KEYS.bloomIntensity] as number) ?? 40,
   };
 }
@@ -835,8 +835,8 @@ export function deserializeFormatOptionsFromObject(
         pngOptions: pngData ? deserializePngOptions(pngData) : {
           columns: 16, scale: 4, showGrid: true, gridColor: "#4a4a4a",
           foregroundColor: "#ffffff", backgroundColor: "#000000",
-          transparent: false, scanlines: false, scanlinesIntensity: 50,
-          bloom: false, bloomIntensity: 40,
+          transparent: false, scanlines: true, scanlinesIntensity: 50,
+          bloom: true, bloomIntensity: 40,
         },
         multiRomOutput: expandValue(
           data[FORMAT_KEYS.multiRomOutput] as string
@@ -864,8 +864,8 @@ export function deserializeFormatOptionsFromObject(
               hexColor: "#888888", decimalColor: "#888888",
               octalColor: "#888888", binaryColor: "#888888",
               asciiColor: "#ffffff", nonPrintableAsciiColor: "#666666",
-              scanlines: false, scanlinesIntensity: 50,
-              bloom: false, bloomIntensity: 40,
+              scanlines: true, scanlinesIntensity: 50,
+              bloom: true, bloomIntensity: 40,
             },
       } satisfies ReferenceSheetFormatOptions;
     }

@@ -196,9 +196,9 @@ export function getDefaultPngOptions(): PngOptions {
     foregroundColor: "#ffffff",
     backgroundColor: "#000000",
     transparent: false,
-    scanlines: false,
+    scanlines: true,
     scanlinesIntensity: 50,
-    bloom: false,
+    bloom: true,
     bloomIntensity: 40,
   };
 }
@@ -234,9 +234,9 @@ export function getDefaultReferenceSheetOptions(name: string): ReferenceSheetOpt
     binaryColor: "#888888",
     asciiColor: "#ffffff",
     nonPrintableAsciiColor: "#666666",
-    scanlines: false,
+    scanlines: true,
     scanlinesIntensity: 50,
-    bloom: false,
+    bloom: true,
     bloomIntensity: 40,
   };
 }

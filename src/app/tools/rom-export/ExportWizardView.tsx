@@ -198,6 +198,7 @@ export function ExportWizardView() {
       onStepClick={handleStepClick}
       sidebar={showSidebar ? <ExportPreviewSidebar wizard={wizard} /> : undefined}
       mobileDrawerContent={showSidebar ? <MobilePreviewDrawer wizard={wizard} /> : undefined}
+      mobileDrawerLabelColor="amber"
       showSidebar={showSidebar}
       sidebarPosition="right"
     >

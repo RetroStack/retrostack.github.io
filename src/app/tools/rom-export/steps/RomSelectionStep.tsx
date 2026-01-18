@@ -200,7 +200,7 @@ function AddRomsListItem({
     <button
       onClick={onToggle}
       className={`
-        w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors overflow-hidden
+        w-full flex items-center gap-2 lg:gap-3 p-2 lg:p-3 rounded-lg border text-left transition-colors overflow-hidden
         ${
           isSelected
             ? "border-retro-cyan bg-retro-cyan/10"
@@ -222,16 +222,30 @@ function AddRomsListItem({
         )}
       </div>
 
-      {/* Mini preview */}
-      <div className="w-36 h-14 bg-black/50 rounded flex-shrink-0 p-1 flex items-center justify-center">
-        <CharacterPreview
-          characters={characters}
-          config={config}
-          maxCharacters={96}
-          maxWidth={128}
-          maxHeight={48}
-          forceColumns={16}
-        />
+      {/* Mini preview - smaller on mobile, larger on desktop (lg: >= 1024px) */}
+      <div className="w-20 h-8 lg:w-36 lg:h-14 bg-black/50 rounded flex-shrink-0 p-0.5 lg:p-1 flex items-center justify-center">
+        {/* Mobile preview (hidden on lg+) */}
+        <div className="lg:hidden w-full h-full flex items-center justify-center">
+          <CharacterPreview
+            characters={characters}
+            config={config}
+            maxCharacters={32}
+            maxWidth={72}
+            maxHeight={28}
+            forceColumns={8}
+          />
+        </div>
+        {/* Desktop preview (hidden below lg) */}
+        <div className="hidden lg:flex w-full h-full items-center justify-center">
+          <CharacterPreview
+            characters={characters}
+            config={config}
+            maxCharacters={96}
+            maxWidth={128}
+            maxHeight={48}
+            forceColumns={16}
+          />
+        </div>
       </div>
 
       {/* Info */}
@@ -250,8 +264,8 @@ function AddRomsListItem({
           <span className="flex-shrink-0">{formatByteSize(size)}</span>
           {characterSet.metadata.manufacturer && (
             <>
-              <span className="flex-shrink-0">·</span>
-              <span className="truncate">{characterSet.metadata.manufacturer}</span>
+              <span className="flex-shrink-0 hidden sm:inline">·</span>
+              <span className="truncate hidden sm:inline">{characterSet.metadata.manufacturer}</span>
             </>
           )}
         </div>

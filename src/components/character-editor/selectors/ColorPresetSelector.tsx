@@ -23,6 +23,7 @@ import {
   saveSelectedPreset,
   getCustomColors,
   saveCustomColors,
+  findPresetIdByColors,
 } from "@/lib/character-editor/data/colorPresets";
 import { useDropdown } from "@/hooks/useDropdown";
 import { ChevronDownIcon } from "@/components/ui/icons/UIIcons";
@@ -49,9 +50,30 @@ export function ColorPresetSelector({
   dropUp = false,
 }: ColorPresetSelectorProps) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
-  const [selectedPresetId, setSelectedPresetId] = useState(() => getSavedPresetId());
+  // Initialize selectedPresetId by finding which preset matches the current colors
+  const [selectedPresetId, setSelectedPresetId] = useState(() => {
+    // First try to match colors to a preset
+    const matchedPresetId = findPresetIdByColors(colors);
+    if (matchedPresetId !== "custom") {
+      return matchedPresetId;
+    }
+    // Fall back to saved preset if colors don't match any preset
+    return getSavedPresetId();
+  });
   const [customColors, setCustomColors] = useState<CustomColors>(() => getCustomColors());
   const [showCustomPicker, setShowCustomPicker] = useState(false);
+
+  // Sync selectedPresetId when colors prop changes (e.g., from URL state restoration)
+  useEffect(() => {
+    const matchedPresetId = findPresetIdByColors(colors);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: sync state with prop
+    setSelectedPresetId(matchedPresetId);
+    // If it's a custom color, update our custom colors state too
+    if (matchedPresetId === "custom") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: sync state with prop
+      setCustomColors(colors);
+    }
+  }, [colors]);
 
   // Reset custom picker view when dropdown closes
   useEffect(() => {

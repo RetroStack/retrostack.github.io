@@ -57,6 +57,8 @@ export interface WizardLayoutProps {
   allowFutureSteps?: boolean;
   /** Label for mobile pull-up drawer */
   mobileDrawerLabel?: string;
+  /** Label color for mobile pull-up drawer */
+  mobileDrawerLabelColor?: "default" | "amber" | "cyan" | "pink";
   /** Content for mobile drawer (defaults to sidebar if not provided) */
   mobileDrawerContent?: ReactNode;
 }
@@ -111,6 +113,7 @@ export function WizardLayout({
   onStepClick,
   allowFutureSteps = false,
   mobileDrawerLabel = "Preview",
+  mobileDrawerLabelColor = "default",
   mobileDrawerContent,
 }: WizardLayoutProps) {
   const effectiveTotalSteps = totalSteps ?? stepLabels.length;
@@ -171,7 +174,7 @@ export function WizardLayout({
 
       {/* Mobile pull-up drawer for sidebar content */}
       {hasSidebar && (
-        <PullUpDrawer label={mobileDrawerLabel} visible={showSidebar}>
+        <PullUpDrawer label={mobileDrawerLabel} labelColor={mobileDrawerLabelColor} visible={showSidebar}>
           {mobileDrawerContent ?? sidebar}
         </PullUpDrawer>
       )}

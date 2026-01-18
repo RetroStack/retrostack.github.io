@@ -7,6 +7,8 @@ export interface PullUpDrawerProps {
   children: ReactNode;
   /** Label for the collapsed state */
   label?: string;
+  /** Label color accent */
+  labelColor?: "default" | "amber" | "cyan" | "pink";
   /** Maximum height when expanded (default: 70vh) */
   maxHeight?: string;
   /** Whether drawer is visible at all */
@@ -17,9 +19,17 @@ export interface PullUpDrawerProps {
  * A pull-up drawer for mobile that shows content from the bottom of the screen.
  * Tap the handle to toggle, or drag to expand/collapse.
  */
+const LABEL_COLOR_CLASSES = {
+  default: "text-gray-400",
+  amber: "text-retro-amber",
+  cyan: "text-retro-cyan",
+  pink: "text-retro-pink",
+} as const;
+
 export function PullUpDrawer({
   children,
   label = "Preview",
+  labelColor = "default",
   maxHeight = "70vh",
   visible = true,
 }: PullUpDrawerProps) {
@@ -84,7 +94,7 @@ export function PullUpDrawer({
         onTouchEnd={handleTouchEnd}
       >
         <div className="w-10 h-1 bg-gray-600 rounded-full mb-2" />
-        <div className="flex items-center gap-2 text-xs text-gray-400">
+        <div className={`flex items-center gap-2 text-xs font-medium ${LABEL_COLOR_CLASSES[labelColor]}`}>
           <span>{label}</span>
           <svg
             className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}

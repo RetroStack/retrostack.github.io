@@ -172,6 +172,27 @@ export function getCustomColors(): CustomColors {
 }
 
 /**
+ * Find preset ID by matching colors
+ * Returns "custom" if no preset matches
+ */
+export function findPresetIdByColors(colors: CustomColors): string {
+  // Normalize colors for comparison (lowercase)
+  const normalizedFg = colors.foreground.toLowerCase();
+  const normalizedBg = colors.background.toLowerCase();
+
+  for (const preset of COLOR_PRESETS) {
+    if (preset.id === "custom") continue;
+    if (
+      preset.foreground.toLowerCase() === normalizedFg &&
+      preset.background.toLowerCase() === normalizedBg
+    ) {
+      return preset.id;
+    }
+  }
+  return "custom";
+}
+
+/**
  * Get the current active colors based on saved preset
  */
 export function getActiveColors(): CustomColors {
