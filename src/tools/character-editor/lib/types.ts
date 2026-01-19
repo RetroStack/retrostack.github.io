@@ -12,6 +12,9 @@ import type { EntityNote } from "@/core/lib/types/metadata";
 // Re-export shared types for backwards compatibility
 export type { EntityNote };
 
+// Re-export grid types from core
+export type { AnchorPoint } from "@/core/lib/grid/types";
+
 /**
  * Note attached to a character set
  * @see EntityNote in @/lib/types/metadata for the shared interface
@@ -30,18 +33,6 @@ export type BitDirection = "msb" | "lsb";
 // - "big": Big-endian - Byte 0 = pixels 0-7, Byte 1 = pixels 8-15 (default, most common)
 // - "little": Little-endian - Byte 0 = pixels 8-15, Byte 1 = pixels 0-7
 export type ByteOrder = "big" | "little";
-
-// Anchor points for resize operations (3x3 grid)
-export type AnchorPoint =
-  | "tl"
-  | "tc"
-  | "tr" // top-left, top-center, top-right
-  | "ml"
-  | "mc"
-  | "mr" // middle-left, middle-center, middle-right
-  | "bl"
-  | "bc"
-  | "br"; // bottom-left, bottom-center, bottom-right
 
 /**
  * Origin of a character set - how it was created

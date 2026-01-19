@@ -1,0 +1,551 @@
+/**
+ * Tests for shared URL sharing utilities
+ *
+ * Tests base64url encoding/decoding, compression, and URL utilities.
+ */
+
+import {
+  base64urlEncode,
+  base64urlDecode,
+  compressData,
+  decompressData,
+  extractFromUrl,
+  getHashFromUrl,
+  isUrlWithinRecommendedLength,
+  isUrlWithinMaxLength,
+  getUrlLengthStatus,
+  MAX_RECOMMENDED_URL_LENGTH,
+  MAX_URL_LENGTH,
+} from "../sharingUtils";
+
+// Mock fflate for predictable compression behavior
+jest.mock("fflate", () => ({
+  deflateSync: jest.fn((data: Uint8Array) => new Uint8Array([...data, 0])),
+  inflateSync: jest.fn((data: Uint8Array) => data.slice(0, -1)),
+}));
+
+// ============================================================================
+// Base64url Encoding/Decoding Tests
+// ============================================================================
+
+describe("base64urlEncode", () => {
+  it("encodes data to base64url format", () => {
+    const data = new Uint8Array([72, 101, 108, 108, 111]); // "Hello"
+    const encoded = base64urlEncode(data);
+
+    expect(typeof encoded).toBe("string");
+    expect(encoded.length).toBeGreaterThan(0);
+  });
+
+  it("produces output without + characters", () => {
+    // Test with data that would produce + in standard base64
+    // Bytes that produce + in base64: values ending in 62 (0x3E) in groups
+    const data = new Uint8Array([0xfb, 0xef, 0xbe]); // Would produce + in standard base64
+    const encoded = base64urlEncode(data);
+
+    expect(encoded).not.toContain("+");
+  });
+
+  it("produces output without / characters", () => {
+    // Bytes that produce / in base64: values ending in 63 (0x3F) in groups
+    const data = new Uint8Array([0xff, 0xff, 0xff]); // Would produce / in standard base64
+    const encoded = base64urlEncode(data);
+
+    expect(encoded).not.toContain("/");
+  });
+
+  it("produces output without = padding", () => {
+    // Test various lengths that would normally require padding
+    const data1 = new Uint8Array([1]); // Would need 2 padding chars
+    const data2 = new Uint8Array([1, 2]); // Would need 1 padding char
+    const data3 = new Uint8Array([1, 2, 3]); // No padding needed
+
+    expect(base64urlEncode(data1)).not.toContain("=");
+    expect(base64urlEncode(data2)).not.toContain("=");
+    expect(base64urlEncode(data3)).not.toContain("=");
+  });
+
+  it("handles empty array", () => {
+    const data = new Uint8Array([]);
+    const encoded = base64urlEncode(data);
+
+    expect(encoded).toBe("");
+  });
+
+  it("handles single byte", () => {
+    const data = new Uint8Array([65]); // 'A'
+    const encoded = base64urlEncode(data);
+
+    expect(typeof encoded).toBe("string");
+    expect(encoded.length).toBeGreaterThan(0);
+  });
+
+  it("handles all possible byte values (0-255)", () => {
+    const data = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) {
+      data[i] = i;
+    }
+    const encoded = base64urlEncode(data);
+
+    expect(encoded).not.toContain("+");
+    expect(encoded).not.toContain("/");
+    expect(encoded).not.toContain("=");
+  });
+
+  it("handles large data", () => {
+    const data = new Uint8Array(10000).fill(42);
+    const encoded = base64urlEncode(data);
+
+    expect(encoded).not.toContain("+");
+    expect(encoded).not.toContain("/");
+    expect(encoded).not.toContain("=");
+  });
+});
+
+describe("base64urlDecode", () => {
+  it("decodes base64url strings to Uint8Array", () => {
+    // Encode then decode
+    const original = new Uint8Array([72, 101, 108, 108, 111]); // "Hello"
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(decoded).toBeInstanceOf(Uint8Array);
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+
+  it("handles empty string", () => {
+    const decoded = base64urlDecode("");
+
+    expect(decoded).toBeInstanceOf(Uint8Array);
+    expect(decoded.length).toBe(0);
+  });
+
+  it("decodes strings containing - character (base64url for +)", () => {
+    // Create data that encodes to a string with - (which is + in standard base64)
+    // The byte sequence [0xfb, 0xef, 0xbe] encodes to "+++" in standard base64
+    // and "---" in base64url
+    const original = new Uint8Array([0xfb, 0xef, 0xbe]);
+    const encoded = base64urlEncode(original);
+
+    expect(encoded).toContain("-");
+
+    const decoded = base64urlDecode(encoded);
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+
+  it("decodes strings containing _ character (base64url for /)", () => {
+    // Create data that encodes to a string with _ (which is / in standard base64)
+    // The byte sequence [0xff, 0xff, 0xff] encodes to "////" in standard base64
+    // and "____" in base64url
+    const original = new Uint8Array([0xff, 0xff, 0xff]);
+    const encoded = base64urlEncode(original);
+
+    expect(encoded).toContain("_");
+
+    const decoded = base64urlDecode(encoded);
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+});
+
+describe("base64urlEncode / base64urlDecode roundtrip", () => {
+  it("roundtrips simple data", () => {
+    const original = new Uint8Array([1, 2, 3, 4, 5]);
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+
+  it("roundtrips empty array", () => {
+    const original = new Uint8Array([]);
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(decoded.length).toBe(0);
+  });
+
+  it("roundtrips single byte", () => {
+    const original = new Uint8Array([128]);
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(Array.from(decoded)).toEqual([128]);
+  });
+
+  it("roundtrips all byte values (0-255)", () => {
+    const original = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) {
+      original[i] = i;
+    }
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+
+  it("roundtrips binary data patterns", () => {
+    // Test patterns that might cause issues
+    const patterns = [
+      new Uint8Array([0x00, 0x00, 0x00]), // All zeros
+      new Uint8Array([0xff, 0xff, 0xff]), // All ones
+      new Uint8Array([0xaa, 0x55, 0xaa, 0x55]), // Alternating bits
+      new Uint8Array([0xde, 0xad, 0xbe, 0xef]), // Common magic bytes
+    ];
+
+    for (const original of patterns) {
+      const encoded = base64urlEncode(original);
+      const decoded = base64urlDecode(encoded);
+      expect(Array.from(decoded)).toEqual(Array.from(original));
+    }
+  });
+
+  it("roundtrips data of various lengths", () => {
+    // Test lengths that would require different amounts of padding
+    for (let length = 0; length <= 10; length++) {
+      const original = new Uint8Array(length).fill(length);
+      const encoded = base64urlEncode(original);
+      const decoded = base64urlDecode(encoded);
+
+      expect(Array.from(decoded)).toEqual(Array.from(original));
+    }
+  });
+
+  it("roundtrips large data", () => {
+    const original = new Uint8Array(10000);
+    for (let i = 0; i < original.length; i++) {
+      original[i] = i % 256;
+    }
+    const encoded = base64urlEncode(original);
+    const decoded = base64urlDecode(encoded);
+
+    expect(Array.from(decoded)).toEqual(Array.from(original));
+  });
+});
+
+// ============================================================================
+// Compression Tests
+// ============================================================================
+
+describe("compressData", () => {
+  it("compresses data using deflate", () => {
+    const data = new Uint8Array([1, 2, 3, 4, 5]);
+    const compressed = compressData(data);
+
+    expect(compressed).toBeInstanceOf(Uint8Array);
+  });
+
+  it("produces different output than input", () => {
+    const data = new Uint8Array([1, 2, 3, 4, 5]);
+    const compressed = compressData(data);
+
+    // With our mock, compressed = [...data, 0], so it should be different
+    expect(compressed.length).not.toBe(data.length);
+  });
+
+  it("handles empty data", () => {
+    const data = new Uint8Array([]);
+    const compressed = compressData(data);
+
+    expect(compressed).toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe("decompressData", () => {
+  it("decompresses data using inflate", () => {
+    const compressed = new Uint8Array([1, 2, 3, 0]);
+    const decompressed = decompressData(compressed);
+
+    expect(decompressed).toBeInstanceOf(Uint8Array);
+  });
+
+  it("handles compressed empty data", () => {
+    // With our mock, empty data compresses to [0]
+    const compressed = new Uint8Array([0]);
+    const decompressed = decompressData(compressed);
+
+    expect(decompressed).toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe("compressData / decompressData roundtrip", () => {
+  it("roundtrips simple data", () => {
+    const original = new Uint8Array([1, 2, 3, 4, 5]);
+    const compressed = compressData(original);
+    const decompressed = decompressData(compressed);
+
+    expect(Array.from(decompressed)).toEqual(Array.from(original));
+  });
+
+  it("roundtrips empty data", () => {
+    const original = new Uint8Array([]);
+    const compressed = compressData(original);
+    const decompressed = decompressData(compressed);
+
+    expect(decompressed.length).toBe(0);
+  });
+
+  it("roundtrips large data", () => {
+    const original = new Uint8Array(1000);
+    for (let i = 0; i < original.length; i++) {
+      original[i] = i % 256;
+    }
+    const compressed = compressData(original);
+    const decompressed = decompressData(compressed);
+
+    expect(Array.from(decompressed)).toEqual(Array.from(original));
+  });
+
+  it("roundtrips repetitive data (good for compression)", () => {
+    const original = new Uint8Array(1000).fill(42);
+    const compressed = compressData(original);
+    const decompressed = decompressData(compressed);
+
+    expect(Array.from(decompressed)).toEqual(Array.from(original));
+  });
+});
+
+// ============================================================================
+// extractFromUrl Tests
+// ============================================================================
+
+describe("extractFromUrl", () => {
+  it("extracts hash from URL", () => {
+    const url = "https://example.com/path#encodeddata";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("encodeddata");
+  });
+
+  it("extracts hash with special characters", () => {
+    const url = "https://example.com/path#2:abcdef-_xyz";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("2:abcdef-_xyz");
+  });
+
+  it("returns null for URL without hash", () => {
+    const url = "https://example.com/path";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBeNull();
+  });
+
+  it("returns null for URL without hash but with query", () => {
+    const url = "https://example.com/path?query=value";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBeNull();
+  });
+
+  it("returns empty string for empty hash", () => {
+    const url = "https://example.com/path#";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("");
+  });
+
+  it("handles URL with both query and hash", () => {
+    const url = "https://example.com/path?query=value#hashdata";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("hashdata");
+  });
+
+  it("handles relative URLs", () => {
+    const url = "/path/to/page#hashdata";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("hashdata");
+  });
+
+  it("handles hash-only URLs", () => {
+    const url = "#hashdata";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("hashdata");
+  });
+
+  it("handles multiple # characters (takes everything after first)", () => {
+    const url = "https://example.com/path#hash#with#more";
+    const extracted = extractFromUrl(url);
+
+    expect(extracted).toBe("hash#with#more");
+  });
+});
+
+// ============================================================================
+// getHashFromUrl Tests
+// ============================================================================
+
+describe("getHashFromUrl", () => {
+  it("returns null on server (no window)", () => {
+    // In Jest/Node environment, window may or may not be defined
+    // The function checks typeof window === "undefined"
+    // We test via the actual behavior in Node environment
+    const hash = getHashFromUrl();
+
+    // In jsdom environment window exists but hash is empty by default
+    // In pure Node environment window is undefined
+    // Either way, with no hash set, should return null
+    expect(hash).toBeNull();
+  });
+
+  it("extracts hash via extractFromUrl when window has hash", () => {
+    // Since getHashFromUrl depends on window.location.hash,
+    // and jsdom doesn't easily let us mock it, we verify
+    // the function handles window correctly by testing related functionality
+    // The extractFromUrl function is used internally for parsing
+    const urlWithHash = "https://example.com/#testdata";
+    const extracted = extractFromUrl(urlWithHash);
+
+    expect(extracted).toBe("testdata");
+  });
+
+  it("returns null when hash is empty string", () => {
+    // Test the logic by calling getHashFromUrl in default test environment
+    // where window.location.hash is empty
+    const hash = getHashFromUrl();
+
+    expect(hash).toBeNull();
+  });
+});
+
+// ============================================================================
+// URL Length Check Tests
+// ============================================================================
+
+describe("isUrlWithinRecommendedLength", () => {
+  it("returns true for short URLs", () => {
+    const shortUrl = "https://example.com/short";
+
+    expect(isUrlWithinRecommendedLength(shortUrl)).toBe(true);
+  });
+
+  it("returns true for URLs exactly at the limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH);
+
+    expect(isUrlWithinRecommendedLength(url)).toBe(true);
+  });
+
+  it("returns false for URLs one character over the limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH + 1);
+
+    expect(isUrlWithinRecommendedLength(url)).toBe(false);
+  });
+
+  it("returns false for URLs significantly over the limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH + 1000);
+
+    expect(isUrlWithinRecommendedLength(url)).toBe(false);
+  });
+
+  it("returns true for empty string", () => {
+    expect(isUrlWithinRecommendedLength("")).toBe(true);
+  });
+});
+
+describe("isUrlWithinMaxLength", () => {
+  it("returns true for short URLs", () => {
+    const shortUrl = "https://example.com/short";
+
+    expect(isUrlWithinMaxLength(shortUrl)).toBe(true);
+  });
+
+  it("returns true for URLs exactly at the limit", () => {
+    const url = "x".repeat(MAX_URL_LENGTH);
+
+    expect(isUrlWithinMaxLength(url)).toBe(true);
+  });
+
+  it("returns false for URLs one character over the limit", () => {
+    const url = "x".repeat(MAX_URL_LENGTH + 1);
+
+    expect(isUrlWithinMaxLength(url)).toBe(false);
+  });
+
+  it("returns true for URLs at recommended limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH);
+
+    expect(isUrlWithinMaxLength(url)).toBe(true);
+  });
+
+  it("returns true for URLs between recommended and max limits", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH + 1000);
+
+    expect(isUrlWithinMaxLength(url)).toBe(true);
+  });
+
+  it("returns true for empty string", () => {
+    expect(isUrlWithinMaxLength("")).toBe(true);
+  });
+});
+
+// ============================================================================
+// getUrlLengthStatus Tests
+// ============================================================================
+
+describe("getUrlLengthStatus", () => {
+  it("returns 'ok' for short URLs", () => {
+    const url = "x".repeat(100);
+
+    expect(getUrlLengthStatus(url)).toBe("ok");
+  });
+
+  it("returns 'ok' for URLs at recommended limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH);
+
+    expect(getUrlLengthStatus(url)).toBe("ok");
+  });
+
+  it("returns 'warning' for URLs one character over recommended limit", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH + 1);
+
+    expect(getUrlLengthStatus(url)).toBe("warning");
+  });
+
+  it("returns 'warning' for URLs between recommended and max limits", () => {
+    const url = "x".repeat(MAX_RECOMMENDED_URL_LENGTH + 1000);
+
+    expect(getUrlLengthStatus(url)).toBe("warning");
+  });
+
+  it("returns 'warning' for URLs at max limit", () => {
+    const url = "x".repeat(MAX_URL_LENGTH);
+
+    expect(getUrlLengthStatus(url)).toBe("warning");
+  });
+
+  it("returns 'error' for URLs one character over max limit", () => {
+    const url = "x".repeat(MAX_URL_LENGTH + 1);
+
+    expect(getUrlLengthStatus(url)).toBe("error");
+  });
+
+  it("returns 'error' for URLs significantly over max limit", () => {
+    const url = "x".repeat(MAX_URL_LENGTH + 10000);
+
+    expect(getUrlLengthStatus(url)).toBe("error");
+  });
+
+  it("returns 'ok' for empty string", () => {
+    expect(getUrlLengthStatus("")).toBe("ok");
+  });
+});
+
+// ============================================================================
+// Constants Tests
+// ============================================================================
+
+describe("URL length constants", () => {
+  it("MAX_RECOMMENDED_URL_LENGTH is 2000", () => {
+    expect(MAX_RECOMMENDED_URL_LENGTH).toBe(2000);
+  });
+
+  it("MAX_URL_LENGTH is 8000", () => {
+    expect(MAX_URL_LENGTH).toBe(8000);
+  });
+
+  it("MAX_RECOMMENDED_URL_LENGTH is less than MAX_URL_LENGTH", () => {
+    expect(MAX_RECOMMENDED_URL_LENGTH).toBeLessThan(MAX_URL_LENGTH);
+  });
+});

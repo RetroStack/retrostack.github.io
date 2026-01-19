@@ -11,7 +11,7 @@
  */
 
 import { Character, AnchorPoint, createEmptyCharacter } from "./types";
-import type { BooleanGrid } from "@/core/lib/grid/types";
+import type { BooleanGrid, BoundingBox } from "@/core/lib/grid/types";
 import {
   rotateGrid,
   shiftGrid,
@@ -226,15 +226,8 @@ export function batchTogglePixel(
 // Bounding Box and Centering
 // ============================================================================
 
-/**
- * Bounding box result type
- */
-export interface BoundingBox {
-  minRow: number;
-  maxRow: number;
-  minCol: number;
-  maxCol: number;
-}
+// Re-export BoundingBox type from core for backwards compatibility
+export type { BoundingBox } from "@/core/lib/grid/types";
 
 /**
  * Get the bounding box of foreground pixels in a character
