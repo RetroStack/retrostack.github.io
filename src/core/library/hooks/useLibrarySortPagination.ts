@@ -1,0 +1,233 @@
+/**
+ * useLibrarySortPagination Hook
+ *
+ * Manages sort and pagination state with localStorage persistence.
+ * Provides a consistent pattern for library pages to handle:
+ * - Sort field and direction with persistence
+ * - Page size and current page with persistence
+ * - Automatic page reset when filters change
+ *
+ * @module core/library/hooks/useLibrarySortPagination
+ */
+
+import { useState, useCallback, useMemo } from "react";
+import type { SortDirection, PageSize } from "@/core/library/lib/types";
+import { parsePageSize, DEFAULT_PAGE_SIZE } from "@/core/lib/pagination/paginationUtils";
+
+/**
+ * Load a value from storage, returning null if unavailable
+ */
+function loadFromStorage(storage: Storage | null, key: string): string | null {
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export interface UseLibrarySortPaginationOptions<TSortField extends string> {
+  /** Default sort field */
+  defaultSortField: TSortField;
+
+  /** Default sort direction */
+  defaultSortDirection?: SortDirection;
+
+  /** Default page size */
+  defaultPageSize?: PageSize;
+
+  /** localStorage keys for persistence */
+  storageKeys: {
+    sortField: string;
+    sortDirection: string;
+    pageSize: string;
+  };
+
+  /** Optional storage implementation for testing */
+  storage?: Storage;
+}
+
+export interface UseLibrarySortPaginationResult<TSortField extends string> {
+  // Sort state
+  sortField: TSortField;
+  sortDirection: SortDirection;
+  setSortField: (field: TSortField) => void;
+  toggleSortDirection: () => void;
+  setSortDirection: (direction: SortDirection) => void;
+
+  // Pagination state
+  currentPage: number;
+  pageSize: PageSize;
+  setCurrentPage: (page: number) => void;
+  setPageSize: (size: PageSize) => void;
+
+  // Utilities
+  resetToFirstPage: () => void;
+}
+
+/**
+ * Hook for managing sort and pagination state with localStorage persistence
+ *
+ * @param options - Configuration options
+ * @returns Sort and pagination state with handlers
+ *
+ * @example
+ * ```tsx
+ * const sortPagination = useLibrarySortPagination({
+ *   defaultSortField: "name" as SortField,
+ *   storageKeys: {
+ *     sortField: "myapp-sort-field",
+ *     sortDirection: "myapp-sort-direction",
+ *     pageSize: "myapp-page-size",
+ *   },
+ * });
+ *
+ * // Use in filters component
+ * <LibraryFilters
+ *   sortField={sortPagination.sortField}
+ *   sortDirection={sortPagination.sortDirection}
+ *   onSortFieldChange={sortPagination.setSortField}
+ *   onSortDirectionToggle={sortPagination.toggleSortDirection}
+ *   pageSize={sortPagination.pageSize}
+ *   onPageSizeChange={sortPagination.setPageSize}
+ *   currentPage={sortPagination.currentPage}
+ *   onPageChange={sortPagination.setCurrentPage}
+ * />
+ *
+ * // Reset to first page when filters change
+ * useEffect(() => {
+ *   sortPagination.resetToFirstPage();
+ * }, [filterState]);
+ * ```
+ */
+export function useLibrarySortPagination<TSortField extends string>(
+  options: UseLibrarySortPaginationOptions<TSortField>,
+): UseLibrarySortPaginationResult<TSortField> {
+  const {
+    defaultSortField,
+    defaultSortDirection = "asc",
+    defaultPageSize = DEFAULT_PAGE_SIZE,
+    storageKeys,
+    storage,
+  } = options;
+
+  // Get storage implementation (allows injection for testing)
+  const getStorage = useCallback((): Storage | null => {
+    if (storage) return storage;
+    try {
+      return typeof window !== "undefined" ? localStorage : null;
+    } catch {
+      return null;
+    }
+  }, [storage]);
+
+  // Get initial storage for lazy initialization
+  const initialStorage = useMemo(() => getStorage(), [getStorage]);
+
+  // Sort state with lazy initialization from storage
+  const [sortField, setSortFieldState] = useState<TSortField>(() => {
+    const stored = loadFromStorage(initialStorage, storageKeys.sortField);
+    return stored ? (stored as TSortField) : defaultSortField;
+  });
+
+  const [sortDirection, setSortDirectionState] = useState<SortDirection>(() => {
+    const stored = loadFromStorage(initialStorage, storageKeys.sortDirection);
+    return stored ? (stored as SortDirection) : defaultSortDirection;
+  });
+
+  // Pagination state with lazy initialization from storage
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [pageSize, setPageSizeState] = useState<PageSize>(() => {
+    const stored = loadFromStorage(initialStorage, storageKeys.pageSize);
+    return stored ? parsePageSize(stored) : defaultPageSize;
+  });
+
+  // Sort field setter with persistence
+  const setSortField = useCallback(
+    (field: TSortField) => {
+      setSortFieldState(field);
+      const store = getStorage();
+      if (store) {
+        try {
+          store.setItem(storageKeys.sortField, field);
+        } catch {
+          // Storage might not be available
+        }
+      }
+    },
+    [getStorage, storageKeys.sortField],
+  );
+
+  // Sort direction setter with persistence
+  const setSortDirection = useCallback(
+    (direction: SortDirection) => {
+      setSortDirectionState(direction);
+      const store = getStorage();
+      if (store) {
+        try {
+          store.setItem(storageKeys.sortDirection, direction);
+        } catch {
+          // Storage might not be available
+        }
+      }
+    },
+    [getStorage, storageKeys.sortDirection],
+  );
+
+  // Toggle sort direction
+  const toggleSortDirection = useCallback(() => {
+    setSortDirectionState((prev) => {
+      const newDirection = prev === "asc" ? "desc" : "asc";
+      const store = getStorage();
+      if (store) {
+        try {
+          store.setItem(storageKeys.sortDirection, newDirection);
+        } catch {
+          // Storage might not be available
+        }
+      }
+      return newDirection;
+    });
+  }, [getStorage, storageKeys.sortDirection]);
+
+  // Page size setter with persistence
+  const setPageSize = useCallback(
+    (size: PageSize) => {
+      setPageSizeState(size);
+      setCurrentPage(1); // Reset to first page when page size changes
+      const store = getStorage();
+      if (store) {
+        try {
+          store.setItem(storageKeys.pageSize, String(size));
+        } catch {
+          // Storage might not be available
+        }
+      }
+    },
+    [getStorage, storageKeys.pageSize],
+  );
+
+  // Reset to first page utility
+  const resetToFirstPage = useCallback(() => {
+    setCurrentPage(1);
+  }, []);
+
+  return {
+    // Sort state
+    sortField,
+    sortDirection,
+    setSortField,
+    toggleSortDirection,
+    setSortDirection,
+
+    // Pagination state
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+
+    // Utilities
+    resetToFirstPage,
+  };
+}

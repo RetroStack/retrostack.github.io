@@ -2,8 +2,6 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { PageLayout } from "@/layout/PageLayout";
-import { Button } from "@/core/components/Button";
 import {
   LibraryGrid,
   LibraryGridEmptyResults,
@@ -13,17 +11,20 @@ import { MetadataEditModal } from "./edit/modals/MetadataEditModal";
 import {
   LibraryFilters,
   type SortField,
-  type SortDirection,
-  type ViewMode,
 } from "@/tools/character-editor/components/library/LibraryFilters";
 import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
-import { Tooltip } from "@/core/components/Tooltip";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useDatabaseCorruption } from "@/tools/character-editor/hooks/useDatabaseCorruption";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOnboarding, CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/core/hooks/useOnboarding";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { DatabaseCorruptionDialog } from "@/tools/character-editor/components/DatabaseCorruptionDialog";
+import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
+import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
+import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
+import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
+import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
+import { RenameModal } from "@/core/library/components/RenameModal";
 import {
   filterAndSortCharacterSets,
   hasActiveFilters as checkActiveFilters,
@@ -37,10 +38,7 @@ import {
   getAvailableOrigins,
   filterInvalidSystems,
   paginateItems,
-  parsePageSize,
-  DEFAULT_PAGE_SIZE,
   type LibraryFilterState,
-  type PageSize,
   type IsPinnedFilterValue,
   type OriginFilterValue,
 } from "@/tools/character-editor/lib/library/filters";
@@ -52,7 +50,6 @@ import {
 
 // Default sort settings
 const DEFAULT_SORT_FIELD: SortField = "name";
-const DEFAULT_SORT_DIRECTION: SortDirection = "asc";
 
 /**
  * Main library view for the Character ROM Editor
@@ -84,6 +81,19 @@ export function Page() {
   // Owner mode (hidden feature)
   const { isOwnerMode } = useOwnerMode();
 
+  // Page state (view mode, selection, modals)
+  const pageState = useLibraryPageState({ initialViewMode: "grid" });
+
+  // Sort and pagination state with localStorage persistence
+  const sortPagination = useLibrarySortPagination<SortField>({
+    defaultSortField: DEFAULT_SORT_FIELD,
+    storageKeys: {
+      sortField: CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD,
+      sortDirection: CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,
+      pageSize: CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE,
+    },
+  });
+
   // Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [widthFilters, setWidthFilters] = useState<number[]>([]);
@@ -97,35 +107,6 @@ export function Page() {
   const [sourceFilters, setSourceFilters] = useState<string[]>([]);
   const [isPinnedFilters, setIsPinnedFilters] = useState<IsPinnedFilterValue[]>([]);
   const [originFilters, setOriginFilters] = useState<OriginFilterValue[]>([]);
-
-  // Sort state (defaults to name/asc, loaded from localStorage)
-  const [sortField, setSortField] = useState<SortField>(DEFAULT_SORT_FIELD);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(DEFAULT_SORT_DIRECTION);
-
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
-
-  // Load sort and pagination preferences from localStorage on mount
-  useEffect(() => {
-    try {
-      const storedSortField = localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD);
-      const storedSortDirection = localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION);
-      const storedPageSize = localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE);
-
-      if (storedSortField) {
-        setSortField(storedSortField as SortField);
-      }
-      if (storedSortDirection) {
-        setSortDirection(storedSortDirection as SortDirection);
-      }
-      if (storedPageSize) {
-        setPageSize(parsePageSize(storedPageSize));
-      }
-    } catch {
-      // localStorage might not be available (e.g., private browsing)
-    }
-  }, []);
 
   // Get available filter options from character sets using pure functions
   const availableManufacturers = useMemo(() => getAvailableManufacturers(characterSets), [characterSets]);
@@ -145,27 +126,6 @@ export function Page() {
 
   const availableSources = useMemo(() => getAvailableSources(characterSets), [characterSets]);
   const availableOrigins = useMemo(() => getAvailableOrigins(characterSets), [characterSets]);
-
-  // Delete confirmation state
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Rename state
-  const [renameId, setRenameId] = useState<string | null>(null);
-  const [renameName, setRenameName] = useState("");
-  const [isRenaming, setIsRenaming] = useState(false);
-
-  // Edit metadata state
-  const [editMetadataId, setEditMetadataId] = useState<string | null>(null);
-
-  // View mode state
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
-
-  // Selection mode state
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [deleteMultipleIds, setDeleteMultipleIds] = useState<string[]>([]);
-  const [isDeletingMultiple, setIsDeletingMultiple] = useState(false);
 
   // Build filter state object for pure functions
   const filterState: LibraryFilterState = useMemo(
@@ -201,22 +161,37 @@ export function Page() {
 
   // Filter and sort character sets using pure function
   const filteredSets = useMemo(
-    () => filterAndSortCharacterSets(characterSets, filterState, sortField, sortDirection),
-    [characterSets, filterState, sortField, sortDirection],
+    () => filterAndSortCharacterSets(characterSets, filterState, sortPagination.sortField, sortPagination.sortDirection),
+    [characterSets, filterState, sortPagination.sortField, sortPagination.sortDirection],
   );
 
   // Apply pagination to filtered results
   const paginatedResult = useMemo(
-    () => paginateItems(filteredSets, currentPage, pageSize),
-    [filteredSets, currentPage, pageSize],
+    () => paginateItems(filteredSets, sortPagination.currentPage, sortPagination.pageSize),
+    [filteredSets, sortPagination.currentPage, sortPagination.pageSize],
   );
+
+  // Item actions (delete, rename, metadata, toggle pin, selection)
+  const itemActions = useLibraryItemActions({
+    pageState,
+    toast,
+    items: characterSets,
+    getItemId: (item) => item.metadata.id,
+    getItemName: (item) => item.metadata.name,
+    deleteItem: deleteSet,
+    renameItem: rename,
+    updateMetadata: (id, metadata) => updateMetadata(id, metadata as Parameters<typeof updateMetadata>[1]),
+    togglePinned,
+    itemLabel: "character set",
+  });
 
   // Reset to page 1 when filters change
   useEffect(() => {
-    setCurrentPage(1);
+    sortPagination.resetToFirstPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterState]);
 
-  // Handlers
+  // Navigation handlers (tool-specific)
   const handleEdit = useCallback(
     (id: string) => {
       router.push(`/tools/character-rom-editor/edit?id=${id}`);
@@ -230,26 +205,6 @@ export function Page() {
     },
     [router],
   );
-
-  const handleDelete = useCallback(async (id: string) => {
-    setDeleteId(id);
-  }, []);
-
-  const confirmDelete = useCallback(async () => {
-    if (!deleteId) return;
-
-    try {
-      setIsDeleting(true);
-      await deleteSet(deleteId);
-      toast.success("Character set deleted");
-    } catch (e) {
-      console.error("Failed to delete:", e);
-      toast.error("Failed to delete character set");
-    } finally {
-      setIsDeleting(false);
-      setDeleteId(null);
-    }
-  }, [deleteId, deleteSet, toast]);
 
   const handleDuplicate = useCallback(
     async (id: string) => {
@@ -277,65 +232,15 @@ export function Page() {
     router.push("/tools/character-rom-editor/add");
   }, [router]);
 
-  const handleRename = useCallback(
-    (id: string) => {
-      const set = characterSets.find((s) => s.metadata.id === id);
-      if (set) {
-        setRenameId(id);
-        setRenameName(set.metadata.name);
-      }
-    },
-    [characterSets],
-  );
+  const handleExportSelected = useCallback(() => {
+    if (pageState.selectedIds.size === 0) return;
 
-  const handleTogglePinned = useCallback(
-    async (id: string) => {
-      try {
-        await togglePinned(id);
-      } catch (e) {
-        console.error("Failed to toggle pinned:", e);
-        toast.error("Failed to toggle pinned status");
-      }
-    },
-    [togglePinned, toast],
-  );
+    const ids = Array.from(pageState.selectedIds);
+    // Use the export wizard for both single and multiple selections
+    router.push(`/tools/rom-export?ids=${ids.join(",")}&source=character-rom-editor`);
+  }, [pageState.selectedIds, router]);
 
-  const handleEditMetadata = useCallback((id: string) => {
-    setEditMetadataId(id);
-  }, []);
-
-  const handleSaveMetadata = useCallback(
-    async (metadata: Parameters<typeof updateMetadata>[1]) => {
-      if (!editMetadataId) return;
-
-      try {
-        await updateMetadata(editMetadataId, metadata);
-        toast.success("Metadata updated");
-      } catch (e) {
-        console.error("Failed to update metadata:", e);
-        toast.error("Failed to update metadata");
-      }
-    },
-    [editMetadataId, updateMetadata, toast],
-  );
-
-  const confirmRename = useCallback(async () => {
-    if (!renameId || !renameName.trim()) return;
-
-    try {
-      setIsRenaming(true);
-      await rename(renameId, renameName.trim());
-      toast.success("Character set renamed");
-    } catch (e) {
-      console.error("Failed to rename:", e);
-      toast.error("Failed to rename character set");
-    } finally {
-      setIsRenaming(false);
-      setRenameId(null);
-      setRenameName("");
-    }
-  }, [renameId, renameName, rename, toast]);
-
+  // Filter handlers (tool-specific due to different filter types)
   const handleSizeFilterChange = useCallback((widths: number[], heights: number[]) => {
     setWidthFilters(widths);
     setHeightFilters(heights);
@@ -384,41 +289,6 @@ export function Page() {
     setOriginFilters(values);
   }, []);
 
-  const handleSortFieldChange = useCallback((field: SortField) => {
-    setSortField(field);
-    try {
-      localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD, field);
-    } catch {
-      // localStorage might not be available
-    }
-  }, []);
-
-  const handleSortDirectionToggle = useCallback(() => {
-    setSortDirection((prev: SortDirection) => {
-      const newDirection = prev === "asc" ? "desc" : "asc";
-      try {
-        localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION, newDirection);
-      } catch {
-        // localStorage might not be available
-      }
-      return newDirection;
-    });
-  }, []);
-
-  const handlePageSizeChange = useCallback((newPageSize: PageSize) => {
-    setPageSize(newPageSize);
-    setCurrentPage(1); // Reset to first page when page size changes
-    try {
-      localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE, String(newPageSize));
-    } catch {
-      // localStorage might not be available
-    }
-  }, []);
-
-  const handlePageChange = useCallback((page: number) => {
-    setCurrentPage(page);
-  }, []);
-
   const handleClearFilters = useCallback(() => {
     setSearchQuery("");
     setWidthFilters([]);
@@ -434,150 +304,36 @@ export function Page() {
     setOriginFilters([]);
   }, []);
 
-  // Selection mode handlers
-  const handleSelect = useCallback((id: string, selected: boolean) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (selected) {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
-      return next;
-    });
-  }, []);
-
+  // Select all callback (needs access to paginatedResult)
   const handleSelectAll = useCallback(() => {
-    // Select all items on current page (excluding built-in)
     const selectableIds = paginatedResult.items.filter((set) => !set.metadata.isBuiltIn).map((set) => set.metadata.id);
-    setSelectedIds(new Set(selectableIds));
-  }, [paginatedResult.items]);
-
-  const handleCancelSelection = useCallback(() => {
-    setSelectedIds(new Set());
-    setSelectionMode(false);
-  }, []);
-
-  const handleEnterSelectionMode = useCallback(() => {
-    setSelectionMode(true);
-  }, []);
-
-  const handleDeleteSelected = useCallback(() => {
-    setDeleteMultipleIds(Array.from(selectedIds));
-  }, [selectedIds]);
-
-  const handleExportSelected = useCallback(() => {
-    if (selectedIds.size === 0) return;
-
-    const ids = Array.from(selectedIds);
-    // Use the export wizard for both single and multiple selections
-    router.push(`/tools/rom-export?ids=${ids.join(",")}&source=character-rom-editor`);
-  }, [selectedIds, router]);
-
-  const confirmDeleteMultiple = useCallback(async () => {
-    if (deleteMultipleIds.length === 0) return;
-
-    try {
-      setIsDeletingMultiple(true);
-      // Delete each selected set
-      for (const id of deleteMultipleIds) {
-        await deleteSet(id);
-      }
-      toast.success(`${deleteMultipleIds.length} character set(s) deleted`);
-      setSelectedIds(new Set());
-      setSelectionMode(false);
-    } catch (e) {
-      console.error("Failed to delete:", e);
-      toast.error("Failed to delete character sets");
-    } finally {
-      setIsDeletingMultiple(false);
-      setDeleteMultipleIds([]);
-    }
-  }, [deleteMultipleIds, deleteSet, toast]);
+    itemActions.handleSelectAll(selectableIds);
+  }, [paginatedResult.items, itemActions]);
 
   // Use pure function to check if filters are active
   const hasActiveFilters = checkActiveFilters(filterState);
 
   // Find the set being deleted for confirmation
-  const setToDelete = deleteId ? characterSets.find((s) => s.metadata.id === deleteId) : null;
-
-  // Find the set being renamed
-  const setToRename = renameId ? characterSets.find((s) => s.metadata.id === renameId) : null;
+  const setToDelete = pageState.deleteId ? characterSets.find((s) => s.metadata.id === pageState.deleteId) : null;
 
   // Find the set for metadata editing
-  const setToEditMetadata = editMetadataId ? characterSets.find((s) => s.metadata.id === editMetadataId) : null;
-
-  // Header actions for the library page
-  const headerActions = (
-    <>
-      {onboarding.hasCompleted || onboarding.hasDismissed ? (
-        <Tooltip content="Restart onboarding tour" position="bottom">
-          <button
-            onClick={onboarding.start}
-            className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
-          >
-            <svg className="w-4 h-4 min-[1120px]:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span className="hidden min-[1120px]:inline">Tour</span>
-          </button>
-        </Tooltip>
-      ) : null}
-      <Tooltip content="Create a new character set from scratch" position="bottom">
-        <Button href="/tools/character-rom-editor/add" variant="pink">
-          <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          <span className="hidden min-[1120px]:inline">Add</span>
-        </Button>
-      </Tooltip>
-      <Tooltip content="Import from binary, image, font, or code" position="bottom">
-        <Button href="/tools/character-rom-editor/import" variant="cyan">
-          <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-            />
-          </svg>
-          <span className="hidden min-[1120px]:inline">Import</span>
-        </Button>
-      </Tooltip>
-      {isOwnerMode && (
-        <Tooltip content="Export multiple character sets to JSON" position="bottom">
-          <Button href="/tools/character-rom-editor/export-all" variant="amber">
-            <svg className="w-4 h-4 min-[1120px]:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-              />
-            </svg>
-            <span className="hidden min-[1120px]:inline">Export</span>
-          </Button>
-        </Tooltip>
-      )}
-    </>
-  );
+  const setToEditMetadata = pageState.editMetadataId ? characterSets.find((s) => s.metadata.id === pageState.editMetadataId) : null;
 
   return (
-    <PageLayout
+    <LibraryPageLayout
       title="Character ROM Editor"
-      titleColor="cyan"
       description="Design, edit, and export character sets for vintage computer systems"
-      backUrl="/tools"
-      backText="Back to Tools"
-      headerActions={headerActions}
-    >
-      {/* Filters */}
-      <div className="mb-6">
+      onTourStart={onboarding.start}
+      showTourButton={onboarding.hasCompleted || onboarding.hasDismissed}
+      addButton={{ href: "/tools/character-rom-editor/add" }}
+      importButton={{ href: "/tools/character-rom-editor/import" }}
+      exportButton={{ href: "/tools/character-rom-editor/export-all" }}
+      isOwnerMode={isOwnerMode}
+      tourTooltip="Restart onboarding tour"
+      addTooltip="Create a new character set from scratch"
+      importTooltip="Import from binary, image, font, or code"
+      exportTooltip="Export multiple character sets to JSON"
+      renderFilters={() => (
         <LibraryFilters
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -611,202 +367,111 @@ export function Page() {
           availableOrigins={availableOrigins}
           originFilters={originFilters}
           onOriginFilterChange={handleOriginFilterChange}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSortFieldChange={handleSortFieldChange}
-          onSortDirectionToggle={handleSortDirectionToggle}
+          sortField={sortPagination.sortField}
+          sortDirection={sortPagination.sortDirection}
+          onSortFieldChange={sortPagination.setSortField}
+          onSortDirectionToggle={sortPagination.toggleSortDirection}
           totalCount={characterSets.length}
           filteredCount={filteredSets.length}
           pagination={paginatedResult}
-          onPageSizeChange={handlePageSizeChange}
-          onPageChange={handlePageChange}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          selectionMode={selectionMode}
-          onEnterSelectionMode={handleEnterSelectionMode}
-          selectedCount={selectedIds.size}
+          onPageSizeChange={sortPagination.setPageSize}
+          onPageChange={sortPagination.setCurrentPage}
+          viewMode={pageState.viewMode}
+          onViewModeChange={pageState.setViewMode}
+          selectionMode={pageState.selectionMode}
+          onEnterSelectionMode={itemActions.handleEnterSelectionMode}
+          selectedCount={pageState.selectedIds.size}
           onSelectAll={handleSelectAll}
-          onCancelSelection={handleCancelSelection}
-          onDeleteSelected={handleDeleteSelected}
+          onCancelSelection={itemActions.handleCancelSelection}
+          onDeleteSelected={itemActions.handleDeleteSelected}
           onExportSelected={handleExportSelected}
         />
-      </div>
-
-      {/* Content */}
-      {error ? (
-        <LibraryGridError error={error} onRetry={refresh} />
-      ) : hasActiveFilters && filteredSets.length === 0 ? (
-        <LibraryGridEmptyResults onClearFilters={handleClearFilters} />
-      ) : (
-        <LibraryGrid
-          characterSets={paginatedResult.items}
-          viewMode={viewMode}
-          loading={loading}
-          selectionMode={selectionMode}
-          selectedIds={selectedIds}
-          onSelect={handleSelect}
-          onEdit={handleEdit}
-          onExport={handleExport}
-          onDelete={handleDelete}
-          onDuplicate={handleDuplicate}
-          onRename={handleRename}
-          onEditMetadata={handleEditMetadata}
-          onTogglePinned={handleTogglePinned}
-          onImport={handleImport}
-          onCreate={handleCreate}
-        />
       )}
-
-      {/* Delete confirmation modal */}
-      {deleteId && setToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDeleteId(null)} />
-
-          {/* Modal */}
-          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 max-w-md w-full shadow-xl">
-            <h2 className="text-lg font-semibold text-gray-200 mb-2">Delete Character Set</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              Are you sure you want to delete &quot;{setToDelete.metadata.name}
-              &quot;? This action cannot be undone.
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteId(null)}
-                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                disabled={isDeleting}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDelete}
-                className="px-4 py-2 text-sm bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors disabled:opacity-50"
-                disabled={isDeleting}
-              >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+      renderContent={() => (
+        <>
+          {error ? (
+            <LibraryGridError error={error} onRetry={refresh} />
+          ) : hasActiveFilters && filteredSets.length === 0 ? (
+            <LibraryGridEmptyResults onClearFilters={handleClearFilters} />
+          ) : (
+            <LibraryGrid
+              characterSets={paginatedResult.items}
+              viewMode={pageState.viewMode}
+              loading={loading}
+              selectionMode={pageState.selectionMode}
+              selectedIds={pageState.selectedIds}
+              onSelect={itemActions.handleSelect}
+              onEdit={handleEdit}
+              onExport={handleExport}
+              onDelete={itemActions.handleDelete}
+              onDuplicate={handleDuplicate}
+              onRename={itemActions.handleRename}
+              onEditMetadata={itemActions.handleEditMetadata}
+              onTogglePinned={itemActions.handleTogglePinned}
+              onImport={handleImport}
+              onCreate={handleCreate}
+            />
+          )}
+        </>
       )}
-
-      {/* Delete multiple confirmation modal */}
-      {deleteMultipleIds.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDeleteMultipleIds([])} />
-
-          {/* Modal */}
-          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 max-w-md w-full shadow-xl">
-            <h2 className="text-lg font-semibold text-gray-200 mb-2">Delete Character Sets</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              Are you sure you want to delete {deleteMultipleIds.length} character set
-              {deleteMultipleIds.length !== 1 ? "s" : ""}? This action cannot be undone.
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteMultipleIds([])}
-                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                disabled={isDeletingMultiple}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDeleteMultiple}
-                className="px-4 py-2 text-sm bg-red-500/20 text-red-400 rounded hover:bg-red-500/30 transition-colors disabled:opacity-50"
-                disabled={isDeletingMultiple}
-              >
-                {isDeletingMultiple ? "Deleting..." : `Delete ${deleteMultipleIds.length}`}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Rename modal */}
-      {renameId && setToRename && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => {
-              setRenameId(null);
-              setRenameName("");
-            }}
+      renderModals={() => (
+        <>
+          {/* Delete confirmation modal */}
+          <DeleteConfirmModal
+            isOpen={!!pageState.deleteId && !!setToDelete}
+            itemName={setToDelete?.metadata.name ?? ""}
+            itemLabel="character set"
+            onConfirm={itemActions.confirmDelete}
+            onCancel={() => pageState.setDeleteId(null)}
           />
 
-          {/* Modal */}
-          <div className="relative bg-retro-navy border border-retro-grid/50 rounded-lg p-6 max-w-md w-full shadow-xl">
-            <h2 className="text-lg font-semibold text-gray-200 mb-4">Rename Character Set</h2>
+          {/* Delete multiple confirmation modal */}
+          <DeleteMultipleConfirmModal
+            isOpen={pageState.deleteMultipleIds.length > 0}
+            count={pageState.deleteMultipleIds.length}
+            itemLabel="character set"
+            onConfirm={itemActions.confirmDeleteMultiple}
+            onCancel={pageState.clearDeleteMultiple}
+          />
 
-            <input
-              type="text"
-              value={renameName}
-              onChange={(e) => setRenameName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && renameName.trim()) {
-                  confirmRename();
-                } else if (e.key === "Escape") {
-                  setRenameId(null);
-                  setRenameName("");
-                }
-              }}
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-gray-200 text-sm focus:outline-none focus:border-retro-cyan transition-colors"
-              placeholder="Enter new name..."
-              autoFocus
-              disabled={isRenaming}
+          {/* Rename modal */}
+          <RenameModal
+            isOpen={!!pageState.renameId}
+            currentName={pageState.renameName}
+            itemLabel="Character Set"
+            isLoading={pageState.isRenaming}
+            onNameChange={pageState.setRenameName}
+            onRename={itemActions.confirmRename}
+            onClose={pageState.cancelRename}
+          />
+
+          {/* Edit metadata modal */}
+          {setToEditMetadata && (
+            <MetadataEditModal
+              isOpen={!!pageState.editMetadataId}
+              onClose={() => pageState.setEditMetadataId(null)}
+              metadata={setToEditMetadata.metadata}
+              onSave={itemActions.handleSaveMetadata}
             />
+          )}
 
-            <div className="flex justify-end gap-3 mt-4">
-              <button
-                onClick={() => {
-                  setRenameId(null);
-                  setRenameName("");
-                }}
-                className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
-                disabled={isRenaming}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmRename}
-                className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors disabled:opacity-50"
-                disabled={isRenaming || !renameName.trim()}
-              >
-                {isRenaming ? "Renaming..." : "Rename"}
-              </button>
-            </div>
-          </div>
-        </div>
+          {/* Onboarding tour */}
+          <OnboardingTour
+            isActive={onboarding.isActive}
+            currentStep={onboarding.currentStepData}
+            stepIndex={onboarding.currentStep}
+            totalSteps={onboarding.totalSteps}
+            isFirstStep={onboarding.isFirstStep}
+            isLastStep={onboarding.isLastStep}
+            onNext={onboarding.next}
+            onPrev={onboarding.prev}
+            onSkip={onboarding.skip}
+          />
+
+          {/* Database corruption dialog */}
+          <DatabaseCorruptionDialog isOpen={isCorrupted} errorMessage={errorMessage} />
+        </>
       )}
-
-      {/* Edit metadata modal */}
-      {setToEditMetadata && (
-        <MetadataEditModal
-          isOpen={!!editMetadataId}
-          onClose={() => setEditMetadataId(null)}
-          metadata={setToEditMetadata.metadata}
-          onSave={handleSaveMetadata}
-        />
-      )}
-
-      {/* Onboarding tour */}
-      <OnboardingTour
-        isActive={onboarding.isActive}
-        currentStep={onboarding.currentStepData}
-        stepIndex={onboarding.currentStep}
-        totalSteps={onboarding.totalSteps}
-        isFirstStep={onboarding.isFirstStep}
-        isLastStep={onboarding.isLastStep}
-        onNext={onboarding.next}
-        onPrev={onboarding.prev}
-        onSkip={onboarding.skip}
-      />
-
-      {/* Database corruption dialog */}
-      <DatabaseCorruptionDialog isOpen={isCorrupted} errorMessage={errorMessage} />
-    </PageLayout>
+    />
   );
 }

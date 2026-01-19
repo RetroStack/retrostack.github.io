@@ -1,0 +1,732 @@
+import { renderHook, act } from "@testing-library/react";
+import { useLibraryItemActions } from "../useLibraryItemActions";
+import { useLibraryPageState } from "../useLibraryPageState";
+
+// Mock item type
+interface TestItem {
+  metadata: {
+    id: string;
+    name: string;
+  };
+}
+
+// Mock metadata type
+interface TestMetadata {
+  name: string;
+  description?: string;
+}
+
+// Test item factory
+function createTestItem(id: string, name: string): TestItem {
+  return { metadata: { id, name } };
+}
+
+// Mock toast
+const createMockToast = () => ({
+  success: jest.fn(),
+  error: jest.fn(),
+});
+
+// Mock async functions
+const createMockOperations = () => ({
+  deleteItem: jest.fn().mockResolvedValue(undefined),
+  deleteMultiple: jest.fn().mockResolvedValue(undefined),
+  renameItem: jest.fn().mockResolvedValue(undefined),
+  updateMetadata: jest.fn().mockResolvedValue(undefined),
+  togglePinned: jest.fn().mockResolvedValue(undefined),
+});
+
+describe("useLibraryItemActions", () => {
+  describe("delete handlers", () => {
+    it("handleDelete sets deleteId in pageState", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.actions.handleDelete("item-1");
+      });
+
+      expect(result.current.pageState.deleteId).toBe("item-1");
+    });
+
+    it("confirmDelete calls deleteItem and shows success toast", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      // Set deleteId first
+      act(() => {
+        result.current.pageState.setDeleteId("item-1");
+      });
+
+      // Call confirmDelete
+      await act(async () => {
+        await result.current.actions.confirmDelete();
+      });
+
+      expect(ops.deleteItem).toHaveBeenCalledWith("item-1");
+      expect(toast.success).toHaveBeenCalledWith("Item deleted");
+      expect(result.current.pageState.deleteId).toBeNull();
+    });
+
+    it("confirmDelete shows error toast on failure", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      ops.deleteItem.mockRejectedValue(new Error("Delete failed"));
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.setDeleteId("item-1");
+      });
+
+      await act(async () => {
+        await result.current.actions.confirmDelete();
+      });
+
+      expect(toast.error).toHaveBeenCalledWith("Failed to delete item");
+    });
+
+    it("confirmDeleteMultiple uses deleteMultiple when provided", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [
+        createTestItem("item-1", "Item 1"),
+        createTestItem("item-2", "Item 2"),
+      ];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          deleteMultiple: ops.deleteMultiple,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      // Select items
+      act(() => {
+        result.current.pageState.toggleSelection("item-1", true);
+        result.current.pageState.toggleSelection("item-2", true);
+      });
+
+      // Verify selection
+      expect(result.current.pageState.selectedIds.size).toBe(2);
+
+      // Confirm delete multiple (populate deleteMultipleIds from selectedIds)
+      act(() => {
+        result.current.pageState.confirmDeleteMultiple();
+      });
+
+      // Verify deleteMultipleIds is populated
+      expect(result.current.pageState.deleteMultipleIds).toHaveLength(2);
+
+      await act(async () => {
+        await result.current.actions.confirmDeleteMultiple();
+      });
+
+      expect(ops.deleteMultiple).toHaveBeenCalledWith(["item-1", "item-2"]);
+      expect(ops.deleteItem).not.toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith("2 items deleted");
+    });
+
+    it("confirmDeleteMultiple falls back to sequential deletion without deleteMultiple", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [
+        createTestItem("item-1", "Item 1"),
+        createTestItem("item-2", "Item 2"),
+      ];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          // deleteMultiple not provided
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      // Select items
+      act(() => {
+        result.current.pageState.toggleSelection("item-1", true);
+        result.current.pageState.toggleSelection("item-2", true);
+      });
+
+      // Confirm delete multiple
+      act(() => {
+        result.current.pageState.confirmDeleteMultiple();
+      });
+
+      // Verify deleteMultipleIds is populated
+      expect(result.current.pageState.deleteMultipleIds).toHaveLength(2);
+
+      await act(async () => {
+        await result.current.actions.confirmDeleteMultiple();
+      });
+
+      expect(ops.deleteItem).toHaveBeenCalledTimes(2);
+      expect(toast.success).toHaveBeenCalledWith("2 items deleted");
+    });
+  });
+
+  describe("rename handlers", () => {
+    it("handleRename starts rename with item name", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Test Item")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.actions.handleRename("item-1");
+      });
+
+      expect(result.current.pageState.renameId).toBe("item-1");
+      expect(result.current.pageState.renameName).toBe("Test Item");
+    });
+
+    it("confirmRename calls renameItem and shows success toast", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Test Item")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.startRename("item-1", "Test Item");
+        result.current.pageState.setRenameName("New Name");
+      });
+
+      await act(async () => {
+        await result.current.actions.confirmRename();
+      });
+
+      expect(ops.renameItem).toHaveBeenCalledWith("item-1", "New Name");
+      expect(toast.success).toHaveBeenCalledWith("Item renamed");
+      expect(result.current.pageState.renameId).toBeNull();
+    });
+
+    it("confirmRename shows error toast on failure", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      ops.renameItem.mockRejectedValue(new Error("Rename failed"));
+      const items = [createTestItem("item-1", "Test Item")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.startRename("item-1", "Test Item");
+        result.current.pageState.setRenameName("New Name");
+      });
+
+      await act(async () => {
+        await result.current.actions.confirmRename();
+      });
+
+      expect(toast.error).toHaveBeenCalledWith("Failed to rename item");
+    });
+  });
+
+  describe("metadata handlers", () => {
+    it("handleEditMetadata sets editMetadataId in pageState", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.actions.handleEditMetadata("item-1");
+      });
+
+      expect(result.current.pageState.editMetadataId).toBe("item-1");
+    });
+
+    it("handleSaveMetadata calls updateMetadata and shows success toast", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.setEditMetadataId("item-1");
+      });
+
+      const newMetadata: TestMetadata = { name: "New Name", description: "New description" };
+
+      await act(async () => {
+        await result.current.actions.handleSaveMetadata(newMetadata);
+      });
+
+      expect(ops.updateMetadata).toHaveBeenCalledWith("item-1", newMetadata);
+      expect(toast.success).toHaveBeenCalledWith("Metadata updated");
+      expect(result.current.pageState.editMetadataId).toBeNull();
+    });
+  });
+
+  describe("toggle pinned handler", () => {
+    it("handleTogglePinned calls togglePinned", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      await act(async () => {
+        await result.current.actions.handleTogglePinned("item-1");
+      });
+
+      expect(ops.togglePinned).toHaveBeenCalledWith("item-1");
+    });
+
+    it("handleTogglePinned shows error toast on failure", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      ops.togglePinned.mockRejectedValue(new Error("Toggle failed"));
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      await act(async () => {
+        await result.current.actions.handleTogglePinned("item-1");
+      });
+
+      expect(toast.error).toHaveBeenCalledWith("Failed to toggle pinned status");
+    });
+  });
+
+  describe("selection handlers", () => {
+    it("handleSelect toggles selection in pageState", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.actions.handleSelect("item-1", true);
+      });
+
+      expect(result.current.pageState.selectedIds.has("item-1")).toBe(true);
+
+      act(() => {
+        result.current.actions.handleSelect("item-1", false);
+      });
+
+      expect(result.current.pageState.selectedIds.has("item-1")).toBe(false);
+    });
+
+    it("handleSelectAll selects all provided ids", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [
+        createTestItem("item-1", "Item 1"),
+        createTestItem("item-2", "Item 2"),
+      ];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.actions.handleSelectAll(["item-1", "item-2"]);
+      });
+
+      expect(result.current.pageState.selectedIds.size).toBe(2);
+      expect(result.current.pageState.selectedIds.has("item-1")).toBe(true);
+      expect(result.current.pageState.selectedIds.has("item-2")).toBe(true);
+    });
+
+    it("handleCancelSelection exits selection mode", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.enterSelectionMode();
+        result.current.pageState.toggleSelection("item-1", true);
+      });
+
+      expect(result.current.pageState.selectionMode).toBe(true);
+      expect(result.current.pageState.selectedIds.size).toBe(1);
+
+      act(() => {
+        result.current.actions.handleCancelSelection();
+      });
+
+      expect(result.current.pageState.selectionMode).toBe(false);
+      expect(result.current.pageState.selectedIds.size).toBe(0);
+    });
+
+    it("handleEnterSelectionMode enters selection mode", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      expect(result.current.pageState.selectionMode).toBe(false);
+
+      act(() => {
+        result.current.actions.handleEnterSelectionMode();
+      });
+
+      expect(result.current.pageState.selectionMode).toBe(true);
+    });
+
+    it("handleDeleteSelected confirms delete multiple", () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [
+        createTestItem("item-1", "Item 1"),
+        createTestItem("item-2", "Item 2"),
+      ];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.toggleSelection("item-1", true);
+        result.current.pageState.toggleSelection("item-2", true);
+      });
+
+      act(() => {
+        result.current.actions.handleDeleteSelected();
+      });
+
+      expect(result.current.pageState.deleteMultipleIds).toHaveLength(2);
+    });
+  });
+
+  describe("custom item labels", () => {
+    it("uses singular label for single item messages", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1")];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "character set",
+        });
+        return { pageState, actions };
+      });
+
+      act(() => {
+        result.current.pageState.setDeleteId("item-1");
+      });
+
+      await act(async () => {
+        await result.current.actions.confirmDelete();
+      });
+
+      expect(toast.success).toHaveBeenCalledWith("Character set deleted");
+    });
+
+    it("uses custom plural label for multiple items", async () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [
+        createTestItem("item-1", "Item 1"),
+        createTestItem("item-2", "Item 2"),
+      ];
+
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "document",
+          itemLabelPlural: "documents",
+        });
+        return { pageState, actions };
+      });
+
+      // Select items
+      act(() => {
+        result.current.pageState.toggleSelection("item-1", true);
+        result.current.pageState.toggleSelection("item-2", true);
+      });
+
+      // Confirm delete multiple
+      act(() => {
+        result.current.pageState.confirmDeleteMultiple();
+      });
+
+      // Verify deleteMultipleIds is populated
+      expect(result.current.pageState.deleteMultipleIds).toHaveLength(2);
+
+      await act(async () => {
+        await result.current.actions.confirmDeleteMultiple();
+      });
+
+      expect(toast.success).toHaveBeenCalledWith("2 documents deleted");
+    });
+  });
+});
