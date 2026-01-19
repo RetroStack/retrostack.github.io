@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import {
   copyCharacterAsPng,
@@ -22,6 +22,7 @@ import {
 } from "@/tools/character-editor/lib/clipboard";
 import type { PngOptions } from "@/tools/character-editor/lib/exports";
 import { TextParseResult } from "@/tools/character-editor/lib/import/textImport";
+import { useAsyncOperationState } from "@/core/hooks/useAsyncOperationState";
 
 export interface UseClipboardOptions {
   config: CharacterSetConfig;
@@ -57,155 +58,106 @@ export interface UseClipboardReturn {
  */
 export function useClipboard(options: UseClipboardOptions): UseClipboardReturn {
   const { config, onPasteImage, onPasteCharacters, onError, onSuccess } = options;
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const handleError = useCallback(
-    (err: unknown) => {
-      const message = err instanceof Error ? err.message : "Clipboard operation failed";
-      setError(message);
-      onError?.(message);
-    },
-    [onError],
-  );
-
-  const handleSuccess = useCallback(
-    (message: string) => {
-      setError(null);
-      onSuccess?.(message);
-    },
-    [onSuccess],
-  );
+  const { loading, error, execute } = useAsyncOperationState({
+    onSuccess,
+    onError,
+    defaultErrorMessage: "Clipboard operation failed",
+  });
 
   const copyCharacter = useCallback(
     async (character: Character, pngOptions?: Partial<PngOptions>) => {
-      setLoading(true);
-      setError(null);
-      try {
-        await copyCharacterAsPng(character, config, pngOptions);
-        handleSuccess("Character copied to clipboard as image");
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setLoading(false);
-      }
+      await execute(
+        () => copyCharacterAsPng(character, config, pngOptions),
+        { successMessage: "Character copied to clipboard as image" }
+      );
     },
-    [config, handleError, handleSuccess],
+    [config, execute],
   );
 
   const copyCharacters = useCallback(
     async (characters: Character[], pngOptions?: Partial<PngOptions>) => {
-      setLoading(true);
-      setError(null);
-      try {
-        await copyCharactersAsPng(characters, config, pngOptions);
-        handleSuccess(`${characters.length} character${characters.length !== 1 ? "s" : ""} copied to clipboard`);
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setLoading(false);
-      }
+      await execute(
+        () => copyCharactersAsPng(characters, config, pngOptions),
+        {
+          successMessage: `${characters.length} character${characters.length !== 1 ? "s" : ""} copied to clipboard`,
+        }
+      );
     },
-    [config, handleError, handleSuccess],
+    [config, execute],
   );
 
   const copyAsCHeaderFn = useCallback(
     async (characters: Character[]) => {
-      setLoading(true);
-      setError(null);
-      try {
-        await copyAsCode(characters, config, "c-header");
-        handleSuccess("Copied as C header code");
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setLoading(false);
-      }
+      await execute(
+        () => copyAsCode(characters, config, "c-header"),
+        { successMessage: "Copied as C header code" }
+      );
     },
-    [config, handleError, handleSuccess],
+    [config, execute],
   );
 
   const copyAsAssemblyFn = useCallback(
     async (characters: Character[]) => {
-      setLoading(true);
-      setError(null);
-      try {
-        await copyAsCode(characters, config, "assembly");
-        handleSuccess("Copied as assembly code");
-      } catch (err) {
-        handleError(err);
-      } finally {
-        setLoading(false);
-      }
+      await execute(
+        () => copyAsCode(characters, config, "assembly"),
+        { successMessage: "Copied as assembly code" }
+      );
     },
-    [config, handleError, handleSuccess],
+    [config, execute],
   );
 
   const pasteImage = useCallback(async (): Promise<ImageData | null> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const imageData = await pasteImageFromClipboard();
-      if (imageData) {
-        onPasteImage?.(imageData);
-        handleSuccess("Image pasted from clipboard");
-      }
-      return imageData;
-    } catch (err) {
-      handleError(err);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, [handleError, handleSuccess, onPasteImage]);
+    const imageData = await execute(
+      async () => {
+        const data = await pasteImageFromClipboard();
+        if (data) {
+          onPasteImage?.(data);
+        }
+        return data;
+      },
+      { successMessage: "Image pasted from clipboard" }
+    );
+    return imageData;
+  }, [execute, onPasteImage]);
 
   const pasteCode = useCallback(async (): Promise<TextParseResult | null> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await pasteCodeFromClipboard(config);
-      if (result && result.characters.length > 0) {
-        onPasteCharacters?.(result.characters);
-        handleSuccess(
-          `Parsed ${result.characters.length} character${result.characters.length !== 1 ? "s" : ""} from clipboard`,
-        );
+    const result = await execute(
+      async () => {
+        const parseResult = await pasteCodeFromClipboard(config);
+        if (parseResult && parseResult.characters.length > 0) {
+          onPasteCharacters?.(parseResult.characters);
+        }
+        return parseResult;
+      },
+      {
+        successMessage: "Characters parsed from clipboard",
       }
-      return result;
-    } catch (err) {
-      handleError(err);
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, [config, handleError, handleSuccess, onPasteCharacters]);
+    );
+    return result;
+  }, [config, execute, onPasteCharacters]);
 
   const paste = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await smartPaste(config);
+    await execute(
+      async () => {
+        const result = await smartPaste(config);
 
-      switch (result.type) {
-        case "image":
-          onPasteImage?.(result.data);
-          handleSuccess("Image pasted from clipboard");
-          break;
-        case "code":
-          onPasteCharacters?.(result.data.characters);
-          handleSuccess(
-            `Parsed ${result.data.characters.length} character${result.data.characters.length !== 1 ? "s" : ""} from clipboard`,
-          );
-          break;
-        case "none":
-          // Don't set error for empty clipboard, just do nothing
-          break;
+        switch (result.type) {
+          case "image":
+            onPasteImage?.(result.data);
+            return { type: "image" as const, message: "Image pasted from clipboard" };
+          case "code":
+            onPasteCharacters?.(result.data.characters);
+            return {
+              type: "code" as const,
+              message: `Parsed ${result.data.characters.length} character${result.data.characters.length !== 1 ? "s" : ""} from clipboard`,
+            };
+          case "none":
+            return { type: "none" as const, message: "" };
+        }
       }
-    } catch (err) {
-      handleError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [config, handleError, handleSuccess, onPasteCharacters, onPasteImage]);
+    );
+  }, [config, execute, onPasteCharacters, onPasteImage]);
 
   return {
     loading,

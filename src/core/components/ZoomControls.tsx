@@ -1,10 +1,10 @@
 /**
  * Zoom Controls Component
  *
- * Zoom controls for the character editor interface.
+ * Generic zoom controls for editor interfaces.
  * Features zoom in/out buttons and optional zoom-to-fit button.
  *
- * @module tools/character-editor/components/editor/ZoomControls
+ * @module core/components/ZoomControls
  */
 "use client";
 

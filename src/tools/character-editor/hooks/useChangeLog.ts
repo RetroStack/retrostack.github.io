@@ -1,24 +1,22 @@
 /**
- * Change Log Hook
+ * Change Log Hook (Character Editor)
  *
- * Tracks operations performed in the editor for debugging and user feedback.
- * Maintains a rolling log of changes with:
- * - Operation type (edit, add, delete, transform, etc.)
- * - Human-readable description
- * - Affected character indices
- * - Timestamps
- *
- * Provides export functionality for sharing/debugging and color/icon
- * helpers for UI display.
+ * Wraps the generic useChangeLog hook with character editor-specific
+ * operation types and provides UI helpers for colors and icons.
  *
  * @module hooks/character-editor/useChangeLog
  */
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import {
+  useChangeLog as useChangeLogBase,
+  type ChangeLogEntry as ChangeLogEntryBase,
+  type UseChangeLogOptions,
+  type UseChangeLogResult as UseChangeLogResultBase,
+} from "@/core/editor/hooks/useChangeLog";
 
 /**
- * Types of operations that can be logged
+ * Types of operations that can be logged in the character editor
  */
 export type ChangeOperationType =
   | "edit"
@@ -33,152 +31,31 @@ export type ChangeOperationType =
   | "batch";
 
 /**
- * A single change log entry
+ * A character editor change log entry
  */
-export interface ChangeLogEntry {
-  /** Unique entry ID */
-  id: string;
-  /** When the change occurred */
-  timestamp: number;
-  /** Type of operation */
-  type: ChangeOperationType;
-  /** Human-readable description */
-  description: string;
-  /** Affected character indices */
-  affectedIndices: number[];
-  /** Optional details */
-  details?: string;
-}
-
-export interface UseChangeLogOptions {
-  /** Maximum number of entries to keep */
-  maxEntries?: number;
-  /** Whether logging is enabled */
-  enabled?: boolean;
-}
-
-export interface UseChangeLogResult {
-  /** List of log entries */
-  entries: ChangeLogEntry[];
-  /** Log a new operation */
-  log: (type: ChangeOperationType, description: string, affectedIndices?: number[], details?: string) => void;
-  /** Clear all log entries */
-  clear: () => void;
-  /** Export log as text */
-  exportAsText: () => string;
-  /** Get entry by ID */
-  getEntry: (id: string) => ChangeLogEntry | undefined;
-  /** Total number of entries */
-  count: number;
-}
+export type ChangeLogEntry = ChangeLogEntryBase<ChangeOperationType>;
 
 /**
- * Generate a unique ID
+ * Result type for the character editor change log hook
  */
-function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-}
+export type UseChangeLogResult = UseChangeLogResultBase<ChangeOperationType>;
 
 /**
- * Hook for tracking changes/operations in the editor
+ * Hook for tracking changes/operations in the character editor
  */
 export function useChangeLog(options: UseChangeLogOptions = {}): UseChangeLogResult {
-  const { maxEntries = 100, enabled = true } = options;
-
-  const [entries, setEntries] = useState<ChangeLogEntry[]>([]);
-  const idCounterRef = useRef(0);
-
-  // Log a new operation
-  const log = useCallback(
-    (
-      type: ChangeOperationType,
-      description: string,
-      affectedIndices: number[] = [],
-      details?: string
-    ) => {
-      if (!enabled) return;
-
-      const entry: ChangeLogEntry = {
-        id: generateId() + "-" + (idCounterRef.current++),
-        timestamp: Date.now(),
-        type,
-        description,
-        affectedIndices,
-        details,
-      };
-
-      setEntries((prev) => {
-        const newEntries = [entry, ...prev];
-        // Trim to max entries
-        if (newEntries.length > maxEntries) {
-          return newEntries.slice(0, maxEntries);
-        }
-        return newEntries;
-      });
-    },
-    [enabled, maxEntries]
-  );
-
-  // Clear all entries
-  const clear = useCallback(() => {
-    setEntries([]);
-  }, []);
-
-  // Export log as text
-  const exportAsText = useCallback(() => {
-    if (entries.length === 0) {
-      return "No changes logged.";
-    }
-
-    const lines = [
-      "Character ROM Editor - Change Log",
-      `Exported: ${new Date().toLocaleString()}`,
-      `Total entries: ${entries.length}`,
-      "",
-      "---",
-      "",
-    ];
-
-    // Reverse to show oldest first in export
-    const sortedEntries = [...entries].reverse();
-
-    for (const entry of sortedEntries) {
-      const time = new Date(entry.timestamp).toLocaleTimeString();
-      const date = new Date(entry.timestamp).toLocaleDateString();
-      lines.push(`[${date} ${time}] ${entry.type.toUpperCase()}`);
-      lines.push(`  ${entry.description}`);
-      if (entry.affectedIndices.length > 0) {
-        const indices = entry.affectedIndices.length <= 5
-          ? entry.affectedIndices.map((i) => `#${i}`).join(", ")
-          : `${entry.affectedIndices.slice(0, 5).map((i) => `#${i}`).join(", ")} +${entry.affectedIndices.length - 5} more`;
-        lines.push(`  Affected: ${indices}`);
-      }
-      if (entry.details) {
-        lines.push(`  Details: ${entry.details}`);
-      }
-      lines.push("");
-    }
-
-    return lines.join("\n");
-  }, [entries]);
-
-  // Get entry by ID
-  const getEntry = useCallback(
-    (id: string) => {
-      return entries.find((e) => e.id === id);
-    },
-    [entries]
-  );
-
-  return {
-    entries,
-    log,
-    clear,
-    exportAsText,
-    getEntry,
-    count: entries.length,
-  };
+  return useChangeLogBase<ChangeOperationType>({
+    ...options,
+    exportTitle: options.exportTitle ?? "Character ROM Editor - Change Log",
+  });
 }
+
+// Re-export the options type for convenience
+export type { UseChangeLogOptions };
+
+// ============================================================================
+// UI Helpers (Character Editor Specific)
+// ============================================================================
 
 /**
  * Get a display name for an operation type

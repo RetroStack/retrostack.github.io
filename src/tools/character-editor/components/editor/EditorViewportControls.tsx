@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { ZoomControls } from "@/tools/character-editor/components/editor/ZoomControls";
+import { ZoomControls } from "@/core/components/ZoomControls";
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
 import type { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 
