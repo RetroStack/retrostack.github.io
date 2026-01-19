@@ -1,5 +1,5 @@
 /**
- * History Slider Component
+ * Editor History Slider Component
  *
  * A visual timeline slider for navigating undo/redo history.
  * Features:
@@ -10,15 +10,15 @@
  * - Shows grayed-out future entries when available
  * - Clear history button
  *
- * @module components/character-editor/editor/HistorySlider
+ * @module core/editor/sections/EditorHistorySlider
  */
 "use client";
 
 import { useCallback, useRef, useState, useEffect } from "react";
-import type { HistoryEntry } from "@/tools/character-editor/hooks/useUndoRedo";
+import type { HistoryEntry } from "@/core/editor/lib/types";
 import { TrashIcon } from "@/core/components/icons/FileIcons";
 
-interface HistorySliderProps<T> {
+export interface EditorHistorySliderProps<T> {
   /** Full history timeline */
   history: HistoryEntry<T>[];
   /** Current position in history */
@@ -33,13 +33,15 @@ interface HistorySliderProps<T> {
   onClear?: () => void;
   /** Compact mode - only shows the slider, no labels or buttons */
   compact?: boolean;
+  /** Additional CSS classes */
+  className?: string;
 }
 
 /**
  * History timeline slider for navigating undo/redo states
  * Shows a visual timeline with tick marks and allows jumping to any point
  */
-export function HistorySlider<T>({
+export function EditorHistorySlider<T>({
   history,
   currentIndex,
   onJump,
@@ -47,7 +49,8 @@ export function HistorySlider<T>({
   totalEntries,
   onClear,
   compact = false,
-}: HistorySliderProps<T>) {
+  className = "",
+}: EditorHistorySliderProps<T>) {
   const sliderRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -176,8 +179,10 @@ export function HistorySlider<T>({
   // Don't render if no history
   if (history.length <= 1 && !canRedo) {
     return (
-      <div className="h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center justify-center">
-        <span className="text-[10px] text-gray-500">{compact ? "—" : "No history yet"}</span>
+      <div
+        className={`h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center justify-center ${className}`}
+      >
+        <span className="text-[10px] text-gray-500">No history yet</span>
       </div>
     );
   }
@@ -188,7 +193,7 @@ export function HistorySlider<T>({
 
   return (
     <div
-      className={`h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center ${compact ? "px-3" : "px-4 gap-3"}`}
+      className={`h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center ${compact ? "px-3" : "px-4 gap-3"} ${className}`}
     >
       {/* Position counter - hidden in compact mode */}
       {!compact && (

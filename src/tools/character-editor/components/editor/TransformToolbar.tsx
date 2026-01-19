@@ -160,7 +160,7 @@ export function TransformToolbar({
   className = "",
   orientation = "vertical",
 }: TransformToolbarProps) {
-  const isSmallScreen = !useIsSmallScreen();
+  const isSmallScreen = useIsSmallScreen();
   // Auto-switch to horizontal on mobile, or use explicit orientation prop
   const isHorizontal = orientation === "horizontal" || (orientation === "vertical" && isSmallScreen);
   // Track which sections are expanded (default: Shift, Rotate, Flip expanded; Modify, Char collapsed)

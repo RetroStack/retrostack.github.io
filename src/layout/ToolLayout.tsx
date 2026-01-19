@@ -12,8 +12,8 @@
  * Designed for full-height tool interfaces that shouldn't scroll
  * the page, only their internal content areas.
  *
- * Mobile behavior:
- * - Sidebars display as bottom sheets on mobile (below lg breakpoint)
+ * Small screen behavior:
+ * - Sidebars display as bottom sheets on small screens (below lg breakpoint)
  * - Floating tab bar at bottom allows toggling sheets
  * - Content area takes full height when sheets are closed
  *
@@ -82,9 +82,9 @@ export function ToolLayout({
 }
 
 /**
- * Additional mobile panel configuration
+ * Small screen panel configuration for bottom sheets
  */
-export interface MobilePanelConfig {
+export interface SmallScreenPanelConfig {
   /** Unique identifier for the panel */
   id: string;
   /** Title shown in bottom sheet header */
@@ -102,7 +102,7 @@ export interface MobilePanelConfig {
  * Use this inside ToolLayout for the main content area.
  * Supports single sidebar (left or right) or dual sidebars (left and right).
  *
- * On mobile (below lg breakpoint), sidebars are rendered as bottom sheets
+ * On small screens (below lg breakpoint), sidebars are rendered as bottom sheets
  * with a floating tab bar for access.
  */
 interface ToolContentProps {
@@ -117,24 +117,24 @@ interface ToolContentProps {
   leftSidebar?: React.ReactNode;
   /** Left sidebar width */
   leftSidebarWidth?: string;
-  /** Left sidebar title (shown in bottom sheet header on mobile) */
+  /** Left sidebar title (shown in bottom sheet header on small screens) */
   leftSidebarTitle?: string;
   /** Right sidebar content */
   rightSidebar?: React.ReactNode;
   /** Right sidebar width */
   rightSidebarWidth?: string;
-  /** Right sidebar title (shown in bottom sheet header on mobile) */
+  /** Right sidebar title (shown in bottom sheet header on small screens) */
   rightSidebarTitle?: string;
-  /** Whether left sidebar should be collapsible on mobile */
+  /** Whether left sidebar should be collapsible on small screens */
   leftSidebarCollapsible?: boolean;
-  /** Whether right sidebar should be collapsible on mobile */
+  /** Whether right sidebar should be collapsible on small screens */
   rightSidebarCollapsible?: boolean;
-  /** Whether to use bottom sheets on mobile (default: true) */
+  /** Whether to use bottom sheets on small screens (default: true) */
   useBottomSheets?: boolean;
-  /** Additional mobile-only panels shown in bottom tab bar */
-  additionalMobilePanels?: MobilePanelConfig[];
-  /** Footer content to show below the tab bar on mobile (e.g., history slider) */
-  mobileFooter?: React.ReactNode;
+  /** Additional small screen panels shown in bottom tab bar */
+  additionalSmallScreenPanels?: SmallScreenPanelConfig[];
+  /** Footer content to show below the tab bar on small screens (e.g., history slider) */
+  smallScreenFooter?: React.ReactNode;
   className?: string;
 }
 
@@ -152,8 +152,8 @@ export function ToolContent({
   leftSidebarCollapsible = true,
   rightSidebarCollapsible = true,
   useBottomSheets = true,
-  additionalMobilePanels = [],
-  mobileFooter,
+  additionalSmallScreenPanels = [],
+  smallScreenFooter,
   className = "",
 }: ToolContentProps) {
   const isSmallScreen = useIsSmallScreen();
@@ -173,9 +173,9 @@ export function ToolContent({
     return <div className={`h-full overflow-auto ${className}`}>{children}</div>;
   }
 
-  // Mobile bottom sheet layout
-  const hasAnyMobilePanel = leftSidebarCollapsible || rightSidebarCollapsible || additionalMobilePanels.length > 0;
-  if (isSmallScreen && useBottomSheets && hasAnyMobilePanel) {
+  // Small screen bottom sheet layout
+  const hasAnySmallScreenPanel = leftSidebarCollapsible || rightSidebarCollapsible || additionalSmallScreenPanels.length > 0;
+  if (isSmallScreen && useBottomSheets && hasAnySmallScreenPanel) {
     // Helper to get active color classes
     const getActiveColorClasses = (color: "cyan" | "pink" | "amber" = "cyan") => {
       switch (color) {
@@ -221,7 +221,7 @@ export function ToolContent({
                 <span className="text-xs">{leftSidebarTitle}</span>
               </button>
             )}
-            {additionalMobilePanels.map((panel) => (
+            {additionalSmallScreenPanels.map((panel) => (
               <button
                 key={panel.id}
                 onClick={() => openSheet(panel.id)}
@@ -263,8 +263,8 @@ export function ToolContent({
             )}
           </div>
 
-          {/* Mobile footer (e.g., history slider) - below tab buttons */}
-          {mobileFooter && <div className="border-t border-retro-grid/30">{mobileFooter}</div>}
+          {/* Small screen footer (e.g., history slider) - below tab buttons */}
+          {smallScreenFooter && <div className="border-t border-retro-grid/30">{smallScreenFooter}</div>}
         </div>
 
         {/* Bottom Sheets */}
@@ -279,7 +279,7 @@ export function ToolContent({
             {effectiveLeftSidebar}
           </BottomSheet>
         )}
-        {additionalMobilePanels.map((panel) => (
+        {additionalSmallScreenPanels.map((panel) => (
           <BottomSheet
             key={panel.id}
             isOpen={activeSheet === panel.id}

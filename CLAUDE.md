@@ -46,6 +46,10 @@ src/
 │
 ├── core/                   # SHARED code (reusable across entire app)
 │   ├── components/         # Reusable UI primitives (Button, Modal, icons/, library/)
+│   ├── editor/             # Editor system (co-located components, hooks, lib)
+│   │   ├── components/     # Editor UI (EditorPageLayout, DirtyIndicator, etc.)
+│   │   ├── hooks/          # Editor hooks (useEditorDocumentActions, usePinchZoom)
+│   │   └── lib/            # Editor types and utilities
 │   ├── hooks/              # Shared hooks (useDropdown, useModalManager, etc.)
 │   └── lib/                # Shared utilities (constants, storage/, filters/)
 │
@@ -200,6 +204,137 @@ Tool-specific hooks wrap these with tool-specific storage keys and serialization
 
 - `storage/` - `IEntityStorageBase<T>`, `ISnapshotStorageBase<T>`, `IKeyValueStorage`
 - `filters/` - `IS_PINNED_OPTIONS`, `COMMON_SORT_OPTIONS`, `BaseLibraryFilterState`
+
+## Editor Layout System
+
+For full-page editor tools, use the shared editor components organized in `src/core/editor/`:
+
+### Layouts (`src/core/editor/layout/`)
+
+| Component | Purpose |
+|-----------|---------|
+| `EditorPageLayout` | High-level wrapper composing all editor layout parts |
+| `LargeScreenEditorLayout` | Large screen-specific layout composition |
+| `SmallScreenEditorLayout` | Small screen-specific layout composition |
+
+### Sections (`src/core/editor/sections/`)
+
+| Component | Purpose |
+|-----------|---------|
+| `EditorDocumentHeader` | Header with back button, document name, dirty indicator, slots |
+| `EditorHistorySlider` | Visual timeline slider for undo/redo navigation |
+| `EditorStatusBar` | Footer with left/center/right slots for custom content |
+| `SmallScreenEditorHeader` | Compact header for small screens |
+
+### Components (`src/core/editor/components/`)
+
+| Component | Purpose |
+|-----------|---------|
+| `DirtyIndicator` | Pulsing indicator for unsaved changes |
+| `ReadOnlyBadge` | Badge for read-only documents |
+| `ToolbarSection` | Collapsible section for organizing toolbar items |
+
+### useEditorDocumentActions Hook
+
+Generate standard toolbar items for document operations. Icons are included in `DOCUMENT_ACTIONS` - only handlers are required:
+
+```typescript
+import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
+
+const { toolbarItems } = useEditorDocumentActions({
+  documentName: doc.name,
+  isDirty: editor.isDirty,
+  isReadOnly: doc.isBuiltIn,
+  canUndo: editor.canUndo,
+  canRedo: editor.canRedo,
+  handlers: {
+    save: handleSave,
+    undo: editor.undo,
+    redo: editor.redo,
+  },
+  // Add custom actions to specific groups
+  additionalActions: {
+    tools: [
+      { id: "pencil", label: "Pencil", icon: <PencilIcon />, onClick: selectPencil },
+    ],
+  },
+});
+```
+
+### Document Actions (`src/core/editor/lib/documentActions.ts`)
+
+Standard document action configurations with icons, organized by group:
+
+```typescript
+import { DOCUMENT_ACTIONS, ACTIONS_BY_GROUP, GROUP_ORDER } from "@/core/editor/lib/documentActions";
+```
+
+| Export | Purpose |
+|--------|---------|
+| `DOCUMENT_ACTIONS` | All action configs (id, label, tooltip, icon, shortcut, priority, group) |
+| `ACTIONS_BY_GROUP` | Actions organized by group (document, edit, history, tools, import-export, help) |
+| `GROUP_ORDER` | Standard group ordering for toolbar layout |
+
+### Editor Types (`src/core/editor/lib/types.ts`)
+
+- `HistoryEntry<T>` - Type for undo/redo history entries
+- `DocumentActionId` - Standard action identifiers (new, save, undo, etc.)
+- `EditorResponsiveConfig` - Unified responsive configuration
+- `EditorSmallScreenOverrides` - Small screen overrides and additions
+- `EditorTouchConfig` - Touch configuration (device-based, not screen-based)
+
+### Responsive Configuration
+
+Use `responsiveConfig` prop on `EditorPageLayout`. Default settings apply to large screens; `smallScreen` provides overrides:
+
+| Config Path | Purpose |
+|-------------|---------|
+| `showHistorySlider` | Whether to show history slider (default: true) |
+| `showStatusBar` | Whether to show status bar (default: true) |
+| `smallScreen.showHistorySlider` | Override history slider for small screens |
+| `smallScreen.showStatusBar` | Override status bar for small screens |
+| `smallScreen.panels` | Bottom sheet panels (small screen only) |
+| `touch.enablePinchZoom` | Enable pinch-to-zoom (all touch devices) |
+
+**Important:** Touch configuration is separate from screen size. It applies to all touch-capable devices including iPads and touch laptops with large screens.
+
+### Touch Hooks
+
+| Hook | Location | Purpose |
+|------|----------|---------|
+| `usePinchZoom` | `@/core/hooks/` | Two-finger pinch zoom gesture |
+| `useLongPress` | `@/core/hooks/` | Long press detection |
+| `useDragSelect` | `@/core/hooks/` | Drag-to-select |
+
+### Example: Responsive Editor Configuration
+
+```typescript
+import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
+import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
+
+const responsiveConfig: EditorResponsiveConfig = {
+  // Default settings (apply to large screens)
+  showHistorySlider: true,
+  showStatusBar: true,
+  // Small screen overrides and additions
+  smallScreen: {
+    panels: [
+      { id: "tools", title: "Tools", icon: <ToolsIcon />, content: <ToolsPanel /> },
+    ],
+  },
+  // Touch config applies to ALL touch-capable devices (tablets, touch laptops, etc.)
+  touch: {
+    enablePinchZoom: true,
+  },
+};
+
+<EditorPageLayout
+  responsiveConfig={responsiveConfig}
+  // ... other props
+>
+  <EditorCanvas />
+</EditorPageLayout>
+```
 
 ## Testing
 

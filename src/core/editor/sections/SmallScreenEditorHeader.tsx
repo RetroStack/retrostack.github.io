@@ -1,0 +1,135 @@
+/**
+ * Small Screen Editor Header Component
+ *
+ * A compact header variant optimized for small screens (< 1024px).
+ * Displays essential document info in a space-efficient format.
+ *
+ * Features:
+ * - Back navigation button
+ * - Document name with truncation
+ * - Dirty indicator for unsaved changes
+ * - Read-only badge
+ * - Touch-friendly tap targets
+ *
+ * Note: Actions are handled by the responsive toolbar, not this header.
+ *
+ * @module core/editor/sections/SmallScreenEditorHeader
+ */
+"use client";
+
+import { useRouter } from "next/navigation";
+import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
+import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
+
+export interface SmallScreenEditorHeaderProps {
+  /** Document name (truncated on small screens) */
+  documentName: string;
+  /** Whether document has unsaved changes */
+  isDirty?: boolean;
+  /** Whether document is read-only */
+  isReadOnly?: boolean;
+  /** Read-only badge label */
+  readOnlyLabel?: string;
+  /** Back navigation path */
+  backPath?: string;
+  /** Custom back handler (overrides backPath) */
+  onBack?: () => void;
+  /** Additional CSS classes */
+  className?: string;
+}
+
+/**
+ * Compact header for small screen editor interfaces
+ *
+ * @example
+ * ```tsx
+ * <SmallScreenEditorHeader
+ *   documentName="My Character Set"
+ *   isDirty={editor.isDirty}
+ *   onBack={handleBack}
+ * />
+ * ```
+ */
+export function SmallScreenEditorHeader({
+  documentName,
+  isDirty = false,
+  isReadOnly = false,
+  readOnlyLabel,
+  backPath,
+  onBack,
+  className = "",
+}: SmallScreenEditorHeaderProps) {
+  const router = useRouter();
+
+  const handleBackClick = () => {
+    if (onBack) {
+      onBack();
+    } else if (backPath) {
+      router.push(backPath);
+    } else {
+      router.back();
+    }
+  };
+
+  return (
+    <header
+      className={`
+        flex items-center gap-2
+        px-2 py-2
+        bg-retro-navy/95 backdrop-blur-sm
+        border-b border-retro-grid/50
+        ${className}
+      `}
+    >
+      {/* Back button */}
+      <button
+        onClick={handleBackClick}
+        className="
+          w-10 h-10 flex items-center justify-center
+          rounded-md text-gray-400 hover:text-white
+          hover:bg-white/10 active:bg-white/20
+          transition-colors touch-target touch-manipulation
+        "
+        aria-label="Go back"
+      >
+        <svg
+          className="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M15 19l-7-7 7-7"
+          />
+        </svg>
+      </button>
+
+      {/* Document name and status */}
+      <div className="flex-1 min-w-0 flex items-center gap-2">
+        <h1
+          className="text-sm font-medium text-white truncate"
+          title={documentName}
+        >
+          {documentName}
+        </h1>
+
+        {/* Dirty indicator */}
+        {isDirty && !isReadOnly && (
+          <DirtyIndicator isDirty={true} showLabel={false} />
+        )}
+
+        {/* Read-only badge */}
+        {isReadOnly && (
+          <ReadOnlyBadge
+            label={readOnlyLabel}
+            className="flex-shrink-0"
+          />
+        )}
+      </div>
+
+    </header>
+  );
+}

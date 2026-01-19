@@ -29,7 +29,7 @@ import { EditorSidebar } from "@/tools/character-editor/components/editor/Editor
 import { EditorHeader } from "@/tools/character-editor/components/editor/EditorHeader";
 import { EditorFooter } from "@/tools/character-editor/components/editor/EditorFooter";
 import { TransformToolbar } from "@/tools/character-editor/components/editor/TransformToolbar";
-import { HistorySlider } from "@/tools/character-editor/components/editor/HistorySlider";
+import { EditorHistorySlider } from "@/core/editor/sections/EditorHistorySlider";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import {
   CharacterContextMenu,
@@ -1128,6 +1128,7 @@ export function Page() {
       title={characterSet?.metadata.name || "Character Editor"}
       toolbar={toolbarActions}
       toolName="Character ROM Editor"
+      toolNameShort="Char Edit"
     >
       {/* Main layout wrapper - flex column to keep bottom bars at bottom */}
       <div className="h-full flex flex-col overflow-hidden">
@@ -1195,7 +1196,7 @@ export function Page() {
             rightSidebarCollapsible={true}
             rightSidebarTitle="Transform"
             leftSidebarTitle="Characters"
-            additionalMobilePanels={[
+            additionalSmallScreenPanels={[
               {
                 id: "drawing",
                 title: "Draw",
@@ -1229,8 +1230,8 @@ export function Page() {
                 ),
               },
             ]}
-            mobileFooter={
-              <HistorySlider
+            smallScreenFooter={
+              <EditorHistorySlider
                 history={editor.history}
                 currentIndex={editor.historyIndex}
                 onJump={editor.jumpToHistory}
@@ -1480,7 +1481,7 @@ export function Page() {
         {!isSmallScreen && (
           <>
             {/* History timeline slider */}
-            <HistorySlider
+            <EditorHistorySlider
               history={editor.history}
               currentIndex={editor.historyIndex}
               onJump={editor.jumpToHistory}
@@ -1490,7 +1491,16 @@ export function Page() {
             />
 
             {/* Keyboard shortcuts footer */}
-            <EditorFooter hoverCoords={hoverCoords} />
+            <EditorFooter
+              rightSlot={
+                hoverCoords && (
+                  <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-500 font-mono">
+                    <span className="text-gray-400">Pixel:</span>
+                    <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
+                  </div>
+                )
+              }
+            />
           </>
         )}
       </div>

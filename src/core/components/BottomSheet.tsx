@@ -33,6 +33,10 @@ export interface BottomSheetProps {
   children: React.ReactNode;
   /** Title shown in the sheet header */
   title?: string;
+  /** Optional header actions slot (right side of header) */
+  headerActions?: React.ReactNode;
+  /** Optional accent color for header indicator (e.g., "retro-amber", "retro-cyan") */
+  accentColor?: string;
   /** Initial snap point when opened (default: expanded) */
   initialSnap?: BottomSheetSnapPoint;
   /** Height when collapsed as percentage or px (default: 30vh) */
@@ -41,8 +45,10 @@ export interface BottomSheetProps {
   expandedHeight?: string;
   /** Whether to allow full height (default: true) */
   allowFullHeight?: boolean;
-  /** Additional CSS classes for the sheet content */
+  /** Additional CSS classes for the sheet container */
   className?: string;
+  /** Additional CSS classes for the content area */
+  contentClassName?: string;
 }
 
 /**
@@ -53,11 +59,14 @@ export function BottomSheet({
   onClose,
   children,
   title,
+  headerActions,
+  accentColor,
   initialSnap = "expanded",
   collapsedHeight = "30vh",
   expandedHeight = "60vh",
   allowFullHeight = true,
   className = "",
+  contentClassName = "",
 }: BottomSheetProps) {
   const [snapPoint, setSnapPoint] = useState<BottomSheetSnapPoint>(initialSnap);
   const [isDragging, setIsDragging] = useState(false);
@@ -257,13 +266,31 @@ export function BottomSheet({
 
         {/* Header */}
         {title && (
-          <div className="px-4 pb-2 border-b border-retro-grid/30">
-            <h2 className="text-sm font-medium text-gray-300">{title}</h2>
+          <div className="flex items-center justify-between px-4 pb-2 border-b border-retro-grid/30">
+            <div className="flex items-center gap-2">
+              {/* Optional accent indicator */}
+              {accentColor && (
+                <span
+                  className={`w-1 h-4 rounded-full bg-${accentColor}`}
+                  aria-hidden="true"
+                />
+              )}
+              <h2 className="text-sm font-medium text-gray-300">{title}</h2>
+            </div>
+
+            {/* Header actions */}
+            {headerActions && (
+              <div className="flex items-center gap-2">
+                {headerActions}
+              </div>
+            )}
           </div>
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 pb-safe">{children}</div>
+        <div className={`flex-1 overflow-y-auto px-4 pb-safe ${contentClassName}`}>
+          {children}
+        </div>
       </div>
     </>
   );

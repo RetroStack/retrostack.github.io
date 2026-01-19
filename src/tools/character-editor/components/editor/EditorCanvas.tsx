@@ -20,6 +20,7 @@ import { useMemo, useCallback, useRef, useState, useEffect } from "react";
 import { CharacterDisplay } from "../character/CharacterDisplay";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { NoCharacterIcon } from "@/core/components/icons/UIIcons";
+import { usePinchZoom } from "@/core/hooks/usePinchZoom";
 
 /** Point for preview pixels */
 interface PreviewPoint {
@@ -131,7 +132,6 @@ export function EditorCanvas({
   isPointInSelection,
   selectionPreviewColor = "#ffffff",
 }: EditorCanvasProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const hoverCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -140,8 +140,19 @@ export function EditorCanvas({
   const previewValueRef = useRef(previewValue);
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean | null>(null);
-  const lastPinchDistanceRef = useRef<number | null>(null);
   const [hoverPos, setHoverPos] = useState<{ row: number; col: number } | null>(null);
+
+  // Use pinch-to-zoom hook
+  const {
+    handlers: pinchHandlers,
+    containerRef,
+  } = usePinchZoom({
+    zoom,
+    minZoom,
+    maxZoom,
+    onZoomChange: onZoomChange || (() => {}),
+    sensitivity: 20,
+  });
 
   // Keep refs in sync
   useEffect(() => {
@@ -528,67 +539,6 @@ export function EditorCanvas({
     [zoom, minZoom, maxZoom, onZoomChange],
   );
 
-  // Calculate distance between two touch points
-  const getTouchDistance = useCallback((touches: React.TouchList) => {
-    if (touches.length < 2) return null;
-    const dx = touches[0].clientX - touches[1].clientX;
-    const dy = touches[0].clientY - touches[1].clientY;
-    return Math.sqrt(dx * dx + dy * dy);
-  }, []);
-
-  // Handle pinch-to-zoom touch events
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      if (e.touches.length === 2) {
-        // Two-finger touch - start pinch zoom
-        e.preventDefault();
-        lastPinchDistanceRef.current = getTouchDistance(e.touches);
-      }
-    },
-    [getTouchDistance],
-  );
-
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      if (e.touches.length === 2 && lastPinchDistanceRef.current !== null && onZoomChange) {
-        // Two-finger move - pinch zoom
-        e.preventDefault();
-        const currentDistance = getTouchDistance(e.touches);
-        if (currentDistance !== null) {
-          const delta = (currentDistance - lastPinchDistanceRef.current) / 20;
-          const newZoom = Math.min(maxZoom, Math.max(minZoom, zoom + delta));
-          if (Math.abs(newZoom - zoom) >= 1) {
-            onZoomChange(Math.round(newZoom));
-            lastPinchDistanceRef.current = currentDistance;
-          }
-        }
-      }
-    },
-    [getTouchDistance, zoom, minZoom, maxZoom, onZoomChange],
-  );
-
-  const handleTouchEnd = useCallback(() => {
-    lastPinchDistanceRef.current = null;
-  }, []);
-
-  // Set up passive: false for touch events to allow preventDefault
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const options = { passive: false };
-
-    const touchMoveHandler = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        e.preventDefault();
-      }
-    };
-
-    container.addEventListener("touchmove", touchMoveHandler, options);
-    return () => {
-      container.removeEventListener("touchmove", touchMoveHandler);
-    };
-  }, []);
 
   if (!character) {
     return (
@@ -618,9 +568,9 @@ export function EditorCanvas({
       aria-label="Pixel editor canvas"
       aria-roledescription="Pixel editor"
       onWheel={handleWheel}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      onTouchStart={pinchHandlers.onTouchStart}
+      onTouchMove={pinchHandlers.onTouchMove}
+      onTouchEnd={pinchHandlers.onTouchEnd}
     >
       <div className="inline-block" onMouseLeave={handleDragEnd} onMouseUp={handleDragEnd}>
         <div className="relative">
