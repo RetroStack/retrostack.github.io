@@ -51,9 +51,12 @@ import {
 import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
 import { CopyFromSetIcon, ImportCharactersIcon } from "@/core/components/icons/FileIcons";
 
+// Shared editor components
+import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
+
 // Extracted components
 import { TransformPreviewContent } from "./TransformPreview";
-import { ToolbarButton, ToolbarDivider } from "./ToolbarPrimitives";
 
 /** Type for toolbar section IDs */
 type ToolbarSectionId = "shift" | "transform" | "modify" | "char";
@@ -528,7 +531,7 @@ export function TransformToolbar({
         </div>
       </CollapsibleSection>
 
-      <ToolbarDivider />
+      <ToolbarSeparator />
 
       {/* Transform section */}
       <CollapsibleSection
@@ -579,7 +582,7 @@ export function TransformToolbar({
         </div>
       </CollapsibleSection>
 
-      <ToolbarDivider />
+      <ToolbarSeparator />
 
       {/* Modify section */}
       <CollapsibleSection
@@ -619,7 +622,7 @@ export function TransformToolbar({
         </div>
       </CollapsibleSection>
 
-      <ToolbarDivider />
+      <ToolbarSeparator />
 
       {/* Character section */}
       <CollapsibleSection id="char" label="Char" isExpanded={expandedSections.has("char")} onToggle={toggleSection}>

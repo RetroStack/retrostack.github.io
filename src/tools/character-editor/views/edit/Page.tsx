@@ -22,14 +22,15 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
-import { ToolbarItem } from "@/core/components/ResponsiveToolbar";
+import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
+import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
+import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { EditorCanvas } from "@/tools/character-editor/components/editor/EditorCanvas";
 import { EditorSidebar } from "@/tools/character-editor/components/editor/EditorSidebar";
-import { EditorHeader } from "@/tools/character-editor/components/editor/EditorHeader";
-import { EditorFooter } from "@/tools/character-editor/components/editor/EditorFooter";
+import { CharacterInfoSlot } from "@/tools/character-editor/components/editor/CharacterInfoSlot";
+import { EditorViewportControls } from "@/tools/character-editor/components/editor/EditorViewportControls";
+import { KeyboardShortcutsDisplay } from "@/tools/character-editor/components/editor/EditorFooter";
 import { TransformToolbar } from "@/tools/character-editor/components/editor/TransformToolbar";
-import { EditorHistorySlider } from "@/core/editor/sections/EditorHistorySlider";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import {
   CharacterContextMenu,
@@ -37,33 +38,18 @@ import {
 } from "@/tools/character-editor/components/character/CharacterContextMenu";
 import { KeyboardShortcutsHelp } from "@/tools/character-editor/components/help/KeyboardShortcutsHelp";
 import { TipsOverlay } from "@/tools/character-editor/components/help/TipsOverlay";
-import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import {
   SearchIcon,
   GridViewIcon,
-  UndoIcon,
-  RedoIcon,
-  ResetIcon,
-  HelpIcon,
-  ShareIcon,
   CloseIcon,
   ResizeIcon,
   ReorderIcon,
-  NotesIcon,
   OverlayIcon,
   SimilarIcon,
   TextPreviewIcon,
-  SnapshotsIcon,
-  TrashDetailedIcon,
-  DuplicateDocIcon,
-  MetadataIcon,
 } from "@/core/components/icons/UIIcons";
 import {
-  NewDocumentIcon,
-  SaveIcon,
-  SaveAsIcon,
   ImportSetIcon,
-  ExportSetIcon,
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
 import { MetadataEditModal } from "./modals/MetadataEditModal";
@@ -305,9 +291,6 @@ export function Page() {
   const [showOverlaySearch, setShowOverlaySearch] = useState(false);
   const [showSimilarCharacters, setShowSimilarCharacters] = useState(false);
 
-  // Leave confirmation state
-  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-
   // Context menu state
   const { contextMenu, showContextMenu, hideContextMenu } = useContextMenu();
 
@@ -460,22 +443,6 @@ export function Page() {
       setSaving(false);
     }
   }, [characterSet, editor, save, autoSave, toast]);
-
-  // Handle back navigation with unsaved changes warning
-  const handleBack = useCallback(() => {
-    if (editor.isDirty) {
-      setShowLeaveConfirm(true);
-    } else {
-      router.push("/tools/character-rom-editor");
-    }
-  }, [editor.isDirty, router]);
-
-  // Confirm leaving with unsaved changes
-  const confirmLeave = useCallback(() => {
-    autoSave.clearAutoSave();
-    setShowLeaveConfirm(false);
-    router.push("/tools/character-rom-editor");
-  }, [autoSave, router]);
 
   // Handle export
   const handleExport = useCallback(() => {
@@ -839,251 +806,141 @@ export function Page() {
     ];
   }, [contextMenu, editor]);
 
-  // Toolbar actions - reorganized into logical groups
-  // Priority: 3 = essential (always visible), 2 = important, 1 = normal, 0 = low (first to hide)
-  const toolbarActions: ToolbarItem[] = [
-    // Group 0: Full CHaracter set operations
-    {
-      id: "new",
-      label: "New Set",
-      tooltip: "Create a new character set",
-      icon: <NewDocumentIcon className="w-4 h-4" />,
-      onClick: () => router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
-      priority: 3,
+  // Toolbar actions using shared document actions hook
+  const { toolbarItems: toolbarActions } = useEditorDocumentActions({
+    documentName: characterSet?.metadata.name || "Untitled",
+    isDirty: editor.isDirty,
+    isReadOnly: characterSet?.metadata.isBuiltIn,
+    isSaving: saving,
+    canUndo: editor.canUndo,
+    canRedo: editor.canRedo,
+    snapshotCount: snapshots.snapshots.length,
+    hasNotes: notes.hasNotes,
+    handlers: {
+      new: () => router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
+      save: handleSave,
+      saveAs: openSaveAsDialog,
+      duplicate: openDuplicateDialog,
+      delete: () => setShowDeleteConfirm(true),
+      editMetadata: () => setShowMetadataModal(true),
+      notes: () => setShowNotesModal(true),
+      undo: editor.undo,
+      redo: editor.redo,
+      reset: handleReset,
+      snapshots: () => setShowSnapshots(true),
+      export: handleExport,
+      share: () => setShowShare(true),
+      tips: tipsOverlay.open,
+      keyboardShortcuts: () => setShowShortcutsHelp(true),
     },
-    {
-      id: "save",
-      label: saving ? "Saving..." : "Save Set",
-      tooltip: characterSet?.metadata.isBuiltIn
+    labelOverrides: {
+      new: "New Set",
+      save: "Save Set",
+      saveAs: "Save Set As",
+      duplicate: "Duplicate Set",
+      delete: "Delete Set",
+      reset: "Reset Set",
+      export: "Export Set",
+    },
+    tooltipOverrides: {
+      save: characterSet?.metadata.isBuiltIn
         ? "Cannot save built-in character set (use Save As)"
         : "Save character set to browser storage",
-      shortcut: "Ctrl+S",
-      icon: <SaveIcon className="w-4 h-4" />,
-      onClick: handleSave,
-      disabled: saving || !editor.isDirty || characterSet?.metadata.isBuiltIn,
-      active: editor.isDirty && !characterSet?.metadata.isBuiltIn,
-      priority: 3,
     },
-    {
-      id: "save-as",
-      label: "Save Set As",
-      tooltip: "Save as a new character set with a different name",
-      shortcut: "Ctrl+Alt+S",
-      icon: <SaveAsIcon className="w-4 h-4" />,
-      onClick: openSaveAsDialog,
-      priority: 1,
+    additionalActions: {
+      edit: [
+        {
+          id: "resize",
+          label: "Resize Set",
+          tooltip: "Change character dimensions (width × height)",
+          icon: <ResizeIcon className="w-4 h-4" />,
+          onClick: () => setShowResizeModal(true),
+          priority: 0,
+        },
+        {
+          id: "reorder",
+          label: "Reorder",
+          tooltip: "Drag and drop to reorder characters",
+          shortcut: "O",
+          icon: <ReorderIcon className="w-4 h-4" />,
+          onClick: () => setShowReorderModal(true),
+          priority: 0,
+        },
+      ],
+      tools: [
+        {
+          id: "goto",
+          label: "Go to",
+          tooltip: "Jump to a specific character by index",
+          shortcut: "G",
+          icon: <SearchIcon className="w-4 h-4" />,
+          onClick: () => setShowGoToModal(true),
+          priority: 0,
+        },
+        {
+          id: "ascii-map",
+          label: "ASCII Map",
+          tooltip: "View all characters in a grid with ASCII codes",
+          shortcut: "M",
+          icon: <GridViewIcon className="w-4 h-4" />,
+          onClick: () => setShowAsciiMap(true),
+          priority: 0,
+        },
+        {
+          id: "overlay",
+          label: "Overlay",
+          tooltip: "Overlay another character set for tracing",
+          icon: <OverlayIcon className="w-4 h-4" />,
+          onClick: () => {
+            if (overlayCharacterSet) {
+              setOverlayCharacterSet(null);
+            } else {
+              setShowOverlaySearch(true);
+            }
+          },
+          active: !!overlayCharacterSet,
+          activeVariant: "amber" as const,
+          priority: 0,
+        },
+        {
+          id: "similar-characters",
+          label: "Similar",
+          tooltip: "Find similar character sets to compare and use as overlay",
+          icon: <SimilarIcon className="w-4 h-4" />,
+          onClick: () => setShowSimilarCharacters(true),
+          priority: 0,
+        },
+        {
+          id: "text-preview",
+          label: "Preview",
+          tooltip: "Preview text rendered with this character set",
+          shortcut: "T",
+          icon: <TextPreviewIcon className="w-4 h-4" />,
+          onClick: () => setShowTextPreview(true),
+          priority: 2,
+        },
+      ],
+      "import-export": [
+        {
+          id: "import-set",
+          label: "Import Set",
+          tooltip: "Import a character set from file",
+          icon: <ImportSetIcon className="w-4 h-4" />,
+          onClick: () => router.push(`/tools/character-rom-editor/import?from=editor&editId=${id}`),
+          priority: 1,
+        },
+        {
+          id: "paste-hex",
+          label: "Paste Hex",
+          tooltip: "Paste hex data to import characters",
+          shortcut: "Ctrl+Shift+V",
+          icon: <PasteHexIcon className="w-4 h-4" />,
+          onClick: () => setShowHexPasteModal(true),
+          priority: 0,
+        },
+      ],
     },
-    {
-      id: "duplicate",
-      label: "Duplicate Set",
-      tooltip: "Create a copy of this character set",
-      icon: <DuplicateDocIcon className="w-4 h-4" />,
-      onClick: openDuplicateDialog,
-      priority: 1,
-    },
-    {
-      id: "delete",
-      label: "Delete Set",
-      tooltip: "Delete this character set from browser storage",
-      icon: <TrashDetailedIcon className="w-4 h-4" />,
-      onClick: () => setShowDeleteConfirm(true),
-      disabled: characterSet?.metadata.isBuiltIn,
-      priority: 1,
-    },
-    { type: "separator", id: "sep-0" },
-    // Group 1: Editing full character set tools
-    {
-      id: "edit-metadata",
-      label: "Edit Info",
-      tooltip: "Edit character set name and description",
-      shortcut: "F2",
-      icon: <MetadataIcon className="w-4 h-4" />,
-      onClick: () => setShowMetadataModal(true),
-      priority: 3,
-    },
-    {
-      id: "resize",
-      label: "Resize Set",
-      tooltip: "Change character dimensions (width × height)",
-      icon: <ResizeIcon className="w-4 h-4" />,
-      onClick: () => setShowResizeModal(true),
-      priority: 0,
-    },
-    {
-      id: "reorder",
-      label: "Reorder",
-      tooltip: "Drag and drop to reorder characters",
-      shortcut: "O",
-      icon: <ReorderIcon className="w-4 h-4" />,
-      onClick: () => setShowReorderModal(true),
-      priority: 0,
-    },
-    {
-      id: "notes",
-      label: "Notes",
-      tooltip: "Add notes and annotations",
-      shortcut: "N",
-      icon: <NotesIcon className="w-4 h-4" />,
-      onClick: () => setShowNotesModal(true),
-      priority: 1,
-      active: notes.hasNotes,
-      activeVariant: "amber" as const,
-    },
-    { type: "separator", id: "sep-1" },
-    // Group 2: Edit history
-    {
-      id: "undo",
-      label: "Undo",
-      tooltip: "Undo last change",
-      shortcut: "Ctrl+Z",
-      icon: <UndoIcon className="w-4 h-4" />,
-      onClick: editor.undo,
-      disabled: !editor.canUndo,
-      priority: 3,
-    },
-    {
-      id: "redo",
-      label: "Redo",
-      tooltip: "Redo last undone change",
-      shortcut: "Ctrl+Y",
-      icon: <RedoIcon className="w-4 h-4" />,
-      onClick: editor.redo,
-      disabled: !editor.canRedo,
-      priority: 3,
-    },
-    {
-      id: "reset",
-      label: "Reset Set",
-      tooltip: "Discard all unsaved changes",
-      shortcut: "Ctrl+Alt+R",
-      icon: <ResetIcon className="w-4 h-4" />,
-      onClick: handleReset,
-      disabled: !editor.isDirty,
-      priority: 2,
-    },
-    { type: "separator", id: "sep-2" },
-    // Group 3: Navigation Tooling
-    {
-      id: "goto",
-      label: "Go to",
-      tooltip: "Jump to a specific character by index",
-      shortcut: "G",
-      icon: <SearchIcon className="w-4 h-4" />,
-      onClick: () => setShowGoToModal(true),
-      priority: 0,
-    },
-    {
-      id: "ascii-map",
-      label: "ASCII Map",
-      tooltip: "View all characters in a grid with ASCII codes",
-      shortcut: "M",
-      icon: <GridViewIcon className="w-4 h-4" />,
-      onClick: () => setShowAsciiMap(true),
-      priority: 0,
-    },
-    { type: "separator", id: "sep-3" },
-    // Group 4: Advanced Tools
-    {
-      id: "overlay",
-      label: "Overlay",
-      tooltip: "Overlay another character set for tracing",
-      icon: <OverlayIcon className="w-4 h-4" />,
-      onClick: () => {
-        if (overlayCharacterSet) {
-          setOverlayCharacterSet(null);
-        } else {
-          setShowOverlaySearch(true);
-        }
-      },
-      active: !!overlayCharacterSet,
-      activeVariant: "amber" as const,
-      priority: 0,
-    },
-    {
-      id: "similar-characters",
-      label: "Similar",
-      tooltip: "Find similar character sets to compare and use as overlay",
-      icon: <SimilarIcon className="w-4 h-4" />,
-      onClick: () => setShowSimilarCharacters(true),
-      priority: 0,
-    },
-    {
-      id: "text-preview",
-      label: "Preview",
-      tooltip: "Preview text rendered with this character set",
-      shortcut: "T",
-      icon: <TextPreviewIcon className="w-4 h-4" />,
-      onClick: () => setShowTextPreview(true),
-      priority: 2,
-    },
-    {
-      id: "snapshots",
-      label: `Snapshots (${snapshots.snapshots.length})`,
-      tooltip: "Save and restore named versions of your work",
-      shortcut: "Ctrl+Shift+S",
-      icon: <SnapshotsIcon className="w-4 h-4" />,
-      onClick: () => setShowSnapshots(true),
-      priority: 1,
-      active: snapshots.snapshots.length > 0,
-      activeVariant: "amber" as const,
-    },
-    { type: "separator", id: "sep-4" },
-    // Group 5: Import/Export/Share Tools
-    {
-      id: "import-set",
-      label: "Import Set",
-      tooltip: "Import a character set from file",
-      icon: <ImportSetIcon className="w-4 h-4" />,
-      onClick: () => router.push(`/tools/character-rom-editor/import?from=editor&editId=${id}`),
-      priority: 1,
-    },
-    {
-      id: "paste-hex",
-      label: "Paste Hex",
-      tooltip: "Paste hex data to import characters",
-      shortcut: "Ctrl+Shift+V",
-      icon: <PasteHexIcon className="w-4 h-4" />,
-      onClick: () => setShowHexPasteModal(true),
-      priority: 0,
-    },
-    {
-      id: "export",
-      label: "Export Set",
-      tooltip: "Export character set as ROM binary file",
-      shortcut: "E",
-      icon: <ExportSetIcon className="w-4 h-4" />,
-      onClick: handleExport,
-      priority: 1,
-    },
-    {
-      id: "share",
-      label: "Share",
-      tooltip: "Generate a shareable link to this character set",
-      shortcut: "Ctrl+Shift+E",
-      icon: <ShareIcon className="w-4 h-4" />,
-      onClick: () => setShowShare(true),
-      priority: 0,
-    },
-    { type: "separator", id: "sep-5" },
-    // Group 6: Help
-    {
-      id: "tips",
-      label: "Tips",
-      tooltip: "Tips & tricks for using the editor",
-      icon: <LightbulbIcon className="w-4 h-4" />,
-      onClick: () => tipsOverlay.open(),
-      priority: 0,
-    },
-    {
-      id: "help",
-      label: "Help",
-      tooltip: "View all keyboard shortcuts and help",
-      shortcut: "?",
-      icon: <HelpIcon className="w-4 h-4" />,
-      onClick: () => setShowShortcutsHelp(true),
-      priority: 3,
-    },
-  ];
+  });
 
   if (loading) {
     return (
@@ -1123,124 +980,142 @@ export function Page() {
   const selectedCharacter = editor.characters[editor.selectedIndex] || null;
   const isBatchMode = editor.batchSelection.size > 0;
 
+  // Responsive configuration for EditorPageLayout
+  const responsiveConfig: EditorResponsiveConfig = {
+    showHistorySlider: true,
+    showStatusBar: true,
+    smallScreen: {
+      panels: [
+        {
+          id: "drawing",
+          title: "Draw",
+          activeColor: "amber",
+          icon: (
+            <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+              />
+            </svg>
+          ),
+          content: (
+            <DrawingToolbar
+              selectedTool={drawingTools.state.tool}
+              onToolSelect={drawingTools.setTool}
+              brushSize={drawingTools.state.brushSize}
+              onBrushSizeChange={drawingTools.setBrushSize}
+              fillMode={drawingTools.state.fillMode}
+              onFillModeChange={drawingTools.setFillMode}
+              drawValue={drawingTools.state.drawValue}
+              onToggleDrawMode={drawingTools.toggleDrawMode}
+              disabled={!selectedCharacter}
+              showBrushSize={drawingTools.supportsBrushSize()}
+              showFillMode={drawingTools.supportsFillMode()}
+              showDrawModeToggle={drawingTools.supportsDrawModeToggle()}
+              orientation="horizontal"
+            />
+          ),
+        },
+      ],
+    },
+  };
+
   return (
-    <ToolLayout
-      title={characterSet?.metadata.name || "Character Editor"}
-      toolbar={toolbarActions}
+    <>
+    <EditorPageLayout
       toolName="Character ROM Editor"
-      toolNameShort="Char Edit"
-    >
-      {/* Main layout wrapper - flex column to keep bottom bars at bottom */}
-      <div className="h-full flex flex-col overflow-hidden">
-        {/* Consolidated editor header - fixed height */}
-        <EditorHeader
-          characterSetName={characterSet?.metadata.name || "Untitled"}
-          isBuiltIn={characterSet?.metadata.isBuiltIn}
-          isDirty={editor.isDirty}
+      documentName={characterSet?.metadata.name || "Untitled"}
+      isDirty={editor.isDirty}
+      isReadOnly={characterSet?.metadata.isBuiltIn}
+      readOnlyLabel="Built-in"
+      readOnlyTooltip="Built-in character sets are read-only. Use 'Save As' to create an editable copy."
+      backPath="/tools/character-rom-editor"
+      showUnsavedWarning={true}
+      onUnsavedConfirm={() => autoSave.clearAutoSave()}
+      headerInfoSlot={
+        <CharacterInfoSlot
           characterIndex={editor.selectedIndex}
           totalCharacters={editor.characters.length}
           batchMode={isBatchMode}
+        />
+      }
+      headerControlsSlot={
+        <EditorViewportControls
           zoom={zoom}
+          minZoom={minZoom}
+          maxZoom={maxZoom}
           onZoomChange={setZoom}
           onZoomToFit={handleZoomToFit}
           colors={colors}
           onColorsChange={setColors}
-          onBack={handleBack}
-          className="flex-shrink-0"
         />
-
-        {/* Main content area - takes remaining space */}
-        <div className="flex-1 min-h-0 overflow-hidden">
-          <ToolContent
-            leftSidebar={
-              <EditorSidebar
-                characters={editor.characters}
-                config={editor.config}
-                selectedIndex={editor.selectedIndex}
-                batchSelection={editor.batchSelection}
-                onSelect={editor.toggleBatchSelection}
-                onAddCharacter={editor.addCharacter}
-                onDeleteSelected={() => setShowDeleteCharacterConfirm(true)}
-                onSelectAll={editor.selectAll}
-                onSelectNone={() => editor.toggleBatchSelection(editor.selectedIndex, false)}
-                onContextMenu={showContextMenu}
-                foregroundColor={colors.foreground}
-                backgroundColor={colors.background}
-              />
-            }
-            leftSidebarWidth="240px"
-            rightSidebar={
-              <TransformToolbar
-                character={selectedCharacter}
-                characterWidth={editor.config.width}
-                characterHeight={editor.config.height}
-                onShift={editor.shiftSelected}
-                onRotate={editor.rotateSelected}
-                onFlipHorizontal={editor.flipSelectedHorizontal}
-                onFlipVertical={editor.flipSelectedVertical}
-                onInvert={editor.invertSelected}
-                onClear={editor.clearSelected}
-                onFill={editor.fillSelected}
-                onCenter={editor.centerSelected}
-                onScale={() => setShowScaleModal(true)}
-                onDelete={() => setShowDeleteCharacterConfirm(true)}
-                onCopy={() => setShowCopyModal(true)}
-                onAdd={editor.insertCharacterAfter}
-                onDuplicate={editor.duplicateSelected}
-                onImport={() => setShowImportModal(true)}
-                disabled={!selectedCharacter}
-                className="h-full"
-              />
-            }
-            rightSidebarWidth="120px"
-            rightSidebarCollapsible={true}
-            rightSidebarTitle="Transform"
-            leftSidebarTitle="Characters"
-            additionalSmallScreenPanels={[
-              {
-                id: "drawing",
-                title: "Draw",
-                activeColor: "amber",
-                icon: (
-                  <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                    />
-                  </svg>
-                ),
-                content: (
-                  <DrawingToolbar
-                    selectedTool={drawingTools.state.tool}
-                    onToolSelect={drawingTools.setTool}
-                    brushSize={drawingTools.state.brushSize}
-                    onBrushSizeChange={drawingTools.setBrushSize}
-                    fillMode={drawingTools.state.fillMode}
-                    onFillModeChange={drawingTools.setFillMode}
-                    drawValue={drawingTools.state.drawValue}
-                    onToggleDrawMode={drawingTools.toggleDrawMode}
-                    disabled={!selectedCharacter}
-                    showBrushSize={drawingTools.supportsBrushSize()}
-                    showFillMode={drawingTools.supportsFillMode()}
-                    showDrawModeToggle={drawingTools.supportsDrawModeToggle()}
-                    orientation="horizontal"
-                  />
-                ),
-              },
-            ]}
-            smallScreenFooter={
-              <EditorHistorySlider
-                history={editor.history}
-                currentIndex={editor.historyIndex}
-                onJump={editor.jumpToHistory}
-                canRedo={editor.canRedo}
-                totalEntries={editor.totalHistoryEntries}
-                compact
-              />
-            }
-          >
+      }
+      toolbarItems={toolbarActions}
+      leftSidebar={
+        <EditorSidebar
+          characters={editor.characters}
+          config={editor.config}
+          selectedIndex={editor.selectedIndex}
+          batchSelection={editor.batchSelection}
+          onSelect={editor.toggleBatchSelection}
+          onAddCharacter={editor.addCharacter}
+          onDeleteSelected={() => setShowDeleteCharacterConfirm(true)}
+          onSelectAll={editor.selectAll}
+          onSelectNone={() => editor.toggleBatchSelection(editor.selectedIndex, false)}
+          onContextMenu={showContextMenu}
+          foregroundColor={colors.foreground}
+          backgroundColor={colors.background}
+        />
+      }
+      leftSidebarWidth="240px"
+      leftSidebarTitle="Characters"
+      rightSidebar={
+        <TransformToolbar
+          character={selectedCharacter}
+          characterWidth={editor.config.width}
+          characterHeight={editor.config.height}
+          onShift={editor.shiftSelected}
+          onRotate={editor.rotateSelected}
+          onFlipHorizontal={editor.flipSelectedHorizontal}
+          onFlipVertical={editor.flipSelectedVertical}
+          onInvert={editor.invertSelected}
+          onClear={editor.clearSelected}
+          onFill={editor.fillSelected}
+          onCenter={editor.centerSelected}
+          onScale={() => setShowScaleModal(true)}
+          onDelete={() => setShowDeleteCharacterConfirm(true)}
+          onCopy={() => setShowCopyModal(true)}
+          onAdd={editor.insertCharacterAfter}
+          onDuplicate={editor.duplicateSelected}
+          onImport={() => setShowImportModal(true)}
+          disabled={!selectedCharacter}
+          className="h-full"
+        />
+      }
+      rightSidebarWidth="120px"
+      rightSidebarCollapsible={true}
+      rightSidebarTitle="Transform"
+      historySliderProps={{
+        history: editor.history,
+        currentIndex: editor.historyIndex,
+        onJump: editor.jumpToHistory,
+        canRedo: editor.canRedo,
+        totalEntries: editor.totalHistoryEntries,
+        onClear: handleClearHistory,
+      }}
+      statusBarProps={{
+        centerSlot: <KeyboardShortcutsDisplay />,
+        rightSlot: hoverCoords && (
+          <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-500 font-mono">
+            <span className="text-gray-400">Pixel:</span>
+            <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
+          </div>
+        ),
+      }}
+      responsiveConfig={responsiveConfig}
+    >
             <div className="w-full h-full flex">
               {/* Drawing toolbar - left side of canvas (hidden on mobile, shown in bottom drawer instead) */}
               {!isSmallScreen && (
@@ -1474,36 +1349,7 @@ export function Page() {
                 </div>
               </div>
             </div>
-          </ToolContent>
-        </div>
-
-        {/* Fixed bottom bars - desktop only (mobile has these in ToolContent mobileFooter) */}
-        {!isSmallScreen && (
-          <>
-            {/* History timeline slider */}
-            <EditorHistorySlider
-              history={editor.history}
-              currentIndex={editor.historyIndex}
-              onJump={editor.jumpToHistory}
-              canRedo={editor.canRedo}
-              totalEntries={editor.totalHistoryEntries}
-              onClear={handleClearHistory}
-            />
-
-            {/* Keyboard shortcuts footer */}
-            <EditorFooter
-              rightSlot={
-                hoverCoords && (
-                  <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-500 font-mono">
-                    <span className="text-gray-400">Pixel:</span>
-                    <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
-                  </div>
-                )
-              }
-            />
-          </>
-        )}
-      </div>
+    </EditorPageLayout>
 
       {/* Recovery dialog */}
       <ConfirmDialog
@@ -1874,18 +1720,6 @@ export function Page() {
         onCancel={() => setShowClearHistoryConfirm(false)}
       />
 
-      {/* Leave confirmation dialog (for unsaved changes) */}
-      <ConfirmDialog
-        isOpen={showLeaveConfirm}
-        title="Unsaved Changes"
-        message="You have unsaved changes. Are you sure you want to leave? Your changes will be lost."
-        confirmLabel="Leave"
-        cancelLabel="Stay"
-        variant="warning"
-        onConfirm={confirmLeave}
-        onCancel={() => setShowLeaveConfirm(false)}
-      />
-
       {/* Delete character confirmation dialog */}
       <ConfirmDialog
         isOpen={showDeleteCharacterConfirm}
@@ -1908,6 +1742,6 @@ export function Page() {
         }}
         onCancel={() => setShowDeleteCharacterConfirm(false)}
       />
-    </ToolLayout>
+    </>
   );
 }

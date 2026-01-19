@@ -57,8 +57,12 @@ export interface DocumentActionConfig {
 }
 
 /**
- * Standard document action configurations with icons
- * Provides consistent labels, tooltips, icons, and shortcuts across editors
+ * @internal
+ * Standard document action configurations with icons.
+ * Provides consistent labels, tooltips, icons, and shortcuts across editors.
+ *
+ * **Note:** This is an internal implementation detail.
+ * Use the `useEditorDocumentActions` hook instead of accessing directly.
  */
 export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = {
   // Document group
@@ -212,7 +216,9 @@ export const DOCUMENT_ACTIONS: Record<DocumentActionId, DocumentActionConfig> = 
 };
 
 /**
- * Get actions ordered by group
+ * @internal
+ * Get actions ordered by group.
+ * Use `useEditorDocumentActions` hook instead of accessing directly.
  */
 export const ACTIONS_BY_GROUP: Record<DocumentActionGroup, DocumentActionId[]> = {
   document: ["new", "save", "saveAs", "duplicate", "delete"],
@@ -224,7 +230,9 @@ export const ACTIONS_BY_GROUP: Record<DocumentActionGroup, DocumentActionId[]> =
 };
 
 /**
- * Standard group order for toolbar layout
+ * @internal
+ * Standard group order for toolbar layout.
+ * Use `useEditorDocumentActions` hook instead of accessing directly.
  */
 export const GROUP_ORDER: DocumentActionGroup[] = [
   "document",
@@ -236,8 +244,10 @@ export const GROUP_ORDER: DocumentActionGroup[] = [
 ];
 
 /**
- * Get standard action order for toolbar layout
- * Actions are grouped with separators between groups
+ * @internal
+ * Get standard action order for toolbar layout.
+ * Actions are grouped with separators between groups.
+ * Use `useEditorDocumentActions` hook instead of accessing directly.
  */
 export const STANDARD_ACTION_ORDER: DocumentActionId[] = [
   // Document operations
@@ -264,8 +274,10 @@ export const STANDARD_ACTION_ORDER: DocumentActionId[] = [
 ];
 
 /**
- * Group boundaries for inserting separators
- * Each group ends with the last action ID in that group
+ * @internal
+ * Group boundaries for inserting separators.
+ * Each group ends with the last action ID in that group.
+ * Use `useEditorDocumentActions` hook instead of accessing directly.
  */
 export const GROUP_BOUNDARIES: DocumentActionId[] = [
   "delete",       // End of document group

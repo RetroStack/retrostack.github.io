@@ -17,7 +17,9 @@
 
 import { useState, useCallback } from "react";
 import { Character, CharacterSet, CharacterSetConfig, cloneCharacter } from "@/tools/character-editor/lib/types";
-import { useUndoRedo, deepClone, HistoryEntry } from "./useUndoRedo";
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+import { deepClone } from "@/core/lib/deepClone";
+import type { HistoryEntry } from "@/core/editor/lib/types";
 import { useCharacterSelection, UseCharacterSelectionResult } from "./useCharacterSelection";
 import { useCharacterTransforms, UseCharacterTransformsResult, EditorState } from "./useCharacterTransforms";
 import { useCharacterCRUD, UseCharacterCRUDResult } from "./useCharacterCRUD";
@@ -86,7 +88,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
         config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
       };
 
-  // Use undo/redo hook for editor state
+  // Use history base hook for editor state
   const {
     state: editorState,
     setState: setEditorState,
@@ -102,7 +104,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     startBatch,
     endBatch,
     clearHistory,
-  } = useUndoRedo<EditorState>(initialState);
+  } = useHistoryBase<EditorState>(initialState);
 
   // Dirty state tracking
   const [isDirty, setIsDirty] = useState(false);

@@ -55,15 +55,6 @@ export type DocumentActionGroup =
   | "help";
 
 /**
- * Touch configuration - applies to all touch-capable devices
- * regardless of screen size (phones, tablets, touch laptops)
- */
-export interface EditorTouchConfig {
-  /** Enable pinch-to-zoom gesture */
-  enablePinchZoom?: boolean;
-}
-
-/**
  * Small screen panel configuration (for bottom sheet tabs)
  */
 export interface SmallScreenPanelConfig {
@@ -97,7 +88,6 @@ export interface EditorSmallScreenOverrides {
  *
  * Default settings apply to large screens (>= 1024px).
  * Small screen overrides can modify these defaults for screens < 1024px.
- * Touch config applies to all touch-capable devices regardless of screen size.
  */
 export interface EditorResponsiveConfig {
   /** Show history slider (defaults to true on large screens) */
@@ -106,6 +96,4 @@ export interface EditorResponsiveConfig {
   showStatusBar?: boolean;
   /** Small screen overrides and additions */
   smallScreen?: EditorSmallScreenOverrides;
-  /** Touch configuration - applies to all touch-capable devices */
-  touch?: EditorTouchConfig;
 }

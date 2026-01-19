@@ -138,9 +138,6 @@ export interface EditorPageLayoutProps {
  *     smallScreen: {
  *       panels: [...],
  *     },
- *     touch: {
- *       enablePinchZoom: true,
- *     },
  *   }}
  * >
  *   <EditorCanvas />

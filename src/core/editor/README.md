@@ -23,7 +23,7 @@ The editor system provides a complete solution for building editor interfaces th
 
 - **Automatically adapt** between small and large screen layouts
 - **Handle common patterns** like undo/redo, dirty state, document management
-- **Support touch gestures** including pinch-to-zoom (on all touch devices)
+- **Support toolbars** with configuration-driven, orientation-aware components
 - **Maintain accessibility** with proper ARIA attributes and keyboard navigation
 - **Follow consistent styling** using the RetroStack design system
 
@@ -31,7 +31,7 @@ The editor system provides a complete solution for building editor interfaces th
 
 - **Small Screen** (< 1024px): Compact layouts with bottom sheets, floating action bars
 - **Large Screen** (>= 1024px): Full layouts with sidebars, history slider, status bar
-- **Touch Config**: Separate from screen size - applies to all touch-capable devices (phones, tablets, touch laptops)
+- **History Management**: Built-in undo/redo with timeline navigation
 
 ### File Structure
 
@@ -39,7 +39,8 @@ The editor system provides a complete solution for building editor interfaces th
 src/core/editor/
 ├── lib/
 │   ├── types.ts              # TypeScript interfaces
-│   └── documentActions.tsx   # Standard action configurations
+│   ├── documentActions.tsx   # Standard action configurations (internal)
+│   └── toolbarTypes.ts       # Toolbar configuration types
 ├── layout/
 │   ├── EditorPageLayout.tsx       # Main entry point (responsive)
 │   ├── SmallScreenEditorLayout.tsx
@@ -52,9 +53,13 @@ src/core/editor/
 ├── components/
 │   ├── DirtyIndicator.tsx
 │   ├── ReadOnlyBadge.tsx
-│   └── ToolbarSection.tsx
+│   ├── ToolbarSection.tsx
+│   ├── ToolbarButton.tsx      # Shared toolbar button
+│   ├── ToolbarSeparator.tsx   # Orientation-aware separator
+│   └── EditorToolbar.tsx      # Configuration-driven toolbar
 └── hooks/
-    └── useEditorDocumentActions.ts
+    ├── useEditorDocumentActions.ts
+    └── useHistoryBase.ts      # Core undo/redo hook
 ```
 
 ---
@@ -66,15 +71,18 @@ src/core/editor/
 ```tsx
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
 
 function MyEditor() {
   const [document, setDocument] = useState({ name: "Untitled", data: {} });
-  const [isDirty, setIsDirty] = useState(false);
+
+  // Use the history hook for undo/redo
+  const history = useHistoryBase(document.data);
 
   // Generate toolbar items from standard actions
   const { toolbarItems } = useEditorDocumentActions({
     documentName: document.name,
-    isDirty,
+    isDirty: history.historyLength > 0,
     isReadOnly: false,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
@@ -89,13 +97,15 @@ function MyEditor() {
     <EditorPageLayout
       toolName="My Editor"
       documentName={document.name}
-      isDirty={isDirty}
+      isDirty={history.historyLength > 0}
       isReadOnly={false}
       toolbarItems={toolbarItems}
-      canUndo={history.canUndo}
-      canRedo={history.canRedo}
-      onUndo={history.undo}
-      onRedo={history.redo}
+      historySliderProps={{
+        entries: history.history,
+        currentIndex: history.historyIndex,
+        onNavigate: history.jumpToHistory,
+        onClear: history.clearHistory,
+      }}
     >
       <MyEditorCanvas />
     </EditorPageLayout>
@@ -117,10 +127,6 @@ const responsiveConfig: EditorResponsiveConfig = {
     panels: [
       { id: "tools", title: "Tools", icon: <ToolsIcon />, content: <ToolsPanel /> },
     ],
-  },
-  // Touch config applies to ALL touch-capable devices (tablets, touch laptops, etc.)
-  touch: {
-    enablePinchZoom: true,
   },
 };
 
@@ -197,12 +203,6 @@ import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
   // Toolbar
   toolbarItems={toolbarItems}
 
-  // Undo/Redo (required for small screen action bar)
-  canUndo={canUndo}
-  canRedo={canRedo}
-  onUndo={handleUndo}
-  onRedo={handleRedo}
-
   // Optional slots for custom content
   headerInfoSlot={<span>Char 64/256</span>}
   headerControlsSlot={<MyZoomControls {...zoomProps} />}
@@ -216,10 +216,10 @@ import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 
   // History slider
   historySliderProps={{
-    entries: history.entries,
-    currentIndex: history.currentIndex,
-    onNavigate: history.goTo,
-    onClear: history.clear,
+    entries: history.history,
+    currentIndex: history.historyIndex,
+    onNavigate: history.jumpToHistory,
+    onClear: history.clearHistory,
   }}
 
   // Status bar
@@ -305,8 +305,8 @@ import { EditorHistorySlider } from "@/core/editor/sections/EditorHistorySlider"
     { state: data3, label: "Fill region", timestamp: Date.now() },
   ]}
   currentIndex={2}
-  onNavigate={(index) => history.goTo(index)}
-  onClear={() => history.clear()}
+  onNavigate={(index) => history.jumpToHistory(index)}
+  onClear={() => history.clearHistory()}
   compact={false}  // true for small screens
 />
 ```
@@ -335,6 +335,106 @@ import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
 ---
 
 ## Components
+
+### ToolbarButton
+
+Shared button component for editor toolbars with tooltip, shortcut, and active state support.
+
+```tsx
+import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+
+<ToolbarButton
+  onClick={handleClick}
+  disabled={false}
+  tooltip="Draw pixels"
+  shortcut="P"
+  active={selectedTool === "pencil"}
+  activeColor="amber"  // "cyan" | "amber" | "pink"
+  tooltipPosition="right"  // "top" | "right" | "bottom" | "left"
+  previewContent={<PreviewComponent />}  // Optional rich tooltip
+>
+  <PencilIcon className="w-5 h-5" />
+</ToolbarButton>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `onClick` | `() => void` | required | Click handler |
+| `disabled` | `boolean` | `false` | Disable the button |
+| `tooltip` | `string` | required | Tooltip text |
+| `shortcut` | `string` | - | Keyboard shortcut hint |
+| `active` | `boolean` | `false` | Active/selected state |
+| `activeColor` | `"cyan" \| "amber" \| "pink"` | `"amber"` | Color when active |
+| `tooltipPosition` | `string` | `"left"` | Tooltip position |
+| `previewContent` | `ReactNode` | - | Rich tooltip content |
+
+### ToolbarSeparator
+
+Orientation-aware separator for dividing toolbar sections.
+
+```tsx
+import { ToolbarSeparator, ToolbarLabel } from "@/core/editor/components/ToolbarSeparator";
+
+// In a vertical toolbar (renders as horizontal line)
+<ToolbarSeparator orientation="vertical" />
+
+// In a horizontal toolbar (renders as vertical line)
+<ToolbarSeparator orientation="horizontal" />
+
+// Section label
+<ToolbarLabel>Drawing</ToolbarLabel>
+```
+
+### EditorToolbar
+
+Configuration-driven toolbar component supporting sections, collapsible groups, and custom layouts.
+
+```tsx
+import { EditorToolbar } from "@/core/editor/components/EditorToolbar";
+import type { ToolbarConfig } from "@/core/editor/lib/toolbarTypes";
+
+const toolbarConfig: ToolbarConfig = {
+  sections: [
+    {
+      id: "drawing",
+      title: "Drawing",
+      collapsible: true,
+      defaultExpanded: true,
+      items: [
+        {
+          id: "pencil",
+          label: "Pencil",
+          tooltip: "Draw pixels",
+          shortcut: "P",
+          icon: <PencilIcon />,
+          onClick: () => setTool("pencil"),
+          active: tool === "pencil",
+          activeColor: "amber",
+        },
+        {
+          id: "brush",
+          label: "Brush",
+          tooltip: "Paint with brush",
+          shortcut: "B",
+          icon: <BrushIcon />,
+          onClick: () => setTool("brush"),
+          active: tool === "brush",
+        },
+      ],
+    },
+    {
+      id: "shapes",
+      title: "Shapes",
+      items: [...],
+    },
+  ],
+  orientation: "vertical",  // or "horizontal"
+  showSectionTitles: true,
+  ariaLabel: "Drawing tools",
+};
+
+<EditorToolbar {...toolbarConfig} />
+```
 
 ### DirtyIndicator
 
@@ -373,18 +473,64 @@ Collapsible section for organizing toolbar items.
 import { ToolbarSection } from "@/core/editor/components/ToolbarSection";
 
 <ToolbarSection
+  id="drawing-tools"
   title="Drawing Tools"
   defaultExpanded={true}
-  onToggle={(expanded) => console.log(expanded)}
+  collapsible={true}
 >
-  <ToolButton icon={<PencilIcon />} label="Pencil" />
-  <ToolButton icon={<BrushIcon />} label="Brush" />
+  <ToolbarButton ... />
+  <ToolbarButton ... />
 </ToolbarSection>
 ```
 
 ---
 
 ## Hooks
+
+### useHistoryBase
+
+Core undo/redo hook with timeline navigation and batching support.
+
+```tsx
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+
+const {
+  state,              // Current state
+  setState,           // Update state (adds to history)
+  resetState,         // Reset without history
+  undo,               // Undo last change
+  redo,               // Redo last undone change
+  canUndo,            // Whether undo is available
+  canRedo,            // Whether redo is available
+  history,            // Full history array for timeline display
+  historyIndex,       // Current position in history
+  jumpToHistory,      // Jump to specific history index
+  totalHistoryEntries,// Total entries count
+  historyLength,      // Past + future count (excludes present)
+  clearHistory,       // Clear history, keep current state
+  startBatch,         // Start batching (for drag operations)
+  endBatch,           // End batch, commit as single entry
+} = useHistoryBase<MyStateType>(initialState, maxHistory);
+```
+
+**Batching for Drag Operations:**
+
+```tsx
+// Start batch on drag start
+const handleDragStart = () => {
+  history.startBatch();
+};
+
+// Update state during drag (no history entries created)
+const handleDrag = (newState) => {
+  history.setState(newState);
+};
+
+// End batch on drag end (creates single history entry)
+const handleDragEnd = () => {
+  history.endBatch("Drag operation");
+};
+```
 
 ### useEditorDocumentActions
 
@@ -477,31 +623,33 @@ const config: EditorResponsiveConfig = {
       { id: "tools", title: "Tools", icon: <ToolsIcon />, content: <ToolsPanel /> },
     ],
   },
-  // Touch config is SEPARATE from screen size
-  // Applies to iPads, touch laptops, etc. regardless of screen size
-  touch: {
-    enablePinchZoom: true,
-  },
 };
 ```
 
-### Document Actions
+### Toolbar Types
 
-Standard action configurations are available via `DOCUMENT_ACTIONS`:
+Configuration types for building toolbars:
 
 ```tsx
-import { DOCUMENT_ACTIONS, ACTIONS_BY_GROUP, GROUP_ORDER } from "@/core/editor/lib/documentActions";
+import type {
+  ToolbarItemConfig,
+  ToolbarSectionConfig,
+  ToolbarConfig,
+  ToolbarOrientation,
+  ToolbarActiveColor,
+} from "@/core/editor/lib/toolbarTypes";
+```
 
-// Access individual action config
-const saveAction = DOCUMENT_ACTIONS.save;
+### Document Actions (Internal)
 
-// Get actions by group
-const documentActions = ACTIONS_BY_GROUP.document;
-// ["new", "save", "saveAs", "duplicate", "delete"]
+Standard action configurations are available but marked as internal. **Use `useEditorDocumentActions` hook instead** of accessing these directly:
 
-// Standard group ordering
-GROUP_ORDER;
-// ["document", "edit", "history", "tools", "import-export", "help"]
+```tsx
+// Preferred: Use the hook
+const { toolbarItems } = useEditorDocumentActions({ ... });
+
+// Internal (avoid direct use):
+import { DOCUMENT_ACTIONS } from "@/core/editor/lib/documentActions";
 ```
 
 ---
@@ -514,21 +662,23 @@ GROUP_ORDER;
 import { useState, useCallback } from "react";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
 import { usePinchZoom } from "@/core/hooks/usePinchZoom";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 
 function CharacterEditor() {
   const [document, setDocument] = useState({ name: "My Character Set", data: [] });
-  const [isDirty, setIsDirty] = useState(false);
   const [zoom, setZoom] = useState(16);
   const [tool, setTool] = useState("pencil");
 
-  const history = useHistory(document.data);
+  // History management
+  const history = useHistoryBase(document.data);
+  const isDirty = history.historyLength > 0;
 
   const handleSave = useCallback(async () => {
-    await saveDocument(document);
-    setIsDirty(false);
-  }, [document]);
+    await saveDocument({ ...document, data: history.state });
+    history.clearHistory();
+  }, [document, history]);
 
   const { toolbarItems } = useEditorDocumentActions({
     documentName: document.name,
@@ -559,9 +709,6 @@ function CharacterEditor() {
         { id: "tools", title: "Tools", icon: <ToolsIcon />, content: <ToolsPalette /> },
       ],
     },
-    touch: {
-      enablePinchZoom: true,
-    },
   };
 
   return (
@@ -577,10 +724,10 @@ function CharacterEditor() {
       leftSidebar={<ToolsPalette />}
       rightSidebar={<CharacterPreview />}
       historySliderProps={{
-        entries: history.entries,
-        currentIndex: history.currentIndex,
-        onNavigate: history.goTo,
-        onClear: history.clear,
+        entries: history.history,
+        currentIndex: history.historyIndex,
+        onNavigate: history.jumpToHistory,
+        onClear: history.clearHistory,
       }}
       statusBarProps={{
         leftSlot: <span>Tool: {tool}</span>,
@@ -590,7 +737,7 @@ function CharacterEditor() {
       responsiveConfig={responsiveConfig}
     >
       <div ref={containerRef} {...pinchHandlers} className="w-full h-full">
-        <EditorCanvas data={document.data} zoom={zoom} tool={tool} />
+        <EditorCanvas data={history.state} zoom={zoom} tool={tool} />
       </div>
     </EditorPageLayout>
   );
@@ -601,22 +748,17 @@ function CharacterEditor() {
 
 ## Best Practices
 
-### 1. Touch Configuration is Device-Based, Not Screen-Based
+### 1. Use the History Hook for Undo/Redo
 
-Touch config applies to all touch-capable devices regardless of screen size:
+The `useHistoryBase` hook provides a complete solution for state history:
 
 ```tsx
-const responsiveConfig: EditorResponsiveConfig = {
-  // Default settings (large screens)
-  showHistorySlider: true,
-  showStatusBar: true,
-  // Small screen overrides
-  smallScreen: { /* overrides and panels */ },
-  // Touch applies to iPads, Surface tablets, touch laptops, etc.
-  touch: {
-    enablePinchZoom: true,
-  },
-};
+const history = useHistoryBase(initialState);
+
+// For drag operations, use batching to avoid flooding history
+history.startBatch();
+// ... multiple updates during drag ...
+history.endBatch("Drag completed");
 ```
 
 ### 2. State Management
@@ -639,6 +781,7 @@ Keep document state in the parent component. The editor layout is purely present
 
 - Memoize handlers passed to the layout
 - Use `useCallback` for action handlers
+- Use batching for rapid state updates (drag operations)
 
 ### 6. Consistent Styling
 
@@ -648,7 +791,7 @@ Use the RetroStack color system:
 |----------|-----|
 | `text-retro-pink` | Primary actions, active states |
 | `text-retro-cyan` | Info, secondary actions |
-| `text-retro-amber` | Warnings, read-only states |
+| `text-retro-amber` | Warnings, selected tools |
 | `bg-retro-navy` | Panel backgrounds |
 | `border-retro-grid` | Borders, separators |
 
@@ -669,12 +812,29 @@ import type {
   SmallScreenPanelConfig,
   EditorSmallScreenOverrides,
 
-  // Touch config (device-based, not screen-based)
-  EditorTouchConfig,
-
   // Unified config
   EditorResponsiveConfig,
 } from "@/core/editor/lib/types";
 ```
 
-See the source file for detailed interface definitions.
+Toolbar types are exported from `@/core/editor/lib/toolbarTypes`:
+
+```tsx
+import type {
+  ToolbarItemConfig,
+  ToolbarSectionConfig,
+  ToolbarConfig,
+  ToolbarOrientation,
+  ToolbarActiveColor,
+  ToolbarButtonProps,
+  ToolbarSeparatorProps,
+} from "@/core/editor/lib/toolbarTypes";
+```
+
+Utility functions are exported from `@/core/lib/deepClone`:
+
+```tsx
+import { deepClone } from "@/core/lib/deepClone";
+```
+
+See the source files for detailed interface definitions.

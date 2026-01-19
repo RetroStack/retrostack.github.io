@@ -31,6 +31,8 @@ import {
   SelectionIcon,
 } from "@/core/components/icons/DrawingIcons";
 import { Tooltip } from "@/core/components/Tooltip";
+import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 
 export interface DrawingToolbarProps {
   /** Currently selected tool */
@@ -87,29 +89,18 @@ function ToolButton({
   const isSelected = tool === selectedTool;
 
   return (
-    <Tooltip content={tooltip} shortcut={shortcut} position={tooltipPosition}>
-      <button
-        onClick={() => onClick(tool)}
-        disabled={disabled}
-        className={`
-          p-2.5 rounded transition-colors touch-target
-          ${
-            isSelected
-              ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50 shadow-sm shadow-retro-amber/20"
-              : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 border border-transparent"
-          }
-          ${
-            disabled
-              ? "text-gray-600 cursor-not-allowed"
-              : "text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30"
-          }
-        `}
-        aria-pressed={isSelected}
-        aria-label={tooltip}
-      >
-        {icon}
-      </button>
-    </Tooltip>
+    <ToolbarButton
+      onClick={() => onClick(tool)}
+      disabled={disabled}
+      tooltip={tooltip}
+      shortcut={shortcut}
+      tooltipPosition={tooltipPosition}
+      active={isSelected}
+      activeColor="amber"
+      ariaLabel={tooltip}
+    >
+      {icon}
+    </ToolbarButton>
   );
 }
 
@@ -188,11 +179,6 @@ export function DrawingToolbar({
   const isHorizontal = orientation === "horizontal";
   const tooltipPosition = isHorizontal ? "top" : "right";
 
-  // Separator component based on orientation
-  const Separator = () => (
-    <div className={isHorizontal ? "h-8 w-px bg-retro-grid/30 mx-2" : "w-full h-px bg-retro-grid/30 my-1"} />
-  );
-
   return (
     <div
       className={`
@@ -240,7 +226,7 @@ export function DrawingToolbar({
         </button>
       </Tooltip>
 
-      <Separator />
+      <ToolbarSeparator orientation={orientation} />
 
       {/* Tool buttons */}
       <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
@@ -319,7 +305,7 @@ export function DrawingToolbar({
       {/* Brush size selector (for brush, line, rectangle, ellipse) */}
       {showBrushSize && (
         <>
-          <Separator />
+          <ToolbarSeparator orientation={orientation} />
           <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
             {!isHorizontal && <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Size</div>}
             <div className={`flex gap-0.5 ${isHorizontal ? "flex-row" : "flex-wrap justify-center max-w-[48px]"}`}>
@@ -352,7 +338,7 @@ export function DrawingToolbar({
       {/* Fill mode selector (for rectangle, ellipse) */}
       {showFillMode && (
         <>
-          <Separator />
+          <ToolbarSeparator orientation={orientation} />
           <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
             {!isHorizontal && <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Fill</div>}
             <FillModeToggle

@@ -1,8 +1,8 @@
 /**
- * Undo/Redo History Hook
+ * History Management Hook (Base Implementation)
  *
  * Provides unlimited undo/redo functionality with a navigable timeline.
- * Used by useCharacterEditor to track all state changes.
+ * This is the core hook for editor state history management.
  *
  * Features:
  * - Unlimited history (configurable max)
@@ -13,25 +13,14 @@
  * Uses a single combined state object to prevent stale closure issues
  * during rapid slider movement on touch devices.
  *
- * @module hooks/character-editor/useUndoRedo
+ * @module core/editor/hooks/useHistoryBase
  */
 "use client";
 
 import { useState, useCallback, useMemo, useRef } from "react";
+import type { HistoryEntry } from "@/core/editor/lib/types";
 
-/**
- * A single entry in the history timeline
- */
-export interface HistoryEntry<T> {
-  /** The state snapshot */
-  state: T;
-  /** Human-readable label describing the operation */
-  label?: string;
-  /** Timestamp when this state was created */
-  timestamp: number;
-}
-
-export interface UseUndoRedoResult<T> {
+export interface UseHistoryBaseResult<T> {
   /** Current state */
   state: T;
   /** Set new state (adds to history) */
@@ -46,9 +35,9 @@ export interface UseUndoRedoResult<T> {
   canUndo: boolean;
   /** Whether redo is available */
   canRedo: boolean;
-  /** Number of items in history */
+  /** Number of items in history (past + future, excludes present) */
   historyLength: number;
-  /** Clear all history */
+  /** Clear all history (keeps current state) */
   clearHistory: () => void;
   /** Full history timeline (past + present + future) */
   history: HistoryEntry<T>[];
@@ -81,10 +70,10 @@ interface HistoryState<T> {
  * @param initialState - Initial state value
  * @param maxHistory - Maximum history length (default: unlimited)
  */
-export function useUndoRedo<T>(
+export function useHistoryBase<T>(
   initialState: T,
   maxHistory: number = Infinity
-): UseUndoRedoResult<T> {
+): UseHistoryBaseResult<T> {
   // Combined state for past, present, and future
   // Using a single state object allows functional updates that always
   // receive the latest state, preventing stale closure issues during
@@ -306,22 +295,4 @@ export function useUndoRedo<T>(
     startBatch,
     endBatch,
   };
-}
-
-/**
- * Deep clone helper for state snapshots
- *
- * Uses structuredClone when available (modern browsers/Node 17+),
- * falls back to JSON parse/stringify for older environments.
- *
- * structuredClone is faster and handles more types (Date, Map, Set, etc.)
- * but JSON fallback ensures compatibility.
- */
-export function deepClone<T>(obj: T): T {
-  // Use structuredClone for better performance in modern environments
-  if (typeof structuredClone === "function") {
-    return structuredClone(obj);
-  }
-  // Fallback for older environments
-  return JSON.parse(JSON.stringify(obj));
 }

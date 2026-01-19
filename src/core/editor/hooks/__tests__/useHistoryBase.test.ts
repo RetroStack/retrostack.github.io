@@ -1,48 +1,49 @@
 import { renderHook, act } from "@testing-library/react";
-import { useUndoRedo, deepClone } from "@/tools/character-editor/hooks/useUndoRedo";
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+import { deepClone } from "@/core/lib/deepClone";
 
-describe("useUndoRedo", () => {
+describe("useHistoryBase", () => {
   describe("initialization", () => {
     it("initializes with the provided initial state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.state).toBe("initial");
     });
 
     it("initializes with canUndo as false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.canUndo).toBe(false);
     });
 
     it("initializes with canRedo as false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.canRedo).toBe(false);
     });
 
     it("initializes historyIndex at 0", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.historyIndex).toBe(0);
     });
 
     it("initializes history with single entry", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.history).toHaveLength(1);
       expect(result.current.history[0].state).toBe("initial");
     });
 
     it("initializes totalHistoryEntries as 1", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.totalHistoryEntries).toBe(1);
     });
 
     it("works with complex object state", () => {
       const initialState = { count: 0, items: ["a", "b"] };
-      const { result } = renderHook(() => useUndoRedo(initialState));
+      const { result } = renderHook(() => useHistoryBase(initialState));
 
       expect(result.current.state).toEqual(initialState);
     });
@@ -50,7 +51,7 @@ describe("useUndoRedo", () => {
 
   describe("setState", () => {
     it("updates state correctly", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -60,7 +61,7 @@ describe("useUndoRedo", () => {
     });
 
     it("adds entry to history", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -71,7 +72,7 @@ describe("useUndoRedo", () => {
     });
 
     it("sets canUndo to true after first setState", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -81,7 +82,7 @@ describe("useUndoRedo", () => {
     });
 
     it("updates historyIndex after setState", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -91,7 +92,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clears redo stack when new state is set", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -112,7 +113,7 @@ describe("useUndoRedo", () => {
     });
 
     it("preserves label in history entry", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated", "Update operation");
@@ -122,7 +123,7 @@ describe("useUndoRedo", () => {
     });
 
     it("creates timestamp for each entry", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
       const beforeTimestamp = Date.now();
 
       act(() => {
@@ -139,7 +140,7 @@ describe("useUndoRedo", () => {
 
   describe("undo", () => {
     it("reverts to previous state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -153,7 +154,7 @@ describe("useUndoRedo", () => {
     });
 
     it("sets canRedo to true after undo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -167,7 +168,7 @@ describe("useUndoRedo", () => {
     });
 
     it("sets canUndo to false when at initial state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -181,7 +182,7 @@ describe("useUndoRedo", () => {
     });
 
     it("updates historyIndex on undo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -198,7 +199,7 @@ describe("useUndoRedo", () => {
     });
 
     it("does nothing when canUndo is false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.undo();
@@ -209,7 +210,7 @@ describe("useUndoRedo", () => {
     });
 
     it("supports multiple consecutive undos", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -236,7 +237,7 @@ describe("useUndoRedo", () => {
 
   describe("redo", () => {
     it("restores undone state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -254,7 +255,7 @@ describe("useUndoRedo", () => {
     });
 
     it("sets canUndo to true after redo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -272,7 +273,7 @@ describe("useUndoRedo", () => {
     });
 
     it("sets canRedo to false when at latest state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -290,7 +291,7 @@ describe("useUndoRedo", () => {
     });
 
     it("updates historyIndex on redo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -310,7 +311,7 @@ describe("useUndoRedo", () => {
     });
 
     it("does nothing when canRedo is false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.redo();
@@ -320,7 +321,7 @@ describe("useUndoRedo", () => {
     });
 
     it("supports multiple consecutive redos", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -355,14 +356,14 @@ describe("useUndoRedo", () => {
 
   describe("canUndo and canRedo flags", () => {
     it("both are false initially", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.canUndo).toBe(false);
       expect(result.current.canRedo).toBe(false);
     });
 
     it("canUndo is true and canRedo is false after setState", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -373,7 +374,7 @@ describe("useUndoRedo", () => {
     });
 
     it("both are true after partial undo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -389,7 +390,7 @@ describe("useUndoRedo", () => {
     });
 
     it("canUndo is false and canRedo is true after full undo", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -404,7 +405,7 @@ describe("useUndoRedo", () => {
     });
 
     it("updates correctly through undo/redo cycles", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("updated");
@@ -429,7 +430,7 @@ describe("useUndoRedo", () => {
 
   describe("jumpToHistory", () => {
     it("jumps to specific history index", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -446,7 +447,7 @@ describe("useUndoRedo", () => {
     });
 
     it("updates canUndo and canRedo correctly", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -463,7 +464,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clamps to valid range when index is too low", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -478,7 +479,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clamps to valid range when index is too high", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -494,7 +495,7 @@ describe("useUndoRedo", () => {
     });
 
     it("does nothing when jumping to current index", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -511,7 +512,7 @@ describe("useUndoRedo", () => {
     });
 
     it("preserves history entries when jumping", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -530,7 +531,7 @@ describe("useUndoRedo", () => {
     });
 
     it("allows jumping forward after jumping backward", () => {
-      const { result } = renderHook(() => useUndoRedo("first"));
+      const { result } = renderHook(() => useHistoryBase("first"));
 
       act(() => {
         result.current.setState("second");
@@ -553,7 +554,7 @@ describe("useUndoRedo", () => {
 
   describe("resetState", () => {
     it("resets state to new value", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("modified");
@@ -567,7 +568,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clears all history", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -583,7 +584,7 @@ describe("useUndoRedo", () => {
     });
 
     it("resets canUndo to false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("modified");
@@ -599,7 +600,7 @@ describe("useUndoRedo", () => {
     });
 
     it("resets canRedo to false", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("modified");
@@ -619,7 +620,7 @@ describe("useUndoRedo", () => {
     });
 
     it("resets historyIndex to 0", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -638,7 +639,7 @@ describe("useUndoRedo", () => {
 
   describe("clearHistory", () => {
     it("clears past history while keeping current state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -654,7 +655,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clears future history while keeping current state", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -676,7 +677,7 @@ describe("useUndoRedo", () => {
     });
 
     it("results in single entry in history", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -694,7 +695,7 @@ describe("useUndoRedo", () => {
 
   describe("batching with startBatch and endBatch", () => {
     it("creates single history entry for multiple setState calls", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.startBatch();
@@ -709,7 +710,7 @@ describe("useUndoRedo", () => {
     });
 
     it("allows undo to revert entire batch", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.startBatch();
@@ -727,7 +728,7 @@ describe("useUndoRedo", () => {
     });
 
     it("preserves batch label in history", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.startBatch();
@@ -741,7 +742,7 @@ describe("useUndoRedo", () => {
     });
 
     it("does not create history entry if state unchanged during batch", () => {
-      const { result } = renderHook(() => useUndoRedo({ value: 0 }));
+      const { result } = renderHook(() => useHistoryBase({ value: 0 }));
 
       const historyLengthBefore = result.current.history.length;
 
@@ -756,7 +757,7 @@ describe("useUndoRedo", () => {
     });
 
     it("handles nested batch calls gracefully", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.startBatch();
@@ -771,7 +772,7 @@ describe("useUndoRedo", () => {
     });
 
     it("handles endBatch without startBatch gracefully", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       const historyLengthBefore = result.current.history.length;
 
@@ -783,7 +784,7 @@ describe("useUndoRedo", () => {
     });
 
     it("clears future on batch end", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.setState(1);
@@ -808,7 +809,7 @@ describe("useUndoRedo", () => {
 
   describe("maxHistory limit", () => {
     it("enforces maximum history length", () => {
-      const { result } = renderHook(() => useUndoRedo(0, 3));
+      const { result } = renderHook(() => useHistoryBase(0, 3));
 
       act(() => {
         result.current.setState(1);
@@ -823,7 +824,7 @@ describe("useUndoRedo", () => {
     });
 
     it("removes oldest entries when limit exceeded", () => {
-      const { result } = renderHook(() => useUndoRedo("a", 2));
+      const { result } = renderHook(() => useHistoryBase("a", 2));
 
       act(() => {
         result.current.setState("b");
@@ -847,7 +848,7 @@ describe("useUndoRedo", () => {
     });
 
     it("respects limit during batch operations", () => {
-      const { result } = renderHook(() => useUndoRedo(0, 2));
+      const { result } = renderHook(() => useHistoryBase(0, 2));
 
       act(() => {
         result.current.setState(1);
@@ -873,7 +874,7 @@ describe("useUndoRedo", () => {
     });
 
     it("allows unlimited history when maxHistory is Infinity", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         for (let i = 1; i <= 100; i++) {
@@ -887,7 +888,7 @@ describe("useUndoRedo", () => {
 
   describe("state immutability", () => {
     it("maintains separate state objects in history", () => {
-      const { result } = renderHook(() => useUndoRedo({ count: 0 }));
+      const { result } = renderHook(() => useHistoryBase({ count: 0 }));
 
       act(() => {
         result.current.setState({ count: 1 });
@@ -898,7 +899,7 @@ describe("useUndoRedo", () => {
     });
 
     it("undone state is not same reference as current", () => {
-      const { result } = renderHook(() => useUndoRedo({ count: 0 }));
+      const { result } = renderHook(() => useHistoryBase({ count: 0 }));
 
       act(() => {
         result.current.setState({ count: 1 });
@@ -914,7 +915,7 @@ describe("useUndoRedo", () => {
     });
 
     it("redo state is not same reference as current", () => {
-      const { result } = renderHook(() => useUndoRedo({ count: 0 }));
+      const { result } = renderHook(() => useHistoryBase({ count: 0 }));
 
       act(() => {
         result.current.setState({ count: 1 });
@@ -936,13 +937,13 @@ describe("useUndoRedo", () => {
 
   describe("historyLength", () => {
     it("returns 0 initially (no past or future)", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       expect(result.current.historyLength).toBe(0);
     });
 
     it("increases with setState", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -958,7 +959,7 @@ describe("useUndoRedo", () => {
     });
 
     it("includes both past and future", () => {
-      const { result } = renderHook(() => useUndoRedo("initial"));
+      const { result } = renderHook(() => useHistoryBase("initial"));
 
       act(() => {
         result.current.setState("second");
@@ -976,7 +977,7 @@ describe("useUndoRedo", () => {
 
   describe("complex state types", () => {
     it("handles arrays correctly", () => {
-      const { result } = renderHook(() => useUndoRedo<number[]>([]));
+      const { result } = renderHook(() => useHistoryBase<number[]>([]));
 
       act(() => {
         result.current.setState([1, 2, 3]);
@@ -993,7 +994,7 @@ describe("useUndoRedo", () => {
 
     it("handles nested objects correctly", () => {
       const { result } = renderHook(() =>
-        useUndoRedo({
+        useHistoryBase({
           user: { name: "Alice", age: 30 },
           settings: { theme: "dark" },
         }),
@@ -1016,7 +1017,7 @@ describe("useUndoRedo", () => {
     });
 
     it("handles null state", () => {
-      const { result } = renderHook(() => useUndoRedo<string | null>("initial"));
+      const { result } = renderHook(() => useHistoryBase<string | null>("initial"));
 
       act(() => {
         result.current.setState(null);
@@ -1034,7 +1035,7 @@ describe("useUndoRedo", () => {
 
   describe("rapid operations", () => {
     it("handles rapid undo/redo cycles", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         result.current.setState(1);
@@ -1054,7 +1055,7 @@ describe("useUndoRedo", () => {
     });
 
     it("handles many setState calls", () => {
-      const { result } = renderHook(() => useUndoRedo(0));
+      const { result } = renderHook(() => useHistoryBase(0));
 
       act(() => {
         for (let i = 1; i <= 50; i++) {
