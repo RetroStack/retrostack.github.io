@@ -76,6 +76,7 @@ import { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import { useTipsOverlay } from "@/tools/character-editor/hooks/useTipsOverlay";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
+import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
 import { CharacterSet, AnchorPoint, generateId } from "@/tools/character-editor/lib/types";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
@@ -236,60 +237,17 @@ export function Page() {
     drawingTools.handlePointerLeave();
   }, [drawingTools]);
 
-  // Help modal state
-  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+  // Modal state management - replaces 20+ individual useState calls
+  const modals = useEditorModals();
 
-  // Metadata edit modal state
-  const [showMetadataModal, setShowMetadataModal] = useState(false);
-
-  // Delete confirmation state
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // Loading/action states for operations that need them
   const [deleting, setDeleting] = useState(false);
-
-  // Reset confirmation state
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-
-  // Clear history confirmation state
-  const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false);
-
-  // Delete character confirmation state (for deleting individual characters)
-  const [showDeleteCharacterConfirm, setShowDeleteCharacterConfirm] = useState(false);
-
-  // Save as dialog state
-  const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
-  const [saveAsName, setSaveAsName] = useState("");
   const [savingAs, setSavingAs] = useState(false);
-
-  // Duplicate dialog state
-  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
-  const [duplicateName, setDuplicateName] = useState("");
   const [duplicating, setDuplicating] = useState(false);
 
-  // Resize modal state
-  const [showResizeModal, setShowResizeModal] = useState(false);
-
-  // Import characters modal state
-  const [showImportModal, setShowImportModal] = useState(false);
-
-  // Copy character modal state
-  const [showCopyModal, setShowCopyModal] = useState(false);
-
-  // Reorder modal state
-  const [showReorderModal, setShowReorderModal] = useState(false);
-
-  // Scale modal state
-  const [showScaleModal, setShowScaleModal] = useState(false);
-  const [showGoToModal, setShowGoToModal] = useState(false);
-  const [showAsciiMap, setShowAsciiMap] = useState(false);
-  const [showTextPreview, setShowTextPreview] = useState(false);
-  const [showSnapshots, setShowSnapshots] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [showNotesModal, setShowNotesModal] = useState(false);
-  const [showHexPasteModal, setShowHexPasteModal] = useState(false);
-
-  // Overlay modal state
-  const [showOverlaySearch, setShowOverlaySearch] = useState(false);
-  const [showSimilarCharacters, setShowSimilarCharacters] = useState(false);
+  // Input values for dialogs that need associated data
+  const [saveAsName, setSaveAsName] = useState("");
+  const [duplicateName, setDuplicateName] = useState("");
 
   // Context menu state
   const { contextMenu, showContextMenu, hideContextMenu } = useContextMenu();
@@ -453,8 +411,8 @@ export function Page() {
 
   // Handle reset to last saved state
   const handleReset = useCallback(() => {
-    setShowResetConfirm(true);
-  }, []);
+    modals.open("reset-confirm");
+  }, [modals]);
 
   // Confirm reset
   const confirmReset = useCallback(() => {
@@ -462,20 +420,20 @@ export function Page() {
       editor.reset(characterSet);
       toast.info("Changes discarded");
     }
-    setShowResetConfirm(false);
-  }, [characterSet, editor, toast]);
+    modals.close("reset-confirm");
+  }, [characterSet, editor, toast, modals]);
 
   // Handle clear history
   const handleClearHistory = useCallback(() => {
-    setShowClearHistoryConfirm(true);
-  }, []);
+    modals.open("clear-history-confirm");
+  }, [modals]);
 
   // Confirm clear history
   const confirmClearHistory = useCallback(() => {
     editor.clearHistory();
     toast.info("History cleared");
-    setShowClearHistoryConfirm(false);
-  }, [editor, toast]);
+    modals.close("clear-history-confirm");
+  }, [editor, toast, modals]);
 
   // Handle resize
   const handleResize = useCallback(
@@ -541,10 +499,10 @@ export function Page() {
       toast.error("Failed to save copy");
     } finally {
       setSavingAs(false);
-      setShowSaveAsDialog(false);
+      modals.close("save-as");
       setSaveAsName("");
     }
-  }, [characterSet, saveAsName, editor, save, autoSave, router, toast]);
+  }, [characterSet, saveAsName, editor, save, autoSave, router, toast, modals]);
 
   // Handle delete character set
   const handleDelete = useCallback(async () => {
@@ -560,9 +518,9 @@ export function Page() {
       toast.error("Failed to delete character set");
     } finally {
       setDeleting(false);
-      setShowDeleteConfirm(false);
+      modals.close("delete-confirm");
     }
-  }, [id, deleteSet, router, toast]);
+  }, [id, deleteSet, router, toast, modals]);
 
   // Handle metadata update
   const handleMetadataUpdate = useCallback(
@@ -593,14 +551,14 @@ export function Page() {
   // Open Save As dialog
   const openSaveAsDialog = useCallback(() => {
     setSaveAsName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
-    setShowSaveAsDialog(true);
-  }, [characterSet?.metadata.name]);
+    modals.open("save-as");
+  }, [characterSet?.metadata.name, modals]);
 
   // Open Duplicate dialog
   const openDuplicateDialog = useCallback(() => {
     setDuplicateName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
-    setShowDuplicateDialog(true);
-  }, [characterSet?.metadata.name]);
+    modals.open("duplicate");
+  }, [characterSet?.metadata.name, modals]);
 
   // Handle duplicate character set
   const handleDuplicate = useCallback(async () => {
@@ -636,10 +594,10 @@ export function Page() {
       toast.error("Failed to duplicate character set");
     } finally {
       setDuplicating(false);
-      setShowDuplicateDialog(false);
+      modals.close("duplicate");
       setDuplicateName("");
     }
-  }, [characterSet, duplicateName, editor, save, router, toast]);
+  }, [characterSet, duplicateName, editor, save, router, toast, modals]);
 
   // Navigation handlers
   const totalCharacters = editor.characters.length;
@@ -691,10 +649,10 @@ export function Page() {
         flipHorizontal: editor.flipSelectedHorizontal,
         flipVertical: editor.flipSelectedVertical,
         selectAll: editor.selectAll,
-        deleteSelected: () => setShowDeleteCharacterConfirm(true),
+        deleteSelected: () => modals.open("delete-character-confirm"),
         addCharacter: editor.addCharacter,
         duplicateSelected: editor.duplicateSelected,
-        showHelp: () => setShowShortcutsHelp(true),
+        showHelp: () => modals.open("shortcuts-help"),
         // Navigation
         navigatePrev,
         navigateNext,
@@ -702,20 +660,20 @@ export function Page() {
         navigatePageDown,
         navigateFirst,
         navigateLast,
-        goToCharacter: () => setShowGoToModal(true),
-        showAsciiMap: () => setShowAsciiMap(true),
-        showTextPreview: () => setShowTextPreview(true),
-        showSnapshots: () => setShowSnapshots(true),
-        showNotes: () => setShowNotesModal(true),
+        goToCharacter: () => modals.open("goto"),
+        showAsciiMap: () => modals.open("ascii-map"),
+        showTextPreview: () => modals.open("text-preview"),
+        showSnapshots: () => modals.open("snapshots"),
+        showNotes: () => modals.open("notes"),
         // Toolbar actions
         exportSet: handleExport,
-        importSet: () => setShowImportModal(true),
-        pasteHex: () => setShowHexPasteModal(true),
-        shareSet: () => setShowShare(true),
+        importSet: () => modals.open("import"),
+        pasteHex: () => modals.open("hex-paste"),
+        shareSet: () => modals.open("share"),
         saveAs: openSaveAsDialog,
-        editMetadata: () => setShowMetadataModal(true),
+        editMetadata: () => modals.open("metadata"),
         resetChanges: handleReset,
-        reorderCharacters: () => setShowReorderModal(true),
+        reorderCharacters: () => modals.open("reorder"),
         zoomToFit: handleZoomToFit,
         // Drawing tools
         selectPencil: () => drawingTools.setTool("pencil"),
@@ -757,10 +715,11 @@ export function Page() {
       navigateFirst,
       navigateLast,
       drawingTools,
+      modals,
     ],
   );
 
-  useKeyboardShortcuts(shortcuts, { enabled: !showShortcutsHelp });
+  useKeyboardShortcuts(shortcuts, { enabled: !modals.isOpen("shortcuts-help") });
 
   // Context menu items
   const contextMenuItems = useMemo(() => {
@@ -778,7 +737,7 @@ export function Page() {
       {
         label: "Copy From...",
         shortcut: "C",
-        onClick: () => setShowCopyModal(true),
+        onClick: () => modals.open("copy"),
       },
       { label: "", onClick: () => {}, divider: true },
       {
@@ -799,12 +758,12 @@ export function Page() {
         label: `Delete${isMultiSelect ? ` (${selectedCount})` : ""}`,
         shortcut: "Del",
         onClick: () => {
-          setShowDeleteCharacterConfirm(true);
+          modals.open("delete-character-confirm");
         },
         danger: true,
       },
     ];
-  }, [contextMenu, editor]);
+  }, [contextMenu, editor, modals]);
 
   // Toolbar actions using shared document actions hook
   const { toolbarItems: toolbarActions } = useEditorDocumentActions({
@@ -821,17 +780,17 @@ export function Page() {
       save: handleSave,
       saveAs: openSaveAsDialog,
       duplicate: openDuplicateDialog,
-      delete: () => setShowDeleteConfirm(true),
-      editMetadata: () => setShowMetadataModal(true),
-      notes: () => setShowNotesModal(true),
+      delete: () => modals.open("delete-confirm"),
+      editMetadata: () => modals.open("metadata"),
+      notes: () => modals.open("notes"),
       undo: editor.undo,
       redo: editor.redo,
       reset: handleReset,
-      snapshots: () => setShowSnapshots(true),
+      snapshots: () => modals.open("snapshots"),
       export: handleExport,
-      share: () => setShowShare(true),
+      share: () => modals.open("share"),
       tips: tipsOverlay.open,
-      keyboardShortcuts: () => setShowShortcutsHelp(true),
+      keyboardShortcuts: () => modals.open("shortcuts-help"),
     },
     labelOverrides: {
       new: "New Set",
@@ -854,7 +813,7 @@ export function Page() {
           label: "Resize Set",
           tooltip: "Change character dimensions (width × height)",
           icon: <ResizeIcon className="w-4 h-4" />,
-          onClick: () => setShowResizeModal(true),
+          onClick: () => modals.open("resize"),
           priority: 0,
         },
         {
@@ -863,7 +822,7 @@ export function Page() {
           tooltip: "Drag and drop to reorder characters",
           shortcut: "O",
           icon: <ReorderIcon className="w-4 h-4" />,
-          onClick: () => setShowReorderModal(true),
+          onClick: () => modals.open("reorder"),
           priority: 0,
         },
       ],
@@ -874,7 +833,7 @@ export function Page() {
           tooltip: "Jump to a specific character by index",
           shortcut: "G",
           icon: <SearchIcon className="w-4 h-4" />,
-          onClick: () => setShowGoToModal(true),
+          onClick: () => modals.open("goto"),
           priority: 0,
         },
         {
@@ -883,7 +842,7 @@ export function Page() {
           tooltip: "View all characters in a grid with ASCII codes",
           shortcut: "M",
           icon: <GridViewIcon className="w-4 h-4" />,
-          onClick: () => setShowAsciiMap(true),
+          onClick: () => modals.open("ascii-map"),
           priority: 0,
         },
         {
@@ -895,7 +854,7 @@ export function Page() {
             if (overlayCharacterSet) {
               setOverlayCharacterSet(null);
             } else {
-              setShowOverlaySearch(true);
+              modals.open("overlay-search");
             }
           },
           active: !!overlayCharacterSet,
@@ -907,7 +866,7 @@ export function Page() {
           label: "Similar",
           tooltip: "Find similar character sets to compare and use as overlay",
           icon: <SimilarIcon className="w-4 h-4" />,
-          onClick: () => setShowSimilarCharacters(true),
+          onClick: () => modals.open("similar-characters"),
           priority: 0,
         },
         {
@@ -916,8 +875,8 @@ export function Page() {
           tooltip: "Preview text rendered with this character set",
           shortcut: "T",
           icon: <TextPreviewIcon className="w-4 h-4" />,
-          onClick: () => setShowTextPreview(true),
-          priority: 2,
+          onClick: () => modals.open("text-preview"),
+          priority: 0,
         },
       ],
       "import-export": [
@@ -935,7 +894,7 @@ export function Page() {
           tooltip: "Paste hex data to import characters",
           shortcut: "Ctrl+Shift+V",
           icon: <PasteHexIcon className="w-4 h-4" />,
-          onClick: () => setShowHexPasteModal(true),
+          onClick: () => modals.open("hex-paste"),
           priority: 0,
         },
       ],
@@ -1061,7 +1020,7 @@ export function Page() {
           batchSelection={editor.batchSelection}
           onSelect={editor.toggleBatchSelection}
           onAddCharacter={editor.addCharacter}
-          onDeleteSelected={() => setShowDeleteCharacterConfirm(true)}
+          onDeleteSelected={() => modals.open("delete-character-confirm")}
           onSelectAll={editor.selectAll}
           onSelectNone={() => editor.toggleBatchSelection(editor.selectedIndex, false)}
           onContextMenu={showContextMenu}
@@ -1084,12 +1043,12 @@ export function Page() {
           onClear={editor.clearSelected}
           onFill={editor.fillSelected}
           onCenter={editor.centerSelected}
-          onScale={() => setShowScaleModal(true)}
-          onDelete={() => setShowDeleteCharacterConfirm(true)}
-          onCopy={() => setShowCopyModal(true)}
+          onScale={() => modals.open("scale")}
+          onDelete={() => modals.open("delete-character-confirm")}
+          onCopy={() => modals.open("copy")}
           onAdd={editor.insertCharacterAfter}
           onDuplicate={editor.duplicateSelected}
-          onImport={() => setShowImportModal(true)}
+          onImport={() => modals.open("import")}
           disabled={!selectedCharacter}
           className="h-full"
         />
@@ -1366,8 +1325,8 @@ export function Page() {
 
       {/* Keyboard shortcuts help */}
       <KeyboardShortcutsHelp
-        isOpen={showShortcutsHelp}
-        onClose={() => setShowShortcutsHelp(false)}
+        isOpen={modals.isOpen("shortcuts-help")}
+        onClose={() => modals.close("shortcuts-help")}
         shortcuts={shortcuts}
       />
 
@@ -1385,8 +1344,8 @@ export function Page() {
       {/* Metadata edit modal */}
       {characterSet && (
         <MetadataEditModal
-          isOpen={showMetadataModal}
-          onClose={() => setShowMetadataModal(false)}
+          isOpen={modals.isOpen("metadata")}
+          onClose={() => modals.close("metadata")}
           metadata={characterSet.metadata}
           onSave={handleMetadataUpdate}
         />
@@ -1394,8 +1353,8 @@ export function Page() {
 
       {/* Resize modal */}
       <ResizeModal
-        isOpen={showResizeModal}
-        onClose={() => setShowResizeModal(false)}
+        isOpen={modals.isOpen("resize")}
+        onClose={() => modals.close("resize")}
         currentWidth={editor.config.width}
         currentHeight={editor.config.height}
         onResize={handleResize}
@@ -1403,8 +1362,8 @@ export function Page() {
 
       {/* Import characters modal */}
       <ImportCharactersModal
-        isOpen={showImportModal}
-        onClose={() => setShowImportModal(false)}
+        isOpen={modals.isOpen("import")}
+        onClose={() => modals.close("import")}
         currentConfig={editor.config}
         onImport={(chars) => {
           editor.addCharacters(chars);
@@ -1413,8 +1372,8 @@ export function Page() {
 
       {/* Copy character modal */}
       <CopyCharacterModal
-        isOpen={showCopyModal}
-        onClose={() => setShowCopyModal(false)}
+        isOpen={modals.isOpen("copy")}
+        onClose={() => modals.close("copy")}
         characters={editor.characters}
         currentIndex={editor.selectedIndex}
         onCopy={(sourceIndex) => {
@@ -1428,8 +1387,8 @@ export function Page() {
 
       {/* Reorder characters modal */}
       <ReorderModal
-        isOpen={showReorderModal}
-        onClose={() => setShowReorderModal(false)}
+        isOpen={modals.isOpen("reorder")}
+        onClose={() => modals.close("reorder")}
         characters={editor.characters}
         onReorder={(chars) => {
           editor.setCharacters(chars);
@@ -1438,11 +1397,11 @@ export function Page() {
 
       {/* Scale modal */}
       <ScaleModal
-        isOpen={showScaleModal}
-        onClose={() => setShowScaleModal(false)}
+        isOpen={modals.isOpen("scale")}
+        onClose={() => modals.close("scale")}
         onScale={(scale, anchor, algorithm) => {
           editor.scaleSelected(scale, anchor, algorithm);
-          setShowScaleModal(false);
+          modals.close("scale");
         }}
         characters={editor.characters}
         selectedIndices={editor.selectedIndices}
@@ -1453,8 +1412,8 @@ export function Page() {
 
       {/* Go to character modal */}
       <GoToCharacterModal
-        isOpen={showGoToModal}
-        onClose={() => setShowGoToModal(false)}
+        isOpen={modals.isOpen("goto")}
+        onClose={() => modals.close("goto")}
         totalCharacters={totalCharacters}
         currentIndex={editor.selectedIndex}
         onGoTo={(index) => editor.setSelectedIndex(index)}
@@ -1462,8 +1421,8 @@ export function Page() {
 
       {/* ASCII map modal */}
       <AsciiMapModal
-        isOpen={showAsciiMap}
-        onClose={() => setShowAsciiMap(false)}
+        isOpen={modals.isOpen("ascii-map")}
+        onClose={() => modals.close("ascii-map")}
         characters={editor.characters}
         selectedIndex={editor.selectedIndex}
         onSelect={(index) => editor.setSelectedIndex(index)}
@@ -1473,8 +1432,8 @@ export function Page() {
 
       {/* Text preview modal */}
       <TextPreviewModal
-        isOpen={showTextPreview}
-        onClose={() => setShowTextPreview(false)}
+        isOpen={modals.isOpen("text-preview")}
+        onClose={() => modals.close("text-preview")}
         characters={editor.characters}
         config={editor.config}
         colors={colors}
@@ -1482,8 +1441,8 @@ export function Page() {
 
       {/* Snapshots modal */}
       <SnapshotsModal
-        isOpen={showSnapshots}
-        onClose={() => setShowSnapshots(false)}
+        isOpen={modals.isOpen("snapshots")}
+        onClose={() => modals.close("snapshots")}
         snapshots={snapshots.snapshots}
         loading={snapshots.loading}
         error={snapshots.error}
@@ -1502,8 +1461,8 @@ export function Page() {
 
       {/* Notes modal */}
       <NotesModal
-        isOpen={showNotesModal}
-        onClose={() => setShowNotesModal(false)}
+        isOpen={modals.isOpen("notes")}
+        onClose={() => modals.close("notes")}
         notes={notes.notes}
         loading={notes.loading}
         error={notes.error}
@@ -1516,8 +1475,8 @@ export function Page() {
       {/* Share modal */}
       {characterSet && (
         <ShareModal
-          isOpen={showShare}
-          onClose={() => setShowShare(false)}
+          isOpen={modals.isOpen("share")}
+          onClose={() => modals.close("share")}
           name={characterSet.metadata.name}
           description={characterSet.metadata.description}
           characters={editor.characters}
@@ -1527,8 +1486,8 @@ export function Page() {
 
       {/* Overlay search modal */}
       <OverlaySearchModal
-        isOpen={showOverlaySearch}
-        onClose={() => setShowOverlaySearch(false)}
+        isOpen={modals.isOpen("overlay-search")}
+        onClose={() => modals.close("overlay-search")}
         excludeId={id || undefined}
         onSelectSet={setOverlayCharacterSet}
       />
@@ -1536,8 +1495,8 @@ export function Page() {
       {/* Similar characters modal */}
       {characterSet && (
         <SimilarCharactersModal
-          isOpen={showSimilarCharacters}
-          onClose={() => setShowSimilarCharacters(false)}
+          isOpen={modals.isOpen("similar-characters")}
+          onClose={() => modals.close("similar-characters")}
           currentCharacters={editor.characters}
           currentConfig={editor.config}
           excludeId={id || undefined}
@@ -1549,8 +1508,8 @@ export function Page() {
 
       {/* Hex paste modal */}
       <HexPasteModal
-        isOpen={showHexPasteModal}
-        onClose={() => setShowHexPasteModal(false)}
+        isOpen={modals.isOpen("hex-paste")}
+        onClose={() => modals.close("hex-paste")}
         currentConfig={editor.config}
         onImport={(chars) => {
           editor.addCharacters(chars);
@@ -1564,9 +1523,9 @@ export function Page() {
       )}
 
       {/* Save As dialog */}
-      {showSaveAsDialog && (
+      {modals.isOpen("save-as") && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowSaveAsDialog(false)} />
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("save-as")} />
           <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
             <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
             <div className="mb-4">
@@ -1582,14 +1541,14 @@ export function Page() {
                   if (e.key === "Enter" && saveAsName.trim()) {
                     handleSaveAs();
                   } else if (e.key === "Escape") {
-                    setShowSaveAsDialog(false);
+                    modals.close("save-as");
                   }
                 }}
               />
             </div>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowSaveAsDialog(false)}
+                onClick={() => modals.close("save-as")}
                 className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
               >
                 Cancel
@@ -1607,11 +1566,11 @@ export function Page() {
       )}
 
       {/* Duplicate dialog */}
-      {showDuplicateDialog && (
+      {modals.isOpen("duplicate") && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => setShowDuplicateDialog(false)}
+            onClick={() => modals.close("duplicate")}
           />
           <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
             <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
@@ -1628,14 +1587,14 @@ export function Page() {
                   if (e.key === "Enter" && duplicateName.trim()) {
                     handleDuplicate();
                   } else if (e.key === "Escape") {
-                    setShowDuplicateDialog(false);
+                    modals.close("duplicate");
                   }
                 }}
               />
             </div>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowDuplicateDialog(false)}
+                onClick={() => modals.close("duplicate")}
                 className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
               >
                 Cancel
@@ -1653,9 +1612,9 @@ export function Page() {
       )}
 
       {/* Delete confirmation dialog */}
-      {showDeleteConfirm && (
+      {modals.isOpen("delete-confirm") && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowDeleteConfirm(false)} />
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("delete-confirm")} />
           <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
             <h2 className="text-lg font-medium text-white mb-2">Delete Character Set?</h2>
             <p className="text-sm text-gray-400 mb-4">
@@ -1663,7 +1622,7 @@ export function Page() {
             </p>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowDeleteConfirm(false)}
+                onClick={() => modals.close("delete-confirm")}
                 className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
               >
                 Cancel
@@ -1681,9 +1640,9 @@ export function Page() {
       )}
 
       {/* Reset confirmation dialog */}
-      {showResetConfirm && (
+      {modals.isOpen("reset-confirm") && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowResetConfirm(false)} />
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("reset-confirm")} />
           <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
             <h2 className="text-lg font-medium text-white mb-2">Reset to Last Saved?</h2>
             <p className="text-sm text-gray-400 mb-4">
@@ -1692,7 +1651,7 @@ export function Page() {
             </p>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowResetConfirm(false)}
+                onClick={() => modals.close("reset-confirm")}
                 className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
               >
                 Cancel
@@ -1710,19 +1669,19 @@ export function Page() {
 
       {/* Clear history confirmation dialog */}
       <ConfirmDialog
-        isOpen={showClearHistoryConfirm}
+        isOpen={modals.isOpen("clear-history-confirm")}
         title="Clear History?"
         message="This will clear all undo/redo history. You will not be able to undo any previous changes after this action."
         confirmLabel="Clear History"
         cancelLabel="Cancel"
         variant="warning"
         onConfirm={confirmClearHistory}
-        onCancel={() => setShowClearHistoryConfirm(false)}
+        onCancel={() => modals.close("clear-history-confirm")}
       />
 
       {/* Delete character confirmation dialog */}
       <ConfirmDialog
-        isOpen={showDeleteCharacterConfirm}
+        isOpen={modals.isOpen("delete-character-confirm")}
         title={editor.batchSelection.size > 0 ? "Delete Characters?" : "Delete Character?"}
         message={
           editor.batchSelection.size > 0
@@ -1737,10 +1696,10 @@ export function Page() {
         onConfirm={() => {
           const count = editor.batchSelection.size > 0 ? editor.batchSelection.size + 1 : 1;
           editor.deleteSelected();
-          setShowDeleteCharacterConfirm(false);
+          modals.close("delete-character-confirm");
           toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
         }}
-        onCancel={() => setShowDeleteCharacterConfirm(false)}
+        onCancel={() => modals.close("delete-character-confirm")}
       />
     </>
   );
