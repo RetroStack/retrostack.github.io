@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as ExportView } from "@/tools/character-editor/views/export/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 
 export const metadata: Metadata = {
   title: "Export Character ROM - RetroStack",
@@ -22,9 +24,11 @@ function LoadingFallback() {
 export default function ExportPage() {
   return (
     <ErrorBoundary title="Export Error" message="The export view encountered an error. Please try again.">
-      <Suspense fallback={<LoadingFallback />}>
-        <ExportView />
-      </Suspense>
+      <ToolPageWrapper config={characterEditorConfig}>
+        <Suspense fallback={<LoadingFallback />}>
+          <ExportView />
+        </Suspense>
+      </ToolPageWrapper>
     </ErrorBoundary>
   );
 }

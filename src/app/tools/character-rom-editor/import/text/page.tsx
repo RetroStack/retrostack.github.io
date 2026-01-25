@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as TextImportView } from "@/tools/character-editor/views/import/text/Page";
+import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 
 export const metadata: Metadata = {
   title: "Import from Code - RetroStack",
@@ -9,8 +11,10 @@ export const metadata: Metadata = {
 
 export default function TextImportPage() {
   return (
-    <Suspense fallback={null}>
-      <TextImportView />
-    </Suspense>
+    <ToolPageWrapper config={characterEditorConfig}>
+      <Suspense fallback={null}>
+        <TextImportView />
+      </Suspense>
+    </ToolPageWrapper>
   );
 }

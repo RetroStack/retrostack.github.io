@@ -8,6 +8,8 @@ import { CharacterPreviewGrid } from "@/tools/character-editor/components/charac
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
 import { Character, CharacterSetConfig, CharacterSet, generateId } from "@/tools/character-editor/lib/types";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
+import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 
 interface DecodedSet {
   name: string;
@@ -221,17 +223,19 @@ function SharedPageContent() {
 
 export default function SharedPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-retro-dark">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
-            <span className="text-sm text-gray-400">Loading...</span>
+    <ToolPageWrapper config={characterEditorConfig}>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-retro-dark">
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
+              <span className="text-sm text-gray-400">Loading...</span>
+            </div>
           </div>
-        </div>
-      }
-    >
-      <SharedPageContent />
-    </Suspense>
+        }
+      >
+        <SharedPageContent />
+      </Suspense>
+    </ToolPageWrapper>
   );
 }

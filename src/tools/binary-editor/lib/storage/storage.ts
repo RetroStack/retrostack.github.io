@@ -12,7 +12,7 @@ import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import { BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_RECENT } from "./keys";
 import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/core/lib/storage/interfaces";
-import { openSharedDatabase, sharedDatabaseCorruption, type CorruptionState } from "@/core/lib/storage/database";
+import { openSharedDatabase, sharedDatabaseCorruption, resetSharedDatabase, type CorruptionState } from "@/core/lib/storage/database";
 
 // =============================================================================
 // Database Corruption State (uses shared manager)
@@ -41,6 +41,24 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
  */
 export function onDatabaseCorruption(listener: (state: CorruptionState) => void): () => void {
   return sharedDatabaseCorruption.subscribe(listener);
+}
+
+/**
+ * Reset the database to recover from corruption
+ * Deletes all data and reloads the page
+ */
+export async function resetDatabase(): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  try {
+    await resetSharedDatabase();
+    // Reload the page to reinitialize everything
+    window.location.reload();
+  } catch (error) {
+    console.error("Failed to reset database:", error);
+    // Even if deletion fails, try to reload
+    window.location.reload();
+  }
 }
 
 // =============================================================================

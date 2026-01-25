@@ -22,6 +22,8 @@ export interface ToolDatabaseHandlers {
   onDatabaseCorruption: (callback: CorruptionCallback) => () => void;
   /** Get current corruption state */
   getDatabaseCorruptionState: () => DatabaseCorruptionState;
+  /** Reset the database to recover from corruption */
+  resetDatabase: () => Promise<void>;
 }
 
 /**

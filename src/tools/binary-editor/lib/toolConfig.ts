@@ -15,6 +15,7 @@ import {
 import {
   onDatabaseCorruption,
   getDatabaseCorruptionState,
+  resetDatabase,
 } from "@/tools/binary-editor/lib/storage/storage";
 
 /**
@@ -34,5 +35,6 @@ export const binaryEditorConfig: ToolConfig = {
   databaseHandlers: {
     onDatabaseCorruption,
     getDatabaseCorruptionState,
+    resetDatabase,
   },
 };

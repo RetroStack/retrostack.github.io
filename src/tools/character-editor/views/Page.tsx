@@ -14,11 +14,9 @@ import {
 } from "@/tools/character-editor/components/library/LibraryFilters";
 import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useDatabaseCorruption } from "@/tools/character-editor/hooks/useDatabaseCorruption";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOnboarding, CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/core/hooks/useOnboarding";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
-import { DatabaseCorruptionDialog } from "@/tools/character-editor/components/DatabaseCorruptionDialog";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
@@ -57,7 +55,6 @@ const DEFAULT_SORT_FIELD: SortField = "name";
 export function Page() {
   const router = useRouter();
   const toast = useToast();
-  const { isCorrupted, errorMessage } = useDatabaseCorruption();
   const {
     characterSets,
     loading,
@@ -467,9 +464,6 @@ export function Page() {
             onPrev={onboarding.prev}
             onSkip={onboarding.skip}
           />
-
-          {/* Database corruption dialog */}
-          <DatabaseCorruptionDialog isOpen={isCorrupted} errorMessage={errorMessage} />
         </>
       )}
     />

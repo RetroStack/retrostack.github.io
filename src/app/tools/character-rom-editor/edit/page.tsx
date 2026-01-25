@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as EditView } from "@/tools/character-editor/views/edit/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 
 export const metadata: Metadata = {
   title: "Edit Character Set - RetroStack",
@@ -25,9 +27,11 @@ export default function EditPage() {
       title="Editor Error"
       message="The character editor encountered an error. Your work may have been auto-saved."
     >
-      <Suspense fallback={<LoadingFallback />}>
-        <EditView />
-      </Suspense>
+      <ToolPageWrapper config={characterEditorConfig}>
+        <Suspense fallback={<LoadingFallback />}>
+          <EditView />
+        </Suspense>
+      </ToolPageWrapper>
     </ErrorBoundary>
   );
 }

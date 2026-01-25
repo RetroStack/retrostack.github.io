@@ -15,6 +15,7 @@ import {
 import {
   onDatabaseCorruption,
   getDatabaseCorruptionState,
+  resetDatabase,
 } from "@/tools/character-editor/lib/storage/storage";
 
 /**
@@ -34,5 +35,6 @@ export const characterEditorConfig: ToolConfig = {
   databaseHandlers: {
     onDatabaseCorruption,
     getDatabaseCorruptionState,
+    resetDatabase,
   },
 };
