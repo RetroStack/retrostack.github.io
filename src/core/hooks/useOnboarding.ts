@@ -19,7 +19,6 @@
 /* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage */
 
 import { useState, useEffect, useCallback } from "react";
-import { CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING } from "@/tools/character-editor/lib/storage/keys";
 import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 
 /**
@@ -99,8 +98,8 @@ export interface UseOnboardingOptions {
   enabled?: boolean;
   /** Optional storage implementation for dependency injection (defaults to localStorage) */
   storage?: IKeyValueStorage;
-  /** Storage key for persisting onboarding state (defaults to character editor key) */
-  storageKey?: string;
+  /** Storage key for persisting onboarding state */
+  storageKey: string;
 }
 
 export interface UseOnboardingResult {
@@ -142,12 +141,7 @@ export interface UseOnboardingResult {
  * @param options - Configuration including steps and optional storage
  */
 export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResult {
-  const {
-    steps,
-    enabled = true,
-    storage = defaultStorage,
-    storageKey = CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING,
-  } = options;
+  const { steps, enabled = true, storage = defaultStorage, storageKey } = options;
 
   const [isActive, setIsActive] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);

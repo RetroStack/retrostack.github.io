@@ -14,7 +14,7 @@ import { BinaryFormatSection } from "@/tools/character-editor/components/selecto
 import { BloomEffectPanel, BloomEffectSettings } from "@/tools/character-editor/components/editor/BloomEffectPanel";
 import { CustomColors, getActiveColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   CharacterSet,
   PaddingDirection,
@@ -101,7 +101,7 @@ export function Page() {
   const id = searchParams.get("id");
 
   const { getById } = useCharacterLibrary();
-  const { backUrl, backLabel } = useEditorReturn();
+  const { backUrl, backLabel } = useToolEditorReturn();
 
   // Loading and error states
   const [loading, setLoading] = useState(true);

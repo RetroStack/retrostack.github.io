@@ -15,7 +15,8 @@ import {
 import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToast } from "@/core/components/toast/useToast";
-import { useOnboarding, CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/core/hooks/useOnboarding";
+import { CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/core/hooks/useOnboarding";
+import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
@@ -71,7 +72,7 @@ export function Page() {
   } = useCharacterLibrary();
 
   // Onboarding tour
-  const onboarding = useOnboarding({
+  const onboarding = useToolOnboarding({
     steps: CHARACTER_EDITOR_ONBOARDING_STEPS,
     enabled: true,
   });

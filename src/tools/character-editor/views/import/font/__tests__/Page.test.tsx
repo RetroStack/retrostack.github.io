@@ -17,8 +17,8 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({ save: jest.fn() }),
 }));
-jest.mock("@/tools/character-editor/hooks/useEditorReturn", () => ({
-  useEditorReturn: () => ({ buildEditorReturnParams: () => "" }),
+jest.mock("@/core/hooks/useToolContext", () => ({
+  useToolEditorReturn: () => ({ buildEditorReturnParams: () => "" }),
 }));
 jest.mock("@/core/hooks/useResizeObserver", () => ({
   useResizeObserver: () => ({ ref: { current: null }, size: { width: 800, height: 600 } }),

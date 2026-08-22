@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { PageLayout } from "@/layout/PageLayout";
 
 interface ImportOption {
@@ -132,7 +132,7 @@ const colorClasses = {
  * Import Hub - Selection page for choosing import type
  */
 export function Page() {
-  const { backUrl, backLabel, buildEditorReturnParams } = useEditorReturn();
+  const { backUrl, backLabel, buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
 
   return (

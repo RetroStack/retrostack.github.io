@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 /**
  * Get initial match state for SSR safety
@@ -39,31 +39,22 @@ function getInitialMatch(query: string): boolean {
  * const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
  */
 function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => getInitialMatch(query));
+  // useSyncExternalStore subscribes once per query and reads the live value, so
+  // a match flip never re-runs the subscription. It also gives correct SSR
+  // hydration via the server snapshot.
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      const mediaQuery = window.matchMedia(query);
+      mediaQuery.addEventListener("change", onStoreChange);
+      return () => mediaQuery.removeEventListener("change", onStoreChange);
+    },
+    [query],
+  );
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(query);
+  const getSnapshot = useCallback(() => getInitialMatch(query), [query]);
+  const getServerSnapshot = () => false;
 
-    // Sync state if it differs from initial (handles SSR hydration)
-    if (mediaQuery.matches !== matches) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional sync for SSR hydration
-      setMatches(mediaQuery.matches);
-    }
-
-    // Create event listener
-    const handler = (event: MediaQueryListEvent) => {
-      setMatches(event.matches);
-    };
-
-    // Add listener using the modern API
-    mediaQuery.addEventListener("change", handler);
-
-    return () => {
-      mediaQuery.removeEventListener("change", handler);
-    };
-  }, [query, matches]);
-
-  return matches;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 /**

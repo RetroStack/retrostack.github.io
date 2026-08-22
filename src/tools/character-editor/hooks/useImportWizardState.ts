@@ -10,7 +10,7 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
-import { useEditorReturn } from "./useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   CharacterSetConfig,
   Character,
@@ -122,7 +122,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
 
   const router = useRouter();
   const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
+  const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`

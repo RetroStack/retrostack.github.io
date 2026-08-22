@@ -14,7 +14,7 @@ import { ImportStepIndicator } from "@/tools/character-editor/components/import/
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import {
   FontImportOptions,
@@ -41,7 +41,7 @@ const DEBOUNCE_DELAY = 200;
 export function Page() {
   const router = useRouter();
   const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
+  const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`
@@ -68,6 +68,12 @@ export function Page() {
 
   // Step 2: Metadata state
   const [name, setName] = useState("");
+  // The parse effect only reads the name to decide whether to suggest the
+  // font family; a ref keeps typing a name from re-parsing the font.
+  const nameRef = useRef(name);
+  useEffect(() => {
+    nameRef.current = name;
+  }, [name]);
   const [description, setDescription] = useState("");
   const [manufacturer, setManufacturer] = useState("");
   const [system, setSystem] = useState("");
@@ -169,7 +175,7 @@ export function Page() {
             setLoading(false);
 
             // Set default name from font family if not already set
-            if (!name && result.fontFamily) {
+            if (!nameRef.current && result.fontFamily) {
               setName(result.fontFamily);
             }
           }
@@ -205,7 +211,7 @@ export function Page() {
       }
       parseControllerRef.current?.cancel();
     };
-  }, [file, options, name]);
+  }, [file, options]);
 
   // Handle file selection
   const handleFileSelect = useCallback(async (selectedFile: File) => {

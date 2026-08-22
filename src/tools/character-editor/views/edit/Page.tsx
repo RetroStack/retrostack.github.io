@@ -73,7 +73,7 @@ import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
 import { useKeyboardShortcuts, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useNotes } from "@/tools/character-editor/hooks/useNotes";
-import { useTipsOverlay } from "@/tools/character-editor/hooks/useTipsOverlay";
+import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
 import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
@@ -275,7 +275,7 @@ export function Page() {
   });
 
   // Tips overlay
-  const tipsOverlay = useTipsOverlay({
+  const tipsOverlay = useToolTipsOverlay({
     enabled: !!characterSet,
   });
 

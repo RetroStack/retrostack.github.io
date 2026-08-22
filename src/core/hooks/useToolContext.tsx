@@ -38,6 +38,11 @@ import {
   useEditorReturn as useEditorReturnBase,
   type UseEditorReturnResult,
 } from "@/core/hooks/useEditorReturn";
+import {
+  useOnboarding as useOnboardingBase,
+  type OnboardingStep,
+  type UseOnboardingResult,
+} from "@/core/hooks/useOnboarding";
 
 // =============================================================================
 // Context
@@ -186,5 +191,32 @@ export function useToolEditorReturn(options: UseToolEditorReturnOptions = {}): U
     defaultBackUrl: config.navigation.basePath,
     defaultBackLabel: options.defaultBackLabel,
     editPagePath: config.navigation.editPath,
+  });
+}
+
+/**
+ * Options for useToolOnboarding
+ */
+export interface UseToolOnboardingOptions {
+  /** Steps for the tour */
+  steps: OnboardingStep[];
+  /** Whether the tour is enabled */
+  enabled?: boolean;
+  /** Optional storage implementation for dependency injection */
+  storage?: BaseTipsOverlayOptions["storage"];
+}
+
+/**
+ * Onboarding hook that automatically uses the tool's onboarding storage key.
+ *
+ * Must be used within a ToolProvider.
+ */
+export function useToolOnboarding(options: UseToolOnboardingOptions): UseOnboardingResult {
+  const config = useToolConfig();
+  return useOnboardingBase({
+    steps: options.steps,
+    enabled: options.enabled,
+    storage: options.storage,
+    storageKey: config.storage.onboarding,
   });
 }

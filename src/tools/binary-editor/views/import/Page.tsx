@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
-import { useEditorReturn } from "@/tools/binary-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   type ImportFormat,
   IMPORT_FORMATS,
@@ -124,7 +124,7 @@ export function Page() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
-  const { backUrl, backLabel } = useEditorReturn();
+  const { backUrl, backLabel } = useToolEditorReturn();
 
   const [selectedFormat, setSelectedFormat] = useState<ImportFormat>("auto");
   const [isImporting, setIsImporting] = useState(false);

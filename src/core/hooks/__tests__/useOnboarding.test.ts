@@ -18,6 +18,8 @@ function createMockStorage(): IKeyValueStorage & { data: Map<string, string> } {
 }
 
 // Sample onboarding steps for testing
+const TEST_STORAGE_KEY = "retrostack-character-editor-onboarding";
+
 const TEST_STEPS: OnboardingStep[] = [
   {
     id: "step1",
@@ -54,6 +56,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -72,6 +75,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -84,6 +88,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           enabled: true,
           storage: mockStorage,
         }),
@@ -105,6 +110,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           enabled: false,
           storage: mockStorage,
         }),
@@ -131,6 +137,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           enabled: true,
           storage: mockStorage,
         }),
@@ -158,6 +165,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           enabled: true,
           storage: mockStorage,
         }),
@@ -178,6 +186,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -195,6 +204,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -218,6 +228,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -242,6 +253,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -260,6 +272,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -300,6 +313,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -326,6 +340,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -356,6 +371,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -389,6 +405,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -401,6 +418,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -418,6 +436,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );
@@ -437,6 +456,7 @@ describe("useOnboarding", () => {
       const { result } = renderHook(() =>
         useOnboarding({
           steps: [],
+          storageKey: TEST_STORAGE_KEY,
           storage: mockStorage,
         }),
       );

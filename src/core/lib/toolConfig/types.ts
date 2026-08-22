@@ -34,6 +34,8 @@ export interface ToolStorageConfig {
   tipsOverlay: string;
   /** localStorage key for auto-save data */
   autosave: string;
+  /** localStorage key for onboarding tour state */
+  onboarding: string;
 }
 
 /**

@@ -21,11 +21,12 @@ import { LibraryGrid, type LibraryViewMode } from "@/tools/binary-editor/compone
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
-import { useOnboarding } from "@/core/hooks/useOnboarding";
+import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
 import {
-  BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
   MAX_FILE_SIZE,
   SESSION_TRANSFER_LIMIT,
 } from "@/tools/binary-editor/lib/storage/keys";
@@ -54,9 +55,8 @@ export function Page() {
   const library = useBinaryLibrary();
 
   // Onboarding tour
-  const onboarding = useOnboarding({
+  const onboarding = useToolOnboarding({
     steps: BINARY_EDITOR_ONBOARDING_STEPS,
-    storageKey: BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
   });
 
   // Page state (view mode, selection, modals)
@@ -132,14 +132,14 @@ export function Page() {
 
         // Store file data in sessionStorage for the editor page to pick up.
         //
-        // bytesToBase64 encodes in chunks. The previous
-        // btoa(String.fromCharCode.apply(null, [...])) spread every byte as a
-        // separate argument, which exceeds the engine's argument limit and
-        // throws RangeError somewhere above ~120k bytes - so any ROM of 128 KiB
-        // or larger failed to open at all.
+        // bytesToBase64 builds the binary string one byte at a time. The
+        // previous btoa(String.fromCharCode.apply(null, [...])) spread every
+        // byte as a separate argument, which exceeds the engine's argument
+        // limit and throws RangeError somewhere above ~120k bytes - so any ROM
+        // of 128 KiB or larger failed to open at all.
         const base64 = bytesToBase64(bytes);
-        sessionStorage.setItem("binary-editor-pending-file", base64);
-        sessionStorage.setItem("binary-editor-pending-filename", file.name);
+        sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE, base64);
+        sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME, file.name);
 
         // Navigate to editor
         router.push("/tools/binary-rom-editor/edit");

@@ -12,7 +12,7 @@ import { CharacterPreview } from "@/tools/character-editor/components/character/
 import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { generateId } from "@/tools/character-editor/lib/types";
 import {
   PsfFont,
@@ -46,7 +46,7 @@ const ANCHOR_OPTIONS: Array<{ value: PsfImportOptions["anchor"]; label: string }
 export function Page() {
   const router = useRouter();
   const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
+  const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`

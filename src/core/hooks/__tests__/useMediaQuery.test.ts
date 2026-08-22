@@ -493,3 +493,29 @@ describe("useMediaQuery hooks", () => {
     });
   });
 });
+
+describe("subscription stability", () => {
+  it("does not re-subscribe when the match value flips", () => {
+    window.matchMedia = createMatchMedia(false);
+
+    const { result, unmount } = renderHook(() => useIsSmallScreen());
+    const mockInstance = getMockInstance("(max-width: 1023px)")!;
+    expect(mockInstance.addEventListener).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      mockInstance._trigger(true);
+    });
+    act(() => {
+      mockInstance._trigger(false);
+    });
+
+    // The value tracked the flips...
+    expect(result.current).toBe(false);
+    // ...but the subscription was created once and never torn down mid-life.
+    expect(mockInstance.addEventListener).toHaveBeenCalledTimes(1);
+    expect(mockInstance.removeEventListener).not.toHaveBeenCalled();
+
+    unmount();
+    expect(mockInstance.removeEventListener).toHaveBeenCalledTimes(1);
+  });
+});

@@ -14,7 +14,7 @@ import { ImportStepIndicator } from "@/tools/character-editor/components/import/
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import {
   ImageImportOptions,
@@ -52,7 +52,7 @@ interface PickerState {
 export function Page() {
   const router = useRouter();
   const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
+  const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`

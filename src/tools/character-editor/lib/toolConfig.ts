@@ -10,6 +10,7 @@
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import {
   CHARACTER_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
+  CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING,
   CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "@/tools/character-editor/lib/storage/keys";
 import {
@@ -32,6 +33,7 @@ export const characterEditorConfig: ToolConfig = {
   storage: {
     tipsOverlay: CHARACTER_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
     autosave: CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
+    onboarding: CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING,
   },
   databaseHandlers: {
     onDatabaseCorruption,

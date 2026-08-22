@@ -10,7 +10,7 @@ import { LibraryCardCompact } from "@/tools/character-editor/components/library/
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { CharacterCountPresetSelector } from "@/tools/character-editor/components/selectors/CharacterCountPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   CharacterSetConfig,
   AnchorPoint,
@@ -34,7 +34,7 @@ const ANCHOR_POSITIONS = getAnchorPositions();
 export function Page() {
   const router = useRouter();
   const { characterSets, save, loading } = useCharacterLibrary();
-  const { backUrl, backLabel } = useEditorReturn();
+  const { backUrl, backLabel } = useToolEditorReturn();
 
   // Current step
   const [step, setStep] = useState<WizardStep>(1);

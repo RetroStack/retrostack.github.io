@@ -17,7 +17,7 @@ import { PaddingDirectionSelector } from "@/tools/character-editor/components/se
 import { BitDirectionSelector } from "@/tools/character-editor/components/selectors/BitDirectionSelector";
 import { ByteOrderSelector } from "@/tools/character-editor/components/selectors/ByteOrderSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useEditorReturn } from "@/tools/character-editor/hooks/useEditorReturn";
+import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   CharacterSetConfig,
   PaddingDirection,
@@ -70,7 +70,7 @@ export function Page() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { save } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useEditorReturn();
+  const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`
