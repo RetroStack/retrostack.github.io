@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # Reuses .github/workflows/ci.yml so the deploy cannot run unless typecheck,
-  # lint and the unit tests pass.
+  # lint, the unit tests and the build pass.
   verify:
     uses: ./.github/workflows/ci.yml
 
@@ -29,13 +29,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Every action in this job runs with a token that can write to the
+      # repository, so all of them are pinned to commit SHAs (tags as of
+      # 2026-08-22), not movable tags.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           cache: "npm"
 
       - name: Install dependencies
@@ -44,9 +47,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Pinned to the commit SHA that v4 currently points at. A movable tag on
-      # a third-party action would execute whatever that tag is repointed to,
-      # with a token that can write to this repository.
       - name: Deploy to gh-pages branch
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
