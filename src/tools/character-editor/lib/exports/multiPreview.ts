@@ -7,7 +7,8 @@
  */
 
 import type { RomEntry, RomBlock } from "./multi";
-import { calculateSlotAssignments } from "./multi";
+import { calculateSlotAssignments, calculateSlotCount, buildSlotBlocks } from "./multi";
+import { bankHeaderSize } from "./multiModes";
 import type {
   LayoutOptions,
   PackLayoutOptions,
@@ -136,7 +137,6 @@ export function calculateSlotBlocks(
     return [];
   }
 
-  const blocks: RomBlock[] = [];
   const slotSize = options.slotSize;
 
   // Convert to legacy format for calculateSlotAssignments
@@ -148,53 +148,12 @@ export function calculateSlotBlocks(
     invertAddressBits: options.invertAddressBits,
   };
   const slotAssignments = calculateSlotAssignments(roms.length, legacyOptions);
+  const slotCount = calculateSlotCount(roms.length, legacyOptions);
 
-  // Create array of ROMs with their slot assignments, then sort by slot position
-  const romsWithSlots = roms.map((rom, romIndex) => ({
-    rom,
-    romIndex,
-    slotIndex: slotAssignments[romIndex],
-  }));
-
-  // Sort by slot index to get the order ROMs appear in the binary file
-  romsWithSlots.sort((a, b) => a.slotIndex - b.slotIndex);
-
-  let currentAddress = 0;
-
-  for (const { rom, romIndex, slotIndex } of romsWithSlots) {
-    // Add ROM block
-    blocks.push({
-      rom,
-      isFiller: false,
-      startAddress: currentAddress,
-      endAddress: currentAddress + rom.size,
-      color: rom.color,
-      label: rom.name,
-      size: rom.size,
-      selectionIndex: slotIndex,
-      romIndex,
-    });
-
-    // Add filler block if ROM is smaller than slot
-    if (rom.size < slotSize) {
-      const fillerSize = slotSize - rom.size;
-      blocks.push({
-        rom: null,
-        isFiller: true,
-        startAddress: currentAddress + rom.size,
-        endAddress: currentAddress + slotSize,
-        color: "#374151", // gray-700
-        label: "Filler",
-        size: fillerSize,
-        selectionIndex: slotIndex,
-        romIndex: -1,
-      });
-    }
-
-    currentAddress += slotSize;
-  }
-
-  return blocks;
+  return buildSlotBlocks(roms, slotAssignments, slotCount, slotSize, 0, {
+    filler: "Filler",
+    empty: "Empty slot",
+  });
 }
 
 /**
@@ -263,39 +222,7 @@ export function calculateBankedBlocks(
     return [];
   }
 
-  const blocks: RomBlock[] = [];
   const bankSize = options.bankSize;
-  let currentAddress = 0;
-
-  // Add header block if needed
-  if (options.headerFormat === "simple") {
-    blocks.push({
-      rom: null,
-      isFiller: false,
-      startAddress: 0,
-      endAddress: 8,
-      color: "#6366f1", // indigo-500
-      label: "Header (Simple)",
-      size: 8,
-      selectionIndex: -1,
-      romIndex: -1,
-    });
-    currentAddress = 8;
-  } else if (options.headerFormat === "detailed") {
-    const headerSize = 8 + roms.length * 4;
-    blocks.push({
-      rom: null,
-      isFiller: false,
-      startAddress: 0,
-      endAddress: headerSize,
-      color: "#6366f1", // indigo-500
-      label: "Header (Detailed)",
-      size: headerSize,
-      selectionIndex: -1,
-      romIndex: -1,
-    });
-    currentAddress = headerSize;
-  }
 
   // Calculate slot assignments for MSB addressing
   const legacyOptions = {
@@ -306,48 +233,32 @@ export function calculateBankedBlocks(
     invertAddressBits: false,
   };
   const slotAssignments = calculateSlotAssignments(roms.length, legacyOptions);
+  const bankCount = calculateSlotCount(roms.length, legacyOptions);
 
-  // Create array of ROMs with their slot assignments, then sort by slot position
-  const romsWithSlots = roms.map((rom, romIndex) => ({
-    rom,
-    romIndex,
-    slotIndex: slotAssignments[romIndex],
-  }));
-
-  romsWithSlots.sort((a, b) => a.slotIndex - b.slotIndex);
-
-  for (const { rom, romIndex, slotIndex } of romsWithSlots) {
-    // Add ROM block (bank data)
+  // Header block, sized like the generator's header
+  const blocks: RomBlock[] = [];
+  const headerSize = bankHeaderSize(options.headerFormat, bankCount);
+  if (headerSize > 0) {
     blocks.push({
-      rom,
+      rom: null,
       isFiller: false,
-      startAddress: currentAddress,
-      endAddress: currentAddress + rom.size,
-      color: rom.color,
-      label: `Bank ${slotIndex}: ${rom.name}`,
-      size: rom.size,
-      selectionIndex: slotIndex,
-      romIndex,
+      startAddress: 0,
+      endAddress: headerSize,
+      color: "#6366f1", // indigo-500
+      label: options.headerFormat === "simple" ? "Header (Simple)" : "Header (Detailed)",
+      size: headerSize,
+      selectionIndex: -1,
+      romIndex: -1,
     });
-
-    // Add filler block if ROM is smaller than bank
-    if (rom.size < bankSize) {
-      const fillerSize = bankSize - rom.size;
-      blocks.push({
-        rom: null,
-        isFiller: true,
-        startAddress: currentAddress + rom.size,
-        endAddress: currentAddress + bankSize,
-        color: "#374151", // gray-700
-        label: "Bank Filler",
-        size: fillerSize,
-        selectionIndex: slotIndex,
-        romIndex: -1,
-      });
-    }
-
-    currentAddress += bankSize;
   }
+
+  blocks.push(
+    ...buildSlotBlocks(roms, slotAssignments, bankCount, bankSize, headerSize, {
+      rom: (rom, slotIndex) => `Bank ${slotIndex}: ${rom.name}`,
+      filler: "Bank Filler",
+      empty: "Empty bank",
+    })
+  );
 
   return blocks;
 }

@@ -1075,3 +1075,36 @@ describe("formatRomSelectionBits with inversion", () => {
     expect(formatRomSelectionBits(3, 4, "bin", false)).toBe("11");
   });
 });
+
+describe("slot-count sizing", () => {
+  function byteRom(index: number, byte: number): RomEntry {
+    const rom = createRomEntry(`${index}`, `ROM${index}`, 1, 8, 8, index);
+    rom.characters[0].pixels[0] = Array.from({ length: 8 }, (_, i) => ((byte >> (7 - i)) & 1) === 1);
+    return rom;
+  }
+
+  it("sizes the image, the summary and the preview by slot count for MSB addressing", () => {
+    const roms = [0, 1, 2, 3, 4].map((i) => byteRom(i, 0x50 + i));
+    const options: MultiArrangementOptions = {
+      useFixedSize: true,
+      fixedSlotSize: 8,
+      fillerByte: 0xff,
+      addressingDirection: "msb",
+      invertAddressBits: false,
+    };
+
+    const binary = generateMultiRomBinary(roms, getDefaultBinaryOptions(), options);
+    expect(binary.length).toBe(8 * 8);
+    expect(calculateTotalSize(roms, options)).toBe(binary.length);
+    // Reversed over three bits: 0→0, 1→4, 2→2, 3→6, 4→1
+    expect(binary[4 * 8]).toBe(0x51);
+    expect(binary[6 * 8]).toBe(0x53);
+    expect(binary[7 * 8]).toBe(0xff);
+
+    const blocks = calculateRomBlocks(roms, options);
+    for (const block of blocks.filter((b) => b.rom !== null)) {
+      expect(binary[block.startAddress]).toBe(0x50 + block.romIndex);
+    }
+    expect(blocks[blocks.length - 1].endAddress).toBe(binary.length);
+  });
+});

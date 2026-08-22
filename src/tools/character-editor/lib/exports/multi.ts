@@ -227,7 +227,7 @@ export function calculateTotalSize(
   }
   // Slot mode: uniform slots
   const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
-  return slotSize * roms.length;
+  return slotSize * calculateSlotCount(roms.length, arrangementOptions);
 }
 
 /**
@@ -250,6 +250,102 @@ export function validateArrangementOptions(
   }
 
   return null;
+}
+
+/**
+ * Number of slots the image needs for `romCount` ROMs.
+ *
+ * Plain LSB addressing fills slots 0..n-1. Bit reversal or inversion spreads
+ * the ROMs over every slot the select lines can address (a power of two), so
+ * the image must hold all of them; the slots no ROM selects stay filler.
+ */
+export function calculateSlotCount(
+  romCount: number,
+  addressing: Pick<MultiArrangementOptions, "addressingDirection" | "invertAddressBits">
+): number {
+  if (romCount === 0) return 0;
+  if (addressing.addressingDirection === "lsb" && !addressing.invertAddressBits) {
+    return romCount;
+  }
+  return 1 << getRomSelectionBitCount(romCount);
+}
+
+/**
+ * Labels for the blocks buildSlotBlocks produces
+ */
+export interface SlotBlockLabels {
+  /** Label for a ROM's block (default: the ROM name) */
+  rom?: (rom: RomEntry, slotIndex: number) => string;
+  /** Label for the unused tail of a slot a ROM does not fill */
+  filler: string;
+  /** Label for a slot no ROM selects */
+  empty: string;
+}
+
+/**
+ * Lay ROMs out slot by slot, in the order and at the addresses the binary
+ * uses, so a preview built from these blocks matches the file byte for byte.
+ */
+export function buildSlotBlocks(
+  roms: RomEntry[],
+  slotAssignments: number[],
+  slotCount: number,
+  slotSize: number,
+  baseAddress: number,
+  labels: SlotBlockLabels
+): RomBlock[] {
+  const romIndexBySlot = new Map<number, number>();
+  slotAssignments.forEach((slotIndex, romIndex) => romIndexBySlot.set(slotIndex, romIndex));
+
+  const blocks: RomBlock[] = [];
+  for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
+    const startAddress = baseAddress + slotIndex * slotSize;
+    const romIndex = romIndexBySlot.get(slotIndex);
+
+    if (romIndex === undefined) {
+      blocks.push({
+        rom: null,
+        isFiller: true,
+        startAddress,
+        endAddress: startAddress + slotSize,
+        color: "#374151", // gray-700
+        label: labels.empty,
+        size: slotSize,
+        selectionIndex: slotIndex,
+        romIndex: -1,
+      });
+      continue;
+    }
+
+    const rom = roms[romIndex];
+    blocks.push({
+      rom,
+      isFiller: false,
+      startAddress,
+      endAddress: startAddress + rom.size,
+      color: rom.color,
+      label: labels.rom ? labels.rom(rom, slotIndex) : rom.name,
+      size: rom.size,
+      selectionIndex: slotIndex,
+      romIndex,
+    });
+
+    if (rom.size < slotSize) {
+      blocks.push({
+        rom: null,
+        isFiller: true,
+        startAddress: startAddress + rom.size,
+        endAddress: startAddress + slotSize,
+        color: "#374151", // gray-700
+        label: labels.filler,
+        size: slotSize - rom.size,
+        selectionIndex: slotIndex,
+        romIndex: -1,
+      });
+    }
+  }
+
+  return blocks;
 }
 
 /**
@@ -331,53 +427,12 @@ export function calculateRomBlocks(
   // Slot mode: uniform slots with addressing
   const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
   const slotAssignments = calculateSlotAssignments(roms.length, arrangementOptions);
+  const slotCount = calculateSlotCount(roms.length, arrangementOptions);
 
-  // Create array of ROMs with their slot assignments, then sort by slot position
-  const romsWithSlots = roms.map((rom, romIndex) => ({
-    rom,
-    romIndex,
-    slotIndex: slotAssignments[romIndex],
-  }));
-
-  // Sort by slot index to get the order ROMs appear in the binary file
-  romsWithSlots.sort((a, b) => a.slotIndex - b.slotIndex);
-
-  let currentAddress = 0;
-
-  for (const { rom, romIndex, slotIndex } of romsWithSlots) {
-    // Add ROM block
-    blocks.push({
-      rom,
-      isFiller: false,
-      startAddress: currentAddress,
-      endAddress: currentAddress + rom.size,
-      color: rom.color,
-      label: rom.name,
-      size: rom.size,
-      selectionIndex: slotIndex,
-      romIndex,
-    });
-
-    // Add filler block if ROM is smaller than slot
-    if (rom.size < slotSize) {
-      const fillerSize = slotSize - rom.size;
-      blocks.push({
-        rom: null,
-        isFiller: true,
-        startAddress: currentAddress + rom.size,
-        endAddress: currentAddress + slotSize,
-        color: "#374151", // gray-700
-        label: "Filler",
-        size: fillerSize,
-        selectionIndex: slotIndex,
-        romIndex: -1, // Filler blocks don't have a ROM index
-      });
-    }
-
-    currentAddress += slotSize;
-  }
-
-  return blocks;
+  return buildSlotBlocks(roms, slotAssignments, slotCount, slotSize, 0, {
+    filler: "Filler",
+    empty: "Empty slot",
+  });
 }
 
 /**
@@ -445,7 +500,7 @@ export function generateMultiRomBinary(
 
   // Slot mode: uniform slots with filler and addressing
   const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
-  const totalSize = slotSize * roms.length;
+  const totalSize = slotSize * calculateSlotCount(roms.length, arrangementOptions);
 
   // Create output buffer filled with filler byte
   const output = new Uint8Array(totalSize);

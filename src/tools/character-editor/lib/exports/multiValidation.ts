@@ -7,7 +7,7 @@
  */
 
 import type { RomEntry } from "./multi";
-import { formatByteSize } from "./multi";
+import { formatByteSize, calculateSlotCount } from "./multi";
 import type {
   LayoutOptions,
   LayoutMode,
@@ -118,6 +118,13 @@ export function validateSlotOptions(
     warnings.push("Slot size is not a power of 2, which may cause addressing issues");
   }
 
+  const slotCount = calculateSlotCount(roms.length, options);
+  if (slotCount > roms.length) {
+    warnings.push(
+      `${options.invertAddressBits ? "Inverted" : "MSB"} addressing spreads ${roms.length} ROMs over ${slotCount} slots; ${slotCount - roms.length} will be filler`
+    );
+  }
+
   return success(warnings);
 }
 
@@ -164,6 +171,16 @@ export function validateBankedOptions(
   // Warn if bank size is not a power of 2
   if (!isPowerOf2(options.bankSize)) {
     warnings.push("Bank size is not a power of 2, which may cause addressing issues");
+  }
+
+  const bankCount = calculateSlotCount(roms.length, {
+    addressingDirection: options.addressingDirection,
+    invertAddressBits: false,
+  });
+  if (bankCount > roms.length) {
+    warnings.push(
+      `MSB addressing spreads ${roms.length} ROMs over ${bankCount} banks; ${bankCount - roms.length} will be filler`
+    );
   }
 
   return success(warnings);

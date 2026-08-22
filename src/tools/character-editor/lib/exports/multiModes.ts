@@ -9,7 +9,7 @@
 import type { CharacterSetConfig } from "../types";
 import { serializeCharacterRom } from "../import/binary";
 import type { RomEntry, MultiBinaryOptions } from "./multi";
-import { calculateSlotAssignments } from "./multi";
+import { calculateSlotAssignments, calculateSlotCount } from "./multi";
 import type {
   LayoutOptions,
   SlotLayoutOptions,
@@ -101,7 +101,7 @@ export function generateSlotBinary(
   }
 
   const slotSize = options.slotSize;
-  const totalSize = slotSize * roms.length;
+  const totalSize = slotSize * calculateSlotCount(roms.length, options);
 
   // Create output buffer filled with filler byte
   const output = new Uint8Array(totalSize);
@@ -169,34 +169,63 @@ export function generatePageAlignedBinary(
   return output;
 }
 
+/** Size of the simple bank header */
+const SIMPLE_BANK_HEADER_SIZE = 8;
+
+/** Version written by generateDetailedBankHeader */
+export const DETAILED_BANK_HEADER_VERSION = 0x02;
+
+const DETAILED_BANK_HEADER_BASE_SIZE = 12;
+const DETAILED_BANK_TABLE_ENTRY_SIZE = 8;
+
+/**
+ * Size of the detailed bank header for `bankCount` banks
+ */
+export function detailedHeaderSize(bankCount: number): number {
+  return DETAILED_BANK_HEADER_BASE_SIZE + bankCount * DETAILED_BANK_TABLE_ENTRY_SIZE;
+}
+
+/**
+ * Size of the bank header for a format and bank count (0 for "none")
+ */
+export function bankHeaderSize(headerFormat: BankedLayoutOptions["headerFormat"], bankCount: number): number {
+  switch (headerFormat) {
+    case "simple":
+      return SIMPLE_BANK_HEADER_SIZE;
+    case "detailed":
+      return detailedHeaderSize(bankCount);
+    default:
+      return 0;
+  }
+}
+
 /**
  * Generate a simple bank header (8 bytes)
- * Format: [bank_count (1), bank_size_lo (1), bank_size_hi (1), reserved (5)]
+ * Format: [bank_count (1), bank_size (4, little-endian), reserved (3)]
+ *
+ * Byte 1-2 carry the low 16 bits of the bank size as they always did; bytes
+ * 3-4 were reserved zeros and now hold the high 16 bits, so banks of 64 KB and
+ * above no longer wrap to zero.
  */
 function generateSimpleBankHeader(bankCount: number, bankSize: number): Uint8Array {
-  const header = new Uint8Array(8);
+  const header = new Uint8Array(SIMPLE_BANK_HEADER_SIZE);
   header[0] = bankCount & 0xff;
-  header[1] = bankSize & 0xff;
-  header[2] = (bankSize >> 8) & 0xff;
-  // Bytes 3-7 are reserved (zeros)
+  new DataView(header.buffer).setUint32(1, bankSize, true);
+  // Bytes 5-7 are reserved (zeros)
   return header;
 }
 
 /**
  * Generate a detailed bank header with bank table
- * Format: [magic (4), version (1), bank_count (1), bank_size (2), bank_table (N*4)]
- * Bank table entry: [offset_lo (1), offset_hi (1), size_lo (1), size_hi (1)]
+ * Format: [magic "MROM" (4), version (1), bank_count (1), reserved (2), bank_size (4), bank_table (N*8)]
+ * Bank table entry i describes bank i of the file: [offset (4), size (4)], both little-endian.
+ * A bank no ROM selects has size 0. Version 0x02; version 0x01 used 16-bit
+ * fields and listed the ROMs in list order rather than bank order.
  */
-function generateDetailedBankHeader(
-  roms: RomEntry[],
-  bankSize: number
-): Uint8Array {
-  const bankCount = roms.length;
-  const headerBaseSize = 8; // magic + version + count + size
-  const bankTableSize = bankCount * 4;
-  const totalHeaderSize = headerBaseSize + bankTableSize;
-
+function generateDetailedBankHeader(banks: (RomEntry | null)[], bankSize: number): Uint8Array {
+  const totalHeaderSize = detailedHeaderSize(banks.length);
   const header = new Uint8Array(totalHeaderSize);
+  const view = new DataView(header.buffer);
 
   // Magic: "MROM"
   header[0] = 0x4d; // M
@@ -204,29 +233,17 @@ function generateDetailedBankHeader(
   header[2] = 0x4f; // O
   header[3] = 0x4d; // M
 
-  // Version
-  header[4] = 0x01;
+  header[4] = DETAILED_BANK_HEADER_VERSION;
+  header[5] = banks.length & 0xff;
+  // Bytes 6-7 are reserved (zeros)
+  view.setUint32(8, bankSize, true);
 
-  // Bank count
-  header[5] = bankCount & 0xff;
-
-  // Bank size (little-endian)
-  header[6] = bankSize & 0xff;
-  header[7] = (bankSize >> 8) & 0xff;
-
-  // Bank table
-  let tableOffset = 8;
-  let dataOffset = totalHeaderSize;
-  for (const rom of roms) {
-    // Offset (little-endian, 16-bit)
-    header[tableOffset] = dataOffset & 0xff;
-    header[tableOffset + 1] = (dataOffset >> 8) & 0xff;
-    // Size (little-endian, 16-bit)
-    header[tableOffset + 2] = rom.size & 0xff;
-    header[tableOffset + 3] = (rom.size >> 8) & 0xff;
-    tableOffset += 4;
-    dataOffset += bankSize;
-  }
+  // Bank table, one entry per bank in file order
+  banks.forEach((rom, bankIndex) => {
+    const entry = DETAILED_BANK_HEADER_BASE_SIZE + bankIndex * DETAILED_BANK_TABLE_ENTRY_SIZE;
+    view.setUint32(entry, totalHeaderSize + bankIndex * bankSize, true);
+    view.setUint32(entry + 4, rom?.size ?? 0, true);
+  });
 
   return header;
 }
@@ -244,28 +261,6 @@ export function generateBankedBinary(
   }
 
   const bankSize = options.bankSize;
-  const headerFormat = options.headerFormat;
-
-  // Generate header if needed
-  let header: Uint8Array | null = null;
-  if (headerFormat === "simple") {
-    header = generateSimpleBankHeader(roms.length, bankSize);
-  } else if (headerFormat === "detailed") {
-    header = generateDetailedBankHeader(roms, bankSize);
-  }
-
-  // Calculate total size
-  const dataSize = bankSize * roms.length;
-  const headerSize = header?.length ?? 0;
-  const totalSize = headerSize + dataSize;
-
-  const output = new Uint8Array(totalSize);
-  output.fill(options.fillerByte);
-
-  // Write header
-  if (header) {
-    output.set(header, 0);
-  }
 
   // Calculate slot assignments if using MSB addressing
   const legacyOptions = {
@@ -276,15 +271,36 @@ export function generateBankedBinary(
     invertAddressBits: false,
   };
   const slotAssignments = calculateSlotAssignments(roms.length, legacyOptions);
+  const bankCount = calculateSlotCount(roms.length, legacyOptions);
+
+  // The ROM in each bank of the file, in file order
+  const banks: (RomEntry | null)[] = new Array(bankCount).fill(null);
+  slotAssignments.forEach((slotIndex, romIndex) => {
+    banks[slotIndex] = roms[romIndex];
+  });
+
+  // Generate header if needed
+  let header: Uint8Array | null = null;
+  if (options.headerFormat === "simple") {
+    header = generateSimpleBankHeader(bankCount, bankSize);
+  } else if (options.headerFormat === "detailed") {
+    header = generateDetailedBankHeader(banks, bankSize);
+  }
+
+  const headerSize = header?.length ?? 0;
+  const output = new Uint8Array(headerSize + bankSize * bankCount);
+  output.fill(options.fillerByte);
+
+  if (header) {
+    output.set(header, 0);
+  }
 
   // Write each ROM at its bank position
-  for (let romIndex = 0; romIndex < roms.length; romIndex++) {
-    const rom = roms[romIndex];
-    const slotIndex = slotAssignments[romIndex];
-    const romBytes = serializeRom(rom, binaryOptions);
-    const bankOffset = headerSize + slotIndex * bankSize;
-    output.set(romBytes, bankOffset);
-  }
+  banks.forEach((rom, bankIndex) => {
+    if (rom) {
+      output.set(serializeRom(rom, binaryOptions), headerSize + bankIndex * bankSize);
+    }
+  });
 
   return output;
 }
@@ -522,7 +538,7 @@ export function calculateTotalSizeByMode(
     }
 
     case "slot":
-      return layoutOptions.slotSize * roms.length;
+      return layoutOptions.slotSize * calculateSlotCount(roms.length, layoutOptions);
 
     case "page-aligned": {
       const pageSize = layoutOptions.pageSize;
@@ -535,14 +551,11 @@ export function calculateTotalSizeByMode(
     }
 
     case "banked": {
-      const bankSize = layoutOptions.bankSize;
-      let headerSize = 0;
-      if (layoutOptions.headerFormat === "simple") {
-        headerSize = 8;
-      } else if (layoutOptions.headerFormat === "detailed") {
-        headerSize = 8 + roms.length * 4;
-      }
-      return headerSize + bankSize * roms.length;
+      const bankCount = calculateSlotCount(roms.length, {
+        addressingDirection: layoutOptions.addressingDirection,
+        invertAddressBits: false,
+      });
+      return bankHeaderSize(layoutOptions.headerFormat, bankCount) + layoutOptions.bankSize * bankCount;
     }
 
     case "interleaved": {

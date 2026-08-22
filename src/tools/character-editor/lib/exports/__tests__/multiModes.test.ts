@@ -26,6 +26,7 @@ import type {
 } from "../multiTypes";
 import type { CharacterSetConfig, Character } from "../../types";
 import { createMultiRomBlob } from "@/tools/character-editor/lib/exports/multi";
+import { calculateSlotBlocks, calculateBankedBlocks } from "../multiPreview";
 
 // Helper to create a simple character
 function createCharacter(width: number, height: number, filled = false): Character {
@@ -273,17 +274,19 @@ describe("generateBankedBinary", () => {
 
     const result = generateBankedBinary([rom], defaultBinaryOptions, options);
 
-    // Header base (8) + bank table (1 * 4) + bank data (16)
-    expect(result.length).toBe(28);
+    // Header base (12) + bank table (1 * 8) + bank data (16)
+    expect(result.length).toBe(36);
     // Magic: "MROM"
     expect(result[0]).toBe(0x4d); // M
     expect(result[1]).toBe(0x52); // R
     expect(result[2]).toBe(0x4f); // O
     expect(result[3]).toBe(0x4d); // M
     // Version
-    expect(result[4]).toBe(0x01);
+    expect(result[4]).toBe(0x02);
     // Bank count
     expect(result[5]).toBe(1);
+    // ROM data starts right after the header
+    expect(result[20]).toBe(0x00);
   });
 });
 
@@ -644,5 +647,159 @@ describe("reported size matches the generated output", () => {
     } as unknown as LayoutOptions;
 
     expect(calculateTotalSizeByMode(romOf(9), options)).toBe(8);
+  });
+});
+
+// Row pattern for a byte value, MSB first
+function bitsOf(byte: number): boolean[] {
+  return Array.from({ length: 8 }, (_, i) => ((byte >> (7 - i)) & 1) === 1);
+}
+
+// One 8-byte ROM whose first byte is `byte`
+function byteRom(index: number, byte: number): RomEntry {
+  return createRomEntry(`${index}`, `ROM${index}`, 1, 8, 8, index, bitsOf(byte));
+}
+
+function readU32(bytes: Uint8Array, offset: number): number {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
+}
+
+describe("slot sizing for MSB and inverted addressing", () => {
+  const slotOptions = (addressingDirection: "lsb" | "msb", invertAddressBits: boolean): SlotLayoutOptions => ({
+    mode: "slot",
+    slotSize: 16,
+    addressingDirection,
+    invertAddressBits,
+    fillerByte: 0xff,
+  });
+
+  it("exports 5 ROMs with MSB addressing at their bit-reversed slots", () => {
+    const roms = [0xa0, 0xa1, 0xa2, 0xa3, 0xa4].map((byte, i) => byteRom(i, byte));
+    const result = generateSlotBinary(roms, defaultBinaryOptions, slotOptions("msb", false));
+
+    // Three select lines address eight slots; reversed: 0→0, 1→4, 2→2, 3→6, 4→1
+    expect(result.length).toBe(8 * 16);
+    expect(result[0 * 16]).toBe(0xa0);
+    expect(result[4 * 16]).toBe(0xa1);
+    expect(result[2 * 16]).toBe(0xa2);
+    expect(result[6 * 16]).toBe(0xa3);
+    expect(result[1 * 16]).toBe(0xa4);
+    // Slots no ROM selects are filler
+    expect(result[3 * 16]).toBe(0xff);
+    expect(result[5 * 16]).toBe(0xff);
+    expect(result[7 * 16]).toBe(0xff);
+  });
+
+  it("exports 3 ROMs with inverted addressing at their inverted slots", () => {
+    const roms = [0xb0, 0xb1, 0xb2].map((byte, i) => byteRom(i, byte));
+    const result = generateSlotBinary(roms, defaultBinaryOptions, slotOptions("lsb", true));
+
+    // Two select lines, inverted: 0→3, 1→2, 2→1; slot 0 stays empty
+    expect(result.length).toBe(4 * 16);
+    expect(result[3 * 16]).toBe(0xb0);
+    expect(result[2 * 16]).toBe(0xb1);
+    expect(result[1 * 16]).toBe(0xb2);
+    expect(result[0]).toBe(0xff);
+  });
+
+  it("keeps ROM-count sizing for plain LSB addressing", () => {
+    const roms = [0, 1, 2, 3, 4].map((i) => byteRom(i, 0xc0 + i));
+    const options = slotOptions("lsb", false);
+
+    expect(generateSlotBinary(roms, defaultBinaryOptions, options).length).toBe(5 * 16);
+    expect(calculateTotalSizeByMode(roms, options)).toBe(5 * 16);
+  });
+
+  it("reports the slot-padded size and lays the preview out at the binary's offsets", () => {
+    const roms = [0, 1, 2, 3, 4].map((i) => byteRom(i, 0xd0 + i));
+    const options = slotOptions("msb", false);
+    const binary = generateSlotBinary(roms, defaultBinaryOptions, options);
+
+    expect(calculateTotalSizeByMode(roms, options)).toBe(binary.length);
+
+    const blocks = calculateSlotBlocks(roms, options);
+    const romBlocks = blocks.filter((block) => block.rom !== null);
+    expect(romBlocks).toHaveLength(5);
+    for (const block of romBlocks) {
+      expect(binary[block.startAddress]).toBe(0xd0 + block.romIndex);
+    }
+    expect(blocks[blocks.length - 1].endAddress).toBe(binary.length);
+    expect(blocks.filter((block) => block.isFiller).reduce((sum, block) => sum + block.size, 0)).toBe(
+      binary.length - 5 * 8,
+    );
+  });
+});
+
+describe("banked export with bit-reversed banks", () => {
+  const bankedOptions = (
+    headerFormat: BankedLayoutOptions["headerFormat"],
+    addressingDirection: "lsb" | "msb" = "msb",
+  ): BankedLayoutOptions => ({
+    mode: "banked",
+    bankSize: 16,
+    headerFormat,
+    addressingDirection,
+    fillerByte: 0xff,
+  });
+
+  it("writes the detailed bank table in bank order, so entry i describes the bytes of bank i", () => {
+    const roms = [0xe0, 0xe1, 0xe2, 0xe3].map((byte, i) => byteRom(i, byte));
+    const result = generateBankedBinary(roms, defaultBinaryOptions, bankedOptions("detailed"));
+
+    expect(Array.from(result.subarray(0, 4))).toEqual([0x4d, 0x52, 0x4f, 0x4d]);
+    expect(result[4]).toBe(0x02); // version
+    expect(result[5]).toBe(4); // bank count
+    expect(readU32(result, 8)).toBe(16); // bank size
+
+    // MSB: ROM0→bank 0, ROM1→bank 2, ROM2→bank 1, ROM3→bank 3
+    const headerSize = 12 + 4 * 8;
+    const firstByteOfBank = [0xe0, 0xe2, 0xe1, 0xe3];
+    for (let bank = 0; bank < 4; bank++) {
+      const entry = 12 + bank * 8;
+      const offset = readU32(result, entry);
+      expect(offset).toBe(headerSize + bank * 16);
+      expect(readU32(result, entry + 4)).toBe(8);
+      expect(result[offset]).toBe(firstByteOfBank[bank]);
+    }
+    expect(result.length).toBe(headerSize + 4 * 16);
+  });
+
+  it("describes empty banks with a zero size and sizes the image by bank count", () => {
+    const roms = [0xf0, 0xf1, 0xf2, 0xf3, 0xf4].map((byte, i) => byteRom(i, byte));
+    const options = bankedOptions("detailed");
+    const result = generateBankedBinary(roms, defaultBinaryOptions, options);
+
+    expect(result[5]).toBe(8);
+    const headerSize = 12 + 8 * 8;
+    expect(result.length).toBe(headerSize + 8 * 16);
+    expect(calculateTotalSizeByMode(roms, options)).toBe(result.length);
+
+    // Bank 3 is selected by no ROM
+    expect(readU32(result, 12 + 3 * 8)).toBe(headerSize + 3 * 16);
+    expect(readU32(result, 12 + 3 * 8 + 4)).toBe(0);
+    expect(result[headerSize + 3 * 16]).toBe(0xff);
+
+    const blocks = calculateBankedBlocks(roms, options);
+    expect(blocks[0].size).toBe(headerSize);
+    for (const block of blocks.filter((b) => b.rom !== null)) {
+      expect(result[block.startAddress]).toBe(0xf0 + block.romIndex);
+    }
+    expect(blocks[blocks.length - 1].endAddress).toBe(result.length);
+  });
+
+  it("round-trips a 64 KB bank size through both header formats", () => {
+    const rom = byteRom(0, 0x11);
+
+    const simple = generateBankedBinary([rom], defaultBinaryOptions, { ...bankedOptions("simple", "lsb"), bankSize: 65536 });
+    expect(simple.length).toBe(8 + 65536);
+    expect(simple[0]).toBe(1);
+    expect(readU32(simple, 1)).toBe(65536);
+    expect(simple[8]).toBe(0x11);
+
+    const detailed = generateBankedBinary([rom], defaultBinaryOptions, { ...bankedOptions("detailed", "lsb"), bankSize: 65536 });
+    expect(readU32(detailed, 8)).toBe(65536);
+    expect(readU32(detailed, 12)).toBe(12 + 8);
+    expect(readU32(detailed, 16)).toBe(8);
+    expect(detailed[20]).toBe(0x11);
   });
 });
