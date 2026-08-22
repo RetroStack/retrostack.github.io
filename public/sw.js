@@ -4,10 +4,14 @@
  * Provides offline functionality for the RetroStack PWA.
  *
  * Caching strategies:
- * - Static assets (JS, CSS, images, fonts): Cache-first
+ * - Content-hashed assets (/_next/static/), media and fonts: Cache-first
+ * - Router data payloads (*.txt): Network-first - unhashed URLs whose contents
+ *   reference the hashed chunks of one specific build
  * - HTML pages: Network-first with cache fallback
+ * - Everything else same-origin: Network-first, since it is unhashed
  *
- * To invalidate caches after a breaking change, increment CACHE_VERSION.
+ * CACHE_VERSION is rewritten at build time from the build ID; the literal
+ * below is only the development fallback.
  */
 
 const CACHE_VERSION = "v4";
@@ -113,9 +117,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets: Cache-first strategy
+  // Content-hashed and immutable assets: Cache-first strategy
   if (isStaticAsset(url)) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
+    return;
+  }
+
+  // Router data payloads: Network-first. These have stable, unhashed URLs but
+  // embed the hashed chunk paths of the build that produced them, and each
+  // deploy deletes the previous build's chunks. Serving a stale one leaves the
+  // client router pointing at files that now 404.
+  if (isRouteDataPayload(url)) {
+    event.respondWith(networkFirst(request, PAGES_CACHE));
     return;
   }
 
@@ -125,8 +138,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Other same-origin requests: Cache-first (e.g., JSON data)
-  event.respondWith(cacheFirst(request, STATIC_CACHE));
+  // Anything else same-origin is unhashed by definition (it did not match the
+  // immutable check above), so it cannot be safely served cache-first across a
+  // deploy. Network-first still caches the response for offline use.
+  event.respondWith(networkFirst(request, STATIC_CACHE));
 });
 
 // =============================================================================
@@ -149,12 +164,24 @@ function isStaticAsset(url) {
     return true;
   }
 
-  // Manifest and icons
-  if (pathname === "/manifest.json" || pathname.includes("manifest")) {
+  // Web app manifest
+  if (pathname === "/manifest.json") {
     return true;
   }
 
   return false;
+}
+
+/**
+ * Check if a URL is a Next.js router data payload.
+ *
+ * The static export emits one of these per route with a stable, unhashed URL,
+ * and the client router fetches them on navigation and prefetch. They must
+ * never be served cache-first: each one hard-codes the hashed chunk URLs of
+ * the build that produced it.
+ */
+function isRouteDataPayload(url) {
+  return url.pathname.endsWith(".txt");
 }
 
 /**
