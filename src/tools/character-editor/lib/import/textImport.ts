@@ -68,17 +68,26 @@ function parseByteToken(token: string): number | null {
   let value: number;
 
   if (token.startsWith("0x") || token.startsWith("0X")) {
-    // Hex with 0x prefix
-    value = parseInt(token.slice(2), 16);
+    // Hex with 0x prefix: at most two digits, never truncated
+    const digits = token.slice(2);
+    if (digits.length > 2) return null;
+    value = parseInt(digits, 16);
   } else if (token.startsWith("$")) {
     // Assembly-style hex with $ prefix
-    value = parseInt(token.slice(1), 16);
+    const digits = token.slice(1);
+    if (digits.length > 2) return null;
+    value = parseInt(digits, 16);
   } else if (token.startsWith("0b") || token.startsWith("0B")) {
-    // Binary with 0b prefix
-    value = parseInt(token.slice(2), 2);
+    // Binary with 0b prefix: at most eight digits
+    const digits = token.slice(2);
+    if (digits.length > 8) return null;
+    value = parseInt(digits, 2);
   } else {
-    // Decimal
+    // Decimal; a negative value is the two's complement byte, as in the
+    // binary editor's importers
     value = parseInt(token, 10);
+    if (value < -128) return null;
+    if (value < 0) value += 256;
   }
 
   // Validate byte range (0-255)
@@ -97,7 +106,7 @@ function detectTokenFormat(token: string): DetectedFormat | null {
     return "hex";
   } else if (token.startsWith("0b") || token.startsWith("0B")) {
     return "binary";
-  } else if (/^\d+$/.test(token)) {
+  } else if (/^-?\d+$/.test(token)) {
     return "decimal";
   }
   return null;
@@ -151,18 +160,15 @@ export function parseTextToBytes(text: string): {
 
   const scanned = extractScannableRegion(text);
 
-  // Match all potential byte values
-  // - 0x followed by 1-2 hex digits
-  // - $ followed by 1-2 hex digits
-  // - 0b followed by 1-8 binary digits
-  // - standalone decimal numbers (1-3 digits)
+  // Match every literal in full:
+  // - 0x or $ followed by hex digits
+  // - 0b followed by binary digits
+  // - standalone decimal numbers, optionally negative
   //
-  // Each alternative is anchored with a trailing word boundary. Without it an
-  // over-long literal was silently truncated rather than rejected: 0x1234
-  // yielded the single byte 0x12 and discarded "34", and 0b101010101 dropped
-  // its ninth bit. Such literals are now simply not matched, so they are
-  // counted as invalid instead of quietly corrupting the ROM.
-  const tokenPattern = /0x[0-9a-fA-F]{1,2}\b|\$[0-9a-fA-F]{1,2}\b|0b[01]{1,8}\b|\b\d{1,3}\b/g;
+  // The literal is matched whole and judged by parseByteToken, so 0x1234 or
+  // 0b101010101 is neither truncated to its first byte nor silently skipped:
+  // it is rejected and counted, and the summary says so.
+  const tokenPattern = /0x[0-9a-fA-F]+|\$[0-9a-fA-F]+|0b[01]+|-?\b\d+\b/g;
 
   const matches = scanned.match(tokenPattern);
 

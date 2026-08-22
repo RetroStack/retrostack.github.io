@@ -295,7 +295,7 @@ export function bdfToCharacters(
     }
 
     // Create character from glyph
-    const character = glyphToCharacter(glyph, charWidth, charHeight, centerGlyphs, preserveOffset);
+    const character = glyphToCharacter(glyph, font.boundingBox, charWidth, charHeight, centerGlyphs, preserveOffset);
     characters.push(character);
     importedCount++;
   }
@@ -308,6 +308,7 @@ export function bdfToCharacters(
  */
 function glyphToCharacter(
   glyph: BdfGlyph,
+  fontBoundingBox: BdfFont["boundingBox"],
   targetWidth: number,
   targetHeight: number,
   center: boolean,
@@ -322,9 +323,13 @@ function glyphToCharacter(
   let startY = 0;
 
   if (preserveOffset) {
-    // Use BBX offsets (relative to baseline)
+    // Use BBX offsets relative to the baseline. The font bounding box's
+    // (negative) y offset is the descent below the baseline, so the baseline
+    // sits that many rows above the bottom of the cell; a glyph with a
+    // negative BBX y offset reaches below it.
+    const baselineRow = targetHeight + fontBoundingBox.yOffset;
     startX = glyph.xOffset;
-    startY = targetHeight - glyph.height - glyph.yOffset;
+    startY = baselineRow - glyph.height - glyph.yOffset;
   } else if (center) {
     // Center the glyph
     startX = Math.floor((targetWidth - glyph.width) / 2);

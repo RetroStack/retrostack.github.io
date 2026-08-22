@@ -233,8 +233,15 @@ function parseUnicodeTable(
           // Sequence separator
           break;
         } else if (codepoint === 0xfffe) {
-          // Start combining sequence (skip)
-          continue;
+          // Combining sequences follow, up to the glyph's 0xFFFF terminator.
+          // Their code points describe the glyph only in combination, so
+          // none of them maps to it on its own.
+          while (offset + 1 < bytes.length) {
+            const next = bytes[offset] | (bytes[offset + 1] << 8);
+            offset += 2;
+            if (next === 0xffff) break;
+          }
+          break;
         } else {
           unicodeMap.set(codepoint, glyphIndex);
         }

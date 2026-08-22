@@ -468,6 +468,37 @@ describe("imageImport", () => {
       expect(result.characters[1].pixels.every((row) => row.every((p) => p === false))).toBe(true);
     });
 
+    it("auto-detects the columns of a gapped sheet whose last cell has no trailing gap", () => {
+      const imageData = new MockImageData(19, 8); // 8 + 3 gap + 8
+      imageData.fill(255, 255, 255);
+      imageData.fillRect(0, 0, 8, 8, 0, 0, 0);
+
+      const result = parseImageToCharacters(imageData, {
+        ...getDefaultImageImportOptions(),
+        gapX: 3,
+        forceColumns: 0,
+        forceRows: 0,
+      });
+
+      expect(result.characters.length).toBe(2);
+      expect(result.characters[0].pixels.every((row) => row.every((p) => p === true))).toBe(true);
+      expect(result.characters[1].pixels.every((row) => row.every((p) => p === false))).toBe(true);
+    });
+
+    it("auto-detects the rows of a gapped sheet the same way", () => {
+      const imageData = new MockImageData(8, 19); // 8 + 3 gap + 8
+      imageData.fill(255, 255, 255);
+
+      const result = parseImageToCharacters(imageData, {
+        ...getDefaultImageImportOptions(),
+        gapY: 3,
+        forceColumns: 0,
+        forceRows: 0,
+      });
+
+      expect(result.characters.length).toBe(2);
+    });
+
     it("applies vertical gap between characters", () => {
       const imageData = new MockImageData(8, 19); // 8 + 3 gap + 8
       imageData.fill(255, 255, 255);

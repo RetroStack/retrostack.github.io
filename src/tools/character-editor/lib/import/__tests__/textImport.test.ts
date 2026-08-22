@@ -289,13 +289,44 @@ describe("textImport", () => {
         expect(result.invalidCount).toBe(1); // 999 is invalid
       });
 
-      it("extracts digits from negative numbers (regex matches digit portion)", () => {
-        // The regex \b\d{1,3}\b matches "5" from "-5" because - is a word boundary
-        const input = "-5, -100";
-        const result = parseTextToBytes(input);
+      it("reads negative decimals as two's complement bytes", () => {
+        const result = parseTextToBytes("-5, -100, -128, -1");
 
-        expect(result.bytes).toEqual([5, 100]);
+        expect(result.bytes).toEqual([251, 156, 128, 255]);
         expect(result.format).toBe("decimal");
+        expect(result.invalidCount).toBe(0);
+      });
+
+      it("rejects a negative decimal below -128", () => {
+        const result = parseTextToBytes("1, -129");
+
+        expect(result.bytes).toEqual([1]);
+        expect(result.invalidCount).toBe(1);
+      });
+
+      it("drops an over-long hex literal and counts it instead of truncating it", () => {
+        const result = parseTextToBytes("0x12, 0x3456, $ABC, 0x34");
+
+        expect(result.bytes).toEqual([0x12, 0x34]);
+        expect(result.invalidCount).toBe(2);
+      });
+
+      it("drops an over-long binary literal and counts it", () => {
+        const result = parseTextToBytes("0b1, 0b101010101, 0b11");
+
+        expect(result.bytes).toEqual([1, 3]);
+        expect(result.invalidCount).toBe(1);
+      });
+
+      it("mentions the dropped literal in the import summary", () => {
+        const result = parseTextToCharacters("0x00, 0x3456, 0x7E, 0x42, 0x42, 0x42, 0x42, 0x7E, 0x00", {
+          ...getDefaultTextImportOptions(),
+          charWidth: 8,
+          charHeight: 8,
+        });
+
+        expect(result.bytes.length).toBe(8);
+        expect(getParseResultSummary(result)).toContain("1 invalid value skipped");
       });
 
       it("handles text with only comments", () => {

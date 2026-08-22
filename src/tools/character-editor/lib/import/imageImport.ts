@@ -331,9 +331,11 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
   const cellWidth = charWidth * pixelWidth + gapX;
   const cellHeight = charHeight * pixelHeight + gapY;
 
-  // Use forced dimensions if provided, otherwise auto-detect
-  const columns = forceColumns > 0 ? forceColumns : Math.floor(availableWidth / cellWidth);
-  const rows = forceRows > 0 ? forceRows : Math.floor(availableHeight / cellHeight);
+  // Use forced dimensions if provided, otherwise auto-detect. Only the gaps
+  // between cells exist in the image - the last cell has no trailing gap - so
+  // n cells need n * cell - gap pixels, not n * cell.
+  const columns = forceColumns > 0 ? forceColumns : Math.floor((availableWidth + gapX) / cellWidth);
+  const rows = forceRows > 0 ? forceRows : Math.floor((availableHeight + gapY) / cellHeight);
 
   const characters: Character[] = [];
 
