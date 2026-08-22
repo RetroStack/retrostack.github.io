@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import {
@@ -44,22 +44,6 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
     bitDirection: currentConfig.bitDirection,
     byteOrder: currentConfig.byteOrder,
   }));
-
-  // Reset state when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset when modal opens
-      setHexInput("");
-      setOptions({
-        ...getDefaultTextImportOptions(),
-        charWidth: currentConfig.width,
-        charHeight: currentConfig.height,
-        padding: currentConfig.padding,
-        bitDirection: currentConfig.bitDirection,
-        byteOrder: currentConfig.byteOrder,
-      });
-    }
-  }, [isOpen, currentConfig]);
 
   // Parse result (computed live as user types)
   const parseResult = useMemo(() => {

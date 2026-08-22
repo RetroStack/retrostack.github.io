@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -23,14 +23,6 @@ export interface OverlaySearchModalProps {
 export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: OverlaySearchModalProps) {
   const { characterSets, loading } = useCharacterLibrary();
   const [searchQuery, setSearchQuery] = useState("");
-
-  // Reset search when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset when modal closes
-      setSearchQuery("");
-    }
-  }, [isOpen]);
 
   // Filter character sets
   const filteredSets = useMemo(() => {

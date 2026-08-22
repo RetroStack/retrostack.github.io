@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import {
   DndContext,
   closestCenter,
@@ -83,17 +83,10 @@ function DragOverlayCharacter({ character }: { character: Character }) {
  * Modal for reordering characters using drag-and-drop
  */
 export function ReorderModal({ isOpen, onClose, characters, onReorder }: ReorderModalProps) {
-  // Local copy of characters for reordering
-  const [localCharacters, setLocalCharacters] = useState<Character[]>([]);
+  // Local copy of characters for reordering. The modal is mounted only while
+  // open, so the initial copy is taken once from the characters it opens with.
+  const [localCharacters, setLocalCharacters] = useState<Character[]>(() => [...characters]);
   const [activeId, setActiveId] = useState<string | null>(null);
-
-  // Reset local characters when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional sync when modal opens
-      setLocalCharacters([...characters]);
-    }
-  }, [isOpen, characters]);
 
   // Generate stable IDs for each character
   const characterIds = useMemo(() => localCharacters.map((_, index) => `char-${index}`), [localCharacters]);

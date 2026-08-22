@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { isPrintableAscii, getControlCharInfo } from "@/tools/character-editor/lib/data/ascii";
 import { Modal, ModalContent, ModalActions } from "@/core/components/Modal";
 
@@ -55,14 +55,6 @@ export function GoToCharacterModal({
   onGoTo,
 }: GoToCharacterModalProps) {
   const [input, setInput] = useState("");
-
-  // Reset input when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Resetting modal state on open is intentional
-      setInput("");
-    }
-  }, [isOpen]);
 
   // Parse input as derived state
   const parsedIndex = useMemo(() => parseCharacterIndex(input), [input]);

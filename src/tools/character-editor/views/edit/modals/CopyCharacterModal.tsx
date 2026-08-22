@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { Character } from "@/tools/character-editor/lib/types";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
@@ -23,14 +23,6 @@ export interface CopyCharacterModalProps {
  */
 export function CopyCharacterModal({ isOpen, onClose, characters, currentIndex, onCopy }: CopyCharacterModalProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-
-  // Reset selection when modal opens/closes
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset when modal closes
-      setSelectedIndex(null);
-    }
-  }, [isOpen]);
 
   const handleSelect = useCallback((index: number) => {
     setSelectedIndex(index);

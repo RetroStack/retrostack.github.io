@@ -49,24 +49,25 @@ export function SimilarCharactersModal({
 }: SimilarCharactersModalProps) {
   const { characterSets, loading } = useCharacterLibrary();
   const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
-  const [calculating, setCalculating] = useState(false);
+  // The modal is mounted only while open, so it starts in its calculating
+  // state and settles once the library has loaded.
+  const [calculating, setCalculating] = useState(true);
   const [similarities, setSimilarities] = useState<CharacterSetSimilarity[]>([]);
 
-  // Reset state when modal closes - intentional state sync with prop
+  // Calculate similarities once the library is available. An empty library
+  // settles to no results rather than leaving the modal calculating forever.
   useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: reset state when modal closes
-      setSelectedSetId(null);
-    }
-  }, [isOpen]);
-
-  // Calculate similarities when modal opens or data changes
-  useEffect(() => {
-    if (!isOpen || loading || characterSets.length === 0) {
+    if (loading) {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: show loading state before async calculation
+    if (characterSets.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: nothing to calculate against
+      setCalculating(false);
+      return;
+    }
+
+     
     setCalculating(true);
 
     // Use requestAnimationFrame to avoid blocking the UI
@@ -77,7 +78,7 @@ export function SimilarCharactersModal({
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, [isOpen, loading, characterSets, currentCharacters, currentConfig, excludeId]);
+  }, [loading, characterSets, currentCharacters, currentConfig, excludeId]);
 
   // Get the selected similarity result
   const selectedSimilarity = useMemo(() => {

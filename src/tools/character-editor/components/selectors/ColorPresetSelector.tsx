@@ -70,7 +70,7 @@ export function ColorPresetSelector({
     setSelectedPresetId(matchedPresetId);
     // If it's a custom color, update our custom colors state too
     if (matchedPresetId === "custom") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: sync state with prop
+       
       setCustomColors(colors);
     }
   }, [colors]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -23,35 +23,24 @@ export interface ShareModalProps {
  * Modal for sharing character sets via URL
  */
 export function ShareModal({ isOpen, onClose, name, description, characters, config }: ShareModalProps) {
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const qrRef = useRef<SVGSVGElement>(null);
 
-  // Generate share URL when modal opens. Whether a set can be shared is
-  // decided by the length of the URL it actually produces: compression makes
-  // any estimate from the character count wrong in both directions.
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset on close
-      setShareUrl(null);
-      return;
-    }
-
+  // The modal is mounted only while open, so the URL is derived once from the
+  // set it opens with. Whether a set can be shared is decided by the length of
+  // the URL it actually produces: compression makes any estimate from the
+  // character count wrong in both directions.
+  const { shareUrl, error } = useMemo((): { shareUrl: string | null; error: string | null } => {
     try {
       const url = createShareUrl(encodeCharacterSet(name, description, characters, config));
       if (getUrlLengthStatus(url) === "error") {
-        setError("Generated URL exceeds the maximum length. Please export the file instead.");
-        setShareUrl(null);
-        return;
+        return { shareUrl: null, error: "Generated URL exceeds the maximum length. Please export the file instead." };
       }
-      setShareUrl(url);
-      setError(null);
+      return { shareUrl: url, error: null };
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to generate share URL");
-      setShareUrl(null);
+      return { shareUrl: null, error: e instanceof Error ? e.message : "Failed to generate share URL" };
     }
-  }, [isOpen, name, description, characters, config]);
+  }, [name, description, characters, config]);
 
   // Handle copy to clipboard
   const handleCopy = useCallback(async () => {

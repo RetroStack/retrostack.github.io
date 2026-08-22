@@ -1358,9 +1358,9 @@ export function Page() {
       />
 
       {/* Metadata edit modal */}
-      {characterSet && (
+      {characterSet && modals.isOpen("metadata") && (
         <MetadataEditModal
-          isOpen={modals.isOpen("metadata")}
+          isOpen
           onClose={() => modals.close("metadata")}
           metadata={characterSet.metadata}
           onSave={handleMetadataUpdate}
@@ -1368,130 +1368,150 @@ export function Page() {
       )}
 
       {/* Resize modal */}
-      <ResizeModal
-        isOpen={modals.isOpen("resize")}
-        onClose={() => modals.close("resize")}
-        currentWidth={editor.config.width}
-        currentHeight={editor.config.height}
-        onResize={handleResize}
-      />
+      {modals.isOpen("resize") && (
+        <ResizeModal
+          isOpen
+          onClose={() => modals.close("resize")}
+          currentWidth={editor.config.width}
+          currentHeight={editor.config.height}
+          onResize={handleResize}
+        />
+      )}
 
       {/* Import characters modal */}
-      <ImportCharactersModal
-        isOpen={modals.isOpen("import")}
-        onClose={() => modals.close("import")}
-        currentConfig={editor.config}
-        onImport={(chars) => {
-          editor.addCharacters(chars);
-        }}
-      />
+      {modals.isOpen("import") && (
+        <ImportCharactersModal
+          isOpen
+          onClose={() => modals.close("import")}
+          currentConfig={editor.config}
+          onImport={(chars) => {
+            editor.addCharacters(chars);
+          }}
+        />
+      )}
 
       {/* Copy character modal */}
-      <CopyCharacterModal
-        isOpen={modals.isOpen("copy")}
-        onClose={() => modals.close("copy")}
-        characters={editor.characters}
-        currentIndex={editor.selectedIndex}
-        onCopy={(sourceIndex) => {
-          // Copy to the current selection (and all batch selected)
-          const targetIndices = [editor.selectedIndex, ...Array.from(editor.batchSelection)];
-          targetIndices.forEach((targetIndex) => {
-            editor.copyCharacter(sourceIndex, targetIndex);
-          });
-        }}
-      />
+      {modals.isOpen("copy") && (
+        <CopyCharacterModal
+          isOpen
+          onClose={() => modals.close("copy")}
+          characters={editor.characters}
+          currentIndex={editor.selectedIndex}
+          onCopy={(sourceIndex) => {
+            // Copy to the current selection (and all batch selected)
+            const targetIndices = [editor.selectedIndex, ...Array.from(editor.batchSelection)];
+            targetIndices.forEach((targetIndex) => {
+              editor.copyCharacter(sourceIndex, targetIndex);
+            });
+          }}
+        />
+      )}
 
       {/* Reorder characters modal */}
-      <ReorderModal
-        isOpen={modals.isOpen("reorder")}
-        onClose={() => modals.close("reorder")}
-        characters={editor.characters}
-        onReorder={(chars) => {
-          editor.setCharacters(chars);
-        }}
-      />
+      {modals.isOpen("reorder") && (
+        <ReorderModal
+          isOpen
+          onClose={() => modals.close("reorder")}
+          characters={editor.characters}
+          onReorder={(chars) => {
+            editor.setCharacters(chars);
+          }}
+        />
+      )}
 
       {/* Scale modal */}
-      <ScaleModal
-        isOpen={modals.isOpen("scale")}
-        onClose={() => modals.close("scale")}
-        onScale={(scale, anchor, algorithm) => {
-          editor.scaleSelected(scale, anchor, algorithm);
-          modals.close("scale");
-        }}
-        characters={editor.characters}
-        selectedIndices={editor.selectedIndices}
-        config={editor.config}
-        foregroundColor={colors.foreground}
-        backgroundColor={colors.background}
-      />
+      {modals.isOpen("scale") && (
+        <ScaleModal
+          isOpen
+          onClose={() => modals.close("scale")}
+          onScale={(scale, anchor, algorithm) => {
+            editor.scaleSelected(scale, anchor, algorithm);
+            modals.close("scale");
+          }}
+          characters={editor.characters}
+          selectedIndices={editor.selectedIndices}
+          config={editor.config}
+          foregroundColor={colors.foreground}
+          backgroundColor={colors.background}
+        />
+      )}
 
       {/* Go to character modal */}
-      <GoToCharacterModal
-        isOpen={modals.isOpen("goto")}
-        onClose={() => modals.close("goto")}
-        totalCharacters={totalCharacters}
-        currentIndex={editor.selectedIndex}
-        onGoTo={(index) => editor.setSelectedIndex(index)}
-      />
+      {modals.isOpen("goto") && (
+        <GoToCharacterModal
+          isOpen
+          onClose={() => modals.close("goto")}
+          totalCharacters={totalCharacters}
+          currentIndex={editor.selectedIndex}
+          onGoTo={(index) => editor.setSelectedIndex(index)}
+        />
+      )}
 
       {/* ASCII map modal */}
-      <AsciiMapModal
-        isOpen={modals.isOpen("ascii-map")}
-        onClose={() => modals.close("ascii-map")}
-        characters={editor.characters}
-        selectedIndex={editor.selectedIndex}
-        onSelect={(index) => editor.setSelectedIndex(index)}
-        foregroundColor={colors.foreground}
-        backgroundColor={colors.background}
-      />
+      {modals.isOpen("ascii-map") && (
+        <AsciiMapModal
+          isOpen
+          onClose={() => modals.close("ascii-map")}
+          characters={editor.characters}
+          selectedIndex={editor.selectedIndex}
+          onSelect={(index) => editor.setSelectedIndex(index)}
+          foregroundColor={colors.foreground}
+          backgroundColor={colors.background}
+        />
+      )}
 
       {/* Text preview modal */}
-      <TextPreviewModal
-        isOpen={modals.isOpen("text-preview")}
-        onClose={() => modals.close("text-preview")}
-        characters={editor.characters}
-        config={editor.config}
-        colors={colors}
-      />
+      {modals.isOpen("text-preview") && (
+        <TextPreviewModal
+          isOpen
+          onClose={() => modals.close("text-preview")}
+          characters={editor.characters}
+          config={editor.config}
+          colors={colors}
+        />
+      )}
 
       {/* Snapshots modal */}
-      <SnapshotsModal
-        isOpen={modals.isOpen("snapshots")}
-        onClose={() => modals.close("snapshots")}
-        snapshots={snapshots.snapshots}
-        loading={snapshots.loading}
-        error={snapshots.error}
-        isAtCapacity={snapshots.isAtCapacity}
-        maxSnapshots={snapshots.maxSnapshots}
-        currentCharacters={editor.characters}
-        currentConfig={editor.config}
-        foregroundColor={colors.foreground}
-        backgroundColor={colors.background}
-        onSave={handleSnapshotSave}
-        onRestore={snapshots.restore}
-        onDelete={handleSnapshotDelete}
-        onRename={handleSnapshotRename}
-        onRestoreApply={handleSnapshotRestore}
-      />
+      {modals.isOpen("snapshots") && (
+        <SnapshotsModal
+          isOpen
+          onClose={() => modals.close("snapshots")}
+          snapshots={snapshots.snapshots}
+          loading={snapshots.loading}
+          error={snapshots.error}
+          isAtCapacity={snapshots.isAtCapacity}
+          maxSnapshots={snapshots.maxSnapshots}
+          currentCharacters={editor.characters}
+          currentConfig={editor.config}
+          foregroundColor={colors.foreground}
+          backgroundColor={colors.background}
+          onSave={handleSnapshotSave}
+          onRestore={snapshots.restore}
+          onDelete={handleSnapshotDelete}
+          onRename={handleSnapshotRename}
+          onRestoreApply={handleSnapshotRestore}
+        />
+      )}
 
       {/* Notes modal */}
-      <NotesModal
-        isOpen={modals.isOpen("notes")}
-        onClose={() => modals.close("notes")}
-        notes={notes.notes}
-        loading={notes.loading}
-        error={notes.error}
-        characterSetName={characterSet?.metadata.name ?? ""}
-        onAdd={notes.addNote}
-        onUpdate={notes.updateNote}
-        onDelete={notes.deleteNote}
-      />
+      {modals.isOpen("notes") && (
+        <NotesModal
+          isOpen
+          onClose={() => modals.close("notes")}
+          notes={notes.notes}
+          loading={notes.loading}
+          error={notes.error}
+          characterSetName={characterSet?.metadata.name ?? ""}
+          onAdd={notes.addNote}
+          onUpdate={notes.updateNote}
+          onDelete={notes.deleteNote}
+        />
+      )}
 
       {/* Share modal */}
-      {characterSet && (
+      {characterSet && modals.isOpen("share") && (
         <ShareModal
-          isOpen={modals.isOpen("share")}
+          isOpen
           onClose={() => modals.close("share")}
           name={characterSet.metadata.name}
           description={characterSet.metadata.description}
@@ -1501,17 +1521,19 @@ export function Page() {
       )}
 
       {/* Overlay search modal */}
-      <OverlaySearchModal
-        isOpen={modals.isOpen("overlay-search")}
-        onClose={() => modals.close("overlay-search")}
-        excludeId={id || undefined}
-        onSelectSet={setOverlayCharacterSet}
-      />
+      {modals.isOpen("overlay-search") && (
+        <OverlaySearchModal
+          isOpen
+          onClose={() => modals.close("overlay-search")}
+          excludeId={id || undefined}
+          onSelectSet={setOverlayCharacterSet}
+        />
+      )}
 
       {/* Similar characters modal */}
-      {characterSet && (
+      {characterSet && modals.isOpen("similar-characters") && (
         <SimilarCharactersModal
-          isOpen={modals.isOpen("similar-characters")}
+          isOpen
           onClose={() => modals.close("similar-characters")}
           currentCharacters={editor.characters}
           currentConfig={editor.config}
@@ -1523,15 +1545,17 @@ export function Page() {
       )}
 
       {/* Hex paste modal */}
-      <HexPasteModal
-        isOpen={modals.isOpen("hex-paste")}
-        onClose={() => modals.close("hex-paste")}
-        currentConfig={editor.config}
-        onImport={(chars) => {
-          editor.addCharacters(chars);
-          toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
-        }}
-      />
+      {modals.isOpen("hex-paste") && (
+        <HexPasteModal
+          isOpen
+          onClose={() => modals.close("hex-paste")}
+          currentConfig={editor.config}
+          onImport={(chars) => {
+            editor.addCharacters(chars);
+            toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
+          }}
+        />
+      )}
 
       {/* Character context menu */}
       {contextMenu && (

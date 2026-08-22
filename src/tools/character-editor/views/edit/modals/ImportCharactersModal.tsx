@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -137,20 +137,6 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
 
   // Grid ref for drag-select
   const gridRef = useRef<HTMLDivElement>(null);
-
-  // Reset state when modal opens/closes
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset when modal closes
-      setStep("select-set");
-      setSelectedSetId(null);
-      setSearchQuery("");
-      setSelectedIndices(new Set());
-      setLastClickedIndex(null);
-      setAnchor("tl");
-      setIsSelectionMode(false);
-    }
-  }, [isOpen]);
 
   // Get selected source set and characters
   const selectedSet = useMemo(() => {
