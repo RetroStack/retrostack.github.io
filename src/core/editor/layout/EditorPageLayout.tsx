@@ -17,11 +17,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ToolLayout, ToolContent, type SmallScreenPanelConfig } from "@/layout/ToolLayout";
 import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
-import { EditorDocumentHeader, type EditorDocumentHeaderProps } from "@/core/editor/sections/EditorDocumentHeader";
-import { EditorHistorySlider, type EditorHistorySliderProps } from "@/core/editor/sections/EditorHistorySlider";
-import { EditorStatusBar, type EditorStatusBarProps } from "@/core/editor/sections/EditorStatusBar";
+import type { EditorHistorySliderProps } from "@/core/editor/sections/EditorHistorySlider";
+import type { EditorStatusBarProps } from "@/core/editor/sections/EditorStatusBar";
 import { SmallScreenEditorLayout } from "@/core/editor/layout/SmallScreenEditorLayout";
 import { LargeScreenEditorLayout } from "@/core/editor/layout/LargeScreenEditorLayout";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
@@ -88,8 +86,6 @@ export interface EditorPageLayoutProps {
   rightSidebarTitle?: string;
   /** Whether right sidebar is collapsible */
   rightSidebarCollapsible?: boolean;
-  /** Additional small screen panels (legacy - use responsiveConfig.smallScreen.panels) */
-  additionalSmallScreenPanels?: SmallScreenPanelConfig[];
 
   // History slider
   /** Props for the history slider (omit to hide) */
@@ -104,8 +100,12 @@ export interface EditorPageLayoutProps {
   showStatusBar?: boolean;
 
   // Responsive configuration
-  /** Responsive configuration - defaults apply to large screens, smallScreen provides overrides */
-  responsiveConfig?: EditorResponsiveConfig;
+  /**
+   * Responsive configuration. Defaults apply to large screens; `smallScreen`
+   * provides overrides and the bottom-sheet panels. Required: it selects the
+   * small- or large-screen layout engine.
+   */
+  responsiveConfig: EditorResponsiveConfig;
 
   /** Additional CSS classes for the content area */
   contentClassName?: string;
@@ -174,7 +174,6 @@ export function EditorPageLayout({
   rightSidebarWidth = "80px",
   rightSidebarTitle = "Tools",
   rightSidebarCollapsible = true,
-  additionalSmallScreenPanels,
   // History slider
   historySliderProps,
   showHistorySlider = !!historySliderProps,
@@ -189,14 +188,11 @@ export function EditorPageLayout({
   const isSmallScreen = useIsSmallScreen();
 
   // Resolve settings: responsiveConfig overrides prop defaults
-  const effectiveShowHistorySlider = responsiveConfig?.showHistorySlider ?? showHistorySlider;
-  const effectiveShowStatusBar = responsiveConfig?.showStatusBar ?? showStatusBar;
-
-  // Merge legacy additionalSmallScreenPanels with responsiveConfig.smallScreen.panels
-  const smallScreenPanels = responsiveConfig?.smallScreen?.panels || additionalSmallScreenPanels;
+  const effectiveShowHistorySlider = responsiveConfig.showHistorySlider ?? showHistorySlider;
+  const effectiveShowStatusBar = responsiveConfig.showStatusBar ?? showStatusBar;
 
   // Small screen layout
-  if (isSmallScreen && responsiveConfig) {
+  if (isSmallScreen) {
     return (
       <SmallScreenEditorLayout
         toolName={toolName}
@@ -216,10 +212,7 @@ export function EditorPageLayout({
         rightSidebarTitle={rightSidebarTitle}
         showHistorySlider={effectiveShowHistorySlider}
         historySliderProps={historySliderProps}
-        smallScreenOverrides={{
-          ...responsiveConfig.smallScreen,
-          panels: smallScreenPanels,
-        }}
+        smallScreenOverrides={responsiveConfig.smallScreen}
         contentClassName={contentClassName}
       >
         {children}
@@ -227,114 +220,41 @@ export function EditorPageLayout({
     );
   }
 
-  // Large screen layout (with responsiveConfig support)
-  if (responsiveConfig) {
-    return (
-      <LargeScreenEditorLayout
-        toolName={toolName}
-        pageTitle={pageTitle}
-        documentName={documentName}
-        isDirty={isDirty}
-        isReadOnly={isReadOnly}
-        readOnlyLabel={readOnlyLabel}
-        readOnlyTooltip={readOnlyTooltip}
-        backPath={backPath}
-        backLabel={backLabel}
-        onBack={onBack}
-        showUnsavedWarning={showUnsavedWarning}
-        unsavedWarningTitle={unsavedWarningTitle}
-        unsavedWarningMessage={unsavedWarningMessage}
-        onUnsavedConfirm={onUnsavedConfirm}
-        headerInfoSlot={headerInfoSlot}
-        headerControlsSlot={headerControlsSlot}
-        toolbarItems={toolbarItems}
-        leftSidebar={leftSidebar}
-        leftSidebarWidth={leftSidebarWidth}
-        leftSidebarTitle={leftSidebarTitle}
-        leftSidebarCollapsible={leftSidebarCollapsible}
-        rightSidebar={rightSidebar}
-        rightSidebarWidth={rightSidebarWidth}
-        rightSidebarTitle={rightSidebarTitle}
-        rightSidebarCollapsible={rightSidebarCollapsible}
-        historySliderProps={historySliderProps}
-        statusBarProps={statusBarProps}
-        showHistorySlider={effectiveShowHistorySlider}
-        showStatusBar={effectiveShowStatusBar}
-        contentClassName={contentClassName}
-      >
-        {children}
-      </LargeScreenEditorLayout>
-    );
-  }
-
-  // Legacy layout (no responsiveConfig provided)
-  // Build document header props
-  const documentHeaderProps: EditorDocumentHeaderProps = {
-    documentName,
-    isDirty,
-    isReadOnly,
-    readOnlyLabel,
-    readOnlyTooltip,
-    backPath,
-    backLabel,
-    onBack,
-    showUnsavedWarning,
-    unsavedWarningTitle,
-    unsavedWarningMessage,
-    onUnsavedConfirm,
-    infoSlot: headerInfoSlot,
-    viewportControlsSlot: headerControlsSlot,
-  };
-
-  // Render history slider for small screen footer
-  const smallScreenHistorySlider = showHistorySlider && historySliderProps ? (
-    <EditorHistorySlider {...historySliderProps} compact />
-  ) : undefined;
-
+  // Large screen layout
   return (
-    <ToolLayout
-      title={pageTitle || `${toolName} - ${documentName}`}
+    <LargeScreenEditorLayout
       toolName={toolName}
-      toolbar={toolbarItems}
-      fullHeight
+      pageTitle={pageTitle}
+      documentName={documentName}
+      isDirty={isDirty}
+      isReadOnly={isReadOnly}
+      readOnlyLabel={readOnlyLabel}
+      readOnlyTooltip={readOnlyTooltip}
+      backPath={backPath}
+      backLabel={backLabel}
+      onBack={onBack}
+      showUnsavedWarning={showUnsavedWarning}
+      unsavedWarningTitle={unsavedWarningTitle}
+      unsavedWarningMessage={unsavedWarningMessage}
+      onUnsavedConfirm={onUnsavedConfirm}
+      headerInfoSlot={headerInfoSlot}
+      headerControlsSlot={headerControlsSlot}
+      toolbarItems={toolbarItems}
+      leftSidebar={leftSidebar}
+      leftSidebarWidth={leftSidebarWidth}
+      leftSidebarTitle={leftSidebarTitle}
+      leftSidebarCollapsible={leftSidebarCollapsible}
+      rightSidebar={rightSidebar}
+      rightSidebarWidth={rightSidebarWidth}
+      rightSidebarTitle={rightSidebarTitle}
+      rightSidebarCollapsible={rightSidebarCollapsible}
+      historySliderProps={historySliderProps}
+      statusBarProps={statusBarProps}
+      showHistorySlider={effectiveShowHistorySlider}
+      showStatusBar={effectiveShowStatusBar}
+      contentClassName={contentClassName}
     >
-      <div className="h-full flex flex-col">
-        {/* Document header */}
-        <EditorDocumentHeader {...documentHeaderProps} />
-
-        {/* Main content area with sidebars */}
-        <div className="flex-1 min-h-0 flex flex-col">
-          <ToolContent
-            leftSidebar={leftSidebar}
-            leftSidebarWidth={leftSidebarWidth}
-            leftSidebarTitle={leftSidebarTitle}
-            leftSidebarCollapsible={leftSidebarCollapsible}
-            rightSidebar={rightSidebar}
-            rightSidebarWidth={rightSidebarWidth}
-            rightSidebarTitle={rightSidebarTitle}
-            rightSidebarCollapsible={rightSidebarCollapsible}
-            additionalSmallScreenPanels={additionalSmallScreenPanels}
-            smallScreenFooter={smallScreenHistorySlider}
-            className={contentClassName}
-          >
-            {children}
-          </ToolContent>
-        </div>
-
-        {/* History slider - large screens only (small screens show in tab bar footer) */}
-        {showHistorySlider && historySliderProps && (
-          <div className="hidden lg:block">
-            <EditorHistorySlider {...historySliderProps} />
-          </div>
-        )}
-
-        {/* Status bar - large screens only */}
-        {showStatusBar && (
-          <div className="hidden lg:block">
-            <EditorStatusBar {...statusBarProps} />
-          </div>
-        )}
-      </div>
-    </ToolLayout>
+      {children}
+    </LargeScreenEditorLayout>
   );
 }

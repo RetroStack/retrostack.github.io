@@ -26,36 +26,12 @@ jest.mock("@/core/editor/layout/LargeScreenEditorLayout", () => ({
   LargeScreenEditorLayout: (props: LargeScreenEditorLayoutProps) => MockLargeScreenEditorLayout(props),
 }));
 
-// Mock ToolLayout components for legacy mode
-jest.mock("@/layout/ToolLayout", () => ({
-  ToolLayout: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="tool-layout">{children}</div>
-  ),
-  ToolContent: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="tool-content">{children}</div>
-  ),
-}));
-
-// Mock editor sections for legacy mode
-jest.mock("@/core/editor/sections/EditorDocumentHeader", () => ({
-  EditorDocumentHeader: () => <div data-testid="editor-document-header" />,
-}));
-
-jest.mock("@/core/editor/sections/EditorHistorySlider", () => ({
-  EditorHistorySlider: ({ compact }: { compact?: boolean }) => (
-    <div data-testid="editor-history-slider" data-compact={compact} />
-  ),
-}));
-
-jest.mock("@/core/editor/sections/EditorStatusBar", () => ({
-  EditorStatusBar: () => <div data-testid="editor-status-bar" />,
-}));
-
 describe("EditorPageLayout", () => {
   const defaultProps = {
     toolName: "Test Editor",
     documentName: "Test Document",
     isDirty: false,
+    responsiveConfig: {} as EditorResponsiveConfig,
   };
 
   beforeEach(() => {
@@ -76,7 +52,6 @@ describe("EditorPageLayout", () => {
 
       expect(screen.getByTestId("small-screen-layout")).toBeInTheDocument();
       expect(screen.queryByTestId("large-screen-layout")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("tool-layout")).not.toBeInTheDocument();
     });
 
     it("renders LargeScreenEditorLayout on large screen with responsiveConfig", () => {
@@ -91,35 +66,8 @@ describe("EditorPageLayout", () => {
 
       expect(screen.getByTestId("large-screen-layout")).toBeInTheDocument();
       expect(screen.queryByTestId("small-screen-layout")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("tool-layout")).not.toBeInTheDocument();
     });
 
-    it("renders legacy ToolLayout without responsiveConfig", () => {
-      mockUseIsSmallScreen.mockReturnValue(false);
-
-      render(
-        <EditorPageLayout {...defaultProps}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.getByTestId("tool-layout")).toBeInTheDocument();
-      expect(screen.queryByTestId("small-screen-layout")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("large-screen-layout")).not.toBeInTheDocument();
-    });
-
-    it("renders legacy layout on small screen without responsiveConfig", () => {
-      mockUseIsSmallScreen.mockReturnValue(true);
-
-      render(
-        <EditorPageLayout {...defaultProps}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.getByTestId("tool-layout")).toBeInTheDocument();
-      expect(screen.queryByTestId("small-screen-layout")).not.toBeInTheDocument();
-    });
   });
 
   describe("props passing to SmallScreenEditorLayout", () => {
@@ -491,63 +439,6 @@ describe("EditorPageLayout", () => {
       );
     });
 
-    it("falls back to additionalSmallScreenPanels when responsiveConfig.smallScreen.panels not provided", () => {
-      const legacyPanels = [
-        { id: "legacy1", title: "Legacy Panel", icon: <span>L</span>, content: <div>Legacy</div> },
-      ];
-      const responsiveConfig: EditorResponsiveConfig = {};
-
-      render(
-        <EditorPageLayout
-          {...defaultProps}
-          additionalSmallScreenPanels={legacyPanels}
-          responsiveConfig={responsiveConfig}
-        >
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(MockSmallScreenEditorLayout).toHaveBeenCalledWith(
-        expect.objectContaining({
-          smallScreenOverrides: expect.objectContaining({
-            panels: legacyPanels,
-          }),
-        })
-      );
-    });
-
-    it("prefers responsiveConfig.smallScreen.panels over additionalSmallScreenPanels", () => {
-      const configPanels: SmallScreenPanelConfig[] = [
-        { id: "config1", title: "Config Panel", icon: <span>C</span>, content: <div>Config</div> },
-      ];
-      const legacyPanels = [
-        { id: "legacy1", title: "Legacy Panel", icon: <span>L</span>, content: <div>Legacy</div> },
-      ];
-      const responsiveConfig: EditorResponsiveConfig = {
-        smallScreen: {
-          panels: configPanels,
-        },
-      };
-
-      render(
-        <EditorPageLayout
-          {...defaultProps}
-          additionalSmallScreenPanels={legacyPanels}
-          responsiveConfig={responsiveConfig}
-        >
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(MockSmallScreenEditorLayout).toHaveBeenCalledWith(
-        expect.objectContaining({
-          smallScreenOverrides: expect.objectContaining({
-            panels: configPanels,
-          }),
-        })
-      );
-    });
-
     it("passes other smallScreen overrides alongside panels", () => {
       const responsiveConfig: EditorResponsiveConfig = {
         smallScreen: {
@@ -732,89 +623,6 @@ describe("EditorPageLayout", () => {
     });
   });
 
-  describe("legacy layout behavior", () => {
-    it("shows EditorDocumentHeader in legacy mode", () => {
-      render(
-        <EditorPageLayout {...defaultProps}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.getByTestId("editor-document-header")).toBeInTheDocument();
-    });
-
-    it("shows history slider when enabled with historySliderProps", () => {
-      const historySliderProps = {
-        history: [],
-        currentIndex: 0,
-        onJump: jest.fn(),
-      };
-
-      render(
-        <EditorPageLayout {...defaultProps} historySliderProps={historySliderProps}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.getByTestId("editor-history-slider")).toBeInTheDocument();
-    });
-
-    it("hides history slider when showHistorySlider is false", () => {
-      const historySliderProps = {
-        history: [],
-        currentIndex: 0,
-        onJump: jest.fn(),
-      };
-
-      render(
-        <EditorPageLayout
-          {...defaultProps}
-          historySliderProps={historySliderProps}
-          showHistorySlider={false}
-        >
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.queryByTestId("editor-history-slider")).not.toBeInTheDocument();
-    });
-
-    it("shows status bar when showStatusBar is true", () => {
-      render(
-        <EditorPageLayout {...defaultProps} showStatusBar={true}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.getByTestId("editor-status-bar")).toBeInTheDocument();
-    });
-
-    it("hides status bar when showStatusBar is false", () => {
-      render(
-        <EditorPageLayout {...defaultProps} showStatusBar={false}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      expect(screen.queryByTestId("editor-status-bar")).not.toBeInTheDocument();
-    });
-
-    it("passes additionalSmallScreenPanels to ToolContent", () => {
-      const panels = [
-        { id: "panel1", title: "Panel", icon: <span>P</span>, content: <div>Panel Content</div> },
-      ];
-
-      render(
-        <EditorPageLayout {...defaultProps} additionalSmallScreenPanels={panels}>
-          <div>Content</div>
-        </EditorPageLayout>
-      );
-
-      // Legacy mode renders ToolContent which receives the panels
-      expect(screen.getByTestId("tool-content")).toBeInTheDocument();
-    });
-  });
-
   describe("children rendering", () => {
     it("renders children in small screen layout", () => {
       mockUseIsSmallScreen.mockReturnValue(true);
@@ -842,7 +650,8 @@ describe("EditorPageLayout", () => {
       expect(screen.getByTestId("editor-content")).toBeInTheDocument();
     });
 
-    it("renders children in legacy layout", () => {
+    it("renders children on a small screen", () => {
+      mockUseIsSmallScreen.mockReturnValue(true);
       render(
         <EditorPageLayout {...defaultProps}>
           <div data-testid="editor-content">Editor Content</div>
