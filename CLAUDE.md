@@ -73,9 +73,9 @@ src/
 │   │           ├── Page.tsx
 │   │           └── modals/ # Page-specific modals
 │   └── binary-editor/
-│
-└── e2e/                    # Playwright tests
 ```
+
+Playwright tests live in `e2e/` at the **repository root**, not under `src/`.
 
 ### Key Principles
 

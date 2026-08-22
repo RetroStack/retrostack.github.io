@@ -32,7 +32,7 @@ A collection of tools and resources for retro computing enthusiasts. Explore vin
 
 ```bash
 # Clone the repository
-git clone https://github.com/RetroStack/retrostack-web.git
+git clone https://github.com/RetroStack/retrostack.github.io.git
 cd retrostack-web
 
 # Install dependencies
@@ -154,4 +154,4 @@ This project is part of the RetroStack organization. See the LICENSE file for de
 ## 🔗 Links
 
 - [RetroStack GitHub](https://github.com/RetroStack)
-- [Report Issues](https://github.com/RetroStack/retrostack-web/issues)
+- [Report Issues](https://github.com/RetroStack/retrostack.github.io/issues)

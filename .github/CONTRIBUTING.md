@@ -30,7 +30,7 @@ Please be respectful and constructive in all interactions. We welcome contributo
 ### Local Development
 
 ```bash
-git clone https://github.com/RetroStack/retrostack-web.git
+git clone https://github.com/RetroStack/retrostack.github.io.git
 cd retrostack-web
 npm install
 npm run dev
@@ -54,7 +54,7 @@ The Character ROM Editor includes a built-in library of authentic character ROMs
 
 ### How to Export Your Character Set
 
-1. Open your character set in the [Character ROM Editor](https://retrostack.github.io/retrostack-web/tools/character-rom-editor)
+1. Open your character set in the [Character ROM Editor](https://retrostack.github.io/tools/character-rom-editor)
 2. Select the character set in the Library
 3. Use **Export** to get the character data
 4. For JSON format, the data will be an array of byte arrays
@@ -106,7 +106,7 @@ Character sets follow this JSON structure:
 ### Submission Process
 
 1. **Test First**: Import your data into the Character ROM Editor to verify it renders correctly
-2. **Submit Issue**: Use the [Character Set Submission](../../issues/new?template=character-set-submission.yml) template
+2. **Submit Issue**: Use the [Character Set Submission](https://github.com/RetroStack/retrostack.github.io/issues/new?template=character-set-submission.yml) template
 3. **Wait for Review**: Maintainers will review and test your submission
 4. **PR Created**: If approved, a maintainer creates a PR adding your character set
 5. **Merged**: Once merged, your character set appears in the next deployment
@@ -176,7 +176,7 @@ ROM templates define the structure of binary ROM files, helping users understand
 
 1. **Document Sources**: Have technical documentation for the format
 2. **Test Template**: Verify against actual ROM files
-3. **Submit Issue**: Use the [ROM Template Submission](../../issues/new?template=rom-template-submission.yml) template
+3. **Submit Issue**: Use the [ROM Template Submission](https://github.com/RetroStack/retrostack.github.io/issues/new?template=rom-template-submission.yml) template
 4. **Review & Merge**: Similar process to character sets
 
 ---
@@ -251,7 +251,7 @@ This runs linting, type checking, and all tests.
 
 ## Questions?
 
-- [GitHub Discussions](https://github.com/RetroStack/retrostack-web/discussions) - General questions and community
-- [Issues](https://github.com/RetroStack/retrostack-web/issues) - Bug reports and feature requests
+- [GitHub Discussions](https://github.com/RetroStack/retrostack.github.io/discussions) - General questions and community
+- [Issues](https://github.com/RetroStack/retrostack.github.io/issues) - Bug reports and feature requests
 
 Thank you for contributing to RetroStack!
