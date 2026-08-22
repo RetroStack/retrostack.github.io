@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local test and coverage artifacts (all gitignored). Without these,
+    // `npm run lint` after a coverage or Playwright run walks istanbul's
+    // vendored report scripts and the HTML reports.
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "playwright/.cache/**",
+    ".tree/**",
   ]),
 ]);
 

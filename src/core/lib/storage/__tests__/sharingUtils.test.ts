@@ -18,12 +18,6 @@ import {
   MAX_URL_LENGTH,
 } from "../sharingUtils";
 
-// Mock fflate for predictable compression behavior
-jest.mock("fflate", () => ({
-  deflateSync: jest.fn((data: Uint8Array) => new Uint8Array([...data, 0])),
-  inflateSync: jest.fn((data: Uint8Array) => data.slice(0, -1)),
-}));
-
 // ============================================================================
 // Base64url Encoding/Decoding Tests
 // ============================================================================
@@ -234,12 +228,11 @@ describe("compressData", () => {
     expect(compressed).toBeInstanceOf(Uint8Array);
   });
 
-  it("produces different output than input", () => {
-    const data = new Uint8Array([1, 2, 3, 4, 5]);
+  it("shrinks repetitive data", () => {
+    const data = new Uint8Array(1000).fill(42);
     const compressed = compressData(data);
 
-    // With our mock, compressed = [...data, 0], so it should be different
-    expect(compressed.length).not.toBe(data.length);
+    expect(compressed.length).toBeLessThan(data.length);
   });
 
   it("handles empty data", () => {
@@ -252,18 +245,23 @@ describe("compressData", () => {
 
 describe("decompressData", () => {
   it("decompresses data using inflate", () => {
-    const compressed = new Uint8Array([1, 2, 3, 0]);
+    const compressed = compressData(new Uint8Array([1, 2, 3]));
     const decompressed = decompressData(compressed);
 
     expect(decompressed).toBeInstanceOf(Uint8Array);
+    expect(Array.from(decompressed)).toEqual([1, 2, 3]);
   });
 
   it("handles compressed empty data", () => {
-    // With our mock, empty data compresses to [0]
-    const compressed = new Uint8Array([0]);
+    const compressed = compressData(new Uint8Array([]));
     const decompressed = decompressData(compressed);
 
     expect(decompressed).toBeInstanceOf(Uint8Array);
+    expect(decompressed.length).toBe(0);
+  });
+
+  it("rejects bytes that are not a deflate stream", () => {
+    expect(() => decompressData(new Uint8Array([1, 2, 3, 0]))).toThrow();
   });
 });
 

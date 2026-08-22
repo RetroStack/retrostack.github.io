@@ -2,11 +2,20 @@
  * Binary ROM Editor - Storage Keys
  *
  * Centralized storage key definitions for IndexedDB and localStorage.
- * All keys follow the pattern: retrostack-binary-editor-<setting>
+ * All keys follow the pattern: retrostack-binary-editor-<setting>, built by
+ * the shared key factories so there is a single authority for the format.
  */
 
 import { DEFAULT_MAX_SNAPSHOTS } from "@/core/lib/storage/snapshotUtils";
-import { SHARED_DB_CONFIG, BINARY_EDITOR_STORES } from "@/core/lib/storage/keyGenerator";
+import {
+  SHARED_DB_CONFIG,
+  BINARY_EDITOR_STORES,
+  createCommonStorageKeys,
+  createStorageKey,
+} from "@/core/lib/storage/keyGenerator";
+
+const TOOL_NAME = "binary-editor";
+const commonKeys = createCommonStorageKeys(TOOL_NAME);
 
 // =============================================================================
 // IndexedDB Configuration (from shared config)
@@ -47,61 +56,47 @@ export const MAX_SNAPSHOTS_PER_DOCUMENT = DEFAULT_MAX_SNAPSHOTS;
 /**
  * Auto-save key for recovery after crash/close
  */
-export const BINARY_EDITOR_STORAGE_KEY_AUTOSAVE = "retrostack-binary-editor-autosave";
+export const BINARY_EDITOR_STORAGE_KEY_AUTOSAVE = commonKeys.autosave;
 
 /**
  * Display settings (mode, bytes per row, grouping, etc.)
  */
-export const BINARY_EDITOR_STORAGE_KEY_DISPLAY = "retrostack-binary-editor-display";
+export const BINARY_EDITOR_STORAGE_KEY_DISPLAY = createStorageKey(TOOL_NAME, "display");
 
 /**
  * Recent files list (metadata only, not binary data)
  */
-export const BINARY_EDITOR_STORAGE_KEY_RECENT = "retrostack-binary-editor-recent";
+export const BINARY_EDITOR_STORAGE_KEY_RECENT = createStorageKey(TOOL_NAME, "recent");
 
 /**
  * Global bookmarks (not document-specific)
  */
-export const BINARY_EDITOR_STORAGE_KEY_BOOKMARKS = "retrostack-binary-editor-bookmarks";
+export const BINARY_EDITOR_STORAGE_KEY_BOOKMARKS = createStorageKey(TOOL_NAME, "bookmarks");
 
 /**
  * Search history
  */
-export const BINARY_EDITOR_STORAGE_KEY_SEARCH_HISTORY = "retrostack-binary-editor-search-history";
+export const BINARY_EDITOR_STORAGE_KEY_SEARCH_HISTORY = createStorageKey(TOOL_NAME, "search-history");
 
 /**
  * User-defined region templates
  */
-export const BINARY_EDITOR_STORAGE_KEY_TEMPLATES = "retrostack-binary-editor-templates";
+export const BINARY_EDITOR_STORAGE_KEY_TEMPLATES = createStorageKey(TOOL_NAME, "templates");
 
 /**
  * Editor preferences (keyboard shortcuts, UI options)
  */
-export const BINARY_EDITOR_STORAGE_KEY_PREFERENCES = "retrostack-binary-editor-preferences";
+export const BINARY_EDITOR_STORAGE_KEY_PREFERENCES = createStorageKey(TOOL_NAME, "preferences");
 
 /**
  * Onboarding/tips state
  */
-export const BINARY_EDITOR_STORAGE_KEY_ONBOARDING = "retrostack-binary-editor-onboarding";
+export const BINARY_EDITOR_STORAGE_KEY_ONBOARDING = commonKeys.onboarding;
 
 /**
  * Tips overlay preferences
  */
-export const BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY = "retrostack-binary-editor-tips-overlay";
-
-// =============================================================================
-// Key Utilities
-// =============================================================================
-
-/**
- * Get a document-specific storage key
- * @param documentId The document ID
- * @param suffix The key suffix
- * @returns The full storage key
- */
-export function getDocumentStorageKey(documentId: string, suffix: string): string {
-  return `retrostack-binary-editor-doc-${documentId}-${suffix}`;
-}
+export const BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY = commonKeys.tipsOverlay;
 
 /**
  * All localStorage keys used by the binary editor

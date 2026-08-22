@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { setImmediate as nodeSetImmediate, clearImmediate as nodeClearImmediate } from 'timers';
+import { webcrypto } from 'node:crypto';
 
 // fake-indexeddb needs both of these and jsdom provides neither. setImmediate
 // drives its internal event loop, and structuredClone clones stored values.
@@ -11,16 +12,60 @@ if (typeof globalThis.setImmediate === 'undefined') {
 if (typeof globalThis.clearImmediate === 'undefined') {
   globalThis.clearImmediate = nodeClearImmediate;
 }
+
+// jsdom exposes `crypto` as a getter that offers getRandomValues/randomUUID
+// but no `subtle`, so every SubtleCrypto code path (the SHA checksums) is
+// unreachable from a test and its suite silently skips. The getter also means
+// `globalThis.crypto = ...` throws and `??=` never assigns; defining the
+// property over it is the only way to install Node's WebCrypto.
+if (typeof globalThis.crypto?.subtle === 'undefined') {
+  Object.defineProperty(globalThis, 'crypto', {
+    value: webcrypto,
+    configurable: true,
+    writable: true,
+  });
+}
+
 // A JSON round-trip would corrupt the Uint8Array ROM data this application
-// stores, and v8.serialize would return objects from Node's realm, so
-// `instanceof Uint8Array` would be false in tests but true in the browser.
-// Cloning through each value's own constructor keeps realm identity intact.
+// stores, and a clone produced by Node's own structuredClone would return
+// objects from Node's realm, so `instanceof Uint8Array` would be false in
+// tests but true in the browser. Cloning through each value's own constructor
+// keeps realm identity intact. The branches below mirror the structured clone
+// algorithm for the value kinds the application stores: anything a browser
+// would refuse to clone is refused here too, instead of degrading to `{}`.
 if (typeof globalThis.structuredClone === 'undefined') {
+  const dataCloneError = (what: string): Error => {
+    const message = `${what} could not be cloned.`;
+    return typeof DOMException !== 'undefined'
+      ? new DOMException(message, 'DataCloneError')
+      : Object.assign(new Error(message), { name: 'DataCloneError' });
+  };
+
+  const cloneError = (value: Error): Error => {
+    const Ctor = value.constructor as ErrorConstructor;
+    let out: Error;
+    try {
+      out = new Ctor(value.message);
+    } catch {
+      out = new Error(value.message);
+    }
+    out.name = value.name;
+    out.stack = value.stack;
+    return out;
+  };
+
   const clone = (value: unknown, seen: WeakMap<object, unknown>): unknown => {
+    if (typeof value === 'function') throw dataCloneError(value.name || 'function');
+    if (typeof value === 'symbol') throw dataCloneError(String(value));
     if (value === null || typeof value !== 'object') return value;
     if (seen.has(value)) return seen.get(value);
 
     if (value instanceof Date) return new Date(value.getTime());
+    if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+    if (value instanceof Error) return cloneError(value);
+    if (typeof Blob !== 'undefined' && value instanceof Blob) {
+      return value.slice(0, value.size, value.type);
+    }
     if (value instanceof ArrayBuffer) return value.slice(0);
     if (ArrayBuffer.isView(value)) {
       const Ctor = value.constructor as new (buffer: ArrayBufferLike) => unknown;

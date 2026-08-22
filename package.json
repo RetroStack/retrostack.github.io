@@ -10,7 +10,7 @@
     "build": "next build",
     "postbuild": "node scripts/stamp-sw.mjs",
     "start": "next start",
-    "clean": "rm -rf .next && rm -rf coverage",
+    "clean": "rm -rf .next out coverage playwright-report test-results",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
