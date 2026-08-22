@@ -24,6 +24,7 @@ import {
   createMockConfig,
 } from "../../__tests__/testUtils";
 import type { CharacterSetConfig } from "../../types";
+import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
 
 // ============================================================================
 // Encode/Decode Round-trip Tests
@@ -441,5 +442,30 @@ describe("canShare", () => {
     const result = canShare(32, 8, 8);
 
     expect(result.message.length).toBeGreaterThan(0);
+  });
+});
+
+describe("hostile share payloads", () => {
+  /** Build a v2 payload by hand: [width][height][flags][name\0][desc\0][data]. */
+  function payloadWith(width: number, height: number, dataBytes: number[]): string {
+    const bytes = new Uint8Array([width, height, 0, 0x78, 0, 0, ...dataBytes]);
+    return "2:" + base64urlEncode(compressData(bytes));
+  }
+
+  it("rejects a payload whose width is zero instead of looping forever", () => {
+    expect(() => decodeCharacterSet(payloadWith(0, 8, [1, 2, 3, 4, 5, 6, 7, 8]))).toThrow(/width|height|dimension/i);
+  });
+
+  it("rejects a payload whose height is zero instead of looping forever", () => {
+    expect(() => decodeCharacterSet(payloadWith(8, 0, [1, 2, 3, 4, 5, 6, 7, 8]))).toThrow(/width|height|dimension/i);
+  });
+
+  it("rejects a payload too short to carry a header", () => {
+    expect(() => decodeCharacterSet("2:" + base64urlEncode(compressData(new Uint8Array([8]))))).toThrow(/short|header|dimension/i);
+  });
+
+  it("refuses to encode dimensions the one-byte header cannot hold", () => {
+    const config = createMockConfig({ width: 256, height: 8 });
+    expect(() => encodeCharacterSet("Too wide", "", createMockCharacters(1, 256, 8), config)).toThrow(/width|height|dimension/i);
   });
 });

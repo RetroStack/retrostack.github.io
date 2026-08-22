@@ -10,6 +10,11 @@
  *
  * Compact key mappings reduce URL size by ~40%.
  *
+ * Everything in the hash is user-controlled input: it is clamped or defaulted
+ * on the way in, and the object carries a format version so an incompatible
+ * future layout is rejected instead of misread. Links minted before the
+ * version existed are treated as version 1.
+ *
  * @module lib/character-editor/exports/urlSerialization
  */
 
@@ -118,12 +123,41 @@ function expandValue(value: string): string {
   return VALUE_EXPAND[value] ?? value;
 }
 
+/**
+ * Read an optional integer from the hash, clamped to [min, max]. Anything that
+ * is not a finite number is treated as absent.
+ */
+function optionalClampInt(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+/**
+ * Read an integer from the hash, clamped to [min, max], falling back to the
+ * option's default when absent or not a number.
+ */
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  return optionalClampInt(value, min, max) ?? fallback;
+}
+
+/** Version of the hash envelope written by serializeFormatOptionsToObject. */
+const URL_FORMAT_VERSION = 1;
+
+/** Restored when the hash carries no title; an empty title is kept as empty. */
+const DEFAULT_REFERENCE_SHEET_TITLE = "Character Set";
+
+const MAX_COLUMNS = 1024;
+const MAX_SCALE = 64;
+const MAX_BYTES_PER_LINE = 256;
+const MAX_PAD_TO_SIZE = 64 * 1024 * 1024;
+
 // ============================================================================
 // Compact Key Definitions for Each Option Type
 // ============================================================================
 
 // Keys for top-level format options
 const FORMAT_KEYS = {
+  version: "v",
   format: "f",
   padding: "p",
   bitDirection: "bd",
@@ -369,7 +403,7 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
     case "pack":
       return {
         mode: "pack",
-        padToSize: data[LAYOUT_KEYS.padToSize] as number | undefined,
+        padToSize: optionalClampInt(data[LAYOUT_KEYS.padToSize], 1, MAX_PAD_TO_SIZE),
         padToPowerOf2: data[LAYOUT_KEYS.padToPowerOf2] === 1,
         fillerByte,
       };
@@ -464,7 +498,7 @@ function deserializeCHeaderOptions(data: Record<string, unknown>): CHeaderOption
     arrayName: (data[C_HEADER_KEYS.arrayName] as string) ?? "CHARSET",
     includeGuards: data[C_HEADER_KEYS.includeGuards] !== 0,
     includeComments: data[C_HEADER_KEYS.includeComments] !== 0,
-    bytesPerLine: (data[C_HEADER_KEYS.bytesPerLine] as number) ?? 8,
+    bytesPerLine: clampInt(data[C_HEADER_KEYS.bytesPerLine], 1, MAX_BYTES_PER_LINE, 8),
   };
 }
 
@@ -497,7 +531,7 @@ function deserializeAssemblyOptions(data: Record<string, unknown>): AssemblyOpti
     directive: (data[ASSEMBLY_KEYS.directive] as AssemblyOptions["directive"]) ?? ".byte",
     useHex: data[ASSEMBLY_KEYS.useHex] !== 0,
     includeComments: data[ASSEMBLY_KEYS.includeComments] !== 0,
-    bytesPerLine: (data[ASSEMBLY_KEYS.bytesPerLine] as number) ?? 8,
+    bytesPerLine: clampInt(data[ASSEMBLY_KEYS.bytesPerLine], 1, MAX_BYTES_PER_LINE, 8),
   };
 }
 
@@ -527,17 +561,17 @@ function serializePngOptions(options: PngOptions): Record<string, unknown> {
  */
 function deserializePngOptions(data: Record<string, unknown>): PngOptions {
   return {
-    columns: (data[PNG_KEYS.columns] as number) ?? 16,
-    scale: (data[PNG_KEYS.scale] as number) ?? 4,
+    columns: clampInt(data[PNG_KEYS.columns], 1, MAX_COLUMNS, 16),
+    scale: clampInt(data[PNG_KEYS.scale], 1, MAX_SCALE, 4),
     showGrid: data[PNG_KEYS.showGrid] !== 0,
     gridColor: (data[PNG_KEYS.gridColor] as string) ?? "#4a4a4a",
     foregroundColor: (data[PNG_KEYS.foregroundColor] as string) ?? "#ffffff",
     backgroundColor: (data[PNG_KEYS.backgroundColor] as string) ?? "#000000",
     transparent: data[PNG_KEYS.transparent] === 1,
     scanlines: data[PNG_KEYS.scanlines] !== 0,
-    scanlinesIntensity: (data[PNG_KEYS.scanlinesIntensity] as number) ?? 50,
+    scanlinesIntensity: clampInt(data[PNG_KEYS.scanlinesIntensity], 0, 100, 50),
     bloom: data[PNG_KEYS.bloom] !== 0,
-    bloomIntensity: (data[PNG_KEYS.bloomIntensity] as number) ?? 40,
+    bloomIntensity: clampInt(data[PNG_KEYS.bloomIntensity], 0, 100, 40),
   };
 }
 
@@ -563,7 +597,7 @@ function serializeReferenceSheetOptions(options: ReferenceSheetOptions): Record<
   if (options.sheetBackgroundColor !== "#1a1a2e")
     result[REF_SHEET_KEYS.sheetBackgroundColor] = options.sheetBackgroundColor;
   if (options.labelColor !== "#888888") result[REF_SHEET_KEYS.labelColor] = options.labelColor;
-  if (options.title) result[REF_SHEET_KEYS.title] = options.title;
+  if (options.title !== DEFAULT_REFERENCE_SHEET_TITLE) result[REF_SHEET_KEYS.title] = options.title;
   if (!options.showTitle) result[REF_SHEET_KEYS.showTitle] = 0;
   if (options.titleColor !== "#ffffff") result[REF_SHEET_KEYS.titleColor] = options.titleColor;
   if (options.groupLabelColor !== "#ffffff") result[REF_SHEET_KEYS.groupLabelColor] = options.groupLabelColor;
@@ -589,8 +623,8 @@ function deserializeReferenceSheetOptions(data: Record<string, unknown>): Refere
   return {
     outputFormat: (expandValue((data[REF_SHEET_KEYS.outputFormat] as string) ?? "png") ??
       "png") as ReferenceSheetOutputFormat,
-    columns: (data[REF_SHEET_KEYS.columns] as number) ?? 16,
-    scale: (data[REF_SHEET_KEYS.scale] as number) ?? 4,
+    columns: clampInt(data[REF_SHEET_KEYS.columns], 1, MAX_COLUMNS, 16),
+    scale: clampInt(data[REF_SHEET_KEYS.scale], 1, MAX_SCALE, 4),
     layout: (expandValue((data[REF_SHEET_KEYS.layout] as string) ?? "g") ?? "grid") as "grid" | "table",
     showHex: data[REF_SHEET_KEYS.showHex] !== 0,
     showDecimal: data[REF_SHEET_KEYS.showDecimal] === 1,
@@ -603,7 +637,7 @@ function deserializeReferenceSheetOptions(data: Record<string, unknown>): Refere
     backgroundColor: (data[REF_SHEET_KEYS.backgroundColor] as string) ?? "#000000",
     sheetBackgroundColor: (data[REF_SHEET_KEYS.sheetBackgroundColor] as string) ?? "#1a1a2e",
     labelColor: (data[REF_SHEET_KEYS.labelColor] as string) ?? "#888888",
-    title: (data[REF_SHEET_KEYS.title] as string) ?? "Character Set",
+    title: (data[REF_SHEET_KEYS.title] as string) ?? DEFAULT_REFERENCE_SHEET_TITLE,
     showTitle: data[REF_SHEET_KEYS.showTitle] !== 0,
     titleColor: (data[REF_SHEET_KEYS.titleColor] as string) ?? "#ffffff",
     groupLabelColor: (data[REF_SHEET_KEYS.groupLabelColor] as string) ?? "#ffffff",
@@ -614,9 +648,9 @@ function deserializeReferenceSheetOptions(data: Record<string, unknown>): Refere
     asciiColor: (data[REF_SHEET_KEYS.asciiColor] as string) ?? "#ffffff",
     nonPrintableAsciiColor: (data[REF_SHEET_KEYS.nonPrintableAsciiColor] as string) ?? "#666666",
     scanlines: data[REF_SHEET_KEYS.scanlines] !== 0,
-    scanlinesIntensity: (data[REF_SHEET_KEYS.scanlinesIntensity] as number) ?? 50,
+    scanlinesIntensity: clampInt(data[REF_SHEET_KEYS.scanlinesIntensity], 0, 100, 50),
     bloom: data[REF_SHEET_KEYS.bloom] !== 0,
-    bloomIntensity: (data[REF_SHEET_KEYS.bloomIntensity] as number) ?? 40,
+    bloomIntensity: clampInt(data[REF_SHEET_KEYS.bloomIntensity], 0, 100, 40),
   };
 }
 
@@ -629,6 +663,7 @@ function deserializeReferenceSheetOptions(data: Record<string, unknown>): Refere
  */
 export function serializeFormatOptionsToObject(options: FormatOptions): Record<string, unknown> {
   const result: Record<string, unknown> = {
+    [FORMAT_KEYS.version]: URL_FORMAT_VERSION,
     [FORMAT_KEYS.format]: compactValue(options.format),
   };
 
@@ -677,6 +712,9 @@ export function deserializeFormatOptionsFromObject(
   data: Record<string, unknown>,
   format?: WizardExportFormat,
 ): FormatOptions | null {
+  const version = data[FORMAT_KEYS.version] ?? URL_FORMAT_VERSION;
+  if (version !== URL_FORMAT_VERSION) return null;
+
   const formatValue = format ?? (expandValue(data[FORMAT_KEYS.format] as string) as WizardExportFormat);
   if (!formatValue) return null;
 

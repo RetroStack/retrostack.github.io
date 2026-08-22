@@ -176,6 +176,10 @@ export function parseCharacterRom(
 ): Character[] {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   const charSize = bytesPerCharacter(config);
+  if (config.width < 1 || config.height < 1 || charSize <= 0) {
+    // A zero-byte character would make the count below infinite.
+    throw new Error(`Character dimensions must be at least 1x1 pixel (got ${config.width}x${config.height})`);
+  }
   const charCount = Math.floor(bytes.length / charSize);
   const characters: Character[] = [];
 

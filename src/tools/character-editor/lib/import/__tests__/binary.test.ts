@@ -1590,3 +1590,15 @@ describe("binary conversion integration", () => {
     expect(restored.characters[0].pixels.length).toBe(16);
   });
 });
+
+describe("parseCharacterRom with impossible dimensions", () => {
+  it("throws for a zero-width configuration instead of looping forever", () => {
+    const config = { ...createMockConfig(), width: 0 };
+    expect(() => parseCharacterRom(new Uint8Array(8), config)).toThrow(/dimension|width|height/i);
+  });
+
+  it("throws for a zero-height configuration instead of looping forever", () => {
+    const config = { ...createMockConfig(), height: 0 };
+    expect(() => parseCharacterRom(new Uint8Array(8), config)).toThrow(/dimension|width|height/i);
+  });
+});

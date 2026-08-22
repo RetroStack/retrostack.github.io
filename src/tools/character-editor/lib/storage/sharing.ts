@@ -38,6 +38,26 @@ export {
 const SHARE_VERSION_PREFIX = "2:";
 
 /**
+ * The v2 header stores each dimension in a single byte, so 1..255 is the whole
+ * representable range. A zero would make parseCharacterRom divide by a
+ * zero-byte character size and allocate forever, so both ends are checked when
+ * a link is minted and again when one is opened.
+ */
+const MIN_SHARE_DIMENSION = 1;
+const MAX_SHARE_DIMENSION = 255;
+
+function assertShareableDimensions(width: number, height: number): void {
+  const inRange = (value: number) =>
+    Number.isInteger(value) && value >= MIN_SHARE_DIMENSION && value <= MAX_SHARE_DIMENSION;
+  if (!inRange(width) || !inRange(height)) {
+    throw new Error(
+      `Character dimensions must be between ${MIN_SHARE_DIMENSION}x${MIN_SHARE_DIMENSION} and ` +
+        `${MAX_SHARE_DIMENSION}x${MAX_SHARE_DIMENSION} pixels (got ${width}x${height})`,
+    );
+  }
+}
+
+/**
  * Encode a character set for sharing using v2 compressed format.
  *
  * Binary format before compression:
@@ -56,6 +76,7 @@ export function encodeCharacterSet(
   characters: Character[],
   config: CharacterSetConfig,
 ): string {
+  assertShareableDimensions(config.width, config.height);
   const binaryData = serializeCharacterRom(characters, config);
 
   // Encode name and description as UTF-8
@@ -118,9 +139,13 @@ export function decodeCharacterSet(encoded: string): {
     const data = decompressData(compressed);
 
     // Parse header
+    if (data.length < 3) {
+      throw new Error("Invalid share format: payload too short to carry a header");
+    }
     const width = data[0];
     const height = data[1];
     const flags = data[2];
+    assertShareableDimensions(width, height);
 
     const padding = flags & 1 ? "left" : "right";
     const bitDirection = flags & 2 ? "lsb" : "msb";

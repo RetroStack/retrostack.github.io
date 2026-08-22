@@ -724,3 +724,104 @@ describe("URL size optimization", () => {
     expect(serialized).toHaveProperty("lo"); // layoutOptions
   });
 });
+
+describe("values arriving through the URL hash", () => {
+  const pngOptions: PngFormatOptions = {
+    format: "png",
+    pngOptions: {
+      columns: 16,
+      scale: 4,
+      showGrid: true,
+      gridColor: "#4a4a4a",
+      foregroundColor: "#ffffff",
+      backgroundColor: "#000000",
+      transparent: false,
+      scanlines: false,
+      scanlinesIntensity: 50,
+      bloom: false,
+      bloomIntensity: 40,
+    },
+    multiRomOutput: "combined",
+  };
+
+  function pngWith(overrides: Record<string, unknown>): PngFormatOptions {
+    const serialized = serializeFormatOptionsToObject(pngOptions);
+    const po = { ...((serialized.po as Record<string, unknown>) ?? {}), ...overrides };
+    return deserializeFormatOptionsFromObject({ ...serialized, po }) as PngFormatOptions;
+  }
+
+  it("clamps a zero or negative column count so the PNG grid loop terminates", () => {
+    expect(pngWith({ c: 0 }).pngOptions.columns).toBeGreaterThanOrEqual(1);
+    expect(pngWith({ c: -7 }).pngOptions.columns).toBeGreaterThanOrEqual(1);
+  });
+
+  it("clamps absurd scales and column counts instead of allocating whatever the hash says", () => {
+    expect(pngWith({ c: 1e9 }).pngOptions.columns).toBeLessThanOrEqual(1024);
+    expect(pngWith({ s: 0 }).pngOptions.scale).toBeGreaterThanOrEqual(1);
+    expect(pngWith({ s: 1e6 }).pngOptions.scale).toBeLessThanOrEqual(64);
+  });
+
+  it("falls back to defaults for non-numeric values", () => {
+    const png = pngWith({ c: "sixteen", s: null });
+    expect(png.pngOptions.columns).toBe(16);
+    expect(png.pngOptions.scale).toBe(4);
+  });
+
+  it("keeps intensities within 0-100", () => {
+    const png = pngWith({ si: 400, bi: -3 });
+    expect(png.pngOptions.scanlinesIntensity).toBe(100);
+    expect(png.pngOptions.bloomIntensity).toBe(0);
+  });
+
+  it("round-trips a deliberately emptied reference-sheet title", () => {
+    const options: ReferenceSheetFormatOptions = {
+      format: "reference-sheet",
+      referenceSheetOptions: {
+        outputFormat: "png",
+        columns: 16,
+        scale: 4,
+        layout: "grid",
+        showHex: true,
+        showDecimal: false,
+        showOctal: false,
+        showBinary: false,
+        showAscii: true,
+        showNonPrintableAscii: false,
+        showGroupLabel: true,
+        foregroundColor: "#ffffff",
+        backgroundColor: "#000000",
+        sheetBackgroundColor: "#1a1a2e",
+        labelColor: "#888888",
+        title: "",
+        showTitle: true,
+        titleColor: "#ffffff",
+        groupLabelColor: "#ffffff",
+        hexColor: "#888888",
+        decimalColor: "#888888",
+        octalColor: "#888888",
+        binaryColor: "#888888",
+        asciiColor: "#ffffff",
+        nonPrintableAsciiColor: "#666666",
+        scanlines: false,
+        scanlinesIntensity: 50,
+        bloom: false,
+        bloomIntensity: 40,
+      },
+    };
+
+    const restored = deserializeFormatOptions(serializeFormatOptions(options)) as ReferenceSheetFormatOptions;
+
+    expect(restored.referenceSheetOptions.title).toBe("");
+  });
+
+  it("still parses links minted before the envelope carried a version", () => {
+    const serialized = serializeFormatOptionsToObject(pngOptions);
+    delete serialized.v;
+    expect(deserializeFormatOptionsFromObject(serialized)).not.toBeNull();
+  });
+
+  it("refuses an envelope from a format version it does not know", () => {
+    const serialized = serializeFormatOptionsToObject(pngOptions);
+    expect(deserializeFormatOptionsFromObject({ ...serialized, v: 999 })).toBeNull();
+  });
+});
