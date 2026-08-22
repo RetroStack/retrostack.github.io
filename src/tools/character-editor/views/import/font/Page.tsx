@@ -22,6 +22,8 @@ import {
   isValidFontFile,
   getSupportedFontExtensions,
   getCharacterRangePreview,
+} from "@/tools/character-editor/lib/import/fontImportUtils";
+import {
   FontParseResult,
   FontParseController,
 } from "@/tools/character-editor/lib/import/fontImport";

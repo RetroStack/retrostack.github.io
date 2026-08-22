@@ -24,9 +24,9 @@ import {
   getSupportedFontExtensions,
   getCharacterRangePreview,
   CHARACTER_RANGES,
-  FontParseController,
   debounce,
-} from "@/tools/character-editor/lib/import/fontImport";
+} from "@/tools/character-editor/lib/import/fontImportUtils";
+import { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
 
 // ============================================================================
 // Helper Functions
