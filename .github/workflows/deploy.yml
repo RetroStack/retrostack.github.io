@@ -6,12 +6,28 @@ on:
       - main
   workflow_dispatch:
 
+# No workflow-level permissions: checkout, install and build need only the
+# default read access. Write is granted to the deploy job alone, below.
 permissions:
-  contents: write
+  contents: read
+
+# Two quick pushes to main would otherwise run two jobs that both force-replace
+# the gh-pages branch, and the slower one would win.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
 
 jobs:
+  # Reuses .github/workflows/ci.yml so the deploy cannot run unless typecheck,
+  # lint and the unit tests pass.
+  verify:
+    uses: ./.github/workflows/ci.yml
+
   build-and-deploy:
+    needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,8 +44,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Pinned to the commit SHA that v4 currently points at. A movable tag on
+      # a third-party action would execute whatever that tag is repointed to,
+      # with a token that can write to this repository.
       - name: Deploy to gh-pages branch
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./out

@@ -1,11 +1,15 @@
 name: CI
 
-# Runs on every pull request and on every branch push. Also exposed via
-# workflow_call so deploy.yml can depend on it instead of duplicating steps.
+# Runs on every pull request and on pushes to working branches. Also exposed
+# via workflow_call so deploy.yml can depend on it instead of duplicating the
+# steps. `main` is excluded from the push trigger on purpose: deploy.yml
+# already calls this workflow for main, and leaving it in would run the same
+# checks twice on every push there.
 on:
   pull_request:
   push:
     branches-ignore:
+      - main
       - gh-pages
   workflow_call:
 
