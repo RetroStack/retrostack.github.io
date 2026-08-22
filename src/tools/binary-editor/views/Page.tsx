@@ -24,9 +24,13 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useOnboarding } from "@/core/hooks/useOnboarding";
 import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
-import { BINARY_EDITOR_STORAGE_KEY_ONBOARDING, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import {
+  BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
+  MAX_FILE_SIZE,
+  SESSION_TRANSFER_LIMIT,
+} from "@/tools/binary-editor/lib/storage/keys";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
-import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { bytesToBase64, readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { ChipIcon } from "@/core/components/icons/UIIcons";
 import { UploadFileIcon } from "@/core/components/icons/FileIcons";
@@ -126,8 +130,14 @@ export function Page() {
       try {
         const bytes = await readFileAsBytes(file);
 
-        // Store file data in sessionStorage for the editor page to pick up
-        const base64 = btoa(String.fromCharCode.apply(null, Array.from(bytes)));
+        // Store file data in sessionStorage for the editor page to pick up.
+        //
+        // bytesToBase64 encodes in chunks. The previous
+        // btoa(String.fromCharCode.apply(null, [...])) spread every byte as a
+        // separate argument, which exceeds the engine's argument limit and
+        // throws RangeError somewhere above ~120k bytes - so any ROM of 128 KiB
+        // or larger failed to open at all.
+        const base64 = bytesToBase64(bytes);
         sessionStorage.setItem("binary-editor-pending-file", base64);
         sessionStorage.setItem("binary-editor-pending-filename", file.name);
 
@@ -135,7 +145,20 @@ export function Page() {
         router.push("/tools/binary-rom-editor/edit");
       } catch (error) {
         console.error("Failed to read file:", error);
-        toast.error("Failed to read file. Please try again.");
+
+        // These were previously indistinguishable, and all of them told the
+        // user to "try again" - advice that could never work.
+        const isQuota =
+          error instanceof DOMException &&
+          (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+
+        if (isQuota) {
+          toast.error(
+            `This ROM is too large to open this way. Try a file under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
+          );
+        } else {
+          toast.error("Failed to read file. Please try again.");
+        }
       } finally {
         setIsLoading(false);
       }
