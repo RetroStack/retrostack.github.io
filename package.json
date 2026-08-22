@@ -31,14 +31,14 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "fflate": "^0.8.2",
-    "jspdf": "^4.0.0",
+    "fflate": "^0.8.3",
+    "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
-    "next": "16.1.1",
-    "opentype.js": "^1.3.4",
+    "next": "16.3.2",
+    "opentype.js": "^2.0.0",
     "qrcode.react": "^4.2.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
@@ -47,18 +47,18 @@
     "@testing-library/react": "^16.3.1",
     "@testing-library/user-event": "^14.6.1",
     "@types/jest": "^30.0.0",
-    "@types/node": "^20",
-    "@types/opentype.js": "^1.3.8",
+    "@types/node": "^24.13.3",
+    "@types/opentype.js": "^1.3.10",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.1",
+    "eslint-config-next": "16.3.2",
     "fake-indexeddb": "^6.2.5",
     "gh-pages": "^6.3.0",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.6",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }

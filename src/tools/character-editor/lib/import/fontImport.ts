@@ -20,7 +20,8 @@
 import type { Font as OpenTypeFont } from "opentype.js";
 import { Character } from "../types";
 import type { WorkerRequest, WorkerResponse } from "./fontImportWorker";
-import type { FontImportOptions } from "./fontImportUtils";
+import type { FontImportOptions, FontNameTable } from "./fontImportUtils";
+import { getFontFamilyName } from "./fontImportUtils";
 import { createFontImportWorker } from "./fontImportWorkerFactory";
 
 /**
@@ -178,7 +179,7 @@ export async function parseFontToCharacters(
 ): Promise<FontParseResult> {
   const font = await loadFontFile(file);
 
-  const fontFamily = font.names?.fontFamily?.en || font.names?.fullName?.en || "Unknown Font";
+  const fontFamily = getFontFamilyName(font.names as FontNameTable | undefined);
 
   const characters: Character[] = [];
   let importedCount = 0;
@@ -377,8 +378,7 @@ async function parseFontChunked(
     throw new Error("Cancelled");
   }
 
-  const fontFamily =
-    font.names?.fontFamily?.en || font.names?.fullName?.en || "Unknown Font";
+  const fontFamily = getFontFamilyName(font.names as FontNameTable | undefined);
 
   const characters: Character[] = [];
   let importedCount = 0;

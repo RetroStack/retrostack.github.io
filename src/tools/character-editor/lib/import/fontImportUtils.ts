@@ -119,6 +119,39 @@ export function getCharacterRangePreview(
 // ============================================================================
 
 /**
+ * A localized name table entry, as opentype.js exposes it: { en: "..." }.
+ */
+type LocalizedName = Record<string, string | undefined> | undefined;
+
+/**
+ * The parts of opentype.js's `font.names` this importer reads. Version 1.x
+ * exposes the name records flat (`names.fontFamily`); version 2.x groups them
+ * by platform (`names.windows.fontFamily`, `names.macintosh.fontFamily`).
+ */
+export interface FontNameTable {
+  fontFamily?: LocalizedName;
+  fullName?: LocalizedName;
+  windows?: { fontFamily?: LocalizedName; fullName?: LocalizedName };
+  macintosh?: { fontFamily?: LocalizedName; fullName?: LocalizedName };
+}
+
+/**
+ * Resolve the family name to show for a parsed font, accepting both the flat
+ * (opentype.js 1.x) and per-platform (2.x) name tables.
+ */
+export function getFontFamilyName(names: FontNameTable | undefined, fallback = "Unknown Font"): string {
+  const tables = [names, names?.windows, names?.macintosh];
+  for (const key of ["fontFamily", "fullName"] as const) {
+    for (const table of tables) {
+      const entry = table?.[key];
+      const value = entry?.en ?? (entry ? Object.values(entry).find(Boolean) : undefined);
+      if (value) return value;
+    }
+  }
+  return fallback;
+}
+
+/**
  * Create a debounced version of a function
  */
 export function debounce<T extends (...args: Parameters<T>) => void>(
