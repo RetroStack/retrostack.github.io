@@ -319,10 +319,17 @@ describe("BINARY_EDITOR_STORES", () => {
 });
 
 describe("ALL_STORE_NAMES", () => {
-  it("contains all character editor stores", () => {
+  it("contains the character editor stores that exist in the database", () => {
     expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.main);
     expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.snapshots);
-    expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.autosave);
+  });
+
+  it("omits the character editor autosave store, which does not exist", () => {
+    // No upgrade handler creates this store and nothing reads or writes it -
+    // the character editor's autosave lives in localStorage. Listing it here
+    // implied a store that was never there, which is a trap for any consumer
+    // that iterates this list to open a transaction.
+    expect(ALL_STORE_NAMES).not.toContain(CHARACTER_EDITOR_STORES.autosave);
   });
 
   it("contains all binary editor stores", () => {
@@ -331,8 +338,8 @@ describe("ALL_STORE_NAMES", () => {
     expect(ALL_STORE_NAMES).toContain(BINARY_EDITOR_STORES.autosave);
   });
 
-  it("contains exactly 6 store names", () => {
-    expect(ALL_STORE_NAMES).toHaveLength(6);
+  it("lists every store and nothing more", () => {
+    expect(ALL_STORE_NAMES).toHaveLength(5);
   });
 
   it("is a readonly array", () => {
@@ -342,7 +349,6 @@ describe("ALL_STORE_NAMES", () => {
     expect(storeNames).toEqual([
       "character-editor-sets",
       "character-editor-snapshots",
-      "character-editor-autosave",
       "binary-editor-documents",
       "binary-editor-snapshots",
       "binary-editor-autosave",
@@ -375,8 +381,12 @@ describe("SHARED_DB_CONFIG", () => {
     expect(Number.isInteger(SHARED_DB_CONFIG.version)).toBe(true);
   });
 
-  it("has version 13 (current schema version)", () => {
-    expect(SHARED_DB_CONFIG.version).toBe(13);
+  it("is pinned to the current schema version", () => {
+    // A tripwire, not a tautology: changing the schema without bumping this
+    // leaves existing databases un-upgraded, and bumping it without meaning to
+    // forces an upgrade on every user. Either way this test should be updated
+    // deliberately, in the same commit as the schema change.
+    expect(SHARED_DB_CONFIG.version).toBe(14);
   });
 
   it("is a readonly object", () => {

@@ -156,10 +156,12 @@ export const CHARACTER_EDITOR_STORES = createCommonStoreNames("character-editor"
 export const BINARY_EDITOR_STORES = createCommonStoreNames("binary-editor", "documents");
 
 /** All store names used in the shared database */
+// Deliberately omits CHARACTER_EDITOR_STORES.autosave: no upgrade handler
+// creates it and nothing reads or writes it. The character editor's autosave
+// lives in localStorage under CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE.
 export const ALL_STORE_NAMES = [
   CHARACTER_EDITOR_STORES.main,
   CHARACTER_EDITOR_STORES.snapshots,
-  CHARACTER_EDITOR_STORES.autosave,
   BINARY_EDITOR_STORES.main,
   BINARY_EDITOR_STORES.snapshots,
   BINARY_EDITOR_STORES.autosave,
@@ -181,6 +183,10 @@ export const SHARED_DB_CONFIG = {
    * - 11: Unified storage (binary editor migrated to shared DB)
    * - 12: Ensure all binary editor stores exist
    * - 13: Add missing indexes to snapshots store
+   * - 14: Single schema authority. Repairs databases created by the
+   *       character editor's former private upgrade handler, which left the
+   *       binary editor's stores absent at version 13 with no upgrade left
+   *       to create them.
    */
-  version: 13,
+  version: 14,
 } as const;

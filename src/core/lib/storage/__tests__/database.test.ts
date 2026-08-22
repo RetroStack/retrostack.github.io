@@ -10,13 +10,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
 
 /**
- * The stores the upgrade handler actually declares.
- *
- * Deliberately not ALL_STORE_NAMES: that constant also lists
- * "character-editor-autosave", which no upgrade handler creates and nothing
- * reads or writes - the character editor's autosave uses localStorage. That
- * discrepancy is resolved separately; asserting against it here would make
- * this test fail for a reason unrelated to the opener.
+ * The stores the upgrade handler declares. Spelled out rather than imported so
+ * the test states the expected schema independently of the code producing it.
  */
 const DECLARED_STORES = [
   "character-editor-sets",
@@ -26,12 +21,17 @@ const DECLARED_STORES = [
   "binary-editor-autosave",
 ];
 
+// Every test gets a clean origin. Done here rather than inside freshModule so
+// a test can seed a database first and then load the module against it.
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+
 /**
- * Give every test a clean origin. dbInstance and dbInitPromise are module
- * level, so the module has to be reloaded alongside the factory reset.
+ * Reload the module under test. dbInstance and dbInitPromise are module level,
+ * so a stale import would carry a connection over from the previous test.
  */
 async function freshModule() {
-  globalThis.indexedDB = new IDBFactory();
   jest.resetModules();
   return import("@/core/lib/storage/database");
 }
@@ -57,6 +57,54 @@ describe("openSharedDatabase", () => {
     for (const store of DECLARED_STORES) {
       expect(db!.objectStoreNames.contains(store)).toBe(true);
     }
+  });
+
+  it("repairs a database stranded with only the character editor's stores", async () => {
+    // Exactly what the character editor's former private upgrade handler left
+    // behind when it won the race to create the database: the schema at the
+    // then-current version, with the binary editor's stores missing and no
+    // upgrade left that would ever create them.
+    const stranded = await openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("character-editor-sets", { keyPath: "metadata.id" });
+      db.createObjectStore("character-editor-snapshots", { keyPath: "id" });
+    });
+    expect(stranded.objectStoreNames.contains("binary-editor-documents")).toBe(false);
+    stranded.close();
+
+    const { openSharedDatabase } = await freshModule();
+    const { db, success } = await openSharedDatabase();
+
+    expect(success).toBe(true);
+    for (const store of DECLARED_STORES) {
+      expect(db!.objectStoreNames.contains(store)).toBe(true);
+    }
+  });
+
+  it("preserves existing records while repairing a stranded database", async () => {
+    const stranded = await openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("character-editor-sets", { keyPath: "metadata.id" });
+      db.createObjectStore("character-editor-snapshots", { keyPath: "id" });
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = stranded.transaction(["character-editor-sets"], "readwrite");
+      tx.objectStore("character-editor-sets").put({
+        metadata: { id: "keep-me", name: "Existing set", origin: "created" },
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    stranded.close();
+
+    const { openSharedDatabase } = await freshModule();
+    const { db } = await openSharedDatabase();
+
+    const survived = await new Promise<unknown[]>((resolve, reject) => {
+      const tx = db!.transaction(["character-editor-sets"], "readonly");
+      const request = tx.objectStore("character-editor-sets").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    expect(survived).toHaveLength(1);
   });
 
   it("returns the same cached connection on repeated calls", async () => {

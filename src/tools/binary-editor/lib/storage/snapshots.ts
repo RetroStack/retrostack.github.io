@@ -140,11 +140,22 @@ export async function getSnapshotsForDocument(documentId: string): Promise<Binar
   return new Promise((resolve, reject) => {
     const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
     const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const index = store.index("by-documentId");
-    const request = index.getAll(documentId);
+
+    // The only unguarded index read in the codebase. If the index is missing -
+    // which is exactly what a database left behind by an older schema looks
+    // like - store.index() throws NotFoundError synchronously, and
+    // NotFoundError is correctly not treated as corruption, so it surfaced as
+    // an unhandled rejection rather than anything the user could act on. The
+    // character editor's equivalent read has always had this guard.
+    const request = store.indexNames.contains("by-documentId")
+      ? store.index("by-documentId").getAll(documentId)
+      : store.getAll();
 
     request.onsuccess = () => {
-      const snapshots = request.result as BinarySnapshot[];
+      const all = request.result as BinarySnapshot[];
+      const snapshots = store.indexNames.contains("by-documentId")
+        ? all
+        : all.filter((snapshot) => snapshot.documentId === documentId);
       // Sort by created date, newest first
       snapshots.sort((a, b) => b.createdAt - a.createdAt);
       resolve(snapshots);
