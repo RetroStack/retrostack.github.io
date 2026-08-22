@@ -25,7 +25,7 @@ A collection of tools and resources for retro computing enthusiasts. Explore vin
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm
 
 ### Installation

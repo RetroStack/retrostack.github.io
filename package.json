@@ -2,6 +2,9 @@
   "name": "retrostack-web",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -17,8 +20,8 @@
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
-    "test:visual": "playwright test visual.spec.ts",
-    "test:visual:update": "playwright test visual.spec.ts --update-snapshots",
+    "test:visual": "playwright test e2e/visual",
+    "test:visual:update": "playwright test e2e/visual --update-snapshots",
     "test:all": "npm run typecheck && npm run lint && npm run test && npm run test:e2e && npm run test:visual",
     "validate": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:e2e && npm run test:visual",
     "deploy": "npm run build && gh-pages -d out --dotfiles"
