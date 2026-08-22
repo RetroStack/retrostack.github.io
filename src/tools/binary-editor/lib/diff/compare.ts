@@ -13,18 +13,15 @@
 export type DiffType = "unchanged" | "modified" | "added" | "removed";
 
 /**
- * A single byte difference
+ * Codes stored in DiffResult.typeByOffset. One byte per offset keeps a 16 MB
+ * comparison at 16 MB instead of one object per differing byte, and makes the
+ * per-cell lookup the diff view performs O(1).
  */
-export interface ByteDiff {
-  /** Offset in the aligned view */
-  offset: number;
-  /** Type of difference */
-  type: DiffType;
-  /** Value in the left/original file (undefined if added) */
-  leftValue?: number;
-  /** Value in the right/new file (undefined if removed) */
-  rightValue?: number;
-}
+const DIFF_TYPE_BY_CODE: readonly DiffType[] = ["unchanged", "modified", "added", "removed"];
+const CODE_UNCHANGED = 0;
+const CODE_MODIFIED = 1;
+const CODE_ADDED = 2;
+const CODE_REMOVED = 3;
 
 /**
  * A contiguous region of differences
@@ -66,9 +63,13 @@ export interface DiffStats {
  * Complete diff result
  */
 export interface DiffResult {
-  /** Byte-level differences (sparse - only changed bytes) */
-  differences: ByteDiff[];
-  /** Contiguous regions of differences */
+  /**
+   * Diff type code for every offset of the aligned view, indexed by offset.
+   * Read it through getDiffTypeAtOffset; the byte values themselves come from
+   * the input buffers.
+   */
+  typeByOffset: Uint8Array;
+  /** Contiguous regions of differences, sorted and non-overlapping */
   regions: DiffRegion[];
   /** Comparison statistics */
   stats: DiffStats;
@@ -84,10 +85,6 @@ export interface DiffResult {
  * Options for diff comparison
  */
 export interface DiffOptions {
-  /** Maximum number of differences to track (default: unlimited) */
-  maxDifferences?: number;
-  /** Whether to include unchanged bytes in the result (default: false) */
-  includeUnchanged?: boolean;
   /** Minimum region size to merge adjacent regions (default: 1) */
   minRegionGap?: number;
 }
@@ -98,7 +95,7 @@ export interface DiffOptions {
  * @param left - Left/original binary data
  * @param right - Right/new binary data
  * @param options - Comparison options
- * @returns Diff result with differences, regions, and statistics
+ * @returns Diff result with the per-offset type index, regions, and statistics
  *
  * @example
  * ```typescript
@@ -116,59 +113,30 @@ export function compareBinary(
   right: Uint8Array,
   options: DiffOptions = {}
 ): DiffResult {
-  const { maxDifferences, includeUnchanged = false, minRegionGap = 1 } = options;
+  const { minRegionGap = 1 } = options;
 
   const leftLength = left.length;
   const rightLength = right.length;
   const maxLength = Math.max(leftLength, rightLength);
+  const commonLength = Math.min(leftLength, rightLength);
 
-  const differences: ByteDiff[] = [];
-  let unchangedBytes = 0;
+  // Single pass over the overlap; the tail beyond the shorter file is one
+  // run of added or removed bytes.
+  const typeByOffset = new Uint8Array(maxLength);
   let modifiedBytes = 0;
-  let addedBytes = 0;
-  let removedBytes = 0;
-
-  // Compare byte by byte
-  for (let i = 0; i < maxLength; i++) {
-    if (maxDifferences && differences.length >= maxDifferences) {
-      break;
-    }
-
-    const inLeft = i < leftLength;
-    const inRight = i < rightLength;
-    const leftValue = inLeft ? left[i] : undefined;
-    const rightValue = inRight ? right[i] : undefined;
-
-    let type: DiffType;
-
-    if (inLeft && inRight) {
-      if (leftValue === rightValue) {
-        type = "unchanged";
-        unchangedBytes++;
-      } else {
-        type = "modified";
-        modifiedBytes++;
-      }
-    } else if (inLeft && !inRight) {
-      type = "removed";
-      removedBytes++;
-    } else {
-      type = "added";
-      addedBytes++;
-    }
-
-    if (type !== "unchanged" || includeUnchanged) {
-      differences.push({
-        offset: i,
-        type,
-        leftValue,
-        rightValue,
-      });
+  for (let i = 0; i < commonLength; i++) {
+    if (left[i] !== right[i]) {
+      typeByOffset[i] = CODE_MODIFIED;
+      modifiedBytes++;
     }
   }
+  const unchangedBytes = commonLength - modifiedBytes;
+  const addedBytes = rightLength - commonLength;
+  const removedBytes = leftLength - commonLength;
+  if (addedBytes > 0) typeByOffset.fill(CODE_ADDED, commonLength);
+  if (removedBytes > 0) typeByOffset.fill(CODE_REMOVED, commonLength);
 
-  // Build contiguous regions from differences
-  const regions = buildDiffRegions(differences, minRegionGap);
+  const regions = buildDiffRegions(typeByOffset, minRegionGap);
 
   // Calculate statistics
   const totalBytes = maxLength;
@@ -186,7 +154,7 @@ export function compareBinary(
   };
 
   return {
-    differences,
+    typeByOffset,
     regions,
     stats,
     leftLength,
@@ -196,50 +164,25 @@ export function compareBinary(
 }
 
 /**
- * Build contiguous regions from sparse differences
+ * Build contiguous regions from the per-offset type index
  */
-function buildDiffRegions(
-  differences: ByteDiff[],
-  minGap: number
-): DiffRegion[] {
-  if (differences.length === 0) {
-    return [];
-  }
-
-  // Filter out unchanged bytes
-  const changedDiffs = differences.filter((d) => d.type !== "unchanged");
-  if (changedDiffs.length === 0) {
-    return [];
-  }
-
+function buildDiffRegions(typeByOffset: Uint8Array, minGap: number): DiffRegion[] {
   const regions: DiffRegion[] = [];
   let currentRegion: DiffRegion | null = null;
 
-  for (const diff of changedDiffs) {
-    if (!currentRegion) {
-      // Start a new region
-      currentRegion = {
-        startOffset: diff.offset,
-        endOffset: diff.offset,
-        type: diff.type,
-        length: 1,
-      };
-    } else if (
-      diff.offset <= currentRegion.endOffset + minGap &&
-      diff.type === currentRegion.type
-    ) {
+  for (let offset = 0; offset < typeByOffset.length; offset++) {
+    const code = typeByOffset[offset];
+    if (code === CODE_UNCHANGED) continue;
+    const type = DIFF_TYPE_BY_CODE[code];
+
+    if (currentRegion && offset <= currentRegion.endOffset + minGap && type === currentRegion.type) {
       // Extend current region
-      currentRegion.endOffset = diff.offset;
-      currentRegion.length = currentRegion.endOffset - currentRegion.startOffset + 1;
+      currentRegion.endOffset = offset;
+      currentRegion.length = offset - currentRegion.startOffset + 1;
     } else {
       // Save current region and start a new one
-      regions.push(currentRegion);
-      currentRegion = {
-        startOffset: diff.offset,
-        endOffset: diff.offset,
-        type: diff.type,
-        length: 1,
-      };
+      if (currentRegion) regions.push(currentRegion);
+      currentRegion = { startOffset: offset, endOffset: offset, type, length: 1 };
     }
   }
 
@@ -258,28 +201,30 @@ export function getDiffTypeAtOffset(
   result: DiffResult,
   offset: number
 ): DiffType {
-  // Binary search for the offset in differences
-  const diff = result.differences.find((d) => d.offset === offset);
-  if (diff) {
-    return diff.type;
-  }
-
-  // If not in differences array and within both files, it's unchanged
-  if (offset < result.leftLength && offset < result.rightLength) {
+  if (offset < 0 || offset >= result.maxLength) {
     return "unchanged";
   }
+  return DIFF_TYPE_BY_CODE[result.typeByOffset[offset]];
+}
 
-  // Beyond left file but within right
-  if (offset >= result.leftLength && offset < result.rightLength) {
-    return "added";
+/**
+ * Index of the last region that starts at or before the offset, or -1.
+ * Regions are sorted and non-overlapping, so this is a binary search.
+ */
+function findLastRegionStartingAtOrBefore(regions: DiffRegion[], offset: number): number {
+  let low = 0;
+  let high = regions.length - 1;
+  let found = -1;
+  while (low <= high) {
+    const mid = (low + high) >>> 1;
+    if (regions[mid].startOffset <= offset) {
+      found = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
   }
-
-  // Beyond right file but within left
-  if (offset < result.leftLength && offset >= result.rightLength) {
-    return "removed";
-  }
-
-  return "unchanged";
+  return found;
 }
 
 /**
@@ -344,31 +289,21 @@ export function getRegionAtOffset(
   result: DiffResult,
   offset: number
 ): DiffRegion | null {
-  for (const region of result.regions) {
-    if (offset >= region.startOffset && offset <= region.endOffset) {
-      return region;
-    }
-  }
-  return null;
+  const index = findLastRegionStartingAtOrBefore(result.regions, offset);
+  if (index === -1) return null;
+  const region = result.regions[index];
+  return offset <= region.endOffset ? region : null;
 }
 
 /**
- * Get the index of the region containing a specific offset
+ * Get the index of the region containing a specific offset, or of the
+ * closest region before it (-1 when the offset precedes every region)
  */
 export function getRegionIndexAtOffset(
   result: DiffResult,
   offset: number
 ): number {
-  for (let i = 0; i < result.regions.length; i++) {
-    const region = result.regions[i];
-    if (offset >= region.startOffset && offset <= region.endOffset) {
-      return i;
-    }
-    if (offset < region.startOffset) {
-      return i > 0 ? i - 1 : -1;
-    }
-  }
-  return result.regions.length > 0 ? result.regions.length - 1 : -1;
+  return findLastRegionStartingAtOrBefore(result.regions, offset);
 }
 
 /**

@@ -21,6 +21,8 @@ import {
   type DiffRegion,
 } from "@/tools/binary-editor/lib/diff/compare";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import { useToast } from "@/core/components/toast/useToast";
 import { CloseIcon } from "@/core/components/icons/UIIcons";
 import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
 
@@ -116,6 +118,8 @@ function FileDropZone({ onDrop, label = "Drop file here", className = "" }: File
  * CompareView Component
  */
 export function Page() {
+  const toast = useToast();
+
   // File state
   const [leftFile, setLeftFile] = useState<FileInfo | null>(null);
   const [rightFile, setRightFile] = useState<FileInfo | null>(null);
@@ -128,22 +132,30 @@ export function Page() {
   const [focusOffset, setFocusOffset] = useState(0);
   const [currentRegionIndex, setCurrentRegionIndex] = useState(-1);
 
-  // Load file from drop
-  const loadFile = useCallback(async (file: File): Promise<FileInfo> => {
-    const buffer = await file.arrayBuffer();
-    return {
-      name: file.name,
-      size: buffer.byteLength,
-      data: new Uint8Array(buffer),
-    };
-  }, []);
+  // Load file from drop. The comparison holds both files plus a per-byte
+  // index in memory, so the editor's file size limit applies here too.
+  const loadFile = useCallback(
+    async (file: File): Promise<FileInfo | null> => {
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(`File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        return null;
+      }
+      const buffer = await file.arrayBuffer();
+      return {
+        name: file.name,
+        size: buffer.byteLength,
+        data: new Uint8Array(buffer),
+      };
+    },
+    [toast],
+  );
 
   // Handle left file drop
   const handleLeftDrop = useCallback(
     async (files: FileList) => {
       if (files.length > 0) {
         const fileInfo = await loadFile(files[0]);
-        setLeftFile(fileInfo);
+        if (fileInfo) setLeftFile(fileInfo);
       }
     },
     [loadFile],
@@ -154,7 +166,7 @@ export function Page() {
     async (files: FileList) => {
       if (files.length > 0) {
         const fileInfo = await loadFile(files[0]);
-        setRightFile(fileInfo);
+        if (fileInfo) setRightFile(fileInfo);
       }
     },
     [loadFile],

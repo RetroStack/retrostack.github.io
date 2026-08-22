@@ -28,7 +28,6 @@ describe("compareBinary", () => {
       const data = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
       const result = compareBinary(data, data);
 
-      expect(result.differences).toHaveLength(0);
       expect(result.regions).toHaveLength(0);
       expect(result.stats.unchangedBytes).toBe(4);
       expect(result.stats.modifiedBytes).toBe(0);
@@ -39,7 +38,7 @@ describe("compareBinary", () => {
       const empty = new Uint8Array(0);
       const result = compareBinary(empty, empty);
 
-      expect(result.differences).toHaveLength(0);
+      expect(result.regions).toHaveLength(0);
       expect(result.stats.totalBytes).toBe(0);
       expect(result.stats.unchangedPercent).toBe(100);
     });
@@ -52,11 +51,9 @@ describe("compareBinary", () => {
       const result = compareBinary(left, right);
 
       expect(result.stats.modifiedBytes).toBe(1);
-      expect(result.differences).toHaveLength(1);
-      expect(result.differences[0].offset).toBe(1);
-      expect(result.differences[0].type).toBe("modified");
-      expect(result.differences[0].leftValue).toBe(0x02);
-      expect(result.differences[0].rightValue).toBe(0xFF);
+      expect(result.regions).toEqual([{ startOffset: 1, endOffset: 1, type: "modified", length: 1 }]);
+      expect(getDiffTypeAtOffset(result, 1)).toBe("modified");
+      expect(getDiffTypeAtOffset(result, 0)).toBe("unchanged");
     });
 
     it("should detect multiple modified bytes", () => {
@@ -65,7 +62,12 @@ describe("compareBinary", () => {
       const result = compareBinary(left, right);
 
       expect(result.stats.modifiedBytes).toBe(2);
-      expect(result.differences).toHaveLength(2);
+      expect([0, 1, 2, 3].map((offset) => getDiffTypeAtOffset(result, offset))).toEqual([
+        "modified",
+        "unchanged",
+        "modified",
+        "unchanged",
+      ]);
     });
 
     it("should detect all bytes modified", () => {
@@ -96,11 +98,9 @@ describe("compareBinary", () => {
       const right = new Uint8Array([0x01, 0xFF]);
       const result = compareBinary(left, right);
 
-      const added = result.differences.find((d) => d.type === "added");
-      expect(added).toBeDefined();
-      expect(added?.offset).toBe(1);
-      expect(added?.rightValue).toBe(0xFF);
-      expect(added?.leftValue).toBeUndefined();
+      expect(getDiffTypeAtOffset(result, 0)).toBe("unchanged");
+      expect(getDiffTypeAtOffset(result, 1)).toBe("added");
+      expect(result.regions).toEqual([{ startOffset: 1, endOffset: 1, type: "added", length: 1 }]);
     });
   });
 
@@ -118,11 +118,9 @@ describe("compareBinary", () => {
       const right = new Uint8Array([0x01]);
       const result = compareBinary(left, right);
 
-      const removed = result.differences.find((d) => d.type === "removed");
-      expect(removed).toBeDefined();
-      expect(removed?.offset).toBe(1);
-      expect(removed?.leftValue).toBe(0xFF);
-      expect(removed?.rightValue).toBeUndefined();
+      expect(getDiffTypeAtOffset(result, 0)).toBe("unchanged");
+      expect(getDiffTypeAtOffset(result, 1)).toBe("removed");
+      expect(result.regions).toEqual([{ startOffset: 1, endOffset: 1, type: "removed", length: 1 }]);
     });
   });
 
@@ -158,22 +156,24 @@ describe("compareBinary", () => {
   });
 
   describe("options", () => {
-    it("should respect maxDifferences option", () => {
-      const left = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
-      const right = new Uint8Array([0xF1, 0xF2, 0xF3, 0xF4]);
-      const result = compareBinary(left, right, { maxDifferences: 2 });
+    it("merges regions separated by less than minRegionGap", () => {
+      const left = new Uint8Array([0xff, 0x02, 0xff, 0x04, 0x05, 0x06, 0xff]);
+      const right = new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07]);
 
-      expect(result.differences).toHaveLength(2);
+      expect(compareBinary(left, right).regions).toHaveLength(3);
+      const merged = compareBinary(left, right, { minRegionGap: 2 }).regions;
+      expect(merged).toEqual([
+        { startOffset: 0, endOffset: 2, type: "modified", length: 3 },
+        { startOffset: 6, endOffset: 6, type: "modified", length: 1 },
+      ]);
     });
 
-    it("should include unchanged bytes when includeUnchanged is true", () => {
-      const left = new Uint8Array([0x01, 0xFF, 0x03]);
-      const right = new Uint8Array([0x01, 0x02, 0x03]);
-      const result = compareBinary(left, right, { includeUnchanged: true });
+    it("does not merge regions of different types", () => {
+      const left = new Uint8Array([0x01, 0xff, 0x03]);
+      const right = new Uint8Array([0x01, 0x02]);
+      const result = compareBinary(left, right, { minRegionGap: 4 });
 
-      expect(result.differences).toHaveLength(3);
-      const unchanged = result.differences.filter((d) => d.type === "unchanged");
-      expect(unchanged).toHaveLength(2);
+      expect(result.regions.map((r) => r.type)).toEqual(["modified", "removed"]);
     });
   });
 
@@ -193,6 +193,53 @@ describe("compareBinary", () => {
       const result = compareBinary(left, right);
 
       expect(result.stats.regionCount).toBe(3);
+    });
+
+    it("counts every byte of a large input, not a capped sample", () => {
+      const size = 1024 * 1024;
+      const left = new Uint8Array(size).fill(0x00);
+      const right = new Uint8Array(size).fill(0xff);
+      const result = compareBinary(left, right);
+
+      expect(result.stats.modifiedBytes).toBe(size);
+      expect(result.stats.changedPercent).toBe(100);
+      expect(result.stats.regionCount).toBe(1);
+      expect(result.regions[0]).toEqual({ startOffset: 0, endOffset: size - 1, type: "modified", length: size });
+    });
+  });
+
+  describe("large inputs", () => {
+    /** Deterministic noise so almost every byte differs. */
+    function noise(length: number, seed: number): Uint8Array {
+      const out = new Uint8Array(length);
+      let state = seed >>> 0;
+      for (let i = 0; i < length; i++) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        out[i] = state >>> 24;
+      }
+      return out;
+    }
+
+    it("answers thousands of per-byte lookups on a 2 MB diff within the test timeout", () => {
+      const size = 2 * 1024 * 1024;
+      const left = noise(size, 1);
+      const right = noise(size, 2);
+      const result = compareBinary(left, right);
+
+      // One screenful of cells at the start, the middle and the end, the way
+      // the diff view asks for them. A per-lookup scan of the differences
+      // took a minute here; an index answers in milliseconds.
+      const probes = [0, Math.floor(size / 2), size - 4096].flatMap((base) =>
+        Array.from({ length: 4096 }, (_, i) => base + i),
+      );
+      const startedAt = performance.now();
+      for (const offset of probes) {
+        const expected = left[offset] === right[offset] ? "unchanged" : "modified";
+        expect(getDiffTypeAtOffset(result, offset)).toBe(expected);
+        expect(getRegionAtOffset(result, offset) !== null).toBe(expected === "modified");
+      }
+      expect(performance.now() - startedAt).toBeLessThan(2000);
+      expect(result.stats.modifiedBytes + result.stats.unchangedBytes).toBe(size);
     });
   });
 });
@@ -216,6 +263,16 @@ describe("getDiffTypeAtOffset", () => {
 
   it("should return unchanged for matching bytes", () => {
     expect(getDiffTypeAtOffset(result, 0)).toBe("unchanged");
+  });
+
+  it("should return unchanged beyond both files", () => {
+    expect(getDiffTypeAtOffset(result, 4)).toBe("unchanged");
+    expect(getDiffTypeAtOffset(result, -1)).toBe("unchanged");
+  });
+
+  it("should return removed for bytes only in left", () => {
+    const trimmed = compareBinary(right, left);
+    expect(getDiffTypeAtOffset(trimmed, 3)).toBe("removed");
   });
 });
 
@@ -298,6 +355,21 @@ describe("getRegionAtOffset", () => {
     const region = getRegionAtOffset(result, 3);
     expect(region).toBeNull();
   });
+
+  it("finds the right region among many", () => {
+    // Every fourth byte differs: regions at 0, 4, 8, ... 4092.
+    const many = new Uint8Array(4096);
+    const other = new Uint8Array(4096);
+    for (let i = 0; i < 4096; i += 4) other[i] = 1;
+    const spread = compareBinary(many, other);
+
+    expect(spread.regions).toHaveLength(1024);
+    expect(getRegionAtOffset(spread, 0)?.startOffset).toBe(0);
+    expect(getRegionAtOffset(spread, 2048)?.startOffset).toBe(2048);
+    expect(getRegionAtOffset(spread, 4092)?.startOffset).toBe(4092);
+    expect(getRegionAtOffset(spread, 4093)).toBeNull();
+    expect(getRegionAtOffset(spread, 1)).toBeNull();
+  });
 });
 
 describe("getRegionIndexAtOffset", () => {
@@ -314,10 +386,23 @@ describe("getRegionIndexAtOffset", () => {
     expect(getRegionIndexAtOffset(result, 2)).toBe(1);
   });
 
-  it("should return -1 for offset before first region", () => {
-    // This case depends on implementation
-    const index = getRegionIndexAtOffset(result, 1);
-    expect(index).toBe(0); // Returns previous region index
+  it("should return the previous region's index for an offset between regions", () => {
+    expect(getRegionIndexAtOffset(result, 1)).toBe(0);
+  });
+
+  it("should return -1 for an offset before the first region", () => {
+    const later = compareBinary(new Uint8Array([0x01, 0x02, 0xff]), new Uint8Array([0x01, 0x02, 0x03]));
+    expect(getRegionIndexAtOffset(later, 0)).toBe(-1);
+    expect(getRegionIndexAtOffset(later, 2)).toBe(0);
+  });
+
+  it("should return the last region's index past the last region", () => {
+    expect(getRegionIndexAtOffset(result, 3)).toBe(1);
+  });
+
+  it("should return -1 when there are no regions", () => {
+    const same = new Uint8Array([0x01]);
+    expect(getRegionIndexAtOffset(compareBinary(same, same), 0)).toBe(-1);
   });
 });
 
