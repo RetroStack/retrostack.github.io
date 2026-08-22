@@ -123,6 +123,28 @@ function parseRecord(
  * @returns Parse result with binary data and metadata
  * @throws IntelHexParseError if format is invalid
  */
+/**
+ * Address extension carried by an Extended Segment (02) or Extended Linear
+ * (04) Address record. Multiplication instead of a shift keeps a linear base
+ * of 0x8000 and above positive - `0x8000 << 16` is negative in JavaScript.
+ */
+function extendedAddressOf(
+  record: { data: number[] },
+  kind: "segment" | "linear",
+  lineNumber: number,
+  line: string
+): number {
+  if (record.data.length !== 2) {
+    throw new IntelHexParseError(
+      `Extended ${kind === "segment" ? "Segment" : "Linear"} Address record must have 2 data bytes`,
+      lineNumber,
+      line
+    );
+  }
+  const value = (record.data[0] << 8) | record.data[1];
+  return kind === "segment" ? value * 0x10 : value * 0x10000;
+}
+
 export function parseIntelHex(content: string): IntelHexParseResult {
   const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
   const warnings: string[] = [];
@@ -156,25 +178,11 @@ export function parseIntelHex(content: string): IntelHexParseResult {
         break;
 
       case 0x02: // Extended Segment Address
-        if (record.data.length !== 2) {
-          throw new IntelHexParseError(
-            "Extended Segment Address record must have 2 data bytes",
-            i + 1,
-            lines[i]
-          );
-        }
-        extendedAddress = ((record.data[0] << 8) | record.data[1]) << 4;
+        extendedAddress = extendedAddressOf(record, "segment", i + 1, lines[i]);
         break;
 
       case 0x04: // Extended Linear Address
-        if (record.data.length !== 2) {
-          throw new IntelHexParseError(
-            "Extended Linear Address record must have 2 data bytes",
-            i + 1,
-            lines[i]
-          );
-        }
-        extendedAddress = ((record.data[0] << 8) | record.data[1]) << 16;
+        extendedAddress = extendedAddressOf(record, "linear", i + 1, lines[i]);
         break;
 
       case 0x03: // Start Segment Address - ignore
@@ -223,11 +231,11 @@ export function parseIntelHex(content: string): IntelHexParseResult {
         break;
 
       case 0x02: // Extended Segment Address
-        extendedAddress = ((record.data[0] << 8) | record.data[1]) << 4;
+        extendedAddress = extendedAddressOf(record, "segment", i + 1, lines[i]);
         break;
 
       case 0x04: // Extended Linear Address
-        extendedAddress = ((record.data[0] << 8) | record.data[1]) << 16;
+        extendedAddress = extendedAddressOf(record, "linear", i + 1, lines[i]);
         break;
     }
   }

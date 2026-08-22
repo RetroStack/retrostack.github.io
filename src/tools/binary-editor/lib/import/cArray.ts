@@ -9,9 +9,14 @@
  * - const uint8_t data[] = { 0x00, 0x01, ... };
  * - static char data[] = { '\x00', '\x01', ... };
  * - Hex (0xFF), decimal (255), octal (0377), char ('\xFF') literals
+ * - uint16_t/uint32_t arrays, unpacked by the declared type; an
+ *   "Element byte order: big-endian" comment (as the exporter writes)
+ *   selects the byte order, little-endian otherwise
  *
  * @module lib/binary-editor/import/cArray
  */
+
+import type { EndianMode } from "@/tools/binary-editor/lib/types";
 
 /**
  * C Array parse result
@@ -103,6 +108,42 @@ function parseValue(token: string): number {
 }
 
 /**
+ * Bytes per element for a declared element type (1 for anything unknown)
+ */
+function elementSizeOf(dataType: string | undefined): number {
+  switch (dataType?.toLowerCase()) {
+    case "uint16_t":
+    case "int16_t":
+    case "uint16":
+    case "int16":
+      return 2;
+    case "uint32_t":
+    case "int32_t":
+    case "uint32":
+    case "int32":
+      return 4;
+    default:
+      return 1;
+  }
+}
+
+/**
+ * Byte order declared by the exporter's "Element byte order" comment
+ */
+function declaredByteOrder(content: string): EndianMode {
+  const match = content.match(/byte order:\s*(little|big)/i);
+  return match?.[1].toLowerCase() === "big" ? "big" : "little";
+}
+
+/**
+ * Byte count declared by a `#define NAME_SIZE n` or `constexpr size_t NAME_SIZE = n;`
+ */
+function declaredByteSize(content: string): number | undefined {
+  const match = content.match(/(?:#define\s+\w+_SIZE\s+|constexpr\s+size_t\s+\w+_SIZE\s*=\s*)(\d+)/);
+  return match ? parseInt(match[1], 10) : undefined;
+}
+
+/**
  * Extract array content from C source code
  */
 function extractArrayContent(content: string): {
@@ -167,20 +208,35 @@ export function parseCArray(content: string): CArrayParseResult {
     throw new CArrayParseError("No values found in array");
   }
 
+  const elementSize = elementSizeOf(dataType);
+  const endian = declaredByteOrder(content);
+  const maxValue = 2 ** (elementSize * 8) - 1;
+  const rangeName = elementSize === 1 ? "byte" : `${elementSize * 8}-bit`;
+
   const bytes: number[] = [];
   for (let i = 0; i < tokens.length; i++) {
     try {
       const value = parseValue(tokens[i]);
-      if (value < 0 || value > 255) {
-        warnings.push(`Value at index ${i} (${tokens[i]}) out of byte range, truncating`);
+      if (value < 0 || value > maxValue) {
+        warnings.push(`Value at index ${i} (${tokens[i]}) out of ${rangeName} range, truncating`);
       }
-      bytes.push(value & 0xff);
+      for (let b = 0; b < elementSize; b++) {
+        const shift = endian === "little" ? b * 8 : (elementSize - 1 - b) * 8;
+        bytes.push(Math.floor(value / 2 ** shift) & 0xff);
+      }
     } catch (e) {
       if (e instanceof CArrayParseError) {
         throw new CArrayParseError(`At index ${i}: ${e.message}`);
       }
       throw e;
     }
+  }
+
+  // A declared byte size short of the last element by less than one element
+  // is the exporter's zero padding, not data.
+  const declaredSize = declaredByteSize(content);
+  if (declaredSize !== undefined && declaredSize < bytes.length && bytes.length - declaredSize < elementSize) {
+    bytes.length = declaredSize;
   }
 
   if (bytes.length > 16 * 1024 * 1024) {

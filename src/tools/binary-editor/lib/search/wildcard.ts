@@ -83,7 +83,9 @@ export function parseWildcardPattern(pattern: string): ParsedWildcardPattern | n
   let hasWildcards = false;
 
   for (const token of tokens) {
-    if (token.length !== 2) {
+    // parseInt accepts a valid prefix ("1G" parses as 1), so the whole pair
+    // is checked first.
+    if (!/^[0-9A-F?]{2}$/.test(token)) {
       return null;
     }
 

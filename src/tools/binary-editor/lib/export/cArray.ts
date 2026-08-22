@@ -7,6 +7,8 @@
  * @module lib/binary-editor/export/cArray
  */
 
+import type { EndianMode } from "@/tools/binary-editor/lib/types";
+
 /**
  * C array data type options
  */
@@ -25,6 +27,8 @@ export interface CArrayOptions {
   arrayName?: string;
   /** Data type (default: "uint8_t") */
   dataType?: CArrayDataType;
+  /** Byte order within uint16_t/uint32_t elements (default: "little") */
+  endian?: EndianMode;
   /** Bytes per line (default: 16) */
   bytesPerLine?: number;
   /** Use uppercase hex (default: true) */
@@ -46,11 +50,40 @@ export interface CArrayOptions {
 }
 
 /**
- * Format a byte as hex string
+ * Bytes per element of a data type
  */
-function formatByte(byte: number, uppercase: boolean): string {
-  const hex = byte.toString(16).padStart(2, "0");
+export function elementSizeOf(dataType: CArrayDataType): number {
+  switch (dataType) {
+    case "uint16_t":
+      return 2;
+    case "uint32_t":
+      return 4;
+    default:
+      return 1;
+  }
+}
+
+/**
+ * Format an element value as a hex literal wide enough for its type
+ */
+function formatElement(value: number, elementSize: number, uppercase: boolean): string {
+  const hex = value.toString(16).padStart(elementSize * 2, "0");
   return uppercase ? `0x${hex.toUpperCase()}` : `0x${hex}`;
+}
+
+/**
+ * Pack `elementSize` bytes starting at `offset` into one element value; bytes
+ * past the end of the data read as zero. Plain arithmetic rather than shifts
+ * keeps a uint32_t with its top bit set positive.
+ */
+function packElement(data: Uint8Array, offset: number, elementSize: number, endian: EndianMode): number {
+  let value = 0;
+  for (let i = 0; i < elementSize; i++) {
+    const byte = offset + i < data.length ? data[offset + i] : 0;
+    const shift = endian === "little" ? i * 8 : (elementSize - 1 - i) * 8;
+    value += byte * 2 ** shift;
+  }
+  return value;
 }
 
 /**
@@ -71,6 +104,7 @@ export function toCArray(data: Uint8Array, options: CArrayOptions = {}): string 
   const {
     arrayName = "data",
     dataType = "uint8_t",
+    endian = "little",
     bytesPerLine = 16,
     uppercase = true,
     includeSize = true,
@@ -85,10 +119,22 @@ export function toCArray(data: Uint8Array, options: CArrayOptions = {}): string 
   const lines: string[] = [];
   const guard = guardName || generateGuardName(arrayName);
 
+  // Wide types hold several bytes per element; the size constant stays in
+  // bytes and the last element is zero-padded when the data does not divide.
+  const elementSize = elementSizeOf(dataType);
+  const elementCount = Math.ceil(data.length / elementSize);
+  const paddingBytes = elementCount * elementSize - data.length;
+
   // Header comment
   lines.push("/**");
   lines.push(` * Binary data: ${arrayName}`);
   lines.push(` * Size: ${data.length} bytes`);
+  if (elementSize > 1) {
+    lines.push(` * Element byte order: ${endian}-endian`);
+  }
+  if (paddingBytes > 0) {
+    lines.push(` * Note: the last element is padded with ${paddingBytes} zero byte${paddingBytes !== 1 ? "s" : ""}`);
+  }
   if (includeTimestamp) {
     lines.push(` * Generated: ${new Date().toISOString()}`);
   }
@@ -128,23 +174,25 @@ export function toCArray(data: Uint8Array, options: CArrayOptions = {}): string 
   }
 
   // Array declaration
-  lines.push(`${qualifierPrefix}${dataType} ${arrayName}[${data.length}] = {`);
+  lines.push(`${qualifierPrefix}${dataType} ${arrayName}[${elementCount}] = {`);
 
-  // Array data
-  const lineSize = Math.max(1, bytesPerLine);
-  for (let offset = 0; offset < data.length; offset += lineSize) {
-    const lineBytes: string[] = [];
-    const end = Math.min(offset + lineSize, data.length);
+  // Array data; bytesPerLine is in bytes whatever the element width
+  const elementsPerLine = Math.max(1, Math.floor(Math.max(1, bytesPerLine) / elementSize));
+  for (let element = 0; element < elementCount; element += elementsPerLine) {
+    const lineElements: string[] = [];
+    const endElement = Math.min(element + elementsPerLine, elementCount);
 
-    for (let i = offset; i < end; i++) {
-      lineBytes.push(formatByte(data[i], uppercase));
+    for (let i = element; i < endElement; i++) {
+      lineElements.push(formatElement(packElement(data, i * elementSize, elementSize, endian), elementSize, uppercase));
     }
 
-    const isLastLine = end >= data.length;
+    const isLastLine = endElement >= elementCount;
     const suffix = isLastLine ? "" : ",";
-    const comment = `  /* ${offset.toString(16).padStart(4, "0")}-${(end - 1).toString(16).padStart(4, "0")} */`;
+    const firstByte = element * elementSize;
+    const lastByte = Math.min(endElement * elementSize, data.length) - 1;
+    const comment = `  /* ${firstByte.toString(16).padStart(4, "0")}-${lastByte.toString(16).padStart(4, "0")} */`;
 
-    lines.push(`    ${lineBytes.join(", ")}${suffix}${comment}`);
+    lines.push(`    ${lineElements.join(", ")}${suffix}${comment}`);
   }
 
   lines.push("};");

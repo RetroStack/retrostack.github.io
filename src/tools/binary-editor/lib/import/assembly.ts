@@ -269,6 +269,8 @@ export function parseAssembly(content: string): AssemblyParseResult {
     line = line.replace(/;.*$/, ""); // Semicolon comment
     line = line.replace(/\/\/.*$/, ""); // C++ style
     line = line.replace(/#.*$/, ""); // Hash comment (some assemblers)
+    line = line.replace(/^\s*\*.*$/, ""); // Motorola: a line starting with * is a comment
+    line = line.replace(/\s\*.*$/, ""); // Motorola: so is a * after the operands
 
     // Skip empty lines
     if (!line.trim()) continue;

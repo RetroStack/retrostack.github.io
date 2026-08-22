@@ -166,6 +166,14 @@ describe("parseWildcardPattern", () => {
       // Single character that's not a valid pair
       expect(parseWildcardPattern("0")).toBeNull();
     });
+
+    it("should return null when a pair contains a non-hex character", () => {
+      // parseInt("1G", 16) is 1; the pattern must not silently become 0x01
+      expect(parseWildcardPattern("1G")).toBeNull();
+      expect(parseWildcardPattern("00 1G")).toBeNull();
+      expect(parseWildcardPattern("?G")).toBeNull();
+      expect(parseWildcardPattern("G?")).toBeNull();
+    });
   });
 });
 

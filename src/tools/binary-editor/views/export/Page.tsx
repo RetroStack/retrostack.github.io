@@ -10,7 +10,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { useToast } from "@/core/components/toast/useToast";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
-import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocument, EndianMode } from "@/tools/binary-editor/lib/types";
 import {
   type ExportFormat,
   type ExportOptions,
@@ -561,6 +561,21 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
           placeholder="Select type"
         />
       </div>
+
+      {(options.dataType === "uint16_t" || options.dataType === "uint32_t") && (
+        <div>
+          <label className="block text-xs text-gray-400 mb-1">Element Byte Order</label>
+          <SingleSelectDropdown
+            options={[
+              { value: "little", label: "Little-endian (low byte first)" },
+              { value: "big", label: "Big-endian (high byte first)" },
+            ]}
+            value={options.endian || "little"}
+            onChange={(value) => onChange({ ...options, endian: value as EndianMode })}
+            placeholder="Select byte order"
+          />
+        </div>
+      )}
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
