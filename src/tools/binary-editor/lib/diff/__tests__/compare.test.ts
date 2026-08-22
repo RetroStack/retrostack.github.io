@@ -232,13 +232,19 @@ describe("compareBinary", () => {
       const probes = [0, Math.floor(size / 2), size - 4096].flatMap((base) =>
         Array.from({ length: 4096 }, (_, i) => base + i),
       );
+      // Assertions stay outside the timed loop; 25,000 expect() calls cost
+      // more than the lookups themselves.
       const startedAt = performance.now();
+      let mismatches = 0;
       for (const offset of probes) {
         const expected = left[offset] === right[offset] ? "unchanged" : "modified";
-        expect(getDiffTypeAtOffset(result, offset)).toBe(expected);
-        expect(getRegionAtOffset(result, offset) !== null).toBe(expected === "modified");
+        if (getDiffTypeAtOffset(result, offset) !== expected) mismatches++;
+        if ((getRegionAtOffset(result, offset) !== null) !== (expected === "modified")) mismatches++;
       }
-      expect(performance.now() - startedAt).toBeLessThan(2000);
+      const elapsed = performance.now() - startedAt;
+
+      expect(mismatches).toBe(0);
+      expect(elapsed).toBeLessThan(2000);
       expect(result.stats.modifiedBytes + result.stats.unchangedBytes).toBe(size);
     });
   });
