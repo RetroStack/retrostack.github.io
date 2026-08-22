@@ -115,10 +115,10 @@ or delete the shared modal.
   the first time. Those baselines have never been verified by that script and
   may need regenerating on first run.
 - **End-to-end tests never exercise the shipped artifact.**
-  `playwright.config.ts` has no `webServer` block and `baseURL` points at
-  `localhost:3000`, so every test runs against `next dev`. Production is a
-  static export with `trailingSlash: true` and a service worker in front — none
-  of which is covered.
+  `playwright.config.ts:104` has a `webServer` block, but it runs `npm run dev`
+  and `baseURL` points at `localhost:3000`, so every test runs against
+  `next dev`. Production is a static export with `trailingSlash: true` and a
+  service worker in front — none of which is covered.
 - **No coverage threshold.** `collectCoverageFrom` is configured but
   `coverageThreshold` is not, so `npm run test:coverage` passes at any coverage
   level. CLAUDE.md states targets of >90% for pure functions, >80% for hooks and
@@ -129,10 +129,14 @@ or delete the shared modal.
 
 ## 6. Known defects not yet fixed
 
-- **`jspdf` has a critical advisory.** `npm audit` reports 15 vulnerabilities;
-  `jspdf` is a direct production dependency with a **critical** finding. Not
-  upgraded here because it would change PDF export behaviour and needs its own
-  verification. Fifteen advisories total predate this work.
+- **Transitive advisories remain after the dependency bump.** Round two bumped
+  `jspdf` to 4.2.1, which cleared its own direct critical finding. `npm audit`
+  now reports 10 advisories, all in transitive dependencies: the only one that
+  reaches production is `dompurify` (moderate), pulled in by `jspdf`; the rest
+  — including a `handlebars` critical — are dev-tooling transitives (`ws`,
+  `minimatch`, `brace-expansion`, `js-yaml`, `ajv`, `flatted`, `picomatch`,
+  `@babel/core`). `npm audit fix` clears several without a breaking change but
+  was left for its own verification pass.
 - **The ROM handoff cannot carry files as large as advertised.**
   `MAX_FILE_SIZE` is 16 MB, but the landing page transfers ROMs to the editor by
   base64-encoding into `sessionStorage`, whose quota is roughly 5 MB. The
@@ -186,3 +190,40 @@ Two mutually incompatible export shapes exist and **neither has a reader**:
 The second dumps the internal `SerializedCharacterSet` shape, so any change to
 that type silently invalidates existing backups. Adding an import route needs a
 `format` discriminator so the two stop colliding on `version`.
+
+---
+
+## 8. Round 2 (remediation of the review findings)
+
+The 2026-08-22 review's 45 findings and 28 leads were addressed in the
+`Code review remediation II` stack. What that round deliberately did **not** do,
+and what it recorded rather than changed:
+
+- **Leads that were not real.** LD27 (old share links decoding differently):
+  the v2 decoder is byte-identical to the pre-flag behaviour and is covered by
+  tests. LD21 (`clean` leaves `out/`): `next build` already deletes `outDir`;
+  `clean` gained `out/` only for symmetry.
+- **A disputed lead was actioned anyway.** LD9 (movable `@v4` action tags): the
+  repo's own comment scopes pinning to third-party actions, so one derivation
+  called it "not real". The first-party actions were pinned to SHAs regardless,
+  because the deploy job has `contents: write` and the pin is cheap.
+- **`@types/opentype.js` is a major version behind its runtime.** `opentype.js`
+  is 2.0 but `@types/opentype.js` is still `^1.3.10` (2.0 ships no bundled
+  types). The API the code uses is covered by a Node parse test and a chromium
+  e2e, so the skew is tolerated rather than papered over with `any`.
+- **The build depends on the network in CI too.** `next/font/google` fetches
+  the three display fonts at build time, so the new CI build step needs network
+  access, exactly as the deploy job already did. Self-hosting via
+  `next/font/local` would remove the dependency; not done here.
+- **A pre-existing e2e test fails independent of this work.**
+  `e2e/binary-editor.spec.ts` "displays file size after loading" reads the page
+  HTML immediately after `domcontentloaded` and asserts it contains "256",
+  before the async document load has populated the size, so the page still shows
+  "0 Bytes". It failed before the round-two changes (verified with them stashed)
+  and was left alone — the fix is to await the loaded state in the test, not a
+  product change.
+- **Dead modal UI in the binary editor.** `SearchModal`, `ChecksumModal`,
+  `ExportModal` and `GoToOffsetModal` are defined under
+  `binary-editor/components/modals/` but rendered by no page; `GoToOffsetModal`
+  is wired to a toolbar button and Ctrl+G whose handler never opens it. Left in
+  place under the dead-code rule (item 1).
