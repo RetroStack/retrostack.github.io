@@ -1,0 +1,99 @@
+/**
+ * Tests for useBinaryEditor's persistence at the edges: what happens to
+ * unsaved edits when the editor goes away, and what a failure in the
+ * fire-and-forget recent-files bookkeeping does to loading a file.
+ */
+
+import { renderHook, act } from "@testing-library/react";
+import { useBinaryEditor } from "../useBinaryEditor";
+import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+
+const mockSaveDocument = jest.fn();
+const mockAddRecentFile = jest.fn();
+
+jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+  indexedDBDocumentStorage: {
+    saveDocument: (...args: unknown[]) => mockSaveDocument(...args),
+  },
+  settingsStorage: {
+    getDisplaySettings: jest.fn(() => Promise.resolve(null)),
+    setDisplaySettings: jest.fn(),
+    addRecentFile: (...args: unknown[]) => mockAddRecentFile(...args),
+  },
+  exportDocument: jest.fn(),
+  exportBytes: jest.fn(),
+}));
+
+function sampleDocument() {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  return createDocumentFromFile(new File([bytes], "rom.bin"), bytes);
+}
+
+beforeAll(() => {
+  // jsdom's Blob has no arrayBuffer(); loadFile needs it.
+  if (typeof Blob.prototype.arrayBuffer !== "function") {
+    Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob): Promise<ArrayBuffer> {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(this);
+      });
+    };
+  }
+});
+
+beforeEach(() => {
+  mockSaveDocument.mockReset().mockResolvedValue(undefined);
+  mockAddRecentFile.mockReset().mockResolvedValue(undefined);
+});
+
+describe("useBinaryEditor persistence on exit", () => {
+  it("flushes unsaved edits when the editor unmounts", () => {
+    const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));
+    act(() => {
+      result.current.loadDocument(sampleDocument());
+    });
+    act(() => {
+      result.current.overwrite(0, new Uint8Array([0xff]));
+    });
+    expect(result.current.isDirty).toBe(true);
+    expect(mockSaveDocument).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(mockSaveDocument).toHaveBeenCalledTimes(1);
+    const saved = mockSaveDocument.mock.calls[0][0] as { data: Uint8Array };
+    expect(Array.from(saved.data)).toEqual([0xff, 2, 3, 4]);
+  });
+
+  it("writes nothing on unmount when there are no unsaved edits", () => {
+    const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));
+    act(() => {
+      result.current.loadDocument(sampleDocument());
+    });
+
+    unmount();
+
+    expect(mockSaveDocument).not.toHaveBeenCalled();
+  });
+
+  it("still loads the file when recording it as recent fails", async () => {
+    mockAddRecentFile.mockRejectedValueOnce(new Error("QuotaExceededError"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    const bytes = new Uint8Array([9, 8, 7]);
+
+    await act(async () => {
+      await result.current.loadFile(new File([bytes], "rom.bin"));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // createDocumentFromFile names the document after the file, minus its extension.
+    expect(result.current.document?.name).toBe("rom");
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/recent/i), expect.any(Error));
+    warn.mockRestore();
+  });
+});

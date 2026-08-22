@@ -1,0 +1,152 @@
+/**
+ * Tests for the binary editor's storage layer against fake-indexeddb.
+ *
+ * Covers the connection it shares with the character editor (it must never
+ * close the handle the opener caches), the legacy-database probe (it must not
+ * create what it is looking for), and a reset that touches only its own stores.
+ */
+
+import { IDBFactory } from "fake-indexeddb";
+import { SHARED_DB_CONFIG, BINARY_EDITOR_STORES, CHARACTER_EDITOR_STORES } from "@/core/lib/storage/keyGenerator";
+import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+
+const LEGACY_DB_NAME = "retrostack-binary-editor";
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  localStorage.clear();
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
+  jest.spyOn(console, "warn").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+/** Reload the storage module (and the opener it shares) against the current origin. */
+async function freshStorage() {
+  jest.resetModules();
+  const storage = await import("@/tools/binary-editor/lib/storage/storage");
+  const database = await import("@/core/lib/storage/database");
+  // The legacy migration runs at module load; let it settle.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return { ...storage, database };
+}
+
+function openRaw(name: string, version: number | undefined, onUpgrade?: (db: IDBDatabase) => void): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
+    request.onupgradeneeded = () => onUpgrade?.(request.result);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function databaseNames(): Promise<string[]> {
+  return (await indexedDB.databases()).map((entry) => entry.name ?? "");
+}
+
+async function readAll(store: string): Promise<unknown[]> {
+  const db = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version);
+  try {
+    return await new Promise<unknown[]>((resolve, reject) => {
+      const tx = db.transaction([store], "readonly");
+      const request = tx.objectStore(store).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function putRaw(store: string, record: object): Promise<void> {
+  const db = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([store], "readwrite");
+      tx.objectStore(store).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function sampleDocument(name = "rom.bin") {
+  const bytes = new Uint8Array([0xde, 0xad, 0xbe, 0xef]);
+  return createDocumentFromFile(new File([bytes], name), bytes);
+}
+
+describe("shared connection", () => {
+  it("leaves the opener's cached connection usable after reporting a missing store", async () => {
+    // A database already at the current version but without the binary
+    // editor's stores: the opener sees no upgrade to run and hands back a
+    // connection this module cannot use.
+    const stranded = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version, (db) => {
+      db.createObjectStore(CHARACTER_EDITOR_STORES.main, { keyPath: "metadata.id" });
+    });
+    stranded.close();
+    const { saveDocument, database } = await freshStorage();
+
+    await expect(saveDocument(sampleDocument())).rejects.toThrow(/store not found/i);
+
+    // The character editor still needs that connection. It used to be closed
+    // behind the opener's back, so every later transaction on it threw.
+    const { db } = await database.openSharedDatabase();
+    expect(() => db!.transaction([CHARACTER_EDITOR_STORES.main], "readonly")).not.toThrow();
+  });
+});
+
+describe("legacy database migration", () => {
+  it("does not create the legacy database while probing for it", async () => {
+    await freshStorage();
+
+    expect(await databaseNames()).not.toContain(LEGACY_DB_NAME);
+  });
+
+  it("removes an empty legacy database instead of leaving it behind", async () => {
+    const empty = await openRaw(LEGACY_DB_NAME, 1);
+    empty.close();
+
+    await freshStorage();
+
+    expect(await databaseNames()).not.toContain(LEGACY_DB_NAME);
+  });
+
+  it("copies legacy documents into the shared store and then removes the legacy database", async () => {
+    const legacy = await openRaw(LEGACY_DB_NAME, 1, (db) => {
+      db.createObjectStore(BINARY_EDITOR_STORES.main, { keyPath: "id" });
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = legacy.transaction([BINARY_EDITOR_STORES.main], "readwrite");
+      tx.objectStore(BINARY_EDITOR_STORES.main).put({ id: "legacy-1", name: "Old ROM", data: "", metadata: { updatedAt: "2025-01-01" } });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    legacy.close();
+
+    await freshStorage();
+
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toEqual([
+      expect.objectContaining({ id: "legacy-1", name: "Old ROM" }),
+    ]);
+    expect(await databaseNames()).not.toContain(LEGACY_DB_NAME);
+  });
+});
+
+describe("resetDatabase", () => {
+  it("clears only the binary editor's stores, leaving character sets intact", async () => {
+    const { saveDocument, resetDatabase } = await freshStorage();
+    await saveDocument(sampleDocument());
+    await putRaw(CHARACTER_EDITOR_STORES.main, { metadata: { id: "set-1", name: "Keep me" } });
+    const reload = jest.fn();
+
+    await resetDatabase(reload);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(0);
+    expect(await readAll(CHARACTER_EDITOR_STORES.main)).toHaveLength(1);
+  });
+});

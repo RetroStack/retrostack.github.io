@@ -267,6 +267,32 @@ export function useBinaryEditor({
     };
   }, [autoSaveInterval, document, isDirty, data, markClean]);
 
+  // Flush a pending auto-save when the editor unmounts (a client-side route
+  // change) or the page unloads. The interval timer alone dropped whatever it
+  // had not yet written: the cleanup above only clears it.
+  const latestRef = useRef({ document, data, isDirty });
+  useEffect(() => {
+    latestRef.current = { document, data, isDirty };
+  });
+  useEffect(() => {
+    if (autoSaveInterval <= 0) return;
+
+    const flush = () => {
+      const latest = latestRef.current;
+      if (latest.document && latest.isDirty) {
+        indexedDBDocumentStorage.saveDocument({ ...latest.document, data: latest.data }).catch((error) => {
+          console.error("Auto-save on exit failed:", error);
+        });
+      }
+    };
+
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      flush();
+    };
+  }, [autoSaveInterval]);
+
   // Load document
   const loadDocument = useCallback(
     (doc: BinaryDocument) => {
@@ -288,8 +314,12 @@ export function useBinaryEditor({
 
         loadDocument(doc);
 
-        // Add to recent files (async, fire-and-forget)
-        settingsStorage.addRecentFile(doc.id, doc.name);
+        // Add to recent files. Not awaited - the list is a convenience - but
+        // a failed write (quota, blocked storage) must not become an unhandled
+        // rejection either.
+        void settingsStorage.addRecentFile(doc.id, doc.name).catch((error) => {
+          console.warn("Could not record the recent file:", error);
+        });
       } finally {
         setIsLoading(false);
       }

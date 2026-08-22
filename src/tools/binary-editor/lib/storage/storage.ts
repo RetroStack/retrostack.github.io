@@ -9,10 +9,23 @@
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
-import { BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_RECENT } from "./keys";
+import {
+  BINARY_EDITOR_STORE_NAME,
+  BINARY_EDITOR_SNAPSHOTS_STORE,
+  BINARY_EDITOR_AUTOSAVE_STORE,
+  BINARY_EDITOR_STORAGE_KEY_DISPLAY,
+  BINARY_EDITOR_STORAGE_KEY_RECENT,
+} from "./keys";
 import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/core/lib/storage/interfaces";
-import { openSharedDatabase, sharedDatabaseCorruption, resetSharedDatabase, type CorruptionState } from "@/core/lib/storage/database";
+import {
+  openSharedDatabase,
+  closeSharedDatabase,
+  clearStores,
+  sharedDatabaseCorruption,
+  resetSharedDatabase,
+  type CorruptionState,
+} from "@/core/lib/storage/database";
 
 // =============================================================================
 // Database Corruption State (uses shared manager)
@@ -44,21 +57,31 @@ export function onDatabaseCorruption(listener: (state: CorruptionState) => void)
 }
 
 /**
- * Reset the database to recover from corruption
- * Deletes all data and reloads the page
+ * Recover from a corrupted database and reload the page.
+ *
+ * Empties only the binary editor's stores; the database is shared with the
+ * character editor, whose sets must survive. Deleting the whole database is
+ * the last resort for a database too damaged to run a transaction on. A
+ * blocked deletion rejects, so the recovery dialog can ask the user to close
+ * other tabs and try again rather than reloading into the same state.
+ *
+ * @param reload Injected so tests can observe it; production reloads the page.
  */
-export async function resetDatabase(): Promise<void> {
+export async function resetDatabase(reload: () => void = () => window.location.reload()): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
-    await resetSharedDatabase();
-    // Reload the page to reinitialize everything
-    window.location.reload();
+    await clearStores([BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE]);
+    sharedDatabaseCorruption.clear();
   } catch (error) {
-    console.error("Failed to reset database:", error);
-    // Even if deletion fails, try to reload
-    window.location.reload();
+    console.error(
+      "Could not clear the binary editor's stores; deleting the shared database as a last resort:",
+      error,
+    );
+    await resetSharedDatabase();
   }
+
+  reload();
 }
 
 // =============================================================================
@@ -68,21 +91,23 @@ export async function resetDatabase(): Promise<void> {
 const LEGACY_DB_NAME = "retrostack-binary-editor";
 
 /**
- * Check if legacy database exists and needs migration
+ * Whether the legacy database exists, without creating it.
+ *
+ * indexedDB.open() with no version creates the database when it is absent,
+ * which is what this probe used to do: every page load in a browser that never
+ * had the legacy database created an empty one and left it behind. Browsers
+ * without indexedDB.databases() (Firefox) skip the migration rather than risk
+ * that; no deployed build ever wrote the legacy database, so nothing is lost.
  */
-async function checkLegacyDatabase(): Promise<boolean> {
-  if (typeof indexedDB === "undefined") return false;
+async function legacyDatabaseExists(): Promise<boolean> {
+  if (typeof indexedDB === "undefined" || typeof indexedDB.databases !== "function") return false;
 
-  return new Promise((resolve) => {
-    const request = indexedDB.open(LEGACY_DB_NAME);
-    request.onsuccess = () => {
-      const db = request.result;
-      const hasData = db.objectStoreNames.length > 0;
-      db.close();
-      resolve(hasData);
-    };
-    request.onerror = () => resolve(false);
-  });
+  try {
+    const databases = await indexedDB.databases();
+    return databases.some((entry) => entry.name === LEGACY_DB_NAME);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -91,10 +116,7 @@ async function checkLegacyDatabase(): Promise<boolean> {
 async function migrateLegacyData(): Promise<void> {
   if (typeof indexedDB === "undefined") return;
 
-  const hasLegacy = await checkLegacyDatabase();
-  if (!hasLegacy) return;
-
-  console.log("Migrating binary editor data from legacy database...");
+  if (!(await legacyDatabaseExists())) return;
 
   try {
     // Open legacy database
@@ -120,7 +142,6 @@ async function migrateLegacyData(): Promise<void> {
     legacyDb.close();
 
     if (legacyDocs.length === 0) {
-      console.log("No documents to migrate");
       // Delete empty legacy database
       await deleteLegacyDatabase();
       return;
@@ -149,10 +170,7 @@ async function migrateLegacyData(): Promise<void> {
         store.put(doc);
       }
 
-      transaction.oncomplete = () => {
-        console.log(`Migrated ${legacyDocs.length} documents to shared database`);
-        resolve();
-      };
+      transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });
 
@@ -169,10 +187,7 @@ async function migrateLegacyData(): Promise<void> {
 async function deleteLegacyDatabase(): Promise<void> {
   return new Promise((resolve) => {
     const request = indexedDB.deleteDatabase(LEGACY_DB_NAME);
-    request.onsuccess = () => {
-      console.log("Legacy database deleted");
-      resolve();
-    };
+    request.onsuccess = () => resolve();
     request.onerror = () => {
       console.warn("Failed to delete legacy database");
       resolve();
@@ -205,8 +220,10 @@ async function openDatabase(): Promise<IDBDatabase> {
     console.error(`Database version: ${db.version}, Available stores:`, availableStores);
     console.error(`Expected stores: ${BINARY_EDITOR_STORE_NAME}`);
 
-    // Close the database and try to trigger a fresh open
-    db.close();
+    // Release the connection through its owner. Closing the handle directly
+    // left the opener's cache holding a dead connection, so every later
+    // transaction in either tool threw InvalidStateError.
+    closeSharedDatabase();
 
     throw new Error(
       `Binary editor store not found (DB v${db.version}, stores: ${availableStores.join(", ")}). ` +
@@ -850,7 +867,6 @@ export async function createBinaryDocumentStorageWithFallback(
     try {
       const idbStorage = new IndexedDBBinaryDocumentStorage();
       await idbStorage.initialize();
-      console.log("[Binary Editor] Using IndexedDB storage");
       return { storage: idbStorage, backend: "indexeddb" };
     } catch (error) {
       console.warn("[Binary Editor] IndexedDB initialization failed:", error);
@@ -858,7 +874,6 @@ export async function createBinaryDocumentStorageWithFallback(
   }
 
   // Fall back to localStorage
-  console.log("[Binary Editor] Using localStorage fallback");
   const lsStorage = new LocalStorageBinaryDocumentStorage(kvStorage);
   await lsStorage.initialize();
   return { storage: lsStorage, backend: "localstorage" };

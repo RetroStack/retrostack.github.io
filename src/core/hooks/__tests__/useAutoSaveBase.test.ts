@@ -951,12 +951,15 @@ describe("useAutoSaveBase", () => {
       );
 
       unmount();
+      // Unmounting flushes the pending save once; the unload handler must be
+      // gone so the same event can no longer trigger another write.
+      const writesAfterUnmount = (mockStorage.setItem as jest.Mock).mock.calls.length;
 
       const event = new Event("beforeunload");
 
       window.dispatchEvent(event);
 
-      expect(mockStorage.setItem).not.toHaveBeenCalled();
+      expect(mockStorage.setItem).toHaveBeenCalledTimes(writesAfterUnmount);
     });
   });
 
@@ -1141,6 +1144,30 @@ describe("useAutoSaveBase", () => {
       await waitFor(() => {
         expect(result.current.recoveryData?.entityId).toBe("entity-2");
       });
+    });
+  });
+
+  describe("unmount flush", () => {
+    it("saves once on unmount when dirty, so a client-side route change does not drop the pending save", () => {
+      const { unmount } = renderHook(() =>
+        useAutoSaveBase(createDefaultOptions({ isDirty: true, enabled: true })),
+      );
+      expect(mockStorage.getItem(TEST_STORAGE_KEY)).toBeNull();
+
+      unmount();
+
+      expect(mockStorage.getItem(TEST_STORAGE_KEY)).not.toBeNull();
+      expect(mockStorage.setItem).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not save on unmount when there is nothing unsaved", () => {
+      const { unmount } = renderHook(() =>
+        useAutoSaveBase(createDefaultOptions({ isDirty: false, enabled: true })),
+      );
+
+      unmount();
+
+      expect(mockStorage.setItem).not.toHaveBeenCalled();
     });
   });
 });

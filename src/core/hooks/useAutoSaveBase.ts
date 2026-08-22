@@ -216,6 +216,23 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [enabled, isDirty, saveNow]);
 
+  // Flush a pending save when the component unmounts (a client-side route
+  // change): beforeunload does not fire for in-app navigation, and the
+  // interval timer's cleanup only cancels what it had not yet written.
+  const latestRef = useRef({ enabled, isDirty, entityId, saveNow });
+  useEffect(() => {
+    latestRef.current = { enabled, isDirty, entityId, saveNow };
+  });
+  useEffect(
+    () => () => {
+      const latest = latestRef.current;
+      if (latest.enabled && latest.isDirty && latest.entityId) {
+        void latest.saveNow();
+      }
+    },
+    [],
+  );
+
   const recover = useCallback((): TData | null => {
     const data = recoveryData;
     setRecoveryData(null);
