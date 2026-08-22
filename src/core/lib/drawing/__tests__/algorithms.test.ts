@@ -1311,3 +1311,50 @@ describe("expandWithBrush", () => {
     );
   });
 });
+
+describe("ellipse outline stays inside the drag rectangle", () => {
+  // Sweep every box from 1x1 to 16x16. The previously failing sizes were all
+  // even cell counts, where the centre lands on a half-integer; every existing
+  // test used odd counts, which is why this went unnoticed.
+  it("never emits a pixel outside the dragged bounds", () => {
+    const escapes: string[] = [];
+
+    for (let h = 1; h <= 16; h++) {
+      for (let w = 1; w <= 16; w++) {
+        const pixels = getEllipseOutlinePixels(0, 0, h - 1, w - 1);
+        const outside = pixels.filter(
+          (p) => p.row < 0 || p.row > h - 1 || p.col < 0 || p.col > w - 1,
+        );
+        if (outside.length > 0) {
+          escapes.push(`${w}x${h}`);
+        }
+      }
+    }
+
+    expect(escapes).toEqual([]);
+  });
+
+  it("keeps a 2x2 ellipse within its two columns", () => {
+    const pixels = getEllipseOutlinePixels(0, 0, 1, 1);
+
+    expect(Math.max(...pixels.map((p) => p.col))).toBeLessThanOrEqual(1);
+    expect(Math.max(...pixels.map((p) => p.row))).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps a 4x4 ellipse within its four columns", () => {
+    // Reported case: dragging (2,0) to (3,1) painted a column outside the box.
+    const pixels = getEllipseOutlinePixels(0, 0, 3, 3);
+
+    expect(Math.max(...pixels.map((p) => p.col))).toBeLessThanOrEqual(3);
+    expect(Math.min(...pixels.map((p) => p.col))).toBeGreaterThanOrEqual(0);
+  });
+
+  it("still spans the full extent it is given", () => {
+    const pixels = getEllipseOutlinePixels(0, 0, 10, 4);
+
+    expect(Math.min(...pixels.map((p) => p.row))).toBe(0);
+    expect(Math.max(...pixels.map((p) => p.row))).toBe(10);
+    expect(Math.min(...pixels.map((p) => p.col))).toBe(0);
+    expect(Math.max(...pixels.map((p) => p.col))).toBe(4);
+  });
+});

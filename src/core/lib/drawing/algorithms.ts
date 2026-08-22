@@ -246,12 +246,33 @@ export function getEllipseOutlinePixels(
   const rxSq = rx * rx;
   const rySq = ry * ry;
 
-  // Helper to add all 4 symmetric points
+  // Helper to add all 4 symmetric points.
+  //
+  // Points are clamped to the drag rectangle rather than pushed unconditionally.
+  // Two things drive the plotter outside it: region 2 increments x with no
+  // `x <= rx` bound, and its loop calls this helper once more after y has been
+  // decremented to -1. Combined with Math.round on the half-integer centre that
+  // even-sized boxes produce, the right-hand edge could land a full column
+  // outside the box the user dragged. Enforcing the bound where points are
+  // emitted keeps the invariant regardless of how the arithmetic drifts.
   const addSymmetricPoints = (px: number, py: number) => {
-    pixels.push({ row: Math.round(cy + py), col: Math.round(cx + px) });
-    pixels.push({ row: Math.round(cy + py), col: Math.round(cx - px) });
-    pixels.push({ row: Math.round(cy - py), col: Math.round(cx + px) });
-    pixels.push({ row: Math.round(cy - py), col: Math.round(cx - px) });
+    const candidates = [
+      { row: Math.round(cy + py), col: Math.round(cx + px) },
+      { row: Math.round(cy + py), col: Math.round(cx - px) },
+      { row: Math.round(cy - py), col: Math.round(cx + px) },
+      { row: Math.round(cy - py), col: Math.round(cx - px) },
+    ];
+
+    for (const point of candidates) {
+      if (
+        point.row >= minRow &&
+        point.row <= maxRow &&
+        point.col >= minCol &&
+        point.col <= maxCol
+      ) {
+        pixels.push(point);
+      }
+    }
   };
 
   // Region 1
