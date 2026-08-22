@@ -440,6 +440,36 @@ export function closeSharedDatabase(): void {
 }
 
 /**
+ * Empty the given object stores in one readwrite transaction, leaving every
+ * other store - and the database itself - intact. Names the database does not
+ * have are skipped, so a tool can list every store it owns without knowing
+ * which upgrade created it.
+ *
+ * Rejects when the database cannot be opened or the transaction fails; a
+ * database too damaged for that needs resetSharedDatabase instead.
+ */
+export async function clearStores(names: readonly string[]): Promise<void> {
+  const { db, success, error } = await openSharedDatabase();
+  if (!success || !db) {
+    throw new Error(error ?? "Failed to open database");
+  }
+
+  const present = names.filter((name) => db.objectStoreNames.contains(name));
+  if (present.length === 0) return;
+
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(present, "readwrite");
+    for (const name of present) {
+      transaction.objectStore(name).clear();
+    }
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Clear aborted before it was committed"));
+    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to clear stores"));
+  });
+}
+
+/**
  * Reset the shared database
  *
  * Deletes all data and recreates the database. Use with caution.

@@ -52,6 +52,8 @@ export interface UseCharacterLibraryResult {
   loading: boolean;
   /** Error state */
   error: string | null;
+  /** Where the sets live once storage is initialised; "localstorage" means IndexedDB was unavailable */
+  storageBackend: "indexeddb" | "localstorage" | null;
   /** Refresh the library */
   refresh: () => Promise<void>;
   /** Get a character set by ID */
@@ -93,6 +95,7 @@ export function useCharacterLibrary(options?: UseCharacterLibraryOptions): UseCh
   const [characterSets, setCharacterSets] = useState<SerializedCharacterSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [storageBackend, setStorageBackend] = useState<"indexeddb" | "localstorage" | null>(null);
   const [availableSizes, setAvailableSizes] = useState<{ width: number; height: number }[]>([]);
 
   // Load library on mount
@@ -103,6 +106,7 @@ export function useCharacterLibrary(options?: UseCharacterLibraryOptions): UseCh
 
       // Initialize storage
       await storage.initialize();
+      setStorageBackend(storage.backend ?? null);
 
       // Get all existing character set IDs from the database
       const existingSets = await storage.getAll();
@@ -366,6 +370,7 @@ export function useCharacterLibrary(options?: UseCharacterLibraryOptions): UseCh
     characterSets,
     loading,
     error,
+    storageBackend,
     refresh,
     getById,
     save,

@@ -24,6 +24,7 @@ import {
 export const characterEditorConfig: ToolConfig = {
   id: "character-editor",
   displayName: "Character ROM Editor",
+  itemNoun: "character sets",
   navigation: {
     basePath: "/tools/character-rom-editor",
     editPath: "/tools/character-rom-editor/edit",

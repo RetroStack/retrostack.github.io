@@ -29,6 +29,9 @@ export type { IEntityStorageBase, IEntityStorageExtended } from "@/core/lib/stor
  * Extends IEntityStorageExtended with character-editor-specific methods.
  */
 export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedCharacterSet> {
+  /** Which backend holds the data once initialised; absent for in-memory doubles */
+  readonly backend?: "indexeddb" | "localstorage";
+
   // Inherited from IEntityStorageExtended:
   // - initialize(): Promise<void>
   // - getById(id: string): Promise<SerializedCharacterSet | null>

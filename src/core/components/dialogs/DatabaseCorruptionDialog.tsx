@@ -20,8 +20,8 @@ export interface DatabaseCorruptionDialogProps {
   errorMessage?: string;
   /** Function to call when reset is requested */
   onReset: () => Promise<void>;
-  /** Display name of the tool (for the warning message) */
-  toolName?: string;
+  /** What the tool stores, plural, for the warning message (e.g. "character sets") */
+  itemNoun: string;
 }
 
 /**
@@ -32,7 +32,7 @@ export function DatabaseCorruptionDialog({
   isOpen,
   errorMessage,
   onReset,
-  toolName,
+  itemNoun,
 }: DatabaseCorruptionDialogProps) {
   const [isResetting, setIsResetting] = useState(false);
 
@@ -54,13 +54,6 @@ export function DatabaseCorruptionDialog({
     // This is intentionally a no-op to prevent dismissing without action
   };
 
-  // Build the item description based on the tool
-  const itemDescription = toolName === "Character ROM Editor"
-    ? "character sets"
-    : toolName === "Binary ROM Editor"
-    ? "binary documents"
-    : "data";
-
   return (
     <ConfirmDialog
       isOpen={isOpen}
@@ -75,12 +68,15 @@ export function DatabaseCorruptionDialog({
           )}
           <p>To recover, the database needs to be reset. This will:</p>
           <ul className="list-disc list-inside space-y-1 ml-2">
-            <li>Delete all locally stored {itemDescription}</li>
+            <li>Delete all locally stored {itemNoun}</li>
             <li>Reload the page to reinitialize the database</li>
             <li>Restore built-in items automatically</li>
           </ul>
           <p className="text-retro-amber">
-            Any custom {itemDescription} you created will be lost. Consider exporting important work before this happens.
+            Any custom {itemNoun} you created will be lost. Consider exporting important work before this happens.
+          </p>
+          <p className="text-xs text-gray-500">
+            If the database is too damaged to repair in place, all RetroStack data stored in this browser is removed instead.
           </p>
         </div>
       }

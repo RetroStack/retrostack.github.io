@@ -54,6 +54,8 @@ export interface ToolConfig {
   id: string;
   /** Display name for the tool */
   displayName: string;
+  /** What the tool stores, plural, for user-facing copy (e.g. "character sets") */
+  itemNoun: string;
   /** Navigation paths */
   navigation: ToolNavigationConfig;
   /** Storage keys */

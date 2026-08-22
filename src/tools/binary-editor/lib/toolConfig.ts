@@ -24,6 +24,7 @@ import {
 export const binaryEditorConfig: ToolConfig = {
   id: "binary-editor",
   displayName: "Binary ROM Editor",
+  itemNoun: "binary documents",
   navigation: {
     basePath: "/tools/binary-rom-editor",
     editPath: "/tools/binary-rom-editor/edit",

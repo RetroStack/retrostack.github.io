@@ -59,6 +59,7 @@ export function Page() {
     characterSets,
     loading,
     error,
+    storageBackend,
     refresh,
     deleteSet,
     saveAs,
@@ -386,6 +387,15 @@ export function Page() {
       )}
       renderContent={() => (
         <>
+          {storageBackend === "localstorage" && (
+            <p
+              role="status"
+              className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber"
+            >
+              This browser is not providing IndexedDB, so character sets are kept in localStorage. They stay
+              on this device but are not moved into the database if it becomes available later.
+            </p>
+          )}
           {error ? (
             <LibraryGridError error={error} onRetry={refresh} />
           ) : hasActiveFilters && filteredSets.length === 0 ? (

@@ -158,3 +158,60 @@ describe("corruption notifications", () => {
     }
   });
 });
+
+describe("resetDatabase", () => {
+  const BINARY_STORE = "binary-editor-documents";
+
+  async function withStore<T>(store: string, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+    const db = await openRaw(SHARED_DB_CONFIG.version);
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const tx = db.transaction([store], mode);
+        const request = run(tx.objectStore(store));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  it("clears only the character editor's stores and keys, leaving binary documents intact", async () => {
+    const { characterStorage, resetDatabase } = await freshStorage();
+    await characterStorage.save(createMockSerializedCharacterSet({ metadata: { name: "Doomed" } }));
+    await withStore(BINARY_STORE, "readwrite", (s) => s.put({ id: "rom-1", name: "Keep me", metadata: { updatedAt: 1 } }));
+    localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, "[]");
+    localStorage.setItem("retrostack-character-editor-autosave", "{}");
+    const reload = jest.fn();
+
+    await resetDatabase(reload);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(await readStoredSets()).toHaveLength(0);
+    expect(await withStore(BINARY_STORE, "readonly", (s) => s.getAll())).toHaveLength(1);
+    expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toBeNull();
+    expect(localStorage.getItem("retrostack-character-editor-autosave")).toBeNull();
+  });
+
+  it("deletes the whole database only when its stores cannot be cleared", async () => {
+    const { characterStorage, resetDatabase } = await freshStorage();
+    await characterStorage.initialize();
+    const transaction = jest
+      .spyOn(IDBDatabase.prototype, "transaction")
+      .mockImplementation(() => {
+        throw new DOMException("The database is corrupted.", "InvalidStateError");
+      });
+    const reload = jest.fn();
+
+    try {
+      await resetDatabase(reload);
+    } finally {
+      transaction.mockRestore();
+    }
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    const names = (await indexedDB.databases()).map((entry) => entry.name);
+    expect(names).not.toContain(SHARED_DB_CONFIG.name);
+  });
+});

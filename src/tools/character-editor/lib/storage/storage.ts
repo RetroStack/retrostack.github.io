@@ -11,11 +11,13 @@ import {
   CHARACTER_EDITOR_STORE_NAME,
   CHARACTER_EDITOR_SNAPSHOTS_STORE,
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
+  CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
 import {
   openSharedDatabase,
   closeSharedDatabase,
+  clearStores,
   type DatabaseOpenFailureReason,
 } from "@/core/lib/storage/database";
 import {
@@ -51,46 +53,57 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
 }
 
 /**
- * Delete the IndexedDB database and reload the page
- * This is the recovery mechanism for corrupted databases
+ * Recover from a corrupted database and reload the page.
+ *
+ * Empties only the character editor's own stores and localStorage keys. The
+ * database is shared with the binary editor, so deleting it outright - which
+ * this used to do - destroyed every binary document while the recovery dialog
+ * promised that only character sets would be lost. Deleting the whole database
+ * remains the last resort for a database too damaged to run a transaction on,
+ * and the dialog says so.
+ *
+ * @param reload Injected so tests can observe the reload without jsdom's
+ * navigation; production always reloads the page.
  */
-export async function resetDatabase(): Promise<void> {
+export async function resetDatabase(reload: () => void = () => window.location.reload()): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
-    // Close through the owner. Calling db.close() directly would close the
-    // connection that database.ts still holds in its module-level cache -
-    // onclose only fires for abnormal closures, so the cache would keep
-    // handing out a dead handle and every later transaction would throw
-    // InvalidStateError for the rest of the session.
-    const storage = characterStorage as unknown as { db: IDBDatabase | null };
-    storage.db = null;
-    closeSharedDatabase();
+    // Forget this module's handle; the shared opener keeps the connection the
+    // clear runs on, and the reload below re-initialises everything.
+    (characterStorage as unknown as { db: IDBDatabase | null }).db = null;
 
-    // Delete the database
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.deleteDatabase(DB_NAME);
-      request.onsuccess = () => {
-        sharedDatabaseCorruption.clear();
-        resolve();
-      };
-      request.onerror = () => {
-        reject(new Error("Failed to delete database"));
-      };
-      request.onblocked = () => {
-        // Database is blocked, but we'll still try to reload
-        sharedDatabaseCorruption.clear();
-        resolve();
-      };
-    });
+    try {
+      await clearStores([CHARACTER_EDITOR_STORE_NAME, CHARACTER_EDITOR_SNAPSHOTS_STORE]);
+    } catch (error) {
+      console.error(
+        "Could not clear the character editor's stores; deleting the shared database as a last resort:",
+        error
+      );
+      closeSharedDatabase();
+      await deleteSharedDatabase();
+    }
 
-    // Reload the page to reinitialize everything
-    window.location.reload();
+    const kvStorage = createLocalStorageWrapper();
+    kvStorage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK);
+    kvStorage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
+    sharedDatabaseCorruption.clear();
   } catch (error) {
     console.error("Failed to reset database:", error);
-    // Even if deletion fails, try to reload
-    window.location.reload();
   }
+
+  // Reload the page to reinitialize everything, whatever happened above.
+  reload();
+}
+
+/** Delete the whole shared database; resolves when blocked so the reload can proceed. */
+function deleteSharedDatabase(): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(new Error("Failed to delete database"));
+    request.onblocked = () => resolve();
+  });
 }
 
 /**
