@@ -3,23 +3,38 @@
  *
  * Provides offline functionality for the RetroStack PWA.
  *
- * Caching strategies:
- * - Content-hashed assets (/_next/static/), media and fonts: Cache-first
- * - Router data payloads (*.txt): Network-first - unhashed URLs whose contents
- *   reference the hashed chunks of one specific build
- * - HTML pages: Network-first with cache fallback
- * - Everything else same-origin: Network-first, since it is unhashed
+ * Two caches:
+ * - STATIC_CACHE ("retrostack-static"): content-hashed /_next/static/ assets
+ *   only. Their URLs change whenever their content does, so entries never go
+ *   stale and the cache deliberately survives deploys - a new build re-downloads
+ *   only the chunks that actually changed.
+ * - PAGES_CACHE ("retrostack-pages-<build>"): everything else served from this
+ *   origin - HTML, the router data payloads (*.txt), images, fonts, the
+ *   manifest and any other unhashed URL. These can change under the same URL,
+ *   so the cache is keyed by build and the previous build's copy is dropped on
+ *   activate.
+ *
+ * Strategies:
+ * - /_next/static/: cache-first (immutable)
+ * - Unhashed assets (images, fonts, manifest, css/js outside /_next/static/):
+ *   cache-first within a build
+ * - Router data payloads (*.txt): network-first - they reference the hashed
+ *   chunks of one specific build
+ * - HTML pages: network-first with the cached homepage as the offline fallback
+ *   for navigations only
+ * - Everything else same-origin: network-first
  *
  * CACHE_VERSION is rewritten at build time from the build ID; the literal
  * below is only the development fallback.
  */
 
 const CACHE_VERSION = "v4";
-const STATIC_CACHE = `retrostack-static-${CACHE_VERSION}`;
+const STATIC_CACHE = "retrostack-static";
 const PAGES_CACHE = `retrostack-pages-${CACHE_VERSION}`;
 
 /**
- * Static assets to precache on install
+ * Assets to precache on install. None of these are content-hashed, so they
+ * live in the build-keyed pages cache and are refreshed by every deploy.
  */
 const PRECACHE_ASSETS = [
   "/",
@@ -67,7 +82,7 @@ const PRECACHE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
+    caches.open(PAGES_CACHE).then((cache) => {
       return cache.addAll(PRECACHE_ASSETS);
     })
   );
@@ -85,10 +100,12 @@ self.addEventListener("activate", (event) => {
       return Promise.all(
         cacheNames
           .filter((name) => {
-            // Remove old versioned caches
+            // Drop the previous build's pages cache, and any cache from the
+            // era when the static cache was versioned too ("retrostack-static-
+            // <version>"). The unversioned static cache is kept on purpose.
             return (
-              (name.startsWith("retrostack-static-") && name !== STATIC_CACHE) ||
-              (name.startsWith("retrostack-pages-") && name !== PAGES_CACHE)
+              (name.startsWith("retrostack-pages-") && name !== PAGES_CACHE) ||
+              name.startsWith("retrostack-static-")
             );
           })
           .map((name) => caches.delete(name))
@@ -117,31 +134,38 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Content-hashed and immutable assets: Cache-first strategy
-  if (isStaticAsset(url)) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
+  // Content-hashed, immutable: cache-first in the cache that outlives deploys
+  if (isImmutableAsset(url)) {
+    event.respondWith(cacheFirst(event, request, STATIC_CACHE));
     return;
   }
 
-  // Router data payloads: Network-first. These have stable, unhashed URLs but
+  // Router data payloads: network-first. These have stable, unhashed URLs but
   // embed the hashed chunk paths of the build that produced them, and each
   // deploy deletes the previous build's chunks. Serving a stale one leaves the
   // client router pointing at files that now 404.
   if (isRouteDataPayload(url)) {
-    event.respondWith(networkFirst(request, PAGES_CACHE));
+    event.respondWith(networkFirst(event, request, PAGES_CACHE));
     return;
   }
 
-  // HTML pages: Network-first strategy with cache fallback
+  // HTML pages: network-first with the cached homepage as the offline fallback
   if (request.mode === "navigate" || request.headers.get("accept")?.includes("text/html")) {
-    event.respondWith(networkFirst(request, PAGES_CACHE));
+    event.respondWith(networkFirst(event, request, PAGES_CACHE));
     return;
   }
 
-  // Anything else same-origin is unhashed by definition (it did not match the
-  // immutable check above), so it cannot be safely served cache-first across a
-  // deploy. Network-first still caches the response for offline use.
-  event.respondWith(networkFirst(request, STATIC_CACHE));
+  // Unhashed assets (images, fonts, manifest): cache-first within a build.
+  // The build-keyed cache is what makes that safe across deploys.
+  if (isBuildAsset(url)) {
+    event.respondWith(cacheFirst(event, request, PAGES_CACHE));
+    return;
+  }
+
+  // Anything else same-origin is unhashed by definition, so it cannot be
+  // served cache-first. Network-first still caches the response for offline
+  // use, in the build-keyed cache.
+  event.respondWith(networkFirst(event, request, PAGES_CACHE));
 });
 
 // =============================================================================
@@ -149,15 +173,17 @@ self.addEventListener("fetch", (event) => {
 // =============================================================================
 
 /**
- * Check if a URL is a static asset that should be cached
+ * Content-hashed Next.js output: the URL changes whenever the content does.
  */
-function isStaticAsset(url) {
-  const pathname = url.pathname;
+function isImmutableAsset(url) {
+  return url.pathname.startsWith("/_next/static/");
+}
 
-  // Next.js static assets
-  if (pathname.startsWith("/_next/static/")) {
-    return true;
-  }
+/**
+ * Unhashed static files that are safe to serve cache-first within one build.
+ */
+function isBuildAsset(url) {
+  const pathname = url.pathname;
 
   // Common static file extensions
   if (pathname.match(/\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|webp)$/)) {
@@ -185,9 +211,24 @@ function isRouteDataPayload(url) {
 }
 
 /**
+ * Store a response without holding up the reply. The write is handed to
+ * event.waitUntil so the worker is not shut down mid-write, and a failed write
+ * (storage quota, an opaque response) is absorbed: it must neither fail the
+ * response that was already returned nor surface as an unhandled rejection.
+ */
+function storeInCache(event, cacheName, request, response) {
+  event.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) => cache.put(request, response))
+      .catch(() => undefined)
+  );
+}
+
+/**
  * Cache-first strategy: Try cache, then network
  */
-async function cacheFirst(request, cacheName) {
+async function cacheFirst(event, request, cacheName) {
   const cached = await caches.match(request);
   if (cached) {
     return cached;
@@ -196,8 +237,7 @@ async function cacheFirst(request, cacheName) {
   try {
     const response = await fetch(request);
     if (response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
+      storeInCache(event, cacheName, request, response.clone());
     }
     return response;
   } catch {
@@ -209,12 +249,11 @@ async function cacheFirst(request, cacheName) {
 /**
  * Network-first strategy: Try network, then cache
  */
-async function networkFirst(request, cacheName) {
+async function networkFirst(event, request, cacheName) {
   try {
     const response = await fetch(request);
     if (response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
+      storeInCache(event, cacheName, request, response.clone());
     }
     return response;
   } catch {
@@ -224,21 +263,16 @@ async function networkFirst(request, cacheName) {
       return cached;
     }
 
-    // No cache for this page - fall back to the cached homepage.
-    //
-    // Look in the pages cache explicitly first. "/" is also precached into the
-    // static cache at install time and is never refreshed there, and an
-    // unscoped caches.match() searches caches in creation order, so the frozen
-    // install-time copy would otherwise win over the fresh one that
-    // networkFirst has been keeping up to date.
-    const fallback =
-      (await caches.match("/", { cacheName: PAGES_CACHE })) ??
-      (await caches.match("/", { cacheName: STATIC_CACHE }));
-    if (fallback) {
-      return fallback;
+    // Only a navigation may fall back to the cached homepage. Any other request
+    // - a ROM example, a router payload, a JSON file - must get an error, not an
+    // HTML document standing in for the bytes the caller asked for.
+    if (request.mode === "navigate") {
+      const fallback = await caches.match("/", { cacheName: PAGES_CACHE });
+      if (fallback) {
+        return fallback;
+      }
     }
 
-    // Nothing available
     return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
   }
 }

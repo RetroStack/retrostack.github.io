@@ -115,7 +115,16 @@ export function ServiceWorkerRegistration() {
     // have been deleted by the deploy. Tell the user rather than reloading for
     // them - this app is an editor, and a forced reload could discard work
     // that has not been saved yet.
+    //
+    // controllerchange also fires when the very first worker claims a page
+    // that had no controller (first visit, hard reload, an evicted
+    // registration). That page is already on the newest version, so only a
+    // page that had a controller when it loaded has anything to reload for.
+    const hadController = navigator.serviceWorker.controller !== null;
     const handleControllerChange = () => {
+      if (!hadController) {
+        return;
+      }
       showToast("A new version of RetroStack is available. Reload to update.", "info");
     };
     navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
