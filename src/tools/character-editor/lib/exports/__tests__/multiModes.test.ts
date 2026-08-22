@@ -16,6 +16,7 @@ import {
 import type { RomEntry, MultiBinaryOptions } from "../multi";
 import { getRomColor } from "../multi";
 import type {
+  LayoutOptions,
   SlotLayoutOptions,
   PageAlignedLayoutOptions,
   BankedLayoutOptions,
@@ -578,5 +579,70 @@ describe("mirrored export truncation reaches the file", () => {
     const blob = createMultiRomBlob(rom);
 
     expect(blob.size).toBe(4);
+  });
+});
+
+describe("reported size matches the generated output", () => {
+  const romOf = (size: number): RomEntry[] => [
+    {
+      id: "a",
+      name: "rom",
+      size,
+      characters: [],
+      config: { width: 8, height: 8, padding: "right", bitDirection: "msb", byteOrder: "big" },
+    } as unknown as RomEntry,
+  ];
+
+  it("reports the ROM's own size when it exceeds the mirror target and truncation is off", () => {
+    const roms = romOf(64);
+    const options = {
+      mode: "mirrored",
+      targetSize: 32,
+      truncateToTarget: false,
+    } as unknown as LayoutOptions;
+
+    // Previously returned 32 while the export produced 64.
+    expect(calculateTotalSizeByMode(roms, options)).toBe(64);
+  });
+
+  it("reports the target size when truncation is on", () => {
+    const options = {
+      mode: "mirrored",
+      targetSize: 32,
+      truncateToTarget: true,
+    } as unknown as LayoutOptions;
+
+    expect(calculateTotalSizeByMode(romOf(64), options)).toBe(32);
+  });
+
+  it("reports the target size when the ROM is smaller than it", () => {
+    const options = {
+      mode: "mirrored",
+      targetSize: 64,
+      truncateToTarget: false,
+    } as unknown as LayoutOptions;
+
+    expect(calculateTotalSizeByMode(romOf(8), options)).toBe(64);
+  });
+
+  it("includes the pad word for an odd-sized split when padding is enabled", () => {
+    const options = {
+      mode: "split",
+      wordSize: 16,
+      oddSizeHandling: "pad",
+    } as unknown as LayoutOptions;
+
+    // 9 bytes at a 2-byte word: padded to 10, not floored to 8.
+    expect(calculateTotalSizeByMode(romOf(9), options)).toBe(10);
+  });
+
+  it("still truncates an odd-sized split when padding is disabled", () => {
+    const options = {
+      mode: "split",
+      wordSize: 16,
+      oddSizeHandling: "truncate",
+    } as unknown as LayoutOptions;
+
+    expect(calculateTotalSizeByMode(romOf(9), options)).toBe(8);
   });
 });

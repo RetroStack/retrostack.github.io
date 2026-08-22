@@ -551,12 +551,28 @@ export function calculateTotalSizeByMode(
       return maxUnits * unitSize * roms.length;
     }
 
-    case "mirrored":
-      return layoutOptions.targetSize;
+    case "mirrored": {
+      // generateMirroredBinary only produces targetSize when the ROM is smaller
+      // than it, or when truncation is switched on. A larger ROM with
+      // truncation off is emitted at its own size, so reporting targetSize
+      // unconditionally showed a figure the export would never produce.
+      const romSize = roms[0].size;
+      if (romSize <= layoutOptions.targetSize || layoutOptions.truncateToTarget) {
+        return layoutOptions.targetSize;
+      }
+      return romSize;
+    }
 
     case "split": {
       const bytesPerWord = layoutOptions.wordSize / 8;
-      const wordCount = Math.floor(roms[0].size / bytesPerWord);
+      // generateSplitBinary pads the ROM up to a whole number of words BEFORE
+      // computing the word count when oddSizeHandling is "pad". Flooring the
+      // unpadded size here reported a total short by up to one word.
+      const effectiveSize =
+        layoutOptions.oddSizeHandling === "pad"
+          ? Math.ceil(roms[0].size / bytesPerWord) * bytesPerWord
+          : roms[0].size;
+      const wordCount = Math.floor(effectiveSize / bytesPerWord);
       return wordCount * bytesPerWord;
     }
   }
