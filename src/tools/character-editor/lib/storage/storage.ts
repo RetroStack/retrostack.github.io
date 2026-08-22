@@ -767,30 +767,20 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
   await characterStorage.initialize();
   const db = (characterStorage as unknown as { db: IDBDatabase | null }).db;
 
-  // Check if required stores exist - if not, the database needs to be recreated
+  // This used to "repair" a missing snapshots store by calling
+  // indexedDB.deleteDatabase on DB_NAME. That name is the SHARED database, so
+  // a character-editor-only condition destroyed every binary editor document
+  // as well, with no warning and no confirmation. Its onblocked handler also
+  // resolved as though the delete had succeeded, so a blocked delete left the
+  // code reinitializing against the database it believed it had removed.
+  //
+  // Creating a missing store is the upgrade handler's job, and it now does it
+  // for every store on every version bump. Nothing here needs to delete data.
   if (db && !db.objectStoreNames.contains(CHARACTER_EDITOR_SNAPSHOTS_STORE)) {
-    console.warn("Database missing snapshots store, triggering recreation...");
-    db.close();
-
-    // Delete and recreate the database
-    await new Promise<void>((resolve) => {
-      const deleteRequest = indexedDB.deleteDatabase(DB_NAME);
-      deleteRequest.onsuccess = () => resolve();
-      deleteRequest.onerror = () => resolve(); // Continue even if delete fails
-      deleteRequest.onblocked = () => resolve();
-    });
-
-    // Reset the singleton and reinitialize
-    (characterStorage as unknown as { db: IDBDatabase | null; initialized: boolean }).db = null;
-    (
-      characterStorage as unknown as { db: IDBDatabase | null; initialized: boolean; initPromise: Promise<void> | null }
-    ).initialized = false;
-    (
-      characterStorage as unknown as { db: IDBDatabase | null; initialized: boolean; initPromise: Promise<void> | null }
-    ).initPromise = null;
-
-    await characterStorage.initialize();
-    return (characterStorage as unknown as { db: IDBDatabase | null }).db;
+    console.error(
+      `Database is missing the ${CHARACTER_EDITOR_SNAPSHOTS_STORE} store. ` +
+        "Snapshot operations will fail until the schema is upgraded."
+    );
   }
 
   return db;
