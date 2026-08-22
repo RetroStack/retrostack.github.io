@@ -224,8 +224,16 @@ async function networkFirst(request, cacheName) {
       return cached;
     }
 
-    // No cache for this page, try returning cached homepage as fallback
-    const fallback = await caches.match("/");
+    // No cache for this page - fall back to the cached homepage.
+    //
+    // Look in the pages cache explicitly first. "/" is also precached into the
+    // static cache at install time and is never refreshed there, and an
+    // unscoped caches.match() searches caches in creation order, so the frozen
+    // install-time copy would otherwise win over the fresh one that
+    // networkFirst has been keeping up to date.
+    const fallback =
+      (await caches.match("/", { cacheName: PAGES_CACHE })) ??
+      (await caches.match("/", { cacheName: STATIC_CACHE }));
     if (fallback) {
       return fallback;
     }

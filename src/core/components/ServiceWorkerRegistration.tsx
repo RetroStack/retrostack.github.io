@@ -52,10 +52,13 @@ async function requestPersistentStorage(): Promise<{
  *
  * @example
  * ```tsx
- * // In layout.tsx
+ * // In layout.tsx - must be INSIDE ToastProvider, since this component
+ * // calls useToast.
  * <body>
- *   <ToastProvider>{children}</ToastProvider>
- *   <ServiceWorkerRegistration />
+ *   <ToastProvider>
+ *     {children}
+ *     <ServiceWorkerRegistration />
+ *   </ToastProvider>
  * </body>
  * ```
  */
@@ -103,25 +106,50 @@ export function ServiceWorkerRegistration() {
       return;
     }
 
+    let checkInterval: ReturnType<typeof setInterval> | undefined;
+    let unmounted = false;
+
+    // A new worker takes control immediately (the worker calls skipWaiting and
+    // clients.claim), so an already-open page can have its controller swapped
+    // underneath it. Its cached chunks belong to the previous build and may
+    // have been deleted by the deploy. Tell the user rather than reloading for
+    // them - this app is an editor, and a forced reload could discard work
+    // that has not been saved yet.
+    const handleControllerChange = () => {
+      showToast("A new version of RetroStack is available. Reload to update.", "info");
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+
     // Register service worker
     navigator.serviceWorker
       .register("/sw.js")
       .then((registration) => {
+        if (unmounted) {
+          return;
+        }
         // Check for updates every hour (silent updates)
-        const checkInterval = setInterval(
+        checkInterval = setInterval(
           () => {
             registration.update();
           },
           60 * 60 * 1000
         ); // 1 hour
-
-        // Cleanup interval on unmount
-        return () => clearInterval(checkInterval);
       })
       .catch((error) => {
         console.error("Service Worker registration failed:", error);
       });
-  }, []);
+
+    // Returning the cleanup from inside .then() would make it the promise's
+    // resolution value, not the effect's cleanup - the interval would then run
+    // for the lifetime of the page.
+    return () => {
+      unmounted = true;
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      if (checkInterval !== undefined) {
+        clearInterval(checkInterval);
+      }
+    };
+  }, [showToast]);
 
   return null;
 }
