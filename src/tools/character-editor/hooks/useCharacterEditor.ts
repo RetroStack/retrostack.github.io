@@ -76,6 +76,17 @@ export interface UseCharacterEditorResult
  * - Undo/redo history (useUndoRedo)
  * - Dirty state tracking
  */
+/**
+ * Upper bound on retained undo steps.
+ *
+ * Each entry holds a full copy of the editor state, including every character
+ * in the set. On the largest built-in set that is roughly 2 MB per entry, so
+ * without a bound a long editing session grows without limit until the tab
+ * runs out of memory. 100 matches the binary editor, which has always been
+ * bounded, and is far more undo depth than the UI exposes.
+ */
+const MAX_HISTORY_ENTRIES = 100;
+
 export function useCharacterEditor(initialCharacterSet: CharacterSet | null): UseCharacterEditorResult {
   // Initialize state
   const initialState: EditorState = initialCharacterSet
@@ -104,7 +115,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     startBatch,
     endBatch,
     clearHistory,
-  } = useHistoryBase<EditorState>(initialState);
+  } = useHistoryBase<EditorState>(initialState, MAX_HISTORY_ENTRIES);
 
   // Dirty state tracking
   const [isDirty, setIsDirty] = useState(false);

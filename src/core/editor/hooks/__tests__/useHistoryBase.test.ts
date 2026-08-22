@@ -1149,3 +1149,49 @@ describe("deepClone", () => {
     expect(deepClone([])).toEqual([]);
   });
 });
+
+describe("history bounding", () => {
+  it("retains only the most recent entries once the limit is reached", () => {
+    const { result } = renderHook(() => useHistoryBase<number>(0, 5));
+
+    act(() => {
+      for (let i = 1; i <= 20; i++) {
+        result.current.setState(i, `step-${i}`);
+      }
+    });
+
+    // Each entry holds a full copy of the editor state, so an unbounded
+    // history grows until the tab runs out of memory. The bound must evict the
+    // oldest entries, never the newest.
+    expect(result.current.history.length).toBeLessThanOrEqual(6);
+    expect(result.current.state).toBe(20);
+  });
+
+  it("keeps undo working right up to the retained limit", () => {
+    const { result } = renderHook(() => useHistoryBase<number>(0, 3));
+
+    act(() => {
+      for (let i = 1; i <= 10; i++) {
+        result.current.setState(i, `step-${i}`);
+      }
+    });
+
+    act(() => {
+      result.current.undo();
+    });
+
+    expect(result.current.state).toBe(9);
+  });
+
+  it("is unbounded when no limit is given", () => {
+    const { result } = renderHook(() => useHistoryBase<number>(0));
+
+    act(() => {
+      for (let i = 1; i <= 50; i++) {
+        result.current.setState(i, `step-${i}`);
+      }
+    });
+
+    expect(result.current.history.length).toBeGreaterThan(40);
+  });
+});
