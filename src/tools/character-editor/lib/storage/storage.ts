@@ -278,140 +278,75 @@ class CharacterStorage implements ICharacterSetStorage {
           store.createIndex("by-system", "metadata.system", { unique: false });
           store.createIndex("by-locale", "metadata.locale", { unique: false });
         } else {
-          // Migration from v1 to v2: add manufacturer/system indexes and fields
-          if (oldVersion < 2) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
+          const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
 
-            // Add new indexes if they don't exist
+          // Indexes introduced by later schema versions. Index creation does
+          // not depend on record contents, so it stays outside the pass below.
+          if (oldVersion < 2) {
             if (!store.indexNames.contains("by-manufacturer")) {
               store.createIndex("by-manufacturer", "metadata.manufacturer", { unique: false });
             }
             if (!store.indexNames.contains("by-system")) {
               store.createIndex("by-system", "metadata.system", { unique: false });
             }
-
-            // Migrate existing records to add manufacturer/system fields
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Add manufacturer/system fields if missing
-                if (record.metadata && record.metadata.manufacturer === undefined) {
-                  record.metadata.manufacturer = "";
-                }
-                if (record.metadata && record.metadata.system === undefined) {
-                  record.metadata.system = "";
-                }
-                cursor.update(record);
-                cursor.continue();
-              }
-            };
+          }
+          if (oldVersion < 4 && !store.indexNames.contains("by-locale")) {
+            store.createIndex("by-locale", "metadata.locale", { unique: false });
           }
 
-          // Migration from v2 to v3: add isPinned field
-          if (oldVersion < 3) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-
-            // Migrate existing records to add isPinned field
+          // Every record-level migration is applied in ONE cursor pass.
+          //
+          // Each of these used to open its own cursor over the same store in
+          // the same versionchange transaction. Those cursors interleave, so a
+          // later one could read a record before an earlier one had written to
+          // it and then write its own copy back, discarding that change.
+          // Upgrades crossing a single version boundary happened to be safe;
+          // anything crossing two or more silently dropped fields.
+          if (oldVersion < 9) {
             const cursorRequest = store.openCursor();
             cursorRequest.onsuccess = (e) => {
               const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Add isPinned field if missing
-                if (record.metadata && record.metadata.isPinned === undefined) {
-                  record.metadata.isPinned = false;
-                }
-                cursor.update(record);
-                cursor.continue();
+              if (!cursor) {
+                return;
               }
-            };
-          }
 
-          // Migration from v3 to v4: add locale field and index
-          if (oldVersion < 4) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
+              const record = cursor.value;
+              const metadata = record.metadata;
 
-            // Add locale index if it doesn't exist
-            if (!store.indexNames.contains("by-locale")) {
-              store.createIndex("by-locale", "metadata.locale", { unique: false });
-            }
-
-            // Migrate existing records to add locale field
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Add locale field if missing
-                if (record.metadata && record.metadata.locale === undefined) {
-                  record.metadata.locale = "";
+              if (metadata) {
+                // v2: manufacturer and system
+                if (oldVersion < 2) {
+                  if (metadata.manufacturer === undefined) metadata.manufacturer = "";
+                  if (metadata.system === undefined) metadata.system = "";
                 }
-                cursor.update(record);
-                cursor.continue();
-              }
-            };
-          }
-
-          // Migration from v6 to v7: add notes field
-          if (oldVersion < 7) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-
-            // Migrate existing records to add notes field
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Add notes field if missing
-                if (record.metadata && record.metadata.notes === undefined) {
-                  record.metadata.notes = [];
+                // v3: isPinned
+                if (oldVersion < 3 && metadata.isPinned === undefined) {
+                  metadata.isPinned = false;
                 }
-                cursor.update(record);
-                cursor.continue();
-              }
-            };
-          }
-
-          // Migration v8: add origin field
-          if (oldVersion < 8) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-
-            // Migrate existing records to add origin field
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Add origin field if missing
-                // Built-in sets get "binary", user sets get "created"
-                if (record.metadata && record.metadata.origin === undefined) {
-                  record.metadata.origin = record.metadata.isBuiltIn ? "binary" : "created";
+                // v4: locale
+                if (oldVersion < 4 && metadata.locale === undefined) {
+                  metadata.locale = "";
                 }
-                cursor.update(record);
-                cursor.continue();
-              }
-            };
-          }
-
-          // Migration v9: convert "imported" origin to specific import types
-          // "imported" is no longer valid - convert to "binary" (most common import type)
-          if (oldVersion < 9 && oldVersion >= 8) {
-            const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (cursor) {
-                const record = cursor.value;
-                // Convert "imported" to "binary"
-                if (record.metadata && record.metadata.origin === "imported") {
-                  record.metadata.origin = "binary";
-                  cursor.update(record);
+                // v7: notes
+                if (oldVersion < 7 && metadata.notes === undefined) {
+                  metadata.notes = [];
                 }
-                cursor.continue();
+                // v8: origin, derived from whether the set ships with the app
+                if (oldVersion < 8 && metadata.origin === undefined) {
+                  metadata.origin = metadata.isBuiltIn ? "binary" : "created";
+                }
+                // v9: the "imported" origin was retired in favour of specific
+                // import types. This was previously gated on oldVersion >= 8,
+                // so a database at v7 or older kept any "imported" value
+                // forever. The conversion rewrites only that exact value, so
+                // running it on every upgrade is safe.
+                if (oldVersion < 9 && metadata.origin === "imported") {
+                  metadata.origin = "binary";
+                }
               }
+
+              cursor.update(record);
+              cursor.continue();
             };
           }
         }
