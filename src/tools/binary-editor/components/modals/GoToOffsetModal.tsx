@@ -79,24 +79,11 @@ export function GoToOffsetModal({
   dataLength,
   defaultBase = "hex",
 }: GoToOffsetModalProps) {
-  // Track modal opens to reset form state
-  const [openCount, setOpenCount] = useState(0);
-  const wasOpenRef = useRef(false);
-
-  // Detect when modal opens and increment counter to reset form
-  // This is an intentional pattern for resetting form state when a modal opens
-  useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional reset on modal open
-      setOpenCount((c) => c + 1);
-    }
-    wasOpenRef.current = isOpen;
-  }, [isOpen]);
-
+  // The modal is mounted only while open, so the inner form gets fresh state
+  // from React on every open - no reset counter or remount key needed.
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="sm" ariaLabel="Go to offset">
       <GoToOffsetForm
-        key={openCount}
         onClose={onClose}
         onGoTo={onGoTo}
         currentOffset={currentOffset}

@@ -22,10 +22,11 @@ import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { formatFileSize, formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
 import {
   parseHighlightParams,
-  getBinaryEditorNavData,
-  getNavDataBytes,
-  isFromCharacterEditor,
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
+import {
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
+} from "@/tools/binary-editor/lib/storage/keys";
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
 import { EditorHeader } from "@/tools/binary-editor/components/editor/EditorHeader";
@@ -149,37 +150,14 @@ export function Page() {
       setIsInitialLoading(true);
 
       try {
-        // Check if coming from Character Editor
-        if (isFromCharacterEditor(searchParams)) {
-          const navData = getBinaryEditorNavData();
-          if (navData) {
-            const bytes = getNavDataBytes(navData);
-            if (bytes) {
-              const doc = createDocumentFromFile({ name: navData.fileName } as File, bytes);
-              setInitialDocument(doc);
-
-              // Apply highlight if provided
-              if (navData.highlightStart !== undefined && navData.highlightEnd !== undefined) {
-                setHighlightedRegion({
-                  start: navData.highlightStart,
-                  end: navData.highlightEnd,
-                });
-              }
-
-              setIsInitialLoading(false);
-              return;
-            }
-          }
-        }
-
         // Check for pending file in sessionStorage (from landing page or library)
-        const pendingFileBase64 = sessionStorage.getItem("binary-editor-pending-file");
-        const pendingFileName = sessionStorage.getItem("binary-editor-pending-filename");
+        const pendingFileBase64 = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
+        const pendingFileName = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
 
         if (pendingFileBase64 && pendingFileName) {
           // Clear the pending file data
-          sessionStorage.removeItem("binary-editor-pending-file");
-          sessionStorage.removeItem("binary-editor-pending-filename");
+          sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
+          sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
 
           // Convert Base64 to bytes
           const bytes = base64ToBytes(pendingFileBase64);
@@ -772,28 +750,32 @@ export function Page() {
       </div>
 
       {/* Snapshots Modal */}
-      <SnapshotsModal
-        isOpen={modals.isOpen("snapshots")}
-        onClose={() => modals.close("snapshots")}
-        snapshots={snapshots.snapshots}
-        loading={snapshots.loading}
-        count={snapshots.count}
-        maxSnapshots={snapshots.maxSnapshots}
-        isAtCapacity={snapshots.isAtCapacity}
-        onCreateSnapshot={handleCreateSnapshot}
-        onRestoreSnapshot={handleRestoreSnapshot}
-        onDeleteSnapshot={handleDeleteSnapshot}
-        onRenameSnapshot={handleRenameSnapshot}
-      />
+      {modals.isOpen("snapshots") && (
+        <SnapshotsModal
+          isOpen
+          onClose={() => modals.close("snapshots")}
+          snapshots={snapshots.snapshots}
+          loading={snapshots.loading}
+          count={snapshots.count}
+          maxSnapshots={snapshots.maxSnapshots}
+          isAtCapacity={snapshots.isAtCapacity}
+          onCreateSnapshot={handleCreateSnapshot}
+          onRestoreSnapshot={handleRestoreSnapshot}
+          onDeleteSnapshot={handleDeleteSnapshot}
+          onRenameSnapshot={handleRenameSnapshot}
+        />
+      )}
 
       {/* Share Modal */}
-      <ShareModal
-        isOpen={modals.isOpen("share")}
-        onClose={() => modals.close("share")}
-        name={editor.document?.name || "Untitled"}
-        data={editor.data}
-        description={editor.document?.metadata.description}
-      />
+      {modals.isOpen("share") && (
+        <ShareModal
+          isOpen
+          onClose={() => modals.close("share")}
+          name={editor.document?.name || "Untitled"}
+          data={editor.data}
+          description={editor.document?.metadata.description}
+        />
+      )}
 
       {/* Clear History Dialog */}
       <ConfirmDialog
@@ -832,13 +814,15 @@ export function Page() {
       />
 
       {/* Metadata Edit Modal */}
-      <MetadataEditModal
-        isOpen={modals.isOpen("metadata")}
-        onClose={() => modals.close("metadata")}
-        metadata={editor.document?.metadata || null}
-        onSave={handleSaveMetadata}
-        isSaving={isSaving}
-      />
+      {modals.isOpen("metadata") && (
+        <MetadataEditModal
+          isOpen
+          onClose={() => modals.close("metadata")}
+          metadata={editor.document?.metadata || null}
+          onSave={handleSaveMetadata}
+          isSaving={isSaving}
+        />
+      )}
 
       {/* Keyboard Shortcuts Help */}
       <KeyboardShortcutsHelp
@@ -849,13 +833,15 @@ export function Page() {
       />
 
       {/* Save As Modal */}
-      <SaveAsModal
-        isOpen={modals.isOpen("saveAs")}
-        onClose={() => modals.close("saveAs")}
-        currentName={editor.document?.name}
-        onCheckNameExists={nameExists}
-        onSave={handleSaveAsConfirm}
-      />
+      {modals.isOpen("saveAs") && (
+        <SaveAsModal
+          isOpen
+          onClose={() => modals.close("saveAs")}
+          currentName={editor.document?.name}
+          onCheckNameExists={nameExists}
+          onSave={handleSaveAsConfirm}
+        />
+      )}
     </ToolLayout>
   );
 }
