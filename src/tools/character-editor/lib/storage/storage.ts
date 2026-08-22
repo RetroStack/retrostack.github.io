@@ -14,6 +14,7 @@ import {
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
 import { openSharedDatabase, closeSharedDatabase } from "@/core/lib/storage/database";
+import { isCorruptionError } from "@/core/lib/storage/corruption";
 
 /**
  * Database corruption state
@@ -73,29 +74,6 @@ function clearCorruptionState(): void {
   corruptionState = { isCorrupted: false };
 }
 
-/**
- * Check if an error indicates database corruption
- */
-function isCorruptionError(error: unknown): boolean {
-  if (error instanceof DOMException) {
-    // Common IndexedDB corruption errors
-    const corruptionErrorNames = ["InvalidStateError", "UnknownError", "DataError", "ConstraintError", "AbortError"];
-    if (corruptionErrorNames.includes(error.name)) {
-      return true;
-    }
-    // Check error message for corruption indicators
-    const message = error.message?.toLowerCase() ?? "";
-    if (
-      message.includes("corrupt") ||
-      message.includes("invalid") ||
-      message.includes("database") ||
-      message.includes("version")
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
 
 /**
  * Delete the IndexedDB database and reload the page

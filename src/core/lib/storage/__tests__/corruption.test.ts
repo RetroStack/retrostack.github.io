@@ -606,3 +606,26 @@ describe("sharedDatabaseCorruption", () => {
     unsubscribe();
   });
 });
+
+describe("VersionError is not corruption", () => {
+  it("does not classify a downgrade as a corrupted database", () => {
+    // Rolling a deploy back makes indexedDB.open reject with VersionError.
+    // The character editor used to carry its own copy of this check that
+    // matched any message containing "version" or "database", so a rollback
+    // was reported as corruption and the user was offered a dialog whose
+    // confirm button deletes their data - to fix a database that was fine.
+    const error = new DOMException(
+      "The requested version (13) is less than the existing version (14).",
+      "VersionError"
+    );
+
+    expect(isCorruptionError(error)).toBe(false);
+  });
+
+  it("does not classify a missing store as a corrupted database", () => {
+    // NotFoundError is what an older schema looks like, not a broken one.
+    const error = new DOMException("No objectStore named x in this database", "NotFoundError");
+
+    expect(isCorruptionError(error)).toBe(false);
+  });
+});
