@@ -496,9 +496,7 @@ export class FontParseController {
         );
         this.workerCancel = cancel;
 
-        const result = await promise;
-        this.workerCancel = null;
-        return result;
+        return await promise;
       } catch (error) {
         // If worker fails (not cancelled), fall back to main thread
         if (error instanceof Error && error.message !== "Cancelled") {
@@ -506,6 +504,10 @@ export class FontParseController {
         } else {
           throw error;
         }
+      } finally {
+        // Cleared on every outcome, so a failed or cancelled worker parse does
+        // not leave the controller reporting itself active.
+        this.workerCancel = null;
       }
     }
 
@@ -516,14 +518,16 @@ export class FontParseController {
 
     // Fall back to chunked main-thread parsing
     this.abortController = new AbortController();
-    const result = await parseFontChunked(
-      file,
-      options,
-      this.abortController.signal,
-      onProgress
-    );
-    this.abortController = null;
-    return result;
+    try {
+      return await parseFontChunked(
+        file,
+        options,
+        this.abortController.signal,
+        onProgress
+      );
+    } finally {
+      this.abortController = null;
+    }
   }
 
   /**

@@ -10,13 +10,42 @@
  * - FontParseController state management
  * - debounce utility
  *
- * Note: The fontImport module uses import.meta.url for Web Worker creation,
- * which is not supported in Jest's CommonJS environment. We use a manual
- * mock in __mocks__/fontImport.ts that provides the same utility functions.
+ * The Worker is constructed in fontImportWorkerFactory.ts so that the real
+ * FontParseController can be exercised here: that factory is mocked (factory
+ * form, so its import.meta.url is never compiled) and hands out a stub worker
+ * the tests drive through the same postMessage/onmessage protocol as the real
+ * one. Everything else under test is the shipped code.
  */
 
-// Tell Jest to use the manual mock
-jest.mock("../fontImport");
+import type { WorkerResponse } from "@/tools/character-editor/lib/import/fontImportWorker";
+
+interface StubWorker {
+  postMessage: jest.Mock;
+  terminate: jest.Mock;
+  onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  emit: (data: WorkerResponse) => void;
+}
+
+const mockWorkers: StubWorker[] = [];
+
+function mockCreateStubWorker(): StubWorker {
+  const worker: StubWorker = {
+    postMessage: jest.fn(),
+    terminate: jest.fn(),
+    onmessage: null,
+    onerror: null,
+    emit(data) {
+      this.onmessage?.({ data } as MessageEvent<WorkerResponse>);
+    },
+  };
+  mockWorkers.push(worker);
+  return worker;
+}
+
+jest.mock("../fontImportWorkerFactory", () => ({
+  createFontImportWorker: jest.fn(() => mockCreateStubWorker()),
+}));
 
 import {
   getDefaultFontImportOptions,
@@ -676,9 +705,112 @@ describe("FontParseController", () => {
   });
 });
 
-// ============================================================================
-// debounce Tests
-// ============================================================================
+describe("FontParseController with the real worker protocol", () => {
+  const options = getDefaultFontImportOptions();
+  const fontFile = () => new File([new Uint8Array(16)], "font.ttf", { type: "font/ttf" });
+
+  // The manager keeps a single worker for the module's lifetime, so every test
+  // shares the first stub and must wait for ITS OWN parse request to be posted.
+  const latestWorker = () => mockWorkers[mockWorkers.length - 1];
+  const postedParseRequests = () => {
+    const worker = latestWorker();
+    return worker ? worker.postMessage.mock.calls.map((call) => call[0]).filter((m) => m?.type === "parse") : [];
+  };
+
+  /** Polls with real timers until the condition holds (file reads are async). */
+  async function until(condition: () => boolean): Promise<void> {
+    for (let i = 0; i < 400 && !condition(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(condition()).toBe(true);
+  }
+
+  async function startParse(controller: FontParseController, onProgress?: (processed: number, total: number) => void) {
+    const before = postedParseRequests().length;
+    const pending = controller.parse(fontFile(), options, onProgress);
+    await until(() => postedParseRequests().length > before);
+    return { pending, worker: latestWorker(), request: postedParseRequests()[before] };
+  }
+
+  const result = (id: string): WorkerResponse => ({
+    type: "result",
+    id,
+    characters: [],
+    fontFamily: "Stub Font",
+    importedCount: 0,
+    missingCount: 0,
+  });
+
+  beforeAll(() => {
+    // The controller only uses the worker when these exist; jsdom has neither.
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.Worker ??= class {};
+    g.OffscreenCanvas ??= class {};
+  });
+
+  beforeEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("hands the font bytes and options to the worker and resolves with its result", async () => {
+    const controller = new FontParseController();
+    const onProgress = jest.fn();
+
+    const { pending, worker, request } = await startParse(controller, onProgress);
+
+    expect(request.options).toEqual(options);
+    expect(request.fontData).toBeInstanceOf(ArrayBuffer);
+    expect(controller.isActive()).toBe(true);
+
+    worker.emit({ type: "progress", id: request.id, processed: 4, total: 95 });
+    expect(onProgress).toHaveBeenCalledWith(4, 95);
+
+    worker.emit(result(request.id));
+    await expect(pending).resolves.toEqual({
+      characters: [],
+      fontFamily: "Stub Font",
+      importedCount: 0,
+      missingCount: 0,
+    });
+    expect(controller.isActive()).toBe(false);
+  });
+
+  it("cancel() during a worker parse tells the worker and rejects with Cancelled", async () => {
+    const controller = new FontParseController();
+    const { pending, worker, request } = await startParse(controller);
+
+    controller.cancel();
+
+    expect(worker.postMessage).toHaveBeenLastCalledWith({ type: "cancel", id: request.id });
+    await expect(pending).rejects.toThrow("Cancelled");
+    expect(controller.isCancelled()).toBe(true);
+    expect(controller.isActive()).toBe(false);
+  });
+
+  it("parse() clears an earlier cancellation", async () => {
+    const controller = new FontParseController();
+    controller.cancel();
+
+    const { pending, worker, request } = await startParse(controller);
+    expect(controller.isCancelled()).toBe(false);
+
+    worker.emit(result(request.id));
+    await expect(pending).resolves.toBeDefined();
+  });
+
+  it("is idle again after a parse fails", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const controller = new FontParseController();
+    const { pending, worker, request } = await startParse(controller);
+
+    // The worker gives up; the main-thread fallback cannot parse 16 zero bytes either.
+    worker.emit({ type: "error", id: request.id, error: "worker exploded" });
+    await expect(pending).rejects.toThrow();
+
+    expect(controller.isActive()).toBe(false);
+    warn.mockRestore();
+  });
+});
 
 describe("debounce", () => {
   beforeEach(() => {
