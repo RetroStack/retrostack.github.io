@@ -93,6 +93,9 @@ export function createMockConfig(overrides?: Partial<CharacterSetConfig>): Chara
     height: 8,
     padding: "right",
     bitDirection: "msb",
+    // Matches createDefaultConfig. Omitting it made the mock diverge from real
+    // configs, which hid the fact that share links were dropping this field.
+    byteOrder: "big",
     ...overrides,
   };
 }

@@ -43,7 +43,12 @@ const SHARE_VERSION_PREFIX = "2:";
  * Binary format before compression:
  * [width:1][height:1][flags:1][name:UTF8\0][desc:UTF8\0][character data]
  *
- * flags byte: bit0=padding(left=1), bit1=bitDir(lsb=1)
+ * flags byte: bit0=padding(left=1), bit1=bitDir(lsb=1), bit2=byteOrder(little=1)
+ *
+ * bit2 was added after the format shipped. Links minted before that have it
+ * unset, which decodes to "big" - already the documented default - so every
+ * previously shared link still decodes byte for byte and no version bump was
+ * needed. Bits 3-7 remain free.
  */
 export function encodeCharacterSet(
   name: string,
@@ -59,7 +64,10 @@ export function encodeCharacterSet(
   const descBytes = encoder.encode(description);
 
   // Build flags byte
-  const flags = (config.padding === "left" ? 1 : 0) | (config.bitDirection === "lsb" ? 2 : 0);
+  const flags =
+    (config.padding === "left" ? 1 : 0) |
+    (config.bitDirection === "lsb" ? 2 : 0) |
+    (config.byteOrder === "little" ? 4 : 0);
 
   // Calculate total size: 3 header bytes + name + null + desc + null + data
   const headerSize = 3 + nameBytes.length + 1 + descBytes.length + 1;
@@ -116,6 +124,7 @@ export function decodeCharacterSet(encoded: string): {
 
     const padding = flags & 1 ? "left" : "right";
     const bitDirection = flags & 2 ? "lsb" : "msb";
+    const byteOrder = flags & 4 ? "little" : "big";
 
     // Parse null-terminated strings
     const decoder = new TextDecoder();
@@ -145,6 +154,11 @@ export function decodeCharacterSet(encoded: string): {
       height,
       padding: padding as CharacterSetConfig["padding"],
       bitDirection: bitDirection as CharacterSetConfig["bitDirection"],
+      // Encoding honoured config.byteOrder but decoding used to rebuild the
+      // config without it, so parseCharacterRom fell back to "big". Sharing a
+      // set wider than 8 pixels with little-endian rows produced byte-swapped
+      // glyphs at the other end.
+      byteOrder: byteOrder as CharacterSetConfig["byteOrder"],
     };
 
     const characters = parseCharacterRom(binaryData, config);

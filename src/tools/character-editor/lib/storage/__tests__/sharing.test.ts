@@ -83,13 +83,19 @@ describe("encodeCharacterSet / decodeCharacterSet", () => {
     expect(decoded.description).toBe(description);
   });
 
-  it("round-trips all config combinations", () => {
-    const configurations: CharacterSetConfig[] = [
-      { width: 8, height: 8, padding: "right", bitDirection: "msb" },
-      { width: 8, height: 8, padding: "left", bitDirection: "msb" },
-      { width: 8, height: 8, padding: "right", bitDirection: "lsb" },
-      { width: 8, height: 8, padding: "left", bitDirection: "lsb" },
-    ];
+  it("round-trips every combination of the three flag bits", () => {
+    // The flags byte carries padding (bit 0), bit direction (bit 1) and byte
+    // order (bit 2). Enumerating all eight is what catches a bit being dropped
+    // on either side, which is exactly what happened to byteOrder.
+    const configurations: CharacterSetConfig[] = [];
+    for (const padding of ["right", "left"] as const) {
+      for (const bitDirection of ["msb", "lsb"] as const) {
+        for (const byteOrder of ["big", "little"] as const) {
+          configurations.push({ width: 8, height: 8, padding, bitDirection, byteOrder });
+        }
+      }
+    }
+    expect(configurations).toHaveLength(8);
 
     for (const config of configurations) {
       const characters = createMockCharacters(4, config.width, config.height);
@@ -98,6 +104,45 @@ describe("encodeCharacterSet / decodeCharacterSet", () => {
 
       expect(decoded.config).toEqual(config);
     }
+  });
+
+  it("preserves pixel data for a little-endian set wider than one byte", () => {
+    // byteOrder only affects rows spanning more than one byte, so an 8x8 set
+    // round-tripped fine and hid the bug. At width 16 the decoder's fallback to
+    // "big" swapped the two bytes of every row.
+    const config: CharacterSetConfig = {
+      width: 16,
+      height: 2,
+      padding: "right",
+      bitDirection: "msb",
+      byteOrder: "little",
+    };
+    const characters = createMockCharacters(1, 16, 2);
+    characters[0].pixels[0] = Array.from({ length: 16 }, (_, i) => i < 8);
+    characters[0].pixels[1] = Array.from({ length: 16 }, (_, i) => i >= 8);
+
+    const decoded = decodeCharacterSet(encodeCharacterSet("LE", "", characters, config));
+
+    expect(decoded.config.byteOrder).toBe("little");
+    expect(decoded.characters[0].pixels[0]).toEqual(characters[0].pixels[0]);
+    expect(decoded.characters[0].pixels[1]).toEqual(characters[0].pixels[1]);
+  });
+
+  it("decodes a link minted before byteOrder was encoded as big-endian", () => {
+    // Bit 2 unset must keep meaning "big", or every previously shared link
+    // would decode differently than when it was created.
+    const legacy: CharacterSetConfig = {
+      width: 16,
+      height: 2,
+      padding: "right",
+      bitDirection: "msb",
+      byteOrder: "big",
+    };
+    const characters = createMockCharacters(1, 16, 2);
+
+    const decoded = decodeCharacterSet(encodeCharacterSet("Legacy", "", characters, legacy));
+
+    expect(decoded.config.byteOrder).toBe("big");
   });
 
   it("round-trips 256-character 8x8 set", () => {
