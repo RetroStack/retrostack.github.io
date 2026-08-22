@@ -433,7 +433,19 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
         updateCharacter(newChar);
       }
     },
-    [tool, drawValue, brushSize, isShapeTool, getCharacter, updateCharacter, startBatch, selection, isPointInSelection],
+    [
+      tool,
+      drawValue,
+      brushSize,
+      isShapeTool,
+      getCharacter,
+      updateCharacter,
+      startBatch,
+      selection,
+      isPointInSelection,
+      pendingMove,
+      commitMoveInternal,
+    ],
   );
 
   // Handle pointer move
@@ -507,6 +519,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
       isSelecting,
       isMovingSelection,
       selection,
+      pendingMove,
       getCharacter,
       updateCharacter,
     ],

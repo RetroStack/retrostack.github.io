@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Modal, ModalHeader, ModalContent, ModalFooter, ModalActions } from "../Modal";
 
 // Mock useFocusTrap to avoid focus management side effects in tests
-jest.mock("@/lib/hooks/useFocusTrap", () => ({
+jest.mock("@/core/hooks/useFocusTrap", () => ({
   useFocusTrap: () => ({ current: null }),
 }));
 
@@ -446,13 +446,15 @@ describe("ModalActions", () => {
     it("applies cyan variant by default", () => {
       render(<ModalActions {...defaultActionProps} />);
       const confirmButton = screen.getByRole("button", { name: "Apply" });
-      expect(confirmButton).toHaveClass("bg-retro-cyan/20", "border-retro-cyan", "text-retro-cyan");
+      expect(confirmButton).toHaveClass("btn-neon", "btn-neon-cyan");
+      expect(confirmButton).not.toHaveClass("btn-neon-pink");
     });
 
     it("applies pink variant", () => {
       render(<ModalActions {...defaultActionProps} confirmVariant="pink" />);
       const confirmButton = screen.getByRole("button", { name: "Apply" });
-      expect(confirmButton).toHaveClass("bg-retro-pink/20", "border-retro-pink", "text-retro-pink");
+      expect(confirmButton).toHaveClass("btn-neon", "btn-neon-pink");
+      expect(confirmButton).not.toHaveClass("btn-neon-cyan");
     });
 
     it("applies danger variant", () => {

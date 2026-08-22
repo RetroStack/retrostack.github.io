@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { ConfirmDialog } from "../ConfirmDialog";
 
 // Mock the useFocusTrap hook to avoid focus trap complexity in tests
-jest.mock("@/lib/hooks/useFocusTrap", () => ({
+jest.mock("@/core/hooks/useFocusTrap", () => ({
   useFocusTrap: () => ({ current: null }),
 }));
 
