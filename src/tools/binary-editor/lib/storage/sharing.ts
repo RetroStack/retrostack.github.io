@@ -12,8 +12,6 @@ import {
   base64urlDecode,
   compressData,
   decompressData,
-  MAX_RECOMMENDED_URL_LENGTH,
-  MAX_URL_LENGTH,
   extractFromUrl,
   getHashFromUrl,
   isUrlWithinRecommendedLength,
@@ -38,12 +36,6 @@ export {
  * Share format version prefix
  */
 const SHARE_VERSION_PREFIX = "1:";
-
-/**
- * Maximum recommended file size for sharing (in bytes)
- * After compression, files larger than this may exceed URL limits
- */
-export const MAX_RECOMMENDED_SIZE = 2048;
 
 /**
  * Shared binary data structure
@@ -162,66 +154,4 @@ export function createShareUrl(encoded: string): string {
       : "/tools/binary-rom-editor/shared";
 
   return `${baseUrl}#${encoded}`;
-}
-
-/**
- * Estimate the URL length for binary data with compression.
- *
- * Compression ratio varies based on content:
- * - Repetitive data: ~10-30% of original
- * - Random/varied data: ~70-100% of original
- *
- * We use a conservative 60% compression ratio for estimates.
- */
-export function estimateUrlLength(dataSize: number): number {
-  // Header overhead: name/desc (estimate ~50 chars average)
-  const headerOverhead = 50;
-
-  // Conservative compression ratio: assume 60% of original size
-  const compressedBytes = Math.ceil((dataSize + headerOverhead) * 0.6);
-
-  // Base64url encoding adds ~33% overhead, plus "1:" prefix
-  const base64Length = Math.ceil(compressedBytes * 1.34) + 2;
-
-  // URL base path overhead
-  const urlOverhead = 50;
-
-  return base64Length + urlOverhead;
-}
-
-/**
- * Check if binary data can be shared
- */
-export function canShare(dataSize: number): {
-  canShare: boolean;
-  estimatedLength: number;
-  status: "ok" | "warning" | "error";
-  message: string;
-} {
-  const estimatedLength = estimateUrlLength(dataSize);
-
-  if (estimatedLength <= MAX_RECOMMENDED_URL_LENGTH) {
-    return {
-      canShare: true,
-      estimatedLength,
-      status: "ok",
-      message: "Binary data can be shared",
-    };
-  }
-
-  if (estimatedLength <= MAX_URL_LENGTH) {
-    return {
-      canShare: true,
-      estimatedLength,
-      status: "warning",
-      message: `URL may be too long for some platforms (~${estimatedLength} chars). Consider exporting the file instead.`,
-    };
-  }
-
-  return {
-    canShare: false,
-    estimatedLength,
-    status: "error",
-    message: `Binary data is too large to share (${dataSize} bytes). Maximum shareable size is approximately ${MAX_RECOMMENDED_SIZE} bytes. Please export the file instead.`,
-  };
 }

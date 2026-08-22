@@ -13,8 +13,6 @@ import {
   isUrlWithinRecommendedLength,
   isUrlWithinMaxLength,
   getUrlLengthStatus,
-  estimateUrlLength,
-  canShare,
   MAX_RECOMMENDED_URL_LENGTH,
   MAX_URL_LENGTH,
 } from "../sharing";
@@ -383,65 +381,32 @@ describe("getUrlLengthStatus", () => {
 });
 
 // ============================================================================
-// Estimate URL Length Tests
+// Shareability is measured on the real URL
 // ============================================================================
 
-describe("estimateUrlLength", () => {
-  it("returns positive number for any valid input", () => {
-    expect(estimateUrlLength(8, 8, 8)).toBeGreaterThan(0);
-    expect(estimateUrlLength(256, 8, 8)).toBeGreaterThan(0);
-    expect(estimateUrlLength(128, 16, 16)).toBeGreaterThan(0);
+/** Deterministic noise: incompressible, so the URL length tracks the data size. */
+function noiseCharacters(count: number, width: number, height: number) {
+  let state = 12345;
+  const nextBit = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state >>> 31 === 1;
+  };
+  return Array.from({ length: count }, () => ({
+    pixels: Array.from({ length: height }, () => Array.from({ length: width }, nextBit)),
+  }));
+}
+
+describe("shareability from the encoded URL", () => {
+  const config = createMockConfig({ width: 16, height: 16 });
+
+  it("keeps a sparse 1024-character 16x16 set within the recommended length", () => {
+    const url = createShareUrl(encodeCharacterSet("Sparse", "", createMockCharacters(1024, 16, 16), config));
+    expect(getUrlLengthStatus(url)).toBe("ok");
   });
 
-  it("increases with character count", () => {
-    const small = estimateUrlLength(8, 8, 8);
-    const medium = estimateUrlLength(128, 8, 8);
-    const large = estimateUrlLength(256, 8, 8);
-
-    expect(medium).toBeGreaterThan(small);
-    expect(large).toBeGreaterThan(medium);
-  });
-
-  it("increases with character dimensions", () => {
-    const small = estimateUrlLength(64, 8, 8);
-    const large = estimateUrlLength(64, 16, 16);
-
-    expect(large).toBeGreaterThan(small);
-  });
-});
-
-// ============================================================================
-// canShare Tests
-// ============================================================================
-
-describe("canShare", () => {
-  it("returns ok status for small character sets", () => {
-    const result = canShare(32, 8, 8);
-
-    expect(result.canShare).toBe(true);
-    expect(result.status).toBe("ok");
-  });
-
-  it("returns warning status for large character sets", () => {
-    // Create a set large enough to trigger warning (between recommended and max)
-    // Need to find a size where estimated URL is between 2000-8000 chars
-    // With 50% compression + base64 overhead, ~200 chars at 16x16 should trigger warning
-    const result = canShare(200, 16, 16);
-
-    expect(result.canShare).toBe(true);
-    expect(result.status).toBe("warning");
-  });
-
-  it("includes estimated length", () => {
-    const result = canShare(128, 8, 8);
-
-    expect(result.estimatedLength).toBeGreaterThan(0);
-  });
-
-  it("includes descriptive message", () => {
-    const result = canShare(32, 8, 8);
-
-    expect(result.message.length).toBeGreaterThan(0);
+  it("reports a dense set from its actual length", () => {
+    const url = createShareUrl(encodeCharacterSet("Noise", "", noiseCharacters(1024, 16, 16), config));
+    expect(getUrlLengthStatus(url)).toBe("error");
   });
 });
 

@@ -4,12 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import {
-  encodeCharacterSet,
-  createShareUrl,
-  canShare,
-  getUrlLengthStatus,
-} from "@/tools/character-editor/lib/storage/sharing";
+import { encodeCharacterSet, createShareUrl, getUrlLengthStatus } from "@/tools/character-editor/lib/storage/sharing";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 
 /** Maximum URL length for reliable QR code scanning */
@@ -33,27 +28,30 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   const [error, setError] = useState<string | null>(null);
   const qrRef = useRef<SVGSVGElement>(null);
 
-  // Check if sharing is possible
-  const shareStatus = canShare(characters.length, config.width, config.height);
-
-  // Generate share URL when modal opens
+  // Generate share URL when modal opens. Whether a set can be shared is
+  // decided by the length of the URL it actually produces: compression makes
+  // any estimate from the character count wrong in both directions.
   useEffect(() => {
-    if (!isOpen || !shareStatus.canShare) {
+    if (!isOpen) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset on close
       setShareUrl(null);
       return;
     }
 
     try {
-      const encoded = encodeCharacterSet(name, description, characters, config);
-      const url = createShareUrl(encoded);
+      const url = createShareUrl(encodeCharacterSet(name, description, characters, config));
+      if (getUrlLengthStatus(url) === "error") {
+        setError("Generated URL exceeds the maximum length. Please export the file instead.");
+        setShareUrl(null);
+        return;
+      }
       setShareUrl(url);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to generate share URL");
       setShareUrl(null);
     }
-  }, [isOpen, name, description, characters, config, shareStatus.canShare]);
+  }, [isOpen, name, description, characters, config]);
 
   // Handle copy to clipboard
   const handleCopy = useCallback(async () => {
@@ -154,7 +152,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
         </div>
 
         {/* Error state */}
-        {!shareStatus.canShare && (
+        {error && (
           <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded">
             <div className="flex items-start gap-2">
               <svg className="w-5 h-5 text-red-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,7 +164,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
                 />
               </svg>
               <div>
-                <p className="text-sm text-red-400">{shareStatus.message}</p>
+                <p className="text-sm text-red-400">{error}</p>
                 <p className="text-xs text-red-400/70 mt-1">
                   Try exporting to a file instead, or reduce the number of characters.
                 </p>
@@ -176,7 +174,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
         )}
 
         {/* Warning state */}
-        {shareStatus.canShare && urlStatus === "warning" && (
+        {shareUrl && urlStatus === "warning" && (
           <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded">
             <div className="flex items-start gap-2">
               <svg className="w-5 h-5 text-yellow-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -195,13 +193,6 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
                 </p>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Error generating URL */}
-        {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded">
-            <p className="text-sm text-red-400">{error}</p>
           </div>
         )}
 

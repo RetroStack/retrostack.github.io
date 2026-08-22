@@ -12,8 +12,6 @@ import {
   base64urlDecode,
   compressData,
   decompressData,
-  MAX_RECOMMENDED_URL_LENGTH,
-  MAX_URL_LENGTH,
   extractFromUrl,
   getHashFromUrl,
   isUrlWithinRecommendedLength,
@@ -210,76 +208,4 @@ export function createShareUrl(encoded: string): string {
       : "/tools/character-rom-editor/shared";
 
   return `${baseUrl}#${encoded}`;
-}
-
-/**
- * Estimate the URL length for a character set with v2 compressed format.
- *
- * Compression ratio varies based on content:
- * - Sparse data (many empty chars): ~15-25% of original
- * - Mixed data: ~40-50% of original
- * - Dense random data: ~80-100% of original
- *
- * We use a conservative 50% compression ratio for estimates.
- */
-export function estimateUrlLength(characterCount: number, charWidth: number, charHeight: number): number {
-  // Each character needs (width * height) bits, packed into bytes
-  const bitsPerChar = charWidth * charHeight;
-  const bytesPerChar = Math.ceil(bitsPerChar / 8);
-  const totalBytes = characterCount * bytesPerChar;
-
-  // Header overhead: 3 bytes header + name/desc (estimate ~50 chars average)
-  const headerOverhead = 3 + 50;
-
-  // Conservative compression ratio: assume 50% compression
-  const compressedBytes = Math.ceil((totalBytes + headerOverhead) * 0.5);
-
-  // Base64url encoding adds ~33% overhead, plus "2:" prefix
-  const base64Length = Math.ceil(compressedBytes * 1.34) + 2;
-
-  // URL base path overhead
-  const urlOverhead = 50;
-
-  return base64Length + urlOverhead;
-}
-
-/**
- * Check if a character set can be shared
- */
-export function canShare(
-  characterCount: number,
-  charWidth: number,
-  charHeight: number,
-): {
-  canShare: boolean;
-  estimatedLength: number;
-  status: "ok" | "warning" | "error";
-  message: string;
-} {
-  const estimatedLength = estimateUrlLength(characterCount, charWidth, charHeight);
-
-  if (estimatedLength <= MAX_RECOMMENDED_URL_LENGTH) {
-    return {
-      canShare: true,
-      estimatedLength,
-      status: "ok",
-      message: "Character set can be shared",
-    };
-  }
-
-  if (estimatedLength <= MAX_URL_LENGTH) {
-    return {
-      canShare: true,
-      estimatedLength,
-      status: "warning",
-      message: "URL may be too long for some platforms. Consider reducing characters.",
-    };
-  }
-
-  return {
-    canShare: false,
-    estimatedLength,
-    status: "error",
-    message: `Character set is too large to share (${characterCount} characters). Maximum shareable size depends on character dimensions.`,
-  };
 }
