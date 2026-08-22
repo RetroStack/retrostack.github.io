@@ -1,0 +1,91 @@
+import { render, screen, fireEvent, act } from "@testing-library/react";
+import { Page } from "../Page";
+
+const mockParse = jest.fn();
+jest.mock("@/tools/character-editor/lib/import/fontImport", () => ({
+  FontParseController: class {
+    parse = (...args: unknown[]) => mockParse(...args);
+    cancel = jest.fn();
+    isCancelled = () => false;
+  },
+}));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}));
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
+  useCharacterLibrary: () => ({ save: jest.fn() }),
+}));
+jest.mock("@/tools/character-editor/hooks/useEditorReturn", () => ({
+  useEditorReturn: () => ({ buildEditorReturnParams: () => "" }),
+}));
+jest.mock("@/core/hooks/useResizeObserver", () => ({
+  useResizeObserver: () => ({ ref: { current: null }, size: { width: 800, height: 600 } }),
+}));
+jest.mock("@/tools/character-editor/components/character/CharacterPreview", () => ({
+  CharacterPreview: () => null,
+}));
+jest.mock("@/tools/character-editor/components/import/MetadataStep", () => ({
+  MetadataStep: ({ name, onNameChange }: { name: string; onNameChange: (value: string) => void }) => (
+    <input aria-label="Name" value={name} onChange={(event) => onNameChange(event.target.value)} />
+  ),
+}));
+
+describe("font import page", () => {
+  beforeAll(() => {
+    // jsdom has no ResizeObserver; the layout components only need it to exist.
+    class ResizeObserverStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
+  });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockParse.mockReset();
+    mockParse.mockResolvedValue({
+      characters: [{ pixels: [[true, false], [false, true]] }],
+      fontFamily: "Fixture Sans",
+      importedCount: 1,
+      missingCount: 0,
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("parses once per file and not again when the name is typed", async () => {
+    render(<Page />);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array(16)], "fixture.ttf", { type: "font/ttf" });
+    Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
+    await act(async () => {
+      fireEvent.change(fileInput);
+    });
+
+    // The parse is debounced behind the option controls.
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
+    await act(async () => {});
+    expect(mockParse).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const nameInput = screen.getByLabelText("Name") as HTMLInputElement;
+    expect(nameInput.value).toBe("Fixture Sans");
+
+    fireEvent.change(nameInput, { target: { value: "My Font" } });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
+    await act(async () => {});
+
+    expect(nameInput.value).toBe("My Font");
+    expect(mockParse).toHaveBeenCalledTimes(1);
+  });
+});
