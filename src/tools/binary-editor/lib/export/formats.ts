@@ -207,8 +207,12 @@ export function downloadExport(result: ExportResult): void {
   if (result.isText && typeof result.data === "string") {
     blob = new Blob([result.data], { type: result.mimeType });
   } else if (result.data instanceof Uint8Array) {
-    // Convert Uint8Array to ArrayBuffer for Blob compatibility
-    blob = new Blob([result.data.buffer as ArrayBuffer], { type: result.mimeType });
+    // Copy first: .buffer ignores byteOffset/byteLength, so a Uint8Array that
+    // is a view over a larger buffer would be written out in full. Not
+    // currently reachable with a view, but the same footgun as the multi-ROM
+    // export path, which was.
+    const copy = new Uint8Array(result.data);
+    blob = new Blob([copy.buffer], { type: result.mimeType });
   } else {
     throw new Error("Invalid export data");
   }

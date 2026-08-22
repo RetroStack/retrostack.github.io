@@ -502,7 +502,14 @@ export function generateMultiRomFilename(roms: RomEntry[]): string {
  * Create a download blob from binary data
  */
 export function createMultiRomBlob(data: Uint8Array): Blob {
-  return new Blob([data.buffer as ArrayBuffer], { type: "application/octet-stream" });
+  // Copy rather than reaching for .buffer. A Uint8Array can be a *view* over a
+  // larger buffer - generateMirroredBinary returns subarray(0, targetSize)
+  // when truncation is enabled - and .buffer discards byteOffset and
+  // byteLength, so the Blob would contain the whole underlying buffer. The
+  // user asked for a truncated ROM, the toast reported the truncated size, and
+  // the file on disk was the full untruncated one.
+  const copy = new Uint8Array(data);
+  return new Blob([copy.buffer], { type: "application/octet-stream" });
 }
 
 /**
