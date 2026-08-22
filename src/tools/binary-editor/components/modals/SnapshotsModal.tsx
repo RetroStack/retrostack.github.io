@@ -38,14 +38,14 @@ export interface SnapshotsModalProps {
   maxSnapshots: number;
   /** Whether at capacity */
   isAtCapacity: boolean;
-  /** Callback to create a snapshot */
-  onCreateSnapshot: (name: string, description?: string) => Promise<void>;
-  /** Callback to restore a snapshot */
-  onRestoreSnapshot: (snapshotId: string) => Promise<void>;
-  /** Callback to delete a snapshot */
-  onDeleteSnapshot: (snapshotId: string) => Promise<void>;
-  /** Callback to rename a snapshot */
-  onRenameSnapshot: (snapshotId: string, newName: string) => Promise<void>;
+  /** Callback to create a snapshot; resolves to whether it was created */
+  onCreateSnapshot: (name: string, description?: string) => Promise<boolean>;
+  /** Callback to restore a snapshot; resolves to whether it was restored */
+  onRestoreSnapshot: (snapshotId: string) => Promise<boolean>;
+  /** Callback to delete a snapshot; resolves to whether it was deleted */
+  onDeleteSnapshot: (snapshotId: string) => Promise<boolean>;
+  /** Callback to rename a snapshot; resolves to whether it was renamed */
+  onRenameSnapshot: (snapshotId: string, newName: string) => Promise<boolean>;
 }
 
 /**
@@ -253,8 +253,10 @@ export function SnapshotsModal({
     async (name: string, description?: string) => {
       setIsCreating(true);
       try {
-        await onCreateSnapshot(name, description);
-        setShowNewForm(false);
+        // The form stays open when the snapshot could not be saved.
+        if (await onCreateSnapshot(name, description)) {
+          setShowNewForm(false);
+        }
       } finally {
         setIsCreating(false);
       }
@@ -265,9 +267,11 @@ export function SnapshotsModal({
   // Handle restore
   const handleRestore = useCallback(async () => {
     if (!restoreId) return;
-    await onRestoreSnapshot(restoreId);
+    const restored = await onRestoreSnapshot(restoreId);
     setRestoreId(null);
-    onClose();
+    if (restored) {
+      onClose();
+    }
   }, [restoreId, onRestoreSnapshot, onClose]);
 
   // Handle delete

@@ -262,8 +262,8 @@ export function SnapshotsModal({
   // Handle delete
   const handleDelete = useCallback(
     async (snapshotId: string) => {
-      await onDelete(snapshotId);
-      if (selectedSnapshot === snapshotId) {
+      const deleted = await onDelete(snapshotId);
+      if (deleted && selectedSnapshot === snapshotId) {
         setSelectedSnapshot(null);
         setPreviewCharacters(null);
       }

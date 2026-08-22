@@ -414,9 +414,14 @@ export function Page() {
   // Snapshot handlers
   const handleCreateSnapshot = useCallback(
     async (name: string, description?: string) => {
-      if (!editor.data) return;
-      await snapshots.createSnapshot(name, editor.data, description);
-      showToast(`Snapshot "${name}" created`, "success");
+      if (!editor.data) return false;
+      const created = await snapshots.createSnapshot(name, editor.data, description);
+      if (created) {
+        showToast(`Snapshot "${name}" created`, "success");
+      } else {
+        showToast("Could not create the snapshot", "error");
+      }
+      return created;
     },
     [editor.data, snapshots, showToast],
   );
@@ -424,21 +429,44 @@ export function Page() {
   const handleRestoreSnapshot = useCallback(
     async (snapshotId: string) => {
       const data = await snapshots.restoreSnapshot(snapshotId);
-      if (data && editor.document) {
-        const restoredDoc: BinaryDocument = {
-          ...editor.document,
-          data,
-          metadata: {
-            ...editor.document.metadata,
-            fileSize: data.length,
-            updatedAt: Date.now(),
-          },
-        };
-        editor.loadDocument(restoredDoc);
-        showToast("Snapshot restored", "success");
+      if (!data || !editor.document) {
+        showToast("Could not restore the snapshot", "error");
+        return false;
       }
+      const restoredDoc: BinaryDocument = {
+        ...editor.document,
+        data,
+        metadata: {
+          ...editor.document.metadata,
+          fileSize: data.length,
+          updatedAt: Date.now(),
+        },
+      };
+      editor.loadDocument(restoredDoc);
+      showToast("Snapshot restored", "success");
+      return true;
     },
     [snapshots, editor, showToast],
+  );
+
+  const handleDeleteSnapshot = useCallback(
+    async (snapshotId: string) => {
+      const deleted = await snapshots.deleteSnapshot(snapshotId);
+      showToast(deleted ? "Snapshot deleted" : "Could not delete the snapshot", deleted ? "success" : "error");
+      return deleted;
+    },
+    [snapshots, showToast],
+  );
+
+  const handleRenameSnapshot = useCallback(
+    async (snapshotId: string, newName: string) => {
+      const renamed = await snapshots.renameSnapshot(snapshotId, newName);
+      if (!renamed) {
+        showToast("Could not rename the snapshot", "error");
+      }
+      return renamed;
+    },
+    [snapshots, showToast],
   );
 
   // Display mode change handler
@@ -754,8 +782,8 @@ export function Page() {
         isAtCapacity={snapshots.isAtCapacity}
         onCreateSnapshot={handleCreateSnapshot}
         onRestoreSnapshot={handleRestoreSnapshot}
-        onDeleteSnapshot={snapshots.deleteSnapshot}
-        onRenameSnapshot={snapshots.renameSnapshot}
+        onDeleteSnapshot={handleDeleteSnapshot}
+        onRenameSnapshot={handleRenameSnapshot}
       />
 
       {/* Share Modal */}

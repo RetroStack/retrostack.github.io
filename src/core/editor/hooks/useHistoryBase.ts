@@ -19,6 +19,7 @@
 
 import { useState, useCallback, useMemo, useRef } from "react";
 import type { HistoryEntry } from "@/core/editor/lib/types";
+import { deepEqual } from "@/core/lib/deepEqual";
 
 export interface UseHistoryBaseResult<T> {
   /** Current state */
@@ -155,11 +156,10 @@ export function useHistoryBase<T>(
       isBatchingRef.current = false;
 
       setHistoryState((prev) => {
-        // Only create history entry if state actually changed
-        const startState = JSON.stringify(batchStartEntry.state);
-        const currentState = JSON.stringify(prev.present.state);
-
-        if (startState !== currentState) {
+        // Only create a history entry if the state actually changed. A
+        // structural comparison stops at the first difference instead of
+        // serialising both states in full.
+        if (!deepEqual(batchStartEntry.state, prev.present.state)) {
           // Add the batch start entry to past
           let newPast = [...prev.past, batchStartEntry];
           if (newPast.length > maxHistory) {

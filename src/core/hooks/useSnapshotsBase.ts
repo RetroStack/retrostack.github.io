@@ -209,18 +209,23 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
   const count = snapshots.length;
   const isAtCapacity = count >= maxSnapshots;
 
-  return {
-    snapshots,
-    loading,
-    error,
-    saveNewSnapshot,
-    restore,
-    remove,
-    rename,
-    removeAll,
-    refresh,
-    isAtCapacity,
-    maxSnapshots,
-    count,
-  };
+  // Memoised so wrappers can depend on the result's members without
+  // re-creating their own callbacks on every render.
+  return useMemo(
+    () => ({
+      snapshots,
+      loading,
+      error,
+      saveNewSnapshot,
+      restore,
+      remove,
+      rename,
+      removeAll,
+      refresh,
+      isAtCapacity,
+      maxSnapshots,
+      count,
+    }),
+    [snapshots, loading, error, saveNewSnapshot, restore, remove, rename, removeAll, refresh, isAtCapacity, maxSnapshots, count],
+  );
 }

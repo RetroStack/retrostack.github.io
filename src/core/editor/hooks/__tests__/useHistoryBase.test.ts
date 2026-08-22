@@ -1195,3 +1195,30 @@ describe("history bounding", () => {
     expect(result.current.history.length).toBeGreaterThan(40);
   });
 });
+
+describe("batch comparison", () => {
+  it("compares the batch's start and end states structurally, without serialising them", () => {
+    const stringify = jest.spyOn(JSON, "stringify");
+    const initial = { pixels: [[false, true]], config: { width: 2 } };
+    const { result } = renderHook(() => useHistoryBase(initial));
+
+    act(() => {
+      result.current.startBatch();
+      result.current.setState({ pixels: [[false, true]], config: { width: 2 } });
+      result.current.endBatch("No-op");
+    });
+    expect(result.current.history).toHaveLength(1);
+
+    act(() => {
+      result.current.startBatch();
+      result.current.setState({ pixels: [[false, false]], config: { width: 2 } });
+      result.current.endBatch("Toggle");
+    });
+    expect(result.current.history).toHaveLength(2);
+    expect(result.current.history[1].label).toBe("Toggle");
+
+    const serialisedAState = stringify.mock.calls.some(([value]) => typeof value === "object" && value !== null && "pixels" in value);
+    expect(serialisedAState).toBe(false);
+    stringify.mockRestore();
+  });
+});

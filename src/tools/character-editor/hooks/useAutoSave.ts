@@ -120,15 +120,9 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveResult {
 
   // Transform the result to match the expected interface
   // (base uses generic naming, we use character-editor-specific naming)
+  const { hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow } = base;
   return useMemo(
-    () => ({
-      hasRecoveryData: base.hasRecoveryData,
-      recoveryData: base.recoveryData,
-      recover: base.recover,
-      discard: base.discard,
-      clearAutoSave: base.clearAutoSave,
-      saveNow: base.saveNow,
-    }),
-    [base],
+    () => ({ hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow }),
+    [hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow],
   );
 }

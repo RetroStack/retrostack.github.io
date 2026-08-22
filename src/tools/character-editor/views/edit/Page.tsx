@@ -285,6 +285,8 @@ export function Page() {
       const success = await snapshots.saveNewSnapshot(name, editor.characters, editor.config);
       if (success) {
         toast.success("Snapshot saved");
+      } else {
+        toast.error("Could not save the snapshot");
       }
       return success;
     },
@@ -328,6 +330,20 @@ export function Page() {
       const success = await snapshots.remove(snapshotId);
       if (success) {
         toast.success("Snapshot deleted");
+      } else {
+        toast.error("Could not delete the snapshot");
+      }
+      return success;
+    },
+    [snapshots, toast],
+  );
+
+  // Handle snapshot rename (no confirmation, so only failures are reported)
+  const handleSnapshotRename = useCallback(
+    async (snapshotId: string, newName: string) => {
+      const success = await snapshots.rename(snapshotId, newName);
+      if (!success) {
+        toast.error("Could not rename the snapshot");
       }
       return success;
     },
@@ -1455,7 +1471,7 @@ export function Page() {
         onSave={handleSnapshotSave}
         onRestore={snapshots.restore}
         onDelete={handleSnapshotDelete}
-        onRename={snapshots.rename}
+        onRename={handleSnapshotRename}
         onRestoreApply={handleSnapshotRestore}
       />
 

@@ -789,3 +789,25 @@ describe("useAutoSave", () => {
     });
   });
 });
+
+describe("result identity", () => {
+  it("returns the same object across re-renders while nothing changed", () => {
+    const mockStorage = createMockKeyValueStorage();
+    const characters = createMockCharacters(4, 8, 8, ["checkerboard"]);
+    const config = createMockConfig();
+    const options = {
+      characterSetId: "stable-set",
+      characters,
+      config,
+      selectedIndex: 0,
+      isDirty: false,
+      kvStorage: mockStorage,
+    };
+    const { result, rerender } = renderHook(() => useAutoSave(options));
+
+    const first = result.current;
+    rerender();
+
+    expect(result.current).toBe(first);
+  });
+});

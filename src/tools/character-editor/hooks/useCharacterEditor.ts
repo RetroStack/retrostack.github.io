@@ -119,7 +119,6 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
 
   // Dirty state tracking
   const [isDirty, setIsDirty] = useState(false);
-  const [, setLastSavedState] = useState<EditorState | null>(null);
 
   // Helper to update state and mark dirty
   const updateState = useCallback(
@@ -157,8 +156,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
 
   const markSaved = useCallback(() => {
     setIsDirty(false);
-    setLastSavedState(deepClone(editorState));
-  }, [editorState]);
+  }, []);
 
   const reset = useCallback(
     (characterSet: CharacterSet) => {
@@ -168,7 +166,6 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
       });
       selection.resetSelection(0);
       setIsDirty(false);
-      setLastSavedState(null);
     },
     [resetEditorState, selection],
   );

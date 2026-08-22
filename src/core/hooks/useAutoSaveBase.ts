@@ -256,13 +256,18 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
     }
   }, [storage, storageKey]);
 
-  return {
-    hasRecoveryData: recoveryData !== null,
-    recoveryData,
-    recover,
-    discard,
-    clearAutoSave,
-    saveNow,
-    saveFailed,
-  };
+  // Memoised so wrappers can depend on the result's members without
+  // re-creating their own callbacks on every render.
+  return useMemo(
+    () => ({
+      hasRecoveryData: recoveryData !== null,
+      recoveryData,
+      recover,
+      discard,
+      clearAutoSave,
+      saveNow,
+      saveFailed,
+    }),
+    [recoveryData, recover, discard, clearAutoSave, saveNow, saveFailed],
+  );
 }

@@ -82,22 +82,24 @@ export function useSnapshots(options: UseSnapshotsOptions): UseSnapshotsResult {
     storage,
   });
 
+  const { saveNewSnapshot: baseSaveNewSnapshot, restore: baseRestore } = base;
+
   // Wrap saveNewSnapshot to provide character-editor-specific API
   const saveNewSnapshot = useCallback(
     async (name: string, characters: Character[], config: CharacterSetConfig): Promise<boolean> => {
       if (!characterSetId) return false;
 
-      return base.saveNewSnapshot(name, () => createSnapshot(characterSetId, name, characters, config));
+      return baseSaveNewSnapshot(name, () => createSnapshot(characterSetId, name, characters, config));
     },
-    [characterSetId, base],
+    [characterSetId, baseSaveNewSnapshot],
   );
 
   // Wrap restore to provide character-editor-specific API
   const restore = useCallback(
     async (snapshotId: string): Promise<Character[] | null> => {
-      return base.restore(snapshotId, restoreSnapshot);
+      return baseRestore(snapshotId, restoreSnapshot);
     },
-    [base],
+    [baseRestore],
   );
 
   return {
