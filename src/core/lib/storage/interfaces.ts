@@ -41,13 +41,21 @@ export interface IAsyncKeyValueStorage {
 /**
  * Create a localStorage wrapper that implements IKeyValueStorage
  *
- * Safely handles SSR environments where localStorage may not be available.
+ * Handles SSR, where there is no window, and browsers that deny storage
+ * access (private modes, blocked site data), where touching localStorage
+ * throws: reads return null and removals do nothing, so a page can render
+ * without its preferences. Writes are left to throw so callers can tell the
+ * user that a setting or auto-save was not persisted.
  */
 export function createLocalStorageWrapper(): IKeyValueStorage {
   return {
     getItem: (key: string) => {
       if (typeof window === "undefined") return null;
-      return localStorage.getItem(key);
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
     },
     setItem: (key: string, value: string) => {
       if (typeof window === "undefined") return;
@@ -55,7 +63,11 @@ export function createLocalStorageWrapper(): IKeyValueStorage {
     },
     removeItem: (key: string) => {
       if (typeof window === "undefined") return;
-      localStorage.removeItem(key);
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Nothing to remove from a storage we cannot reach
+      }
     },
   };
 }

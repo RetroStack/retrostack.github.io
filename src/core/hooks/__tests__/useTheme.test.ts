@@ -687,3 +687,31 @@ describe("useTheme", () => {
     });
   });
 });
+
+describe("useTheme with storage access denied", () => {
+  const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+
+  beforeEach(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+    Object.defineProperty(window, "matchMedia", {
+      value: jest.fn(() => createMockMatchMedia(true)),
+      writable: true,
+    });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(window, "localStorage", original);
+  });
+
+  it("still renders with the default theme instead of throwing", async () => {
+    const { result } = renderHook(() => useTheme());
+
+    await waitFor(() => expect(result.current.mounted).toBe(true));
+    expect(result.current.theme).toBe("dark");
+  });
+});

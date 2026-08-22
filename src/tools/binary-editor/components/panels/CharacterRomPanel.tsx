@@ -18,6 +18,9 @@ import {
 } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
+import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { useToast } from "@/core/components/toast/useToast";
 import { SearchIcon, SpinnerIcon, ExternalLinkIcon } from "@/core/components/icons/UIIcons";
 
 /**
@@ -56,6 +59,7 @@ function getConfidenceBadgeClass(confidence: number): string {
  * Character ROM Detection Panel
  */
 export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedRegion }: CharacterRomPanelProps) {
+  const toast = useToast();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [regions, setRegions] = useState<CharacterRomRegion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,9 +98,13 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
   // Handle opening a region in the Character Editor
   const handleOpenInCharEditor = useCallback(
     (region: CharacterRomRegion) => {
-      navigateToCharacterEditor(data, region, fileName);
+      if (!navigateToCharacterEditor(data, region, fileName)) {
+        toast.error(
+          `This region is too large to open this way. Try a region under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
+        );
+      }
     },
-    [data, fileName],
+    [data, fileName, toast],
   );
 
   // Handle selecting a region for highlighting

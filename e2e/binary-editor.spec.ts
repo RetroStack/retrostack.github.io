@@ -8,6 +8,16 @@
  */
 
 import { test, expect } from "@playwright/test";
+import {
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
+  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
+} from "@/tools/binary-editor/lib/storage/keys";
+
+// Browser-side code cannot see Node imports, so the keys are passed in.
+const sessionKeys = {
+  file: BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
+  name: BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
+};
 
 test.describe("Binary ROM Editor - Landing Page", () => {
   test.beforeEach(async ({ page }) => {
@@ -92,10 +102,13 @@ test.describe("Binary ROM Editor - Edit View", () => {
 
     // Store test file in sessionStorage
     const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate((data) => {
-      sessionStorage.setItem("binary-editor-pending-file", data);
-      sessionStorage.setItem("binary-editor-pending-filename", "test-file.bin");
-    }, base64);
+    await page.evaluate(
+      ({ data, keys }) => {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "test-file.bin");
+      },
+      { data: base64, keys: sessionKeys },
+    );
 
     // Reload to pick up the session data
     await page.reload({ waitUntil: "networkidle" });
@@ -122,10 +135,13 @@ test.describe("Binary ROM Editor - Edit View", () => {
     }
 
     const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate((data) => {
-      sessionStorage.setItem("binary-editor-pending-file", data);
-      sessionStorage.setItem("binary-editor-pending-filename", "test-file.bin");
-    }, base64);
+    await page.evaluate(
+      ({ data, keys }) => {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "test-file.bin");
+      },
+      { data: base64, keys: sessionKeys },
+    );
 
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForLoadState("domcontentloaded");
@@ -144,10 +160,13 @@ test.describe("Binary ROM Editor - Edit View", () => {
     }
 
     const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate((data) => {
-      sessionStorage.setItem("binary-editor-pending-file", data);
-      sessionStorage.setItem("binary-editor-pending-filename", "test-file.bin");
-    }, base64);
+    await page.evaluate(
+      ({ data, keys }) => {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "test-file.bin");
+      },
+      { data: base64, keys: sessionKeys },
+    );
 
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForLoadState("domcontentloaded");
@@ -175,10 +194,13 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
     }
 
     const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate((data) => {
-      sessionStorage.setItem("binary-editor-pending-file", data);
-      sessionStorage.setItem("binary-editor-pending-filename", "test-file.bin");
-    }, base64);
+    await page.evaluate(
+      ({ data, keys }) => {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "test-file.bin");
+      },
+      { data: base64, keys: sessionKeys },
+    );
 
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForLoadState("domcontentloaded");

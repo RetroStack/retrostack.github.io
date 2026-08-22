@@ -114,6 +114,19 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
   BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
 ] as const;
 
+// =============================================================================
+// sessionStorage Keys (page-to-page handoff within one tab)
+// =============================================================================
+
+/** Base64 ROM handed from the landing page or library to the editor */
+export const BINARY_EDITOR_SESSION_KEY_PENDING_FILE = "binary-editor-pending-file";
+
+/** File name accompanying BINARY_EDITOR_SESSION_KEY_PENDING_FILE */
+export const BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME = "binary-editor-pending-filename";
+
+/** Region handed from the editor to the character editor's binary import */
+export const BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF = "binary-editor-to-char-editor";
+
 /**
  * Maximum number of recent files to store
  */

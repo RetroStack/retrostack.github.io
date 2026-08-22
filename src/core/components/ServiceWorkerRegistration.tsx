@@ -13,8 +13,10 @@
 
 import { useEffect } from "react";
 import { useToast } from "@/core/components/toast/useToast";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 
 const STORAGE_INFO_SHOWN_KEY = "retrostack-storage-info-shown";
+const storage = createLocalStorageWrapper();
 
 /**
  * Requests persistent storage from the browser.
@@ -85,7 +87,7 @@ export function ServiceWorkerRegistration() {
     });
 
     // Show one-time info message about local storage
-    const hasShownInfo = localStorage.getItem(STORAGE_INFO_SHOWN_KEY);
+    const hasShownInfo = storage.getItem(STORAGE_INFO_SHOWN_KEY);
     if (!hasShownInfo) {
       // Delay slightly to not compete with initial page render
       const timeoutId = setTimeout(() => {
@@ -93,7 +95,11 @@ export function ServiceWorkerRegistration() {
           "Your data is stored locally in your browser. There is no backend - everything stays on your device.",
           "info"
         );
-        localStorage.setItem(STORAGE_INFO_SHOWN_KEY, "true");
+        try {
+          storage.setItem(STORAGE_INFO_SHOWN_KEY, "true");
+        } catch {
+          // Storage is denied: the notice simply shows again next time
+        }
       }, 1500);
 
       return () => clearTimeout(timeoutId);

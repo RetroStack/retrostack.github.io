@@ -56,3 +56,24 @@ describe("ServiceWorkerRegistration update notice", () => {
     expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/new version/i), "info");
   });
 });
+
+describe("ServiceWorkerRegistration with storage access denied", () => {
+  const original = Object.getOwnPropertyDescriptor(window, "localStorage");
+
+  beforeEach(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(window, "localStorage", original);
+  });
+
+  it("mounts without throwing", () => {
+    expect(() => render(<ServiceWorkerRegistration />)).not.toThrow();
+  });
+});
