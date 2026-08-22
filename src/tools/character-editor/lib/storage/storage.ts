@@ -383,14 +383,23 @@ class CharacterStorage implements ICharacterSetStorage {
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
       const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      const request = store.put(setWithSizeKey);
+      store.put(setWithSizeKey);
 
-      request.onsuccess = () => {
+      // Resolve on commit, not on the request. A request succeeding only means
+      // it was accepted; the transaction can still abort afterwards - on quota,
+      // on disk error, or when the tab is torn down mid-write. Resolving early
+      // told the editor the save had landed, so it marked the document clean
+      // and cleared the auto-save before the data was durable.
+      transaction.oncomplete = () => {
         resolve(characterSet.metadata.id);
       };
 
-      request.onerror = () => {
-        reject(new Error("Failed to save character set"));
+      transaction.onabort = () => {
+        reject(transaction.error ?? new Error("Save aborted before it was committed"));
+      };
+
+      transaction.onerror = () => {
+        reject(transaction.error ?? new Error("Failed to save character set"));
       };
     });
   }
@@ -567,14 +576,18 @@ class CharacterStorage implements ICharacterSetStorage {
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
       const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      const request = store.delete(id);
+      store.delete(id);
 
-      request.onsuccess = () => {
+      transaction.oncomplete = () => {
         resolve();
       };
 
-      request.onerror = () => {
-        reject(new Error("Failed to delete character set"));
+      transaction.onabort = () => {
+        reject(transaction.error ?? new Error("Delete aborted before it was committed"));
+      };
+
+      transaction.onerror = () => {
+        reject(transaction.error ?? new Error("Failed to delete character set"));
       };
     });
   }
@@ -723,14 +736,18 @@ class CharacterStorage implements ICharacterSetStorage {
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
       const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      const request = store.clear();
+      store.clear();
 
-      request.onsuccess = () => {
+      transaction.oncomplete = () => {
         resolve();
       };
 
-      request.onerror = () => {
-        reject(new Error("Failed to clear storage"));
+      transaction.onabort = () => {
+        reject(transaction.error ?? new Error("Clear aborted before it was committed"));
+      };
+
+      transaction.onerror = () => {
+        reject(transaction.error ?? new Error("Failed to clear storage"));
       };
     });
   }

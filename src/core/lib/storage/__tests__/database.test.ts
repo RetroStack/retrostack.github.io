@@ -170,3 +170,31 @@ describe("isIndexedDBAvailable", () => {
     expect(names.map((entry) => entry.name)).not.toContain("__test__");
   });
 });
+
+describe("writes resolve on transaction commit", () => {
+  it("does not resolve a save before the transaction commits", async () => {
+    const { openSharedDatabase } = await freshModule();
+    const { db } = await openSharedDatabase();
+
+    const order: string[] = [];
+
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction(["character-editor-sets"], "readwrite");
+      const request = tx.objectStore("character-editor-sets").put({
+        metadata: { id: "ordering", name: "x" },
+      });
+
+      // Request success fires first and the transaction can still abort after
+      // it, which is why resolving on the request reported saves that had not
+      // actually landed.
+      request.onsuccess = () => order.push("request");
+      tx.oncomplete = () => {
+        order.push("commit");
+        resolve();
+      };
+      tx.onabort = () => reject(tx.error);
+    });
+
+    expect(order).toEqual(["request", "commit"]);
+  });
+});

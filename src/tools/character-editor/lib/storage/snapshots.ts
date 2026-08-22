@@ -90,10 +90,14 @@ export async function saveSnapshot(snapshot: Snapshot): Promise<void> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
     const store = transaction.objectStore(SNAPSHOTS_STORE);
-    const request = store.put(snapshot);
+    store.put(snapshot);
 
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to save snapshot"));
+    // Commit, not request success: a request that succeeds can still be rolled
+    // back when the transaction aborts.
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Snapshot save aborted before it was committed"));
+    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to save snapshot"));
   });
 }
 
@@ -175,10 +179,14 @@ export async function deleteSnapshot(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
     const store = transaction.objectStore(SNAPSHOTS_STORE);
-    const request = store.delete(id);
+    store.delete(id);
 
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to delete snapshot"));
+    // Commit, not request success: a request that succeeds can still be rolled
+    // back when the transaction aborts.
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Snapshot delete aborted before it was committed"));
+    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to delete snapshot"));
   });
 }
 
@@ -215,10 +223,14 @@ export async function renameSnapshot(id: string, newName: string): Promise<void>
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
     const store = transaction.objectStore(SNAPSHOTS_STORE);
-    const request = store.put(updatedSnapshot);
+    store.put(updatedSnapshot);
 
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to rename snapshot"));
+    // Commit, not request success: a request that succeeds can still be rolled
+    // back when the transaction aborts.
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Snapshot rename aborted before it was committed"));
+    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to rename snapshot"));
   });
 }
 
