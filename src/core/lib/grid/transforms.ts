@@ -50,8 +50,18 @@ export function createFilledGrid(width: number, height: number): BooleanGrid {
 }
 
 /**
- * Rotate grid 90 degrees
- * Note: For non-square grids, maintains original dimensions by fitting rotated content
+ * Rotate a grid by 90 degrees, keeping the grid's original dimensions.
+ *
+ * A true 90 degree rotation of a WxH grid is HxW. Every character in a set
+ * shares one size, so the result is centred back into the original dimensions
+ * and anything that no longer fits is clipped. For square grids that is
+ * lossless and this is an ordinary rotation.
+ *
+ * The previous implementation indexed the source with the destination's own
+ * width and height, which for a non-square grid read from the wrong axis. An
+ * 8x16 character lost half its rows outright, and rotating right then left did
+ * not return the original. Use rotationClipsContent to tell the user before
+ * anything is discarded.
  */
 export function rotateGrid(
   grid: BooleanGrid,
@@ -59,40 +69,81 @@ export function rotateGrid(
 ): BooleanGrid {
   const { width, height } = getGridDimensions(grid);
 
-  const newCells: boolean[][] = [];
+  // The honest rotation first: dimensions swap.
+  const rotatedHeight = width;
+  const rotatedWidth = height;
+  const rotated: boolean[][] = Array.from({ length: rotatedHeight }, () =>
+    new Array<boolean>(rotatedWidth).fill(false)
+  );
 
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const value = grid.cells[row]?.[col] ?? false;
+      if (direction === "right") {
+        rotated[col][height - 1 - row] = value;
+      } else {
+        rotated[width - 1 - col][row] = value;
+      }
+    }
+  }
+
+  // Then centre it back into the original dimensions.
+  const offsetRow = Math.floor((height - rotatedHeight) / 2);
+  const offsetCol = Math.floor((width - rotatedWidth) / 2);
+
+  const newCells: boolean[][] = [];
   for (let row = 0; row < height; row++) {
     const newRow: boolean[] = [];
     for (let col = 0; col < width; col++) {
-      let sourceRow: number;
-      let sourceCol: number;
-
-      if (direction === "right") {
-        // Clockwise rotation
-        sourceRow = width - 1 - col;
-        sourceCol = row;
-      } else {
-        // Counter-clockwise rotation
-        sourceRow = col;
-        sourceCol = height - 1 - row;
-      }
-
-      // Handle dimension mismatch for non-square grids
-      if (
-        sourceRow >= 0 &&
-        sourceRow < height &&
-        sourceCol >= 0 &&
-        sourceCol < width
-      ) {
-        newRow.push(grid.cells[sourceRow]?.[sourceCol] || false);
-      } else {
-        newRow.push(false);
-      }
+      const sourceRow = row - offsetRow;
+      const sourceCol = col - offsetCol;
+      newRow.push(rotated[sourceRow]?.[sourceCol] ?? false);
     }
     newCells.push(newRow);
   }
 
   return { cells: newCells };
+}
+
+/**
+ * Whether rotating this grid would discard any set pixel.
+ *
+ * Always false for square grids. For non-square grids it is true only when a
+ * set pixel would fall outside the retained area, so an 8x16 character whose
+ * content sits in the middle rotates without a warning.
+ */
+export function rotationClipsContent(
+  grid: BooleanGrid,
+  direction: RotationDirection
+): boolean {
+  const { width, height } = getGridDimensions(grid);
+  if (width === height) {
+    return false;
+  }
+
+  const offsetRow = Math.floor((height - width) / 2);
+  const offsetCol = Math.floor((width - height) / 2);
+
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      if (!(grid.cells[row]?.[col] ?? false)) {
+        continue;
+      }
+
+      // Where this pixel lands after rotation, before centring.
+      const rotatedRow = direction === "right" ? col : width - 1 - col;
+      const rotatedCol = direction === "right" ? height - 1 - row : row;
+
+      const finalRow = rotatedRow + offsetRow;
+      const finalCol = rotatedCol + offsetCol;
+
+      if (finalRow < 0 || finalRow >= height || finalCol < 0 || finalCol >= width) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 /**

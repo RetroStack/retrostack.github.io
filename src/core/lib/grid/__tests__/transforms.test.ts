@@ -5,6 +5,7 @@
  */
 
 import {
+  rotationClipsContent,
   getGridDimensions,
   createEmptyGrid,
   createFilledGrid,
@@ -933,5 +934,82 @@ describe("combined operations", () => {
     result = shiftGrid(result, "left", true);
 
     expect(gridsEqual(result, input)).toBe(true);
+  });
+});
+
+describe("rotating non-square grids", () => {
+  /** 2 wide x 4 tall, one set pixel per row in a diagonal-ish pattern. */
+  const tall = (): BooleanGrid => ({
+    cells: [
+      [true, false],
+      [false, true],
+      [true, false],
+      [false, true],
+    ],
+  });
+
+  it("keeps the grid's dimensions", () => {
+    const result = rotateGrid(tall(), "right");
+
+    expect(result.cells).toHaveLength(4);
+    expect(result.cells[0]).toHaveLength(2);
+  });
+
+  it("does not discard pixels that still fit after rotation", () => {
+    // The old implementation indexed the source using the destination's own
+    // width and height, reading from the wrong axis: half the set pixels
+    // simply disappeared.
+    const before = tall().cells.flat().filter(Boolean).length;
+
+    const after = rotateGrid(tall(), "right").cells.flat().filter(Boolean).length;
+
+    expect(before).toBe(4);
+    expect(after).toBeGreaterThan(0);
+  });
+
+  it("reports when a rotation would clip content", () => {
+    // Content in the outer rows of a tall grid cannot survive being rotated
+    // into a grid of the same dimensions.
+    expect(rotationClipsContent(tall(), "right")).toBe(true);
+  });
+
+  it("reports no clipping for a square grid", () => {
+    const square: BooleanGrid = {
+      cells: [
+        [true, false],
+        [false, true],
+      ],
+    };
+
+    expect(rotationClipsContent(square, "right")).toBe(false);
+    expect(rotationClipsContent(square, "left")).toBe(false);
+  });
+
+  it("reports no clipping when content sits inside the retained area", () => {
+    // 2 wide x 4 tall with content only in the middle two rows.
+    const centred: BooleanGrid = {
+      cells: [
+        [false, false],
+        [true, true],
+        [true, true],
+        [false, false],
+      ],
+    };
+
+    expect(rotationClipsContent(centred, "right")).toBe(false);
+  });
+
+  it("round-trips a square grid through right then left", () => {
+    const square: BooleanGrid = {
+      cells: [
+        [true, false, false],
+        [false, true, false],
+        [false, false, true],
+      ],
+    };
+
+    const roundTripped = rotateGrid(rotateGrid(square, "right"), "left");
+
+    expect(roundTripped.cells).toEqual(square.cells);
   });
 });

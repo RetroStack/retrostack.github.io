@@ -35,6 +35,8 @@ import {
   scaleCharacter,
   ScaleAlgorithm,
 } from "@/tools/character-editor/lib/transforms";
+import { rotationClipsContent } from "@/core/lib/grid/transforms";
+import { useToast } from "@/core/components/toast/useToast";
 
 export interface EditorState {
   characters: Character[];
@@ -91,6 +93,8 @@ export function useCharacterTransforms({
   selectedIndex,
   characters,
 }: UseCharacterTransformsOptions): UseCharacterTransformsResult {
+  const toast = useToast();
+
   const toggleSelectedPixel = useCallback(
     (row: number, col: number) => {
       updateState((state) => {
@@ -134,14 +138,28 @@ export function useCharacterTransforms({
 
   const rotateSelected = useCallback(
     (direction: "left" | "right") => {
+      // A 90 degree rotation of a non-square character does not fit back into
+      // the set's fixed dimensions, so the result is centred and the overflow
+      // is discarded. Say so rather than silently dropping pixels.
+      const willClip = Array.from(selectedIndices).some((index) => {
+        const character = characters[index];
+        return character ? rotationClipsContent({ cells: character.pixels }, direction) : false;
+      });
+
       updateState((state) => {
         state.characters = batchTransform(state.characters, selectedIndices, (char) =>
           rotateCharacter(char, direction),
         );
         return state;
       });
+
+      if (willClip) {
+        toast.warning(
+          "Rotating a non-square character clipped content that no longer fits the character size.",
+        );
+      }
     },
-    [updateState, selectedIndices],
+    [updateState, selectedIndices, characters, toast],
   );
 
   const shiftSelected = useCallback(
