@@ -9,13 +9,18 @@ A collection of tools and resources for retro computing enthusiasts. Explore vin
 - **Character ROM Editor** - Create, edit, and export character ROM data for vintage computers. Features include:
   - Visual pixel editor for character glyphs
   - Built-in library of classic character sets (Apple I, TRS-80, Commodore, etc.)
-  - Import/export in multiple formats (binary, hex, C arrays)
-  - PDF export for documentation
+  - Import from binary ROMs, PNG images, font files (TTF/OTF/WOFF), BDF and PSF fonts, and pasted C/assembly/hex
+  - Export as binary, C/assembly source, PNG, or PDF reference sheets
   - Share character sets via URL
+
+- **Binary ROM Editor** - Open, edit and analyze ROM dumps. Features include:
+  - Hex editor with search, bookmarks and a data inspector
+  - Side-by-side ROM comparison with difference navigation
+  - Import/export Intel HEX, Motorola S-record, C arrays and assembly
+  - Snapshots, undo/redo history and character-ROM region detection
 
 ### Coming Soon
 
-- **Binary ROM Editor** - Edit and analyze ROM dumps
 - **Emulators** - Z80, 6502 processor emulators
 - **Assemblers** - Assembly language development tools
 - **Schematic Viewer** - Interactive circuit schematic viewer
@@ -25,7 +30,7 @@ A collection of tools and resources for retro computing enthusiasts. Explore vin
 
 ### Prerequisites
 
-- Node.js 20.9+
+- Node.js 24+ (see `.nvmrc`)
 - npm
 
 ### Installation
@@ -53,15 +58,17 @@ Open [http://localhost:3000](http://localhost:3000) to view the site.
 | Command                 | Description                                    |
 | ----------------------- | ---------------------------------------------- |
 | `npm run dev`           | Start development server                       |
-| `npm run build`         | Create production build                        |
-| `npm run start`         | Start production server                        |
+| `npm run build`         | Create the static export in `out/`             |
+| `npm run start`         | Serve a non-exported `next build` (not the static `out/`) |
+| `npm run clean`         | Remove build and test output directories       |
 | `npm run lint`          | Run ESLint                                     |
 | `npm run typecheck`     | Run TypeScript type checking                   |
 | `npm run test`          | Run Jest unit tests                            |
 | `npm run test:coverage` | Run tests with coverage report                 |
 | `npm run test:e2e`      | Run Playwright end-to-end tests                |
 | `npm run test:visual`   | Run visual regression tests                    |
-| `npm run validate`      | Full validation (lint + typecheck + all tests) |
+| `npm run validate`      | typecheck + lint + coverage + e2e + visual tests |
+| `npm run test:all`      | typecheck + lint + unit + e2e + visual tests   |
 | `npm run deploy`        | Build and deploy to GitHub Pages               |
 
 ## 🛠️ Tech Stack
@@ -84,21 +91,25 @@ Open [http://localhost:3000](http://localhost:3000) to view the site.
 
 ```
 src/
-├── app/                  # Next.js App Router pages
-│   ├── tools/            # Tool pages
-│   │   └── character-rom-editor/  # Character ROM Editor
+├── app/                  # Next.js App Router (routing only)
+│   ├── tools/            # Tool route pages
+│   │   ├── character-rom-editor/
+│   │   └── binary-rom-editor/
 │   ├── systems/          # System documentation pages
 │   └── resources/        # Resource pages
-├── components/
-│   ├── layout/           # Header, Footer, Navigation
-│   ├── sections/         # Homepage sections
-│   ├── ui/               # Reusable UI components
-│   └── character-editor/ # Character editor components
-├── hooks/                # Custom React hooks
-├── lib/                  # Utilities and types
-│   ├── constants.ts      # Site configuration
-│   └── character-editor/ # Editor utilities
-└── e2e/                  # Playwright tests
+├── core/                 # Shared code (reusable across the app)
+│   ├── components/       # Reusable UI primitives
+│   ├── editor/           # Shared full-page editor system
+│   ├── hooks/            # Shared hooks
+│   ├── library/          # Shared library UI, hooks and lib
+│   └── lib/              # Shared utilities (storage, filters, constants)
+├── layout/               # PageLayout, ToolLayout, Header, Footer, menu
+├── home/                 # Homepage-specific components
+└── tools/                # Tool-specific code (co-located)
+    ├── character-editor/ # components, hooks, lib, views
+    └── binary-editor/    # components, hooks, lib, views
+
+e2e/                      # Playwright tests (repository root, not under src/)
 ```
 
 ## 🧪 Testing

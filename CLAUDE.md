@@ -51,6 +51,7 @@ src/
 │   │   ├── hooks/          # Editor hooks (useEditorDocumentActions, usePinchZoom)
 │   │   └── lib/            # Editor types and utilities
 │   ├── hooks/              # Shared hooks (useDropdown, useModalManager, etc.)
+│   ├── library/            # Shared library UI, hooks, layout and lib
 │   └── lib/                # Shared utilities (constants, storage/, filters/)
 │
 ├── layout/                 # Layout components
@@ -261,7 +262,7 @@ const { toolbarItems } = useEditorDocumentActions({
 });
 ```
 
-### Document Actions (`src/core/editor/lib/documentActions.ts`)
+### Document Actions (`src/core/editor/lib/documentActions.tsx`)
 
 Standard document action configurations with icons, organized by group:
 
@@ -281,7 +282,6 @@ import { DOCUMENT_ACTIONS, ACTIONS_BY_GROUP, GROUP_ORDER } from "@/core/editor/l
 - `DocumentActionId` - Standard action identifiers (new, save, undo, etc.)
 - `EditorResponsiveConfig` - Unified responsive configuration
 - `EditorSmallScreenOverrides` - Small screen overrides and additions
-- `EditorTouchConfig` - Touch configuration (device-based, not screen-based)
 
 ### Responsive Configuration
 
@@ -294,9 +294,7 @@ Use `responsiveConfig` prop on `EditorPageLayout`. Default settings apply to lar
 | `smallScreen.showHistorySlider` | Override history slider for small screens |
 | `smallScreen.showStatusBar` | Override status bar for small screens |
 | `smallScreen.panels` | Bottom sheet panels (small screen only) |
-| `touch.enablePinchZoom` | Enable pinch-to-zoom (all touch devices) |
 
-**Important:** Touch configuration is separate from screen size. It applies to all touch-capable devices including iPads and touch laptops with large screens.
 
 ### Touch Hooks
 
@@ -321,10 +319,6 @@ const responsiveConfig: EditorResponsiveConfig = {
     panels: [
       { id: "tools", title: "Tools", icon: <ToolsIcon />, content: <ToolsPanel /> },
     ],
-  },
-  // Touch config applies to ALL touch-capable devices (tablets, touch laptops, etc.)
-  touch: {
-    enablePinchZoom: true,
   },
 };
 

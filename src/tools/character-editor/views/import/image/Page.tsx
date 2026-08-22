@@ -8,6 +8,7 @@ import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
@@ -543,21 +544,21 @@ export function Page() {
                               </button>
                             )}
                           </div>
-                          <select
+                          <SingleSelectDropdown<ReadingOrder>
                             value={options.readingOrder}
-                            onChange={(e) => updateOption("readingOrder", e.target.value as ReadingOrder)}
-                            title="Order in which characters are read from the image"
-                            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                          >
-                            <option value="ltr-ttb">→ ↓ Left to right, top to bottom</option>
-                            <option value="rtl-ttb">← ↓ Right to left, top to bottom</option>
-                            <option value="ltr-btt">→ ↑ Left to right, bottom to top</option>
-                            <option value="rtl-btt">← ↑ Right to left, bottom to top</option>
-                            <option value="ttb-ltr">↓ → Top to bottom, left to right</option>
-                            <option value="ttb-rtl">↓ ← Top to bottom, right to left</option>
-                            <option value="btt-ltr">↑ → Bottom to top, left to right</option>
-                            <option value="btt-rtl">↑ ← Bottom to top, right to left</option>
-                          </select>
+                            onChange={(value) => updateOption("readingOrder", value)}
+                            ariaLabel="Order in which characters are read from the image"
+                            options={[
+                              { value: "ltr-ttb", label: "→ ↓ Left to right, top to bottom" },
+                              { value: "rtl-ttb", label: "← ↓ Right to left, top to bottom" },
+                              { value: "ltr-btt", label: "→ ↑ Left to right, bottom to top" },
+                              { value: "rtl-btt", label: "← ↑ Right to left, bottom to top" },
+                              { value: "ttb-ltr", label: "↓ → Top to bottom, left to right" },
+                              { value: "ttb-rtl", label: "↓ ← Top to bottom, right to left" },
+                              { value: "btt-ltr", label: "↑ → Bottom to top, left to right" },
+                              { value: "btt-rtl", label: "↑ ← Bottom to top, right to left" },
+                            ]}
+                          />
                         </div>
 
                         <div className="border-t border-retro-grid/30" />

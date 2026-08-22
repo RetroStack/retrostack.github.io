@@ -165,10 +165,12 @@ body:
       value: |
         ## Character Data
 
-        **Option 1:** Export JSON from Character ROM Editor (preferred)
+        **Option 1:** Export JSON from the Character ROM Editor (preferred)
         - Open your character set in the editor
-        - Use Export > JSON format
-        - Paste the JSON data below
+        - Use Export and choose the JSON format (enable pixel data and config)
+        - Paste the whole JSON document below. It is an object of the shape
+          `{ "version": "1.0", "characterSets": [{ "config": {...}, "characters": [{ "index": 0, "pixels": [[true, false, ...], ...] }] }] }`;
+          a maintainer converts it to the library's byte format on merge.
 
         **Option 2:** Attach a binary file
         - Attach the .bin ROM file to this issue
@@ -177,7 +179,7 @@ body:
     id: data_json
     attributes:
       label: Character Data (JSON)
-      description: Paste the JSON array of character data here (array of byte arrays, one per character)
+      description: Paste the full JSON document exported by the editor (an object with a characterSets array, each character carrying a pixels grid)
       placeholder: |
         [
           [0, 14, 17, 21, 23, 22, 16, 15],

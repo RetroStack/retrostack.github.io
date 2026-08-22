@@ -11,6 +11,7 @@ import { IconShowcaseView } from "./IconShowcaseView";
 export const metadata: Metadata = {
   title: "Icon Showcase | RetroStack Dev",
   description: "Browse all available icons in the RetroStack design system",
+  robots: { index: false, follow: false },
 };
 
 export default function IconShowcasePage() {

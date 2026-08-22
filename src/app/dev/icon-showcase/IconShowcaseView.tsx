@@ -395,7 +395,7 @@ function CategorySection({
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{name}</h2>
         <p className="text-sm text-gray-400">{description}</p>
         <p className="text-xs text-gray-500 mt-1">
-          Import from: <code className="text-retro-cyan">@/lib/ui/icons/{importPath}</code>
+          Import from: <code className="text-retro-cyan">@/core/components/icons/{importPath}</code>
         </p>
       </div>
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
@@ -519,12 +519,12 @@ export function IconShowcaseView() {
             <div>
               <p className="text-gray-400 mb-2">Import icons from their respective category files:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-                {`import { SearchIcon, CloseIcon } from "@/lib/ui/icons/UIIcons";
-import { CheckmarkIcon, ErrorIcon } from "@/lib/ui/icons/StatusIcons";
-import { UploadIcon, TrashIcon } from "@/lib/ui/icons/FileIcons";
-import { PencilIcon, BrushIcon } from "@/lib/ui/icons/EditorIcons";
-import { RotateLeftIcon } from "@/lib/ui/icons/TransformIcons";
-import { MonitorIcon } from "@/lib/ui/icons/OnboardingIcons";`}
+                {`import { SearchIcon, CloseIcon } from "@/core/components/icons/UIIcons";
+import { CheckmarkIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { UploadIcon, TrashIcon } from "@/core/components/icons/FileIcons";
+import { PencilIcon, BrushIcon } from "@/core/components/icons/EditorIcons";
+import { RotateLeftIcon } from "@/core/components/icons/TransformIcons";
+import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";`}
               </pre>
             </div>
             <div>

@@ -42,7 +42,7 @@ function ComponentSection({
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{title}</h2>
         <p className="text-sm text-gray-400">{description}</p>
         <p className="text-xs text-gray-500 mt-1">
-          Import from: <code className="text-retro-cyan">@/lib/ui/{importPath}</code>
+          Import from: <code className="text-retro-cyan">@/core/components/{importPath}</code>
         </p>
       </div>
       <div className="p-6 rounded-lg bg-retro-navy/30 border border-retro-grid/30">{children}</div>
