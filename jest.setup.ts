@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom';
+// jsdom ships no IndexedDB, so without this polyfill every storage code path
+// is unreachable from a unit test.
+import 'fake-indexeddb/auto';
 import { TextEncoder, TextDecoder } from 'util';
 
 // Polyfill TextEncoder/TextDecoder for Node.js test environment
