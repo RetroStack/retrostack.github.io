@@ -41,15 +41,29 @@ export interface StoreConfig {
 }
 
 /**
+ * Why an open did not produce a connection.
+ *
+ * - "unavailable": there is no usable IndexedDB at all (SSR, a browser without
+ *   it, or a context where touching the global throws). The only case a
+ *   localStorage fallback is appropriate for.
+ * - "blocked": another connection holds an older version open; a retry after
+ *   the other tab closes will succeed.
+ * - "failed": the open errored (including a corrupted database).
+ */
+export type DatabaseOpenFailureReason = "unavailable" | "blocked" | "failed";
+
+/**
  * Database open result
  */
 export interface DatabaseOpenResult {
-  /** The opened database, or null if failed */
+  /** The open connection, or null when the open did not succeed */
   db: IDBDatabase | null;
-  /** Whether the database was successfully opened */
+  /** Whether a connection was obtained */
   success: boolean;
-  /** Error message if failed */
+  /** Human-readable failure description */
   error?: string;
+  /** Failure category, present whenever success is false */
+  reason?: DatabaseOpenFailureReason;
 }
 
 // =============================================================================
@@ -132,9 +146,15 @@ const ALL_STORE_CONFIGS: StoreConfig[] = [
  * Returns false during SSR or in browsers without IndexedDB support.
  */
 export function isIndexedDBAvailable(): boolean {
-  if (typeof window === "undefined") return false;
-  if (typeof indexedDB === "undefined") return false;
-  return indexedDB !== null;
+  try {
+    if (typeof window === "undefined") return false;
+    if (typeof indexedDB === "undefined") return false;
+    return indexedDB !== null;
+  } catch {
+    // Some embedding contexts expose the global as a getter that throws
+    // (storage access denied); that is "unavailable", not a crash.
+    return false;
+  }
 }
 
 /**
@@ -190,6 +210,15 @@ let dbInstance: IDBDatabase | null = null;
 let dbInitPromise: Promise<DatabaseOpenResult> | null = null;
 
 /**
+ * Set while an open request that was reported as blocked is still pending.
+ * IndexedDB cannot abort an open request, and a second open issued behind it
+ * would only queue up, so later callers are handed this promise instead: it
+ * settles with the outcome of the original request once the other connection
+ * closes (or the request fails).
+ */
+let pendingBlocked: Promise<DatabaseOpenResult> | null = null;
+
+/**
  * Open the shared database
  *
  * Returns a cached instance if already open. Handles all store creation
@@ -217,21 +246,51 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
     return dbInitPromise;
   }
 
+  // A blocked open is still waiting for another tab to close; wait with it
+  // rather than queuing a second request behind it.
+  if (pendingBlocked) {
+    return pendingBlocked;
+  }
+
   // Check if IndexedDB is available
   if (!isIndexedDBAvailable()) {
     return {
       db: null,
       success: false,
+      reason: "unavailable",
       error: "IndexedDB is not available",
+    };
+  }
+
+  // open() itself can throw (storage access denied). It is issued before the
+  // promise exists: thrown inside the executor it would have rejected the
+  // cached promise, and every later caller would inherit that rejection for
+  // the rest of the session.
+  let request: IDBOpenDBRequest;
+  try {
+    request = indexedDB.open(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version);
+  } catch (error) {
+    console.error("Failed to open shared database:", error);
+    return {
+      db: null,
+      success: false,
+      reason: "failed",
+      error: error instanceof Error ? error.message : "Failed to open database",
     };
   }
 
   // Start initialization
   dbInitPromise = new Promise<DatabaseOpenResult>((resolve) => {
-    const request = indexedDB.open(
-      SHARED_DB_CONFIG.name,
-      SHARED_DB_CONFIG.version
-    );
+    // Once onblocked has answered the first caller, every later caller waits
+    // on settleBlocked instead; both are settled together by whichever of
+    // onerror/onsuccess eventually fires on this request.
+    let settleBlocked: ((result: DatabaseOpenResult) => void) | null = null;
+    const settle = (result: DatabaseOpenResult) => {
+      resolve(result);
+      settleBlocked?.(result);
+      settleBlocked = null;
+      pendingBlocked = null;
+    };
 
     // Fired when this open() needs to upgrade the database but another
     // connection is still holding the old version open. Without this handler
@@ -244,9 +303,13 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
         "Shared database upgrade is blocked by another open connection (likely this app in another tab)."
       );
       dbInitPromise = null;
+      pendingBlocked = new Promise<DatabaseOpenResult>((resolveBlocked) => {
+        settleBlocked = resolveBlocked;
+      });
       resolve({
         db: null,
         success: false,
+        reason: "blocked",
         error:
           "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.",
       });
@@ -264,15 +327,26 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
       }
 
       dbInitPromise = null;
-      resolve({
+      settle({
         db: null,
         success: false,
+        reason: "failed",
         error: error?.message || "Failed to open database",
       });
     };
 
     request.onsuccess = () => {
-      dbInstance = request.result;
+      const connection = request.result;
+
+      if (dbInstance) {
+        // Another open won the race in the meantime. Exactly one connection
+        // stays; this one is closed, not leaked.
+        connection.close();
+        settle({ db: dbInstance, success: true });
+        return;
+      }
+
+      dbInstance = connection;
 
       // Handle database close (e.g., due to version change in another tab)
       dbInstance.onclose = () => {
@@ -286,17 +360,13 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
         dbInitPromise = null;
       };
 
-      resolve({ db: dbInstance, success: true });
+      settle({ db: dbInstance, success: true });
     };
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
       const transaction = (event.target as IDBOpenDBRequest).transaction!;
       const oldVersion = event.oldVersion;
-
-      console.log(
-        `Upgrading database from version ${oldVersion} to ${SHARED_DB_CONFIG.version}`
-      );
 
       // Handle transaction errors
       transaction.onerror = (txEvent) => {
@@ -366,6 +436,7 @@ export function closeSharedDatabase(): void {
     dbInstance = null;
   }
   dbInitPromise = null;
+  pendingBlocked = null;
 }
 
 /**
@@ -391,13 +462,21 @@ export async function resetSharedDatabase(): Promise<void> {
     };
 
     request.onsuccess = () => {
-      console.log("Database deleted successfully");
       sharedDatabaseCorruption.clear();
       resolve();
     };
 
+    // Another connection (this app in another tab) is holding the database
+    // open. The deletion stays queued and completes once that connection
+    // closes, but the caller must not wait on it: the recovery dialog used to
+    // sit on "Resetting..." forever here.
     request.onblocked = () => {
       console.warn("Database deletion blocked - close all tabs and try again");
+      reject(
+        new Error(
+          "The database is still open in another tab. Close other RetroStack tabs and try again."
+        )
+      );
     };
   });
 }

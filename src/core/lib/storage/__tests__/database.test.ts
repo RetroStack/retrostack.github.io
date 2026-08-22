@@ -198,3 +198,177 @@ describe("writes resolve on transaction commit", () => {
     expect(order).toEqual(["request", "commit"]);
   });
 });
+
+/** A previous-version connection that never yields (no onversionchange). */
+async function holdPreviousVersion(): Promise<IDBDatabase> {
+  return openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+    db.createObjectStore("placeholder", { keyPath: "id" });
+  });
+}
+
+describe("open failures", () => {
+  // The opener reports blocked and failed opens on the console; keep the
+  // expected ones out of the test output.
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("reports a synchronous open failure instead of caching a rejection", async () => {
+    const { openSharedDatabase } = await freshModule();
+    const open = jest.spyOn(indexedDB, "open").mockImplementationOnce(() => {
+      throw new DOMException("Access is denied for this document.", "SecurityError");
+    });
+
+    // A throw inside the opener's Promise executor used to reject the cached
+    // promise, so every later caller inherited the same rejection forever.
+    const failed = await openSharedDatabase();
+    expect(failed.success).toBe(false);
+    expect(failed.reason).toBe("failed");
+    expect(failed.error).toMatch(/denied/);
+
+    open.mockRestore();
+    const recovered = await openSharedDatabase();
+    expect(recovered.success).toBe(true);
+  });
+
+  it("treats an inaccessible indexedDB global as unavailable", async () => {
+    const { isIndexedDBAvailable, openSharedDatabase } = await freshModule();
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      get() {
+        throw new DOMException("Access is denied for this document.", "SecurityError");
+      },
+    });
+
+    try {
+      expect(isIndexedDBAvailable()).toBe(false);
+      await expect(openSharedDatabase()).resolves.toMatchObject({
+        success: false,
+        reason: "unavailable",
+      });
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", {
+        configurable: true,
+        writable: true,
+        value: new IDBFactory(),
+      });
+    }
+  });
+
+  it("identifies a blocked upgrade as such", async () => {
+    const { openSharedDatabase } = await freshModule();
+    const blocker = await openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("placeholder", { keyPath: "id" });
+    });
+
+    try {
+      const blocked = await openSharedDatabase();
+      expect(blocked).toMatchObject({ success: false, reason: "blocked" });
+    } finally {
+      blocker.close();
+    }
+  });
+
+  it("lets a call made while still blocked wait for the same request instead of opening again", async () => {
+    const { openSharedDatabase } = await freshModule();
+    const open = jest.spyOn(indexedDB, "open");
+    const blocker = await holdPreviousVersion();
+
+    try {
+      const blocked = await openSharedDatabase();
+      expect(blocked).toMatchObject({ success: false, reason: "blocked" });
+      const opensBefore = open.mock.calls.length;
+
+      // Still blocked: the retry must not queue a second open behind the first.
+      const retry = openSharedDatabase();
+      expect(open.mock.calls.length).toBe(opensBefore);
+
+      blocker.close();
+      const result = await retry;
+      expect(result.success).toBe(true);
+      expect(open.mock.calls.length).toBe(opensBefore);
+    } finally {
+      blocker.close();
+      open.mockRestore();
+    }
+  });
+
+  it("keeps exactly one connection when a blocked open is retried", async () => {
+    const { openSharedDatabase } = await freshModule();
+
+    // Track every connection the module obtains and every close() it issues.
+    const created: IDBDatabase[] = [];
+    const realOpen = indexedDB.open.bind(indexedDB);
+    const open = jest.spyOn(indexedDB, "open").mockImplementation((name, version) => {
+      const request = realOpen(name, version);
+      request.addEventListener("success", () => created.push(request.result));
+      return request;
+    });
+    const close = jest.spyOn(IDBDatabase.prototype, "close");
+
+    const blocker = await openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("placeholder", { keyPath: "id" });
+    });
+    try {
+      const blocked = await openSharedDatabase();
+      expect(blocked.success).toBe(false);
+
+      // The blocked request is still live; closing the blocker lets it finish
+      // while the retry issues a second open at the same time.
+      blocker.close();
+      const retried = await openSharedDatabase();
+      expect(retried.success).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const moduleConnections = created.filter((connection) => connection !== blocker);
+      const stillOpen = moduleConnections.filter(
+        (connection) => !(close.mock.instances as unknown[]).includes(connection)
+      );
+      expect(stillOpen).toHaveLength(1);
+      expect(stillOpen[0]).toBe(retried.db);
+    } finally {
+      blocker.close();
+      close.mockRestore();
+      open.mockRestore();
+    }
+  });
+});
+
+describe("resetSharedDatabase", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("rejects when another connection blocks the deletion instead of hanging", async () => {
+    const { openSharedDatabase, resetSharedDatabase } = await freshModule();
+    await openSharedDatabase();
+
+    // A foreign connection with no onversionchange handler: it never yields,
+    // which is what the recovery dialog faced when another tab was open.
+    const holder = await openRaw(SHARED_DB_CONFIG.version);
+
+    try {
+      const outcome = await Promise.race([
+        resetSharedDatabase().then(
+          () => "resolved" as const,
+          (error: Error) => error
+        ),
+        new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 1000)),
+      ]);
+
+      expect(outcome).toBeInstanceOf(Error);
+      expect((outcome as Error).message).toMatch(/another tab/i);
+    } finally {
+      // Always release the blocker: a pending delete keeps fake-indexeddb's
+      // scheduler alive and would otherwise stop Jest from exiting.
+      holder.close();
+    }
+  });
+});
