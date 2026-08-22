@@ -127,14 +127,7 @@ const ALL_STORE_CONFIGS: StoreConfig[] = [
 export function isIndexedDBAvailable(): boolean {
   if (typeof window === "undefined") return false;
   if (typeof indexedDB === "undefined") return false;
-
-  // Additional check for private browsing modes
-  try {
-    indexedDB.open("__test__").onerror = () => {};
-    return true;
-  } catch {
-    return false;
-  }
+  return indexedDB !== null;
 }
 
 /**
@@ -232,6 +225,25 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
       SHARED_DB_CONFIG.name,
       SHARED_DB_CONFIG.version
     );
+
+    // Fired when this open() needs to upgrade the database but another
+    // connection is still holding the old version open. Without this handler
+    // none of onerror/onsuccess/onupgradeneeded ever fires, so the promise
+    // below would never settle - and because dbInitPromise stays non-null,
+    // every later caller would be handed that same permanently pending
+    // promise, hanging the whole storage layer with no error and no fallback.
+    request.onblocked = () => {
+      console.error(
+        "Shared database upgrade is blocked by another open connection (likely this app in another tab)."
+      );
+      dbInitPromise = null;
+      resolve({
+        db: null,
+        success: false,
+        error:
+          "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.",
+      });
+    };
 
     request.onerror = () => {
       const error = request.error;
