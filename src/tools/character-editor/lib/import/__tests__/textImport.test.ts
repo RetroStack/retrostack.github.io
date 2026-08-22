@@ -7,6 +7,10 @@ import {
   TextParseResult,
 } from "@/tools/character-editor/lib/import/textImport";
 import { Character } from "@/tools/character-editor/lib/types";
+import { exportToCHeader } from "@/tools/character-editor/lib/exports/cHeader";
+import { getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
+import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
 
 /** Create a mock character with proper boolean[][] pixels */
 function createMockCharacter(width = 8, height = 8): Character {
@@ -535,5 +539,69 @@ describe("textImport", () => {
       expect(summary).toBe("3 bytes detected (hexadecimal)");
       expect(summary).not.toContain("character");
     });
+  });
+});
+
+describe("round-trips the application's own exports", () => {
+  it("re-imports a C header with comments enabled", () => {
+    const characters = createMockCharacters(2, 8, 8, ["filled", "checkerboard"]);
+    const config = createMockConfig();
+
+    const cHeader = exportToCHeader(characters, config, {
+      ...getDefaultCHeaderOptions("font_data"),
+      arrayName: "font_data",
+      includeComments: true,
+    });
+
+    const result = parseTextToBytes(cHeader);
+
+    // 2 characters x 8 bytes. Before comments were stripped and the scan was
+    // scoped to the initializer, this produced 21 bytes: the character count,
+    // the bytes-per-character value, the array dimension, and one per
+    // "/* Char N */" marker - shifting the whole ROM.
+    expect(result.bytes).toHaveLength(16);
+    expect(result.error).toBeUndefined();
+  });
+
+  it("re-imports a C header whose array carries an explicit size", () => {
+    const characters = createMockCharacters(2, 8, 8, ["filled"]);
+    const config = createMockConfig();
+    const cHeader = exportToCHeader(characters, config, {
+      ...getDefaultCHeaderOptions("font_data"),
+      includeComments: false,
+    }).replace(/\[\s*\]/, "[16]");
+
+    const result = parseTextToBytes(cHeader);
+
+    expect(result.bytes).toHaveLength(16);
+  });
+
+  it("preserves the exported byte values exactly", () => {
+    const characters = createMockCharacters(1, 8, 8, ["checkerboard"]);
+    const config = createMockConfig();
+    const expected = characterToBytes(characters[0], config);
+
+    const cHeader = exportToCHeader(characters, config, {
+      ...getDefaultCHeaderOptions("font_data"),
+      includeComments: true,
+    });
+
+    expect(parseTextToBytes(cHeader).bytes).toEqual(Array.from(expected));
+  });
+});
+
+describe("over-long literals are rejected rather than truncated", () => {
+  it("does not silently take the first byte of a longer hex literal", () => {
+    // Previously produced [0x12] and discarded "34".
+    expect(parseTextToBytes("0x1234").bytes).toEqual([]);
+  });
+
+  it("does not silently drop bits from an over-long binary literal", () => {
+    // Previously produced [0b10101010] and discarded the ninth bit.
+    expect(parseTextToBytes("0b101010101").bytes).toEqual([]);
+  });
+
+  it("still accepts well-formed literals", () => {
+    expect(parseTextToBytes("0x12 0b1010 $ff 42").bytes).toEqual([0x12, 0b1010, 0xff, 42]);
   });
 });

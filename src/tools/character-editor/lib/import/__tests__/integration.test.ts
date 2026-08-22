@@ -653,12 +653,13 @@ describe("Complete Workflow Integration", () => {
     // Export to C header
     const cHeader = exportToCHeader([modified], parseResult.config, getDefaultCHeaderOptions("test"));
 
-    // Extract hex values from C header
-    const cHexMatches = cHeader.match(/0x[0-9A-Fa-f]{2}/g) || [];
-    const reimportText = cHexMatches.join(", ");
-
-    // Reimport
-    const reimportResult = parseTextToCharacters(reimportText, getDefaultTextImportOptions());
+    // Reimport the header as it was written.
+    //
+    // This used to pre-extract the hex values with its own regex and feed the
+    // importer a cleaned-up list, which meant the test passed while the real
+    // round trip was broken: the importer read numbers out of the header
+    // comments and the array dimension too.
+    const reimportResult = parseTextToCharacters(cHeader, getDefaultTextImportOptions());
 
     // Verify consistency
     expect(charactersEqual(reimportResult.characters[0], modified)).toBe(true);

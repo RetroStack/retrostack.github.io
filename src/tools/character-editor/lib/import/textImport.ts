@@ -104,6 +104,33 @@ function detectTokenFormat(token: string): DetectedFormat | null {
 }
 
 /**
+ * Narrow pasted text down to the part that actually contains byte values.
+ *
+ * Without this the tokenizer read numbers out of comments and declarations,
+ * which meant this application could not re-import its own C header export:
+ * "Total characters: 128" contributed a byte, "Bytes per character: 8"
+ * contributed another, and every "\/* Char N *\/" marker contributed one more -
+ * shifting the entire ROM.
+ *
+ * The binary editor's C array importer has always stripped comments this way;
+ * this brings the character editor's text importer in line.
+ */
+function extractScannableRegion(text: string): string {
+  // C block comments, then C++ line comments.
+  const withoutComments = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+
+  // If there is an initializer block, the data is inside it - anything outside
+  // is a declaration, a size, or prose.
+  const braced = withoutComments.match(/\{([\s\S]*)\}/);
+  if (braced) {
+    return braced[1];
+  }
+
+  // No braces: assembly-style input, where a semicolon starts a comment.
+  return withoutComments.replace(/;.*$/gm, "");
+}
+
+/**
  * Parse text input to extract byte values
  * Supports multiple formats: hex (0x00, $00), decimal, binary (0b00000000)
  */
@@ -122,14 +149,22 @@ export function parseTextToBytes(text: string): {
     };
   }
 
+  const scanned = extractScannableRegion(text);
+
   // Match all potential byte values
   // - 0x followed by 1-2 hex digits
   // - $ followed by 1-2 hex digits
   // - 0b followed by 1-8 binary digits
   // - standalone decimal numbers (1-3 digits)
-  const tokenPattern = /0x[0-9a-fA-F]{1,2}|\$[0-9a-fA-F]{1,2}|0b[01]{1,8}|\b\d{1,3}\b/g;
+  //
+  // Each alternative is anchored with a trailing word boundary. Without it an
+  // over-long literal was silently truncated rather than rejected: 0x1234
+  // yielded the single byte 0x12 and discarded "34", and 0b101010101 dropped
+  // its ninth bit. Such literals are now simply not matched, so they are
+  // counted as invalid instead of quietly corrupting the ROM.
+  const tokenPattern = /0x[0-9a-fA-F]{1,2}\b|\$[0-9a-fA-F]{1,2}\b|0b[01]{1,8}\b|\b\d{1,3}\b/g;
 
-  const matches = text.match(tokenPattern);
+  const matches = scanned.match(tokenPattern);
 
   if (!matches || matches.length === 0) {
     return {
