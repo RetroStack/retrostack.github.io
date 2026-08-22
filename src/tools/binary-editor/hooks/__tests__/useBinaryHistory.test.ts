@@ -1,0 +1,496 @@
+/**
+ * Tests for useBinaryHistory hook
+ *
+ * The hook behind the binary editor's undo/redo and timeline slider. Besides
+ * the edit semantics it pins two properties the editor relies on: every edit
+ * produces exactly one history entry and one onChange call (also under
+ * StrictMode), and a batch entry keeps only the bytes it touched.
+ */
+
+import { StrictMode } from "react";
+import { renderHook, act } from "@testing-library/react";
+import { useBinaryHistory } from "../useBinaryHistory";
+
+describe("useBinaryHistory", () => {
+  describe("initialization", () => {
+    it("should initialize with default empty data", () => {
+      const { result } = renderHook(() => useBinaryHistory());
+
+      expect(result.current.data).toEqual(new Uint8Array(0));
+      expect(result.current.isDirty).toBe(false);
+      expect(result.current.canUndo).toBe(false);
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.history).toHaveLength(1);
+      expect(result.current.historyIndex).toBe(0);
+    });
+
+    it("should initialize with provided data", () => {
+      const initialData = new Uint8Array([0x00, 0x01, 0x02, 0x03]);
+      const { result } = renderHook(() => useBinaryHistory({ initialData }));
+
+      expect(result.current.data).toEqual(initialData);
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("should respect custom maxHistory", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00]), maxHistory: 3 }));
+
+      act(() => {
+        for (let i = 0; i < 5; i++) {
+          result.current.overwrite(0, new Uint8Array([i]));
+        }
+      });
+
+      expect(result.current.undoCount).toBe(3);
+    });
+  });
+
+  describe("overwrite operation", () => {
+    it("should overwrite bytes at offset", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]) }));
+
+      act(() => {
+        result.current.overwrite(1, new Uint8Array([0xff, 0xfe]));
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00, 0xff, 0xfe, 0x03]));
+      expect(result.current.isDirty).toBe(true);
+    });
+
+    it("should clamp overwrite to data bounds", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]) }));
+
+      act(() => {
+        result.current.overwrite(3, new Uint8Array([0xff, 0xfe, 0xfd]));
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00, 0x01, 0x02, 0xff]));
+    });
+
+    it("should call onChange synchronously with the new data and the operation", () => {
+      const onChange = jest.fn();
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]), onChange }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]), "Custom label");
+        expect(onChange).toHaveBeenCalledTimes(1);
+      });
+
+      expect(onChange).toHaveBeenCalledWith(
+        new Uint8Array([0xff, 0x01]),
+        expect.objectContaining({ type: "overwrite", offset: 0, label: "Custom label" }),
+      );
+    });
+
+    it("should label entries after the operation", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+      });
+
+      expect(result.current.history.map((entry) => entry.label)).toEqual(["Initial state", "Overwrite 1 byte"]);
+    });
+  });
+
+  describe("insert operation", () => {
+    it("should insert bytes at offset", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]) }));
+
+      act(() => {
+        result.current.insert(2, new Uint8Array([0xaa, 0xbb]));
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00, 0x01, 0xaa, 0xbb, 0x02, 0x03]));
+    });
+
+    it("should clamp insert to the end of the data", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      act(() => {
+        result.current.insert(10, new Uint8Array([0xff]));
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00, 0x01, 0xff]));
+    });
+  });
+
+  describe("delete operation", () => {
+    it("should delete bytes at offset", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]) }));
+
+      act(() => {
+        result.current.deleteByte(1, 2);
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00, 0x03]));
+    });
+
+    it("should clamp delete to data bounds", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02]) }));
+
+      act(() => {
+        result.current.deleteByte(1, 10);
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0x00]));
+    });
+
+    it("should ignore a delete that touches nothing", () => {
+      const { result } = renderHook(() => useBinaryHistory());
+
+      act(() => {
+        result.current.deleteByte(0, 1);
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array(0));
+      expect(result.current.undoCount).toBe(0);
+    });
+  });
+
+  describe("undo and redo", () => {
+    it("should undo and redo overwrite, insert and delete", () => {
+      const initialData = new Uint8Array([0x00, 0x01, 0x02]);
+      const { result } = renderHook(() => useBinaryHistory({ initialData }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+        result.current.insert(1, new Uint8Array([0xaa]));
+        result.current.deleteByte(3, 1);
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0xaa, 0x01]));
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0xaa, 0x01, 0x02]));
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0x01, 0x02]));
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(initialData);
+      expect(result.current.canUndo).toBe(false);
+      expect(result.current.redoCount).toBe(3);
+
+      act(() => {
+        result.current.redo();
+        result.current.redo();
+        result.current.redo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0xaa, 0x01]));
+      expect(result.current.canRedo).toBe(false);
+    });
+
+    it("should do nothing when the stacks are empty", () => {
+      const onChange = jest.fn();
+      const initialData = new Uint8Array([0x00, 0x01]);
+      const { result } = renderHook(() => useBinaryHistory({ initialData, onChange }));
+
+      act(() => {
+        result.current.undo();
+        result.current.redo();
+      });
+
+      expect(result.current.data).toEqual(initialData);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("should clear the redo stack on a new operation", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xaa]));
+        result.current.undo();
+      });
+      expect(result.current.canRedo).toBe(true);
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xbb]));
+      });
+      expect(result.current.canRedo).toBe(false);
+    });
+
+    it("should report the reverse operation to onChange on undo", () => {
+      const onChange = jest.fn();
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]), onChange }));
+
+      act(() => {
+        result.current.insert(1, new Uint8Array([0xaa]));
+      });
+      act(() => {
+        result.current.undo();
+      });
+
+      expect(onChange).toHaveBeenLastCalledWith(
+        new Uint8Array([0x00, 0x01]),
+        expect.objectContaining({ type: "delete", offset: 1, length: 1 }),
+      );
+    });
+
+    it("stays exact after the history has been trimmed", () => {
+      // Inserting at the front makes every step depend on the one before it,
+      // so an undo that rebuilds from the wrong starting point is visible.
+      const { result } = renderHook(() => useBinaryHistory({ maxHistory: 3, snapshotInterval: 10 }));
+
+      act(() => {
+        for (let i = 1; i <= 5; i++) {
+          result.current.insert(0, new Uint8Array([i]));
+        }
+      });
+      expect(result.current.data).toEqual(new Uint8Array([5, 4, 3, 2, 1]));
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([4, 3, 2, 1]));
+    });
+  });
+
+  describe("timeline", () => {
+    it("stores a snapshot every snapshotInterval entries", () => {
+      const { result } = renderHook(() =>
+        useBinaryHistory({ initialData: new Uint8Array([0x00]), snapshotInterval: 3 }),
+      );
+
+      act(() => {
+        for (let i = 1; i <= 6; i++) {
+          result.current.overwrite(0, new Uint8Array([i]));
+        }
+      });
+
+      expect(result.current.history.map((entry) => entry.snapshot !== undefined)).toEqual([
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+      ]);
+      expect(result.current.history[3].snapshot).toEqual(new Uint8Array([3]));
+    });
+
+    it("jumps to any point, across a batch, in either direction", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0, 1, 2, 3]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xaa]));
+        result.current.startBatch();
+        result.current.overwrite(1, new Uint8Array([0xbb]));
+        result.current.insert(4, new Uint8Array([0xcc]));
+        result.current.endBatch("Batch");
+        result.current.overwrite(0, new Uint8Array([0xdd]));
+      });
+      expect(result.current.totalHistoryEntries).toBe(4);
+      expect(result.current.data).toEqual(new Uint8Array([0xdd, 0xbb, 2, 3, 0xcc]));
+
+      act(() => result.current.jumpToHistory(1));
+      expect(result.current.data).toEqual(new Uint8Array([0xaa, 1, 2, 3]));
+      expect(result.current.historyIndex).toBe(1);
+
+      act(() => result.current.jumpToHistory(3));
+      expect(result.current.data).toEqual(new Uint8Array([0xdd, 0xbb, 2, 3, 0xcc]));
+
+      act(() => result.current.jumpToHistory(0));
+      expect(result.current.data).toEqual(new Uint8Array([0, 1, 2, 3]));
+
+      act(() => result.current.jumpToHistory(2));
+      expect(result.current.data).toEqual(new Uint8Array([0xaa, 0xbb, 2, 3, 0xcc]));
+      expect(result.current.canUndo).toBe(true);
+      expect(result.current.canRedo).toBe(true);
+    });
+
+    it("clamps out-of-range jumps", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([1]));
+      });
+      act(() => result.current.jumpToHistory(99));
+      expect(result.current.historyIndex).toBe(1);
+      act(() => result.current.jumpToHistory(-5));
+      expect(result.current.historyIndex).toBe(0);
+      expect(result.current.data).toEqual(new Uint8Array([0]));
+    });
+  });
+
+  describe("setData and clearHistory", () => {
+    it("setData replaces the data and resets history and dirty state", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+      });
+      expect(result.current.canUndo).toBe(true);
+      expect(result.current.isDirty).toBe(true);
+
+      const newData = new Uint8Array([0xaa, 0xbb, 0xcc]);
+      act(() => {
+        result.current.setData(newData);
+      });
+
+      expect(result.current.data).toEqual(newData);
+      expect(result.current.canUndo).toBe(false);
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.isDirty).toBe(false);
+      expect(result.current.history).toHaveLength(1);
+    });
+
+    it("clearHistory keeps the current data and drops both stacks", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+      });
+      act(() => {
+        result.current.overwrite(1, new Uint8Array([0xfe]));
+      });
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0x01]));
+
+      act(() => {
+        result.current.clearHistory();
+      });
+
+      expect(result.current.canUndo).toBe(false);
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0x01]));
+      expect(result.current.history).toHaveLength(1);
+    });
+  });
+
+  describe("isDirty and markClean", () => {
+    it("marks dirty after an edit and clean after markClean", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
+
+      expect(result.current.isDirty).toBe(false);
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+      });
+      expect(result.current.isDirty).toBe(true);
+
+      act(() => {
+        result.current.markClean();
+      });
+      expect(result.current.isDirty).toBe(false);
+    });
+  });
+
+  describe("batch operations", () => {
+    it("commits a batch as one history entry and one onChange call", () => {
+      const onChange = jest.fn();
+      const { result } = renderHook(() =>
+        useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]), onChange }),
+      );
+
+      act(() => {
+        result.current.startBatch();
+        result.current.overwrite(0, new Uint8Array([0xaa]));
+        result.current.overwrite(1, new Uint8Array([0xbb]));
+        result.current.overwrite(2, new Uint8Array([0xcc]));
+        result.current.endBatch("Batch edit");
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0xaa, 0xbb, 0xcc, 0x03]));
+      expect(result.current.undoCount).toBe(1);
+      expect(result.current.history[1].label).toBe("Batch edit");
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(new Uint8Array([0xaa, 0xbb, 0xcc, 0x03]), expect.objectContaining({ label: "Batch edit" }));
+    });
+
+    it("undoes and redoes a batch as a unit", () => {
+      const initialData = new Uint8Array([0x00, 0x01, 0x02, 0x03]);
+      const { result } = renderHook(() => useBinaryHistory({ initialData }));
+
+      act(() => {
+        result.current.startBatch();
+        result.current.deleteByte(0, 2);
+        result.current.insert(0, new Uint8Array([0xaa, 0xbb, 0xcc]));
+        result.current.endBatch("Paste (replace)");
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xaa, 0xbb, 0xcc, 0x02, 0x03]));
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(initialData);
+      expect(result.current.canUndo).toBe(false);
+
+      act(() => {
+        result.current.redo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xaa, 0xbb, 0xcc, 0x02, 0x03]));
+    });
+
+    it("retains no buffer larger than the edited range for a batch entry", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array(4096) }));
+
+      act(() => {
+        result.current.startBatch();
+        result.current.overwrite(0, new Uint8Array([0xaa]));
+        result.current.overwrite(1, new Uint8Array([0xbb]));
+        result.current.endBatch("Batch edit");
+      });
+
+      const entry = result.current.history[result.current.historyIndex];
+      expect(entry.snapshot).toBeUndefined();
+      expect(entry.operation?.data).toBeUndefined();
+      expect(entry.operation?.originalData).toBeUndefined();
+
+      const members = entry.operation?.operations ?? [];
+      expect(members).toHaveLength(2);
+      const retainedBytes = members.reduce(
+        (total, op) => total + (op.data?.length ?? 0) + (op.originalData?.length ?? 0),
+        0,
+      );
+      expect(retainedBytes).toBe(4);
+    });
+
+    it("creates no entry for an empty batch", () => {
+      const onChange = jest.fn();
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]), onChange }));
+
+      act(() => {
+        result.current.startBatch();
+        result.current.endBatch();
+      });
+
+      expect(result.current.undoCount).toBe(0);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("under StrictMode", () => {
+    it("produces one history entry and one onChange call per edit", () => {
+      const onChange = jest.fn();
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]), onChange }), {
+        wrapper: StrictMode,
+      });
+
+      act(() => {
+        result.current.overwrite(0, new Uint8Array([0xff]));
+      });
+      act(() => {
+        result.current.insert(2, new Uint8Array([0xaa]));
+      });
+
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0x01, 0xaa]));
+      expect(result.current.history).toHaveLength(3);
+      expect(result.current.undoCount).toBe(2);
+      expect(onChange).toHaveBeenCalledTimes(2);
+
+      act(() => {
+        result.current.undo();
+      });
+      expect(result.current.data).toEqual(new Uint8Array([0xff, 0x01]));
+      expect(onChange).toHaveBeenCalledTimes(3);
+    });
+  });
+});

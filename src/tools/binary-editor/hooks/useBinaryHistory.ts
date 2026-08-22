@@ -4,8 +4,15 @@
  * Provides undo/redo functionality with timeline slider navigation for binary data.
  * Uses a hybrid approach:
  * - Stores full state snapshots at configurable intervals for efficient slider navigation
- * - Maintains operation chain for memory efficiency with large files (up to 16MB)
- * - Supports batching for drag operations
+ * - Keeps one operation per entry (a batch keeps the list of operations it was
+ *   made of), so history costs what was edited rather than the size of the file
+ * - Supports batching for compound edits such as paste-replace
+ *
+ * The state is mirrored in a ref. Every edit reads the ref, computes the next
+ * state with a pure function, stores it by value and only then notifies
+ * onChange. Nothing runs inside a React updater, so StrictMode's double
+ * invocation cannot duplicate an edit and React's eager-state path cannot drop
+ * one.
  *
  * @module hooks/binary-editor/useBinaryHistory
  */
@@ -16,7 +23,7 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 /**
  * Types of edit operations
  */
-export type EditOperationType = "overwrite" | "insert" | "delete" | "set";
+export type EditOperationType = "overwrite" | "insert" | "delete" | "set" | "batch";
 
 /**
  * An edit operation that can be applied/undone
@@ -32,6 +39,8 @@ export interface EditOperation {
   originalData?: Uint8Array;
   /** Number of bytes affected */
   length: number;
+  /** Member operations of a batch, in the order they were applied */
+  operations?: EditOperation[];
   /** Human-readable label */
   label?: string;
   /** Timestamp */
@@ -155,6 +164,10 @@ function applyOperation(currentData: Uint8Array, op: EditOperation): Uint8Array 
       return op.data ? new Uint8Array(op.data) : currentData;
     }
 
+    case "batch": {
+      return (op.operations ?? []).reduce(applyOperation, currentData);
+    }
+
     default:
       return currentData;
   }
@@ -207,6 +220,16 @@ function createReverseOperation(op: EditOperation): EditOperation {
         timestamp: Date.now(),
       };
 
+    case "batch":
+      return {
+        type: "batch",
+        offset: op.offset,
+        length: op.length,
+        operations: [...(op.operations ?? [])].reverse().map(createReverseOperation),
+        label: `Undo: ${op.label || "batch"}`,
+        timestamp: Date.now(),
+      };
+
     default:
       return op;
   }
@@ -249,6 +272,45 @@ function reconstructDataAtIndex(
 }
 
 /**
+ * A history with a single entry holding `data`
+ */
+function freshState(data: Uint8Array, label: string): HistoryState {
+  return {
+    past: [],
+    present: { label, timestamp: Date.now(), operation: null, snapshot: data },
+    future: [],
+    currentData: data,
+  };
+}
+
+/**
+ * Append an entry for `operation`, whose result is `newData`, dropping the
+ * oldest entries beyond `maxHistory`
+ */
+function commitEntry(
+  state: HistoryState,
+  operation: EditOperation,
+  newData: Uint8Array,
+  maxHistory: number,
+  snapshotInterval: number
+): HistoryState {
+  const shouldSnapshot = (state.past.length + 1) % snapshotInterval === 0;
+  const entry: HistoryEntry = {
+    label: operation.label || `Edit at 0x${operation.offset.toString(16)}`,
+    timestamp: operation.timestamp,
+    operation,
+    snapshot: shouldSnapshot ? newData : undefined,
+  };
+
+  let past = [...state.past, state.present];
+  if (past.length > maxHistory) {
+    past = past.slice(-maxHistory);
+  }
+
+  return { past, present: entry, future: [], currentData: newData };
+}
+
+/**
  * Hook for binary editor history with timeline slider support
  */
 export function useBinaryHistory({
@@ -260,18 +322,10 @@ export function useBinaryHistory({
   // Store initial data for reconstruction
   const initialDataRef = useRef(initialData);
 
-  // Combined history state
-  const [historyState, setHistoryState] = useState<HistoryState>(() => ({
-    past: [],
-    present: {
-      label: "Initial state",
-      timestamp: Date.now(),
-      operation: null,
-      snapshot: initialData,
-    },
-    future: [],
-    currentData: initialData,
-  }));
+  // Combined history state, mirrored in a ref so edits can read the latest
+  // state synchronously instead of inside an updater
+  const [historyState, setHistoryState] = useState<HistoryState>(() => freshState(initialData, "Initial state"));
+  const stateRef = useRef(historyState);
 
   // Dirty flag
   const [isDirty, setIsDirty] = useState(false);
@@ -279,34 +333,30 @@ export function useBinaryHistory({
   // Batching state
   const isBatchingRef = useRef(false);
   const batchOperationsRef = useRef<EditOperation[]>([]);
-  const batchStartDataRef = useRef<Uint8Array | null>(null);
 
   // Update initial data ref when it changes
   useEffect(() => {
     initialDataRef.current = initialData;
   }, [initialData]);
 
+  const commit = useCallback((next: HistoryState) => {
+    stateRef.current = next;
+    setHistoryState(next);
+  }, []);
+
   /**
    * Set entire data (resets history)
    */
-  const setData = useCallback((newData: Uint8Array) => {
-    initialDataRef.current = newData;
-    setHistoryState({
-      past: [],
-      present: {
-        label: "Initial state",
-        timestamp: Date.now(),
-        operation: null,
-        snapshot: newData,
-      },
-      future: [],
-      currentData: newData,
-    });
-    setIsDirty(false);
-    batchOperationsRef.current = [];
-    batchStartDataRef.current = null;
-    isBatchingRef.current = false;
-  }, []);
+  const setData = useCallback(
+    (newData: Uint8Array) => {
+      initialDataRef.current = newData;
+      commit(freshState(newData, "Initial state"));
+      setIsDirty(false);
+      batchOperationsRef.current = [];
+      isBatchingRef.current = false;
+    },
+    [commit]
+  );
 
   /**
    * Apply an edit operation
@@ -318,50 +368,29 @@ export function useBinaryHistory({
         timestamp: Date.now(),
       };
 
-      setHistoryState((prev) => {
-        const newData = applyOperation(prev.currentData, operation);
+      const prev = stateRef.current;
+      const newData = applyOperation(prev.currentData, operation);
 
-        if (isBatchingRef.current) {
-          batchOperationsRef.current.push(operation);
-          return {
-            ...prev,
-            currentData: newData,
-            present: {
-              ...prev.present,
-              label: operation.label || prev.present.label,
-            },
-          };
-        }
-
-        // Determine if we should store a snapshot
-        const totalPast = prev.past.length;
-        const shouldSnapshot = (totalPast + 1) % snapshotInterval === 0;
-
-        const newEntry: HistoryEntry = {
-          label: operation.label || `Edit at 0x${operation.offset.toString(16)}`,
-          timestamp: operation.timestamp,
-          operation,
-          snapshot: shouldSnapshot ? newData : undefined,
-        };
-
-        let newPast = [...prev.past, prev.present];
-        if (newPast.length > maxHistory) {
-          newPast = newPast.slice(-maxHistory);
-        }
-
-        onChange?.(newData, operation);
-
-        return {
-          past: newPast,
-          present: newEntry,
-          future: [],
+      if (isBatchingRef.current) {
+        // The entry is written by endBatch; until then only the data moves.
+        batchOperationsRef.current.push(operation);
+        commit({
+          ...prev,
           currentData: newData,
-        };
-      });
+          present: {
+            ...prev.present,
+            label: operation.label || prev.present.label,
+          },
+        });
+        setIsDirty(true);
+        return;
+      }
 
+      commit(commitEntry(prev, operation, newData, maxHistory, snapshotInterval));
       setIsDirty(true);
+      onChange?.(newData, operation);
     },
-    [maxHistory, snapshotInterval, onChange]
+    [commit, maxHistory, snapshotInterval, onChange]
   );
 
   /**
@@ -369,23 +398,19 @@ export function useBinaryHistory({
    */
   const overwrite = useCallback(
     (offset: number, bytes: Uint8Array, label?: string) => {
-      setHistoryState((prev) => {
-        const currentData = prev.currentData;
-        const clampedOffset = Math.max(0, Math.min(offset, currentData.length - 1));
-        const actualLength = Math.min(bytes.length, currentData.length - clampedOffset);
+      const currentData = stateRef.current.currentData;
+      const clampedOffset = Math.max(0, Math.min(offset, currentData.length - 1));
+      const actualLength = Math.min(bytes.length, currentData.length - clampedOffset);
 
-        const originalData = currentData.slice(clampedOffset, clampedOffset + actualLength);
+      const originalData = currentData.slice(clampedOffset, clampedOffset + actualLength);
 
-        applyEdit({
-          type: "overwrite",
-          offset: clampedOffset,
-          data: bytes.slice(0, actualLength),
-          originalData,
-          length: actualLength,
-          label: label || `Overwrite ${actualLength} byte${actualLength !== 1 ? "s" : ""}`,
-        });
-
-        return prev;
+      applyEdit({
+        type: "overwrite",
+        offset: clampedOffset,
+        data: bytes.slice(0, actualLength),
+        originalData,
+        length: actualLength,
+        label: label || `Overwrite ${actualLength} byte${actualLength !== 1 ? "s" : ""}`,
       });
     },
     [applyEdit]
@@ -396,18 +421,14 @@ export function useBinaryHistory({
    */
   const insert = useCallback(
     (offset: number, bytes: Uint8Array, label?: string) => {
-      setHistoryState((prev) => {
-        const clampedOffset = Math.max(0, Math.min(offset, prev.currentData.length));
+      const clampedOffset = Math.max(0, Math.min(offset, stateRef.current.currentData.length));
 
-        applyEdit({
-          type: "insert",
-          offset: clampedOffset,
-          data: new Uint8Array(bytes),
-          length: bytes.length,
-          label: label || `Insert ${bytes.length} byte${bytes.length !== 1 ? "s" : ""}`,
-        });
-
-        return prev;
+      applyEdit({
+        type: "insert",
+        offset: clampedOffset,
+        data: new Uint8Array(bytes),
+        length: bytes.length,
+        label: label || `Insert ${bytes.length} byte${bytes.length !== 1 ? "s" : ""}`,
       });
     },
     [applyEdit]
@@ -418,142 +439,113 @@ export function useBinaryHistory({
    */
   const deleteByte = useCallback(
     (offset: number, length: number, label?: string) => {
-      setHistoryState((prev) => {
-        const currentData = prev.currentData;
-        const clampedOffset = Math.max(0, Math.min(offset, currentData.length - 1));
-        const actualLength = Math.min(length, currentData.length - clampedOffset);
+      const currentData = stateRef.current.currentData;
+      const clampedOffset = Math.max(0, Math.min(offset, currentData.length - 1));
+      const actualLength = Math.min(length, currentData.length - clampedOffset);
 
-        if (actualLength <= 0) return prev;
+      if (actualLength <= 0) return;
 
-        const originalData = currentData.slice(clampedOffset, clampedOffset + actualLength);
+      const originalData = currentData.slice(clampedOffset, clampedOffset + actualLength);
 
-        applyEdit({
-          type: "delete",
-          offset: clampedOffset,
-          originalData,
-          length: actualLength,
-          label: label || `Delete ${actualLength} byte${actualLength !== 1 ? "s" : ""}`,
-        });
-
-        return prev;
+      applyEdit({
+        type: "delete",
+        offset: clampedOffset,
+        originalData,
+        length: actualLength,
+        label: label || `Delete ${actualLength} byte${actualLength !== 1 ? "s" : ""}`,
       });
     },
     [applyEdit]
   );
 
   /**
-   * Undo last operation
+   * Undo last operation by applying the reverse of the present entry's
+   * operation to the current data
    */
   const undo = useCallback(() => {
-    setHistoryState((prev) => {
-      if (prev.past.length === 0) return prev;
+    const prev = stateRef.current;
+    if (prev.past.length === 0) return;
 
-      const lastPast = prev.past[prev.past.length - 1];
-      const newPast = prev.past.slice(0, -1);
+    const lastPast = prev.past[prev.past.length - 1];
+    const reverseOp = prev.present.operation ? createReverseOperation(prev.present.operation) : null;
+    const newData =
+      lastPast.snapshot ??
+      (reverseOp
+        ? applyOperation(prev.currentData, reverseOp)
+        : reconstructDataAtIndex(prev.past, prev.past.length - 1, initialDataRef.current));
 
-      // Reconstruct data at the previous state
-      const allEntries = [...newPast, lastPast];
-      const newData = reconstructDataAtIndex(
-        allEntries,
-        allEntries.length - 1,
-        initialDataRef.current
-      );
-
-      const reverseOp = prev.present.operation
-        ? createReverseOperation(prev.present.operation)
-        : null;
-
-      if (reverseOp) {
-        onChange?.(newData, reverseOp);
-      }
-
-      return {
-        past: newPast,
-        present: lastPast,
-        future: [prev.present, ...prev.future],
-        currentData: newData,
-      };
+    commit({
+      past: prev.past.slice(0, -1),
+      present: lastPast,
+      future: [prev.present, ...prev.future],
+      currentData: newData,
     });
-  }, [onChange]);
+
+    if (reverseOp) {
+      onChange?.(newData, reverseOp);
+    }
+  }, [commit, onChange]);
 
   /**
-   * Redo last undone operation
+   * Redo last undone operation by re-applying the next entry's operation
    */
   const redo = useCallback(() => {
-    setHistoryState((prev) => {
-      if (prev.future.length === 0) return prev;
+    const prev = stateRef.current;
+    if (prev.future.length === 0) return;
 
-      const nextFuture = prev.future[0];
-      const newFuture = prev.future.slice(1);
+    const nextEntry = prev.future[0];
+    const newData =
+      nextEntry.snapshot ??
+      (nextEntry.operation
+        ? applyOperation(prev.currentData, nextEntry.operation)
+        : reconstructDataAtIndex([...prev.past, prev.present, nextEntry], prev.past.length + 1, initialDataRef.current));
 
-      // Reconstruct data at the next state
-      const allEntries = [...prev.past, prev.present, nextFuture];
-      const newData = reconstructDataAtIndex(
-        allEntries,
-        allEntries.length - 1,
-        initialDataRef.current
-      );
-
-      if (nextFuture.operation) {
-        onChange?.(newData, nextFuture.operation);
-      }
-
-      return {
-        past: [...prev.past, prev.present],
-        present: nextFuture,
-        future: newFuture,
-        currentData: newData,
-      };
+    commit({
+      past: [...prev.past, prev.present],
+      present: nextEntry,
+      future: prev.future.slice(1),
+      currentData: newData,
     });
-  }, [onChange]);
+
+    if (nextEntry.operation) {
+      onChange?.(newData, nextEntry.operation);
+    }
+  }, [commit, onChange]);
 
   /**
    * Jump to a specific point in history (for slider navigation)
    */
-  const jumpToHistory = useCallback((index: number) => {
-    setHistoryState((prev) => {
+  const jumpToHistory = useCallback(
+    (index: number) => {
+      const prev = stateRef.current;
       const totalLength = prev.past.length + 1 + prev.future.length;
       const clampedIndex = Math.max(0, Math.min(index, totalLength - 1));
 
-      if (clampedIndex === prev.past.length) return prev;
+      if (clampedIndex === prev.past.length) return;
 
       const allEntries = [...prev.past, prev.present, ...prev.future];
       const targetEntry = allEntries[clampedIndex];
+      if (!targetEntry) return;
 
-      if (!targetEntry) return prev;
+      // Reconstruct data at target index from the nearest snapshot
+      const newData = reconstructDataAtIndex(allEntries, clampedIndex, initialDataRef.current);
 
-      // Reconstruct data at target index
-      const newData = reconstructDataAtIndex(
-        allEntries,
-        clampedIndex,
-        initialDataRef.current
-      );
-
-      return {
+      commit({
         past: allEntries.slice(0, clampedIndex),
         present: targetEntry,
         future: allEntries.slice(clampedIndex + 1),
         currentData: newData,
-      };
-    });
-  }, []);
+      });
+    },
+    [commit]
+  );
 
   /**
    * Clear all history
    */
   const clearHistory = useCallback(() => {
-    setHistoryState((prev) => ({
-      past: [],
-      present: {
-        label: "Current state",
-        timestamp: Date.now(),
-        operation: null,
-        snapshot: prev.currentData,
-      },
-      future: [],
-      currentData: prev.currentData,
-    }));
-  }, []);
+    commit(freshState(stateRef.current.currentData, "Current state"));
+  }, [commit]);
 
   /**
    * Mark data as clean
@@ -569,68 +561,36 @@ export function useBinaryHistory({
     if (!isBatchingRef.current) {
       isBatchingRef.current = true;
       batchOperationsRef.current = [];
-      batchStartDataRef.current = historyState.currentData;
     }
-  }, [historyState.currentData]);
+  }, []);
 
   /**
-   * End batch and commit as single operation
+   * End batch and commit it as a single entry that remembers the operations
+   * it was made of, so undo can replay them in reverse
    */
   const endBatch = useCallback(
     (label?: string) => {
-      if (!isBatchingRef.current || batchOperationsRef.current.length === 0) {
-        isBatchingRef.current = false;
-        batchOperationsRef.current = [];
-        batchStartDataRef.current = null;
-        return;
-      }
-
       const batchOps = batchOperationsRef.current;
-      const startData = batchStartDataRef.current;
-
+      const wasBatching = isBatchingRef.current;
       isBatchingRef.current = false;
       batchOperationsRef.current = [];
-      batchStartDataRef.current = null;
 
-      setHistoryState((prev) => {
-        // Create a combined operation representing the batch
-        const combinedOp: EditOperation = {
-          type: "set",
-          offset: 0,
-          data: new Uint8Array(prev.currentData),
-          originalData: startData || new Uint8Array(0),
-          length: prev.currentData.length,
-          label: label || `Batch: ${batchOps.length} operation${batchOps.length !== 1 ? "s" : ""}`,
-          timestamp: Date.now(),
-        };
+      if (!wasBatching || batchOps.length === 0) return;
 
-        // Determine if we should store a snapshot
-        const totalPast = prev.past.length;
-        const shouldSnapshot = (totalPast + 1) % snapshotInterval === 0;
+      const prev = stateRef.current;
+      const batchOp: EditOperation = {
+        type: "batch",
+        offset: Math.min(...batchOps.map((op) => op.offset)),
+        length: batchOps.reduce((total, op) => total + op.length, 0),
+        operations: batchOps,
+        label: label || `Batch: ${batchOps.length} operation${batchOps.length !== 1 ? "s" : ""}`,
+        timestamp: Date.now(),
+      };
 
-        const newEntry: HistoryEntry = {
-          label: combinedOp.label!,
-          timestamp: combinedOp.timestamp,
-          operation: combinedOp,
-          snapshot: shouldSnapshot ? prev.currentData : undefined,
-        };
-
-        let newPast = [...prev.past, prev.present];
-        if (newPast.length > maxHistory) {
-          newPast = newPast.slice(-maxHistory);
-        }
-
-        onChange?.(prev.currentData, combinedOp);
-
-        return {
-          past: newPast,
-          present: newEntry,
-          future: [],
-          currentData: prev.currentData,
-        };
-      });
+      commit(commitEntry(prev, batchOp, prev.currentData, maxHistory, snapshotInterval));
+      onChange?.(prev.currentData, batchOp);
     },
-    [maxHistory, snapshotInterval, onChange]
+    [commit, maxHistory, snapshotInterval, onChange]
   );
 
   // Derived values
