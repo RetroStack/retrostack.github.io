@@ -8,12 +8,12 @@
 import { SerializedCharacterSet, generateId, CharacterSetNote } from "../types";
 import {
   DB_NAME,
-  DB_VERSION,
   CHARACTER_EDITOR_STORE_NAME,
   CHARACTER_EDITOR_SNAPSHOTS_STORE,
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
+import { openSharedDatabase, closeSharedDatabase } from "@/core/lib/storage/database";
 
 /**
  * Database corruption state
@@ -105,12 +105,14 @@ export async function resetDatabase(): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
-    // Close any open database connection
+    // Close through the owner. Calling db.close() directly would close the
+    // connection that database.ts still holds in its module-level cache -
+    // onclose only fires for abnormal closures, so the cache would keep
+    // handing out a dead handle and every later transaction would throw
+    // InvalidStateError for the rest of the session.
     const storage = characterStorage as unknown as { db: IDBDatabase | null };
-    if (storage.db) {
-      storage.db.close();
-      storage.db = null;
-    }
+    storage.db = null;
+    closeSharedDatabase();
 
     // Delete the database
     await new Promise<void>((resolve, reject) => {
@@ -214,162 +216,22 @@ class CharacterStorage implements ICharacterSetStorage {
   }
 
   private async _initialize(): Promise<void> {
-    if (!isIndexedDBAvailable()) {
-      console.log("IndexedDB not available, using localStorage fallback");
+    // The schema is owned entirely by openSharedDatabase. This class used to
+    // run its own indexedDB.open with its own onupgradeneeded against the same
+    // database name and version, so whichever opener ran first decided which
+    // stores existed - and the other tool's stores were then never created,
+    // permanently, because the version already matched.
+    const { db, success, error } = await openSharedDatabase();
+
+    if (!success || !db) {
+      // Corruption detection and the blocked-upgrade path are handled by
+      // openSharedDatabase. Leaving this.db null selects the localStorage
+      // fallback, as before.
+      console.error("Failed to open shared database:", error);
       return;
     }
 
-    return new Promise((resolve) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-      request.onerror = (event) => {
-        const error = (event.target as IDBOpenDBRequest).error;
-        console.error("Failed to open IndexedDB:", error);
-
-        // Check if this is a corruption error
-        if (error && isCorruptionError(error)) {
-          setDatabaseCorrupted(error.message || "Database appears to be corrupted and cannot be opened.");
-        }
-
-        // Fall back to localStorage
-        resolve();
-      };
-
-      request.onsuccess = () => {
-        this.db = request.result;
-        resolve();
-      };
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        const transaction = (event.target as IDBOpenDBRequest).transaction!;
-        const oldVersion = event.oldVersion;
-
-        // Handle upgrade transaction errors
-        transaction.onerror = (txEvent) => {
-          const txError = (txEvent.target as IDBTransaction).error;
-          console.error("Database upgrade transaction error:", txError);
-          if (txError && isCorruptionError(txError)) {
-            setDatabaseCorrupted(txError.message || "Database upgrade failed - database may be corrupted.");
-          }
-        };
-
-        transaction.onabort = (txEvent) => {
-          const txError = (txEvent.target as IDBTransaction).error;
-          console.error("Database upgrade transaction aborted:", txError);
-          if (txError && isCorruptionError(txError)) {
-            setDatabaseCorrupted(txError.message || "Database upgrade aborted - database may be corrupted.");
-          }
-        };
-
-        // Create the character sets store (if new database)
-        if (!db.objectStoreNames.contains(CHARACTER_EDITOR_STORE_NAME)) {
-          const store = db.createObjectStore(CHARACTER_EDITOR_STORE_NAME, {
-            keyPath: "metadata.id",
-          });
-
-          // Create indexes for searching and filtering
-          store.createIndex("by-name", "metadata.name", { unique: false });
-          store.createIndex("by-updated", "metadata.updatedAt", {
-            unique: false,
-          });
-          store.createIndex("by-size", "sizeKey", { unique: false });
-          store.createIndex("by-manufacturer", "metadata.manufacturer", { unique: false });
-          store.createIndex("by-system", "metadata.system", { unique: false });
-          store.createIndex("by-locale", "metadata.locale", { unique: false });
-        } else {
-          const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-
-          // Indexes introduced by later schema versions. Index creation does
-          // not depend on record contents, so it stays outside the pass below.
-          if (oldVersion < 2) {
-            if (!store.indexNames.contains("by-manufacturer")) {
-              store.createIndex("by-manufacturer", "metadata.manufacturer", { unique: false });
-            }
-            if (!store.indexNames.contains("by-system")) {
-              store.createIndex("by-system", "metadata.system", { unique: false });
-            }
-          }
-          if (oldVersion < 4 && !store.indexNames.contains("by-locale")) {
-            store.createIndex("by-locale", "metadata.locale", { unique: false });
-          }
-
-          // Every record-level migration is applied in ONE cursor pass.
-          //
-          // Each of these used to open its own cursor over the same store in
-          // the same versionchange transaction. Those cursors interleave, so a
-          // later one could read a record before an earlier one had written to
-          // it and then write its own copy back, discarding that change.
-          // Upgrades crossing a single version boundary happened to be safe;
-          // anything crossing two or more silently dropped fields.
-          if (oldVersion < 9) {
-            const cursorRequest = store.openCursor();
-            cursorRequest.onsuccess = (e) => {
-              const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-              if (!cursor) {
-                return;
-              }
-
-              const record = cursor.value;
-              const metadata = record.metadata;
-
-              if (metadata) {
-                // v2: manufacturer and system
-                if (oldVersion < 2) {
-                  if (metadata.manufacturer === undefined) metadata.manufacturer = "";
-                  if (metadata.system === undefined) metadata.system = "";
-                }
-                // v3: isPinned
-                if (oldVersion < 3 && metadata.isPinned === undefined) {
-                  metadata.isPinned = false;
-                }
-                // v4: locale
-                if (oldVersion < 4 && metadata.locale === undefined) {
-                  metadata.locale = "";
-                }
-                // v7: notes
-                if (oldVersion < 7 && metadata.notes === undefined) {
-                  metadata.notes = [];
-                }
-                // v8: origin, derived from whether the set ships with the app
-                if (oldVersion < 8 && metadata.origin === undefined) {
-                  metadata.origin = metadata.isBuiltIn ? "binary" : "created";
-                }
-                // v9: the "imported" origin was retired in favour of specific
-                // import types. This was previously gated on oldVersion >= 8,
-                // so a database at v7 or older kept any "imported" value
-                // forever. The conversion rewrites only that exact value, so
-                // running it on every upgrade is safe.
-                if (oldVersion < 9 && metadata.origin === "imported") {
-                  metadata.origin = "binary";
-                }
-              }
-
-              cursor.update(record);
-              cursor.continue();
-            };
-          }
-        }
-
-        // Create snapshots store (for all versions, including new and migrating DBs)
-        if (!db.objectStoreNames.contains(CHARACTER_EDITOR_SNAPSHOTS_STORE)) {
-          const snapshotsStore = db.createObjectStore(CHARACTER_EDITOR_SNAPSHOTS_STORE, {
-            keyPath: "id",
-          });
-          snapshotsStore.createIndex("by-character-set", "characterSetId", { unique: false });
-          snapshotsStore.createIndex("by-created", "createdAt", { unique: false });
-        } else {
-          // Ensure indexes exist on existing snapshots store (migration fix)
-          const snapshotsStore = transaction.objectStore(CHARACTER_EDITOR_SNAPSHOTS_STORE);
-          if (!snapshotsStore.indexNames.contains("by-character-set")) {
-            snapshotsStore.createIndex("by-character-set", "characterSetId", { unique: false });
-          }
-          if (!snapshotsStore.indexNames.contains("by-created")) {
-            snapshotsStore.createIndex("by-created", "createdAt", { unique: false });
-          }
-        }
-      };
-    });
+    this.db = db;
   }
 
   /**

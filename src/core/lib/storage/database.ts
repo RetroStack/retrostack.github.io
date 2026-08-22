@@ -16,6 +16,7 @@ import {
   isCorruptionError,
   sharedDatabaseCorruption,
 } from "./corruption";
+import { migrateCharacterSetRecords } from "@/core/lib/storage/migrations/characterSets";
 
 // =============================================================================
 // Types
@@ -74,9 +75,15 @@ const CHARACTER_EDITOR_STORE_CONFIGS: StoreConfig[] = [
   {
     name: CHARACTER_EDITOR_STORES.snapshots,
     keyPath: "id",
+    // These names match the character editor's own upgrade handler, which
+    // created the same store under "by-character-set"/"by-created" when it won
+    // the race to create the database. That is also what the only reader
+    // (character-editor/lib/storage/snapshots.ts) looks for, so keeping these
+    // names means the reader needs no change and no populated store has to be
+    // re-indexed during the upgrade.
     indexes: [
-      { name: "by-characterSetId", keyPath: "characterSetId" },
-      { name: "by-createdAt", keyPath: "createdAt" },
+      { name: "by-character-set", keyPath: "characterSetId" },
+      { name: "by-created", keyPath: "createdAt" },
     ],
   },
 ];
@@ -325,6 +332,20 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
             // Store might not be in this transaction's scope
             console.warn(`Could not update indexes for ${config.name}:`, e);
           }
+        }
+      }
+
+      // Record-level migrations for pre-existing character sets. Only relevant
+      // when the store already held data, so it is skipped for a fresh
+      // database, where createStoreIfNeeded just created an empty store.
+      if (oldVersion > 0 && db.objectStoreNames.contains(CHARACTER_EDITOR_STORES.main)) {
+        try {
+          migrateCharacterSetRecords(
+            transaction.objectStore(CHARACTER_EDITOR_STORES.main),
+            oldVersion
+          );
+        } catch (e) {
+          console.warn("Could not migrate character set records:", e);
         }
       }
     };
