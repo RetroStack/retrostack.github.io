@@ -486,7 +486,7 @@ describe("useAutoSaveBase", () => {
       expect(mockStorage.getItem(TEST_STORAGE_KEY)).toBeNull();
     });
 
-    it("handles storage errors gracefully", () => {
+    it("reports a failed write instead of hiding it", () => {
       const errorStorage: IKeyValueStorage = {
         getItem: () => null,
         setItem: () => {
@@ -503,16 +503,53 @@ describe("useAutoSaveBase", () => {
         ),
       );
 
+      // Auto-save runs on a timer, so it must not throw into the caller.
+      // But "does not throw" was the whole contract, which meant a full quota
+      // was completely invisible: the recovery copy silently stopped being
+      // written while the UI showed nothing.
+      let returned: boolean | undefined;
       expect(() => {
         act(() => {
-          result.current.saveNow();
+          returned = result.current.saveNow();
         });
       }).not.toThrow();
 
+      expect(returned).toBe(false);
+      expect(result.current.saveFailed).toBe(true);
       expect(console.error).toHaveBeenCalledWith(
         "Auto-save failed:",
         expect.any(Error),
       );
+    });
+
+    it("clears the failure flag once a write succeeds again", () => {
+      let shouldFail = true;
+      const flakyStorage: IKeyValueStorage = {
+        getItem: () => null,
+        setItem: () => {
+          if (shouldFail) throw new Error("Storage quota exceeded");
+        },
+        removeItem: () => {},
+      };
+
+      const { result } = renderHook(() =>
+        useAutoSaveBase(
+          createDefaultOptions({
+            kvStorage: flakyStorage,
+          }),
+        ),
+      );
+
+      act(() => {
+        result.current.saveNow();
+      });
+      expect(result.current.saveFailed).toBe(true);
+
+      shouldFail = false;
+      act(() => {
+        result.current.saveNow();
+      });
+      expect(result.current.saveFailed).toBe(false);
     });
 
     it("updates timestamp on each save", () => {

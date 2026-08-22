@@ -78,7 +78,16 @@ export interface UseAutoSaveBaseResult<TData extends AutoSaveDataBase> {
   /** Clear auto-save (call after manual save) */
   clearAutoSave: () => void;
   /** Force save now */
-  saveNow: () => void;
+  /**
+   * Write an auto-save immediately.
+   *
+   * Returns false if the write failed - most often the storage quota. Callers
+   * that can surface it should: a silently failing auto-save means the user's
+   * recovery copy is not being written while the UI gives no indication.
+   */
+  saveNow: () => boolean;
+  /** True when the most recent auto-save attempt failed. */
+  saveFailed: boolean;
 }
 
 /**
@@ -136,6 +145,7 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
   const storage = useMemo(() => kvStorage ?? createLocalStorageWrapper(), [kvStorage]);
 
   const [recoveryData, setRecoveryData] = useState<TData | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const lastSaveRef = useRef<number>(0);
   const saveTimer = useTimer();
 
@@ -159,15 +169,22 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
   }, [entityId, storage, storageKey, validateRecoveryData]);
 
   // Save function
-  const saveNow = useCallback(() => {
-    if (!entityId || !enabled) return;
+  const saveNow = useCallback((): boolean => {
+    if (!entityId || !enabled) return false;
 
     try {
       const data = createSaveData();
       storage.setItem(storageKey, JSON.stringify(data));
       lastSaveRef.current = Date.now();
+      setSaveFailed(false);
+      return true;
     } catch (e) {
+      // Reported rather than swallowed. The underlying storage wrapper used to
+      // absorb quota errors, so this catch never even ran and a full quota was
+      // completely invisible.
       console.error("Auto-save failed:", e);
+      setSaveFailed(true);
+      return false;
     }
   }, [entityId, enabled, createSaveData, storage, storageKey]);
 
@@ -229,5 +246,6 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
     discard,
     clearAutoSave,
     saveNow,
+    saveFailed,
   };
 }

@@ -146,11 +146,13 @@ function createLocalStorageWrapper(): IKeyValueStorage {
     },
     setItem(key: string, value: string): void {
       if (typeof window === "undefined") return;
-      try {
-        localStorage.setItem(key, value);
-      } catch (e) {
-        console.error("Failed to write to localStorage:", e);
-      }
+      // Deliberately NOT wrapped in try/catch. Swallowing the failure here made
+      // every caller believe the write succeeded: save() resolved, the editor
+      // marked the document clean and cleared its autosave, and the UI reported
+      // "Saved successfully" over data that was never persisted - losing it from
+      // both places at once. Reads still fail soft below; a failed write must
+      // reach the caller.
+      localStorage.setItem(key, value);
     },
     removeItem(key: string): void {
       if (typeof window === "undefined") return;
