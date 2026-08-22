@@ -13,67 +13,42 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
-import { openSharedDatabase, closeSharedDatabase } from "@/core/lib/storage/database";
-import { isCorruptionError } from "@/core/lib/storage/corruption";
+import {
+  openSharedDatabase,
+  closeSharedDatabase,
+  type DatabaseOpenFailureReason,
+} from "@/core/lib/storage/database";
+import {
+  isCorruptionError,
+  sharedDatabaseCorruption,
+  type DatabaseCorruptionState,
+  type DatabaseCorruptionCallback,
+} from "@/core/lib/storage/corruption";
 
 /**
- * Database corruption state
- * Used to track and communicate database corruption to the UI
+ * Corruption state and notifications come from the shared database opener's
+ * corruption manager. This module used to keep a private copy that nothing
+ * ever set, so corruption detected while opening the shared database reached
+ * the binary editor's recovery dialog but never the character editor's.
  */
-export interface DatabaseCorruptionState {
-  /** Whether the database is corrupted */
-  isCorrupted: boolean;
-  /** Error message describing the corruption */
-  errorMessage?: string;
-}
-
-/**
- * Callback type for database corruption notifications
- */
-export type DatabaseCorruptionCallback = (state: DatabaseCorruptionState) => void;
-
-// Global corruption state and listeners
-let corruptionState: DatabaseCorruptionState = { isCorrupted: false };
-const corruptionListeners: Set<DatabaseCorruptionCallback> = new Set();
+export type { DatabaseCorruptionState, DatabaseCorruptionCallback };
 
 /**
  * Subscribe to database corruption state changes
- * @param callback Function to call when corruption state changes
+ * @param callback Function to call when corruption state changes; called at
+ * once if the database is already known to be corrupted
  * @returns Unsubscribe function
  */
 export function onDatabaseCorruption(callback: DatabaseCorruptionCallback): () => void {
-  corruptionListeners.add(callback);
-  // Immediately notify if already corrupted
-  if (corruptionState.isCorrupted) {
-    callback(corruptionState);
-  }
-  return () => {
-    corruptionListeners.delete(callback);
-  };
+  return sharedDatabaseCorruption.subscribe(callback);
 }
 
 /**
  * Get current database corruption state
  */
 export function getDatabaseCorruptionState(): DatabaseCorruptionState {
-  return { ...corruptionState };
+  return sharedDatabaseCorruption.getState();
 }
-
-/**
- * Mark the database as corrupted and notify listeners
- */
-function setDatabaseCorrupted(errorMessage: string): void {
-  corruptionState = { isCorrupted: true, errorMessage };
-  corruptionListeners.forEach((callback) => callback(corruptionState));
-}
-
-/**
- * Clear the corruption state (after successful reset)
- */
-function clearCorruptionState(): void {
-  corruptionState = { isCorrupted: false };
-}
-
 
 /**
  * Delete the IndexedDB database and reload the page
@@ -96,7 +71,7 @@ export async function resetDatabase(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase(DB_NAME);
       request.onsuccess = () => {
-        clearCorruptionState();
+        sharedDatabaseCorruption.clear();
         resolve();
       };
       request.onerror = () => {
@@ -104,7 +79,7 @@ export async function resetDatabase(): Promise<void> {
       };
       request.onblocked = () => {
         // Database is blocked, but we'll still try to reload
-        clearCorruptionState();
+        sharedDatabaseCorruption.clear();
         resolve();
       };
     });
@@ -165,6 +140,28 @@ function createLocalStorageWrapper(): IKeyValueStorage {
   };
 }
 
+/** Why the storage could not be initialised; mirrors the opener's reasons. */
+export type StorageInitFailureReason = DatabaseOpenFailureReason;
+
+/**
+ * Thrown by CharacterStorage.initialize() (and therefore by every operation)
+ * when the shared database could not be opened for a reason a retry or the
+ * user can act on. "unavailable" never throws: it selects the localStorage
+ * fallback instead.
+ */
+export class StorageInitError extends Error {
+  readonly reason: StorageInitFailureReason;
+
+  constructor(reason: StorageInitFailureReason, message: string) {
+    super(message);
+    this.name = "StorageInitError";
+    this.reason = reason;
+  }
+}
+
+/** Storage backend type */
+export type StorageBackendType = "indexeddb" | "localstorage";
+
 /**
  * Character storage class with IndexedDB and localStorage fallback
  * Implements ICharacterSetStorage for dependency injection
@@ -185,14 +182,26 @@ class CharacterStorage implements ICharacterSetStorage {
 
   /**
    * Initialize the storage (opens IndexedDB or sets up fallback)
+   *
+   * Rejects with a StorageInitError when the database is blocked by another
+   * tab or fails to open. The failure is not remembered: the next call opens
+   * again, so a Retry after closing the other tab succeeds. Only a genuinely
+   * unavailable IndexedDB resolves into the localStorage fallback.
    */
   async initialize(): Promise<void> {
     if (this.initialized) return;
-    if (this.initPromise) return this.initPromise;
-
-    this.initPromise = this._initialize();
-    await this.initPromise;
-    this.initialized = true;
+    if (!this.initPromise) {
+      this.initPromise = this._initialize().then(
+        () => {
+          this.initialized = true;
+        },
+        (error: unknown) => {
+          this.initPromise = null;
+          throw error;
+        }
+      );
+    }
+    return this.initPromise;
   }
 
   private async _initialize(): Promise<void> {
@@ -201,17 +210,35 @@ class CharacterStorage implements ICharacterSetStorage {
     // database name and version, so whichever opener ran first decided which
     // stores existed - and the other tool's stores were then never created,
     // permanently, because the version already matched.
-    const { db, success, error } = await openSharedDatabase();
+    const { db, success, error, reason } = await openSharedDatabase();
 
-    if (!success || !db) {
-      // Corruption detection and the blocked-upgrade path are handled by
-      // openSharedDatabase. Leaving this.db null selects the localStorage
-      // fallback, as before.
-      console.error("Failed to open shared database:", error);
+    if (success && db) {
+      this.db = db;
       return;
     }
 
-    this.db = db;
+    if (reason === "unavailable") {
+      // No IndexedDB at all (private browsing, a restricted context). The
+      // localStorage fallback is the right answer here, and only here.
+      console.warn("IndexedDB is unavailable; character sets are kept in localStorage for this session.");
+      this.db = null;
+      return;
+    }
+
+    // A blocked upgrade or a failed open used to land here too and silently
+    // select the fallback: the library looked empty and every save went to a
+    // place the next session would never read. Surface it instead.
+    throw new StorageInitError(
+      reason ?? "failed",
+      error ?? "The character set database could not be opened."
+    );
+  }
+
+  /**
+   * Which backend holds the data after initialisation
+   */
+  get backend(): StorageBackendType {
+    return this.db === null ? "localstorage" : "indexeddb";
   }
 
   /**
@@ -287,7 +314,7 @@ class CharacterStorage implements ICharacterSetStorage {
         // Transaction creation failed - likely database corruption
         if (isCorruptionError(error)) {
           const message = error instanceof Error ? error.message : "Failed to create transaction";
-          setDatabaseCorrupted(message);
+          sharedDatabaseCorruption.setCorrupted(message);
         }
         reject(new Error("Failed to access database"));
         return;
@@ -300,7 +327,7 @@ class CharacterStorage implements ICharacterSetStorage {
       transaction.onerror = (event) => {
         const txError = (event.target as IDBTransaction).error;
         if (txError && isCorruptionError(txError)) {
-          setDatabaseCorrupted(txError.message || "Database read failed - database may be corrupted.");
+          sharedDatabaseCorruption.setCorrupted(txError.message || "Database read failed - database may be corrupted.");
         }
       };
 
@@ -321,7 +348,7 @@ class CharacterStorage implements ICharacterSetStorage {
       request.onerror = (event) => {
         const error = (event.target as IDBRequest).error;
         if (error && isCorruptionError(error)) {
-          setDatabaseCorrupted(error.message || "Failed to read character sets - database may be corrupted.");
+          sharedDatabaseCorruption.setCorrupted(error.message || "Failed to read character sets - database may be corrupted.");
         }
         reject(new Error("Failed to get character sets"));
       };
@@ -799,9 +826,6 @@ export { createLocalStorageWrapper };
 import { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";
 import { isIndexedDBAvailable as checkIndexedDBAvailable } from "@/core/lib/storage/database";
 
-/** Storage backend type */
-export type StorageBackendType = "indexeddb" | "localstorage";
-
 /** Result of storage creation */
 export interface CharacterStorageResult {
   storage: ICharacterSetStorage;
@@ -825,25 +849,17 @@ export interface CharacterStorageResult {
  * ```
  */
 export async function createCharacterSetStorage(kvStorage?: IKeyValueStorage): Promise<CharacterStorageResult> {
-  // Try IndexedDB first if available
+  // Try IndexedDB first if available. A blocked or failed open propagates as a
+  // StorageInitError rather than being swallowed into the fallback.
   if (checkIndexedDBAvailable()) {
-    try {
-      const idbStorage = new CharacterStorage(kvStorage);
-      await idbStorage.initialize();
-
-      // Check if initialization actually succeeded (db is not null)
-      const db = (idbStorage as unknown as { db: IDBDatabase | null }).db;
-      if (db !== null) {
-        console.log("[Character Editor] Using IndexedDB storage");
-        return { storage: idbStorage, backend: "indexeddb" };
-      }
-    } catch (error) {
-      console.warn("[Character Editor] IndexedDB initialization failed:", error);
+    const idbStorage = new CharacterStorage(kvStorage);
+    await idbStorage.initialize();
+    if (idbStorage.backend === "indexeddb") {
+      return { storage: idbStorage, backend: "indexeddb" };
     }
   }
 
-  // Fall back to localStorage
-  console.log("[Character Editor] Using localStorage fallback");
+  // IndexedDB is unavailable: fall back to localStorage
   const lsStorage = new LocalStorageCharacterSetStorage(kvStorage);
   await lsStorage.initialize();
   return { storage: lsStorage, backend: "localstorage" };
