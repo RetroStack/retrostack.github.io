@@ -2,12 +2,11 @@
 
 import { Suspense } from "react";
 import { Page as AddView } from "@/tools/binary-editor/views/add/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export default function AddPage() {
   return (
-    <ToolPageWrapper config={binaryEditorConfig}>
+    <BinaryEditorToolWrapper>
       <Suspense
         fallback={
           <div className="min-h-screen flex items-center justify-center bg-retro-dark">
@@ -20,6 +19,6 @@ export default function AddPage() {
       >
         <AddView />
       </Suspense>
-    </ToolPageWrapper>
+    </BinaryEditorToolWrapper>
   );
 }

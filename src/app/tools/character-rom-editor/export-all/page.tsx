@@ -1,8 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as ExportAllView } from "@/tools/character-editor/views/export-all/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "Export All Character Sets - RetroStack",
@@ -22,10 +21,10 @@ function LoadingFallback() {
 
 export default function ExportAllPage() {
   return (
-    <ToolPageWrapper config={characterEditorConfig}>
+    <CharacterEditorToolWrapper>
       <Suspense fallback={<LoadingFallback />}>
         <ExportAllView />
       </Suspense>
-    </ToolPageWrapper>
+    </CharacterEditorToolWrapper>
   );
 }

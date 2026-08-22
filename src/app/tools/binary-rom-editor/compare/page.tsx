@@ -8,8 +8,7 @@
 
 import type { Metadata } from "next";
 import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "Compare ROMs - Binary ROM Editor | RetroStack",
@@ -19,8 +18,8 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <ToolPageWrapper config={binaryEditorConfig}>
+    <BinaryEditorToolWrapper>
       <CompareView />
-    </ToolPageWrapper>
+    </BinaryEditorToolWrapper>
   );
 }

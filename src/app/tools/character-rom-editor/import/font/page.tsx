@@ -1,8 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as FontImportView } from "@/tools/character-editor/views/import/font/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "Import from Font - RetroStack",
@@ -11,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function FontImportPage() {
   return (
-    <ToolPageWrapper config={characterEditorConfig}>
+    <CharacterEditorToolWrapper>
       <Suspense fallback={null}>
         <FontImportView />
       </Suspense>
-    </ToolPageWrapper>
+    </CharacterEditorToolWrapper>
   );
 }

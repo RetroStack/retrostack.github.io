@@ -87,8 +87,10 @@ export default function RootLayout({
         />
       </head>
       <body className={`${vt323.variable} ${pressStart2P.variable} ${orbitron.variable} antialiased`}>
-        <ToastProvider>{children}</ToastProvider>
-        <ServiceWorkerRegistration />
+        <ToastProvider>
+          {children}
+          <ServiceWorkerRegistration />
+        </ToastProvider>
       </body>
     </html>
   );

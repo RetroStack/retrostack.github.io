@@ -1,8 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as ImportHubView } from "@/tools/binary-editor/views/import/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "Import Binary - RetroStack",
@@ -11,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <ToolPageWrapper config={binaryEditorConfig}>
+    <BinaryEditorToolWrapper>
       <Suspense fallback={null}>
         <ImportHubView />
       </Suspense>
-    </ToolPageWrapper>
+    </BinaryEditorToolWrapper>
   );
 }

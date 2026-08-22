@@ -2,12 +2,11 @@
 
 import { Suspense } from "react";
 import { Page as AddView } from "@/tools/character-editor/views/add/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export default function AddPage() {
   return (
-    <ToolPageWrapper config={characterEditorConfig}>
+    <CharacterEditorToolWrapper>
       <Suspense
         fallback={
           <div className="min-h-screen flex items-center justify-center bg-retro-dark">
@@ -20,6 +19,6 @@ export default function AddPage() {
       >
         <AddView />
       </Suspense>
-    </ToolPageWrapper>
+    </CharacterEditorToolWrapper>
   );
 }

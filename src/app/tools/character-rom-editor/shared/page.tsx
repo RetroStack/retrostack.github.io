@@ -8,8 +8,7 @@ import { CharacterPreviewGrid } from "@/tools/character-editor/components/charac
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
 import { Character, CharacterSetConfig, CharacterSet, generateId } from "@/tools/character-editor/lib/types";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 interface DecodedSet {
   name: string;
@@ -223,7 +222,7 @@ function SharedPageContent() {
 
 export default function SharedPage() {
   return (
-    <ToolPageWrapper config={characterEditorConfig}>
+    <CharacterEditorToolWrapper>
       <Suspense
         fallback={
           <div className="min-h-screen flex items-center justify-center bg-retro-dark">
@@ -236,6 +235,6 @@ export default function SharedPage() {
       >
         <SharedPageContent />
       </Suspense>
-    </ToolPageWrapper>
+    </CharacterEditorToolWrapper>
   );
 }

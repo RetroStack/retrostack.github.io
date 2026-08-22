@@ -1,8 +1,7 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as BdfImportView } from "@/tools/character-editor/views/import/bdf/Page";
-import { ToolPageWrapper } from "@/core/components/ToolPageWrapper";
-import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "Import BDF Font - RetroStack",
@@ -11,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function BdfImportPage() {
   return (
-    <ToolPageWrapper config={characterEditorConfig}>
+    <CharacterEditorToolWrapper>
       <Suspense fallback={null}>
         <BdfImportView />
       </Suspense>
-    </ToolPageWrapper>
+    </CharacterEditorToolWrapper>
   );
 }
