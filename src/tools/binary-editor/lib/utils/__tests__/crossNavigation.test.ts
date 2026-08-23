@@ -4,102 +4,17 @@
  * @module lib/binary-editor/utils/__tests__/crossNavigation.test
  */
 
+import { navigateToCharacterEditor } from "../crossNavigation";
 import {
-  parseHighlightParams,
-  isFromBinaryEditor,
-  navigateToCharacterEditor,
+  CHARACTER_EDITOR_HANDOFF_KEY,
   getCharacterEditorNavData,
   getNavDataBytes,
-} from "../crossNavigation";
+} from "@/core/lib/rom/handoff";
 import type { CharacterRomRegion } from "../../analysis/characterRom";
 import {
   BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF,
   SESSION_TRANSFER_LIMIT,
 } from "@/tools/binary-editor/lib/storage/keys";
-
-describe("parseHighlightParams", () => {
-  it("returns null for missing highlight param", () => {
-    const params = new URLSearchParams("");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("returns null for empty highlight param", () => {
-    const params = new URLSearchParams("highlight=");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("parses decimal ranges", () => {
-    const params = new URLSearchParams("highlight=100-200");
-    expect(parseHighlightParams(params)).toEqual({ start: 100, end: 200 });
-  });
-
-  it("parses hex ranges with 0x prefix", () => {
-    const params = new URLSearchParams("highlight=0x100-0x200");
-    expect(parseHighlightParams(params)).toEqual({ start: 256, end: 512 });
-  });
-
-  it("parses hex ranges with uppercase", () => {
-    const params = new URLSearchParams("highlight=0xABCD-0xFFFF");
-    expect(parseHighlightParams(params)).toEqual({ start: 0xABCD, end: 0xFFFF });
-  });
-
-  it("parses mixed decimal and hex", () => {
-    const params = new URLSearchParams("highlight=0x100-512");
-    expect(parseHighlightParams(params)).toEqual({ start: 256, end: 512 });
-  });
-
-  it("returns null for invalid format", () => {
-    const params = new URLSearchParams("highlight=invalid");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("returns null for missing end value", () => {
-    const params = new URLSearchParams("highlight=100-");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("returns null for missing start value", () => {
-    const params = new URLSearchParams("highlight=-200");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("returns null when end is less than start", () => {
-    const params = new URLSearchParams("highlight=200-100");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("returns null for negative start", () => {
-    const params = new URLSearchParams("highlight=-100-200");
-    expect(parseHighlightParams(params)).toBeNull();
-  });
-
-  it("handles equal start and end", () => {
-    const params = new URLSearchParams("highlight=100-100");
-    expect(parseHighlightParams(params)).toEqual({ start: 100, end: 100 });
-  });
-});
-
-describe("isFromBinaryEditor", () => {
-  it("returns true when source is binary-editor", () => {
-    const params = new URLSearchParams("source=binary-editor");
-    expect(isFromBinaryEditor(params)).toBe(true);
-  });
-
-  it("returns false when source is char-editor", () => {
-    const params = new URLSearchParams("source=char-editor");
-    expect(isFromBinaryEditor(params)).toBe(false);
-  });
-
-  it("returns false when source is missing", () => {
-    const params = new URLSearchParams("");
-    expect(isFromBinaryEditor(params)).toBe(false);
-  });
-
-  it("returns false for other source values", () => {
-    const params = new URLSearchParams("source=other");
-    expect(isFromBinaryEditor(params)).toBe(false);
-  });
-});
 
 describe("navigateToCharacterEditor", () => {
   const region = (startOffset: number, endOffset: number): CharacterRomRegion => ({

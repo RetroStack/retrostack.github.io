@@ -21,8 +21,8 @@ import {
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { formatFileSize, formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
 import {
-  parseHighlightParams,
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
+import { parseHighlightParams } from "@/core/lib/rom/handoff";
 import {
   BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
   BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,

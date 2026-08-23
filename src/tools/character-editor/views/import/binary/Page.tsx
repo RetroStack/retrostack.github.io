@@ -32,7 +32,7 @@ import {
   getCharacterEditorNavData,
   getNavDataBytes,
   isFromBinaryEditor,
-} from "@/tools/binary-editor/lib/utils/crossNavigation";
+} from "@/core/lib/rom/handoff";
 
 type WizardStep = 1 | 2 | 3;
 

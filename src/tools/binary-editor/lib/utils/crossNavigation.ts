@@ -1,5 +1,10 @@
 /**
- * Cross-Navigation Utilities
+ * Cross-Navigation - write side
+ *
+ * Sends a detected character-ROM region to the character editor. The payload
+ * shape, the sessionStorage key and the read side live in
+ * `@/core/lib/rom/handoff`, because the character editor needs them too and
+ * cannot import from this tool.
  *
  * Hands a detected character ROM region from the Binary Editor to the
  * Character Editor's binary import through sessionStorage, and parses the
@@ -10,38 +15,12 @@
 
 import type { CharacterRomRegion } from "../analysis/characterRom";
 import { toCharacterSetConfig } from "../analysis/characterRom";
-import { bytesToBase64, base64ToBytes } from "./conversion";
-import { BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF, SESSION_TRANSFER_LIMIT } from "../storage/keys";
-
-/**
- * Data passed when opening a region in the Character Editor
- */
-export interface CharacterEditorNavData {
-  /** Base64 encoded binary data for the region */
-  data: string;
-  /** Original filename */
-  fileName: string;
-  /** Character width */
-  width: number;
-  /** Character height */
-  height: number;
-  /** Start offset in original file */
-  sourceOffset: number;
-  /** End offset in original file */
-  sourceEndOffset: number;
-  /** Original file path (for back navigation) */
-  sourceFile?: string;
-}
-
-/**
- * URL parameter configuration for cross-navigation
- */
-export interface HighlightParams {
-  /** Start offset to highlight */
-  start: number;
-  /** End offset to highlight */
-  end: number;
-}
+import { bytesToBase64 } from "./conversion";
+import { SESSION_TRANSFER_LIMIT } from "../storage/keys";
+import {
+  CHARACTER_EDITOR_HANDOFF_KEY,
+  type CharacterEditorNavData,
+} from "@/core/lib/rom/handoff";
 
 /**
  * Store navigation data and navigate to the Character Editor's binary import.
@@ -81,7 +60,7 @@ export function navigateToCharacterEditor(
   };
 
   try {
-    sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF, JSON.stringify(navData));
+    sessionStorage.setItem(CHARACTER_EDITOR_HANDOFF_KEY, JSON.stringify(navData));
   } catch {
     return false;
   }
@@ -92,68 +71,3 @@ export function navigateToCharacterEditor(
   return true;
 }
 
-/**
- * Retrieve navigation data from Binary Editor
- *
- * @returns Navigation data or null if not present
- */
-export function getCharacterEditorNavData(): CharacterEditorNavData | null {
-  try {
-    const stored = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF);
-    if (!stored) return null;
-
-    const data = JSON.parse(stored) as CharacterEditorNavData;
-    // Clear after reading
-    sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF);
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Get binary data from navigation data
- */
-export function getNavDataBytes(navData: CharacterEditorNavData): Uint8Array | null {
-  return base64ToBytes(navData.data);
-}
-
-/**
- * Parse highlight parameters from URL
- *
- * @param searchParams - URL search params
- * @returns Highlight params or null
- */
-export function parseHighlightParams(
-  searchParams: URLSearchParams
-): HighlightParams | null {
-  const highlight = searchParams.get("highlight");
-  if (!highlight) return null;
-
-  // Format: start-end (e.g., "0x1000-0x1FFF" or "4096-8191")
-  const match = highlight.match(/^(0x[0-9a-fA-F]+|\d+)-(0x[0-9a-fA-F]+|\d+)$/);
-  if (!match) return null;
-
-  const parseValue = (str: string): number => {
-    if (str.startsWith("0x") || str.startsWith("0X")) {
-      return parseInt(str.slice(2), 16);
-    }
-    return parseInt(str, 10);
-  };
-
-  const start = parseValue(match[1]);
-  const end = parseValue(match[2]);
-
-  if (isNaN(start) || isNaN(end) || start < 0 || end < start) {
-    return null;
-  }
-
-  return { start, end };
-}
-
-/**
- * Check if navigated from Binary Editor
- */
-export function isFromBinaryEditor(searchParams: URLSearchParams): boolean {
-  return searchParams.get("source") === "binary-editor";
-}
