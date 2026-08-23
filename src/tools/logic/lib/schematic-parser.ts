@@ -499,8 +499,12 @@ export function serializeDecoration(decoration: Decoration): SerializedDecoratio
  * build does not know or a required field is missing.
  */
 export function deserializeDecoration(data: SerializedDecoration): Decoration | null {
-  // A file is not bound by DecorationType; the lookup can miss.
-  const geometry = (DECORATION_GEOMETRY as Partial<typeof DECORATION_GEOMETRY>)[data.type];
+  // A file is not bound by DecorationType; the lookup can miss - and it must
+  // be an own-property lookup, or a type like "constructor" resolves to an
+  // Object.prototype member and throws where a refusal was promised.
+  const geometry = Object.prototype.hasOwnProperty.call(DECORATION_GEOMETRY, data.type)
+    ? (DECORATION_GEOMETRY as Partial<typeof DECORATION_GEOMETRY>)[data.type]
+    : undefined;
   const fields = geometry?.deserialize(data);
   if (!fields) return null;
   return {

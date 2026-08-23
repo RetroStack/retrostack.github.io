@@ -144,7 +144,15 @@ export function useSchematicFileOps({
       return { ok: false, fileName, error: "The file could not be read", detail: errorMessage(err) };
     }
 
-    const parsed = parseSavedSchematic(text);
+    // The parser refuses malformed files via its result; a throw would break
+    // this function's "never throws" contract and silently swallow the load,
+    // so any escape is converted into the same refusal shape.
+    let parsed: ReturnType<typeof parseSavedSchematic>;
+    try {
+      parsed = parseSavedSchematic(text);
+    } catch (err) {
+      return { ok: false, fileName, error: "The file could not be loaded", detail: errorMessage(err) };
+    }
     if (!parsed.success) {
       return { ok: false, fileName, error: parsed.error };
     }

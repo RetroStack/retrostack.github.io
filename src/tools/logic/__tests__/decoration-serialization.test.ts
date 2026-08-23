@@ -182,6 +182,55 @@ describe("identity round trip per type", () => {
   });
 });
 
+describe("hostile files", () => {
+  /**
+   * A .json schematic is attacker-supplied input. Two hardening properties:
+   * a decoration type that is an Object.prototype key must be refused like
+   * any unknown type (the plain-object lookup used to return Object and
+   * throw past the loader's "never throws" contract, silently swallowing the
+   * load), and an image decoration's href must be an inline data URI - a
+   * remote URL would beacon the viewer's IP to a third party on open and
+   * taint the canvas export.
+   */
+  it.each(["constructor", "hasOwnProperty", "toString", "__proto__"])(
+    "refuses prototype-key decoration type %s without throwing",
+    (type) => {
+      const hostile = {
+        id: "D0",
+        type,
+        style,
+        position: { x: 0, y: 0 },
+        width: 10,
+        height: 10,
+      } as unknown as SerializedDecoration;
+
+      expect(() => deserializeDecoration(hostile)).not.toThrow();
+      expect(deserializeDecoration(hostile)).toBeNull();
+    },
+  );
+
+  it("refuses an image decoration whose href is not an inline data URI", () => {
+    const base = {
+      id: "D1",
+      type: "image",
+      style,
+      position: { x: 0, y: 0 },
+      width: 10,
+      height: 10,
+      filename: "x.png",
+    };
+
+    const remote = { ...base, imageData: "https://attacker.example/x.png" } as unknown as SerializedDecoration;
+    expect(deserializeDecoration(remote)).toBeNull();
+
+    const scheme = { ...base, imageData: "javascript:alert(1)" } as unknown as SerializedDecoration;
+    expect(deserializeDecoration(scheme)).toBeNull();
+
+    const inline = { ...base, imageData: "data:image/png;base64,AAAA" } as unknown as SerializedDecoration;
+    expect(deserializeDecoration(inline)).not.toBeNull();
+  });
+});
+
 describe("missing required fields", () => {
   const missing: Array<[Decoration["type"], keyof SerializedDecoration]> = [
     ["line", "end"],

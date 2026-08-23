@@ -408,7 +408,15 @@ const image: DecorationGeometry<ImageDecoration> = {
     borderRadius: d.borderRadius,
   }),
   deserialize: (data) =>
-    !data.position || data.width === undefined || data.height === undefined || !data.imageData
+    // The href must be an inline data URI: the in-app upload path only ever
+    // produces those (FileReader.readAsDataURL), while a remote URL in a
+    // shared file would beacon the viewer's IP to a third party on open and
+    // taint the canvas during PNG/PDF export.
+    !data.position ||
+    data.width === undefined ||
+    data.height === undefined ||
+    typeof data.imageData !== "string" ||
+    !data.imageData.startsWith("data:image/")
       ? null
       : {
           position: copyPoint(data.position),
