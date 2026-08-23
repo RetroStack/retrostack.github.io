@@ -7,7 +7,7 @@
  * @module lib/binary-editor/analysis/characterRom
  */
 
-import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import type { CharacterSetConfig } from "@/core/lib/rom/types";
 
 /**
  * Common character ROM configurations for detection

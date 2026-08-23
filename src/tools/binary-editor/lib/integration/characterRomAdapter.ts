@@ -14,8 +14,8 @@
  * @module lib/binary-editor/integration/characterRomAdapter
  */
 
-import type { SerializedCharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
+import type { SerializedCharacterSet, CharacterSetConfig } from "@/core/lib/rom/types";
+import { bytesPerCharacter } from "@/core/lib/rom/types";
 import {
   base64ToBinary,
   binaryToBase64,
