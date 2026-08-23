@@ -547,3 +547,52 @@ describe("URL length constants", () => {
     expect(MAX_RECOMMENDED_URL_LENGTH).toBeLessThan(MAX_URL_LENGTH);
   });
 });
+
+/**
+ * The composed share pipeline.
+ *
+ * Ported from `character-editor/lib/storage/__tests__/compression.test.ts`,
+ * whose subject was a re-export shim of this module. The individual functions
+ * were already covered above; what was only covered there is the combination -
+ * the order the share encoder actually calls them in - and the compression
+ * ratio a sparse character ROM should achieve.
+ */
+describe("full encode/decode pipeline", () => {
+  it("round-trips through compress -> base64url -> decode -> decompress", () => {
+    const original = new Uint8Array([1, 2, 3, 4, 5, 100, 200, 255]);
+
+    const compressed = compressData(original);
+    const encoded = base64urlEncode(compressed);
+    const decoded = base64urlDecode(encoded);
+    const decompressed = decompressData(decoded);
+
+    expect(decompressed).toEqual(original);
+  });
+
+  it("produces URL-safe output for compressed data", () => {
+    const original = new Uint8Array(1000);
+    for (let i = 0; i < original.length; i++) {
+      original[i] = i % 256;
+    }
+
+    const encoded = base64urlEncode(compressData(original));
+
+    expect(encoded).not.toContain("+");
+    expect(encoded).not.toContain("/");
+    expect(encoded).not.toContain("=");
+  });
+
+  it("achieves significant compression for typical character ROM data", () => {
+    // 256 characters * 8 bytes = 2048 bytes, mostly empty - the shape a real
+    // 8x8 character set has.
+    const original = new Uint8Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      original[i] = i < 512 ? 0 : i % 256;
+    }
+
+    const encoded = base64urlEncode(compressData(original));
+
+    const uncompressedBase64Length = Math.ceil((original.length * 4) / 3);
+    expect(encoded.length).toBeLessThan(uncompressedBase64Length * 0.5);
+  });
+});
