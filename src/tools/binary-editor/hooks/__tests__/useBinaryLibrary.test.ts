@@ -1,0 +1,134 @@
+/**
+ * Tests for useBinaryLibrary's character-ROM integration.
+ *
+ * The character storage module is imported lazily, so for a moment after
+ * mount there is no adapter. These tests pin what callers may rely on during
+ * that moment: `loadCharacterRom` keeps one identity for the life of the hook,
+ * and a call made before the adapter lands waits for it instead of answering
+ * "not found".
+ *
+ * Under this Jest config the dynamic import compiles to a promise resolved on
+ * a microtask, and RTL's synchronous `act` does not drain microtasks - so
+ * right after `renderHook` the adapter has not landed, which is exactly the
+ * state to test from. The storage module is mocked; the binary library's own
+ * storage is injected as a stub.
+ */
+
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import type { IBinaryLibraryStorage } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import type { SerializedCharacterSet } from "@/core/lib/rom/types";
+
+/**
+ * A two-character 8x8 ROM - the smallest set the adapter converts. Built by
+ * hand from the core type rather than with the character editor's test
+ * helpers: this tool must not import from that one, tests included.
+ */
+const mockFixture: SerializedCharacterSet = {
+  metadata: {
+    id: "cs-1",
+    name: "Fixture ROM",
+    description: "",
+    source: "test",
+    manufacturer: "",
+    system: "",
+    chip: "",
+    locale: "",
+    createdAt: 0,
+    updatedAt: 0,
+    isBuiltIn: false,
+  },
+  config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
+  binaryData: Buffer.alloc(16, 0xaa).toString("base64"),
+};
+
+/** Flipped by one test to make the lazy import reject. */
+let mockImportFails = false;
+
+jest.mock("@/tools/character-editor/lib/storage/storage", () => {
+  if (mockImportFails) throw new Error("chunk failed to load");
+  return {
+    characterStorage: {
+      getAll: async () => [mockFixture],
+      getById: async (id: string) => (id === mockFixture.metadata.id ? mockFixture : null),
+      save: async () => mockFixture.metadata.id,
+    },
+  };
+});
+
+/**
+ * Hoisted, not inline: `options.characterStorage` is an effect dependency, so
+ * a fresh object literal on every render re-runs the adapter init forever.
+ */
+const injectedCharacterStorage = {
+  getAll: async () => [mockFixture],
+  getById: async (id: string) => (id === "cs-1" ? mockFixture : null),
+  save: async () => "cs-1",
+};
+
+const storageStub: IBinaryLibraryStorage = {
+  getAllSerializedDocuments: async () => [],
+  loadDocument: async () => null,
+  saveDocument: async () => {},
+  deleteDocument: async () => {},
+  toggleDocumentPinned: async () => {},
+  updateDocumentMetadata: async () => {},
+  documentNameExists: async () => false,
+  renameDocument: async () => {},
+};
+
+describe("useBinaryLibrary character ROM readiness", () => {
+  // First, while the default adapter has never been resolved in this module.
+  it("resolves null when the character storage import fails, and recovers on the next call", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockImportFails = true;
+
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub }));
+    await expect(result.current.loadCharacterRom("cs-1")).resolves.toBeNull();
+
+    mockImportFails = false;
+    await expect(result.current.loadCharacterRom("cs-1")).resolves.toMatchObject({ name: "Fixture ROM" });
+
+    await act(async () => {});
+    consoleError.mockRestore();
+  });
+
+  it("keeps loadCharacterRom's identity when the character adapter lands", async () => {
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub }));
+    const beforeLanding = result.current.loadCharacterRom;
+
+    await act(async () => {});
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.loadCharacterRom).toBe(beforeLanding);
+  });
+
+  it("waits for the adapter when called before it has landed", async () => {
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub }));
+
+    // No `act` between render and call: the adapter is still on its way.
+    const pending = result.current.loadCharacterRom("cs-1");
+
+    // The adapter prefixes ids so character ROMs cannot collide with binary documents.
+    await expect(pending).resolves.toMatchObject({ id: "char-cs-1", name: "Fixture ROM" });
+    await act(async () => {});
+  });
+
+  it("uses an injected character storage", async () => {
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: injectedCharacterStorage }));
+
+    await expect(result.current.loadCharacterRom("cs-1")).resolves.toMatchObject({ name: "Fixture ROM" });
+    await expect(result.current.loadCharacterRom("missing")).resolves.toBeNull();
+    await act(async () => {});
+  });
+
+  it("resolves null, without waiting, when character ROMs are disabled", async () => {
+    const disabled = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: null }));
+    await expect(disabled.result.current.loadCharacterRom("cs-1")).resolves.toBeNull();
+
+    const excluded = renderHook(() => useBinaryLibrary({ storage: storageStub, includeCharacterRoms: false }));
+    await expect(excluded.result.current.loadCharacterRom("cs-1")).resolves.toBeNull();
+
+    await act(async () => {});
+  });
+});

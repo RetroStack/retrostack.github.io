@@ -107,24 +107,27 @@ export function Page() {
   const [originalDocument, setOriginalDocument] = useState<BinaryDocument | null>(null);
 
   /**
-   * The pending-file payload, remembered across a re-invocation of the loader.
+   * The document handed over through sessionStorage, decoded once.
    *
-   * The handoff is one-shot: the effect reads the two sessionStorage keys and
-   * removes them so a refresh does not re-import the same file. React's
-   * development StrictMode invokes effects twice, so the second pass found the
-   * keys already gone and fell through to `createEmptyDocument()`, discarding
-   * the file the first pass had just loaded.
+   * The handoff is one-shot: the effect below reads the two sessionStorage
+   * keys and removes them so a refresh does not re-import the same file. Two
+   * things make the effect run more than once for the same handoff, and both
+   * have to see the same document:
    *
-   * That is why the binary editor appeared unable to open a file under
-   * `next dev` while working correctly in the production build - and why
-   * `e2e/binary-editor.spec.ts` "displays file size after loading" fails.
-   * docs/follow-ups.md attributed that failure to the test asserting before an
-   * async load completed; the load never completed at all in dev.
+   * - React's development StrictMode invokes effects twice. Before the payload
+   *   was cached, the second pass found the keys already gone and fell through
+   *   to `createEmptyDocument()`, which is why the binary editor could not
+   *   open a file under `next dev` while the production build was fine.
+   * - The effect depends on `useBinaryLibrary`'s callbacks, and a re-run that
+   *   decoded the payload again minted a new document - new id, new
+   *   timestamps - which the effect after it handed to `editor.loadDocument`,
+   *   resetting history, the dirty flag and the selection under the user.
    *
-   * Caching the payload in a ref makes the read idempotent, so both
-   * invocations see the same file.
+   * Caching the decoded document rather than the payload makes every run hand
+   * the editor the same object, and `setInitialDocument` with the same object
+   * is a no-op.
    */
-  const pendingFileRef = useRef<{ data: string; name: string } | null>(null);
+  const pendingDocumentRef = useRef<BinaryDocument | null>(null);
 
   // Load document on mount
   useEffect(() => {
@@ -133,35 +136,29 @@ export function Page() {
 
       try {
         // Check for pending file in sessionStorage (from landing page or library)
-        if (!pendingFileRef.current) {
+        if (!pendingDocumentRef.current) {
           const storedData = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
           const storedName = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
           if (storedData && storedName) {
-            pendingFileRef.current = { data: storedData, name: storedName };
             // Consume it so a refresh does not re-import the same file.
             sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
             sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+
+            const bytes = base64ToBytes(storedData);
+            if (!bytes) {
+              throw new Error("Failed to decode file data");
+            }
+            pendingDocumentRef.current = createDocumentFromFile({ name: storedName } as File, bytes);
           }
         }
 
-        const pendingFileBase64 = pendingFileRef.current?.data ?? null;
-        const pendingFileName = pendingFileRef.current?.name ?? null;
+        if (pendingDocumentRef.current) {
+          setInitialDocument(pendingDocumentRef.current);
 
-        if (pendingFileBase64 && pendingFileName) {
-
-          // Convert Base64 to bytes
-          const bytes = base64ToBytes(pendingFileBase64);
-          if (bytes) {
-            const doc = createDocumentFromFile({ name: pendingFileName } as File, bytes);
-            setInitialDocument(doc);
-
-            // Check for highlight params in URL
-            const highlightParams = parseHighlightParams(searchParams);
-            if (highlightParams) {
-              setHighlightedRegion(highlightParams);
-            }
-          } else {
-            throw new Error("Failed to decode file data");
+          // Check for highlight params in URL
+          const highlightParams = parseHighlightParams(searchParams);
+          if (highlightParams) {
+            setHighlightedRegion(highlightParams);
           }
         } else {
           // Check for character set ID in URL params (from character editor link)

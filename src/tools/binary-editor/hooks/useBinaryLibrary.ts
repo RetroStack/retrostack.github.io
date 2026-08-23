@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type {
   BinaryDocument,
   SerializedBinaryDocument,
@@ -243,6 +243,62 @@ const defaultStorage: IBinaryLibraryStorage = {
 };
 
 /**
+ * The default character-ROM adapter, resolved once per page load.
+ *
+ * The one dependency the binary editor genuinely has on the character editor:
+ * converting a ROM to a character set has to write to the character editor's
+ * store. Callers can inject `options.characterStorage` (and the tests do);
+ * this is only the default.
+ *
+ * Loaded lazily on purpose - a visitor who only opens the binary editor should
+ * not pay for the character editor's storage module. Promoting
+ * `CharacterStorage` into core would remove the boundary crossing entirely; it
+ * is 891 lines with its own fallback chain and built-in seeding, so it is
+ * tracked in docs/follow-ups.md rather than done here.
+ *
+ * Memoised at module scope rather than per hook instance so that every
+ * instance - StrictMode's second mount included - awaits the same import,
+ * nothing can observe a half-initialised adapter, and an effect cleanup has
+ * nothing to cancel. A failed import resolves to null and clears the memo, so
+ * the next call can try again.
+ */
+let defaultAdapterPromise: Promise<CharacterRomAdapter | null> | null = null;
+
+function loadDefaultAdapter(): Promise<CharacterRomAdapter | null> {
+  // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
+  return import("@/tools/character-editor/lib/storage/storage")
+    .then(
+      ({ characterStorage }) =>
+        new CharacterRomAdapter({
+          getAll: () => characterStorage.getAll(),
+          getById: (id) => characterStorage.getById(id),
+          save: (set) => characterStorage.save(set),
+        }),
+    )
+    .catch((e: unknown) => {
+      console.error("Failed to initialize character storage:", e);
+      defaultAdapterPromise = null;
+      return null;
+    });
+}
+
+function getDefaultAdapter(): Promise<CharacterRomAdapter | null> {
+  defaultAdapterPromise ??= loadDefaultAdapter();
+  return defaultAdapterPromise;
+}
+
+/**
+ * The adapter a hook instance should use, or null when character ROMs are
+ * explicitly disabled. Never rejects, and never waits when there is nothing
+ * to wait for.
+ */
+function resolveAdapter(characterStorage: ICharacterStorageAdapter | null | undefined): Promise<CharacterRomAdapter | null> {
+  if (characterStorage === null) return Promise.resolve(null);
+  if (characterStorage) return Promise.resolve(new CharacterRomAdapter(characterStorage));
+  return getDefaultAdapter();
+}
+
+/**
  * Hook for managing the binary document library
  *
  * Handles CRUD operations, filtering, sorting, and pagination.
@@ -264,7 +320,9 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Character ROM adapter state
+  // Character ROM adapter state, for the document list. `loadCharacterRom`
+  // does not read it: it resolves the adapter itself, so it can be called
+  // before this lands.
   const [characterAdapter, setCharacterAdapter] = useState<CharacterRomAdapter | null>(null);
 
   // Initialize character adapter
@@ -272,54 +330,24 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     if (!includeCharacterRoms) return;
 
     let mounted = true;
-
-    const initAdapter = async () => {
-      try {
-        if (options?.characterStorage === null) {
-          // Explicitly disabled
-          return;
-        }
-
-        if (options?.characterStorage) {
-          // Use injected storage
-          if (mounted) {
-            setCharacterAdapter(new CharacterRomAdapter(options.characterStorage));
-          }
-        } else {
-          // The one dependency the binary editor genuinely has on the character
-          // editor: converting a ROM to a character set has to write to the
-          // character editor's store. Callers can inject `options.characterStorage`
-          // (and the tests do); this is only the default.
-          //
-          // Loaded lazily on purpose - a visitor who only opens the binary editor
-          // should not pay for the character editor's storage module. Promoting
-          // `CharacterStorage` into core would remove the boundary crossing
-          // entirely; it is 891 lines with its own fallback chain and built-in
-          // seeding, so it is tracked in docs/follow-ups.md rather than done here.
-          // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
-          const { characterStorage } = await import("@/tools/character-editor/lib/storage/storage");
-          if (mounted) {
-            setCharacterAdapter(
-              new CharacterRomAdapter({
-                getAll: () => characterStorage.getAll(),
-                getById: (id) => characterStorage.getById(id),
-                save: (set) => characterStorage.save(set),
-              }),
-            );
-          }
-        }
-      } catch (e) {
-        console.error("Failed to initialize character storage:", e);
-        // Don't fail the whole hook, just don't load character ROMs
+    resolveAdapter(options?.characterStorage).then((adapter) => {
+      if (mounted && adapter) {
+        setCharacterAdapter(adapter);
       }
-    };
-
-    initAdapter();
+    });
 
     return () => {
       mounted = false;
     };
   }, [includeCharacterRoms, options?.characterStorage]);
+
+  // Read by `loadCharacterRom`, which keeps one identity for the life of the
+  // hook: the edit page's document-load effect depends on it, and a new
+  // identity re-ran that effect and reloaded the document under the user.
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  });
 
   // Combined documents (binary + character ROMs)
   const documents = useMemo(() => {
@@ -567,19 +595,22 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [isCharacterRom],
   );
 
-  const loadCharacterRom = useCallback(
-    async (characterSetId: string): Promise<BinaryDocument | null> => {
-      if (!characterAdapter) return null;
+  const loadCharacterRom = useCallback(async (characterSetId: string): Promise<BinaryDocument | null> => {
+    const current = optionsRef.current;
+    if (current?.includeCharacterRoms === false) return null;
 
-      try {
-        return await characterAdapter.getAsBinaryDocument(characterSetId);
-      } catch (e) {
-        console.error("Failed to load character ROM:", e);
-        return null;
-      }
-    },
-    [characterAdapter],
-  );
+    // Waits for the lazy import when called before the adapter has landed,
+    // rather than answering "not found" for a ROM that merely is not ready.
+    const adapter = await resolveAdapter(current?.characterStorage);
+    if (!adapter) return null;
+
+    try {
+      return await adapter.getAsBinaryDocument(characterSetId);
+    } catch (e) {
+      console.error("Failed to load character ROM:", e);
+      return null;
+    }
+  }, []);
 
   // Filter setters
   const setSearchQuery = useCallback((query: string) => {

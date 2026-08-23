@@ -99,9 +99,10 @@ async function waitForStableState(page: Page): Promise<void> {
  * page with `page.evaluate` and then reloaded. That left the pre-reload page
  * two chances to eat the file: `networkidle` is a network condition, not a
  * hydration one, so under the full 11-project matrix its first effect run
- * could land after the seed; and the effect re-runs when `useBinaryLibrary`
- * finishes a lazy import of the character storage module - a route compile
- * later under `next dev`. Either way the reloaded page fell through to an
+ * could land after the seed; and, until `useBinaryLibrary` made
+ * `loadCharacterRom` identity-stable, the effect re-ran when the lazy import
+ * of the character storage module finished - a route compile later under
+ * `next dev`. Either way the reloaded page fell through to an
  * empty document and the wait below timed out on a page that was never going
  * to change. The failing run's step timings separated cleanly on the length
  * of the reload.
@@ -234,7 +235,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   // perform one deterministically here: `HexDataGrid`'s `handleKeyDown`
   // (HexDataGrid.tsx:232) handles only navigation - arrows, Home, End - so
   // typing hex digits over a byte does nothing. The only wired edit paths are
-  // cut and paste (`views/edit/Page.tsx:481,483`), which need clipboard
+  // cut and paste (`views/edit/Page.tsx:478,480`), which need clipboard
   // permissions and are flaky across the WebKit and mobile projects.
   //
   // A permanently-skipped test reads as coverage without being any, so it is
