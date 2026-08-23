@@ -82,6 +82,18 @@ export interface UseEditorDocumentActionsOptions {
    */
   priorityOverrides?: Partial<Record<DocumentActionId, number>>;
 
+  /**
+   * Force an action's disabled state.
+   *
+   * The built-in rules cover the states every editor shares - save when clean or
+   * read-only, undo and redo against their stacks, delete on a built-in. Tools
+   * have their own beyond that: the binary editor disables duplicate and export
+   * when the document is empty, which means nothing in the character editor.
+   *
+   * `undefined` for an action leaves the built-in rule in place.
+   */
+  disabledOverrides?: Partial<Record<DocumentActionId, boolean>>;
+
   /** Actions to hide (won't appear in toolbar) */
   hidden?: DocumentActionId[];
 
@@ -164,6 +176,7 @@ export function useEditorDocumentActions(
     tooltipOverrides = {},
     shortcutOverrides = {},
     priorityOverrides = {},
+    disabledOverrides = {},
     hidden = [],
     additionalActions = {},
     includeSeparators = true,
@@ -205,13 +218,15 @@ export function useEditorDocumentActions(
           shortcut: shortcutOverrides[actionId] ?? config.shortcut,
           icon,
           onClick: handler,
-          disabled: getActionDisabled(actionId, {
-            isDirty,
-            isReadOnly,
-            isSaving,
-            canUndo,
-            canRedo,
-          }),
+          disabled:
+            disabledOverrides[actionId] ??
+            getActionDisabled(actionId, {
+              isDirty,
+              isReadOnly,
+              isSaving,
+              canUndo,
+              canRedo,
+            }),
           active: getActionActive(actionId, {
             isDirty,
             isReadOnly,
@@ -267,6 +282,7 @@ export function useEditorDocumentActions(
     tooltipOverrides,
     shortcutOverrides,
     priorityOverrides,
+    disabledOverrides,
     hidden,
     additionalActions,
     includeSeparators,

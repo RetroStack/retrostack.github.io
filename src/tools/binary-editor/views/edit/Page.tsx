@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { Button } from "@/core/components/Button";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { ToolbarItem } from "@/core/components/ResponsiveToolbar";
+import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
 import { useModalManager } from "@/core/hooks/useModalManager";
 import { useBinaryEditor } from "@/tools/binary-editor/hooks/useBinaryEditor";
@@ -38,61 +38,7 @@ import { MetadataEditModal } from "@/tools/binary-editor/components/modals/Metad
 import { SaveAsModal } from "@/tools/binary-editor/components/modals/SaveAsModal";
 import { KeyboardShortcutsHelp } from "@/tools/binary-editor/components/help/KeyboardShortcutsHelp";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
-import {
-  NewDocIcon,
-  FolderOpenIcon,
-  DownloadIcon,
-  SaveAsIcon,
-  ExportIcon,
-  UploadFileIcon,
-} from "@/core/components/icons/FileIcons";
-import {
-  UndoIcon,
-  RedoIcon,
-  ScissorsIcon,
-  ClipboardIcon,
-  SearchIcon,
-  GoToIcon,
-  BookmarkIcon,
-  ShieldCheckIcon,
-  CompareIcon,
-  ClockIcon,
-  ShareIcon,
-  MetadataIcon,
-  HelpIcon,
-  ResetIcon,
-  SpinnerIcon,
-  ChipIcon,
-} from "@/core/components/icons/UIIcons";
-import { CopyIcon, DeleteIcon, LightbulbIcon } from "@/core/components/icons/ActionIcons";
-
-// Toolbar Icons using centralized icon components
-const Icons = {
-  newDoc: <NewDocIcon className="w-5 h-5" />,
-  open: <FolderOpenIcon className="w-5 h-5" />,
-  save: <DownloadIcon className="w-5 h-5" />,
-  saveAs: <SaveAsIcon className="w-5 h-5" />,
-  export: <ExportIcon className="w-5 h-5" />,
-  undo: <UndoIcon className="w-5 h-5" />,
-  redo: <RedoIcon className="w-5 h-5" />,
-  cut: <ScissorsIcon className="w-5 h-5" />,
-  copy: <CopyIcon className="w-5 h-5" />,
-  paste: <ClipboardIcon className="w-5 h-5" />,
-  search: <SearchIcon className="w-5 h-5" />,
-  goTo: <GoToIcon className="w-5 h-5" />,
-  bookmark: <BookmarkIcon className="w-5 h-5" />,
-  checksum: <ShieldCheckIcon className="w-5 h-5" />,
-  compare: <CompareIcon className="w-5 h-5" />,
-  snapshots: <ClockIcon className="w-5 h-5" />,
-  share: <ShareIcon className="w-5 h-5" />,
-  metadata: <MetadataIcon className="w-5 h-5" />,
-  help: <HelpIcon className="w-5 h-5" />,
-  duplicate: <CopyIcon className="w-5 h-5" />,
-  delete: <DeleteIcon className="w-5 h-5" />,
-  reset: <ResetIcon className="w-5 h-5" />,
-  import: <UploadFileIcon className="w-5 h-5" />,
-  tips: <LightbulbIcon className="w-5 h-5" />,
-};
+import { SpinnerIcon, ChipIcon } from "@/core/components/icons/UIIcons";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -495,153 +441,49 @@ export function Page() {
   });
 
   // Toolbar actions for ResponsiveToolbar (aligned with Character Editor pattern)
-  const toolbarActions: ToolbarItem[] = useMemo(() => {
-    const isEmpty = editor.data.length === 0;
-    const isBuiltIn = editor.document?.metadata.isBuiltIn || false;
-
-    return [
-      // Group 0: Document operations
-      {
-        id: "new",
-        label: "New",
-        icon: Icons.newDoc,
-        onClick: handleNewDocument,
-        tooltip: "Create new document",
-        priority: 3,
-      },
-      {
-        id: "save",
-        label: "Save",
-        icon: Icons.save,
-        onClick: handleSave,
-        disabled: !editor.isDirty || isBuiltIn,
-        active: editor.isDirty && !isBuiltIn,
-        tooltip: isBuiltIn ? "Built-in documents are read-only" : "Save document",
-        shortcut: "Ctrl+S",
-        priority: 3,
-      },
-      {
-        id: "save-as",
-        label: "Save As",
-        icon: Icons.saveAs,
-        onClick: handleSaveAs,
-        tooltip: "Save as new document",
-        shortcut: "Ctrl+Alt+S",
-        priority: 1,
-      },
-      {
-        id: "duplicate",
-        label: "Duplicate",
-        icon: Icons.duplicate,
-        onClick: handleDuplicate,
-        disabled: isEmpty,
-        tooltip: "Create a copy of this document",
-        priority: 1,
-      },
-      {
-        id: "delete",
-        label: "Delete",
-        icon: Icons.delete,
-        onClick: () => modals.open("deleteConfirm"),
-        disabled: isBuiltIn,
-        tooltip: isBuiltIn ? "Cannot delete built-in documents" : "Delete this document",
-        priority: 1,
-      },
-      { type: "separator" as const, id: "sep-1" },
-
-      // Group 1: Editing
-      {
-        id: "reset",
-        label: "Reset",
-        icon: Icons.reset,
-        onClick: () => modals.open("resetConfirm"),
-        disabled: !editor.isDirty,
-        tooltip: "Discard all unsaved changes",
-        shortcut: "Ctrl+Alt+R",
-        priority: 3,
-      },
-      { type: "separator" as const, id: "sep-2" },
-
-      // Group 2: Undo/Redo
-      {
-        id: "undo",
-        label: `Undo${editor.undoCount > 0 ? ` (${editor.undoCount})` : ""}`,
-        icon: Icons.undo,
-        onClick: editor.undo,
-        disabled: !editor.canUndo,
-        tooltip: "Undo",
-        shortcut: "Ctrl+Z",
-        priority: 3,
-      },
-      {
-        id: "redo",
-        label: `Redo${editor.redoCount > 0 ? ` (${editor.redoCount})` : ""}`,
-        icon: Icons.redo,
-        onClick: editor.redo,
-        disabled: !editor.canRedo,
-        tooltip: "Redo",
-        shortcut: "Ctrl+Y",
-        priority: 3,
-      },
-      { type: "separator" as const, id: "sep-3" },
-
-      // Group 3: Import/Export
-      {
-        id: "import",
-        label: "Import",
-        icon: Icons.import,
-        onClick: handleImport,
-        tooltip: "Import binary file",
-        priority: 1,
-      },
-      {
-        id: "export",
-        label: "Export",
-        icon: Icons.export,
-        onClick: handleExport,
-        disabled: isEmpty,
-        tooltip: "Export binary file",
-        shortcut: "Ctrl+E",
-        priority: 1,
-      },
-      { type: "separator" as const, id: "sep-4" },
-
-      // Group 4: Help
-      {
-        id: "tips",
-        label: "Tips",
-        icon: Icons.tips,
-        onClick: () => modals.open("tips"),
-        tooltip: "Tips & tricks",
-        priority: 0,
-      },
-      {
-        id: "help",
-        label: "Help",
-        icon: Icons.help,
-        onClick: () => modals.open("keyboardShortcuts"),
-        tooltip: "Keyboard shortcuts",
-        shortcut: "?",
-        priority: 0,
-      },
-    ];
-  }, [
-    editor.data.length,
-    editor.isDirty,
-    editor.undoCount,
-    editor.redoCount,
-    editor.canUndo,
-    editor.canRedo,
-    editor.undo,
-    editor.redo,
-    editor.document?.metadata.isBuiltIn,
-    handleNewDocument,
-    handleSave,
-    handleSaveAs,
-    handleDuplicate,
-    handleImport,
-    handleExport,
-  ]);
+  // Toolbar generated from the shared document-action catalogue rather than
+  // hand-rolled. Beyond removing ~145 lines of duplication, this reconnects
+  // three actions whose modals are already rendered here but which nothing
+  // opened: snapshots, share and edit-metadata.
+  const { toolbarItems: toolbarActions } = useEditorDocumentActions({
+    documentName: editor.document?.name ?? "",
+    isDirty: editor.isDirty,
+    isReadOnly: editor.document?.metadata.isBuiltIn ?? false,
+    canUndo: editor.canUndo,
+    canRedo: editor.canRedo,
+    handlers: {
+      new: handleNewDocument,
+      save: handleSave,
+      saveAs: handleSaveAs,
+      duplicate: handleDuplicate,
+      delete: () => modals.open("deleteConfirm"),
+      editMetadata: () => modals.open("metadata"),
+      undo: editor.undo,
+      redo: editor.redo,
+      reset: () => modals.open("resetConfirm"),
+      snapshots: () => modals.open("snapshots"),
+      import: handleImport,
+      export: handleExport,
+      share: () => modals.open("share"),
+      tips: () => modals.open("tips"),
+      keyboardShortcuts: () => modals.open("keyboardShortcuts"),
+    },
+    // The binary editor has no per-document notes.
+    hidden: ["notes"],
+    // Shortcuts this tool actually listens for, where they differ from the
+    // catalogue defaults.
+    shortcutOverrides: {
+      export: "Ctrl+E",
+      saveAs: "Ctrl+Alt+S",
+      reset: "Ctrl+Alt+R",
+      redo: "Ctrl+Y",
+    },
+    // An empty document has nothing to duplicate or export.
+    disabledOverrides: {
+      duplicate: editor.data.length === 0,
+      export: editor.data.length === 0,
+    },
+  });
 
   if (isInitialLoading || editor.isLoading) {
     return (
