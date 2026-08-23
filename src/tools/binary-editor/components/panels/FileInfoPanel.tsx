@@ -137,7 +137,8 @@ export function FileInfoPanel({
             {/* Timestamps */}
             <div>
               <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">Dates</div>
-              <div className="space-y-1">
+              {/* testid lets visual tests mask these - they change every run */}
+              <div className="space-y-1" data-testid="file-info-dates">
                 <InfoRow label="Created" value={formatDate(metadata.createdAt)} />
                 <InfoRow label="Modified" value={formatDate(metadata.updatedAt)} />
               </div>

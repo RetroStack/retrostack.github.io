@@ -84,6 +84,7 @@ export function SmallScreenEditorHeader({
 
   return (
     <header
+      data-testid="small-screen-editor-header"
       className={`
         flex items-center gap-2
         px-2 py-2
