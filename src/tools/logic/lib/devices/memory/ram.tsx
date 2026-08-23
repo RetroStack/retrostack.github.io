@@ -135,8 +135,8 @@ export const RAM_DEFINITION: DeviceDefinition = {
   category: "memory",
 
   getLayout: (config) => {
-    const addrBits = config.get("addrBits") ?? 4;
-    const dataBits = config.get("dataBits") ?? 8;
+    const addrBits = (config.get("addrBits") as number | undefined) ?? 4;
+    const dataBits = (config.get("dataBits") as number | undefined) ?? 8;
     const height = calculateHeight(addrBits, dataBits);
     const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2 - 10;
     const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;

@@ -149,7 +149,7 @@ export const DECODER_DEFINITION: DeviceDefinition = {
   category: "encoders",
 
   getLayout: (config) => {
-    const inputBits = config.get("inputBits") ?? 2;
+    const inputBits = (config.get("inputBits") as number | undefined) ?? 2;
     const outputCount = Math.pow(2, inputBits);
     const height = calculateHeight(outputCount, inputBits);
     const inputStartY = -((inputBits - 1) * PIN_SPACING) / 2;

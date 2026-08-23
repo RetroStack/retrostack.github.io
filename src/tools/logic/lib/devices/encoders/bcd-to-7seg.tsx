@@ -11,6 +11,7 @@ import type {
   PinConfiguration,
   LogicValue,
   ComputeResults,
+  PinConfigOptions,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
 import { getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
@@ -58,7 +59,7 @@ function BCDTo7SegComponent({ x, y, mode, context }: DeviceComponentProps) {
   const dpOpts = hasDP ? context.pinConfig.get("DP") ?? {} : {};
 
   // Segment outputs
-  const segmentOutputs: { name: string; value: LogicValue; opts: any; y: number }[] = [];
+  const segmentOutputs: { name: string; value: LogicValue; opts: PinConfigOptions; y: number }[] = [];
   SEGMENT_NAMES.forEach((name, i) => {
     segmentOutputs.push({
       name,
@@ -149,7 +150,7 @@ export const BCD_TO_7SEG_DEFINITION: DeviceDefinition = {
   category: "encoders",
 
   getLayout: (config) => {
-    const hasDP = config.get("hasDecimalPoint") ?? true;
+    const hasDP = (config.get("hasDecimalPoint") as boolean | undefined) ?? true;
 
     const pins: PinConfiguration = {
       A: { x: -PIN_LENGTH, y: -24, direction: "input" },

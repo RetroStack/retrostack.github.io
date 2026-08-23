@@ -156,7 +156,7 @@ export const PRIORITY_ENCODER_DEFINITION: DeviceDefinition = {
   category: "encoders",
 
   getLayout: (config) => {
-    const inputCount = config.get("inputCount") ?? 4;
+    const inputCount = (config.get("inputCount") as number | undefined) ?? 4;
     const outputBits = getOutputBits(inputCount);
     const height = calculateHeight(inputCount);
     const inputStartY = -((inputCount - 1) * PIN_SPACING) / 2;

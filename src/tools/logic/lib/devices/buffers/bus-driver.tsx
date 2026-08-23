@@ -198,8 +198,8 @@ export const BUS_DRIVER_DEFINITION: DeviceDefinition = {
   category: "buffers",
 
   getLayout: (config) => {
-    const busWidth = config.get("busWidth") ?? 4;
-    const bidirectional = config.get("bidirectional") ?? false;
+    const busWidth = (config.get("busWidth") as number | undefined) ?? 4;
+    const bidirectional = (config.get("bidirectional") as boolean | undefined) ?? false;
     const height = calculateHeight(busWidth);
     const dataStartY = -((busWidth - 1) * PIN_SPACING) / 2;
 

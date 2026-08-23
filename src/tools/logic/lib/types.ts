@@ -249,8 +249,8 @@ export type PinConfigOptions = {
 export type DeviceContext = {
   input: Map<PinName, SignalValue>;
   output: Map<PinName, SignalValue>;
-  state: Map<string, any>;
-  config: Map<string, any>;
+  state: Map<string, unknown>;
+  config: Map<string, unknown>;
   pinConfig: Map<PinName, PinConfigOptions>;
 };
 
@@ -269,12 +269,12 @@ export interface ParsedJSONDevice {
   type: string;
   x?: number;
   y?: number;
-  config: Record<string, any>;
-  pinConfig: Record<string, any>;
+  config: Record<string, unknown>;
+  pinConfig: Record<string, PinConfigOptions | boolean>;
   state?: {
     input: Record<PinName, SignalValue>;
     output: Record<PinName, SignalValue>;
-    state: Record<string, any>;
+    state: Record<string, unknown>;
   };
 }
 
@@ -289,7 +289,7 @@ export interface DeviceConnection {
 export type ComputeResult = {
   ticks: number;
   output?: Record<PinName, SignalValue>;
-  state?: Record<string, any>;
+  state?: Record<string, unknown>;
 };
 
 export type ComputeResults = Array<ComputeResult> | null;
@@ -387,7 +387,7 @@ export type SerializeOptions = {
 export type SerializedDeviceState = {
   input: Record<PinName, SignalValue>;
   output: Record<PinName, SignalValue>;
-  state: Record<string, any>;
+  state: Record<string, unknown>;
 };
 
 /**
@@ -398,7 +398,7 @@ export type SerializedDeviceState = {
 export type SerializedDevice = {
   id: DeviceId;
   type: string;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   pinConfig: Record<string, PinConfigOptions | boolean>;
   state?: SerializedDeviceState;
 };
@@ -988,7 +988,7 @@ export interface ComputeLogEntry {
   deviceType: string;
   inputs: Record<PinName, SignalValue>;
   outputs: Record<PinName, SignalValue>;
-  stateChanges: Record<string, { before: any; after: any }>;
+  stateChanges: Record<string, { before: unknown; after: unknown }>;
   tickDelay: number;
   queuePosition: number;
   timestamp: number;
@@ -1130,7 +1130,7 @@ export interface DeviceTestSequenceStep {
   /** Optional expected outputs to verify at this tick */
   expectedOutputs?: Record<PinName, SignalValue>;
   /** Optional expected internal state to verify */
-  expectedState?: Record<string, any>;
+  expectedState?: Record<string, unknown>;
 }
 
 /**

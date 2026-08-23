@@ -11,7 +11,7 @@ import type {
   LogicValue,
   ComputeResults,
 } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, DeviceLayout } from "@/tools/logic/lib/devices/index";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";
@@ -147,12 +147,12 @@ export const AOI_DEFINITION: DeviceDefinition = {
   category: "gates",
 
   getLayout: (config) => {
-    const groupSize = config.get("groupSize") ?? 2;
-    const numGroups = config.get("numGroups") ?? 2;
+    const groupSize = (config.get("groupSize") as number | undefined) ?? 2;
+    const numGroups = (config.get("numGroups") as number | undefined) ?? 2;
     const totalInputs = groupSize * numGroups;
     const height = calculateHeight(totalInputs);
 
-    const pins: Record<string, any> = {};
+    const pins: DeviceLayout["pins"] = {};
     const startY = -((totalInputs - 1) * PIN_SPACING) / 2;
 
     for (let i = 0; i < totalInputs; i++) {

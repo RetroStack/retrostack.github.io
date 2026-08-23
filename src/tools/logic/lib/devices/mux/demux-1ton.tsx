@@ -169,7 +169,7 @@ export const DEMUX_1TON_DEFINITION: DeviceDefinition = {
   category: "mux",
 
   getLayout: (config) => {
-    const outputCount = config.get("outputCount") ?? 4;
+    const outputCount = (config.get("outputCount") as number | undefined) ?? 4;
     const selectBits = getSelectBits(outputCount);
     const height = calculateHeight(outputCount);
     const dataStartY = -((outputCount - 1) * PIN_SPACING) / 2;

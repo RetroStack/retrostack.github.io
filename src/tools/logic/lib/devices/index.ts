@@ -52,7 +52,7 @@ export interface DeviceComponentProps {
   mode: ComponentMode;
   deviceId: DeviceId;
   context: DeviceContext;
-  onConfigChange: (key: string, value: any) => void;
+  onConfigChange: (key: string, value: unknown) => void;
   /**
    * Click handler for run-mode device interactions.
    * @param clickId - Optional identifier for devices with multiple clickable areas.
@@ -82,7 +82,7 @@ export type ShowcaseSchematic = {
       type: string;
       x: number;
       y: number;
-      config?: Record<string, any>;
+      config?: Record<string, unknown>;
       pinConfig?: Record<string, boolean>;
     }>;
     connections: Array<{
@@ -182,10 +182,10 @@ export type DeviceDefinition = {
   // Receives the device's live config Map (read with config.get("key")) so
   // variable pin counts follow the config without a per-call copy; the
   // runtime caches the result per device until the config changes.
-  getLayout: (config: ReadonlyMap<string, any>) => DeviceLayout;
+  getLayout: (config: ReadonlyMap<string, unknown>) => DeviceLayout;
 
   // Config - OPTIONAL (defaults to empty object)
-  getInitialConfig?: () => Record<string, any>;
+  getInitialConfig?: () => Record<string, unknown>;
   /** Optional config field metadata for explicit type definitions and validation */
   getConfigMetadata?: () => ConfigMetadata;
   /**
@@ -198,12 +198,12 @@ export type DeviceDefinition = {
    */
   onConfigChange?: (
     key: string,
-    value: any,
-    currentConfig: ReadonlyMap<string, any>
-  ) => Record<string, any> | undefined;
+    value: unknown,
+    currentConfig: ReadonlyMap<string, unknown>
+  ) => Record<string, unknown> | undefined;
 
   // State - OPTIONAL (defaults to empty object)
-  getInitialState?: () => Record<string, any>;
+  getInitialState?: () => Record<string, unknown>;
 
   // Validation - OPTIONAL (defaults to success)
   verifyJSONConfig?: (version: number, device: ParsedJSONDevice) => ValidationResult;
@@ -281,7 +281,7 @@ export function getInitialLayout(definition: DeviceDefinition): DeviceLayout {
  */
 export function getLayoutForConfigRecord(
   definition: DeviceDefinition,
-  config: Record<string, any>
+  config: Record<string, unknown>
 ): DeviceLayout {
   return definition.getLayout(new Map(Object.entries(config)));
 }

@@ -41,7 +41,7 @@ export function VariableInputGateBase({
   outputBubbleRadius = 0,
   renderBody,
 }: VariableInputGateBaseProps) {
-  const inputCount = context.config.get("inputCount") ?? 2;
+  const inputCount = (context.config.get("inputCount") as number | undefined) ?? 2;
   const outputValue = context.output.get("Y");
   const isActive = mode === "run" && outputValue === true;
   const fillColor = isActive ? "rgba(34, 197, 94, 0.1)" : "transparent";

@@ -143,7 +143,7 @@ export const FIFO_DEFINITION: DeviceDefinition = {
   category: "memory",
 
   getLayout: (config) => {
-    const dataBits = config.get("dataBits") ?? 4;
+    const dataBits = (config.get("dataBits") as number | undefined) ?? 4;
     const height = calculateHeight(dataBits);
     const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2;
 

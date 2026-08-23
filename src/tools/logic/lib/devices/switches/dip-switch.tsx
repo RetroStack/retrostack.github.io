@@ -123,7 +123,7 @@ export const DIP_SWITCH_DEFINITION: DeviceDefinition = {
   category: "inputs",
 
   getLayout: (config) => {
-    const switchCount = config.get("switchCount") ?? 4;
+    const switchCount = (config.get("switchCount") as number | undefined) ?? 4;
     const width = calculateWidth(switchCount);
 
     const pins: PinConfiguration = {};

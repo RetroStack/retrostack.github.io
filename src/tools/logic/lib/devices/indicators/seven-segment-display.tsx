@@ -135,7 +135,7 @@ export const SEVEN_SEGMENT_DISPLAY_DEFINITION: DeviceDefinition = {
   category: "displays",
 
   getLayout: (config) => {
-    const hasDP = config.get("hasDecimalPoint") ?? true;
+    const hasDP = (config.get("hasDecimalPoint") as boolean | undefined) ?? true;
     const pinYs: Record<string, number> = {
       a: -28, b: -18, c: -8, d: 2, e: 12, f: 22, g: 32, dp: 42,
     };

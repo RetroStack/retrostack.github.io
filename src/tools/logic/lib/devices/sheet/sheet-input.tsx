@@ -34,7 +34,7 @@ function SheetInputComponent({
   context,
 }: DeviceComponentProps) {
   const label = (context.config.get("label") as string) ?? "IN";
-  const value = context.state.get("value") ?? false;
+  const value = (context.state.get("value") as boolean | undefined) ?? false;
   const outputColor = getDisplayValueColor(value, mode);
 
   const outputOpts = context.pinConfig.get("OUT") ?? {};
@@ -116,7 +116,7 @@ export const SHEET_INPUT_DEFINITION: DeviceDefinition = {
   getInitialState: () => ({ value: false }),
 
   compute: (context: DeviceContext): ComputeResults => {
-    const value = context.state.get("value") ?? false;
+    const value = (context.state.get("value") as boolean | undefined) ?? false;
     return [{ ticks: 0, output: { OUT: value } }];
   },
 

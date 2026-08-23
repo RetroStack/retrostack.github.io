@@ -86,9 +86,9 @@ export interface UseLogicRuntimeReturn {
 
   // Config methods
   /** Get config value for a device */
-  getConfig: (deviceId: DeviceId, key: string) => any;
+  getConfig: <T = unknown>(deviceId: DeviceId, key: string) => T | undefined;
   /** Set config value for a device */
-  setConfig: (deviceId: DeviceId, key: string, value: any) => void;
+  setConfig: (deviceId: DeviceId, key: string, value: unknown) => void;
   /** Get pin config for a device */
   getPinConfig: (deviceId: DeviceId, pinName: PinName) => PinConfigOptions | undefined;
   /** Set pin config for a device */
@@ -376,12 +376,12 @@ export function useLogicRuntime(
   );
 
   // Config methods
-  const getConfig = useCallback((deviceId: DeviceId, key: string) => {
-    return runtimeRef.current?.getConfig(deviceId, key);
+  const getConfig = useCallback(<T = unknown>(deviceId: DeviceId, key: string): T | undefined => {
+    return runtimeRef.current?.getConfig<T>(deviceId, key);
   }, []);
 
   const setConfig = useCallback(
-    (deviceId: DeviceId, key: string, value: any) => {
+    (deviceId: DeviceId, key: string, value: unknown) => {
       runtimeRef.current?.setConfig(deviceId, key, value);
       updateState();
       bumpConfigVersion();

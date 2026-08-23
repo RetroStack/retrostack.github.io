@@ -150,7 +150,7 @@ export const MUX_NTO1_DEFINITION: DeviceDefinition = {
   category: "mux",
 
   getLayout: (config) => {
-    const inputCount = config.get("inputCount") ?? 4;
+    const inputCount = (config.get("inputCount") as number | undefined) ?? 4;
     const selectBits = getSelectBits(inputCount);
     const height = calculateHeight(inputCount);
     const dataStartY = -((inputCount - 1) * PIN_SPACING) / 2;

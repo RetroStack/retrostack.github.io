@@ -116,7 +116,7 @@ export const RS_LATCH_DEFINITION: DeviceDefinition = {
 
     let qOutput: LogicValue;
     let qbOutput: LogicValue;
-    let newState: Record<string, any> | undefined;
+    let newState: Record<string, unknown> | undefined;
 
     if (s === undefined || r === undefined) {
       qOutput = undefined;

@@ -251,8 +251,8 @@ function runSequenceTest(
   deviceType: string,
   description: string,
   steps: DeviceTestSequenceStep[],
-  config?: Record<string, any>,
-  initialState?: Record<string, any>
+  config?: Record<string, unknown>,
+  initialState?: Record<string, unknown>
 ): SequenceTestResult {
   const runtime = new LogicRuntime();
   // Config goes in at construction. setConfig after the fact does not rebuild
@@ -423,17 +423,19 @@ function signalValuesEqual(a: SignalValue, b: SignalValue): boolean {
 /**
  * Deep equality check for state values
  */
-function deepEqual(a: any, b: any): boolean {
+function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a === null || b === null) return a === b;
   if (typeof a !== typeof b) return false;
 
-  if (typeof a === "object") {
-    const keysA = Object.keys(a);
-    const keysB = Object.keys(b);
+  if (typeof a === "object" && typeof b === "object") {
+    const objA = a as Record<string, unknown>;
+    const objB = b as Record<string, unknown>;
+    const keysA = Object.keys(objA);
+    const keysB = Object.keys(objB);
     if (keysA.length !== keysB.length) return false;
     for (const key of keysA) {
-      if (!deepEqual(a[key], b[key])) return false;
+      if (!deepEqual(objA[key], objB[key])) return false;
     }
     return true;
   }

@@ -128,7 +128,7 @@ export const TRUTH_TABLE_INPUT_DEFINITION: DeviceDefinition = {
 
   verifyJSONConfig: (_version: number, device: ParsedJSONDevice) => {
     const label = device.config?.label;
-    if (label && !VALID_LABELS.includes(label)) {
+    if (typeof label === "string" && !(VALID_LABELS as readonly string[]).includes(label)) {
       return { success: false, error: `Invalid label: ${label}. Must be A-H.` };
     }
     return { success: true };

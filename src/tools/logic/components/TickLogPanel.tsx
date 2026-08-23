@@ -205,7 +205,7 @@ function LogEntry({
   const inputEntries = Object.entries(entry.inputs);
   const outputEntries = Object.entries(entry.outputs);
   const stateEntries = Object.entries(entry.stateChanges);
-  const deviceRef = runtime.getConfig(entry.deviceId, "ref");
+  const deviceRef = runtime.getConfig<string>(entry.deviceId, "ref");
 
   return (
     <div style={styles.entry}>

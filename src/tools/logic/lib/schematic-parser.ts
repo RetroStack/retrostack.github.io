@@ -17,6 +17,8 @@ import type {
   SerializedDecoration,
   DevicePosition,
   DeviceTransform,
+  PinConfigOptions,
+  SignalValue,
 } from "@/tools/logic/lib/types";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
@@ -226,7 +228,8 @@ export function validateDevice(
     id: raw.id,
     type: raw.type,
     config: raw.config ?? {},
-    pinConfig: raw.pinConfig ?? {},
+    // Pin options and signal state are taken as written; the devices validate their own config.
+    pinConfig: (raw.pinConfig ?? {}) as Record<string, PinConfigOptions | boolean>,
   };
 
   const configResult = definition.verifyJSONConfig?.(version, parsedJSONDevice) ?? { success: true };
@@ -244,9 +247,9 @@ export function validateDevice(
   // Include state if present in JSON
   if (isPlainObject(raw.state)) {
     device.state = {
-      input: (raw.state.input as Record<string, any>) ?? {},
-      output: (raw.state.output as Record<string, any>) ?? {},
-      state: (raw.state.state as Record<string, any>) ?? {},
+      input: (raw.state.input as Record<string, SignalValue>) ?? {},
+      output: (raw.state.output as Record<string, SignalValue>) ?? {},
+      state: (raw.state.state as Record<string, unknown>) ?? {},
     };
   }
 

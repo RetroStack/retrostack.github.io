@@ -55,7 +55,7 @@ export const NAND_DEFINITION: DeviceDefinition = {
   category: "gates",
 
   getLayout: (config) => {
-    const inputCount = config.get("inputCount") ?? 2;
+    const inputCount = (config.get("inputCount") as number | undefined) ?? 2;
     const height = calculateGateHeight(inputCount);
     return {
       width: VARIABLE_GATE_WIDTH,
@@ -74,7 +74,7 @@ export const NAND_DEFINITION: DeviceDefinition = {
   }),
 
   compute: (context: DeviceContext): ComputeResults => {
-    const inputCount = context.config.get("inputCount") ?? 2;
+    const inputCount = (context.config.get("inputCount") as number | undefined) ?? 2;
 
     // Collect all input values (single-bit pins only)
     const inputs: LogicValue[] = [];

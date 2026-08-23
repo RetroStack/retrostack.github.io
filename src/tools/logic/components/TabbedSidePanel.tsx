@@ -21,6 +21,7 @@ import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils"
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
 import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 /** Tab definition */
 interface Tab {
@@ -131,7 +132,7 @@ function PropertiesContent() {
     const device = runtime.runtime.getDevice(selection.deviceId);
     const position = positions.get(selection.deviceId);
     const pinConfigs = runtime.runtime.getDevicePinConfigs(selection.deviceId);
-    const deviceRef = runtime.getConfig(selection.deviceId, "ref");
+    const deviceRef = runtime.getConfig<string>(selection.deviceId, "ref");
 
     if (!device) {
       return <div style={styles.empty}>Device not found</div>;
@@ -285,8 +286,8 @@ function PropertiesContent() {
       return <div style={styles.empty}>Wire not found</div>;
     }
 
-    const fromRef = wire.fromPin ? runtime.getConfig(wire.fromPin.deviceId as DeviceId, "ref") : undefined;
-    const toRef = wire.toPin ? runtime.getConfig(wire.toPin.deviceId as DeviceId, "ref") : undefined;
+    const fromRef = wire.fromPin ? runtime.getConfig<string>(wire.fromPin.deviceId as DeviceId, "ref") : undefined;
+    const toRef = wire.toPin ? runtime.getConfig<string>(wire.toPin.deviceId as DeviceId, "ref") : undefined;
 
     return (
       <div style={styles.section}>
@@ -423,13 +424,13 @@ function MultiSelectionContent({
   deviceIds: string[];
   wireIds: string[];
   mode: string;
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
   wires: Map<string, any>;
 }) {
   // Get all devices
   const devices = deviceIds
-    .map((id) => ({ id, device: runtime.runtime.getDevice(id) }))
-    .filter((d) => d.device !== undefined);
+    .map((id) => ({ id, device: runtime.runtime.getDevice(id as DeviceId) }))
+    .filter((d): d is { id: string; device: NonNullable<typeof d.device> } => d.device !== undefined);
 
   // Check if all devices are the same type
   const types = [...new Set(devices.map((d) => d.device.type))];
@@ -531,9 +532,9 @@ function MultiSelectionContent({
         <div style={styles.sectionTitle}>Selected Devices</div>
         <div style={styles.deviceList}>
           {deviceIds.map((deviceId) => {
-            const device = runtime.runtime.getDevice(deviceId);
+            const device = runtime.runtime.getDevice(deviceId as DeviceId);
             if (!device) return null;
-            const deviceRef = runtime.getConfig(deviceId as DeviceId, "ref");
+            const deviceRef = runtime.getConfig<string>(deviceId as DeviceId, "ref");
             return (
               <div key={deviceId} style={styles.selectedDeviceItem}>
                 <span style={styles.selectedDeviceId}>{formatDeviceIdentifier(deviceId, deviceRef, device.type)}</span>

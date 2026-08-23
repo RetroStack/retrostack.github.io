@@ -80,7 +80,7 @@ export type QueueItem = {
   ticks: number;
   deviceId: DeviceId;
   output?: Record<PinName, SignalValue>;
-  state?: Record<string, any>;
+  state?: Record<string, unknown>;
 };
 
 /**
@@ -252,14 +252,14 @@ export class LogicRuntime {
   /**
    * Get initial config with defaults
    */
-  private getDefinitionInitialConfig(definition: DeviceDefinition): Record<string, any> {
+  private getDefinitionInitialConfig(definition: DeviceDefinition): Record<string, unknown> {
     return definition.getInitialConfig?.() ?? {};
   }
 
   /**
    * Get initial state with defaults
    */
-  private getDefinitionInitialState(definition: DeviceDefinition): Record<string, any> {
+  private getDefinitionInitialState(definition: DeviceDefinition): Record<string, unknown> {
     return definition.getInitialState?.() ?? {};
   }
 
@@ -364,9 +364,9 @@ export class LogicRuntime {
    */
   addDevice(
     type: string,
-    configOverrides?: Record<string, any>,
+    configOverrides?: Record<string, unknown>,
     pinConfigOverrides?: Record<PinName, PinConfigOptions | boolean>,
-    stateOverrides?: Record<string, any>,
+    stateOverrides?: Record<string, unknown>,
   ): DeviceId {
     const definition = getDeviceDefinition(type);
     if (!definition) {
@@ -413,14 +413,14 @@ export class LogicRuntime {
    */
   private createDeviceContext(
     definition: DeviceDefinition,
-    configOverrides?: Record<string, any>,
+    configOverrides?: Record<string, unknown>,
     pinConfigOverrides?: Record<string, PinConfigOptions | boolean>,
-    stateOverrides?: Record<string, any>,
+    stateOverrides?: Record<string, unknown>,
   ): DeviceContext {
     const input = new Map<PinName, SignalValue>();
     const output = new Map<PinName, SignalValue>();
-    const state = new Map<string, any>();
-    const config = new Map<string, any>();
+    const state = new Map<string, unknown>();
+    const config = new Map<string, unknown>();
     const pinConfig = new Map<PinName, PinConfigOptions>();
 
     // 1. Build config FIRST (needed for getLayout)
@@ -629,15 +629,15 @@ export class LogicRuntime {
   /**
    * Get a config value for a device
    */
-  getConfig(deviceId: DeviceId, key: string): any {
+  getConfig<T = unknown>(deviceId: DeviceId, key: string): T | undefined {
     const device = this.devices.get(deviceId);
-    return device?.context.config.get(key);
+    return device?.context.config.get(key) as T | undefined;
   }
 
   /**
    * Set a config value for a device
    */
-  setConfig(deviceId: DeviceId, key: string, value: any): void {
+  setConfig(deviceId: DeviceId, key: string, value: unknown): void {
     const device = this.devices.get(deviceId);
     if (!device) return;
     device.context.config.set(key, value);
@@ -654,7 +654,7 @@ export class LogicRuntime {
   updateDeviceConfig(
     deviceId: DeviceId,
     key: string,
-    value: any
+    value: unknown
   ): { removedPins: PinName[]; addedPins: PinName[]; disconnectedWires: Array<{ from: CompositePin; to: CompositePin }> } | null {
     const device = this.devices.get(deviceId);
     if (!device) return null;
@@ -836,7 +836,7 @@ export class LogicRuntime {
   /**
    * Get all config values for a device as a plain object
    */
-  getDeviceConfigs(deviceId: DeviceId): Record<string, any> | undefined {
+  getDeviceConfigs(deviceId: DeviceId): Record<string, unknown> | undefined {
     const device = this.devices.get(deviceId);
     if (!device) return undefined;
     return Object.fromEntries(device.context.config);
@@ -1409,7 +1409,7 @@ export class LogicRuntime {
       for (const result of results) {
         // Log the compute if logger is set
         if (this.computeLogger) {
-          const stateChanges: Record<string, { before: any; after: any }> = {};
+          const stateChanges: Record<string, { before: unknown; after: unknown }> = {};
           if (result.state && stateBefore) {
             for (const [key, afterValue] of Object.entries(result.state)) {
               if (isTransientStateKey(key)) continue;

@@ -76,7 +76,7 @@ export const CONSTANT_DEFINITION: DeviceDefinition = {
   category: "debug",
 
   getLayout: (config) => {
-    const bits = config.get("bits") ?? 4;
+    const bits = (config.get("bits") as number | undefined) ?? 4;
     const height = calculateHeight(bits);
     const startY = -((bits - 1) * PIN_SPACING) / 2;
 
@@ -103,8 +103,8 @@ export const CONSTANT_DEFINITION: DeviceDefinition = {
   onConfigChange: (key, value, currentConfig) => {
     // When bits change, clamp value to valid range
     if (key === "bits") {
-      const maxValue = (1 << value) - 1;
-      const currentValue = currentConfig.get("value") ?? 0;
+      const maxValue = (1 << (value as number)) - 1;
+      const currentValue = (currentConfig.get("value") as number | undefined) ?? 0;
       if (currentValue > maxValue) {
         return { value: maxValue };
       }

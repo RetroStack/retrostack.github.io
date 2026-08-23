@@ -176,7 +176,7 @@ function calculateHeight(inputCount: number, outputCount: number): number {
 /**
  * Get layout for the schematic device
  */
-function getSchematicLayout(config: ReadonlyMap<string, any>): DeviceLayout {
+function getSchematicLayout(config: ReadonlyMap<string, unknown>): DeviceLayout {
   const schematicJson = config.get("schematicJson") as string | undefined;
   const { sheetInputs, sheetOutputs, parseError } = parseSchematicConfig(schematicJson);
 

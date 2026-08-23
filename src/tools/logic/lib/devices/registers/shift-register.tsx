@@ -125,7 +125,7 @@ export const SHIFT_REGISTER_DEFINITION: DeviceDefinition = {
   category: "registers",
 
   getLayout: (config) => {
-    const bits = config.get("bits") ?? 4;
+    const bits = (config.get("bits") as number | undefined) ?? 4;
     const height = calculateHeight(bits);
     const dataStartY = -((bits - 1) * PIN_SPACING) / 2;
 

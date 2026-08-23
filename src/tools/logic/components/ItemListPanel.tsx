@@ -73,7 +73,7 @@ function ItemListPanelComponent() {
     return allDevices.filter((deviceId) => {
       const device = runtime.runtime.getDevice(deviceId);
       if (!device) return false;
-      const deviceRef = runtime.getConfig(deviceId, "ref") || "";
+      const deviceRef = runtime.getConfig<string>(deviceId, "ref") || "";
       // Match against device ID, type, or ref
       return (
         deviceId.toLowerCase().includes(lowerFilter) ||
@@ -309,7 +309,7 @@ function ItemListPanelComponent() {
               // Device is expanded if manually expanded OR auto-expanded
               const isExpanded = manuallyExpandedDevices.has(deviceId) || autoExpandedDevice === deviceId;
 
-              const deviceRef = runtime.getConfig(deviceId, "ref");
+              const deviceRef = runtime.getConfig<string>(deviceId, "ref");
 
               return (
                 <div key={deviceId} style={styles.deviceItem}>
@@ -346,8 +346,8 @@ function ItemListPanelComponent() {
                     <div style={styles.connectionsList}>
                       {connections.map((conn, index) => {
                         const isHighlighted = isConnectionHighlighted(conn);
-                        const fromRef = runtime.getConfig(conn.from.deviceId as DeviceId, "ref");
-                        const toRef = runtime.getConfig(conn.to.deviceId as DeviceId, "ref");
+                        const fromRef = runtime.getConfig<string>(conn.from.deviceId as DeviceId, "ref");
+                        const toRef = runtime.getConfig<string>(conn.to.deviceId as DeviceId, "ref");
                         return (
                           <div
                             key={index}

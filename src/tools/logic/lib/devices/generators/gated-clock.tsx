@@ -33,8 +33,8 @@ function calculateTickCounts(period: number, dutyCycle: number): { highTicks: nu
 function GatedClockComponent({ x, y, mode, context }: DeviceComponentProps) {
   const enableValue = getRawInput(context.input, context.pinConfig, "ENABLE");
   const outputValue = context.output.get("OUT");
-  const period = context.config.get("period") ?? 2;
-  const dutyCycle = context.config.get("dutyCycle") ?? 0.5;
+  const period = (context.config.get("period") as number | undefined) ?? 2;
+  const dutyCycle = (context.config.get("dutyCycle") as number | undefined) ?? 0.5;
 
   const enableOpts = context.pinConfig.get("ENABLE") ?? {};
   const outputOpts = context.pinConfig.get("OUT") ?? {};
@@ -187,10 +187,10 @@ export const GATED_CLOCK_DEFINITION: DeviceDefinition = {
   },
 
   compute: (context: DeviceContext): ComputeResults => {
-    const period = context.config.get("period") ?? 2;
-    const dutyCycle = context.config.get("dutyCycle") ?? 0.5;
-    let ticksRemaining = context.state.get("ticksRemaining") ?? 1;
-    let outputValue = context.state.get("outputValue") ?? false;
+    const period = (context.config.get("period") as number | undefined) ?? 2;
+    const dutyCycle = (context.config.get("dutyCycle") as number | undefined) ?? 0.5;
+    let ticksRemaining = (context.state.get("ticksRemaining") as number | undefined) ?? 1;
+    let outputValue = (context.state.get("outputValue") as boolean | undefined) ?? false;
     const enableInput = context.input.get("ENABLE");
 
     const { highTicks, lowTicks } = calculateTickCounts(period, dutyCycle);

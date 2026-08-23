@@ -20,7 +20,7 @@ const PIN_CONFIG: PinConfiguration = {
 };
 
 function PushButtonComponent({ x, y, mode, context, onClick }: DeviceComponentProps) {
-  const normallyClosedMode = context.config.get("normallyClosedMode") ?? false;
+  const normallyClosedMode = (context.config.get("normallyClosedMode") as boolean | undefined) ?? false;
   const pressed = context.state.get("pressed") ?? false;
 
   // Button is closed when: (NC and not pressed) or (NO and pressed)
@@ -96,7 +96,7 @@ export const PUSH_BUTTON_DEFINITION: DeviceDefinition = {
   verifyJSONConfig: (_version: number, _device: ParsedJSONDevice) => ({ success: true }),
 
   compute: (context: DeviceContext): ComputeResults => {
-    const normallyClosedMode = context.config.get("normallyClosedMode") ?? false;
+    const normallyClosedMode = (context.config.get("normallyClosedMode") as boolean | undefined) ?? false;
     let pressed = context.state.get("pressed") ?? false;
 
     // Handle virtual click input - toggle pressed state

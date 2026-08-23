@@ -31,8 +31,8 @@ function getRandomValue(allowNull: boolean, currentValue: LogicValue): LogicValu
 
 function FreeRandomComponent({ x, y, mode, context }: DeviceComponentProps) {
   const outputValue = context.output.get("OUT");
-  const chance = context.config.get("chance") ?? 0.5;
-  const allowNull = context.config.get("allowNull") ?? false;
+  const chance = (context.config.get("chance") as number | undefined) ?? 0.5;
+  const allowNull = (context.config.get("allowNull") as boolean | undefined) ?? false;
 
   const outputOpts = context.pinConfig.get("OUT") ?? {};
 
@@ -155,8 +155,8 @@ export const FREE_RANDOM_DEFINITION: DeviceDefinition = {
   },
 
   compute: (context: DeviceContext): ComputeResults => {
-    const chance = context.config.get("chance") ?? 0.5;
-    const allowNull = context.config.get("allowNull") ?? false;
+    const chance = (context.config.get("chance") as number | undefined) ?? 0.5;
+    const allowNull = (context.config.get("allowNull") as boolean | undefined) ?? false;
     const currentValue = (context.state.get("outputValue") as LogicValue) ?? false;
 
     // Randomly change value based on chance
