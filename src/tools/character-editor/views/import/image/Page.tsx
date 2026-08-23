@@ -11,7 +11,7 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
+import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";

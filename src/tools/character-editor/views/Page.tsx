@@ -12,7 +12,7 @@ import {
   LibraryFilters,
   type SortField,
 } from "@/tools/character-editor/components/library/LibraryFilters";
-import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
+import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToast } from "@/core/components/toast/useToast";
 import { CHARACTER_EDITOR_ONBOARDING_STEPS } from "@/tools/character-editor/lib/onboarding/steps";

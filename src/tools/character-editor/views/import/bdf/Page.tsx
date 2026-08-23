@@ -10,7 +10,7 @@ import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
+import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";

@@ -13,7 +13,7 @@ import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
-import { ImportStepIndicator } from "./ImportStepIndicator";
+import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface ImportWizardLayoutProps {

@@ -10,7 +10,7 @@ import { Button } from "@/core/components/Button";
 import { NeonText } from "@/core/components/NeonText";
 import { ImportDropZone } from "@/tools/character-editor/components/import/ImportDropZone";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
+import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { PaddingDirectionSelector } from "@/tools/character-editor/components/selectors/PaddingDirectionSelector";

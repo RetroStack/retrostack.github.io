@@ -22,7 +22,7 @@ import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToolOnboarding } from "@/core/hooks/useToolContext";
-import { OnboardingTour } from "@/tools/character-editor/components/help/OnboardingTour";
+import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
 import {
   BINARY_EDITOR_SESSION_KEY_PENDING_FILE,

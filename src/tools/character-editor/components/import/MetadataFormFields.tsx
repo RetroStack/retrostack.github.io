@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { ManufacturerSystemSelect } from "../selectors/ManufacturerSystemSelect";
+import { ManufacturerSystemSelect } from "@/core/components/selectors/ManufacturerSystemSelect";
 import { ChipSelect } from "../selectors/ChipSelect";
 import { getRomChipsForSystem } from "@/core/lib/reference/systems";
 import { TagInput } from "@/core/components/TagInput";

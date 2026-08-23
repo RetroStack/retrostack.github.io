@@ -16,7 +16,7 @@
  */
 "use client";
 
-import { ManufacturerSystemSelect } from "@/tools/character-editor/components/selectors/ManufacturerSystemSelect";
+import { ManufacturerSystemSelect } from "@/core/components/selectors/ManufacturerSystemSelect";
 import { GeneralRomChipSelect } from "@/tools/binary-editor/components/selectors/GeneralRomChipSelect";
 import { TagInput } from "@/core/components/TagInput";
 

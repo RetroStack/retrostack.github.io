@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
-import { ImportStepIndicator } from "@/tools/character-editor/components/import/ImportStepIndicator";
+import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
