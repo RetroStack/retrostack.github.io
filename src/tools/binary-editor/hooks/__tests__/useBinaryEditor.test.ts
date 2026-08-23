@@ -48,6 +48,39 @@ beforeEach(() => {
   mockAddRecentFile.mockReset().mockResolvedValue(undefined);
 });
 
+describe("useBinaryEditor bookmarks", () => {
+  it("marks the editor dirty on a bookmark change, persists it on save, and swallows the seeding echo", async () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    const doc = sampleDocument();
+
+    act(() => {
+      result.current.loadDocument(doc);
+    });
+    expect(result.current.isDirty).toBe(false);
+
+    // Seeding echo: replaying the document's own (empty) bookmark list must
+    // not mark the editor dirty.
+    act(() => {
+      result.current.updateBookmarks([]);
+    });
+    expect(result.current.isDirty).toBe(false);
+
+    const bookmark = { id: "b1", offset: 2, name: "IRQ vector", createdAt: 1 };
+    act(() => {
+      result.current.updateBookmarks([bookmark]);
+    });
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.document?.bookmarks).toEqual([bookmark]);
+
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.isDirty).toBe(false);
+    const saved = mockSaveDocument.mock.calls.at(-1)?.[0];
+    expect(saved.bookmarks).toEqual([bookmark]);
+  });
+});
+
 describe("useBinaryEditor persistence on exit", () => {
   it("flushes unsaved edits when the editor unmounts", () => {
     const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));

@@ -16,7 +16,7 @@ import { useBinaryHistory } from "./useBinaryHistory";
 import type { HistoryEntry } from "./useBinaryHistory";
 import { useBinarySelection } from "./useBinarySelection";
 import type { BinaryDocument, ByteSelection, DisplaySettings } from "@/tools/binary-editor/lib/types";
-import { DEFAULT_DISPLAY_SETTINGS } from "@/tools/binary-editor/lib/types";
+import { DEFAULT_DISPLAY_SETTINGS, Bookmark } from "@/tools/binary-editor/lib/types";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
 import {
@@ -43,6 +43,8 @@ export interface UseBinaryEditorResult {
   document: BinaryDocument | null;
   /** Load a document */
   loadDocument: (doc: BinaryDocument) => void;
+  /** Replace the document's bookmarks (marks the editor dirty on change) */
+  updateBookmarks: (bookmarks: Bookmark[]) => void;
   /** Load document from file */
   loadFile: (file: File) => Promise<void>;
   /** Create new empty document */
@@ -145,6 +147,21 @@ export interface UseBinaryEditorResult {
   endBatch: (label?: string) => void;
 }
 
+/** Field-wise bookmark-list equality - swallows the seeding echo on load. */
+function sameBookmarks(a: Bookmark[], b: Bookmark[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((bookmark, i) => {
+    const other = b[i];
+    return (
+      bookmark.id === other.id &&
+      bookmark.offset === other.offset &&
+      bookmark.name === other.name &&
+      bookmark.color === other.color &&
+      bookmark.note === other.note
+    );
+  });
+}
+
 /**
  * Main binary editor hook
  */
@@ -183,7 +200,7 @@ export function useBinaryEditor({
     canRedo,
     undoCount,
     redoCount,
-    isDirty,
+    isDirty: isDataDirty,
     markClean,
     startBatch,
     endBatch,
@@ -216,6 +233,24 @@ export function useBinaryEditor({
       [document, onChange],
     ),
   });
+
+  /**
+   * Bookmark edits do not go through the byte-edit history, so they carry
+   * their own dirty flag; the editor is dirty when either the data or the
+   * bookmarks have unsaved changes, and every save path clears both.
+   */
+  const [bookmarksDirty, setBookmarksDirty] = useState(false);
+  const isDirty = isDataDirty || bookmarksDirty;
+
+  /** Replace the document's bookmarks (no-op when nothing changed). */
+  const updateBookmarks = useCallback(
+    (bookmarks: Bookmark[]) => {
+      if (!document || sameBookmarks(document.bookmarks, bookmarks)) return;
+      setDocument({ ...document, bookmarks });
+      setBookmarksDirty(true);
+    },
+    [document],
+  );
 
   // Selection management
   const {
@@ -254,6 +289,7 @@ export function useBinaryEditor({
             data,
           });
           markClean();
+          setBookmarksDirty(false);
         }
       } catch (error) {
         console.error("Auto-save failed:", error);
@@ -297,6 +333,7 @@ export function useBinaryEditor({
   const loadDocument = useCallback(
     (doc: BinaryDocument) => {
       setDocument(doc);
+      setBookmarksDirty(false);
       setData(doc.data);
       clearSelection();
     },
@@ -353,6 +390,7 @@ export function useBinaryEditor({
   // Close document
   const closeDocument = useCallback(() => {
     setDocument(null);
+    setBookmarksDirty(false);
     setData(new Uint8Array(0));
     clearSelection();
   }, [setData, clearSelection]);
@@ -438,6 +476,7 @@ export function useBinaryEditor({
 
     await indexedDBDocumentStorage.saveDocument(docToSave);
     markClean();
+    setBookmarksDirty(false);
     onSave?.(docToSave);
   }, [document, data, markClean, onSave]);
 
@@ -472,6 +511,7 @@ export function useBinaryEditor({
     // Document state
     document,
     loadDocument,
+    updateBookmarks,
     loadFile,
     newDocument,
     closeDocument,

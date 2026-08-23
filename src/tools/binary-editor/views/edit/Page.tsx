@@ -36,6 +36,8 @@ import {
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
 import { SearchResultsPanel } from "@/tools/binary-editor/components/panels/SearchResultsPanel";
+import { BookmarksPanel } from "@/tools/binary-editor/components/panels/BookmarksPanel";
+import { useBookmarks } from "@/tools/binary-editor/hooks/useBookmarks";
 import { useBinarySearch } from "@/tools/binary-editor/hooks/useBinarySearch";
 import { SearchModal } from "@/tools/binary-editor/components/modals/SearchModal";
 import { SnapshotsModal } from "@/tools/binary-editor/components/modals/SnapshotsModal";
@@ -54,8 +56,9 @@ import { SpinnerIcon } from "@/core/components/icons/UIIcons";
  *
  * The history slider and status bar stay on: both carry information a narrow
  * screen still needs - where the cursor is, and whether the document is
- * modified. No bottom-sheet panels yet; the sidebars' contents are wired into
- * them when the real inspector and search panels land.
+ * modified. No bottom-sheet panels yet: the sidebar panels (file info,
+ * bookmarks, search results, inspector, character ROM) are desktop-only until
+ * a small-screen pass assigns them sheets.
  */
 const RESPONSIVE_CONFIG: EditorResponsiveConfig = {
   showHistorySlider: true,
@@ -83,6 +86,18 @@ export function Page() {
 
   // Snapshots management
   const snapshots = useBinarySnapshots(editor.document?.id || null);
+
+  // Bookmarks live on the document and persist with it: every change is
+  // pushed into the editor's document state (marking it dirty), and loading a
+  // document re-seeds the hook. The editor swallows the seeding echo.
+  const bookmarks = useBookmarks({ onChange: editor.updateBookmarks });
+  const bookmarksSeededForRef = useRef<string | null>(null);
+  useEffect(() => {
+    const id = editor.document?.id ?? null;
+    if (id === bookmarksSeededForRef.current) return;
+    bookmarksSeededForRef.current = id;
+    bookmarks.importBookmarks(editor.document?.bookmarks ?? [], true);
+  }, [editor.document, bookmarks]);
 
   // Search across the loaded bytes; navigating a match moves the cursor and
   // selects the matched range, which also scrolls the hex grid to it.
@@ -466,6 +481,15 @@ export function Page() {
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
+      toggleBookmark: () => bookmarks.toggleBookmark(editor.cursorOffset),
+      nextBookmark: () => {
+        const next = bookmarks.getNextBookmark(editor.cursorOffset);
+        if (next) editor.setCursorOffset(next.offset);
+      },
+      prevBookmark: () => {
+        const prev = bookmarks.getPrevBookmark(editor.cursorOffset);
+        if (prev) editor.setCursorOffset(prev.offset);
+      },
     },
   });
 
@@ -552,7 +576,27 @@ export function Page() {
         contentWrapperClassName="overflow-hidden"
         mainAreaClassName="overflow-hidden"
         leftSidebar={
-          <FileInfoPanel document={editor.document} variant="sidebar" showChecksums />
+          <div className="flex flex-col h-full overflow-y-auto">
+            <FileInfoPanel document={editor.document} variant="sidebar" showChecksums />
+            {editor.document && editor.data.length > 0 && (
+              <div className="border-t border-retro-grid/30">
+                <BookmarksPanel
+                  bookmarks={bookmarks.sortedBookmarks}
+                  cursorOffset={editor.cursorOffset}
+                  dataLength={editor.data.length}
+                  displaySettings={editor.displaySettings}
+                  sortBy={bookmarks.sortBy}
+                  onSortChange={bookmarks.setSortBy}
+                  onAddBookmark={bookmarks.addBookmark}
+                  onUpdateBookmark={bookmarks.updateBookmark}
+                  onRemoveBookmark={bookmarks.removeBookmark}
+                  onClearBookmarks={bookmarks.clearBookmarks}
+                  onNavigate={editor.setCursorOffset}
+                  isMaxReached={bookmarks.isMaxReached}
+                />
+              </div>
+            )}
+          </div>
         }
         leftSidebarTitle="File Info"
         leftSidebarCollapsible
