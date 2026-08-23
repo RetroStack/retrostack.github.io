@@ -128,20 +128,20 @@ export class EpsonMX80 implements BusComponent, PortProvider, OutputProvider {
   }
 
   getPortHandler(portId: string): AnyPortHandler | null {
+    // Arrow properties keep `this` bound to the printer; the bus calls these as plain
+    // functions (`handler.receive(byte)`), never with a rebound receiver.
     if (portId === "serial-in") {
-      const printer = this;
       return {
-        send() {},
-        receive(byte: number) { printer.acceptByte(byte); },
+        send: () => {},
+        receive: (byte: number) => { this.acceptByte(byte); },
       } satisfies SerialPortHandler;
     }
     if (portId === "parallel-in") {
-      const printer = this;
       return {
-        sendData() {},
-        receiveData(data: number) { printer.acceptByte(data); },
-        setControl() {},
-        getStatus() { return false; },
+        sendData: () => {},
+        receiveData: (data: number) => { this.acceptByte(data); },
+        setControl: () => {},
+        getStatus: () => false,
       } satisfies ParallelPortHandler;
     }
     return null;

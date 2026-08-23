@@ -2,10 +2,14 @@ import { M6502 } from "@/tools/ide/lib/cpu/m6502/emulator";
 import { M6502Registers, FLAG_C, FLAG_Z, FLAG_I, FLAG_D, FLAG_B, FLAG_U, FLAG_V, FLAG_N } from "@/tools/ide/lib/cpu/m6502/registers";
 import { M6502ALU } from "@/tools/ide/lib/cpu/m6502/alu";
 import { OPCODE_TABLE, AddressingMode } from "@/tools/ide/lib/cpu/m6502/decoder";
+import type { Bus } from "@/tools/ide/lib/types/emulator";
 
 // --- Test Bus ---
 
-function createTestBus() {
+/** A bare Bus over 64K of RAM, with interrupt lines the tests can pull by hand. */
+type TestBus = Bus & { memory: Uint8Array; setInterrupt(): void; setNmi(): void };
+
+function createTestBus(): TestBus {
   const memory = new Uint8Array(65536);
   let intPending = false;
   let nmiPending = false;
@@ -28,7 +32,7 @@ function createTestBus() {
 }
 
 // Helper to place code at an address and set PC
-function loadCode(bus: ReturnType<typeof createTestBus>, cpu: M6502, addr: number, bytes: number[]) {
+function loadCode(bus: TestBus, cpu: M6502, addr: number, bytes: number[]) {
   for (let i = 0; i < bytes.length; i++) {
     bus.memory[(addr + i) & 0xFFFF] = bytes[i];
   }
@@ -369,12 +373,12 @@ describe("M6502 Decoder", () => {
 });
 
 describe("M6502 CPU — Addressing Modes", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U; // clear I
   });
@@ -481,12 +485,12 @@ describe("M6502 CPU — Addressing Modes", () => {
 });
 
 describe("M6502 CPU — Instructions", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U; // clear I
   });
@@ -746,12 +750,12 @@ describe("M6502 CPU — Instructions", () => {
 });
 
 describe("M6502 CPU — Branches", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });
@@ -824,12 +828,12 @@ describe("M6502 CPU — Branches", () => {
 });
 
 describe("M6502 CPU — JMP", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });
@@ -863,12 +867,12 @@ describe("M6502 CPU — JMP", () => {
 });
 
 describe("M6502 CPU — JSR/RTS", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
     cpu.regs.sp = 0xFF;
@@ -909,12 +913,12 @@ describe("M6502 CPU — JSR/RTS", () => {
 });
 
 describe("M6502 CPU — Stack: PHA/PLA/PHP/PLP", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
     cpu.regs.sp = 0xFF;
@@ -960,12 +964,12 @@ describe("M6502 CPU — Stack: PHA/PLA/PHP/PLP", () => {
 });
 
 describe("M6502 CPU — Interrupts", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.sp = 0xFF;
     cpu.regs.p = FLAG_U; // clear I
@@ -1000,7 +1004,7 @@ describe("M6502 CPU — Interrupts", () => {
     bus.memory[0xFFFF] = 0x90; // vector = $9000
 
     cpu.regs.flagI = false; // IRQ enabled
-    (bus as any).setInterrupt();
+    bus.setInterrupt();
 
     const cycles = cpu.handleInterrupts();
     expect(cycles).toBe(7);
@@ -1014,7 +1018,7 @@ describe("M6502 CPU — Interrupts", () => {
 
   it("IRQ is masked when I flag is set", () => {
     cpu.regs.flagI = true;
-    (bus as any).setInterrupt();
+    bus.setInterrupt();
     const cycles = cpu.handleInterrupts();
     expect(cycles).toBe(0);
     expect(cpu.regs.pc).toBe(0x0200);
@@ -1025,7 +1029,7 @@ describe("M6502 CPU — Interrupts", () => {
     bus.memory[0xFFFB] = 0xA0; // vector = $A000
 
     cpu.regs.flagI = true; // I flag set, but NMI should still fire
-    (bus as any).setNmi();
+    bus.setNmi();
 
     const cycles = cpu.handleInterrupts();
     expect(cycles).toBe(7);
@@ -1041,7 +1045,7 @@ describe("M6502 CPU — Interrupts", () => {
     const savedPC = cpu.regs.pc;
     const savedP = cpu.regs.p;
 
-    (bus as any).setInterrupt();
+    bus.setInterrupt();
     cpu.handleInterrupts();
 
     // Now at the ISR. Execute RTI.
@@ -1061,7 +1065,7 @@ describe("M6502 CPU — Reset", () => {
     bus.memory[0xFFFC] = 0x00;
     bus.memory[0xFFFD] = 0xC0; // reset vector = $C000
 
-    const cpu = new M6502("cpu", bus as any);
+    const cpu = new M6502("cpu", bus);
     cpu.reset();
 
     expect(cpu.regs.pc).toBe(0xC000);
@@ -1071,12 +1075,12 @@ describe("M6502 CPU — Reset", () => {
 });
 
 describe("M6502 CPU — Page Crossing Cycles", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });
@@ -1111,12 +1115,12 @@ describe("M6502 CPU — Page Crossing Cycles", () => {
 });
 
 describe("M6502 CPU — 6510 I/O Port", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu6510", bus as any, "6510");
+    cpu = new M6502("cpu6510", bus, "6510");
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });
@@ -1157,7 +1161,7 @@ describe("M6502 CPU — 6510 I/O Port", () => {
 
   it("standard 6502 does not intercept $00/$01", () => {
     const stdBus = createTestBus();
-    const stdCpu = new M6502("cpu6502", stdBus as any, "6502");
+    const stdCpu = new M6502("cpu6502", stdBus, "6502");
     stdCpu.regs.reset();
     stdCpu.regs.p = FLAG_U;
 
@@ -1169,12 +1173,12 @@ describe("M6502 CPU — 6510 I/O Port", () => {
 });
 
 describe("M6502 CPU — BCD Arithmetic through CPU", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });
@@ -1201,7 +1205,7 @@ describe("M6502 CPU — BCD Arithmetic through CPU", () => {
 describe("M6502 CPU — getState", () => {
   it("returns register and flag state", () => {
     const bus = createTestBus();
-    const cpu = new M6502("cpu", bus as any);
+    const cpu = new M6502("cpu", bus);
     cpu.regs.a = 0x42;
     cpu.regs.x = 0x10;
     cpu.regs.y = 0x20;
@@ -1215,7 +1219,7 @@ describe("M6502 CPU — getState", () => {
 
   it("6510 variant includes I/O port state", () => {
     const bus = createTestBus();
-    const cpu = new M6502("cpu", bus as any, "6510");
+    const cpu = new M6502("cpu", bus, "6510");
     const state = cpu.getState();
     expect(state.ioDirection).toBe(0);
     expect(state.ioPort).toBe(0);
@@ -1225,7 +1229,7 @@ describe("M6502 CPU — getState", () => {
 describe("M6502 CPU — NOP", () => {
   it("NOP takes 2 cycles and does nothing", () => {
     const bus = createTestBus();
-    const cpu = new M6502("cpu", bus as any);
+    const cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
     cpu.regs.a = 0x42;
@@ -1239,12 +1243,12 @@ describe("M6502 CPU — NOP", () => {
 });
 
 describe("M6502 CPU — LDX/LDY/STX/STY", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: TestBus;
   let cpu: M6502;
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new M6502("cpu", bus as any);
+    cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import Modal from "./Modal";
 import { listSavedSources, deleteSavedSource } from "@/tools/ide/lib/persistence";
 
@@ -10,11 +10,7 @@ interface LoadModalProps {
 }
 
 export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
-  const [sources, setSources] = useState<string[]>([]);
-
-  useEffect(() => {
-    setSources(listSavedSources());
-  }, []);
+  const [sources, setSources] = useState<string[]>(() => listSavedSources());
 
   const handleDelete = useCallback(
     (name: string, e: React.MouseEvent) => {

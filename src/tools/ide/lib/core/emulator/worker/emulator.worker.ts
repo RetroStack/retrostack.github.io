@@ -404,15 +404,15 @@ function handleCpuReset(_cmd: Cmd<"cpuReset">) {
 }
 
 function handleSetBreakpoints(cmd: Cmd<"setBreakpoints">) {
-  breakpointAddresses = new Set(cmd.breakpoints.map((b: any) => b.address));
+  breakpointAddresses = new Set(cmd.breakpoints.map((b) => b.address));
   breakpointConditions = new Map(
-    cmd.breakpoints.map((b: any) => [b.address, b.condition])
+    cmd.breakpoints.map((b) => [b.address, b.condition])
   );
   breakpointActions = new Map(
-    cmd.breakpoints.filter((b: any) => b.action).map((b: any) => [b.address, b.action!])
+    cmd.breakpoints.filter((b) => b.action).map((b) => [b.address, b.action!])
   );
   breakpointLogExprs = new Map(
-    cmd.breakpoints.filter((b: any) => b.logExpression).map((b: any) => [b.address, b.logExpression!])
+    cmd.breakpoints.filter((b) => b.logExpression).map((b) => [b.address, b.logExpression!])
   );
   hasBreakpoints = breakpointAddresses.size > 0;
   // Preserve hit counts for addresses that still exist, clear removed ones

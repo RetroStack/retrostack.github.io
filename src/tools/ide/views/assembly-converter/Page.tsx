@@ -101,7 +101,6 @@ export function Page() {
   const store = useConverterStore();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const availableVariants = getAvailableVariants();
-  const [initialized, setInitialized] = useState(false);
 
   // Auto-convert on input changes (debounced).
   //
@@ -119,17 +118,11 @@ export function Page() {
   }, []);
 
   useEffect(() => {
-    setInitialized(true);
-  }, []);
-
-  useEffect(() => {
-    if (initialized) {
-      scheduleConvert();
-    }
+    scheduleConvert();
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [store.inputSource, store.fromVariant, store.toVariant, initialized, scheduleConvert]);
+  }, [store.inputSource, store.fromVariant, store.toVariant, scheduleConvert]);
 
   // Get variant list for a CPU
   const getVariantsForCpu = (cpu: string) => {

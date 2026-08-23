@@ -60,12 +60,9 @@ export default function ExecutionLogPanel() {
 
   const totalPages = Math.max(1, Math.ceil(filteredLog.length / visibleRows));
 
-  // Auto-scroll to last page when new entries arrive
-  useEffect(() => {
-    if (autoScroll) {
-      setPage(totalPages - 1);
-    }
-  }, [executionLog.length, totalPages, autoScroll]);
+  // While auto-scroll is on the view follows the last page as entries arrive; the page
+  // state only matters once the user has navigated away from it.
+  const currentPage = autoScroll ? totalPages - 1 : Math.min(page, totalPages - 1);
 
   const goToPage = useCallback((p: number) => {
     const clamped = Math.max(0, Math.min(p, totalPages - 1));
@@ -75,7 +72,7 @@ export default function ExecutionLogPanel() {
   }, [totalPages]);
 
   // Slice entries for current page
-  const startIdx = page * visibleRows;
+  const startIdx = currentPage * visibleRows;
   const pageEntries = filteredLog.slice(startIdx, startIdx + visibleRows);
 
   if (!executionLogEnabled) {
@@ -104,17 +101,17 @@ export default function ExecutionLogPanel() {
           ⏮
         </button>
         <button
-          onClick={() => goToPage(page - 1)}
+          onClick={() => goToPage(currentPage - 1)}
           className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
           title="Previous page"
         >
           ◀
         </button>
         <span className="text-[10px] font-mono text-gray-400 min-w-[48px] text-center">
-          {page + 1}/{totalPages}
+          {currentPage + 1}/{totalPages}
         </span>
         <button
-          onClick={() => goToPage(page + 1)}
+          onClick={() => goToPage(currentPage + 1)}
           className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
           title="Next page"
         >

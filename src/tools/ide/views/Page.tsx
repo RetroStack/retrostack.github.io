@@ -72,13 +72,19 @@ export function Page() {
   // hydrate() replaces it in a later commit — so without the gate every page load booted
   // the default machine, then booted the persisted one on top of it. Two machines per
   // load, and the first one's ROM fetches raced the second one's.
+  // The per-machine UI state resets in the same render that carries the new machineId
+  // (previous-value pattern) rather than one commit later from the effect.
+  const [resetForMachine, setResetForMachine] = useState<string | null>(null);
+  if (hydrated && resetForMachine !== machineId) {
+    setResetForMachine(machineId);
+    setDialogMissing([]);
+    setCharRomOverride(null);
+    setLowercaseMod(false);
+  }
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
     romLoadAttempted.current = false;
-    setDialogMissing([]);
-    setCharRomOverride(null);
-    setLowercaseMod(false);
     loadMachineConfig(machineId).then((config) => {
       // The config import is async, so a fast second switch can resolve out of order and
       // hand the worker the machine the user just navigated away from.

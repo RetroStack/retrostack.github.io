@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { PANEL_LABELS, PANEL_CATEGORIES } from "@/tools/ide/lib/default-layout";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
 
+const subscribeNever = () => () => {};
+
 export default function ToolbarViewMenu() {
   const { open, setOpen, toggle, ref: menuRef } = useDropdown();
   const { getVisiblePanelIds, addPanel, resetLayout, configs, activeConfigName, saveConfigAs, loadConfig, deleteConfig } = useLayoutStore();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  // The layout store hydrates from localStorage on the client, so the server render and
+  // the hydration pass show no panels and the first client render shows the real list.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
 
   const visibleIds = mounted ? getVisiblePanelIds() : [];
 

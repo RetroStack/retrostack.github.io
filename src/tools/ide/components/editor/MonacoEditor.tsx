@@ -7,6 +7,7 @@ import type * as monaco from "monaco-editor";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
@@ -278,7 +279,6 @@ export default function MonacoEditor() {
           if (!existing) {
             debugStore.addBreakpointAtLine(pos.lineNumber);
           }
-          const { useActionsStore } = require("@/tools/ide/store/actions-store");
           useActionsStore.getState().onRun?.();
         },
       });

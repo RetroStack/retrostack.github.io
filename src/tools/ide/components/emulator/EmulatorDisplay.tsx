@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { createElement } from "react";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 import type { PhosphorType } from "@/tools/ide/store/display-store";
@@ -52,18 +52,18 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
     );
   }
 
-  const content: React.ReactNode = (
-    <DisplayComponent
-      displayBuffer={displayBuffer}
-      displayConfig={displayConfig}
-      cpuState={cpuState}
-      running={running}
-      phosphorType={phosphorType}
-      screenScale={screenScale}
-      characterRomOverride={characterRomOverride}
-      lowercaseMod={lowercaseMod}
-    />
-  );
+  // The component is a stable reference registered once in displayRegistry, not one
+  // created here; createElement renders it without reading as a component definition.
+  const content: React.ReactNode = createElement(DisplayComponent, {
+    displayBuffer,
+    displayConfig,
+    cpuState,
+    running,
+    phosphorType,
+    screenScale,
+    characterRomOverride,
+    lowercaseMod,
+  });
 
   if (!crtEffects) {
     return (

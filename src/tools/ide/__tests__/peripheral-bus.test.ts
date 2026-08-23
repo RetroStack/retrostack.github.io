@@ -38,10 +38,9 @@ class MockSerialDevice implements BusComponent, PortProvider {
 
   getPortHandler(portId: string): AnyPortHandler | null {
     if (portId !== "serial-0") return null;
-    const self = this;
     return {
-      send(_byte: number) { /* buffered internally */ },
-      receive(byte: number) { self.received.push(byte); },
+      send: (_byte: number) => { /* buffered internally */ },
+      receive: (byte: number) => { this.received.push(byte); },
     } satisfies SerialPortHandler;
   }
 }
@@ -75,12 +74,11 @@ class MockParallelDevice implements BusComponent, PortProvider {
 
   getPortHandler(portId: string): AnyPortHandler | null {
     if (portId !== "parallel-0") return null;
-    const self = this;
     return {
-      sendData(_data: number) {},
-      receiveData(data: number) { self.receivedData.push(data); },
-      setControl(line: string, value: boolean) { self.controlLines.set(line, value); },
-      getStatus(line: string) { return self.controlLines.get(line) ?? false; },
+      sendData: (_data: number) => {},
+      receiveData: (data: number) => { this.receivedData.push(data); },
+      setControl: (line: string, value: boolean) => { this.controlLines.set(line, value); },
+      getStatus: (line: string) => this.controlLines.get(line) ?? false,
     } satisfies ParallelPortHandler;
   }
 }

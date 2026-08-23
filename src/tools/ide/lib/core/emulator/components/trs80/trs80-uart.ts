@@ -197,19 +197,19 @@ export class Trs80UART implements BusComponent, PortProvider {
   getPortHandler(portId: string): AnyPortHandler | null {
     if (portId !== "serial-0") return null;
 
-    const uart = this;
     const handler: SerialPortHandler = {
       /** Called when the UART wants to send a byte (TX write) — this is a no-op
        *  since the UART buffers TX internally; the PeripheralBus wraps this to
        *  route to the connected port's receive(). */
-      send(_byte: number) {
+      send: (_byte: number) => {
         // TX bytes are buffered internally via ioWrite(0xE8, ...)
         // and drained by drainOutput() each frame.
         // The PeripheralBus wrapping handles the routing.
       },
-      /** Called when external device sends a byte to this UART */
-      receive(byte: number) {
-        uart.putInputByte(byte);
+      /** Called when external device sends a byte to this UART. An arrow property so
+       *  `this` stays the UART however the bus invokes the handler. */
+      receive: (byte: number) => {
+        this.putInputByte(byte);
       },
     };
     return handler;

@@ -2,8 +2,9 @@ import { I8080 } from "@/tools/ide/lib/cpu/i8080/emulator";
 import { I8080Registers, FLAG_CY, FLAG_Z, FLAG_S, FLAG_P, FLAG_AC } from "@/tools/ide/lib/cpu/i8080/registers";
 import { I8085 } from "@/tools/ide/lib/cpu/i8085/emulator";
 import { OPCODES_8080 } from "@/tools/ide/lib/cpu/i8080/decoder";
+import type { Bus } from "@/tools/ide/lib/types/emulator";
 
-function createTestBus() {
+function createTestBus(): TestBus {
   const memory = new Uint8Array(65536);
   const io = new Uint8Array(256);
   let intPending = false;
@@ -34,13 +35,13 @@ function createTestBus() {
       intPending = true;
     },
     // Stubs for Bus interface compatibility
-    getComponent: (_id: string) => undefined as any,
-    getComponents: () => [] as any[],
+    getComponent: () => undefined,
+    getComponents: () => [],
     tick: (_tStates: number) => {},
   };
 }
 
-type TestBus = ReturnType<typeof createTestBus>;
+type TestBus = Bus & { memory: Uint8Array; io: Uint8Array; setInterrupt(): void };
 
 /** Load a program into memory at address 0 and reset the CPU */
 function loadProgram(bus: TestBus, cpu: I8080, bytes: number[]) {
@@ -102,7 +103,7 @@ describe("I8080 CPU", () => {
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new I8080("cpu", bus as any);
+    cpu = new I8080("cpu", bus);
     cpu.reset();
   });
 
@@ -705,7 +706,7 @@ describe("I8085 CPU", () => {
 
   beforeEach(() => {
     bus = createTestBus();
-    cpu = new I8085("cpu85", bus as any);
+    cpu = new I8085("cpu85", bus);
     cpu.reset();
   });
 

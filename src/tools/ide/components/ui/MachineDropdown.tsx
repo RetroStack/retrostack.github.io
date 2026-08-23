@@ -34,10 +34,16 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
 
   const selected = machines.find((m) => m.id === value);
 
-  // Focus search on open
+  // Start each opening with an empty search (previous-value pattern, during render)...
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSearch("");
+  }
+
+  // ...and focus the field once it is in the DOM.
   useEffect(() => {
     if (open) {
-      setSearch("");
       setTimeout(() => searchRef.current?.focus(), 0);
     }
   }, [open]);

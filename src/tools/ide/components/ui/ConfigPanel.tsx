@@ -20,6 +20,8 @@ interface ConfigPanelProps {
 }
 
 /** Decode base64 string to Uint8Array */
+const EMPTY_BANK = new Uint8Array(0);
+
 function base64ToUint8Array(base64: string): Uint8Array {
   try {
     const binary = atob(base64);
@@ -97,17 +99,22 @@ function CharRomBankSelector({
   const hasToggles = bank.toggles && bank.toggles.length > 0;
   const hasNamed = bank.named && bank.named.length > 0;
 
-  const [bankData, setBankData] = useState<Uint8Array>(new Uint8Array(0));
+  // An inline bank is decoded during render; one served from /roms/ arrives async.
+  const inlineBankData = useMemo(
+    () => (bank.base64 ? base64ToUint8Array(bank.base64) : null),
+    [bank.base64],
+  );
+  const [fetchedBankData, setFetchedBankData] = useState<Uint8Array | null>(null);
+  const bankData = inlineBankData ?? fetchedBankData ?? EMPTY_BANK;
 
   useEffect(() => {
-    if (bank.base64) {
-      setBankData(base64ToUint8Array(bank.base64));
-    } else if (bank.file) {
-      fetch(`/roms/${bank.file}`)
-        .then((r) => r.ok ? r.arrayBuffer() : null)
-        .then((buf) => { if (buf) setBankData(new Uint8Array(buf)); })
-        .catch(() => {});
-    }
+    if (bank.base64 || !bank.file) return;
+    let cancelled = false;
+    fetch(`/roms/${bank.file}`)
+      .then((r) => r.ok ? r.arrayBuffer() : null)
+      .then((buf) => { if (buf && !cancelled) setFetchedBankData(new Uint8Array(buf)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
   }, [bank.base64, bank.file]);
 
   // "combinations" or "named"

@@ -86,31 +86,6 @@ const workerGuard = () => {
   };
 };
 
-/**
- * Temporary: the assembly IDE arrives as a verbatim copy that carries 47 ESLint
- * errors under this repository's config (30 `no-explicit-any`, 5 `no-this-alias`,
- * 12 React hook findings). They are fixed for real in the next commits of the
- * `Tool import` stack, which also deletes this block; it only exists so the copy
- * itself can pass the commit gate.
- */
-const importedToolOverrides = [
-  {
-    files: ["src/tools/ide/**/*.ts", "src/tools/ide/**/*.tsx"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-this-alias": "warn",
-      "@typescript-eslint/no-require-imports": "warn",
-      "@typescript-eslint/no-empty-object-type": "warn",
-      "react-hooks/rules-of-hooks": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/immutability": "warn",
-      "react-hooks/static-components": "warn",
-      "react/no-unescaped-entities": "warn",
-      "prefer-const": "warn",
-    },
-  },
-];
 
 const layering = [
   {
@@ -178,7 +153,6 @@ const eslintConfig = defineConfig([
     "public/monaco/**",
   ]),
   ...layering,
-  ...importedToolOverrides,
 ]);
 
 export default eslintConfig;

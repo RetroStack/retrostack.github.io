@@ -153,17 +153,20 @@ export default function Apple1Screen({
 }: Apple1ScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<ImageData | null>(null);
-  const [cursorVisible, setCursorVisible] = useState(true);
+  const [blinkOn, setBlinkOn] = useState(true);
+  // Every run starts with the cursor shown (previous-value pattern, during render).
+  const [wasRunning, setWasRunning] = useState(running);
+  if (running !== wasRunning) {
+    setWasRunning(running);
+    setBlinkOn(true);
+  }
+  const cursorVisible = running && blinkOn;
 
   // Blink cursor only when running
   useEffect(() => {
-    if (!running) {
-      setCursorVisible(false);
-      return;
-    }
-    setCursorVisible(true);
+    if (!running) return;
     const interval = setInterval(() => {
-      setCursorVisible((v) => !v);
+      setBlinkOn((v) => !v);
     }, 500);
     return () => clearInterval(interval);
   }, [running]);

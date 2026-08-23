@@ -119,7 +119,6 @@ export default function MemoryPanel() {
   const {
     memoryData,
     memoryViewAddress,
-    memoryViewSize,
     setMemoryViewAddress,
     setMemoryViewSize,
     breakpoints,
@@ -178,8 +177,6 @@ export default function MemoryPanel() {
 
   // Calculate how many rows fit in the available space
   const [visibleRows, setVisibleRows] = useState(16);
-  const memoryViewSizeRef = useRef(memoryViewSize);
-  memoryViewSizeRef.current = memoryViewSize;
 
   useEffect(() => {
     const container = hexContainerRef.current;
@@ -191,7 +188,8 @@ export default function MemoryPanel() {
         const rows = Math.max(4, Math.floor(h / 16));
         setVisibleRows(rows);
         const newSize = rows * BYTES_PER_ROW;
-        if (newSize !== memoryViewSizeRef.current) {
+        // Read the live store value: the observer outlives any one render's closure.
+        if (newSize !== useDebuggerStore.getState().memoryViewSize) {
           setMemoryViewSize(newSize);
           const refresh = getRefreshMemory();
           if (refresh) refresh();
@@ -207,18 +205,6 @@ export default function MemoryPanel() {
     const refresh = getRefreshMemory();
     if (refresh) refresh();
   }, [memoryViewAddress]);
-
-  // Auto-follow PC when tracking is enabled (skip when viewing I/O space)
-  useEffect(() => {
-    if (!trackPC || pc === null || is8bit) return;
-    // Only move view if PC is outside the current visible range
-    const viewEnd = memoryViewAddress + visibleRows * BYTES_PER_ROW;
-    if (pc < memoryViewAddress || pc >= viewEnd) {
-      // Center PC in the view
-      const centered = Math.max(0, pc - Math.floor(visibleRows / 2) * BYTES_PER_ROW);
-      goToAddress(centered & ~(BYTES_PER_ROW - 1)); // align to row
-    }
-  }, [trackPC, pc, is8bit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Build combined regions list for the dropdown
   const allRegions = useMemo(() => {
@@ -242,6 +228,18 @@ export default function MemoryPanel() {
   const goToAddress = useCallback((addr: number) => {
     setMemoryViewAddress(addr & addrMask);
   }, [setMemoryViewAddress, addrMask]);
+
+  // Auto-follow PC when tracking is enabled (skip when viewing I/O space)
+  useEffect(() => {
+    if (!trackPC || pc === null || is8bit) return;
+    // Only move view if PC is outside the current visible range
+    const viewEnd = memoryViewAddress + visibleRows * BYTES_PER_ROW;
+    if (pc < memoryViewAddress || pc >= viewEnd) {
+      // Center PC in the view
+      const centered = Math.max(0, pc - Math.floor(visibleRows / 2) * BYTES_PER_ROW);
+      goToAddress(centered & ~(BYTES_PER_ROW - 1)); // align to row
+    }
+  }, [trackPC, pc, is8bit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGo = useCallback(() => {
     const addr = parseInt(inputAddr.replace(/^0x/i, "").replace(/h$/i, ""), 16);

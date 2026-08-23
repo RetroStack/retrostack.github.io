@@ -7,14 +7,19 @@ import type { WatchEntry } from "@/tools/ide/store/debugger-store";
 function WatchRow({ entry, onRemove }: { entry: WatchEntry; onRemove: (id: string) => void }) {
   const changed = entry.value !== entry.prevValue && entry.prevValue !== "";
   const [flash, setFlash] = useState(false);
+  // Arm the flash as the value changes (previous-value pattern, during render); the
+  // effect below only disarms it 600ms later.
+  const [seenValue, setSeenValue] = useState(entry.value);
+  if (entry.value !== seenValue) {
+    setSeenValue(entry.value);
+    if (changed) setFlash(true);
+  }
 
   useEffect(() => {
-    if (changed) {
-      setFlash(true);
-      const t = setTimeout(() => setFlash(false), 600);
-      return () => clearTimeout(t);
-    }
-  }, [entry.value, changed]);
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(false), 600);
+    return () => clearTimeout(t);
+  }, [flash, entry.value]);
 
   return (
     <div className="flex items-center gap-1 px-2 py-0.5 hover:bg-white/5 group text-xs font-mono">
