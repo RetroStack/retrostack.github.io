@@ -1,0 +1,181 @@
+/**
+ * Three pieces of shared component plumbing that every machine depends on and none of
+ * them had a test: the config range parser, the terminal buffer, and the FDC's status
+ * register.
+ */
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
+import { TerminalBuffer } from "@/tools/ide/lib/core/emulator/components/generic/terminal-buffer";
+import { WD1771 } from "@/tools/ide/lib/core/emulator/components/trs80/wd1771";
+import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
+
+// The TRS-80 disk format parsers register at plugin load, not at module load.
+registerAllPlugins();
+
+describe("parseComponentRange", () => {
+  it("reads the { start, size } form", () => {
+    expect(parseComponentRange({ start: "0x4000", size: "0x1000" })).toEqual({
+      start: 0x4000,
+      size: 0x1000,
+    });
+  });
+
+  it("reads the { startAddress, endAddress } form inclusively", () => {
+    expect(parseComponentRange({ startAddress: "0x37E0", endAddress: "0x37EF" })).toEqual({
+      start: 0x37e0,
+      size: 0x10,
+    });
+  });
+
+  it("falls back to the caller's default size when start is given without one", () => {
+    // This used to reach parseNum(undefined), where `v.trim()` throws a TypeError — and
+    // the default the caller passed was skipped entirely on this branch.
+    expect(parseComponentRange({ start: "0x8004" }, { size: 4 })).toEqual({
+      start: 0x8004,
+      size: 4,
+    });
+  });
+
+  it("falls back to the default size on the startAddress branch too", () => {
+    expect(parseComponentRange({ startAddress: 0x100 }, { size: 16 })).toEqual({
+      start: 0x100,
+      size: 16,
+    });
+  });
+
+  it("uses both defaults when the config says nothing", () => {
+    expect(parseComponentRange({}, { start: 0x1000, size: 0x20 })).toEqual({
+      start: 0x1000,
+      size: 0x20,
+    });
+  });
+
+  it("rejects a value it cannot parse rather than producing NaN", () => {
+    // A NaN size makes SystemBus's `for (addr = start; addr < start + size; addr++)` run
+    // zero times, so the component silently disappears from the address map.
+    expect(() => parseComponentRange({ start: "banana", size: 4 })).toThrow(/start/);
+    expect(() => parseComponentRange({ start: 0, size: {} as never })).toThrow(/size/);
+  });
+});
+
+describe("TerminalBuffer", () => {
+  const read = (tb: TerminalBuffer, row: number, len: number) =>
+    String.fromCharCode(...tb.data.slice(row * tb.cols, row * tb.cols + len));
+
+  it("treats CR as a carriage return, not a newline", () => {
+    // CR and LF both did the full newline, so every CR/LF pair advanced two lines and the
+    // output came out double-spaced.
+    const tb = new TerminalBuffer(20, 4);
+    for (const ch of "AB") tb.putChar(ch.charCodeAt(0));
+    tb.putChar(0x0d);
+    expect(tb.cursorX).toBe(0);
+    expect(tb.cursorY).toBe(0);
+  });
+
+  it("treats LF as a line feed, not a carriage return", () => {
+    const tb = new TerminalBuffer(20, 4);
+    for (const ch of "AB") tb.putChar(ch.charCodeAt(0));
+    tb.putChar(0x0a);
+    expect(tb.cursorY).toBe(1);
+    expect(tb.cursorX).toBe(2);
+  });
+
+  it("puts a CR/LF pair on exactly the next line", () => {
+    const tb = new TerminalBuffer(20, 4);
+    for (const ch of "HI") tb.putChar(ch.charCodeAt(0));
+    tb.putChar(0x0d);
+    tb.putChar(0x0a);
+    for (const ch of "YO") tb.putChar(ch.charCodeAt(0));
+
+    expect(read(tb, 0, 2)).toBe("HI");
+    expect(read(tb, 1, 2)).toBe("YO");
+    expect(read(tb, 2, 2)).toBe("  ");
+  });
+
+  it("erases the character under the cursor on backspace", () => {
+    const tb = new TerminalBuffer(20, 4);
+    for (const ch of "CAT") tb.putChar(ch.charCodeAt(0));
+    tb.putChar(0x08);
+    expect(tb.cursorX).toBe(2);
+    expect(read(tb, 0, 3)).toBe("CA ");
+  });
+
+  it("backs up onto the previous line at column 0", () => {
+    const tb = new TerminalBuffer(4, 4);
+    for (const ch of "ABCDE") tb.putChar(ch.charCodeAt(0)); // wraps after 4
+    expect({ x: tb.cursorX, y: tb.cursorY }).toEqual({ x: 1, y: 1 });
+    tb.putChar(0x08); // erases E, back to column 0
+    tb.putChar(0x08); // used to do nothing at all
+    expect({ x: tb.cursorX, y: tb.cursorY }).toEqual({ x: 3, y: 0 });
+    expect(read(tb, 0, 4)).toBe("ABC ");
+  });
+
+  it("treats DEL as a backspace", () => {
+    const tb = new TerminalBuffer(20, 4);
+    for (const ch of "XY") tb.putChar(ch.charCodeAt(0));
+    tb.putChar(0x7f);
+    expect(read(tb, 0, 2)).toBe("X ");
+  });
+
+  it("does nothing on backspace at the very start", () => {
+    const tb = new TerminalBuffer(20, 4);
+    tb.putChar(0x08);
+    expect({ x: tb.cursorX, y: tb.cursorY }).toEqual({ x: 0, y: 0 });
+  });
+
+  it("scrolls rather than writing off the bottom", () => {
+    const tb = new TerminalBuffer(4, 2);
+    for (const ch of "A\r\nB\r\n") tb.putChar(ch.charCodeAt(0));
+    // "A" scrolled off; "B" is now the top line and the cursor stayed on the last row.
+    expect(read(tb, 0, 1)).toBe("B");
+    expect(tb.cursorY).toBe(1);
+    expect(tb.cursorX).toBe(0);
+  });
+});
+
+describe("FDC status register", () => {
+  const STATUS = 0x37ec;
+  const CMD = 0x37ec;
+  const DATA = 0x37ef;
+
+  function loadedFdc() {
+    const fdc = new WD1771("fdc", { start: "0x37E0", size: "0x10" });
+    fdc.loadDisk(0, new Uint8Array(35 * 10 * 256), "jv1");
+    return fdc;
+  }
+
+  it("reports TRACK 0 and HEAD LOADED after a Type I command", () => {
+    const fdc = loadedFdc();
+    fdc.write(CMD, 0x00); // Restore
+    for (let i = 0; i < 200; i++) fdc.tick(1780);
+    const status = fdc.read(STATUS)!;
+    expect(status & 0x04).toBe(0x04); // TRACK 0
+    expect(status & 0x20).toBe(0x20); // HEAD LOADED
+  });
+
+  it("does not report LOST DATA after a Type II command just because the head is at track 0", () => {
+    // Bits 2 and 5 are TRACK 0 / HEAD LOADED after a Type I but LOST DATA / RECORD TYPE
+    // after a Type II. Setting them unconditionally told every driver that a sector read
+    // had lost data, whenever the head happened to be sitting on track 0.
+    const fdc = loadedFdc();
+    fdc.write(CMD, 0x00); // Restore — head to track 0
+    for (let i = 0; i < 200; i++) fdc.tick(1780);
+    expect(fdc.read(STATUS)! & 0x04).toBe(0x04);
+
+    fdc.write(DATA, 0x00);
+    fdc.write(0x37ee, 0x01); // sector 1
+    fdc.write(CMD, 0x88); // Read Sector
+    for (let i = 0; i < 200; i++) fdc.tick(1780);
+
+    expect(fdc.read(STATUS)! & 0x04).toBe(0); // LOST DATA must be clear
+    expect(fdc.read(STATUS)! & 0x20).toBe(0); // RECORD TYPE must be clear
+  });
+
+  it("returns to Type I status after a Force Interrupt", () => {
+    const fdc = loadedFdc();
+    fdc.write(CMD, 0x88); // Read Sector
+    fdc.write(CMD, 0xd0); // Force Interrupt
+    const status = fdc.read(STATUS)!;
+    expect(status & 0x04).toBe(0x04);
+    expect(status & 0x20).toBe(0x20);
+  });
+});

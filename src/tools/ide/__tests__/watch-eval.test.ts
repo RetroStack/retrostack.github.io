@@ -1,0 +1,85 @@
+/**
+ * Watch expressions and breakpoint conditions against real CPU state shapes.
+ *
+ * Every core's getState() exposes 8-bit halves (h, l, b, c …) and never the pairs, so the
+ * evaluators must compose BC/DE/HL/AF themselves — and format by register width, not by
+ * the magnitude of the value that happens to be in it.
+ */
+import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
+import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
+
+const z80 = {
+  a: 0x12, f: 0x44, b: 0x12, c: 0x34, d: 0x00, e: 0x00, h: 0x40, l: 0x00,
+  a_: 0xaa, f_: 0x55, b_: 0x01, c_: 0x02, d_: 0x03, e_: 0x04, h_: 0x05, l_: 0x06,
+  ix: 0x7000, iy: 0x8000, sp: 0xff00, pc: 0x0042, i: 0x00, r: 0x7f,
+  iff1: false, iff2: false, im: 1, halted: false,
+};
+const memory = new Map<number, number>([[0x4000, 0xab], [0x4001, 0xcd], [0x1234, 0x99]]);
+const read = (addr: number) => memory.get(addr) ?? 0;
+
+describe("evaluateWatch: Z80 register pairs", () => {
+  const cases: Array<[string, string]> = [
+    ["HL", "4000"],
+    ["hl", "4000"],
+    ["BC", "1234"],
+    ["DE", "0000"],
+    ["AF", "1244"],
+    ["AF'", "AA55"],
+    ["HL'", "0506"],
+    ["(HL)", "AB"],
+    ["w(HL)", "CDAB"],
+    ["(BC)", "99"],
+    ["w(IX)", "0000"],
+    ["PC", "0042"],
+    ["pc", "0042"],
+    ["SP", "FF00"],
+    ["IX", "7000"],
+    ["A", "12"],
+    ["R", "7F"],
+    ["$4000", "AB"],
+    ["w$4000", "CDAB"],
+    ["$4000-$4001", "AB CD"],
+    ["halted", "0"],
+    ["QQ", "??"],
+  ];
+  it.each(cases)("%s → %s", (expr, expected) => {
+    expect(evaluateWatch(expr, z80, read, "z80-cpu")).toBe(expected);
+  });
+});
+
+describe("evaluateWatch: register width is a property of the register, not the value", () => {
+  it("formats a 16-bit register as four digits even when it holds a small value", () => {
+    expect(evaluateWatch("PC", { ...z80, pc: 0x0042 }, read, "z80-cpu")).toBe("0042");
+    expect(evaluateWatch("HL", { ...z80, h: 0, l: 5 }, read, "z80-cpu")).toBe("0005");
+    expect(evaluateWatch("SP", { a: 1, sp: 0x00ff, pc: 0x0100 }, read, "i8080-cpu")).toBe("00FF");
+  });
+
+  it("treats the 6502 stack pointer as the 8-bit value it is", () => {
+    const m6502 = { a: 0x01, x: 0x02, y: 0x03, sp: 0xfd, pc: 0x0042, p: 0x30 };
+    expect(evaluateWatch("SP", m6502, read, "m6502-cpu")).toBe("FD");
+    expect(evaluateWatch("PC", m6502, read, "m6502-cpu")).toBe("0042");
+    expect(evaluateWatch("X", m6502, read, "m6502-cpu")).toBe("02");
+    expect(evaluateWatch("SP", m6502, read, "m6510-cpu")).toBe("FD");
+  });
+
+  it("handles the 6800's 16-bit IX and SP", () => {
+    const m6800 = { a: 0x01, b: 0x02, ix: 0x0042, sp: 0x00ff, pc: 0x0100, ccr: 0xc0 };
+    expect(evaluateWatch("IX", m6800, read, "m6800-cpu")).toBe("0042");
+    expect(evaluateWatch("SP", m6800, read, "m6800-cpu")).toBe("00FF");
+    expect(evaluateWatch("CCR", m6800, read, "m6800-cpu")).toBe("C0");
+  });
+});
+
+describe("evaluateCondition agrees with evaluateWatch on pairs", () => {
+  it("compares composed pairs and direct 16-bit registers", () => {
+    expect(evaluateCondition("HL = 0x4000", z80)).toEqual({ result: true });
+    expect(evaluateCondition("hl >= 0x4000", z80)).toEqual({ result: true });
+    expect(evaluateCondition("BC != 0x1234", z80)).toEqual({ result: false });
+    expect(evaluateCondition("IX = 0x7000", z80)).toEqual({ result: true });
+    expect(evaluateCondition("A < 0x20", z80)).toEqual({ result: true });
+  });
+
+  it("reports an unknown register", () => {
+    expect(evaluateCondition("QQ = 1", z80).error).toMatch(/Unknown register/);
+  });
+});

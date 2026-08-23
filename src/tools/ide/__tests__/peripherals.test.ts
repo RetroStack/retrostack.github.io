@@ -1,0 +1,335 @@
+import { EpsonMX80 } from "@/tools/ide/lib/core/emulator/components/peripherals/epson-mx80";
+import { ScreenPrinter } from "@/tools/ide/lib/core/emulator/components/peripherals/screen-printer";
+import { VotraxSC01, PHONEME_NAMES } from "@/tools/ide/lib/core/emulator/components/peripherals/votrax-sc01";
+import { Trs80Joystick } from "@/tools/ide/lib/core/emulator/components/peripherals/trs80-joystick";
+import { Orchestra85 } from "@/tools/ide/lib/core/emulator/components/peripherals/orchestra85";
+import { StringyFloppy } from "@/tools/ide/lib/core/emulator/components/peripherals/stringy-floppy";
+import { isOutputProvider, isPortProvider } from "@/tools/ide/lib/types/peripheral-port";
+
+// ---------------------------------------------------------------------------
+// Epson MX-80
+// ---------------------------------------------------------------------------
+
+describe("EpsonMX80", () => {
+  it("memory-mapped write buffers characters", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    p.write(0x37e8, 0x48); // H
+    p.write(0x37e8, 0x49); // I
+    expect(p.drainPeripheralOutput()).toEqual({ kind: "printer", bytes: [0x48, 0x49] });
+    expect(p.drainPeripheralOutput()).toBeNull();
+  });
+
+  it("is an OutputProvider, so the worker drains it without naming its type", () => {
+    expect(isOutputProvider(new EpsonMX80("printer", { start: "0x37E8" }))).toBe(true);
+    expect(isOutputProvider({ drainOutput: () => [] })).toBe(false);
+  });
+
+  it("read returns ready status 0x30", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    expect(p.read(0x37e8)).toBe(0x30);
+  });
+
+  it("getPrintedText accumulates text", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    p.write(0x37e8, 0x48); // H
+    p.write(0x37e8, 0x45); // E
+    p.write(0x37e8, 0x4c); // L
+    p.write(0x37e8, 0x4c); // L
+    p.write(0x37e8, 0x4f); // O
+    expect(p.getPrintedText()).toBe("HELLO");
+  });
+
+  it("LF in text produces newline", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    p.write(0x37e8, 0x41); // A
+    p.write(0x37e8, 0x0a); // LF
+    p.write(0x37e8, 0x42); // B
+    expect(p.getPrintedText()).toBe("A\nB");
+  });
+
+  it("implements PortProvider", () => {
+    const p = new EpsonMX80("printer", {});
+    expect(isPortProvider(p)).toBe(true);
+    const ports = p.getPorts();
+    expect(ports).toHaveLength(2);
+    expect(ports.map((p) => p.type).sort()).toEqual(["parallel", "serial"]);
+  });
+
+  it("serial port receive feeds into printer", () => {
+    const p = new EpsonMX80("printer", {});
+    const handler = p.getPortHandler("serial-in");
+    expect(handler).not.toBeNull();
+    (handler as { receive(b: number): void }).receive(0x41);
+    expect(p.getPrintedText()).toBe("A");
+  });
+
+  it("clearHistory clears text", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    p.write(0x37e8, 0x41);
+    p.clearHistory();
+    expect(p.getPrintedText()).toBe("");
+  });
+
+  it("ignores addresses outside range", () => {
+    const p = new EpsonMX80("printer", { start: "0x37E8" });
+    expect(p.read(0x37e9)).toBeUndefined();
+    expect(p.write(0x37e9, 0x41)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Screen Printer
+// ---------------------------------------------------------------------------
+
+describe("ScreenPrinter", () => {
+  it("creates with defaults", () => {
+    const sp = new ScreenPrinter("sp", {});
+    expect(sp.getLastCapture()).toBe("");
+  });
+
+  it("capture returns empty without bus", () => {
+    const sp = new ScreenPrinter("sp", {});
+    expect(sp.capture()).toBe("");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Votrax SC-01
+// ---------------------------------------------------------------------------
+
+describe("VotraxSC01", () => {
+  it("has 64 phoneme names", () => {
+    expect(PHONEME_NAMES).toHaveLength(64);
+  });
+
+  it("writing phoneme sets busy flag", () => {
+    const v = new VotraxSC01("votrax", { port: 0x10, clockHz: 1780000 });
+    v.ioWrite(0x10, 0x20); // phoneme 0x20 = 'A'
+    expect(v.ioRead(0x10)! & 0x80).toBe(0x80); // busy
+  });
+
+  it("busy clears after enough cycles", () => {
+    const v = new VotraxSC01("votrax", { port: 0x10, clockHz: 1780000 });
+    v.ioWrite(0x10, 0x03); // PA0 — shortest phoneme (47ms)
+    // 47ms at 1.78MHz = ~83660 cycles
+    v.tick(100000);
+    expect(v.ioRead(0x10)! & 0x80).toBe(0); // not busy
+  });
+
+  it("drainPeripheralOutput returns the queued phonemes", () => {
+    const v = new VotraxSC01("votrax", { port: 0x10, clockHz: 1780000 });
+    v.ioWrite(0x10, 0x20); // A
+    v.ioWrite(0x10, 0x27 | 0x40); // I with inflection
+    expect(v.drainPeripheralOutput()).toEqual({
+      kind: "phoneme",
+      phonemes: [
+        { code: 0x20, inflection: false },
+        { code: 0x27, inflection: true },
+      ],
+    });
+    expect(v.drainPeripheralOutput()).toBeNull();
+  });
+
+  it("returns undefined for wrong port", () => {
+    const v = new VotraxSC01("votrax", { port: 0x10, clockHz: 1780000 });
+    expect(v.ioRead(0x11)).toBeUndefined();
+    expect(v.ioWrite(0x11, 0)).toBe(false);
+  });
+
+  it("reset clears state", () => {
+    const v = new VotraxSC01("votrax", { port: 0x10, clockHz: 1780000 });
+    v.ioWrite(0x10, 0x20);
+    v.reset();
+    expect(v.ioRead(0x10)! & 0x80).toBe(0);
+    expect(v.drainPeripheralOutput()).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Joystick
+// ---------------------------------------------------------------------------
+
+describe("Trs80Joystick", () => {
+  it("reads center position by default", () => {
+    const j = new Trs80Joystick("joy", { port: 0x00 });
+    // Threshold 0 → both axes (128) exceed → bits 0,1 set
+    j.ioWrite(0x00, 0);
+    expect(j.ioRead(0x00)! & 0x03).toBe(0x03);
+  });
+
+  it("threshold comparison works", () => {
+    const j = new Trs80Joystick("joy", { port: 0x00 });
+    j.setJoystickState(100, 200, 0);
+    // Threshold 150: X(100) < 150 → bit 0 clear, Y(200) > 150 → bit 1 set
+    j.ioWrite(0x00, 150);
+    expect(j.ioRead(0x00)! & 0x01).toBe(0); // X not exceeded
+    expect(j.ioRead(0x00)! & 0x02).toBe(0x02); // Y exceeded
+  });
+
+  it("button state", () => {
+    const j = new Trs80Joystick("joy", { port: 0x00 });
+    j.setJoystickState(128, 128, 0x03);
+    j.ioWrite(0x00, 0);
+    expect(j.ioRead(0x00)! & 0x04).toBe(0x04); // button 1
+    expect(j.ioRead(0x00)! & 0x08).toBe(0x08); // button 2
+  });
+
+  it("clamps position to 0-255", () => {
+    const j = new Trs80Joystick("joy", { port: 0x00 });
+    j.setJoystickState(-10, 300, 0);
+    j.ioWrite(0x00, 0);
+    // -10 clamped to 0 → 0 > 0 is false → bit 0 clear
+    expect(j.ioRead(0x00)! & 0x01).toBe(0);
+    // 300 clamped to 255 → 255 > 0 → bit 1 set
+    expect(j.ioRead(0x00)! & 0x02).toBe(0x02);
+  });
+
+  it("reset returns to center", () => {
+    const j = new Trs80Joystick("joy", { port: 0x00 });
+    j.setJoystickState(0, 0, 3);
+    j.reset();
+    j.ioWrite(0x00, 127);
+    expect(j.ioRead(0x00)! & 0x01).toBe(0x01); // 128 > 127
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Orchestra-85
+// ---------------------------------------------------------------------------
+
+describe("Orchestra85", () => {
+  it("writes to left and right channels", () => {
+    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
+    o.ioWrite(0x75, 200);
+    o.ioWrite(0x79, 50);
+    expect(o.ioRead(0x75)).toBe(200);
+    expect(o.ioRead(0x79)).toBe(50);
+  });
+
+  it("drainPeripheralOutput returns the buffered writes", () => {
+    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
+    o.ioWrite(0x75, 100);
+    o.ioWrite(0x75, 150);
+    o.ioWrite(0x79, 200);
+    expect(o.drainPeripheralOutput()).toEqual({ kind: "audio", left: [100, 150], right: [200] });
+    expect(o.drainPeripheralOutput()).toBeNull();
+  });
+
+  it("implements PortProvider", () => {
+    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
+    expect(isPortProvider(o)).toBe(true);
+    expect(o.getPorts()).toHaveLength(2);
+  });
+
+  it("reset clears buffers to center", () => {
+    const o = new Orchestra85("orch", { portLeft: 0x75, portRight: 0x79 });
+    o.ioWrite(0x75, 255);
+    o.reset();
+    expect(o.ioRead(0x75)).toBe(128);
+    expect(o.drainPeripheralOutput()).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stringy Floppy
+// ---------------------------------------------------------------------------
+
+describe("StringyFloppy", () => {
+  const STATUS = 0xf8;
+  const DATA = 0xf9;
+
+  it("initial status: motor off, no wafer", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    const status = sf.ioRead(STATUS)!;
+    expect(status & 0x04).toBe(0); // motor off
+  });
+
+  it("start/stop motor", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.ioWrite(STATUS, 0x01); // start
+    expect(sf.ioRead(STATUS)! & 0x04).toBe(0x04); // motor on
+    sf.ioWrite(STATUS, 0x02); // stop
+    expect(sf.ioRead(STATUS)! & 0x04).toBe(0); // motor off
+  });
+
+  it("load wafer and read data", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    const wafer = new Uint8Array([0x41, 0x42, 0x43, 0x44]);
+    sf.loadWafer(wafer);
+
+    sf.ioWrite(STATUS, 0x01 | 0x10); // start motor + read mode
+
+    // Tick enough cycles to read one byte (~5933 cycles at 300 bytes/sec)
+    sf.tick(6000);
+    expect(sf.ioRead(STATUS)! & 0x01).toBe(0x01); // data ready
+    expect(sf.ioRead(DATA)).toBe(0x41); // first byte
+
+    // Read next byte
+    sf.tick(6000);
+    expect(sf.ioRead(DATA)).toBe(0x42);
+  });
+
+  it("wafer loops around", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.loadWafer(new Uint8Array([0x01, 0x02]));
+    sf.ioWrite(STATUS, 0x01 | 0x10); // motor + read
+
+    sf.tick(6000); sf.ioRead(DATA); // byte 0 → position advances to 1
+    sf.tick(6000); sf.ioRead(DATA); // byte 1 → position advances to 0 (wrap)
+    sf.tick(6000);
+    // Should have read byte 0 again (looped)
+    expect(sf.ioRead(DATA)).toBe(0x01);
+  });
+
+  it("write mode writes data to wafer", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.createBlankWafer(4);
+    sf.ioWrite(STATUS, 0x01 | 0x20); // motor + write mode
+    sf.ioWrite(DATA, 0xAA);
+    sf.ioWrite(DATA, 0xBB);
+
+    // Read back
+    sf.ioWrite(STATUS, 0x02); // stop
+    sf.ioWrite(STATUS, 0x40); // rewind
+    sf.ioWrite(STATUS, 0x01 | 0x10); // motor + read
+
+    sf.tick(6000);
+    expect(sf.ioRead(DATA)).toBe(0xAA);
+    sf.tick(6000);
+    expect(sf.ioRead(DATA)).toBe(0xBB);
+  });
+
+  it("write protected wafer cannot be written", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.loadWafer(new Uint8Array([0x00, 0x00]), true);
+    expect(sf.ioRead(STATUS)! & 0x08).toBe(0x08); // write protected
+
+    sf.ioWrite(STATUS, 0x01 | 0x20); // motor + write
+    sf.ioWrite(DATA, 0xFF); // should be ignored
+
+    // Rewind and read back
+    sf.ioWrite(STATUS, 0x02);
+    sf.ioWrite(STATUS, 0x40);
+    sf.ioWrite(STATUS, 0x01 | 0x10);
+    sf.tick(6000);
+    expect(sf.ioRead(DATA)).toBe(0x00); // unchanged
+  });
+
+  it("ejectWafer returns data", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.loadWafer(new Uint8Array([0x41, 0x42]));
+    const ejected = sf.ejectWafer();
+    expect(ejected).not.toBeNull();
+    expect(ejected![0]).toBe(0x41);
+    expect(sf.getState().waferLoaded).toBe(false);
+  });
+
+  it("reset keeps wafer loaded", () => {
+    const sf = new StringyFloppy("sf", { statusPort: STATUS, dataPort: DATA, clockHz: 1780000 });
+    sf.loadWafer(new Uint8Array([0x01]));
+    sf.ioWrite(STATUS, 0x01);
+    sf.reset();
+    expect(sf.getState().motorOn).toBe(false);
+    expect(sf.getState().waferLoaded).toBe(true);
+  });
+});

@@ -1,0 +1,145 @@
+/**
+ * Storage failures used to be swallowed by bare `catch {}` at ~20 sites, so a full quota
+ * was indistinguishable from a successful save and the user's only copy of their program
+ * vanished on the next reload. These pin the reporting path.
+ */
+import "./setup";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { saveSource, saveSettings, loadSettings, loadNamedSource } from "@/tools/ide/lib/persistence";
+import { reportStorageFailure, resetStorageReports } from "@/tools/ide/lib/storage-report";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
+
+/** Chrome/Edge shape. */
+function quotaDomException(): DOMException {
+  return new DOMException("exceeded", "QuotaExceededError");
+}
+
+/** Firefox shape — a plain Error, since DOMException codes are not settable. */
+function firefoxQuotaError(): Error {
+  return Object.assign(new Error("persistent storage maximum size reached"), {
+    name: "NS_ERROR_DOM_QUOTA_REACHED",
+    code: 1014,
+  });
+}
+
+describe("storage failure classification", () => {
+  let setItem: ReturnType<typeof jest.spyOn>;
+
+  beforeEach(() => {
+    resetStorageReports();
+  });
+
+  afterEach(() => {
+    setItem?.mockRestore();
+  });
+
+  it("reports a Chrome quota error as kind 'quota'", () => {
+    setItem = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw quotaDomException();
+    });
+    const result = saveSource("trs80-model1", "; program\n");
+    expect(result.ok).toBe(false);
+    expect(result.ok === false && result.kind).toBe("quota");
+  });
+
+  it("reports a Firefox quota error as kind 'quota' too", () => {
+    // Firefox uses a different exception name and code entirely; classifying only the
+    // Chrome spelling would leave Firefox users with silent data loss.
+    setItem = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw firefoxQuotaError();
+    });
+    const result = saveSource("trs80-model1", "; program\n");
+    expect(result.ok === false && result.kind).toBe("quota");
+  });
+
+  it("distinguishes an unavailable store from a full one", () => {
+    setItem = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const result = saveSettings({ cpu: "z80", syntaxVariant: "z80-zilog", machineId: "x" });
+    expect(result.ok === false && result.kind).toBe("unavailable");
+  });
+
+  it("returns ok when the write succeeds", () => {
+    expect(saveSource("trs80-model1", "; fine\n")).toEqual({ ok: true });
+  });
+});
+
+describe("storage failure reporting", () => {
+  beforeEach(() => {
+    resetStorageReports();
+  });
+
+  it("raises exactly one toast for a repeated failure in the same context", () => {
+    // Auto-save runs on a 500ms debounce, so a wedged quota would otherwise raise a
+    // toast on every keystroke pause.
+    const failure = { ok: false as const, kind: "quota" as const, message: "Full." };
+    reportStorageFailure(failure, "your program");
+    reportStorageFailure(failure, "your program");
+    reportStorageFailure(failure, "your program");
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+  });
+
+  it("reports again after a success clears the context", () => {
+    const failure = { ok: false as const, kind: "quota" as const, message: "Full." };
+    reportStorageFailure(failure, "your program");
+    reportStorageFailure({ ok: true }, "your program");
+    reportStorageFailure(failure, "your program");
+    expect(useToastStore.getState().toasts).toHaveLength(2);
+  });
+
+  it("keeps separate contexts separate", () => {
+    const failure = { ok: false as const, kind: "quota" as const, message: "Full." };
+    reportStorageFailure(failure, "your program");
+    reportStorageFailure(failure, "your layout");
+    expect(useToastStore.getState().toasts).toHaveLength(2);
+  });
+});
+
+describe("error toasts", () => {
+  it("do not auto-dismiss, unlike info and success", () => {
+    jest.useFakeTimers();
+    try {
+      useToastStore.getState().addToast("saved", "success");
+      useToastStore.getState().addToast("storage is full", "error");
+      expect(useToastStore.getState().toasts).toHaveLength(2);
+
+      jest.advanceTimersByTime(10_000);
+
+      const left = useToastStore.getState().toasts;
+      expect(left).toHaveLength(1);
+      expect(left[0].type).toBe("error");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("render a dismiss control, since they never expire on their own", () => {
+    useToastStore.getState().addToast("storage is full", "error");
+    render(<ToastContainer />);
+    fireEvent.click(screen.getByLabelText("Dismiss"));
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
+});
+
+describe("corrupt stored values", () => {
+  it("discards settings whose shape does not match, rather than returning garbage", () => {
+    localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: 42 }));
+    expect(loadSettings()).toBeNull();
+  });
+
+  it("discards unparseable JSON", () => {
+    localStorage.setItem("retro-asm-ide:saved:broken", "{not json");
+    expect(loadNamedSource("broken")).toBeNull();
+  });
+
+  it("round-trips a well-formed value", () => {
+    saveSettings({ cpu: "m6502", syntaxVariant: "m6502-standard", machineId: "c64" });
+    expect(loadSettings()).toEqual({
+      cpu: "m6502",
+      syntaxVariant: "m6502-standard",
+      machineId: "c64",
+    });
+  });
+});

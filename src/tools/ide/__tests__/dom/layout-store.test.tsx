@@ -1,0 +1,210 @@
+/**
+ * Layout persistence, and the props DockableLayout hands its panels.
+ */
+import "./setup";
+import { render, screen, act } from "@testing-library/react";
+import { memo, useState } from "react";
+import { Model, Actions } from "flexlayout-react";
+import type { IJsonModel } from "flexlayout-react";
+import { useLayoutStore, hydrateLayoutStore, resetLayoutHydration } from "@/tools/ide/store/layout-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { LAYOUT_STORAGE_KEY, LAYOUT_VERSION, PANEL_IDS, defaultLayoutJson } from "@/tools/ide/lib/default-layout";
+import { MachineProvider, useMachineContext } from "@/tools/ide/components/layout/machine-context";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+
+/** A layout with one panel closed, distinguishable from the default. */
+function layoutWithoutMemory(): IJsonModel {
+  const model = Model.fromJson(defaultLayoutJson);
+  model.doAction(Actions.deleteTab(PANEL_IDS.MEMORY));
+  return model.toJson();
+}
+
+beforeEach(() => {
+  resetLayoutHydration();
+});
+
+describe("layout store hydration", () => {
+  it("does not read localStorage when the module is imported", async () => {
+    // The store used to call createModel() at module-evaluation time, so importing it bound
+    // it to whatever the browser happened to have stored. That is why the DOM test helper
+    // could not include it in its reset snapshot at all.
+    useLayoutStore.getState().model.doAction(Actions.deleteTab(PANEL_IDS.MEMORY));
+    useLayoutStore.getState().saveLayout();
+
+    jest.resetModules();
+    const fresh = await import("@/tools/ide/store/layout-store");
+
+    // A saved layout is sitting in localStorage; a freshly imported store must not have it.
+    expect(fresh.useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeDefined();
+
+    fresh.hydrateLayoutStore();
+    expect(fresh.useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeUndefined();
+  });
+
+  it("picks up a saved layout when explicitly hydrated", () => {
+    // Save a layout with a panel removed, then hydrate into a fresh store and check the
+    // panel is still gone — the saved layout won, not the default.
+    useLayoutStore.getState().model.doAction(Actions.deleteTab(PANEL_IDS.MEMORY));
+    useLayoutStore.getState().saveLayout();
+    useLayoutStore.setState({ model: Model.fromJson(defaultLayoutJson) });
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeDefined();
+
+    hydrateLayoutStore();
+
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeUndefined();
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.EDITOR)).toBeDefined();
+  });
+
+  it("hydrates only once", () => {
+    hydrateLayoutStore();
+    const model = useLayoutStore.getState().model;
+    hydrateLayoutStore();
+    expect(useLayoutStore.getState().model).toBe(model);
+  });
+
+  it("ignores a layout saved under another version and leaves it in place", () => {
+    // The key carries the version, so builds on different versions read and write different
+    // keys. Neither discards the other's: two tabs on different builds used to clobber each
+    // other's layout on every save, and a rollback lost its own.
+    const other = `retro-asm-ide:layout:v${LAYOUT_VERSION - 1}`;
+    localStorage.setItem(other, JSON.stringify(layoutWithoutMemory()));
+    localStorage.setItem("retro-asm-ide:layout", JSON.stringify(layoutWithoutMemory()));
+
+    hydrateLayoutStore();
+
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeDefined();
+    expect(localStorage.getItem(other)).not.toBeNull();
+    expect(localStorage.getItem("retro-asm-ide:layout")).not.toBeNull();
+  });
+
+  it("writes the layout under a key that carries the version", () => {
+    localStorage.clear();
+    useLayoutStore.getState().saveLayout();
+    expect(LAYOUT_STORAGE_KEY).toBe(`retro-asm-ide:layout:v${LAYOUT_VERSION}`);
+    expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("drops other versions' layouts only on an explicit reset", () => {
+    const other = `retro-asm-ide:layout:v${LAYOUT_VERSION - 1}`;
+    localStorage.setItem(other, "{}");
+    localStorage.setItem("retro-asm-ide:layout-version", "3");
+    localStorage.setItem("retro-asm-ide:layout-configs", "{}");
+
+    useLayoutStore.getState().resetLayout();
+
+    expect(localStorage.getItem(other)).toBeNull();
+    expect(localStorage.getItem("retro-asm-ide:layout-version")).toBeNull();
+    expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).not.toBeNull();
+    // Named configurations are not layouts of another version; they stay.
+    expect(localStorage.getItem("retro-asm-ide:layout-configs")).not.toBeNull();
+  });
+});
+
+describe("saved configurations", () => {
+  const CONFIGS_KEY = "retro-asm-ide:layout-configs";
+  const lastError = () => useToastStore.getState().toasts.filter((t) => t.type === "error").at(-1)?.message;
+
+  // The store reset restores the initial Model *instance*, which earlier tests mutate in
+  // place; start each case from a fresh default so "Memory is present" means something.
+  beforeEach(() => {
+    useLayoutStore.setState({ model: Model.fromJson(defaultLayoutJson), configs: [], activeConfigName: null });
+  });
+
+  it("treats a corrupt configurations record as empty instead of throwing at render", () => {
+    // ToolbarViewMenu maps over `configs` unconditionally; a non-array here crashed it.
+    localStorage.setItem(CONFIGS_KEY, JSON.stringify({ configs: "nope", activeConfig: 3 }));
+    const quiet = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      hydrateLayoutStore();
+    } finally {
+      quiet.mockRestore();
+    }
+    expect(useLayoutStore.getState().configs).toEqual([]);
+    expect(useLayoutStore.getState().activeConfigName).toBeNull();
+  });
+
+  it("stamps the layout version into a saved configuration", () => {
+    useLayoutStore.getState().saveConfigAs("mine");
+    expect(useLayoutStore.getState().configs[0]).toMatchObject({ name: "mine", version: LAYOUT_VERSION });
+    expect(JSON.parse(localStorage.getItem(CONFIGS_KEY)!).configs[0].version).toBe(LAYOUT_VERSION);
+  });
+
+  it("refuses a configuration saved under another version, and says so", () => {
+    useLayoutStore.setState({ configs: [{ name: "old", json: layoutWithoutMemory(), version: LAYOUT_VERSION - 1 }] });
+
+    useLayoutStore.getState().loadConfig("old");
+
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeDefined();
+    expect(useLayoutStore.getState().activeConfigName).toBeNull();
+    expect(lastError()).toMatch(/"old".*version/);
+  });
+
+  it("refuses a damaged configuration rather than throwing", () => {
+    useLayoutStore.setState({ configs: [{ name: "broken", json: null as unknown as IJsonModel, version: LAYOUT_VERSION }] });
+    expect(() => useLayoutStore.getState().loadConfig("broken")).not.toThrow();
+    expect(useLayoutStore.getState().activeConfigName).toBeNull();
+    expect(lastError()).toMatch(/"broken"/);
+  });
+
+  it("still loads a configuration saved before versions were stamped", () => {
+    useLayoutStore.setState({ configs: [{ name: "legacy", json: layoutWithoutMemory() }] });
+    useLayoutStore.getState().loadConfig("legacy");
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.MEMORY)).toBeUndefined();
+    expect(useLayoutStore.getState().activeConfigName).toBe("legacy");
+  });
+});
+
+describe("machine context", () => {
+  function Probe() {
+    const { machineId, machineConfig } = useMachineContext();
+    return <span data-testid="probe">{machineId}:{machineConfig?.name ?? "none"}</span>;
+  }
+
+  /** Stands in for the memoised factory: a child whose own props never change, so React
+   *  skips re-rendering it when its parent re-renders. */
+  const MemoChild = memo(function MemoChild() {
+    return <Probe />;
+  });
+
+  it("delivers updated machine props to a child that does not re-render on its own", () => {
+    // The panels used to receive machineConfig through the factory's closure, so memoising
+    // the factory would have frozen them on the config that existed when the layout first
+    // mounted. Context is what makes the memoisation safe.
+    function Host() {
+      const [config, setConfig] = useState<MachineConfig | null>(null);
+      return (
+        <MachineProvider
+          value={{
+            machineId: "trs80-model1",
+            machineConfig: config,
+            charRomOverride: null,
+            lowercaseMod: false,
+            onConfigRomChange: () => {},
+            onCharRomChange: () => {},
+            onLowercaseModChange: () => {},
+          }}
+        >
+          <button onClick={() => setConfig({ name: "TRS-80 Model I" } as MachineConfig)}>load</button>
+          <MemoChild />
+        </MachineProvider>
+      );
+    }
+
+    render(<Host />);
+    expect(screen.getByTestId("probe")).toHaveTextContent("trs80-model1:none");
+
+    act(() => {
+      screen.getByText("load").click();
+    });
+    expect(screen.getByTestId("probe")).toHaveTextContent("trs80-model1:TRS-80 Model I");
+  });
+
+  it("refuses to be used outside a provider", () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => render(<Probe />)).toThrow(/MachineProvider/);
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+});

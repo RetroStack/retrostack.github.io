@@ -133,3 +133,22 @@ if (typeof window !== 'undefined') {
     })),
   });
 }
+
+// jsdom's Blob implements neither arrayBuffer() nor text() (the real browser
+// API has had both for years), and the tool code reads uploaded files through
+// them. Route both through FileReader, which jsdom does implement.
+if (typeof Blob !== 'undefined' && typeof Blob.prototype.arrayBuffer !== 'function') {
+  const readWith = <T>(blob: Blob, read: (reader: FileReader) => void): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as T);
+      reader.onerror = () => reject(reader.error);
+      read(reader);
+    });
+  Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
+    return readWith<ArrayBuffer>(this, (reader) => reader.readAsArrayBuffer(this));
+  };
+  Blob.prototype.text = function text(this: Blob) {
+    return readWith<string>(this, (reader) => reader.readAsText(this));
+  };
+}

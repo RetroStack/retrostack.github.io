@@ -1,0 +1,540 @@
+/**
+ * Worker state hygiene across a machine load.
+ *
+ * The emulator worker keeps its session state in module-scope variables, and
+ * `loadMachine` used to clear exactly one of them (`breakpointHitCounts`). Everything
+ * else — breakpoints, watchpoints, savestates, the key queue, the run loop — carried
+ * over onto a machine where those addresses mean something entirely different.
+ *
+ * These tests drive the real worker module rather than a reimplementation of it: the
+ * module installs its own `self.onmessage`, so stubbing `globalThis.self` before the
+ * import gives us the production dispatch path, message protocol and all.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
+
+const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
+const trs80 = readFileSync(path.join(MACHINES_DIR, "trs80-model1.json"), "utf8");
+const c64 = readFileSync(path.join(MACHINES_DIR, "c64.json"), "utf8");
+
+/** 0x4000 is the base of main-ram on the Model I — writable, and not the reset PC. */
+const RAM = 0x4000;
+/** Z80 `JR -2`: an unconditional two-byte self-loop, so the CPU touches nothing else. */
+const SELF_LOOP = [0x18, 0xfe];
+
+let events: WorkerEvent[] = [];
+let send: (cmd: WorkerCommand) => void;
+
+/** Every event of one type posted since the last clear. */
+function of<T extends WorkerEvent["type"]>(type: T) {
+  return events.filter((e) => e.type === type) as Extract<WorkerEvent, { type: T }>[];
+}
+
+beforeAll(async () => {
+  const stub = {
+    postMessage: (event: WorkerEvent) => { events.push(event); },
+    onmessage: null as null | ((e: { data: WorkerCommand }) => void),
+  };
+  (globalThis as unknown as { self: typeof stub }).self = stub;
+
+  await import("@/tools/ide/lib/core/emulator/worker/emulator.worker");
+
+  send = (cmd) => stub.onmessage!({ data: cmd });
+  expect(of("ready")).toHaveLength(1);
+});
+
+beforeEach(() => {
+  // Execution logging is a UI preference and deliberately survives a machine load, so it
+  // is the one thing these tests have to put back themselves.
+  send({ type: "setExecutionLog", enabled: false });
+  events = [];
+});
+
+/** Run one synchronous frame and stop. startEmulationLoop() calls tick() inline before
+ *  scheduling the next one, so a start/pause pair executes a real frame without timers. */
+function runOneFrame() {
+  send({ type: "start" });
+  send({ type: "pause" });
+}
+
+describe("breakpoints do not survive a machine load", () => {
+  it("pauses on a breakpoint set for the machine that is loaded", () => {
+    // Positive control: without this, the negative test below passes vacuously.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM }] });
+    events = [];
+
+    runOneFrame();
+
+    const hits = of("paused").filter((p) => p.reason === "breakpoint");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].address).toBe(RAM);
+  });
+
+  it("does not pause on the previous machine's breakpoints", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM }] });
+
+    // Loading a machine must clear them. It previously cleared only the hit counts.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(0);
+    // ...and it genuinely ran, so the absence above means something.
+    expect(of("frame").length).toBeGreaterThan(0);
+  });
+});
+
+describe("watchpoints do not survive a machine load", () => {
+  it("pauses on a watched write for the machine that is loaded", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM, size: 1, type: "write" }] });
+    send({ type: "writeMemory", address: RAM, data: [0x00] });
+    events = [];
+
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(1);
+  });
+
+  it("pauses on a watched read for the machine that is loaded", () => {
+    // Positive control for the savestate test below: read watchpoints really are attached
+    // after a machine load, so a dump that stayed silent stayed silent on purpose.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM, size: 1, type: "read" }] });
+    events = [];
+
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(1);
+  });
+
+  it("does not revive the previous machine's watchpoints when hooks are rebuilt", () => {
+    // The sharp edge. loadMachine hand-rolled half of rebuildBusHooks() — the execution-log
+    // half — and skipped the watchpoint half entirely. So `hasWatchpoints` stayed true while
+    // the new bus had no hooks at all, and the watchpoints came back to life pointing at the
+    // OLD machine's addresses the next time anything called rebuildBusHooks().
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM, size: 1, type: "write" }] });
+
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "setExecutionLog", enabled: true }); // the innocent trigger
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "writeMemory", address: RAM, data: [0x00] });
+    events = [];
+
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(0);
+    expect(of("frame").length).toBeGreaterThan(0);
+  });
+});
+
+describe("savestates are namespaced per machine", () => {
+  it("saves and restores within one machine", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "saveState", slotName: "slot-a" });
+    expect(of("stateSaved").map((e) => e.slotName)).toEqual(["slot-a"]);
+
+    send({ type: "listStates" });
+    expect(of("stateList")[0].slots).toContain("slot-a");
+
+    send({ type: "loadState", slotName: "slot-a" });
+    expect(of("stateLoaded").map((e) => e.slotName)).toEqual(["slot-a"]);
+    expect(of("stateError")).toHaveLength(0);
+  });
+
+  it("hides a state saved on another machine", () => {
+    // A savestate is a 64KB dump of one machine's address space plus that CPU's register
+    // file. Restoring a Model I dump into a C64 writes 64KB of unrelated bytes over its
+    // memory and calls it a restore.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "saveState", slotName: "slot-a" });
+
+    send({ type: "loadMachine", configJson: c64 });
+    events = [];
+
+    send({ type: "listStates" });
+    expect(of("stateList")[0].slots).not.toContain("slot-a");
+
+    send({ type: "loadState", slotName: "slot-a" });
+    expect(of("stateLoaded")).toHaveLength(0);
+    expect(of("stateError")[0].message).toContain("not found");
+  });
+
+  it("keeps them when switching away and back", () => {
+    // Namespaced, not cleared — round-tripping through another machine must not throw the
+    // user's saved states away.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "saveState", slotName: "slot-b" });
+    send({ type: "loadMachine", configJson: c64 });
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "listStates" });
+    expect(of("stateList")[0].slots).toContain("slot-b");
+
+    send({ type: "loadState", slotName: "slot-b" });
+    expect(of("stateLoaded").map((e) => e.slotName)).toEqual(["slot-b"]);
+  });
+
+  it("does not fire read watchpoints while dumping memory", () => {
+    // handleSaveState walked all 64KB through the hooked read, so a single read watchpoint
+    // anywhere in the space turned "save state" into "save state and halt", and every
+    // read-sensitive I/O register in the machine was clocked on the way past.
+    //
+    // The CPU sits in a two-byte self-loop at RAM, so the only thing that can ever read
+    // RAM+2 is the savestate dump.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM + 2, size: 1, type: "read" }] });
+    events = [];
+
+    send({ type: "saveState", slotName: "slot-c" });
+    expect(of("stateSaved")).toHaveLength(1);
+
+    runOneFrame();
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(0);
+  });
+});
+
+describe("the register file", () => {
+  /** The cpuState from the most recent frame the worker posted. */
+  function cpuState(): Record<string, unknown> {
+    const frames = of("frame");
+    expect(frames.length).toBeGreaterThan(0);
+    return frames[frames.length - 1].cpuState;
+  }
+
+  it("is writable by name, not just the program counter", () => {
+    // handleWriteRegister reflected over the emulator object, and every CPU keeps its
+    // registers in a sub-object — so `key in cpu` was false for every name but `pc` and
+    // the command silently did nothing.
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+
+    send({ type: "writeRegister", register: "b", value: 0x77 });
+    expect(cpuState().b).toBe(0x77);
+
+    send({ type: "writeRegister", register: "HL", value: 0x8765 });
+    expect(cpuState().h).toBe(0x87);
+    expect(cpuState().l).toBe(0x65);
+  });
+
+  it("reports a register the CPU does not have", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+    send({ type: "writeRegister", register: "zz", value: 1 });
+    expect(of("error")).toHaveLength(1);
+  });
+
+  it("survives a savestate round-trip", () => {
+    // Savestates dumped getState() and restored it by the same reflection, so they carried
+    // the whole register file out and brought only the program counter back.
+    send({ type: "loadMachine", configJson: trs80 });
+    // LD A,$5A : LD BC,$1234 : LD HL,$8765, then the same registers cleared.
+    send({ type: "writeMemory", address: RAM, data: [0x3e, 0x5a, 0x01, 0x34, 0x12, 0x21, 0x65, 0x87] });
+    send({ type: "writeMemory", address: RAM + 0x20, data: [0x3e, 0x00, 0x01, 0x00, 0x00, 0x21, 0x00, 0x00] });
+
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    for (let i = 0; i < 3; i++) send({ type: "step" });
+    send({ type: "saveState", slotName: "regs" });
+
+    send({ type: "writeRegister", register: "pc", value: RAM + 0x20 });
+    events = [];
+    for (let i = 0; i < 3; i++) send({ type: "step" });
+    expect(cpuState().a).toBe(0x00);
+
+    send({ type: "loadState", slotName: "regs" });
+    expect(of("stateLoaded")).toHaveLength(1);
+    expect(cpuState().a).toBe(0x5a);
+    expect(cpuState().b).toBe(0x12);
+    expect(cpuState().c).toBe(0x34);
+    expect(cpuState().h).toBe(0x87);
+    expect(cpuState().l).toBe(0x65);
+  });
+});
+
+describe("execution logging", () => {
+  /** LD A,$5A : LD B,$01 : LD ($4100),A — the store gives the log a memory write. */
+  const PROGRAM = [0x3e, 0x5a, 0x06, 0x01, 0x32, 0x00, 0x41];
+
+  function runProgram(steps: number) {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: PROGRAM });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setExecutionLog", enabled: true });
+    events = [];
+    for (let i = 0; i < steps; i++) send({ type: "step" });
+  }
+
+  function entries() {
+    return of("executionLog").flatMap((e) => e.entries);
+  }
+
+  it("records each instruction it executed, in order", () => {
+    runProgram(3);
+    const log = entries();
+    expect(log).toHaveLength(3);
+    expect(log.map((e) => e.address)).toEqual([RAM, RAM + 2, RAM + 4]);
+    expect(log[0].mnemonic).toBe("LD");
+    expect(log[0].bytes).toEqual([0x3e, 0x5a]);
+  });
+
+  it("attributes a memory write to the instruction that made it", () => {
+    runProgram(3);
+    const log = entries();
+    expect(log[0].memWrites).toEqual([]);
+    expect(log[2].memWrites).toEqual([{ address: 0x4100, from: 0x00, value: 0x5a }]);
+  });
+
+  it("records the registers each instruction changed, and only those", () => {
+    runProgram(2);
+    const log = entries();
+    const changed = (i: number, reg: string) => log[i].changes.find((c) => c.reg === reg);
+
+    expect(changed(0, "a")?.to).toBe(0x5a);
+    expect(changed(1, "b")?.to).toBe(0x01);
+    // LD B,$01 does not touch A, so A must not appear in that entry. (R does, on every
+    // instruction — it is the Z80's refresh counter.)
+    expect(changed(1, "a")).toBeUndefined();
+  });
+
+  it("stops recording when logging is switched off", () => {
+    runProgram(1);
+    expect(entries().length).toBeGreaterThan(0);
+
+    send({ type: "setExecutionLog", enabled: false });
+    events = [];
+    send({ type: "step" });
+    expect(of("executionLog")).toHaveLength(0);
+  });
+
+  it("keeps the preference across a machine load", () => {
+    // Execution logging is a UI preference, not machine state — resetWorkerStateForMachine
+    // clears the buffer but deliberately leaves the switch where the user put it.
+    runProgram(1);
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: PROGRAM });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    send({ type: "step" });
+    expect(entries()).toHaveLength(1);
+  });
+
+  it("discards the previous machine's entries", () => {
+    runProgram(3);
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: PROGRAM });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    send({ type: "step" });
+    // One entry, not four: the buffer is drained on load, so the old machine's instructions
+    // cannot appear under the new machine's addresses.
+    expect(entries()).toHaveLength(1);
+  });
+});
+
+describe("command dispatch", () => {
+  it("reports a command it has no handler for", () => {
+    // Record<string, handler> silently dropped anything unrecognised, so a command the
+    // worker did not implement looked exactly like one that had run and produced nothing.
+    send({ type: "notARealCommand" } as unknown as WorkerCommand);
+    expect(of("error")).toHaveLength(1);
+    expect(of("error")[0].message).toContain("notARealCommand");
+  });
+
+  it("reports a command it could not deserialise", () => {
+    // A structured-clone failure never reaches onmessage at all; without a handler the
+    // command vanished and the UI waited for a reply that was never coming.
+    const stub = globalThis as unknown as {
+      self: { onmessageerror: ((e: MessageEvent) => void) | null };
+    };
+    expect(typeof stub.self.onmessageerror).toBe("function");
+    stub.self.onmessageerror!({ type: "messageerror" } as MessageEvent);
+    expect(of("error")).toHaveLength(1);
+  });
+});
+
+describe("a malformed config leaves the running session alone", () => {
+  it("reports the error without discarding the loaded machine", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM }] });
+    events = [];
+
+    send({ type: "loadMachine", configJson: "{ not json" });
+    expect(of("error")).toHaveLength(1);
+    expect(of("machineLoaded")).toHaveLength(0);
+
+    // The previous machine and its breakpoints are still there.
+    events = [];
+    runOneFrame();
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(1);
+  });
+});
+
+describe("key releases reach the matrix even when the machine is not running", () => {
+  /** The Model I matrix is memory-mapped at 0x3800; address bit n selects row n. */
+  const ROW1 = 0x3802;
+  const matrixByte = (address: number) => {
+    events = [];
+    send({ type: "readMemory", address, length: 1 });
+    return new Uint8Array(of("memoryData")[0].data as ArrayBuffer)[0];
+  };
+  const key = (row: number, bit: number) => (row << 8) | bit;
+
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+  });
+
+  it("applies a keyUp received while paused instead of queueing it until the next run", () => {
+    send({ type: "keyDown", key: "a", code: key(1, 2) });
+    expect(matrixByte(ROW1) & 0x04).toBe(0x04);
+    runOneFrame(); // now paused
+    send({ type: "keyUp", key: "a", code: key(1, 2) });
+    expect(matrixByte(ROW1) & 0x04).toBe(0);
+  });
+
+  it("releaseAllKeys lets go of every tracked key and drops queued releases", () => {
+    send({ type: "keyDown", key: "a", code: key(1, 2) });
+    send({ type: "keyDown", key: "b", code: key(2, 0) });
+    expect(matrixByte(ROW1) & 0x04).toBe(0x04);
+    expect(matrixByte(0x3804) & 0x01).toBe(0x01);
+    events = [];
+    send({ type: "releaseAllKeys" });
+    expect(of("error")).toHaveLength(0);
+    expect(matrixByte(ROW1)).toBe(0);
+    expect(matrixByte(0x3804)).toBe(0);
+  });
+});
+
+describe("a throwing handler or tick is reported, not fatal to the worker", () => {
+  it("reports a command whose handler throws and keeps serving the next one", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+    // breakpoints: null makes the handler's `.map` throw.
+    send({ type: "setBreakpoints", breakpoints: null } as unknown as WorkerCommand);
+    expect(of("error")).toHaveLength(1);
+    expect(of("error")[0].message).toContain("setBreakpoints");
+
+    events = [];
+    send({ type: "readMemory", address: RAM, length: 1 });
+    expect(of("memoryData")).toHaveLength(1);
+  });
+
+  it("stops the run loop and reports a fatal error when the emulation tick throws", () => {
+    // 0x3000–0x37DF is unmapped on the Model I; a component whose read throws goes there.
+    const BOOM = 0x3000;
+    defaultRegistry.register("boom-device", (id: string) => ({
+      id,
+      type: "boom-device",
+      start: BOOM,
+      size: 0x100,
+      read: () => {
+        throw new Error("bus boom");
+      },
+      write: () => true,
+      reset: () => {},
+      getState: () => ({}),
+    }));
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "addComponent", componentType: "boom-device", componentId: "boom", config: {} });
+    send({ type: "writeRegister", register: "pc", value: BOOM });
+    events = [];
+
+    send({ type: "start" });
+    const fatal = of("error").filter((e) => e.fatal);
+    expect(fatal).toHaveLength(1);
+    expect(fatal[0].message).toContain("bus boom");
+
+    // The worker is still alive and consistent: it answers, and a fresh start fails the
+    // same way rather than silently doing nothing with `running` stuck on.
+    events = [];
+    send({ type: "readMemory", address: RAM, length: 1 });
+    expect(of("memoryData")).toHaveLength(1);
+    send({ type: "start" });
+    expect(of("error").filter((e) => e.fatal)).toHaveLength(1);
+  });
+});
+
+describe("peripheral output leaves the worker through one channel", () => {
+  it("posts a printer's bytes as a peripheralOutput event", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    // A memory-mapped Epson in the Model I's unmapped 0x3000 gap; the program prints one
+    // byte and spins: LD A,'H'; LD (3000h),A; JR $
+    send({ type: "addComponent", componentType: "epson-mx80", componentId: "printer", config: { start: "0x3000" } });
+    send({ type: "writeMemory", address: RAM, data: [0x3e, 0x48, 0x32, 0x00, 0x30, ...SELF_LOOP] });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    runOneFrame();
+    expect(of("peripheralOutput")).toEqual([
+      { type: "peripheralOutput", componentId: "printer", output: { kind: "printer", bytes: [0x48] } },
+    ]);
+  });
+
+  it("drains any OutputProvider, with no per-type list to keep in step", () => {
+    // Armed only for the frame under test: the worker also drains on the UI refresh that
+    // follows every memory or register write, and those happen before `events` is cleared.
+    let armed = false;
+    defaultRegistry.register("fake-output", (id: string) => ({
+      id,
+      type: "fake-output",
+      reset: () => {},
+      getState: () => ({}),
+      drainPeripheralOutput: () => {
+        if (!armed) return null;
+        armed = false;
+        return { kind: "audio" as const, left: [1], right: [2] };
+      },
+    }));
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "addComponent", componentType: "fake-output", componentId: "fake", config: {} });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+    armed = true;
+
+    runOneFrame();
+    expect(of("peripheralOutput")).toEqual([
+      { type: "peripheralOutput", componentId: "fake", output: { kind: "audio", left: [1], right: [2] } },
+    ]);
+  });
+});
+
+describe("each frame carries its own display buffer", () => {
+  it("never hands the same ArrayBuffer to two frames", () => {
+    // A transferred buffer is detached on arrival, so the old A/B "double buffer"
+    // re-allocated every frame anyway — and without a transfer, as here, it handed frame 3
+    // the buffer frame 1's consumer still held.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+    runOneFrame();
+    runOneFrame();
+    runOneFrame();
+
+    const buffers = of("frame").map((e) => e.displayBuffer);
+    expect(buffers.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(buffers).size).toBe(buffers.length);
+    for (const b of buffers) expect(b.byteLength).toBe(0x400); // the Model I's 1K video RAM
+  });
+});

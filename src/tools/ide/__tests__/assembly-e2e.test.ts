@@ -1,0 +1,366 @@
+/**
+ * End-to-end assembly tests: source → binary pipeline.
+ * Covers forward references, ORG, DB/DW, expression evaluation.
+ */
+import { assemble } from "@/tools/ide/lib/assembler-service";
+
+describe("Z80 end-to-end assembly", () => {
+  it("assembles a simple NOP", () => {
+    const result = assemble("  NOP\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x00]));
+  });
+
+  it("assembles LD A, immediate", () => {
+    const result = assemble("  LD A, 0x42\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x3E, 0x42]));
+  });
+
+  it("handles ORG directive", () => {
+    const result = assemble(".ORG 0x8000\n  NOP\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.origin).toBe(0x8000);
+    expect(result.binary).toEqual(new Uint8Array([0x00]));
+  });
+
+  it("defines labels in symbol table", () => {
+    const src = `
+.ORG 0x100
+start:
+  NOP
+  NOP
+end:
+  HALT
+`;
+    const result = assemble(src, "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.symbols.get("START")).toBe(0x100);
+    expect(result.symbols.get("END")).toBe(0x102);
+  });
+
+  it("handles DB directive", () => {
+    const result = assemble(".DB 0x41, 0x42, 0x43\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x41, 0x42, 0x43]));
+  });
+
+  it("handles DW directive (little-endian)", () => {
+    const result = assemble(".DW 0x1234\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x34, 0x12]));
+  });
+
+  it("tracks symbols in symbol table", () => {
+    const src = `
+.ORG 0x1000
+start:
+  NOP
+end:
+  HALT
+`;
+    const result = assemble(src, "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.symbols.get("START")).toBe(0x1000);
+    expect(result.symbols.get("END")).toBe(0x1001);
+  });
+
+  it("generates source map entries", () => {
+    const src = `  NOP
+  HALT
+`;
+    const result = assemble(src, "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.sourceMap.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("reports error for undefined symbol", () => {
+    const result = assemble("  JP undefined_label\n", "z80-zilog");
+    expect(result.errors.some((e) => e.severity === "error")).toBe(true);
+  });
+});
+
+describe("6502 end-to-end assembly", () => {
+  it("assembles LDA immediate", () => {
+    const result = assemble("  LDA #$FF\n", "m6502-standard");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0xA9, 0xFF]));
+  });
+
+  it("assembles NOP", () => {
+    const result = assemble("  NOP\n", "m6502-standard");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0xEA]));
+  });
+});
+
+describe("8080 end-to-end assembly", () => {
+  it("assembles MVI A immediate", () => {
+    const result = assemble("  MVI A, 42H\n", "i8080-intel");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x3E, 0x42]));
+  });
+
+  it("assembles NOP", () => {
+    const result = assemble("  NOP\n", "i8080-intel");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x00]));
+  });
+});
+
+describe("6800 end-to-end assembly", () => {
+  it("assembles LDAA immediate", () => {
+    const result = assemble("  LDAA #$FF\n", "m6800-motorola");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x86, 0xFF]));
+  });
+
+  it("assembles NOP", () => {
+    const result = assemble("  NOP\n", "m6800-motorola");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([0x01]));
+  });
+});
+
+describe("expression evaluator", () => {
+  it("evaluates addition in DB", () => {
+    const result = assemble(".DB 1+2\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([3]));
+  });
+
+  it("evaluates subtraction in DB", () => {
+    const result = assemble(".DB 10-3\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([7]));
+  });
+
+  it("evaluates multiplication in DB", () => {
+    const result = assemble(".DB 4*5\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([20]));
+  });
+
+  it("evaluates parenthesized expressions", () => {
+    const result = assemble(".DB (2+3)*4\n", "z80-zilog");
+    expect(result.success).toBe(true);
+    expect(result.binary).toEqual(new Uint8Array([20]));
+  });
+
+  it("evaluates $ (current address) in expressions", () => {
+    const src = `.ORG 0x100
+.DW $+4
+`;
+    const result = assemble(src, "z80-zilog");
+    expect(result.success).toBe(true);
+    // $ = 0x100, $+4 = 0x104, stored little-endian
+    expect(result.binary).toEqual(new Uint8Array([0x04, 0x01]));
+  });
+});
+
+describe("$ inside instruction operands is the instruction's own address", () => {
+  // `$` must mean the address of the instruction it appears in, on every CPU — not the
+  // address after the opcode bytes. `JR $` is the canonical spin-here idiom.
+  const cases: Array<[string, string, string, number[]]> = [
+    ["Z80 JR $", "z80-zilog", "  JR $\n", [0x18, 0xfe]],
+    ["Z80 JP $", "z80-zilog", "  JP $\n", [0xc3, 0x00, 0x00]],
+    ["Z80 LD HL,$", "z80-zilog", "  LD HL,$\n", [0x21, 0x00, 0x00]],
+    ["Z80 LD IX,$ (prefixed opcode)", "z80-zilog", "  LD IX,$\n", [0xdd, 0x21, 0x00, 0x00]],
+    ["Z80 JR $+2 (skip to next instruction)", "z80-zilog", "  JR $+2\n  NOP\n", [0x18, 0x00, 0x00]],
+    ["Z80 $ after a preceding instruction", "z80-zilog", "  NOP\n  JP $\n", [0x00, 0xc3, 0x01, 0x00]],
+    ["8080 JMP $", "i8080-intel", "  JMP $\n", [0xc3, 0x00, 0x00]],
+    ["6502 JMP $ at 0300h", "m6502-standard", "  ORG $0300\n  JMP $\n", [0x4c, 0x00, 0x03]],
+    ["6502 BNE $ at 0300h", "m6502-standard", "  ORG $0300\n  BNE $\n", [0xd0, 0xfe]],
+    ["6800 JMP $ at 0300h (big-endian)", "m6800-motorola", "  ORG $0300\n  JMP $\n", [0x7e, 0x03, 0x00]],
+  ];
+
+  it.each(cases)("%s", (_name, variant, src, bytes) => {
+    const result = assemble(src, variant as Parameters<typeof assemble>[1]);
+    expect(result.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect(Array.from(result.binary)).toEqual(bytes);
+  });
+
+  it("still resolves $ at the directive's own address", () => {
+    const result = assemble("  NOP\n  .DB $\n", "z80-zilog");
+    expect(Array.from(result.binary)).toEqual([0x00, 0x01]);
+  });
+});
+
+describe("prefix-less directive profiles", () => {
+  // Seven of thirteen syntax profiles use directivePrefix: "". For those, the parser
+  // reached parseDirectiveInner without consuming the directive name, so the name was
+  // folded into the first argument: ORG became a no-op and DEFB emitted its own name.
+  it("honours ORG in i8080-intel", () => {
+    const r = assemble("    ORG 2000H\n    NOP\n", "i8080-intel");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect(r.origin).toBe(0x2000);
+    expect([...r.binary]).toEqual([0x00]);
+  });
+
+  it("honours ORG in m6800-motorola", () => {
+    const r = assemble("    ORG $0100\n    NOP\n", "m6800-motorola");
+    expect(r.origin).toBe(0x0100);
+    expect([...r.binary]).toEqual([0x01]);
+  });
+
+  it("emits DB text rather than the directive's own name", () => {
+    const r = assemble("MSG:\n    DB 'Hi',0DH,00H\n", "i8080-intel");
+    expect([...r.binary]).toEqual([0x48, 0x69, 0x0d, 0x00]);
+  });
+
+  it("keeps the dot-prefixed path working", () => {
+    const r = assemble("    .ORG 0x8000\n    NOP\n", "z80-zilog");
+    expect(r.origin).toBe(0x8000);
+  });
+});
+
+describe("Motorola data directives", () => {
+  it("assembles FCB", () => {
+    const r = assemble("MSG     FCB $48,$45\n", "m6800-motorola");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect([...r.binary]).toEqual([0x48, 0x45]);
+  });
+
+  it("assembles FDB big-endian", () => {
+    const r = assemble("TBL     FDB $1234\n", "m6800-motorola");
+    expect([...r.binary]).toEqual([0x12, 0x34]);
+  });
+
+  it("assembles RMB", () => {
+    const r = assemble("BUF     RMB 4\n", "m6800-motorola");
+    expect(r.binary.length).toBe(4);
+  });
+
+  it("assembles FCC", () => {
+    const r = assemble("MSG     FCC 'AB'\n", "m6800-motorola");
+    expect([...r.binary]).toEqual([0x41, 0x42]);
+  });
+});
+
+describe("directive errors are reported", () => {
+  // codegen never passed a line number to resolveExpression, and every error push was
+  // guarded on `line !== undefined` — so every directive-argument failure was silent and
+  // the assembler reported success.
+  it("reports an undefined symbol in an ORG", () => {
+    const r = assemble("    ORG NOPE\n", "i8080-intel");
+    expect(r.success).toBe(false);
+    expect(r.errors.some((e) => /NOPE/.test(e.message))).toBe(true);
+  });
+
+  it("reports an unknown directive instead of emitting nothing", () => {
+    const r = assemble("    .WIBBLE 1\n", "z80-zilog");
+    expect(r.errors.some((e) => /WIBBLE/i.test(e.message))).toBe(true);
+  });
+
+  it("reports a missing argument", () => {
+    const r = assemble("    .ORG\n", "z80-zilog");
+    expect(r.errors.some((e) => /ORG/.test(e.message))).toBe(true);
+  });
+
+  it("emits a one-character string literal as its character", () => {
+    // The old heuristic required length > 1, so `DB "A"` fell through to expression
+    // resolution and emitted 0x00.
+    const r = assemble('    .DB "A"\n', "z80-zilog");
+    expect([...r.binary]).toEqual([0x41]);
+  });
+
+  it("emits a hyphenated string literal verbatim", () => {
+    // The old heuristic saw the hyphen and treated the text as subtraction.
+    const r = assemble('    .DB "A-B"\n', "z80-zilog");
+    expect([...r.binary]).toEqual([0x41, 0x2d, 0x42]);
+  });
+});
+
+describe("expressions in instruction operands", () => {
+  // parseOperand consumed exactly one syntactic unit, so an operand containing an
+  // operator split into several and failed lookup. Only directive arguments were ever
+  // joined — which is why the expression evaluator worked in `.DB 1<<3` but nowhere else.
+  it("evaluates addition", () => {
+    const r = assemble("  LD A,5+3\n", "z80-zilog");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect([...r.binary]).toEqual([0x3e, 0x08]);
+  });
+
+  it("evaluates a right shift", () => {
+    const r = assemble("SCREEN: .EQ 0x3C00\n  LD H,SCREEN >> 8\n", "z80-zilog");
+    expect([...r.binary]).toEqual([0x26, 0x3c]);
+  });
+
+  it("evaluates subtraction against a symbol", () => {
+    const r = assemble("WIDTH: .EQ 64\n  CP WIDTH-1\n", "z80-zilog");
+    expect([...r.binary]).toEqual([0xfe, 0x3f]);
+  });
+
+  it("evaluates a symbolic immediate expression", () => {
+    const r = assemble("BUF: .EQU 0x0300\n  LD A,BUF+1\n", "z80-zilog");
+    expect([...r.binary]).toEqual([0x3e, 0x01]);
+  });
+
+  it("accepts a character literal operand", () => {
+    const r = assemble("  LD (HL),'*'\n", "z80-zilog");
+    expect([...r.binary]).toEqual([0x36, 0x2a]);
+  });
+
+  it("accepts a negative immediate", () => {
+    const r = assemble("  LD C,-1\n", "z80-zilog");
+    expect([...r.binary]).toEqual([0x0e, 0xff]);
+  });
+
+  it("treats a line-start identifier before a directive as a label", () => {
+    // z80-zilog requires colons for labels, but no mnemonic is ever followed by a
+    // directive, so `SCREEN  .EQ ...` is unambiguous. The shipped TRS-80 examples
+    // use this EDTASM-style form.
+    const r = assemble("SCREEN  .EQ 0x3C00\n  LD H,SCREEN >> 8\n", "z80-zilog");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect([...r.binary]).toEqual([0x26, 0x3c]);
+  });
+
+  it("leaves indirect and indexed operands alone", () => {
+    // These contain operators but must not be scanned as arithmetic.
+    expect([...assemble("  LD A,(HL)\n", "z80-zilog").binary]).toEqual([0x7e]);
+    expect([...assemble("  LD A,(IX+5)\n", "z80-zilog").binary]).toEqual([0xdd, 0x7e, 0x05]);
+    expect([...assemble("  LDA ($10),Y\n", "m6502-standard").binary]).toEqual([0xb1, 0x10]);
+  });
+});
+
+describe("`* = expr` sets the origin", () => {
+  it("under DASM", () => {
+    const r = assemble("* = $0300\n JMP $\n", "m6502-dasm");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect(r.origin).toBe(0x300);
+    expect(r.binary).toEqual(new Uint8Array([0x4c, 0x00, 0x03]));
+  });
+
+  it("is a comment under Merlin, which sets the origin with ORG", () => {
+    const r = assemble("* = $0300\n ORG $0300\n JMP $\n", "m6502-merlin");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect(r.origin).toBe(0x300);
+    expect(r.binary).toEqual(new Uint8Array([0x4c, 0x00, 0x03]));
+  });
+});
+
+describe("expression arithmetic at the operand boundary", () => {
+  // Verified, not changed: the evaluator works in 32-bit signed arithmetic like ca65,
+  // sjasm and DASM, and every result below is the right low word of the true value.
+  it.each([
+    [".DW -1 >> 1", [0xff, 0xff]],
+    [".DW (-256) >> 8", [0xff, 0xff]],
+    [".DW 0xFFFF >> 1", [0xff, 0x7f]],
+    [".DW 0x10000 * 0x10000", [0x00, 0x00]],
+    [".DW (0xFFFF * 0xFFFF) & 0xFFFF", [0x01, 0x00]],
+    [".DW 1 << 15", [0x00, 0x80]],
+    [".DW 0x8000 >> 15", [0x01, 0x00]],
+  ])("%s", (src, bytes) => {
+    const r = assemble(`${src}\n`, "z80-zilog");
+    expect(r.errors.filter((e) => e.severity === "error")).toEqual([]);
+    expect([...r.binary]).toEqual(bytes);
+  });
+});
+
+describe("malformed numbers are errors, not prefixes", () => {
+  it("rejects 1F instead of assembling it as 1", () => {
+    const r = assemble("  LD A,1F\n", "z80-zilog");
+    expect(r.success).toBe(false);
+    expect(r.errors.some((e) => e.severity === "error" && /1F/.test(e.message))).toBe(true);
+  });
+});

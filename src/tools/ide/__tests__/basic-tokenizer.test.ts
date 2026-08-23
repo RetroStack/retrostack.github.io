@@ -1,0 +1,344 @@
+import { tokenize } from "@/tools/ide/lib/core/basic/tokenizer";
+import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
+import { trs80Level2Dialect } from "@/tools/ide/lib/core/basic/dialects/trs80-level2";
+import { trs80Level1Dialect } from "@/tools/ide/lib/core/basic/dialects/trs80-level1";
+import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
+
+// Helper: extract just the body bytes from a tokenized line (skip header)
+function getBodyBytes(binary: Uint8Array, lineIndex: number): number[] {
+  // Walk the linked list to find the Nth line
+  let offset = 0;
+  for (let i = 0; i < lineIndex; i++) {
+    const nextPtr = binary[offset] | (binary[offset + 1] << 8);
+    if (nextPtr === 0) return [];
+    offset = nextPtr - trs80Level2Dialect.programStartAddress;
+  }
+  // Skip next-ptr (2) + line-number (2) = 4 bytes header
+  const bodyStart = offset + 4;
+  const body: number[] = [];
+  for (let j = bodyStart; binary[j] !== 0x00; j++) {
+    body.push(binary[j]);
+  }
+  return body;
+}
+
+// ---------------------------------------------------------------------------
+// Dialect registry
+// ---------------------------------------------------------------------------
+
+describe("Dialect registry", () => {
+  it("has trs80-l2 registered", () => {
+    expect(getDialect("trs80-l2")).toBeDefined();
+    expect(getDialect("trs80-l2")!.name).toBe("TRS-80 Level II BASIC");
+  });
+
+  it("has trs80-l1 registered", () => {
+    expect(getDialect("trs80-l1")).toBeDefined();
+    expect(getDialect("trs80-l1")!.tokenize).toBe(false);
+  });
+
+  it("returns undefined for unknown dialect", () => {
+    expect(getDialect("nonexistent")).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Level II tokenization
+// ---------------------------------------------------------------------------
+
+describe("Level II BASIC tokenizer", () => {
+  const dialect = trs80Level2Dialect;
+  const BASE = dialect.programStartAddress;
+
+  it("tokenizes a simple PRINT statement", () => {
+    const result = tokenize('10 PRINT "HELLO"', dialect);
+    expect(result.success).toBe(true);
+    expect(result.errors).toHaveLength(0);
+
+    const body = getBodyBytes(result.binary, 0);
+    // PRINT = 0xB2 per the ROM keyword table, then space and "HELLO" as ASCII.
+    expect(body[0]).toBe(0xb2); // PRINT token
+    expect(body[1]).toBe(0x20); // space
+    expect(body[2]).toBe(0x22); // opening quote
+    expect(body[3]).toBe(0x48); // H
+    expect(body[4]).toBe(0x45); // E
+    expect(body[5]).toBe(0x4c); // L
+    expect(body[6]).toBe(0x4c); // L
+    expect(body[7]).toBe(0x4f); // O
+    expect(body[8]).toBe(0x22); // closing quote
+  });
+
+  it("tokenizes multiple keywords on one line", () => {
+    const result = tokenize("10 IF A=1 THEN GOTO 100", dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    // ROM values: IF=0x8F, "="=0xD5, THEN=0xCA, GOTO=0x8D.
+    expect(body[0]).toBe(0x8f); // IF
+    // Space after IF
+    expect(body[1]).toBe(0x20); // space
+    expect(body[2]).toBe(0x41); // A
+    expect(body[3]).toBe(0xd5); // = token
+    expect(body[4]).toBe(0x31); // 1
+    expect(body[5]).toBe(0x20); // space
+    expect(body[6]).toBe(0xca); // THEN
+    expect(body[7]).toBe(0x20); // space
+    expect(body[8]).toBe(0x8d); // GOTO
+  });
+
+  it("does not tokenize keywords inside strings", () => {
+    const result = tokenize('10 PRINT "PRINT GOTO"', dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    expect(body[0]).toBe(0xb2); // PRINT token
+    expect(body[1]).toBe(0x20); // space
+    expect(body[2]).toBe(0x22); // opening quote
+    // Inside string: PRINT as ASCII, not token
+    expect(body[3]).toBe(0x50); // P (ASCII, not 0xB2)
+    expect(body[4]).toBe(0x52); // R
+  });
+
+  it("REM causes rest of line to be literal ASCII", () => {
+    const result = tokenize("10 REM THIS IS PRINT GOTO", dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    expect(body[0]).toBe(0x93); // REM token
+    // Rest is ASCII (no PRINT/GOTO tokens)
+    expect(body[1]).toBe(0x20); // space
+    expect(body[2]).toBe(0x54); // T
+    expect(body[3]).toBe(0x48); // H
+  });
+
+  it("handles ? abbreviation for PRINT", () => {
+    const result = tokenize('10 ?"HI"', dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    expect(body[0]).toBe(0xb2); // PRINT token (expanded from ?)
+  });
+
+  it("handles case-insensitive keywords", () => {
+    const result = tokenize("10 print x", dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    expect(body[0]).toBe(0xb2); // PRINT token
+  });
+
+  it("does not match partial keywords (FOR in FOREST)", () => {
+    const result = tokenize("10 A=FOREST", dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    // Should be A, =, F, O, R, E, S, T (not FOR token + EST)
+    expect(body[0]).toBe(0x41); // A
+    expect(body[1]).toBe(0xd5); // = token
+    expect(body[2]).toBe(0x46); // F (not FOR token 0x81)
+  });
+
+  it("multi-line program has correct next-line pointers", () => {
+    const result = tokenize("10 A=1\n20 B=2\n30 C=3", dialect);
+    expect(result.success).toBe(true);
+    expect(result.sourceMap).toHaveLength(3);
+
+    // First line's next-ptr should point to second line
+    const nextPtr0 = result.binary[0] | (result.binary[1] << 8);
+    expect(nextPtr0).toBe(result.sourceMap[1].memoryAddress);
+
+    // Second line's next-ptr should point to third line
+    const line1Start = result.sourceMap[1].memoryAddress - BASE;
+    const nextPtr1 = result.binary[line1Start] | (result.binary[line1Start + 1] << 8);
+    expect(nextPtr1).toBe(result.sourceMap[2].memoryAddress);
+  });
+
+  it("program ends with 0x00 0x00 marker", () => {
+    const result = tokenize("10 END", dialect);
+    expect(result.success).toBe(true);
+
+    const len = result.binary.length;
+    expect(result.binary[len - 2]).toBe(0x00);
+    expect(result.binary[len - 1]).toBe(0x00);
+  });
+
+  it("line numbers are stored as 16-bit LE", () => {
+    const result = tokenize("256 END", dialect);
+    expect(result.success).toBe(true);
+
+    // Skip next-ptr (2 bytes), then line number at offset 2-3
+    expect(result.binary[2]).toBe(0x00); // 256 & 0xFF
+    expect(result.binary[3]).toBe(0x01); // 256 >> 8
+  });
+
+  it("source map has correct editor line numbers", () => {
+    const result = tokenize("\n10 A=1\n\n20 B=2\n", dialect);
+    expect(result.success).toBe(true);
+    expect(result.sourceMap).toHaveLength(2);
+    expect(result.sourceMap[0].editorLine).toBe(2); // line "10 A=1" is on line 2
+    expect(result.sourceMap[0].basicLineNumber).toBe(10);
+    expect(result.sourceMap[1].editorLine).toBe(4); // line "20 B=2" is on line 4
+  });
+
+  it("generates system patches", () => {
+    const result = tokenize("10 END", dialect);
+    expect(result.success).toBe(true);
+    expect(result.systemPatches.length).toBeGreaterThan(0);
+
+    // Should have program-start patch
+    const startPatch = result.systemPatches.find((p) => p.address === 0x40a4);
+    expect(startPatch).toBeDefined();
+    expect(startPatch!.value).toBe(BASE);
+  });
+
+  it("handles operators as tokens", () => {
+    const result = tokenize("10 A=1+2*3", dialect);
+    expect(result.success).toBe(true);
+
+    const body = getBodyBytes(result.binary, 0);
+    // A, =, 1, +, 2, *, 3
+    expect(body[0]).toBe(0x41); // A
+    expect(body[1]).toBe(0xd5); // = token
+    expect(body[2]).toBe(0x31); // 1
+    expect(body[3]).toBe(0xcd); // + token
+    expect(body[4]).toBe(0x32); // 2
+    expect(body[5]).toBe(0xcf); // * token
+    expect(body[6]).toBe(0x33); // 3
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Level II error handling
+// ---------------------------------------------------------------------------
+
+describe("Level II BASIC error handling", () => {
+  const dialect = trs80Level2Dialect;
+
+  it("rejects line without line number", () => {
+    const result = tokenize("PRINT HELLO", dialect);
+    expect(result.success).toBe(false);
+    expect(result.errors[0].message).toContain("line number");
+  });
+
+  it("rejects non-ascending line numbers", () => {
+    const result = tokenize("20 A=1\n10 B=2", dialect);
+    expect(result.success).toBe(false);
+    expect(result.errors[0].message).toContain("greater than");
+  });
+
+  it("rejects duplicate line numbers", () => {
+    const result = tokenize("10 A=1\n10 B=2", dialect);
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects out-of-range line number", () => {
+    const result = tokenize("99999 END", dialect);
+    expect(result.success).toBe(false);
+    expect(result.errors[0].message).toContain("out of range");
+  });
+
+  it("skips blank lines gracefully", () => {
+    const result = tokenize("\n\n10 END\n\n", dialect);
+    expect(result.success).toBe(true);
+    expect(result.sourceMap).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Level I BASIC (ASCII mode)
+// ---------------------------------------------------------------------------
+
+describe("Level I BASIC tokenizer (ASCII mode)", () => {
+  const dialect = trs80Level1Dialect;
+  const BASE = dialect.programStartAddress;
+
+  it("stores body as plain ASCII (no token bytes)", () => {
+    const result = tokenize('10 PRINT "HELLO"', dialect);
+    expect(result.success).toBe(true);
+
+    // Skip next-ptr (2) + line-num (2) = 4 bytes header
+    const bodyStart = 4;
+    // Body should be the exact ASCII of 'PRINT "HELLO"'
+    const bodyStr = 'PRINT "HELLO"';
+    for (let i = 0; i < bodyStr.length; i++) {
+      expect(result.binary[bodyStart + i]).toBe(bodyStr.charCodeAt(i));
+    }
+    // Followed by 0x00 terminator
+    expect(result.binary[bodyStart + bodyStr.length]).toBe(0x00);
+  });
+
+  it("line number stored as 16-bit LE", () => {
+    const result = tokenize("10 END", dialect);
+    expect(result.success).toBe(true);
+    // Offset 2-3: line number 10 = 0x0A, 0x00
+    expect(result.binary[2]).toBe(0x0a);
+    expect(result.binary[3]).toBe(0x00);
+  });
+
+  it("multi-line program has correct next-line pointers", () => {
+    const result = tokenize("10 A=1\n20 B=2", dialect);
+    expect(result.success).toBe(true);
+    expect(result.sourceMap).toHaveLength(2);
+
+    const nextPtr0 = result.binary[0] | (result.binary[1] << 8);
+    expect(nextPtr0).toBe(result.sourceMap[1].memoryAddress);
+  });
+
+  it("ends with 0x00 0x00", () => {
+    const result = tokenize("10 END", dialect);
+    expect(result.success).toBe(true);
+    const len = result.binary.length;
+    expect(result.binary[len - 2]).toBe(0x00);
+    expect(result.binary[len - 1]).toBe(0x00);
+  });
+
+  it("preserves exact case of source", () => {
+    const result = tokenize("10 Print Hello", dialect);
+    expect(result.success).toBe(true);
+    const bodyStart = 4;
+    expect(result.binary[bodyStart]).toBe(0x50); // P (uppercase)
+    expect(result.binary[bodyStart + 6]).toBe(0x48); // H (uppercase)
+  });
+
+  it("generates source map", () => {
+    const result = tokenize("10 A=1\n20 B=2\n30 C=3", dialect);
+    expect(result.success).toBe(true);
+    expect(result.sourceMap).toHaveLength(3);
+    expect(result.sourceMap[0].basicLineNumber).toBe(10);
+    expect(result.sourceMap[1].basicLineNumber).toBe(20);
+    expect(result.sourceMap[2].basicLineNumber).toBe(30);
+  });
+
+  it("generates system patches", () => {
+    const result = tokenize("10 END", dialect);
+    expect(result.success).toBe(true);
+    expect(result.systemPatches.length).toBeGreaterThan(0);
+    const startPatch = result.systemPatches.find((p) => p.address === 0x40a4);
+    expect(startPatch).toBeDefined();
+    expect(startPatch!.value).toBe(BASE);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BASIC compiler service
+// ---------------------------------------------------------------------------
+
+describe("compileBasic service", () => {
+  it("compiles Level II BASIC", () => {
+    const result = compileBasic('10 PRINT "HI"', "trs80-l2");
+    expect(result.success).toBe(true);
+    expect(result.binary.length).toBeGreaterThan(0);
+  });
+
+  it("compiles Level I BASIC", () => {
+    const result = compileBasic("10 PRINT A", "trs80-l1");
+    expect(result.success).toBe(true);
+    expect(result.binary.length).toBeGreaterThan(0);
+  });
+
+  it("returns error for unknown dialect", () => {
+    const result = compileBasic("10 END", "nonexistent");
+    expect(result.success).toBe(false);
+    expect(result.errors[0].message).toContain("Unknown");
+  });
+});
