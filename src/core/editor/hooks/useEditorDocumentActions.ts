@@ -10,6 +10,7 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import { formatShortcutHint } from "@/core/hooks/useKeyboardShortcuts";
 import type { ToolbarItem, ToolbarAction } from "@/core/components/ResponsiveToolbar";
 import type { DocumentActionId, DocumentActionGroup } from "@/core/editor/lib/types";
 import {
@@ -216,8 +217,9 @@ export function useEditorDocumentActions(
           label: getActionLabel(actionId, label, { isSaving, snapshotCount }),
           tooltip: getActionTooltip(actionId, tooltip, { isReadOnly }),
           // An empty-string override suppresses the hint entirely - for
-          // actions a tool exposes without binding a key.
-          shortcut: (shortcutOverrides[actionId] ?? config.shortcut) || undefined,
+          // actions a tool exposes without binding a key. Hints render in the
+          // platform's own vocabulary (Cmd/Option on a Mac).
+          shortcut: formatShortcutHint((shortcutOverrides[actionId] ?? config.shortcut) ?? "") || undefined,
           icon,
           onClick: handler,
           disabled:

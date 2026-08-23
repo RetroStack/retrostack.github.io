@@ -42,6 +42,19 @@ export function isMacPlatform(): boolean {
 }
 
 /**
+ * Format a "Ctrl+Alt+X"-style hint string for the current platform.
+ *
+ * The document-action catalogue and tool configs write hints in Windows/Linux
+ * vocabulary; on a Mac the same actions are bound through the Command key, so
+ * the words are swapped rather than shown wrong ("Ctrl+S" on a keyboard that
+ * has no such binding).
+ */
+export function formatShortcutHint(hint: string): string {
+  if (!isMacPlatform()) return hint;
+  return hint.replace(/\bCtrl\b/g, "Cmd").replace(/\bAlt\b/g, "Option");
+}
+
+/**
  * Check if the event target is an input field
  * @param target - The event target element
  * @returns True if the target is an input, textarea, select, or contenteditable

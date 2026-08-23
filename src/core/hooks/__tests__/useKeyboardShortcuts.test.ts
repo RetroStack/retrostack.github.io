@@ -1,5 +1,6 @@
 import {
   isMacPlatform,
+  formatShortcutHint,
   isInputField,
   hasAllowingModifier,
   matchesShortcut,
@@ -39,6 +40,44 @@ const createContentEditableElement = (): HTMLDivElement => {
 };
 
 describe("useKeyboardShortcuts utilities", () => {
+  describe("formatShortcutHint", () => {
+    const originalNavigator = global.navigator;
+
+    afterEach(() => {
+      Object.defineProperty(global, "navigator", {
+        value: originalNavigator,
+        writable: true,
+        configurable: true,
+      });
+    });
+
+    function setPlatform(platform: string) {
+      Object.defineProperty(global, "navigator", {
+        value: { platform },
+        writable: true,
+        configurable: true,
+      });
+    }
+
+    it("swaps Ctrl and Alt for the Mac vocabulary", () => {
+      setPlatform("MacIntel");
+      expect(formatShortcutHint("Ctrl+S")).toBe("Cmd+S");
+      expect(formatShortcutHint("Ctrl+Alt+R")).toBe("Cmd+Option+R");
+      expect(formatShortcutHint("Ctrl+Shift+E")).toBe("Cmd+Shift+E");
+    });
+
+    it("leaves non-modifier text alone", () => {
+      setPlatform("MacIntel");
+      expect(formatShortcutHint("?")).toBe("?");
+      expect(formatShortcutHint("F2")).toBe("F2");
+    });
+
+    it("passes hints through unchanged on Windows", () => {
+      setPlatform("Win32");
+      expect(formatShortcutHint("Ctrl+Alt+R")).toBe("Ctrl+Alt+R");
+    });
+  });
+
   describe("isMacPlatform", () => {
     const originalNavigator = global.navigator;
 

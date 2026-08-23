@@ -8,6 +8,7 @@
  */
 
 import { memo } from "react";
+import { formatShortcutHint } from "@/core/hooks/useKeyboardShortcuts";
 import { useSchematicMode } from "@/tools/logic/lib/SchematicContext";
 import { IconButton } from "@/tools/logic/components/shared/IconButton";
 import { ExpandableToolButton } from "@/tools/logic/components/shared/ExpandableToolButton";
@@ -62,8 +63,18 @@ function TopToolbarComponent({
           tooltip="Save"
           tooltipPosition="bottom"
           options={[
-            { id: "circuit", icon: <SaveFileIcon />, label: "Save circuit (⌘S)", onClick: () => onSaveSchematic?.() },
-            { id: "snapshot", icon: <SaveSnapshotIcon />, label: "Save snapshot with state (⇧⌘S)", onClick: () => onSaveSnapshot?.() },
+            {
+              id: "circuit",
+              icon: <SaveFileIcon />,
+              label: `Save circuit (${formatShortcutHint("Ctrl+S")})`,
+              onClick: () => onSaveSchematic?.(),
+            },
+            {
+              id: "snapshot",
+              icon: <SaveSnapshotIcon />,
+              label: `Save snapshot with state (${formatShortcutHint("Ctrl+Shift+S")})`,
+              onClick: () => onSaveSnapshot?.(),
+            },
           ]}
         />
       </div>
