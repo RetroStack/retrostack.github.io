@@ -823,8 +823,6 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
   return db;
 }
 
-// Auto-save utilities - re-exported from autosave.ts
-export { saveAutoSave, getAutoSave, clearAutoSave, hasNewerAutoSave } from "./autosave";
 
 // Re-export types from interfaces for convenience
 export type { AutoSaveData, IKeyValueStorage, ICharacterSetStorage } from "./interfaces";
