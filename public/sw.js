@@ -134,6 +134,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // The Monaco bundle under /monaco/ is ~16 MB of unhashed files staged by
+  // scripts/copy-monaco.mjs. Filing it in the build-keyed cache would pull the
+  // whole bundle into a quota-limited cache again on every deploy, so it is
+  // left to the browser's HTTP cache instead. Offline Monaco is a known gap.
+  if (isMonacoAsset(url)) {
+    return;
+  }
+
   // Content-hashed, immutable: cache-first in the cache that outlives deploys
   if (isImmutableAsset(url)) {
     event.respondWith(cacheFirst(event, request, STATIC_CACHE));
@@ -177,6 +185,14 @@ self.addEventListener("fetch", (event) => {
  */
 function isImmutableAsset(url) {
   return url.pathname.startsWith("/_next/static/");
+}
+
+/**
+ * The self-hosted Monaco editor bundle: unhashed, large, and versioned only by
+ * the stamp scripts/copy-monaco.mjs writes next to it.
+ */
+function isMonacoAsset(url) {
+  return url.pathname.startsWith("/monaco/");
 }
 
 /**

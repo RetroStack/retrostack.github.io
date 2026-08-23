@@ -191,74 +191,81 @@ html.light .grid-background::before {
   opacity: 0.3;
 }
 
+/*
+ * .force-dark marks the root of a dark-only UI (the imported assembly IDE, GAL
+ * assembler and logic simulator render hard-coded dark panels in either theme).
+ * The Tailwind-utility overrides below and the global colour transition are
+ * scoped away from those subtrees with :where(), which keeps every rule's
+ * specificity exactly as it was.
+ */
 /* Light theme - Override Tailwind gray text colors for better contrast */
 /* These override the default Tailwind grays to be darker in light mode */
-html.light .text-gray-200 {
+html.light .text-gray-200:where(:not(.force-dark *)) {
   color: #374151; /* gray-700 equivalent */
 }
 
-html.light .text-gray-300 {
+html.light .text-gray-300:where(:not(.force-dark *)) {
   color: #374151; /* gray-700 equivalent */
 }
 
-html.light .text-gray-400 {
+html.light .text-gray-400:where(:not(.force-dark *)) {
   color: #4b5563; /* gray-600 equivalent */
 }
 
-html.light .text-gray-500 {
+html.light .text-gray-500:where(:not(.force-dark *)) {
   color: #4b5563; /* gray-600 equivalent */
 }
 
-html.light .text-white {
+html.light .text-white:where(:not(.force-dark *)) {
   color: #1f2937; /* gray-800 for headings */
 }
 
 /* Light theme - Override placeholder colors */
-html.light .placeholder-gray-500::placeholder,
-html.light .placeholder-gray-600::placeholder {
+html.light .placeholder-gray-500:where(:not(.force-dark *))::placeholder,
+html.light .placeholder-gray-600:where(:not(.force-dark *))::placeholder {
   color: #9ca3af; /* gray-400 - visible but subtle */
 }
 
 /* Light theme - Override border colors for form inputs */
-html.light .border-retro-grid\/50,
-html.light .border-retro-grid\/30 {
+html.light .border-retro-grid\/50:where(:not(.force-dark *)),
+html.light .border-retro-grid\/30:where(:not(.force-dark *)) {
   border-color: rgba(200, 200, 216, 0.8);
 }
 
 /* Light theme - Input and textarea backgrounds */
-html.light .bg-retro-dark {
+html.light .bg-retro-dark:where(:not(.force-dark *)) {
   background-color: #ffffff;
 }
 
-html.light .bg-retro-navy {
+html.light .bg-retro-navy:where(:not(.force-dark *)) {
   background-color: #f0f0f8;
 }
 
-html.light .bg-retro-navy\/50 {
+html.light .bg-retro-navy\/50:where(:not(.force-dark *)) {
   background-color: rgba(240, 240, 248, 0.7);
 }
 
 /* Light theme - Modal backdrop */
-html.light .bg-black\/70 {
+html.light .bg-black\/70:where(:not(.force-dark *)) {
   background-color: rgba(0, 0, 0, 0.5);
 }
 
-html.light .bg-black\/60 {
+html.light .bg-black\/60:where(:not(.force-dark *)) {
   background-color: rgba(0, 0, 0, 0.4);
 }
 
-html.light .bg-black\/50 {
+html.light .bg-black\/50:where(:not(.force-dark *)) {
   background-color: rgba(100, 100, 120, 0.1);
 }
 
 /* Light theme - Keyboard shortcuts styling */
-html.light .bg-gray-700\/50 {
+html.light .bg-gray-700\/50:where(:not(.force-dark *)) {
   background-color: rgba(200, 200, 216, 0.5);
 }
 
 /* Light theme - Better contrast for disabled states */
-html.light .text-gray-500.cursor-not-allowed,
-html.light .disabled\:opacity-50:disabled {
+html.light .text-gray-500.cursor-not-allowed:where(:not(.force-dark *)),
+html.light .disabled\:opacity-50:disabled:where(:not(.force-dark *)) {
   opacity: 0.6;
 }
 
@@ -267,7 +274,7 @@ html {
   transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
 }
 
-html * {
+html *:where(:not(.force-dark, .force-dark *)) {
   transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
 }
 

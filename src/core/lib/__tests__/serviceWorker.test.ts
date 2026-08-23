@@ -207,6 +207,15 @@ describe("public/sw.js", () => {
     expect(staticCaches[0]).not.toContain(cacheVersion(source));
   });
 
+  it("leaves the Monaco bundle to the browser cache instead of any service-worker cache", async () => {
+    loadWorker();
+    const { response } = await dispatchFetch(makeRequest("/monaco/vs/loader.js"));
+
+    expect(response).toBeNull();
+    const holders = (await caches.keys()).filter((name) => caches.entries(name).includes("/monaco/vs/loader.js"));
+    expect(holders).toHaveLength(0);
+  });
+
   it("stores unhashed images in the build-keyed cache, so a deploy refreshes them", async () => {
     const { source } = loadWorker();
     await dispatchFetch(makeRequest("/images/tips/drawing/click-toggle.png"));
