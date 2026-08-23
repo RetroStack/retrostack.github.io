@@ -21,7 +21,7 @@ import {
 import {
   getSystemCharacterCountPresetsByManufacturer,
   getRomChipCharacterCountPresetsByManufacturer,
-} from "@/tools/character-editor/lib/data/systems";
+} from "@/core/lib/reference/systems";
 import {
   AdaptivePresetSelector,
   PresetDropdownSectionHeader,

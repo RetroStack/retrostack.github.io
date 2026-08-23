@@ -11,7 +11,7 @@ import {
   getChipBinaryExportPresetsByManufacturer,
   getSystemByName,
   ROM_CHIPS,
-} from "@/tools/character-editor/lib/data/systems";
+} from "@/core/lib/reference/systems";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import {
   DropdownPanel,

@@ -15,7 +15,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ROM_CHIPS, type RomChipInfo } from "@/tools/character-editor/lib/data/systems";
+import { ROM_CHIPS, type RomChipInfo } from "@/core/lib/reference/systems";
 import {
   ChipSelectBase,
   type ChipRenderProps,

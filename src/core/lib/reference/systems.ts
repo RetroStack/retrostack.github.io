@@ -11,7 +11,7 @@
  * - Lookup maps for fast access by ID
  */
 
-import type { PaddingDirection, BitDirection, ByteOrder } from "../types";
+import type { PaddingDirection, BitDirection, ByteOrder } from "@/core/lib/rom/types";
 
 import {
   DATA,

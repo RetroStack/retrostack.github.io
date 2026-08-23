@@ -15,7 +15,7 @@
  * @internal
  */
 
-import type { PaddingDirection, ByteOrder } from "../types";
+import type { PaddingDirection, ByteOrder } from "@/core/lib/rom/types";
 
 // ============================================================================
 // Type Definitions

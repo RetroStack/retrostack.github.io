@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { ManufacturerSystemSelect } from "../selectors/ManufacturerSystemSelect";
 import { ChipSelect } from "../selectors/ChipSelect";
-import { getRomChipsForSystem } from "@/tools/character-editor/lib/data/systems";
+import { getRomChipsForSystem } from "@/core/lib/reference/systems";
 import { TagInput } from "@/core/components/TagInput";
 
 export interface MetadataFormFieldsProps {

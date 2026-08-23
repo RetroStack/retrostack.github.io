@@ -14,7 +14,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import { KNOWN_MANUFACTURERS, getSystemsForManufacturer } from "@/tools/character-editor/lib/data/systems";
+import { KNOWN_MANUFACTURERS, getSystemsForManufacturer } from "@/core/lib/reference/systems";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import {
   DropdownPanel,
