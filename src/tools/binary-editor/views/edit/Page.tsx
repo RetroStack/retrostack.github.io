@@ -10,11 +10,9 @@ import {
   StatusLeft,
   StatusRight,
 } from "@/tools/binary-editor/views/edit/components/EditorSlots";
-import {
-  FileInfoPanel,
-  DataInspectorPanel,
-  EmptyState,
-} from "@/tools/binary-editor/views/edit/components/InlinePanels";
+import { EmptyState } from "@/tools/binary-editor/views/edit/components/InlinePanels";
+import { FileInfoPanel } from "@/tools/binary-editor/components/panels/FileInfoPanel";
+import { DataInspectorPanel } from "@/tools/binary-editor/components/panels/DataInspectorPanel";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
@@ -569,19 +567,16 @@ export function Page() {
         contentWrapperClassName="overflow-hidden"
         mainAreaClassName="overflow-hidden"
         leftSidebar={
-          <FileInfoPanel
-            document={editor.document}
-            selection={editor.selection}
-            displaySettings={editor.displaySettings}
-          />
+          <FileInfoPanel document={editor.document} variant="sidebar" showChecksums />
         }
         leftSidebarTitle="File Info"
         leftSidebarCollapsible
         rightSidebar={
           <div className="flex flex-col h-full overflow-y-auto">
             <DataInspectorPanel
-              document={editor.document}
+              data={editor.data}
               selection={editor.selection}
+              cursorOffset={editor.cursorOffset}
               displaySettings={editor.displaySettings}
             />
             {editor.document && editor.data.length > 0 && (

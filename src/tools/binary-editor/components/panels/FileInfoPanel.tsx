@@ -40,18 +40,25 @@ interface InfoRowProps {
   value: string | number | null;
   mono?: boolean;
   copyable?: boolean;
+  /**
+   * Text to copy, when it differs from what is displayed.
+   *
+   * Checksums are shown truncated; copying the truncation would be useless.
+   */
+  copyValue?: string | null;
 }
 
-function InfoRow({ label, value, mono = false, copyable = false }: InfoRowProps) {
+function InfoRow({ label, value, mono = false, copyable = false, copyValue }: InfoRowProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
-    if (value !== null && copyable) {
-      navigator.clipboard.writeText(String(value));
+    const text = copyValue ?? value;
+    if (text != null && copyable) {
+      navigator.clipboard.writeText(String(text));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  }, [value, copyable]);
+  }, [value, copyValue, copyable]);
 
   return (
     <div className="flex items-center justify-between py-1">
@@ -155,8 +162,20 @@ export function FileInfoPanel({
                   <div className="space-y-1">
                     <InfoRow label="CRC32" value={checksum.crc32} mono copyable />
                     <InfoRow label="MD5" value={checksum.md5} mono copyable />
-                    <InfoRow label="SHA-1" value={checksum.sha1?.substring(0, 16) + "..."} mono copyable />
-                    <InfoRow label="SHA-256" value={checksum.sha256?.substring(0, 16) + "..."} mono copyable />
+                    <InfoRow
+                      label="SHA-1"
+                      value={checksum.sha1 ? `${checksum.sha1.substring(0, 16)}\u2026` : null}
+                      copyValue={checksum.sha1}
+                      mono
+                      copyable
+                    />
+                    <InfoRow
+                      label="SHA-256"
+                      value={checksum.sha256 ? `${checksum.sha256.substring(0, 16)}\u2026` : null}
+                      copyValue={checksum.sha256}
+                      mono
+                      copyable
+                    />
                   </div>
                 )}
               </div>
