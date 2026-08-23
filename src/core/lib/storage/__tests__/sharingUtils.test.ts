@@ -263,6 +263,35 @@ describe("decompressData", () => {
   it("rejects bytes that are not a deflate stream", () => {
     expect(() => decompressData(new Uint8Array([1, 2, 3, 0]))).toThrow();
   });
+
+  /**
+   * Decompression-bomb guards: fflate inflates at up to ~1032:1, so a
+   * fragment small enough to paste into a URL can expand to hundreds of
+   * megabytes synchronously on the main thread. Both share routes and the
+   * export wizard feed location.hash straight into decompressData, so the
+   * caps live here, centrally.
+   */
+  it("rejects compressed input larger than any legitimate share link", () => {
+    // Random bytes do not inflate, but the input cap must fire first.
+    const oversized = new Uint8Array(17 * 1024).fill(0x41);
+    expect(() => decompressData(oversized)).toThrow(/larger than any valid share link/);
+  });
+
+  it("rejects a decompression bomb before inflating it fully", () => {
+    // 5 MB of zeros deflate to ~5 KB - passes the input cap, then must trip
+    // the output cap instead of materialising all 5 MB for the caller.
+    const bomb = compressData(new Uint8Array(5 * 1024 * 1024));
+    expect(bomb.length).toBeLessThan(16 * 1024);
+    expect(() => decompressData(bomb)).toThrow(/too large to decompress/);
+  });
+
+  it("still accepts the largest realistic legitimate payload", () => {
+    // A full 2048-character 8x16 set is ~32 KB decompressed - far under the
+    // cap, and must keep round-tripping byte-exactly.
+    const payload = new Uint8Array(32 * 1024).map((_, i) => (i * 13) % 256);
+    const roundTripped = decompressData(compressData(payload));
+    expect(roundTripped).toEqual(payload);
+  });
 });
 
 describe("compressData / decompressData roundtrip", () => {

@@ -7,7 +7,7 @@
  * @module lib/storage/sharingUtils
  */
 
-import { deflateSync, inflateSync } from "fflate";
+import { deflateSync, Inflate } from "fflate";
 
 // ============================================================================
 // URL Length Constants
@@ -82,10 +82,71 @@ export function compressData(data: Uint8Array): Uint8Array {
 }
 
 /**
- * Decompress DEFLATE-compressed data
+ * Largest compressed payload a decode accepts.
+ *
+ * Every consumer of `decompressData` feeds it bytes decoded from a URL
+ * fragment, and the mint side enforces MAX_URL_LENGTH (8000 chars). Twice
+ * that in raw bytes is generous headroom for any link this app produced;
+ * anything larger is a crafted link.
+ */
+export const MAX_COMPRESSED_SHARE_BYTES = 16 * 1024;
+
+/**
+ * Largest payload a decode will inflate.
+ *
+ * DEFLATE expands at most ~1032:1, so an attacker-crafted fragment small
+ * enough to paste into a URL can decompress to hundreds of megabytes on the
+ * main thread. No legitimate share carried by a URL approaches this cap.
+ */
+export const MAX_DECOMPRESSED_SHARE_BYTES = 4 * 1024 * 1024;
+
+/** Input slice size for the streaming inflate - bounds work between checks. */
+const INFLATE_SLICE_BYTES = 4096;
+
+/**
+ * Decompress DEFLATE-compressed share data, with hard size caps.
+ *
+ * @throws Error when the compressed input or the inflated output exceeds
+ *   what a legitimate share link can carry - one click on a crafted link
+ *   must not OOM the tab.
  */
 export function decompressData(data: Uint8Array): Uint8Array {
-  return inflateSync(data);
+  if (data.length > MAX_COMPRESSED_SHARE_BYTES) {
+    throw new Error("Share data is larger than any valid share link");
+  }
+
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const inflator = new Inflate((chunk) => {
+    total += chunk.length;
+    chunks.push(chunk);
+  });
+
+  // Push the input in slices and re-check the output between slices, so a
+  // hostile stream is stopped after one bounded step instead of inflating in
+  // a single unbounded synchronous call.
+  if (data.length === 0) {
+    inflator.push(data, true);
+  }
+  for (let i = 0; i < data.length; i += INFLATE_SLICE_BYTES) {
+    if (total > MAX_DECOMPRESSED_SHARE_BYTES) {
+      throw new Error("Share data is too large to decompress safely");
+    }
+    const end = Math.min(i + INFLATE_SLICE_BYTES, data.length);
+    inflator.push(data.subarray(i, end), end === data.length);
+  }
+  if (total > MAX_DECOMPRESSED_SHARE_BYTES) {
+    throw new Error("Share data is too large to decompress safely");
+  }
+
+  if (chunks.length === 1) return chunks[0];
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
 }
 
 // ============================================================================
