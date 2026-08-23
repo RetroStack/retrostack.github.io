@@ -1,6 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { useOnboarding, OnboardingStep } from "../useOnboarding";
-import { IKeyValueStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 // Mock storage for testing
 function createMockStorage(): IKeyValueStorage & { data: Map<string, string> } {
