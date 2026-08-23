@@ -106,12 +106,12 @@ or delete the shared modal.
 
 ## 5. Test and CI gaps
 
-- **Visual baselines are macOS-only.** All 99 committed snapshots under
+- **Visual baselines are macOS-only.** All 345 committed snapshots under
   `e2e/*-snapshots/` carry a `-darwin` suffix, so the visual suite cannot run on
   `ubuntu-latest`. CI deliberately excludes it, with the reason recorded in
   `.github/workflows/ci.yml`. Generating Linux baselines would let it run.
 - **`test:visual` now covers 24 tests it never did.** The glob was fixed, so
-  `e2e/visual-character-editor.spec.ts` and its 44 baselines are reachable for
+  `e2e/visual-character-editor.spec.ts` and its 241 baselines are reachable for
   the first time. Those baselines have never been verified by that script and
   may need regenerating on first run.
 - **End-to-end tests never exercise the shipped artifact.**
@@ -215,13 +215,25 @@ and what it recorded rather than changed:
   the three display fonts at build time, so the new CI build step needs network
   access, exactly as the deploy job already did. Self-hosting via
   `next/font/local` would remove the dependency; not done here.
-- **A pre-existing e2e test fails independent of this work.**
-  `e2e/binary-editor.spec.ts` "displays file size after loading" reads the page
-  HTML immediately after `domcontentloaded` and asserts it contains "256",
-  before the async document load has populated the size, so the page still shows
-  "0 Bytes". It failed before the round-two changes (verified with them stashed)
-  and was left alone — the fix is to await the loaded state in the test, not a
-  product change.
+- **A pre-existing e2e test failed independent of this work — and the
+  diagnosis first recorded here was wrong.** `e2e/binary-editor.spec.ts`
+  "displays file size after loading" failed before the round-two changes
+  (verified with them stashed) and was left alone. This entry originally said
+  the test read the page before the async load had populated the size, and
+  that the fix was to await the loaded state in the test rather than change
+  the product. The actual cause was a product defect: the edit page reads the
+  two sessionStorage handoff keys inside an effect and removes them in the same
+  pass, and React's development StrictMode invokes effects twice, so the second
+  pass found the keys gone and replaced the loaded file with
+  `createEmptyDocument()`. Under `next dev` the load never completed at all;
+  the production build runs effects once and was never affected. Fixed in
+  `8fdee96` by caching the payload in a ref — the test now passes unchanged.
+  Still deliberately undone: every fixture in that spec seeds the keys into an
+  already-open edit page and then reloads, so any run of the load effect in
+  between consumes them and the reloaded page shows "No file loaded" — the
+  race `e2e/visual-binary-editor.spec.ts` was cured of by seeding through
+  `addInitScript`. The spec passes today but is exposed under the full
+  11-project matrix.
 - **Dead modal UI in the binary editor.** `SearchModal`, `ChecksumModal`,
   `ExportModal` and `GoToOffsetModal` are defined under
   `binary-editor/components/modals/` but rendered by no page; `GoToOffsetModal`
