@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
@@ -108,6 +108,26 @@ export function Page() {
   // Store original document for reset
   const [originalDocument, setOriginalDocument] = useState<BinaryDocument | null>(null);
 
+  /**
+   * The pending-file payload, remembered across a re-invocation of the loader.
+   *
+   * The handoff is one-shot: the effect reads the two sessionStorage keys and
+   * removes them so a refresh does not re-import the same file. React's
+   * development StrictMode invokes effects twice, so the second pass found the
+   * keys already gone and fell through to `createEmptyDocument()`, discarding
+   * the file the first pass had just loaded.
+   *
+   * That is why the binary editor appeared unable to open a file under
+   * `next dev` while working correctly in the production build - and why
+   * `e2e/binary-editor.spec.ts` "displays file size after loading" fails.
+   * docs/follow-ups.md attributed that failure to the test asserting before an
+   * async load completed; the load never completed at all in dev.
+   *
+   * Caching the payload in a ref makes the read idempotent, so both
+   * invocations see the same file.
+   */
+  const pendingFileRef = useRef<{ data: string; name: string } | null>(null);
+
   // Load document on mount
   useEffect(() => {
     const loadDocument = async () => {
@@ -115,13 +135,21 @@ export function Page() {
 
       try {
         // Check for pending file in sessionStorage (from landing page or library)
-        const pendingFileBase64 = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
-        const pendingFileName = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+        if (!pendingFileRef.current) {
+          const storedData = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
+          const storedName = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+          if (storedData && storedName) {
+            pendingFileRef.current = { data: storedData, name: storedName };
+            // Consume it so a refresh does not re-import the same file.
+            sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
+            sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+          }
+        }
+
+        const pendingFileBase64 = pendingFileRef.current?.data ?? null;
+        const pendingFileName = pendingFileRef.current?.name ?? null;
 
         if (pendingFileBase64 && pendingFileName) {
-          // Clear the pending file data
-          sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
-          sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
 
           // Convert Base64 to bytes
           const bytes = base64ToBytes(pendingFileBase64);
