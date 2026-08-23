@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as ExportWizardView } from "@/tools/rom-export/views/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
   title: "ROM Export - RetroStack",
@@ -22,9 +23,11 @@ function LoadingFallback() {
 export default function RomExportPage() {
   return (
     <ErrorBoundary title="Export Error" message="The ROM export tool encountered an error. Please try again.">
-      <Suspense fallback={<LoadingFallback />}>
-        <ExportWizardView />
-      </Suspense>
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={<LoadingFallback />}>
+          <ExportWizardView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
     </ErrorBoundary>
   );
 }
