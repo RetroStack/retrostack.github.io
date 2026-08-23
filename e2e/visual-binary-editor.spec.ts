@@ -165,6 +165,12 @@ test.describe("Binary Editor Visual Regression - Library", () => {
 test.describe("Binary Editor Visual Regression - Edit View", () => {
   test("edit page empty state", async ({ page }) => {
     await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    // `networkidle` is not hydration: under the full matrix this page has been
+    // caught still on its "Loading editor..." spinner half a second later, and
+    // the spinner's animation then stops the screenshot from ever stabilising.
+    // Wait for the state being photographed. (Two elements carry the text on
+    // large screens - the empty state and the file-info panel.)
+    await expect(page.getByText("No file loaded").first()).toBeVisible({ timeout: 30_000 });
     await waitForStableState(page);
     await expect(page).toHaveScreenshot("binary-edit-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
   });
