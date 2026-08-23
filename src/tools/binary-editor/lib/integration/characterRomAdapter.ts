@@ -277,7 +277,12 @@ export class CharacterRomAdapter {
  * Create a CharacterRomAdapter with the default character storage
  */
 export async function createCharacterRomAdapter(): Promise<CharacterRomAdapter> {
-  // Dynamic import to avoid circular dependencies
+  // Same documented exception as useBinaryLibrary: this adapter exists to move
+  // data between the two tools, so it needs the character editor's store. The
+  // dynamic import keeps the module off the critical path for binary-only routes
+  // and predates the layering rules; `ICharacterStorageAdapter` above is the seam
+  // that lets callers supply their own.
+  // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
   const { characterStorage } = await import("@/tools/character-editor/lib/storage/storage");
 
   const adapter: ICharacterStorageAdapter = {

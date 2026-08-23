@@ -286,7 +286,17 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
             setCharacterAdapter(new CharacterRomAdapter(options.characterStorage));
           }
         } else {
-          // Dynamic import to get the default storage
+          // The one dependency the binary editor genuinely has on the character
+          // editor: converting a ROM to a character set has to write to the
+          // character editor's store. Callers can inject `options.characterStorage`
+          // (and the tests do); this is only the default.
+          //
+          // Loaded lazily on purpose - a visitor who only opens the binary editor
+          // should not pay for the character editor's storage module. Promoting
+          // `CharacterStorage` into core would remove the boundary crossing
+          // entirely; it is 891 lines with its own fallback chain and built-in
+          // seeding, so it is tracked in docs/follow-ups.md rather than done here.
+          // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
           const { characterStorage } = await import("@/tools/character-editor/lib/storage/storage");
           if (mounted) {
             setCharacterAdapter(
