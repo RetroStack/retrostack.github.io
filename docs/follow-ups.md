@@ -239,3 +239,62 @@ and what it recorded rather than changed:
   `binary-editor/components/modals/` but rendered by no page; `GoToOffsetModal`
   is wired to a toolbar button and Ctrl+G whose handler never opens it. Left in
   place under the dead-code rule (item 1).
+
+## 9. Imported tools (WebGAL and Z80, August 2026)
+
+The `Tool import` stack copied the WebGAL app (GAL assembler, logic simulator)
+and the Z80 app (assembly IDE suite) into `src/tools/{gal,logic,ide}` as
+reachable, lint-clean tools. Integration beyond "reachable and green" was
+deliberately deferred:
+
+- **Visual integration.** The three tools keep their own hard-coded dark chrome
+  (Tailwind grays, inline hex colours, no site Header/Footer, no `--retro-*`
+  tokens, no `PageLayout`/`ToolLayout`) behind a `force-dark` root class. The
+  IDE and the schematic editor are desktop-only FlexLayout/SVG surfaces with
+  no small-screen story; the Tools dropdown now lists nine entries.
+- **Storage.** The IDE keeps IndexedDB `retro-asm-ide` and `retro-asm-ide:*`
+  localStorage keys instead of `createStorageKey("ide", …)` and
+  `SHARED_DB_CONFIG`; it also still carries a read-once migration shim for an
+  unprefixed `display-settings` key that never existed on this origin
+  (`src/tools/ide/store/display-store.ts`). No `ToolConfig`/`ToolPageWrapper`.
+- **Lint warnings.** `npm run lint` reports 0 errors and ~330 warnings, of
+  which ~280 are `no-unused-vars` in the imported code (the Z80 app's own
+  ratchet noted several as latent bugs, e.g. an unused `handleToggle` in a
+  panel and a computed-but-discarded `wasEiPending` in the 8080 core).
+- **Dead code carried over (mention, don't delete).** WebGAL:
+  `LogicSchematicEditor.tsx` (thin editor variant whose docblock
+  `LogicSchematic.tsx` still points at), `LogicSchematicViewer.tsx`,
+  `HeadlessRunnerPanel.tsx` — none referenced. The `rom-export` entry in
+  `eslint.config.mjs`'s `TOOLS` list has had no folder since the fold-in.
+- **Duplicated UI families** now in the tree: `ToggleSwitch` (core vs
+  `logic/components/property-panel`), `ZoomControls` (core, `logic`,
+  `gal/components/chip-internals`), `ToolbarSeparator` (core vs
+  `logic/components/shared`, with opposite default orientation),
+  `useDropdown` (core vs `ide/hooks`, incompatible APIs), two icon sets
+  (`ide/components/ui/icons`, `logic/components/shared/ToolbarIcons`).
+- **Monaco offline.** `/monaco/vs/*` is deliberately left to the browser's HTTP
+  cache by `public/sw.js`; the site's offline story does not cover the editors.
+  The bundle (16 MB) also ships in `out/` on every deploy.
+- **ROM-dependent tests.** `research/Z80/rom_a_L2_v13.bin` backs
+  `src/tools/ide/__tests__/trs80-basic-tokens.test.ts` (a tokenizer regression
+  guard Z80 committed on purpose) but `research/` is gitignored here, so the
+  suite skips — loudly — on every fresh clone and in CI. Un-ignoring that one
+  8 KB file is a copyright call.
+- **Coverage thresholds.** WebGAL enforced global floors (38/15/25/39); this
+  repository has none (item 5), so they were not carried over.
+- **Structure.** The five Z80 tools share one folder (`src/tools/ide`) because
+  their module graph is one strongly connected component; splitting them into
+  per-tool folders needs the emulation core promoted to `src/core/` first.
+  The ESLint worker guard is one hop deep (`lib/core` may import `lib/*`).
+- **Playwright** still runs only against `next dev` (item 5); the static export
+  was verified by hand for the worker, Monaco and the schematic editor.
+- Dependabot (Z80 had it) was not adopted.
+- **Pre-existing e2e rot surfaced while adding the tools.** On the unchanged
+  tree `e2e/pages.spec.ts` and `e2e/home.spec.ts` already fail 11 tests on
+  Chromium: `toHaveURL('/systems')` and `/tools` predate `trailingSlash: true`;
+  "What We Offer" no longer exists on the home page; `Systems`/`Computers` are
+  `enabled: false` and never render; and `getByRole('link', { name: /Character
+  ROM Editor/ })`, `getByAltText(/RetroStack/)` and `getByRole('heading', { name:
+  /Tools/ })` hit strict-mode violations because the nav, the featured cards
+  and the footer all render the same link/heading. Only the hub's "coming soon"
+  test was rewritten in this stack; the rest need a pass of their own.

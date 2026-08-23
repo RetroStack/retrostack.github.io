@@ -31,7 +31,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
-  "Z80 Emulator": (
+  "Assembly IDE": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
@@ -41,7 +41,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
-  "Schematic Viewer": (
+  "Logic Simulator": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"

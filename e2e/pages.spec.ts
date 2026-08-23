@@ -170,8 +170,10 @@ test.describe('Tools Page', () => {
     await expect(page.getByText(/browser-based development tools/i)).toBeVisible();
   });
 
-  test('coming soon badge is displayed', async ({ page }) => {
-    await expect(page.getByText(/Coming Soon/i)).toBeVisible();
+  test('lists the enabled tools instead of a coming-soon badge', async ({ page }) => {
+    await expect(page.getByRole('link', { name: /Character ROM Editor/i }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Assembly IDE/i }).first()).toBeVisible();
+    await expect(page.getByText(/Coming Soon/i)).toHaveCount(0);
   });
 
   test('back to home link works', async ({ page }) => {

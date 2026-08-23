@@ -73,10 +73,29 @@ src/
 │   │       └── edit/
 │   │           ├── Page.tsx
 │   │           └── modals/ # Page-specific modals
-│   └── binary-editor/
+│   ├── binary-editor/
+│   ├── ide/                # Assembly IDE suite (imported from the Z80 app)
+│   │   ├── lib/core/       # Headless emulator core — ships in the Web Worker, React-free (ESLint-enforced)
+│   │   ├── lib/cpu/        # Six CPU cores · lib/machines/ configs · lib/types/
+│   │   ├── store/          # zustand stores
+│   │   └── views/          # Page.tsx (IDE), assembly-converter/, disassembler/, tape-converter/, disk-converter/, icons/
+│   ├── gal/                # GAL assembler (imported from WebGAL): lib/compiler/, chip-internals under components/hooks/lib
+│   └── logic/              # Logic simulator (imported from WebGAL): lib/ runtime, lib/devices/ (registry index.ts files), components/, hooks/
 ```
 
 Playwright tests live in `e2e/` at the **repository root**, not under `src/`.
+
+### Imported tools (ide, gal, logic)
+
+These arrived as copies of standalone apps and keep their internal structure. Notes that differ from the rest of the repo:
+
+- **Registry `index.ts` files are allowed** under `src/tools/ide/lib/cpu/*`, `lib/machines`, `lib/core/**` and `src/tools/logic/lib/devices/**`: they are object-literal registries (the one place a CPU, machine, format or device is registered), not re-export barrels. Do not add new barrels elsewhere.
+- **Monaco is self-hosted**: `scripts/copy-monaco.mjs` stages `node_modules/monaco-editor/min/vs` into `public/monaco/vs` on `predev`/`prebuild` (gitignored). Both editors configure the loader with `/monaco/vs`.
+- **Machine ROMs are user-supplied**: `public/roms/` is gitignored; the IDE prompts for missing ROMs and its ROM-gated tests skip loudly when files are absent.
+- **`force-dark`**: the imported views render hard-coded dark panels, so their root elements carry `force-dark`, which the light theme's Tailwind-utility overrides and the global colour transition exclude (see `globals.css`).
+- **Worker bundle guard**: `src/tools/ide/lib/{core,cpu,types}` must not import React, components, stores or `@/app`, nor touch `window`/`document`/`localStorage` (ESLint `error`).
+- **Device allowlist**: `npm run test:devices:report` fails on drift between `src/tools/logic/__tests__/known-failing-devices.ts` and the devices that actually fail; `npm run test:devices:allowlist` regenerates it.
+- Each tool has a README: `src/tools/ide/README.md`, `src/tools/logic/README.md` (and `lib/devices/README.md` for device authoring).
 
 ### Key Principles
 
@@ -175,6 +194,7 @@ Use via Tailwind: `bg-retro-dark`, `text-retro-pink`, etc.
 | ------------------ | ----- | --------------------------------------- |
 | Root pages         | Pink  | Tools, Systems, Resources               |
 | Tool library pages | Cyan  | Character ROM Editor, Binary ROM Editor |
+| Imported tools     | —     | Assembly IDE, GAL Assembler, Logic Simulator keep their own dark chrome until restyled |
 | Sub-pages          | Amber | Create, Import, Export, Shared views    |
 
 ## Form Components

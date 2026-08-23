@@ -19,11 +19,27 @@ A collection of tools and resources for retro computing enthusiasts. Explore vin
   - Import/export Intel HEX, Motorola S-record, C arrays and assembly
   - Snapshots, undo/redo history and character-ROM region detection
 
+- **Assembly IDE** - Write, assemble and debug assembly for Z80, 8080, 8085, 6502/6510 and 6800 machines. Features include:
+  - Monaco editor with per-CPU syntax highlighting, completion and hover docs
+  - Built-in emulators for 15 machines (TRS-80 Model I, Altair 8800, Apple I, KIM-1, Commodore 64, …) running in a Web Worker
+  - Dockable debugger panels: registers, disassembly, memory, breakpoints, watches, profiler, bus tracer, BASIC debugger
+  - Cassette and floppy peripherals, printer output, Votrax speech, project export and URL sharing
+  - Machine ROMs are user-supplied (`public/roms/`, gitignored); the IDE prompts for what a machine needs
+
+- **Assembly Converter** - Translate assembly source between CPU syntax conventions (Zilog, Intel, Motorola, EDTASM, TDL, …)
+
+- **Disassembler** - Disassemble `.bin`/`.rom`/`.com`/`.prg` files for retro CPUs with syntax-aware export
+
+- **Tape Converter** - Convert between nine cassette container formats and fourteen encodings, with BASIC detokenizing and waveform preview
+
+- **Disk Converter** - Convert between floppy disk image formats (DMK, JV1, JV3, DSK)
+
+- **GAL Assembler** - Compile GAL16V8/20V8/22V10/20RA10 logic equations to JEDEC fuse maps, with fuse table, pin table, chip diagram and die-internals views
+
+- **Logic Simulator** - Draw and simulate digital logic schematics with gates, flip-flops, memory, displays and the 74xx series; a device showcase runs every part
+
 ### Coming Soon
 
-- **Emulators** - Z80, 6502 processor emulators
-- **Assemblers** - Assembly language development tools
-- **Schematic Viewer** - Interactive circuit schematic viewer
 - **PCB Viewer** - PCB layout visualization
 
 ## 🚀 Getting Started
@@ -94,7 +110,10 @@ src/
 ├── app/                  # Next.js App Router (routing only)
 │   ├── tools/            # Tool route pages
 │   │   ├── character-rom-editor/
-│   │   └── binary-rom-editor/
+│   │   ├── binary-rom-editor/
+│   │   ├── ide/, assembly-converter/, disassembler/, tape-converter/, disk-converter/
+│   │   ├── gal/
+│   │   └── logic/
 │   ├── systems/          # System documentation pages
 │   └── resources/        # Resource pages
 ├── core/                 # Shared code (reusable across the app)
@@ -107,7 +126,10 @@ src/
 ├── home/                 # Homepage-specific components
 └── tools/                # Tool-specific code (co-located)
     ├── character-editor/ # components, hooks, lib, views
-    └── binary-editor/    # components, hooks, lib, views
+    ├── binary-editor/    # components, hooks, lib, views
+    ├── ide/              # Assembly IDE suite: lib/{core,cpu,machines,types}, store, views per tool
+    ├── gal/              # GAL assembler: lib/compiler, chip-internals
+    └── logic/            # Logic simulator: lib/{devices,testing}, components, hooks
 
 e2e/                      # Playwright tests (repository root, not under src/)
 ```
