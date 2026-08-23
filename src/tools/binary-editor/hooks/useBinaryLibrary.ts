@@ -202,8 +202,14 @@ export interface UseBinaryLibraryResult {
   getById: (id: string) => Promise<BinaryDocument | null>;
   /** Save a document */
   save: (doc: BinaryDocument) => Promise<void>;
-  /** Save as a new document with new name */
-  saveAs: (doc: BinaryDocument, newName: string) => Promise<string>;
+  /**
+   * Save as a new document with a new name and a fresh identity.
+   *
+   * Mints one id for both `doc.id` and `metadata.id`, and resets provenance:
+   * the copy is `origin: "created"`, never built-in, and keeps no link back to
+   * the character editor. Returns the new id — the id to navigate to.
+   */
+  saveAs: (doc: BinaryDocument, newName: string, options?: { description?: string }) => Promise<string>;
   /** Rename a document */
   rename: (id: string, newName: string) => Promise<void>;
   /** Update document metadata */
@@ -479,7 +485,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
   // Save as new document
   const saveAs = useCallback(
-    async (doc: BinaryDocument, newName: string): Promise<string> => {
+    async (doc: BinaryDocument, newName: string, options?: { description?: string }): Promise<string> => {
       try {
         const newId = crypto.randomUUID();
         const now = Date.now();
@@ -492,6 +498,13 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
             ...doc.metadata,
             id: newId,
             name: newName,
+            // `||` on purpose: an empty description from the Save As modal
+            // keeps the source's text (pre-existing call-site behaviour).
+            description: options?.description || doc.metadata.description,
+            origin: "created",
+            linkedCharacterSetId: undefined,
+            characterEditorId: undefined,
+            isBuiltIn: false,
             createdAt: now,
             updatedAt: now,
           },

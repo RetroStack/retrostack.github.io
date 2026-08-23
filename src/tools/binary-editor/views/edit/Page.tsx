@@ -63,7 +63,7 @@ export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
-  const { getById, loadCharacterRom, save, deleteDocument, nameExists } = useBinaryLibrary();
+  const { getById, loadCharacterRom, save, saveAs, deleteDocument, nameExists } = useBinaryLibrary();
 
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -271,29 +271,11 @@ export function Page() {
     async (newName: string, description?: string) => {
       if (!editor.document) return;
 
-      const newDoc: BinaryDocument = {
-        ...editor.document,
-        id: crypto.randomUUID(),
-        name: newName,
-        metadata: {
-          ...editor.document.metadata,
-          id: crypto.randomUUID(),
-          name: newName,
-          description: description || editor.document.metadata.description,
-          origin: "created",
-          linkedCharacterSetId: undefined,
-          characterEditorId: undefined,
-          isBuiltIn: false,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        },
-      };
-
-      const newId = await save(newDoc);
+      const newId = await saveAs(editor.document, newName, { description });
       showToast(`Saved as "${newName}"`, "success");
       router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
     },
-    [editor.document, save, router, showToast],
+    [editor.document, saveAs, router, showToast],
   );
 
   // Handle new document
@@ -305,30 +287,14 @@ export function Page() {
   const handleDuplicate = useCallback(async () => {
     if (!editor.document) return;
     try {
-      const duplicatedDoc: BinaryDocument = {
-        ...editor.document,
-        id: crypto.randomUUID(),
-        name: `${editor.document.name} (Copy)`,
-        metadata: {
-          ...editor.document.metadata,
-          id: crypto.randomUUID(),
-          name: `${editor.document.metadata.name} (Copy)`,
-          origin: "created",
-          linkedCharacterSetId: undefined,
-          characterEditorId: undefined,
-          isBuiltIn: false,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        },
-      };
-      const newId = await save(duplicatedDoc);
+      const newId = await saveAs(editor.document, `${editor.document.name} (Copy)`);
       showToast("Document duplicated", "success");
       router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
     } catch (error) {
       console.error("Failed to duplicate:", error);
       showToast("Failed to duplicate document", "error");
     }
-  }, [editor.document, save, router, showToast]);
+  }, [editor.document, saveAs, router, showToast]);
 
   // Handle delete
   const handleDelete = useCallback(async () => {

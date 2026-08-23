@@ -172,7 +172,8 @@ export function Page() {
 
       await indexedDBDocumentStorage.saveDocument(doc);
       showToast("Saved to library", "success");
-      router.push(`/tools/binary-rom-editor?id=${docId}`);
+      // Open the saved document directly - the library route ignores ?id=.
+      router.push(`/tools/binary-rom-editor/edit?id=${docId}`);
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed to save", "error");
     } finally {

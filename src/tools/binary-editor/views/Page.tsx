@@ -242,24 +242,9 @@ export function Page() {
         }
 
         if (doc) {
-          // Create as a new binary document (not linked to character ROM)
-          const duplicatedDoc = {
-            ...doc,
-            id: crypto.randomUUID(),
-            name: `${doc.name} (Copy)`,
-            metadata: {
-              ...doc.metadata,
-              id: crypto.randomUUID(),
-              name: `${doc.metadata.name} (Copy)`,
-              origin: "created" as const,
-              linkedCharacterSetId: undefined,
-              characterEditorId: undefined,
-              isBuiltIn: false,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            },
-          };
-          const newId = await library.save(duplicatedDoc);
+          // Create as a new binary document (not linked to character ROM);
+          // saveAs mints the fresh identity and resets provenance.
+          const newId = await library.saveAs(doc, `${doc.name} (Copy)`);
           toast.success("Document duplicated");
           router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
         }
