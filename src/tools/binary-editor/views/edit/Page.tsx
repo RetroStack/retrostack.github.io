@@ -35,6 +35,9 @@ import {
 } from "@/tools/binary-editor/lib/storage/keys";
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
+import { SearchResultsPanel } from "@/tools/binary-editor/components/panels/SearchResultsPanel";
+import { useBinarySearch } from "@/tools/binary-editor/hooks/useBinarySearch";
+import { SearchModal } from "@/tools/binary-editor/components/modals/SearchModal";
 import { SnapshotsModal } from "@/tools/binary-editor/components/modals/SnapshotsModal";
 import { ShareModal } from "@/tools/binary-editor/components/modals/ShareModal";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -63,7 +66,7 @@ export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
-  const { getById, loadCharacterRom, save, saveAs, deleteDocument, nameExists } = useBinaryLibrary();
+  const { getById, loadCharacterRom, saveAs, deleteDocument, nameExists } = useBinaryLibrary();
 
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -81,6 +84,20 @@ export function Page() {
   // Snapshots management
   const snapshots = useBinarySnapshots(editor.document?.id || null);
 
+  // Search across the loaded bytes; navigating a match moves the cursor and
+  // selects the matched range, which also scrolls the hex grid to it.
+  const search = useBinarySearch({
+    data: editor.data,
+    onNavigateToMatch: (match) => {
+      editor.setCursorOffset(match.offset);
+      editor.setSelection({
+        start: match.offset,
+        end: match.offset + match.length - 1,
+        anchor: match.offset,
+      });
+    },
+  });
+
   // UI state
   const [highlightedRegion, setHighlightedRegion] = useState<{
     start: number;
@@ -97,6 +114,7 @@ export function Page() {
     | "deleteConfirm"
     | "resetConfirm"
     | "saveAs"
+    | "search"
     | "tips";
   const modals = useModalManager<EditorModal>();
 
@@ -433,7 +451,8 @@ export function Page() {
       !modals.isOpen("snapshots") &&
       !modals.isOpen("share") &&
       !modals.isOpen("keyboardShortcuts") &&
-      !modals.isOpen("saveAs"),
+      !modals.isOpen("saveAs") &&
+      !modals.isOpen("search"),
     handlers: {
       open: handleOpenFile,
       save: handleSave,
@@ -444,6 +463,9 @@ export function Page() {
       cut: editor.cut,
       copy: editor.copy,
       paste: editor.paste,
+      search: () => modals.open("search"),
+      findNext: search.nextMatch,
+      findPrev: search.previousMatch,
     },
   });
 
@@ -536,6 +558,20 @@ export function Page() {
         leftSidebarCollapsible
         rightSidebar={
           <div className="flex flex-col h-full overflow-y-auto">
+            {search.results && (
+              <div className="border-b border-retro-grid/30">
+                <SearchResultsPanel
+                  results={search.results}
+                  currentIndex={search.currentIndex}
+                  onNext={search.nextMatch}
+                  onPrevious={search.previousMatch}
+                  onGoToMatch={search.goToMatch}
+                  onClose={search.clear}
+                  offsetBase={editor.displaySettings.offsetBase}
+                  variant="sidebar"
+                />
+              </div>
+            )}
             <DataInspectorPanel
               data={editor.data}
               selection={editor.selection}
@@ -605,6 +641,20 @@ export function Page() {
         )}
       </EditorPageLayout>
 
+
+      {/* Search Modal */}
+      {modals.isOpen("search") && (
+        <SearchModal
+          isOpen
+          onClose={() => modals.close("search")}
+          query={search.query}
+          onQueryChange={search.setQuery}
+          onSearch={search.search}
+          results={search.results}
+          isSearching={search.isSearching}
+          isValidPattern={search.isValidPattern}
+        />
+      )}
 
       {/* Snapshots Modal */}
       {modals.isOpen("snapshots") && (
