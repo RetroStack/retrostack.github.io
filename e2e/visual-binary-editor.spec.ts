@@ -114,8 +114,8 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   test("edit page header", async ({ page }) => {
     await openEditorWithDocument(page);
 
-    const header = page.getByTestId("editor-header");
-    if ((await header.count()) === 0) test.skip(true, "header testid not present");
+    const header = page.getByTestId("editor-document-header");
+    await expect(header).toBeVisible();
 
     await expect(header).toHaveScreenshot("binary-edit-header.png", SHOT);
   });
@@ -129,8 +129,8 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   test("edit page status bar", async ({ page }) => {
     await openEditorWithDocument(page);
 
-    const footer = page.getByTestId("editor-footer");
-    if ((await footer.count()) === 0) test.skip(true, "footer testid not present");
+    const footer = page.getByTestId("editor-status-bar");
+    await expect(footer).toBeVisible();
 
     await expect(footer).toHaveScreenshot("binary-edit-status-bar.png", SHOT);
   });

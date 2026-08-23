@@ -2,7 +2,14 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
+import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
+import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
+import {
+  HeaderFileSize,
+  HeaderDisplayModeSelector,
+  StatusLeft,
+  StatusRight,
+} from "@/tools/binary-editor/views/edit/components/EditorSlots";
 import {
   FileInfoPanel,
   DataInspectorPanel,
@@ -30,9 +37,6 @@ import {
 } from "@/tools/binary-editor/lib/storage/keys";
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
-import { EditorHeader } from "@/tools/binary-editor/components/editor/EditorHeader";
-import { EditorFooter } from "@/tools/binary-editor/components/editor/EditorFooter";
-import { EditorHistorySlider } from "@/core/editor/sections/EditorHistorySlider";
 import { SnapshotsModal } from "@/tools/binary-editor/components/modals/SnapshotsModal";
 import { ShareModal } from "@/tools/binary-editor/components/modals/ShareModal";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -44,6 +48,19 @@ import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 /**
  * Main editor view for the Binary ROM Editor
  */
+/**
+ * Small-screen behaviour.
+ *
+ * The history slider and status bar stay on: both carry information a narrow
+ * screen still needs - where the cursor is, and whether the document is
+ * modified. No bottom-sheet panels yet; the sidebars' contents are wired into
+ * them when the real inspector and search panels land.
+ */
+const RESPONSIVE_CONFIG: EditorResponsiveConfig = {
+  showHistorySlider: true,
+  showStatusBar: true,
+};
+
 export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -498,99 +515,110 @@ export function Page() {
   }
 
   return (
-    <ToolLayout
-      title={editor.document?.name || "Binary ROM Editor"}
-      showFooter={false}
-      toolbar={toolbarActions}
-      toolName="Binary ROM Editor"
-    >
-      {/* Full-height wrapper for header, content, and footer */}
-      <div className="h-full flex flex-col overflow-hidden">
-        {/* Editor Header - document info and display mode */}
-        <EditorHeader
-          documentName={editor.document?.name || "Untitled"}
-          isDirty={editor.isDirty}
-          fileSize={editor.data.length}
-          isReadOnly={editor.document?.metadata.isBuiltIn}
-          displaySettings={editor.displaySettings}
-          onDisplayModeChange={handleDisplayModeChange}
-          className="flex-shrink-0"
-        />
-
-        {/* Main content area with sidebars */}
-        <div className="flex-1 min-h-0 overflow-hidden">
-          <ToolContent
-            leftSidebar={
-              <FileInfoPanel
-                document={editor.document}
-                selection={editor.selection}
-                displaySettings={editor.displaySettings}
-              />
-            }
-            leftSidebarTitle="File Info"
-            leftSidebarCollapsible
-            rightSidebar={
-              <div className="flex flex-col h-full overflow-y-auto">
-                <DataInspectorPanel
-                  document={editor.document}
-                  selection={editor.selection}
-                  displaySettings={editor.displaySettings}
-                />
-                {editor.document && editor.data.length > 0 && (
-                  <div className="border-t border-retro-grid/30">
-                    <CharacterRomPanel
-                      data={editor.data}
-                      fileName={editor.document.metadata.fileName || editor.document.name}
-                      onSelectRegion={handleSelectRegion}
-                      highlightedRegion={highlightedRegion}
-                    />
-                  </div>
-                )}
-              </div>
-            }
-            rightSidebarTitle="Tools"
-            rightSidebarWidth="280px"
-            rightSidebarCollapsible
-          >
-            {/* Main hex view area */}
-            {editor.document && editor.data.length > 0 ? (
-              <div className="h-full w-full overflow-hidden bg-retro-dark">
-                <HexDataGrid
+    <>
+      <EditorPageLayout
+        toolName="Binary ROM Editor"
+        pageTitle={editor.document?.name || "Binary ROM Editor"}
+        documentName={editor.document?.name || "Untitled"}
+        isDirty={editor.isDirty}
+        isReadOnly={editor.document?.metadata.isBuiltIn}
+        backPath="/tools/binary-rom-editor"
+        showUnsavedWarning
+        // The header has always revealed at 640px in this tool. The shared
+        // default is `lg`, which would hide the filename on every phone and
+        // tablet profile rather than just narrowing it.
+        headerRevealBreakpoint="sm"
+        headerInfoSlot={<HeaderFileSize fileSize={editor.data.length} />}
+        headerControlsSlot={
+          <HeaderDisplayModeSelector
+            displaySettings={editor.displaySettings}
+            onDisplayModeChange={handleDisplayModeChange}
+          />
+        }
+        toolbarItems={toolbarActions}
+        // The hex grid is virtual-scrolled; without a clipping context on both
+        // wrappers it scrolls the page instead of itself.
+        contentWrapperClassName="overflow-hidden"
+        mainAreaClassName="overflow-hidden"
+        leftSidebar={
+          <FileInfoPanel
+            document={editor.document}
+            selection={editor.selection}
+            displaySettings={editor.displaySettings}
+          />
+        }
+        leftSidebarTitle="File Info"
+        leftSidebarCollapsible
+        rightSidebar={
+          <div className="flex flex-col h-full overflow-y-auto">
+            <DataInspectorPanel
+              document={editor.document}
+              selection={editor.selection}
+              displaySettings={editor.displaySettings}
+            />
+            {editor.document && editor.data.length > 0 && (
+              <div className="border-t border-retro-grid/30">
+                <CharacterRomPanel
                   data={editor.data}
-                  displaySettings={editor.displaySettings}
-                  selection={editor.selection}
-                  cursorOffset={editor.cursorOffset}
-                  onSelectionChange={editor.setSelection}
-                  onCursorChange={editor.setCursorOffset}
+                  fileName={editor.document.metadata.fileName || editor.document.name}
+                  onSelectRegion={handleSelectRegion}
+                  highlightedRegion={highlightedRegion}
                 />
               </div>
-            ) : (
-              <EmptyState onOpenFile={handleOpenFile} />
             )}
-          </ToolContent>
-        </div>
+          </div>
+        }
+        rightSidebarTitle="Tools"
+        rightSidebarWidth="280px"
+        rightSidebarCollapsible
+        historySliderProps={{
+          history: editor.history,
+          currentIndex: editor.historyIndex,
+          onJump: editor.jumpToHistory,
+          canRedo: editor.canRedo,
+          totalEntries: editor.totalHistoryEntries,
+          onClear: () => modals.open("clearHistory"),
+        }}
+        statusBarProps={{
+          // Seven items across two clusters do not fit the balanced layout's
+          // fixed 6rem outer slots.
+          layout: "spread",
+          leftSlot: (
+            <StatusLeft
+              cursorOffset={editor.cursorOffset}
+              selection={editor.selection}
+              displaySettings={editor.displaySettings}
+              fileSize={editor.data.length}
+              undoCount={editor.undoCount}
+              redoCount={editor.redoCount}
+            />
+          ),
+          rightSlot: (
+            <StatusRight
+              fileSize={editor.data.length}
+              isDirty={editor.isDirty}
+              onShowShortcuts={() => modals.open("keyboardShortcuts")}
+            />
+          ),
+        }}
+        responsiveConfig={RESPONSIVE_CONFIG}
+      >
+        {editor.document && editor.data.length > 0 ? (
+          <div className="h-full w-full overflow-hidden bg-retro-dark">
+            <HexDataGrid
+              data={editor.data}
+              displaySettings={editor.displaySettings}
+              selection={editor.selection}
+              cursorOffset={editor.cursorOffset}
+              onSelectionChange={editor.setSelection}
+              onCursorChange={editor.setCursorOffset}
+            />
+          </div>
+        ) : (
+          <EmptyState onOpenFile={handleOpenFile} />
+        )}
+      </EditorPageLayout>
 
-        {/* History Slider - full width */}
-        <EditorHistorySlider
-          history={editor.history}
-          currentIndex={editor.historyIndex}
-          onJump={editor.jumpToHistory}
-          canRedo={editor.canRedo}
-          totalEntries={editor.totalHistoryEntries}
-          onClear={() => modals.open("clearHistory")}
-        />
-
-        {/* Editor Footer (status bar) - full width */}
-        <EditorFooter
-          fileSize={editor.data.length}
-          cursorOffset={editor.cursorOffset}
-          selection={editor.selection}
-          displaySettings={editor.displaySettings}
-          isDirty={editor.isDirty}
-          undoCount={editor.undoCount}
-          redoCount={editor.redoCount}
-        />
-      </div>
 
       {/* Snapshots Modal */}
       {modals.isOpen("snapshots") && (
@@ -685,6 +713,6 @@ export function Page() {
           onSave={handleSaveAsConfirm}
         />
       )}
-    </ToolLayout>
+    </>
   );
 }

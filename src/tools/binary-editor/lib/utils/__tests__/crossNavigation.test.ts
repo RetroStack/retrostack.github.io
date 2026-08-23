@@ -6,7 +6,6 @@
 
 import { navigateToCharacterEditor } from "../crossNavigation";
 import {
-  CHARACTER_EDITOR_HANDOFF_KEY,
   getCharacterEditorNavData,
   getNavDataBytes,
 } from "@/core/lib/rom/handoff";

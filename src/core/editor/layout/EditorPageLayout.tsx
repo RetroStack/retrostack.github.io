@@ -103,6 +103,9 @@ export interface EditorPageLayoutProps {
   /** Extra classes for the main content area, between the header and the footer. */
   mainAreaClassName?: string;
 
+  /** Viewport width at which the header reveals its label, name and info slot. */
+  headerRevealBreakpoint?: "sm" | "md" | "lg";
+
   /** Whether to show history slider (default: true if historySliderProps provided) */
   showHistorySlider?: boolean;
 
@@ -158,6 +161,7 @@ export interface EditorPageLayoutProps {
  * ```
  */
 export function EditorPageLayout({
+  headerRevealBreakpoint,
   contentWrapperClassName,
   mainAreaClassName,
   children,
@@ -210,6 +214,7 @@ export function EditorPageLayout({
   if (isSmallScreen) {
     return (
       <SmallScreenEditorLayout
+        headerControlsSlot={headerControlsSlot}
         toolName={toolName}
         pageTitle={pageTitle}
         documentName={documentName}
@@ -238,6 +243,7 @@ export function EditorPageLayout({
   // Large screen layout
   return (
     <LargeScreenEditorLayout
+      headerRevealBreakpoint={headerRevealBreakpoint}
       contentWrapperClassName={contentWrapperClassName}
       mainAreaClassName={mainAreaClassName}
       toolName={toolName}

@@ -17,6 +17,8 @@
  */
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useRouter } from "next/navigation";
 import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
@@ -34,6 +36,14 @@ export interface SmallScreenEditorHeaderProps {
   backPath?: string;
   /** Custom back handler (overrides backPath) */
   onBack?: () => void;
+  /**
+   * Controls rendered at the trailing edge of the header.
+   *
+   * Small screens need these as much as large ones - the binary editor's
+   * hex/dec/bin/oct selector is the only way to change how bytes are displayed,
+   * and dropping it on a phone removes the capability rather than deferring it.
+   */
+  controlsSlot?: ReactNode;
   /** Additional CSS classes */
   className?: string;
 }
@@ -57,6 +67,7 @@ export function SmallScreenEditorHeader({
   readOnlyLabel,
   backPath,
   onBack,
+  controlsSlot,
   className = "",
 }: SmallScreenEditorHeaderProps) {
   const router = useRouter();
@@ -130,6 +141,7 @@ export function SmallScreenEditorHeader({
         )}
       </div>
 
+      {controlsSlot && <div className="flex-shrink-0 flex items-center">{controlsSlot}</div>}
     </header>
   );
 }

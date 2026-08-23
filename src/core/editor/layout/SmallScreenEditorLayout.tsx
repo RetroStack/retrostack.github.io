@@ -73,6 +73,15 @@ export interface SmallScreenEditorLayoutProps {
 
   /** Additional CSS classes for the content area */
   contentClassName?: string;
+
+  /**
+   * Controls rendered at the trailing edge of the header.
+   *
+   * Small screens need these as much as large ones - the binary editor's
+   * hex/dec/bin/oct selector is the only way to change how bytes render, and
+   * dropping it on a phone removes the capability rather than deferring it.
+   */
+  headerControlsSlot?: ReactNode;
 }
 
 /**
@@ -110,6 +119,7 @@ function convertPanelConfig(panels: SmallScreenPanelConfig[] | undefined): ToolS
  * ```
  */
 export function SmallScreenEditorLayout({
+  headerControlsSlot,
   children,
   toolName,
   pageTitle,
@@ -152,6 +162,7 @@ export function SmallScreenEditorLayout({
       <div className="h-full flex flex-col">
         {/* Header */}
         <SmallScreenEditorHeader
+          controlsSlot={headerControlsSlot}
           documentName={documentName}
           isDirty={isDirty}
           isReadOnly={isReadOnly}

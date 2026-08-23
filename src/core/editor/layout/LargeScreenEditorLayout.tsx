@@ -97,6 +97,9 @@ export interface LargeScreenEditorLayoutProps {
   /** Extra classes for the main content area, between the header and the footer. */
   mainAreaClassName?: string;
 
+  /** Viewport width at which the header reveals its label, name and info slot. */
+  headerRevealBreakpoint?: "sm" | "md" | "lg";
+
 
   // Status bar
   /** Whether to show status bar */
@@ -112,6 +115,7 @@ export interface LargeScreenEditorLayoutProps {
  * Large screen-specific layout for editor pages
  */
 export function LargeScreenEditorLayout({
+  headerRevealBreakpoint,
   contentWrapperClassName = "",
   mainAreaClassName = "",
   children,
@@ -180,7 +184,7 @@ export function LargeScreenEditorLayout({
     >
       <div className={`h-full flex flex-col ${contentWrapperClassName}`}>
         {/* Document header */}
-        <EditorDocumentHeader {...documentHeaderProps} />
+        <EditorDocumentHeader {...documentHeaderProps} revealBreakpoint={headerRevealBreakpoint} />
 
         {/* Main content area with sidebars */}
         <div className={`flex-1 min-h-0 flex flex-col ${mainAreaClassName}`}>
