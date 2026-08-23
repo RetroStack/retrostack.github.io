@@ -44,3 +44,28 @@ export async function suppressFirstRunOverlays(page: Page): Promise<void> {
     }
   }, TOOLS);
 }
+
+/**
+ * Suppress the one-time "your data is stored locally" toast.
+ *
+ * `core/components/ServiceWorkerRegistration.tsx` shows it 1.5s after mount
+ * whenever `retrostack-storage-info-shown` is unset, and it stays for 4s -
+ * squarely inside the window a visual test screenshots in. Whether a baseline
+ * contains it then depends on how long the page had been mounted when the
+ * shot was taken, which is how `binary-edit-empty-chromium` came to carry the
+ * toast while the same test's iphone-se baseline did not.
+ *
+ * Opt-in and separate from `suppressFirstRunOverlays`: some of the character
+ * editor's visual baselines were captured with the toast in them, so adding
+ * this to the shared helper would invalidate those without regenerating them.
+ */
+export async function suppressStorageInfoToast(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("retrostack-storage-info-shown", "true");
+    } catch {
+      // As above: a throw means the toast renders and the shot differs, which
+      // is a visible failure rather than a silent one.
+    }
+  });
+}

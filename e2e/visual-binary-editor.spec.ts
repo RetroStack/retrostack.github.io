@@ -16,13 +16,17 @@
  *   - the status bar's fixed-width slots have to hold seven items that the old
  *     footer laid out with `justify-between`
  *
- * These baselines are captured *before* that work so the diffs are reviewable.
+ * The first baselines were captured *before* that work so the diffs would be
+ * reviewable; they have since been regenerated with the page recomposed, a
+ * document actually loaded and the first-run notices suppressed. Only the
+ * (test, project) pairs this file runs have a baseline, so changing a skip
+ * means adding or deleting PNGs.
  *
  * Baselines live in e2e/visual-binary-editor.spec.ts-snapshots/.
  */
 
 import { test, expect, Page } from "@playwright/test";
-import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import {
   BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
   BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
@@ -35,10 +39,11 @@ const sessionKeys = {
 };
 
 /**
- * Seeding a document, reloading and waiting for the async decode can take most
- * of a default 30s test budget when 11 projects run in parallel - and the wait
- * itself is allowed 30s, so the two collided and the test timed out before the
- * assertion could run. Give the whole file room instead.
+ * The document wait in `openEditorWithDocument` is allowed 30s, and the test
+ * budget has to exceed it with room for navigation, so a genuinely slow load
+ * fails on the wait - with a message naming the missing grid - rather than on
+ * the test timeout. 90s also covers a cold on-demand route compile when the
+ * full matrix hits the dev server at once.
  */
 test.describe.configure({ timeout: 90_000 });
 
@@ -54,9 +59,11 @@ const MASK_VOLATILE = (page: Page) => [page.getByTestId("file-info-dates")];
 const SHOT = { maxDiffPixelRatio: 0.02 } as const;
 const FULL_SHOT = { ...SHOT, fullPage: true } as const;
 
-// Same first-run overlays as the character editor.
+// Same first-run overlays as the character editor, plus the storage-info toast,
+// which that spec does not yet suppress.
 test.beforeEach(async ({ page }) => {
   await suppressFirstRunOverlays(page);
+  await suppressStorageInfoToast(page);
 });
 
 /**
@@ -81,40 +88,68 @@ async function waitForStableState(page: Page): Promise<void> {
 /**
  * Open the edit page with a document already loaded.
  *
- * Seeds the same sessionStorage handoff the landing page uses, then reloads so
- * the editor picks it up. `waitForStableState` after the reload is required:
- * the document load is async, so screenshotting straight after
- * `domcontentloaded` catches an empty editor showing "0 Bytes".
+ * The handoff is one-shot: the page's load effect reads the two sessionStorage
+ * keys and removes them in the same pass (`views/edit/Page.tsx`), and the
+ * `pendingFileRef` that makes a re-run of that effect safe lives in the
+ * component instance, so it survives a re-run but not a reload - while the
+ * removal survives both. Whichever page instance runs the effect first after
+ * the keys appear consumes the file.
+ *
+ * The first version of this helper wrote the keys into an already-open edit
+ * page with `page.evaluate` and then reloaded. That left the pre-reload page
+ * two chances to eat the file: `networkidle` is a network condition, not a
+ * hydration one, so under the full 11-project matrix its first effect run
+ * could land after the seed; and the effect re-runs when `useBinaryLibrary`
+ * finishes a lazy import of the character storage module - a route compile
+ * later under `next dev`. Either way the reloaded page fell through to an
+ * empty document and the wait below timed out on a page that was never going
+ * to change. The failing run's step timings separated cleanly on the length
+ * of the reload.
+ *
+ * Seeding through `addInitScript` closes both windows: the keys are in place
+ * before any page script runs, and there is one navigation, so there is no
+ * second page instance to lose a race to. The script re-runs on every later
+ * navigation of this page, so a test that navigated twice would import the
+ * file twice; none here does.
  */
 async function openEditorWithDocument(page: Page): Promise<void> {
-  await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
-
   const base64 = Buffer.from(rampBytes()).toString("base64");
-  await page.evaluate(
+
+  await page.addInitScript(
     ({ data, keys }) => {
-      sessionStorage.setItem(keys.file, data);
-      sessionStorage.setItem(keys.name, "visual-fixture.bin");
+      try {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "visual-fixture.bin");
+      } catch {
+        // Unlike the overlay helper, a throw here is not a visible degradation:
+        // the document never loads, and the wait below fails on the missing
+        // grid rather than silently baselining the empty state.
+      }
     },
     { data: base64, keys: sessionKeys },
   );
 
-  await page.reload({ waitUntil: "networkidle" });
+  await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
 
-  // `networkidle` is not enough: the document is decoded and loaded into the
-  // editor asynchronously afterwards. Screenshotting before that finishes
-  // captures the empty state, which is a race rather than a stable baseline -
-  // the first version of this helper produced "loaded" baselines that were
-  // actually "No file loaded". Wait for content that only exists once the
-  // document is in the editor.
-  // The empty state disappearing is the one signal that means "document is in
-  // the editor" at every viewport. Matching hex-grid text instead is fragile:
-  // the offset column is four digits, not eight, and the grid is virtualised so
-  // which cells exist depends on the viewport.
-  // 30s rather than the default: the whole suite runs 11 projects in parallel,
-  // and under that load the decode-and-load step on the emulated mobile
-  // profiles comfortably exceeds a shorter budget. It resolves in ~6s when run
-  // alone.
-  await expect(page.getByText("No file loaded")).toHaveCount(0, { timeout: 30_000 });
+  // A positive signal, not the absence of a negative one. The previous wait -
+  // for "No file loaded" to have a count of 0 - was wrong in two ways: it is
+  // also satisfied while the page shows its "Loading editor..." spinner, and
+  // on the success path there is a render between the two load effects where
+  // the empty state is briefly real. Hex and ASCII cells carry `data-offset`
+  // and exist only once the grid has data; the grid is the layout's content at
+  // every viewport, and rows render from offset 0, so the first cell is always
+  // the same one. 30s is an upper bound for a cold route compile under the
+  // full matrix, not a delay - it resolves in a few seconds.
+  await expect(page.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
+
+  // Both sidebars keep working after the document lands, and both transients
+  // sit inside the full-page shots: the file-info panel shows "Calculating..."
+  // until the checksums resolve and the character-ROM panel "Analyzing..."
+  // while it scans for regions. A count of 0 also holds at viewports where the
+  // sidebars are not rendered.
+  await expect(page.getByText("Calculating...")).toHaveCount(0);
+  await expect(page.getByText("Analyzing...")).toHaveCount(0);
+
   await waitForStableState(page);
 }
 
@@ -134,13 +169,16 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   });
 
   test("edit page with a document loaded", async ({ page, isMobile }) => {
-    // Loading a document means seeding sessionStorage, reloading, and waiting
-    // for an async decode. Under the full 11-project run that step is slow and
-    // uneven on the emulated mobile profiles, and a screenshot taken a moment
-    // early captures the empty state - a flaky baseline rather than a guard.
-    // The breakpoint coverage this would add is already provided by the
-    // Responsive block below, which pins viewports explicitly on one project.
-    test.skip(Boolean(isMobile), "document-load fixture is unstable under device emulation");
+    // Document-load shots run on the four desktop browser projects only. The
+    // layout keys on CSS breakpoints (`useIsSmallScreen` is max-width 1023px),
+    // which the Responsive block below pins once per breakpoint on chromium;
+    // the emulated projects add touch, a user agent and a device pixel ratio,
+    // none of which this layout reacts to, so they would cost seven baselines
+    // without adding a signal. An earlier version of this comment blamed the
+    // fixture's stability under emulation - the emulated projects never ran
+    // the fixture; the instability was a seeding race on the desktop projects,
+    // fixed in `openEditorWithDocument`.
+    test.skip(Boolean(isMobile), "document-load shots run on the desktop browser projects only");
 
     await openEditorWithDocument(page);
     await expect(page).toHaveScreenshot("binary-edit-loaded.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
@@ -156,8 +194,9 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
     // renders `SmallScreenEditorHeader` instead, which is a different component
     // with its own testid. Asserting on one from a mobile project matches
     // nothing.
-    // Not just a width check: ipad-pro-12 is 1024px wide but still an emulated
-    // device, so it uses the same document-load fixture that is unstable there.
+    // ipad-pro-12 is 1024px wide and does render this header, but it is an
+    // emulated device, and document-load shots run on the desktop browser
+    // projects only - see "edit page with a document loaded".
     const vp = page.viewportSize();
     test.skip(Boolean(isMobile) || !vp || vp.width < 1024, "large-screen chrome only");
 
@@ -176,8 +215,8 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
    * "Offset:" label in particular, which an existing e2e test also asserts on.
    */
   test("edit page status bar", async ({ page, isMobile }) => {
-    // Not just a width check: ipad-pro-12 is 1024px wide but still an emulated
-    // device, so it uses the same document-load fixture that is unstable there.
+    // Same rule as the header: large-screen chrome, desktop browser projects
+    // only.
     const vp = page.viewportSize();
     test.skip(Boolean(isMobile) || !vp || vp.width < 1024, "large-screen chrome only");
 
@@ -195,7 +234,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   // perform one deterministically here: `HexDataGrid`'s `handleKeyDown`
   // (HexDataGrid.tsx:227) handles only navigation - arrows, Home, End - so
   // typing hex digits over a byte does nothing. The only wired edit paths are
-  // cut and paste (`views/edit/Page.tsx:491,493`), which need clipboard
+  // cut and paste (`views/edit/Page.tsx:481,483`), which need clipboard
   // permissions and are flaky across the WebKit and mobile projects.
   //
   // A permanently-skipped test reads as coverage without being any, so it is
