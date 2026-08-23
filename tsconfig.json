@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "out", "coverage", "playwright-report", "test-results", ".tree"]
+  "exclude": ["node_modules", "out", "coverage", "playwright-report", "test-results", ".tree", "research"]
 }

@@ -103,6 +103,10 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "playwright/.cache/**",
     ".tree/**",
+    // Parked reference corpora for the imported tools (gitignored, multi-GB,
+    // carries its own throwaway scripts) and the staged Monaco bundle.
+    "research/**",
+    "public/monaco/**",
   ]),
   ...layering,
 ]);

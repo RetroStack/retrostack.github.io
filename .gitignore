@@ -1,5 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+# Parked reference corpora (datasheet PDFs, ROM dumps) for the imported tools. Multi-GB; never ships.
+/research
+
 # dependencies
 /node_modules
 /.pnp
@@ -21,6 +24,12 @@
 # next.js
 /.next/
 /out/
+
+# Monaco AMD bundle, staged from node_modules by scripts/copy-monaco.mjs (predev/prebuild)
+/public/monaco/
+
+# User-supplied machine ROMs for the assembly IDE (copyrighted; the app never ships them)
+/public/roms/
 
 # production
 /build
