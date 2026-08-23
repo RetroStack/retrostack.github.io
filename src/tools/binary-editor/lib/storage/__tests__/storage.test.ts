@@ -150,3 +150,76 @@ describe("resetDatabase", () => {
     expect(await readAll(CHARACTER_EDITOR_STORES.main)).toHaveLength(1);
   });
 });
+
+describe("localStorage fallback", () => {
+  /**
+   * Remove IndexedDB entirely, the way a restricted context does. This is the
+   * only condition that may select the fallback: `openSharedDatabase` reports
+   * `reason: "unavailable"`, as opposed to "blocked" or "failed", which must
+   * keep surfacing as errors.
+   */
+  function removeIndexedDB() {
+    (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
+  }
+
+  it("round-trips a document through localStorage when IndexedDB is absent", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+
+    const doc = sampleDocument("fallback.bin");
+    await storage.saveDocument(doc);
+
+    const loaded = await storage.loadDocument(doc.id);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.name).toBe(doc.name);
+    expect(Array.from(loaded?.data ?? [])).toEqual([0xde, 0xad, 0xbe, 0xef]);
+  });
+
+  it("lists and deletes documents through the fallback", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+
+    const doc = sampleDocument("listed.bin");
+    await storage.saveDocument(doc);
+
+    const listed = await storage.listDocuments();
+    expect(listed.map((d) => d.id)).toContain(doc.id);
+
+    const metadata = await storage.getAllDocumentMetadata();
+    expect(metadata.map((m) => m.id)).toContain(doc.id);
+
+    await storage.deleteDocument(doc.id);
+    expect(await storage.loadDocument(doc.id)).toBeNull();
+  });
+
+  it("applies metadata updates that are composed over the fallback primitives", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+
+    const doc = sampleDocument("rename-me.bin");
+    await storage.saveDocument(doc);
+
+    // renameDocument -> updateDocumentMetadata -> loadDocument + saveDocument,
+    // so it exercises the fallback without needing its own branch.
+    await storage.renameDocument(doc.id, "renamed.bin");
+    expect((await storage.loadDocument(doc.id))?.name).toBe("renamed.bin");
+
+    await storage.toggleDocumentPinned(doc.id);
+    expect((await storage.loadDocument(doc.id))?.metadata.isPinned).toBe(true);
+
+    expect(await storage.documentNameExists("renamed.bin")).toBe(true);
+    expect(await storage.documentNameExists("renamed.bin", doc.id)).toBe(false);
+  });
+
+  it("keeps using IndexedDB when it is available", async () => {
+    const storage = await freshStorage();
+
+    const doc = sampleDocument("indexeddb.bin");
+    await storage.saveDocument(doc);
+
+    expect(await storage.loadDocument(doc.id)).not.toBeNull();
+    // Nothing should have been written to the fallback's localStorage keys.
+    const wroteToLocalStorage = Object.keys(localStorage).some((k) => k.includes("binary-editor-document"));
+    expect(wroteToLocalStorage).toBe(false);
+  });
+});

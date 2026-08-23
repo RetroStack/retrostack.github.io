@@ -18,6 +18,7 @@ import {
 } from "./keys";
 import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/core/lib/storage/interfaces";
+import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
 import {
   openSharedDatabase,
   closeSharedDatabase,
@@ -235,6 +236,44 @@ async function openDatabase(): Promise<IDBDatabase> {
 }
 
 // =============================================================================
+// localStorage Fallback
+// =============================================================================
+
+/**
+ * localStorage-backed document storage, used only when IndexedDB is genuinely
+ * absent - private browsing, or a restricted context.
+ *
+ * The character editor has had this since `CharacterStorage._initialize`
+ * (`character-editor/lib/storage/storage.ts`) learned to set `db = null` on
+ * `reason === "unavailable"`. The binary editor never did: every document
+ * function called `openDatabase()`, which throws, so with no IndexedDB the tool
+ * failed outright rather than degrading. A working fallback existed in
+ * `createBinaryDocumentStorageWithFallback` but had no callers.
+ *
+ * Only `reason === "unavailable"` selects the fallback. A blocked upgrade or a
+ * failed open must keep surfacing as an error - silently writing to localStorage
+ * in those cases would leave the library looking empty while every save went
+ * somewhere the next session never reads.
+ */
+let fallbackStorage: LocalStorageBinaryDocumentStorage | null = null;
+let fallbackResolved = false;
+
+async function getFallbackStorage(): Promise<LocalStorageBinaryDocumentStorage | null> {
+  if (fallbackResolved) return fallbackStorage;
+
+  const { success, reason } = await openSharedDatabase();
+  if (!success && reason === "unavailable") {
+    const storage = new LocalStorageBinaryDocumentStorage();
+    await storage.initialize();
+    fallbackStorage = storage;
+    console.warn("IndexedDB is unavailable; binary documents are kept in localStorage for this session.");
+  }
+
+  fallbackResolved = true;
+  return fallbackStorage;
+}
+
+// =============================================================================
 // Document Storage Functions
 // =============================================================================
 
@@ -249,6 +288,12 @@ export interface DocumentStorageResult {
  * Save a document to IndexedDB
  */
 export async function saveDocument(doc: BinaryDocument): Promise<void> {
+  const fallback = await getFallbackStorage();
+  if (fallback) {
+    await fallback.save(doc);
+    return;
+  }
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -276,6 +321,9 @@ export async function saveDocument(doc: BinaryDocument): Promise<void> {
  * Load a document from IndexedDB
  */
 export async function loadDocument(id: string): Promise<BinaryDocument | null> {
+  const fallback = await getFallbackStorage();
+  if (fallback) return fallback.getById(id);
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -306,6 +354,9 @@ export async function loadDocument(id: string): Promise<BinaryDocument | null> {
  * Delete a document from IndexedDB
  */
 export async function deleteDocument(id: string): Promise<void> {
+  const fallback = await getFallbackStorage();
+  if (fallback) return fallback.delete(id);
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -322,6 +373,19 @@ export async function deleteDocument(id: string): Promise<void> {
  * List all documents in IndexedDB
  */
 export async function listDocuments(): Promise<DocumentStorageResult[]> {
+  const fallback = await getFallbackStorage();
+  if (fallback) {
+    const metadata = await fallback.getAllMetadata();
+    return metadata
+      .map((meta) => ({
+        id: meta.id,
+        name: meta.name,
+        size: meta.fileSize,
+        updatedAt: String(meta.updatedAt ?? meta.createdAt),
+      }))
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  }
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -361,6 +425,13 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
  * Note: This includes the binaryData as Base64 strings - use sparingly
  */
 export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocument[]> {
+  const fallback = await getFallbackStorage();
+  if (fallback) {
+    const metadata = await fallback.getAllMetadata();
+    const serialized = await Promise.all(metadata.map((meta) => fallback.getSerializedById(meta.id)));
+    return serialized.filter((doc): doc is SerializedBinaryDocument => doc !== null);
+  }
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -414,6 +485,9 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
  * Get all document metadata only (without binary data, for fast listing)
  */
 export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]> {
+  const fallback = await getFallbackStorage();
+  if (fallback) return fallback.getAllMetadata();
+
   const db = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -830,7 +904,6 @@ class IndexedDBBinaryDocumentStorage implements IBinaryDocumentStorage {
 // Storage Factory with Automatic Fallback
 // =============================================================================
 
-import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
 import { isIndexedDBAvailable } from "@/core/lib/storage/database";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
