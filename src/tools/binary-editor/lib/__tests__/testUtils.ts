@@ -6,7 +6,6 @@
  */
 
 import type { BinarySnapshot, IBinarySnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
-import type { ICharacterStorageAdapter } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { MAX_SNAPSHOTS_PER_DOCUMENT } from "@/tools/binary-editor/lib/storage/keys";
 
 /**
@@ -71,63 +70,5 @@ export function createMockSnapshotStorage(): IBinarySnapshotStorage {
     renameSnapshot,
     getSnapshotCount,
     isAtSnapshotCapacity,
-  };
-}
-
-/**
- * Create an in-memory character storage adapter for useCharacterRomSync
- */
-export function createMockCharacterStorage(
-  initialSets: Array<{
-    id: string;
-    name: string;
-    binaryData: string;
-    config: {
-      width: number;
-      height: number;
-      bitDirection: "msb" | "lsb";
-      padding: "left" | "right";
-      byteOrder?: "big" | "little";
-    };
-  }> = [],
-): ICharacterStorageAdapter {
-  type SerializedCharacterSet = Awaited<ReturnType<ICharacterStorageAdapter["getAll"]>>[number];
-
-  const sets = new Map<string, SerializedCharacterSet>(
-    initialSets.map((set) => [
-      set.id,
-      {
-        metadata: {
-          id: set.id,
-          name: set.name,
-          description: "",
-          source: "test",
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          isBuiltIn: false,
-          manufacturer: "",
-          system: "",
-          chip: "",
-          locale: "",
-          isPinned: false,
-          notes: [],
-          origin: "created" as const,
-        },
-        config: {
-          ...set.config,
-          byteOrder: set.config.byteOrder ?? "big",
-        },
-        binaryData: set.binaryData,
-      },
-    ]),
-  );
-
-  return {
-    getAll: async () => Array.from(sets.values()),
-    getById: async (id) => sets.get(id) ?? null,
-    save: async (set) => {
-      sets.set(set.metadata.id, set);
-      return set.metadata.id;
-    },
   };
 }
