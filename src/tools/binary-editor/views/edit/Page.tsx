@@ -31,7 +31,7 @@ import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
 import { EditorHeader } from "@/tools/binary-editor/components/editor/EditorHeader";
 import { EditorFooter } from "@/tools/binary-editor/components/editor/EditorFooter";
-import { BinaryHistorySlider } from "@/tools/binary-editor/components/toolbar/BinaryHistorySlider";
+import { EditorHistorySlider } from "@/core/editor/sections/EditorHistorySlider";
 import { SnapshotsModal } from "@/tools/binary-editor/components/modals/SnapshotsModal";
 import { ShareModal } from "@/tools/binary-editor/components/modals/ShareModal";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -570,7 +570,7 @@ export function Page() {
         </div>
 
         {/* History Slider - full width */}
-        <BinaryHistorySlider
+        <EditorHistorySlider
           history={editor.history}
           currentIndex={editor.historyIndex}
           onJump={editor.jumpToHistory}
