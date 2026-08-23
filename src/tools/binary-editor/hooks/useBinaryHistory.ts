@@ -127,6 +127,13 @@ interface HistoryState {
   present: HistoryEntry;
   future: HistoryEntry[];
   currentData: Uint8Array;
+  /**
+   * Commits since the last reset. Drives the snapshot cadence: the old
+   * `(past.length + 1) % snapshotInterval` stopped firing forever once `past`
+   * pinned at maxHistory, so a long session ended up with no snapshot in the
+   * window at all.
+   */
+  commitCount: number;
 }
 
 /**
@@ -280,6 +287,7 @@ function freshState(data: Uint8Array, label: string): HistoryState {
     present: { label, timestamp: Date.now(), operation: null, snapshot: data },
     future: [],
     currentData: data,
+    commitCount: 0,
   };
 }
 
@@ -292,9 +300,11 @@ function commitEntry(
   operation: EditOperation,
   newData: Uint8Array,
   maxHistory: number,
-  snapshotInterval: number
+  snapshotInterval: number,
+  initialData: Uint8Array
 ): HistoryState {
-  const shouldSnapshot = (state.past.length + 1) % snapshotInterval === 0;
+  const commitCount = state.commitCount + 1;
+  const shouldSnapshot = commitCount % snapshotInterval === 0;
   const entry: HistoryEntry = {
     label: operation.label || `Edit at 0x${operation.offset.toString(16)}`,
     timestamp: operation.timestamp,
@@ -304,10 +314,21 @@ function commitEntry(
 
   let past = [...state.past, state.present];
   if (past.length > maxHistory) {
-    past = past.slice(-maxHistory);
+    const oldestKept = past.length - maxHistory;
+    const trimmed = past.slice(-maxHistory);
+    // Keep the timeline reconstructable: the oldest surviving entry must
+    // carry a snapshot, or every index up to the next snapshot would rebuild
+    // from the initial data with the trimmed operations missing. The pre-trim
+    // array still satisfies this invariant (its oldest entry is either the
+    // fresh-state entry or a previously materialised snapshot), so the
+    // reconstruction below is exact and `initialData` is never actually used.
+    if (!trimmed[0].snapshot) {
+      trimmed[0] = { ...trimmed[0], snapshot: reconstructDataAtIndex(past, oldestKept, initialData) };
+    }
+    past = trimmed;
   }
 
-  return { past, present: entry, future: [], currentData: newData };
+  return { past, present: entry, future: [], currentData: newData, commitCount };
 }
 
 /**
@@ -386,7 +407,7 @@ export function useBinaryHistory({
         return;
       }
 
-      commit(commitEntry(prev, operation, newData, maxHistory, snapshotInterval));
+      commit(commitEntry(prev, operation, newData, maxHistory, snapshotInterval, initialDataRef.current));
       setIsDirty(true);
       onChange?.(newData, operation);
     },
@@ -479,6 +500,7 @@ export function useBinaryHistory({
       present: lastPast,
       future: [prev.present, ...prev.future],
       currentData: newData,
+      commitCount: prev.commitCount,
     });
 
     if (reverseOp) {
@@ -505,6 +527,7 @@ export function useBinaryHistory({
       present: nextEntry,
       future: prev.future.slice(1),
       currentData: newData,
+      commitCount: prev.commitCount,
     });
 
     if (nextEntry.operation) {
@@ -535,6 +558,7 @@ export function useBinaryHistory({
         present: targetEntry,
         future: allEntries.slice(clampedIndex + 1),
         currentData: newData,
+        commitCount: prev.commitCount,
       });
     },
     [commit]
@@ -587,7 +611,7 @@ export function useBinaryHistory({
         timestamp: Date.now(),
       };
 
-      commit(commitEntry(prev, batchOp, prev.currentData, maxHistory, snapshotInterval));
+      commit(commitEntry(prev, batchOp, prev.currentData, maxHistory, snapshotInterval, initialDataRef.current));
       onChange?.(prev.currentData, batchOp);
     },
     [commit, maxHistory, snapshotInterval, onChange]

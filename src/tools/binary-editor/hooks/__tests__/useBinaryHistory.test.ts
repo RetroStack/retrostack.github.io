@@ -319,6 +319,70 @@ describe("useBinaryHistory", () => {
     });
   });
 
+  describe("timeline after trimming", () => {
+    /**
+     * Reproducer: once `past` pins at maxHistory, the old cadence
+     * `(past.length + 1) % snapshotInterval` never fires again, trimming
+     * discards the entries that held the earlier snapshots, and
+     * `jumpToHistory` silently rebuilds from the initial data plus only the
+     * surviving operations - data that never existed. The slider then commits
+     * that state and auto-save persists it.
+     */
+    it("jumpToHistory reconstructs exactly once trimming has discarded the snapshots", () => {
+      const { result } = renderHook(() =>
+        useBinaryHistory({ initialData: new Uint8Array(64), maxHistory: 20, snapshotInterval: 5 }),
+      );
+
+      // Edit k writes byte k at offset k - 45 commits against a window of 20.
+      act(() => {
+        for (let k = 1; k <= 45; k++) {
+          result.current.overwrite(k, new Uint8Array([k]));
+        }
+      });
+
+      // The timeline now holds the states after edits 25..45; index 0 is the
+      // state after edit 25: offsets 1..25 written, nothing beyond.
+      act(() => {
+        result.current.jumpToHistory(0);
+      });
+
+      const at0 = result.current.data;
+      for (let k = 1; k <= 25; k++) {
+        expect(at0[k]).toBe(k);
+      }
+      expect(at0[26]).toBe(0);
+    });
+
+    it("every timeline index reconstructs the true state after trimming", () => {
+      const { result } = renderHook(() =>
+        useBinaryHistory({ initialData: new Uint8Array(64), maxHistory: 20, snapshotInterval: 5 }),
+      );
+
+      act(() => {
+        for (let k = 1; k <= 45; k++) {
+          result.current.overwrite(k, new Uint8Array([k]));
+        }
+      });
+
+      // Index i is the state after edit 25 + i. Spot-check the middle and the
+      // ends, jumping in both directions.
+      for (const [index, lastEdit] of [
+        [10, 35],
+        [0, 25],
+        [20, 45],
+      ] as const) {
+        act(() => {
+          result.current.jumpToHistory(index);
+        });
+        const data = result.current.data;
+        for (let k = 1; k <= lastEdit; k++) {
+          expect(data[k]).toBe(k);
+        }
+        expect(data[lastEdit + 1] ?? 0).toBe(0);
+      }
+    });
+  });
+
   describe("setData and clearHistory", () => {
     it("setData replaces the data and resets history and dirty state", () => {
       const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01]) }));
