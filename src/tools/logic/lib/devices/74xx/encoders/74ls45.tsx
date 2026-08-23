@@ -1,0 +1,131 @@
+"use client";
+
+/**
+ * 74LS45 - BCD to Decimal Decoder/Driver
+ * 16-pin DIP package
+ *
+ * Pinout:
+ * 1: Y0    16: VCC (not simulated)
+ * 2: Y1    15: A
+ * 3: Y2    14: B
+ * 4: Y3    13: C
+ * 5: Y4    12: D
+ * 6: Y5    11: Y9
+ * 7: Y6    10: Y8
+ * 8: GND    9: Y7
+ *
+ * Active-low outputs (30V, 80mA sink capability)
+ * Outputs Y0-Y9 based on BCD input DCBA
+ * Invalid BCD (10-15) turns all outputs off
+ */
+
+import type {
+  DeviceContext,
+  LogicValue,
+  ComputeResults,
+} from "@/tools/logic/lib/types";
+import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
+import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
+import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import { getSingleInput } from "@/tools/logic/lib/utils";
+
+const PIN_TABLE: DipPinTable = {
+  pinCount: 16,
+  left: [
+    { name: "Y0", slot: -3.5, kind: "output" },
+    { name: "Y1", slot: -2.5, kind: "output" },
+    { name: "Y2", slot: -1.5, kind: "output" },
+    { name: "Y3", slot: -0.5, kind: "output" },
+    { name: "Y4", slot: 0.5, kind: "output" },
+    { name: "Y5", slot: 1.5, kind: "output" },
+    { name: "Y6", slot: 2.5, kind: "output" },
+  ],
+  right: [
+    { name: "A", slot: -3.5 },
+    { name: "B", slot: -2.5 },
+    { name: "C", slot: -1.5 },
+    { name: "D", slot: -0.5 },
+    { name: "Y9", slot: 0.5, kind: "output" },
+    { name: "Y8", slot: 1.5, kind: "output" },
+    { name: "Y7", slot: 2.5, kind: "output" },
+  ],
+};
+
+function Component74LS45({ x, y, mode, context }: DeviceComponentProps) {
+  return (
+    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS45" sublabel="BCD-DEC Drv" />
+  );
+}
+
+export const IC_74LS45_DEFINITION: DeviceDefinition = {
+  displayName: "74LS45",
+  description: "BCD to Decimal Decoder/Driver (16-pin DIP)",
+  isBasic: false,
+  category: "74xx-encoders",
+  ttl: true,
+  fanout: 10,
+
+  getLayout: () => dipLayout(PIN_TABLE),
+
+  compute: (context: DeviceContext): ComputeResults => {
+    const a = getSingleInput(context.input, "A") === true ? 1 : 0;
+    const b = getSingleInput(context.input, "B") === true ? 2 : 0;
+    const c = getSingleInput(context.input, "C") === true ? 4 : 0;
+    const d = getSingleInput(context.input, "D") === true ? 8 : 0;
+    const value = d + c + b + a;
+
+    // Active-low outputs, only valid for 0-9
+    const outputs: Record<string, boolean> = {
+      Y0: true, Y1: true, Y2: true, Y3: true, Y4: true,
+      Y5: true, Y6: true, Y7: true, Y8: true, Y9: true,
+    };
+
+    if (value <= 9) {
+      outputs[`Y${value}`] = false;
+    }
+
+    return [{
+      ticks: 0,
+      output: outputs,
+    }];
+  },
+
+  Component: Component74LS45,
+
+  testCases: {
+    truthTable: [
+      // BCD to decimal decode (active-low outputs)
+      { description: "BCD=0000 → Y0 low", inputs: { A: false, B: false, C: false, D: false }, expectedOutputs: { Y0: false, Y1: true, Y9: true } },
+      { description: "BCD=0001 → Y1 low", inputs: { A: true, B: false, C: false, D: false }, expectedOutputs: { Y0: true, Y1: false, Y2: true } },
+      { description: "BCD=1001 → Y9 low", inputs: { A: true, B: false, C: false, D: true }, expectedOutputs: { Y8: true, Y9: false } },
+      { description: "BCD=1010 (invalid) → all outputs high", inputs: { A: false, B: true, C: false, D: true }, expectedOutputs: { Y0: true, Y1: true, Y9: true } },
+    ],
+  },
+
+  showcaseSchematic: {
+    title: "74LS45 Demo",
+    description: "BCD to decimal decoder with active-low outputs.",
+    width: 400,
+    height: 380,
+    schematic: {
+      version: 1,
+      nextDeviceId: 6,
+      devices: [
+        { id: "D0", type: "DIP_SWITCH", x: 320, y: 120, config: { switchCount: 4 } },
+        { id: "D1", type: "74LS45", x: 180, y: 180 },
+        { id: "D2", type: "LED", x: 80, y: 120 },
+        { id: "D3", type: "LED", x: 80, y: 140 },
+        { id: "D4", type: "LED", x: 80, y: 160 },
+      ],
+      connections: [
+        { from: { deviceId: "D0", pinName: "Q0" }, to: { deviceId: "D1", pinName: "A" } },
+        { from: { deviceId: "D0", pinName: "Q1" }, to: { deviceId: "D1", pinName: "B" } },
+        { from: { deviceId: "D0", pinName: "Q2" }, to: { deviceId: "D1", pinName: "C" } },
+        { from: { deviceId: "D0", pinName: "Q3" }, to: { deviceId: "D1", pinName: "D" } },
+        { from: { deviceId: "D1", pinName: "Y0" }, to: { deviceId: "D2", pinName: "IN" } },
+        { from: { deviceId: "D1", pinName: "Y1" }, to: { deviceId: "D3", pinName: "IN" } },
+        { from: { deviceId: "D1", pinName: "Y2" }, to: { deviceId: "D4", pinName: "IN" } },
+      ],
+    },
+  },
+};

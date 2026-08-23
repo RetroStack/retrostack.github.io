@@ -1,0 +1,461 @@
+/**
+ * Decoration geometry registry.
+ *
+ * One entry per decoration type, holding everything the editor needs to know
+ * about a shape that is not rendering: its bounding box, how to move it, and
+ * how to create one from a drag gesture. The entries are plain functions with
+ * no React in them, so they can be unit-tested directly and shared between the
+ * state hook, the parser and the property panel.
+ *
+ * The registry is typed against `DecorationType`, so adding a decoration type
+ * without an entry here is a compile error.
+ */
+
+import type {
+  BezierControlPointPair,
+  BezierDecoration,
+  CircleDecoration,
+  Decoration,
+  DecorationBase,
+  DecorationStyle,
+  DecorationType,
+  EllipseDecoration,
+  ImageDecoration,
+  LineDecoration,
+  Point,
+  RectangleDecoration,
+  ResizeHandle,
+  SerializedDecoration,
+  TextDecoration,
+} from "@/tools/logic/lib/types";
+
+/** Axis-aligned bounding box in schematic coordinates. */
+export interface DecorationBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The decoration interface that carries a given `type` discriminant. */
+export type DecorationOfType<T extends DecorationType> = Extract<Decoration, { type: T }>;
+
+/** Fields every decoration carries. The parser persists these once, outside the per-type entries. */
+export type DecorationCommonFields = Pick<DecorationBase, "id" | "style" | "locked" | "zIndex" | "rotation" | "flipH" | "flipV">;
+
+/** The fields that belong to one decoration type. */
+export type DecorationTypeFields<D extends Decoration> = Omit<D, keyof DecorationCommonFields | "type">;
+
+/** The per-type part of a serialized decoration. */
+export type SerializedDecorationFields = Omit<SerializedDecoration, keyof DecorationCommonFields | "type">;
+
+/**
+ * Geometry entry for one decoration type. Method syntax is deliberate: it
+ * keeps the per-type entries assignable to the union-typed lookup below.
+ */
+export interface DecorationGeometry<D extends Decoration> {
+  type: D["type"];
+  /** Human-readable name, used by the property panel and item list. */
+  label: string;
+  /** Single-character glyph used by the item list. */
+  icon: string;
+  /** Whether the shape encloses an area that can carry a fill colour/pattern. */
+  fillable: boolean;
+  /** Bounding box, as used for alignment and distribution. */
+  bounds(decoration: D): DecorationBounds;
+  /** The field updates that move the decoration by (dx, dy). */
+  translate(decoration: D, dx: number, dy: number): Partial<D>;
+  /**
+   * A new decoration from a drag that started at `start` and ended at `end`.
+   * `style` is copied, never referenced.
+   */
+  createFromDraw(start: Point, end: Point, style: DecorationStyle): Omit<D, "id">;
+  /** The type-specific fields, copied for persistence. */
+  serialize(decoration: D): SerializedDecorationFields;
+  /** The type-specific fields read back from a file; null when a required one is missing. */
+  deserialize(data: SerializedDecoration): DecorationTypeFields<D> | null;
+  /**
+   * The field updates for dragging `handle` by (dx, dy) from the decoration's
+   * geometry at drag start. Null when the handle does not apply to the type.
+   */
+  resize(decoration: D, handle: ResizeHandle, dx: number, dy: number): Partial<D> | null;
+}
+
+type DecorationGeometryRegistry = {
+  [T in DecorationType]: DecorationGeometry<DecorationOfType<T>>;
+};
+
+function shift(point: Point, dx: number, dy: number): Point {
+  return { x: point.x + dx, y: point.y + dy };
+}
+
+function copyPoint(point: Point): Point {
+  return { x: point.x, y: point.y };
+}
+
+function boxAround(xs: number[], ys: number[]): DecorationBounds {
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  return { x: minX, y: minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
+}
+
+function dragExtent(start: Point, end: Point) {
+  return {
+    minX: Math.min(start.x, end.x),
+    minY: Math.min(start.y, end.y),
+    width: Math.abs(end.x - start.x),
+    height: Math.abs(end.y - start.y),
+  };
+}
+
+/** The eight box handles: corners and edges, named by compass direction. */
+const BOX_HANDLES = new Set<ResizeHandle>(["nw", "n", "ne", "e", "se", "s", "sw", "w"]);
+
+/** Resize a position/width/height box by one of its eight handles, keeping `minSize`. */
+function resizeBox(
+  box: { position: Point; width: number; height: number },
+  handle: ResizeHandle,
+  dx: number,
+  dy: number,
+  minSize: number
+): { position: Point; width: number; height: number } | null {
+  if (!BOX_HANDLES.has(handle)) return null;
+  let { x, y } = box.position;
+  let { width, height } = box;
+  if (handle.includes("w")) {
+    x += dx;
+    width -= dx;
+  }
+  if (handle.includes("e")) width += dx;
+  if (handle.includes("n")) {
+    y += dy;
+    height -= dy;
+  }
+  if (handle.includes("s")) height += dy;
+  return { position: { x, y }, width: Math.max(width, minSize), height: Math.max(height, minSize) };
+}
+
+/** Index from a `point-N` / `cp1-N` / `cp2-N` handle. */
+function handleIndex(handle: string, prefix: string): number {
+  return parseInt(handle.slice(prefix.length), 10);
+}
+
+/** Every point a bezier passes through or is pulled by, multi-segment form first. */
+function bezierPoints(decoration: BezierDecoration): Point[] {
+  if (decoration.points && decoration.controlPoints) {
+    return [...decoration.points, ...decoration.controlPoints.flatMap((pair) => [pair.cp1, pair.cp2])];
+  }
+  return [decoration.start, decoration.end, decoration.controlPoint1, decoration.controlPoint2];
+}
+
+const line: DecorationGeometry<LineDecoration> = {
+  type: "line",
+  label: "Line",
+  icon: "╱",
+  fillable: false,
+  bounds: (d) => boxAround([d.start.x, d.end.x], [d.start.y, d.end.y]),
+  translate: (d, dx, dy) => ({ start: shift(d.start, dx, dy), end: shift(d.end, dx, dy) }),
+  createFromDraw: (start, end, style) => ({ type: "line", style: { ...style }, start, end }),
+  serialize: (d) => ({ start: copyPoint(d.start), end: copyPoint(d.end) }),
+  deserialize: (data) => (data.start && data.end ? { start: copyPoint(data.start), end: copyPoint(data.end) } : null),
+  resize: (d, handle, dx, dy) => {
+    if (handle === "start") return { start: shift(d.start, dx, dy) };
+    if (handle === "end") return { end: shift(d.end, dx, dy) };
+    return null;
+  },
+};
+
+const rectangle: DecorationGeometry<RectangleDecoration> = {
+  type: "rectangle",
+  label: "Rectangle",
+  icon: "▢",
+  fillable: true,
+  bounds: (d) => ({ x: d.position.x, y: d.position.y, width: d.width, height: d.height }),
+  translate: (d, dx, dy) => ({ position: shift(d.position, dx, dy) }),
+  createFromDraw: (start, end, style) => {
+    const { minX, minY, width, height } = dragExtent(start, end);
+    return { type: "rectangle", style: { ...style }, position: { x: minX, y: minY }, width, height };
+  },
+  serialize: (d) => ({ position: copyPoint(d.position), width: d.width, height: d.height, cornerRadius: d.cornerRadius }),
+  deserialize: (data) =>
+    !data.position || data.width === undefined || data.height === undefined
+      ? null
+      : { position: copyPoint(data.position), width: data.width, height: data.height, cornerRadius: data.cornerRadius },
+  resize: (d, handle, dx, dy) => resizeBox(d, handle, dx, dy, 10),
+};
+
+const circle: DecorationGeometry<CircleDecoration> = {
+  type: "circle",
+  label: "Circle",
+  icon: "○",
+  fillable: true,
+  bounds: (d) => ({ x: d.center.x - d.radius, y: d.center.y - d.radius, width: d.radius * 2, height: d.radius * 2 }),
+  translate: (d, dx, dy) => ({ center: shift(d.center, dx, dy) }),
+  createFromDraw: (start, end, style) => {
+    const { width, height } = dragExtent(start, end);
+    const radius = Math.sqrt(width * width + height * height) / 2;
+    return { type: "circle", style: { ...style }, center: start, radius: Math.max(radius, 10) };
+  },
+  serialize: (d) => ({ center: copyPoint(d.center), radius: d.radius, startAngle: d.startAngle, endAngle: d.endAngle }),
+  deserialize: (data) =>
+    !data.center || data.radius === undefined
+      ? null
+      : { center: copyPoint(data.center), radius: data.radius, startAngle: data.startAngle, endAngle: data.endAngle },
+  resize: (d, handle, dx) => (handle === "radius" ? { radius: Math.max(10, d.radius + dx) } : null),
+};
+
+const ellipse: DecorationGeometry<EllipseDecoration> = {
+  type: "ellipse",
+  label: "Ellipse",
+  icon: "◯",
+  fillable: true,
+  bounds: (d) => ({ x: d.center.x - d.radiusX, y: d.center.y - d.radiusY, width: d.radiusX * 2, height: d.radiusY * 2 }),
+  translate: (d, dx, dy) => ({ center: shift(d.center, dx, dy) }),
+  createFromDraw: (start, end, style) => {
+    const { width, height } = dragExtent(start, end);
+    return {
+      type: "ellipse",
+      style: { ...style },
+      center: start,
+      radiusX: Math.max(width / 2, 10),
+      radiusY: Math.max(height / 2, 10),
+    };
+  },
+  serialize: (d) => ({ center: copyPoint(d.center), radiusX: d.radiusX, radiusY: d.radiusY, startAngle: d.startAngle, endAngle: d.endAngle }),
+  deserialize: (data) =>
+    !data.center || data.radiusX === undefined || data.radiusY === undefined
+      ? null
+      : { center: copyPoint(data.center), radiusX: data.radiusX, radiusY: data.radiusY, startAngle: data.startAngle, endAngle: data.endAngle },
+  resize: (d, handle, dx, dy) => {
+    if (handle === "radiusX") return { radiusX: Math.max(10, d.radiusX + dx) };
+    if (handle === "radiusY") return { radiusY: Math.max(10, d.radiusY + dy) };
+    return null;
+  },
+};
+
+const text: DecorationGeometry<TextDecoration> = {
+  type: "text",
+  label: "Text",
+  icon: "T",
+  fillable: false,
+  // Text is not measured; this is the estimate the alignment tools have always used.
+  bounds: (d) => ({ x: d.position.x, y: d.position.y - d.fontSize, width: d.text.length * d.fontSize * 0.6, height: d.fontSize }),
+  translate: (d, dx, dy) => ({ position: shift(d.position, dx, dy) }),
+  createFromDraw: (start, _end, style) => ({
+    type: "text",
+    style: { ...style },
+    position: start,
+    text: "Text",
+    fontSize: 14,
+    fontFamily: "sans-serif",
+  }),
+  serialize: (d) => ({
+    position: copyPoint(d.position),
+    text: d.text,
+    fontSize: d.fontSize,
+    fontFamily: d.fontFamily,
+    fontWeight: d.fontWeight,
+    fontStyle: d.fontStyle,
+    textDecoration: d.textDecoration,
+    textAnchor: d.textAnchor,
+    textColor: d.textColor,
+    backgroundColor: d.backgroundColor,
+    borderColor: d.borderColor,
+    borderWidth: d.borderWidth,
+    borderStyle: d.borderStyle,
+    padding: d.padding,
+  }),
+  // `text === undefined`, not `!text`: an empty string is a legal text
+  // decoration, and treating it as missing made a cleared text vanish on reload.
+  deserialize: (data) =>
+    !data.position || data.text === undefined || data.fontSize === undefined || !data.fontFamily
+      ? null
+      : {
+          position: copyPoint(data.position),
+          text: data.text,
+          fontSize: data.fontSize,
+          fontFamily: data.fontFamily,
+          fontWeight: data.fontWeight,
+          fontStyle: data.fontStyle,
+          textDecoration: data.textDecoration,
+          textAnchor: data.textAnchor,
+          textColor: data.textColor,
+          backgroundColor: data.backgroundColor,
+          borderColor: data.borderColor,
+          borderWidth: data.borderWidth,
+          borderStyle: data.borderStyle,
+          padding: data.padding,
+        },
+  // Text is sized by its font, not by handles; it only moves.
+  resize: () => null,
+};
+
+const bezier: DecorationGeometry<BezierDecoration> = {
+  type: "bezier",
+  label: "Bezier Curve",
+  icon: "∿",
+  fillable: false,
+  bounds: (d) => {
+    const points = bezierPoints(d);
+    return boxAround(points.map((p) => p.x), points.map((p) => p.y));
+  },
+  translate: (d, dx, dy) => ({
+    start: shift(d.start, dx, dy),
+    end: shift(d.end, dx, dy),
+    controlPoint1: shift(d.controlPoint1, dx, dy),
+    controlPoint2: shift(d.controlPoint2, dx, dy),
+    ...(d.points ? { points: d.points.map((p) => shift(p, dx, dy)) } : {}),
+    ...(d.controlPoints
+      ? { controlPoints: d.controlPoints.map((pair) => ({ cp1: shift(pair.cp1, dx, dy), cp2: shift(pair.cp2, dx, dy) })) }
+      : {}),
+  }),
+  createFromDraw: (start, end, style) => {
+    const { width, height } = dragExtent(start, end);
+    const cpOffset = Math.max(width, height) * 0.3;
+    return {
+      type: "bezier",
+      style: { ...style },
+      start,
+      end,
+      controlPoint1: { x: start.x + (end.x - start.x) * 0.25, y: start.y - cpOffset },
+      controlPoint2: { x: start.x + (end.x - start.x) * 0.75, y: end.y - cpOffset },
+    };
+  },
+  // Multi-segment geometry plus the two-point form, so older builds can still
+  // read the file and a four-point curve does not reload as a two-point one.
+  serialize: (d) => ({
+    points: d.points?.map(copyPoint),
+    controlPoints: d.controlPoints?.map((pair) => ({ cp1: copyPoint(pair.cp1), cp2: copyPoint(pair.cp2) })),
+    start: copyPoint(d.start),
+    end: copyPoint(d.end),
+    controlPoint1: copyPoint(d.controlPoint1),
+    controlPoint2: copyPoint(d.controlPoint2),
+  }),
+  deserialize: (data) =>
+    !data.start || !data.end || !data.controlPoint1 || !data.controlPoint2
+      ? null
+      : {
+          start: copyPoint(data.start),
+          end: copyPoint(data.end),
+          controlPoint1: copyPoint(data.controlPoint1),
+          controlPoint2: copyPoint(data.controlPoint2),
+          points: data.points?.map(copyPoint),
+          controlPoints: data.controlPoints?.map((pair) => ({ cp1: copyPoint(pair.cp1), cp2: copyPoint(pair.cp2) })),
+        },
+  resize: (d, handle, dx, dy) => {
+    // Work on the multi-segment form; a two-point curve is one segment.
+    const hasSegments = d.points && d.points.length >= 2 && d.controlPoints;
+    const points: Point[] = hasSegments ? d.points!.map(copyPoint) : [copyPoint(d.start), copyPoint(d.end)];
+    const controlPoints: BezierControlPointPair[] = hasSegments
+      ? d.controlPoints!.map((pair) => ({ cp1: copyPoint(pair.cp1), cp2: copyPoint(pair.cp2) }))
+      : [{ cp1: copyPoint(d.controlPoint1), cp2: copyPoint(d.controlPoint2) }];
+
+    const movePoint = (index: number) => {
+      if (index >= 0 && index < points.length) points[index] = shift(points[index], dx, dy);
+    };
+    const moveControl = (index: number, which: "cp1" | "cp2") => {
+      if (index >= 0 && index < controlPoints.length) controlPoints[index][which] = shift(controlPoints[index][which], dx, dy);
+    };
+
+    if (handle === "start") movePoint(0);
+    else if (handle === "end") movePoint(points.length - 1);
+    else if (handle === "cp1") moveControl(0, "cp1");
+    else if (handle === "cp2") moveControl(0, "cp2");
+    else if (handle.startsWith("point-")) movePoint(handleIndex(handle, "point-"));
+    else if (handle.startsWith("cp1-")) moveControl(handleIndex(handle, "cp1-"), "cp1");
+    else if (handle.startsWith("cp2-")) moveControl(handleIndex(handle, "cp2-"), "cp2");
+    else return null;
+
+    return {
+      points,
+      controlPoints,
+      // The two-point fields mirror the first and last anchors for older readers.
+      start: points[0],
+      end: points[points.length - 1],
+      controlPoint1: controlPoints[0].cp1,
+      controlPoint2: controlPoints[0].cp2,
+    };
+  },
+};
+
+const image: DecorationGeometry<ImageDecoration> = {
+  type: "image",
+  label: "Image",
+  icon: "▣",
+  fillable: false,
+  bounds: (d) => ({ x: d.position.x, y: d.position.y, width: d.width, height: d.height }),
+  translate: (d, dx, dy) => ({ position: shift(d.position, dx, dy) }),
+  // A placeholder frame; the image itself is uploaded through the property panel.
+  createFromDraw: (start, end, style) => {
+    const { minX, minY, width, height } = dragExtent(start, end);
+    return {
+      type: "image",
+      style: { ...style },
+      position: { x: minX, y: minY },
+      width: Math.max(width, 50),
+      height: Math.max(height, 50),
+      imageData: "",
+      preserveAspectRatio: true,
+    };
+  },
+  serialize: (d) => ({
+    position: copyPoint(d.position),
+    width: d.width,
+    height: d.height,
+    imageData: d.imageData,
+    filename: d.filename,
+    preserveAspectRatio: d.preserveAspectRatio,
+    borderRadius: d.borderRadius,
+  }),
+  deserialize: (data) =>
+    !data.position || data.width === undefined || data.height === undefined || !data.imageData
+      ? null
+      : {
+          position: copyPoint(data.position),
+          width: data.width,
+          height: data.height,
+          imageData: data.imageData,
+          filename: data.filename,
+          preserveAspectRatio: data.preserveAspectRatio,
+          borderRadius: data.borderRadius,
+        },
+  resize: (d, handle, dx, dy) => resizeBox(d, handle, dx, dy, 20),
+};
+
+export const DECORATION_GEOMETRY: DecorationGeometryRegistry = {
+  line,
+  rectangle,
+  circle,
+  ellipse,
+  text,
+  bezier,
+  image,
+};
+
+/** The geometry entry for a decoration, narrowed to its type. */
+export function getDecorationGeometry<D extends Decoration>(decoration: D): DecorationGeometry<D> {
+  // The registry is indexed by the same discriminant D carries; the cast only
+  // restates that relationship for the compiler.
+  return DECORATION_GEOMETRY[decoration.type] as unknown as DecorationGeometry<D>;
+}
+
+export function getDecorationBounds(decoration: Decoration): DecorationBounds {
+  return getDecorationGeometry(decoration).bounds(decoration);
+}
+
+export function translateDecoration<D extends Decoration>(decoration: D, dx: number, dy: number): Partial<D> {
+  return getDecorationGeometry(decoration).translate(decoration, dx, dy);
+}
+
+export function resizeDecoration<D extends Decoration>(decoration: D, handle: ResizeHandle, dx: number, dy: number): Partial<D> | null {
+  return getDecorationGeometry(decoration).resize(decoration, handle, dx, dy);
+}
+
+export function createDecorationFromDraw<T extends DecorationType>(
+  type: T,
+  start: Point,
+  end: Point,
+  style: DecorationStyle
+): Omit<DecorationOfType<T>, "id"> {
+  return DECORATION_GEOMETRY[type].createFromDraw(start, end, style) as Omit<DecorationOfType<T>, "id">;
+}

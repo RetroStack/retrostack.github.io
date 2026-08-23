@@ -1,0 +1,107 @@
+/** @jest-environment jsdom */
+
+/**
+ * Every decoration type must render on the canvas and while being drawn.
+ * Before the index existed, the draw preview and the layer dispatched through
+ * switches whose `default:` branch returned null, so a type could be added
+ * without either - bezier and image had no draw preview at all.
+ */
+
+import { render } from "@testing-library/react";
+import { DECORATION_DEFINITIONS, getDecorationDefinition } from "@/tools/logic/components/decorations/decoration-index";
+import { DECORATION_GEOMETRY } from "@/tools/logic/lib/decoration-geometry";
+import { DecorationDrawPreview } from "@/tools/logic/components/decorations/DecorationDrawPreview";
+import type { Decoration, DecorationType } from "@/tools/logic/lib/types";
+
+// The bezier component reads bezier edit mode from the schematic context.
+jest.mock("@/tools/logic/lib/SchematicContext", () => ({
+  useSchematicMode: () => ({ bezierEditMode: false }),
+  useSchematicDocument: () => ({ addBezierPoint: jest.fn(), removeBezierPoint: jest.fn() }),
+}));
+
+// jsdom does not implement SVG geometry; the text component measures itself with getBBox.
+beforeAll(() => {
+  Object.defineProperty(SVGElement.prototype, "getBBox", {
+    configurable: true,
+    value: () => ({ x: 0, y: 0, width: 40, height: 12 }),
+  });
+});
+
+const style = { strokeColor: "#abcdef", strokeWidth: 2, opacity: 1 };
+
+const samples: Decoration[] = [
+  { id: "R1", type: "line", style, start: { x: 0, y: 0 }, end: { x: 50, y: 50 } },
+  { id: "R2", type: "rectangle", style, position: { x: 10, y: 10 }, width: 40, height: 30 },
+  { id: "R3", type: "circle", style, center: { x: 30, y: 30 }, radius: 15 },
+  { id: "R4", type: "ellipse", style, center: { x: 30, y: 30 }, radiusX: 20, radiusY: 10 },
+  { id: "R5", type: "text", style, position: { x: 5, y: 20 }, text: "label", fontSize: 12, fontFamily: "sans-serif" },
+  {
+    id: "R6",
+    type: "bezier",
+    style,
+    start: { x: 0, y: 0 },
+    end: { x: 60, y: 0 },
+    controlPoint1: { x: 20, y: -20 },
+    controlPoint2: { x: 40, y: 20 },
+  },
+  { id: "R7", type: "image", style, position: { x: 0, y: 0 }, width: 80, height: 40, imageData: "data:image/png;base64,iVBORw0KGgo=" },
+];
+
+const types = Object.keys(DECORATION_GEOMETRY) as DecorationType[];
+
+describe("decoration index", () => {
+  it("has an entry for every geometry entry, sharing the geometry object", () => {
+    expect(Object.keys(DECORATION_DEFINITIONS).sort()).toEqual([...types].sort());
+    for (const type of types) {
+      expect(DECORATION_DEFINITIONS[type].geometry).toBe(DECORATION_GEOMETRY[type]);
+    }
+  });
+
+  it.each(samples.map((d) => [d.type, d] as const))("renders a %s decoration on the canvas", (_type, decoration) => {
+    const { Component } = getDecorationDefinition(decoration);
+    const { container } = render(
+      <svg>
+        <Component decoration={decoration} isSelected={true} />
+      </svg>
+    );
+    expect(container.querySelector("svg")!.childElementCount).toBeGreaterThan(0);
+  });
+
+  it.each(samples.map((d) => [d.type, d] as const))("marks a selected %s's highlight and handles for export exclusion", (_type, decoration) => {
+    const { Component } = getDecorationDefinition(decoration);
+    const { container } = render(
+      <svg>
+        <Component decoration={decoration} isSelected={true} />
+      </svg>
+    );
+    const excluded = container.querySelectorAll("[data-export-exclude]");
+    expect(excluded.length).toBeGreaterThan(0);
+    excluded.forEach((node) => node.remove());
+    // The selection blue must be gone with them; the decoration itself stays.
+    expect(container.innerHTML).not.toContain("#3b82f6");
+    expect(container.querySelector("svg")!.childElementCount).toBeGreaterThan(0);
+  });
+
+  it.each(types)("renders a %s draw preview", (type) => {
+    const { container } = render(
+      <svg>
+        <DecorationDrawPreview
+          drawState={{ isDrawing: true, tool: type, startPoint: { x: 10, y: 10 }, currentPoint: { x: 70, y: 50 } }}
+          style={style}
+        />
+      </svg>
+    );
+    const preview = container.querySelector("svg")!;
+    expect(preview.childElementCount).toBeGreaterThan(0);
+    expect(preview.innerHTML).toContain("#abcdef");
+  });
+
+  it("renders nothing while no drawing is in progress", () => {
+    const { container } = render(
+      <svg>
+        <DecorationDrawPreview drawState={{ isDrawing: false, tool: null, startPoint: null, currentPoint: null }} style={style} />
+      </svg>
+    );
+    expect(container.querySelector("svg")!.childElementCount).toBe(0);
+  });
+});

@@ -1,0 +1,303 @@
+"use client";
+
+/**
+ * RAM (Random Access Memory) device definition
+ * Configurable address width and data width
+ * Async read, sync write on WE rising edge
+ * OE controls output (high-Z when disabled)
+ */
+
+import type {
+  DeviceContext,
+  PinConfiguration,
+  LogicValue,
+  ComputeResults,
+} from "@/tools/logic/lib/types";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import { InputPinLine } from "@/tools/logic/components/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { isRisingEdge, getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
+
+const PIN_LENGTH = 20;
+const PIN_SPACING = 16;
+const BODY_WIDTH = 70;
+const MIN_HEIGHT = 120;
+
+function calculateHeight(addrBits: number, dataBits: number): number {
+  const addrHeight = addrBits * PIN_SPACING;
+  const dataHeight = dataBits * PIN_SPACING;
+  const needed = Math.max(addrHeight, dataHeight) + PIN_SPACING * 3;
+  return Math.max(MIN_HEIGHT, needed);
+}
+
+function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
+  const addrBits = (context.config.get("addrBits") ?? 4) as number;
+  const dataBits = (context.config.get("dataBits") ?? 8) as number;
+  const height = calculateHeight(addrBits, dataBits);
+
+  const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2 - 10;
+  const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;
+
+  // Control pins
+  const weValue = getRawInput(context.input, context.pinConfig, "WE");
+  const oeValue = getRawInput(context.input, context.pinConfig, "OE");
+  const weOpts = context.pinConfig.get("WE") ?? {};
+  const oeOpts = context.pinConfig.get("OE") ?? {};
+
+  // Address pins
+  const addrPins = [];
+  for (let i = 0; i < addrBits; i++) {
+    const pinY = addrStartY + i * PIN_SPACING;
+    const value = getRawInput(context.input, context.pinConfig, `A${i}`);
+    const opts = context.pinConfig.get(`A${i}`) ?? {};
+    addrPins.push({ index: i, pinY, value, opts });
+  }
+
+  // Data input pins
+  const dinPins = [];
+  for (let i = 0; i < dataBits; i++) {
+    const pinY = dataStartY + i * PIN_SPACING;
+    const value = getRawInput(context.input, context.pinConfig, `D${i}`);
+    const opts = context.pinConfig.get(`D${i}`) ?? {};
+    dinPins.push({ index: i, pinY, value, opts });
+  }
+
+  // Data output pins
+  const doutPins = [];
+  for (let i = 0; i < dataBits; i++) {
+    const pinY = dataStartY + i * PIN_SPACING;
+    const value = context.output.get(`Q${i}`);
+    const opts = context.pinConfig.get(`Q${i}`) ?? {};
+    doutPins.push({ index: i, pinY, value, opts });
+  }
+
+  const isActive = mode === "run" && oeValue === true;
+  const fillColor = isActive ? "rgba(34, 197, 94, 0.05)" : "transparent";
+
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      {/* Control pins (top) */}
+      <InputPinLine wireX={BODY_WIDTH / 2 - 12} wireY={-height / 2 - PIN_LENGTH} orientation="up" length={PIN_LENGTH}
+        inverted={weOpts.inverted ?? false} terminated={weOpts.terminated ?? false} value={weValue} mode={mode} />
+      <text x={BODY_WIDTH / 2 - 18} y={-height / 2 + 12} fill="white" fontSize={7} fontFamily="monospace">WE</text>
+
+      <InputPinLine wireX={BODY_WIDTH / 2 + 12} wireY={-height / 2 - PIN_LENGTH} orientation="up" length={PIN_LENGTH}
+        inverted={oeOpts.inverted ?? false} terminated={oeOpts.terminated ?? false} value={oeValue} mode={mode} />
+      <text x={BODY_WIDTH / 2 + 6} y={-height / 2 + 12} fill="white" fontSize={7} fontFamily="monospace">OE</text>
+
+      {/* Address pins (left side, top) */}
+      {addrPins.map(({ index, pinY, value, opts }) => (
+        <g key={`A${index}`}>
+          <InputPinLine wireX={-PIN_LENGTH} wireY={pinY} orientation="left" length={PIN_LENGTH}
+            inverted={opts.inverted ?? false} terminated={opts.terminated ?? false} value={value} mode={mode} />
+          <text x={4} y={pinY + 3} fill="white" fontSize={7} fontFamily="monospace">A{index}</text>
+        </g>
+      ))}
+
+      {/* Data input pins (left side, bottom) */}
+      {dinPins.map(({ index, pinY, value, opts }) => (
+        <g key={`D${index}`}>
+          <InputPinLine wireX={-PIN_LENGTH} wireY={pinY + height / 4} orientation="left" length={PIN_LENGTH}
+            inverted={opts.inverted ?? false} terminated={opts.terminated ?? false} value={value} mode={mode} />
+          <text x={4} y={pinY + height / 4 + 3} fill="white" fontSize={7} fontFamily="monospace">D{index}</text>
+        </g>
+      ))}
+
+      {/* Data output pins (right side) */}
+      {doutPins.map(({ index, pinY, value, opts }) => (
+        <g key={`Q${index}`}>
+          <OutputPinLine bodyX={BODY_WIDTH} bodyY={pinY} orientation="right" length={PIN_LENGTH}
+            inverted={opts.inverted ?? false} openCollector={opts.openCollector ?? false}
+            terminated={opts.terminated ?? false} value={value} mode={mode} />
+          <text x={BODY_WIDTH - 14} y={pinY + 3} fill="white" fontSize={7} fontFamily="monospace">Q{index}</text>
+        </g>
+      ))}
+
+      {/* Body */}
+      <rect x={0} y={-height / 2} width={BODY_WIDTH} height={height}
+        fill={fillColor} stroke="white" strokeWidth={2} />
+
+      {/* Label */}
+      <text x={BODY_WIDTH / 2} y={height / 2 - 10} fill="white" fontSize={10} fontFamily="monospace" textAnchor="middle">
+        RAM
+      </text>
+      <text x={BODY_WIDTH / 2} y={height / 2 - 22} fill="white" fontSize={7} fontFamily="monospace" textAnchor="middle" opacity={0.7}>
+        {Math.pow(2, addrBits)}×{dataBits}
+      </text>
+    </g>
+  );
+}
+
+export const RAM_DEFINITION: DeviceDefinition = {
+  displayName: "RAM",
+  description: "Random Access Memory with async read, sync write",
+  isBasic: false,
+  category: "memory",
+
+  getLayout: (config) => {
+    const addrBits = config.get("addrBits") ?? 4;
+    const dataBits = config.get("dataBits") ?? 8;
+    const height = calculateHeight(addrBits, dataBits);
+    const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2 - 10;
+    const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;
+
+    const pins: PinConfiguration = {
+      WE: { x: BODY_WIDTH / 2 - 12, y: -height / 2 - PIN_LENGTH, direction: "input" },
+      OE: { x: BODY_WIDTH / 2 + 12, y: -height / 2 - PIN_LENGTH, direction: "input" },
+    };
+
+    // Address pins
+    for (let i = 0; i < addrBits; i++) {
+      pins[`A${i}`] = { x: -PIN_LENGTH, y: addrStartY + i * PIN_SPACING, direction: "input" };
+    }
+
+    // Data input pins
+    for (let i = 0; i < dataBits; i++) {
+      pins[`D${i}`] = { x: -PIN_LENGTH, y: dataStartY + i * PIN_SPACING + height / 4, direction: "input" };
+    }
+
+    // Data output pins
+    for (let i = 0; i < dataBits; i++) {
+      pins[`Q${i}`] = { x: BODY_WIDTH + PIN_LENGTH, y: dataStartY + i * PIN_SPACING, direction: "output", initiator: false };
+    }
+
+    return { width: BODY_WIDTH, height, pins };
+  },
+
+  getInitialConfig: () => ({
+    addrBits: 4,  // 16 addresses
+    dataBits: 4,  // 4-bit data
+  }),
+
+  getConfigMetadata: (): ConfigMetadata => ({
+    addrBits: { type: "integer", min: 2, max: 6, label: "Address Bits", description: "2^N memory locations" },
+    dataBits: { type: "integer", min: 1, max: 8, label: "Data Bits" },
+  }),
+
+  getInitialState: () => ({
+    memory: {} as Record<number, number>,
+    prevWE: false,
+  }),
+
+  compute: (context: DeviceContext): ComputeResults => {
+    const addrBits = (context.config.get("addrBits") ?? 4) as number;
+    const dataBits = (context.config.get("dataBits") ?? 4) as number;
+    const maxAddr = (1 << addrBits) - 1;
+    const dataMask = (1 << dataBits) - 1;
+
+    const we = getSingleInput(context.input, "WE");
+    const oe = getSingleInput(context.input, "OE");
+    const prevWE = context.state.get("prevWE") as LogicValue;
+    const memory = { ...(context.state.get("memory") as Record<number, number> ?? {}) };
+
+    // Calculate address
+    let addr = 0;
+    let addrValid = true;
+    for (let i = 0; i < addrBits; i++) {
+      const a = getSingleInput(context.input, `A${i}`);
+      if (a === undefined || a === null) {
+        addrValid = false;
+        break;
+      }
+      if (a === true) addr |= 1 << i;
+    }
+
+    // Write on WE rising edge
+    if (addrValid && isRisingEdge(prevWE, we)) {
+      let data = 0;
+      for (let i = 0; i < dataBits; i++) {
+        const d = getSingleInput(context.input, `D${i}`);
+        if (d === true) data |= 1 << i;
+      }
+      memory[addr] = data & dataMask;
+    }
+
+    // Read (async)
+    const output: Record<string, LogicValue> = {};
+    if (!addrValid) {
+      for (let i = 0; i < dataBits; i++) {
+        output[`Q${i}`] = undefined;
+      }
+    } else if (oe !== true) {
+      // Output disabled - high-Z
+      for (let i = 0; i < dataBits; i++) {
+        output[`Q${i}`] = null;
+      }
+    } else {
+      const data = memory[addr] ?? 0;
+      for (let i = 0; i < dataBits; i++) {
+        output[`Q${i}`] = ((data >> i) & 1) === 1;
+      }
+    }
+
+    return [{ ticks: 0, output, state: { memory, prevWE: we } }];
+  },
+
+  Component: RAMComponent,
+
+  testCases: {
+    sequences: [
+      {
+        description: "Write and read back data",
+        config: { addrBits: 2, dataBits: 4 },
+        steps: [
+          { tick: 0, inputs: { WE: false, OE: true, A0: false, A1: false, D0: true, D1: true, D2: false, D3: false } },
+          { tick: 1, inputs: { WE: true, OE: true, A0: false, A1: false, D0: true, D1: true, D2: false, D3: false } },
+          { tick: 2, inputs: { WE: false, OE: true, A0: false, A1: false, D0: false, D1: false, D2: false, D3: false }, expectedOutputs: { Q0: true, Q1: true, Q2: false, Q3: false } },
+        ],
+      },
+      {
+        description: "OE=LOW produces high-Z outputs",
+        config: { addrBits: 2, dataBits: 4 },
+        steps: [
+          { tick: 0, inputs: { WE: false, OE: false, A0: false, A1: false, D0: false, D1: false, D2: false, D3: false }, expectedOutputs: { Q0: null, Q1: null, Q2: null, Q3: null } },
+        ],
+      },
+      {
+        description: "Write to different addresses",
+        config: { addrBits: 2, dataBits: 4 },
+        steps: [
+          { tick: 0, inputs: { WE: false, OE: true, A0: false, A1: false, D0: true, D1: false, D2: false, D3: false } },
+          { tick: 1, inputs: { WE: true, OE: true, A0: false, A1: false, D0: true, D1: false, D2: false, D3: false } },
+          { tick: 2, inputs: { WE: false, OE: true, A0: true, A1: false, D0: false, D1: true, D2: false, D3: false } },
+          { tick: 3, inputs: { WE: true, OE: true, A0: true, A1: false, D0: false, D1: true, D2: false, D3: false } },
+          { tick: 4, inputs: { WE: false, OE: true, A0: false, A1: false, D0: false, D1: false, D2: false, D3: false }, expectedOutputs: { Q0: true, Q1: false, Q2: false, Q3: false } },
+          { tick: 5, inputs: { WE: false, OE: true, A0: true, A1: false, D0: false, D1: false, D2: false, D3: false }, expectedOutputs: { Q0: false, Q1: true, Q2: false, Q3: false } },
+        ],
+      },
+      {
+        description: "Unwritten address reads as zero",
+        config: { addrBits: 2, dataBits: 4 },
+        steps: [
+          { tick: 0, inputs: { WE: false, OE: true, A0: true, A1: true, D0: false, D1: false, D2: false, D3: false }, expectedOutputs: { Q0: false, Q1: false, Q2: false, Q3: false } },
+        ],
+      },
+    ],
+  },
+
+  showcaseSchematic: {
+    title: "RAM Demo",
+    description: "16×4 RAM. Set address and data, pulse WE to write. OE enables read output.",
+    width: 400,
+    height: 400,
+    schematic: {
+      version: 1,
+      nextDeviceId: 8,
+      devices: [
+        { id: "D0", type: "DIP_SWITCH", x: 50, y: 100, config: { switchCount: 4 } },
+        { id: "D1", type: "DIP_SWITCH", x: 50, y: 220, config: { switchCount: 4 } },
+        { id: "D2", type: "VCC", x: 180, y: 30 },
+        { id: "D3", type: "VCC", x: 220, y: 30 },
+        { id: "D4", type: "RAM", x: 180, y: 180, config: { addrBits: 4, dataBits: 4 } },
+        { id: "D5", type: "LED", x: 320, y: 120 },
+        { id: "D6", type: "LED", x: 320, y: 160 },
+      ],
+      connections: [
+        { from: { deviceId: "D2", pinName: "OUT" }, to: { deviceId: "D4", pinName: "WE" } },
+        { from: { deviceId: "D3", pinName: "OUT" }, to: { deviceId: "D4", pinName: "OE" } },
+        { from: { deviceId: "D4", pinName: "Q0" }, to: { deviceId: "D5", pinName: "IN" } },
+        { from: { deviceId: "D4", pinName: "Q1" }, to: { deviceId: "D6", pinName: "IN" } },
+      ],
+    },
+  },
+};

@@ -1,0 +1,105 @@
+"use client";
+
+/**
+ * ShowcaseSchematicViewer - Renders a single device showcase schematic
+ *
+ * Displays the schematic title, description, and an interactive simulation.
+ */
+
+import { LogicSchematicLoader } from "@/tools/logic/components/LogicSchematicLoader";
+import type { ShowcaseSchematic } from "@/tools/logic/lib/devices";
+
+export interface ShowcaseSchematicViewerProps {
+  /** The showcase schematic to display */
+  showcase: ShowcaseSchematic;
+  /** Device type key for identification */
+  deviceType: string;
+  /** Hide the header (title/description) - useful when shown in full-page view */
+  hideHeader?: boolean;
+}
+
+/**
+ * ShowcaseSchematicViewer component
+ *
+ * Renders a showcase schematic with its title, description, and interactive simulation.
+ */
+export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: ShowcaseSchematicViewerProps) {
+  const schematicJson = JSON.stringify(showcase.schematic);
+
+  return (
+    <div
+      style={{
+        backgroundColor: "#1a1a2e",
+        borderRadius: hideHeader ? 0 : 8,
+        overflow: "hidden",
+        border: hideHeader ? "none" : "1px solid #333",
+        height: hideHeader ? "100%" : "auto",
+        display: hideHeader ? "flex" : "block",
+        flexDirection: "column",
+      }}
+    >
+      {/* Header - only shown when not in full-page mode */}
+      {!hideHeader && (
+        <div
+          style={{
+            padding: "12px 16px",
+            borderBottom: "1px solid #333",
+            backgroundColor: "#0f0f1a",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              marginBottom: 4,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 12,
+                color: "#666",
+                fontFamily: "monospace",
+                backgroundColor: "#252530",
+                padding: "2px 6px",
+                borderRadius: 4,
+              }}
+            >
+              {deviceType}
+            </span>
+            <h3
+              style={{
+                margin: 0,
+                fontSize: 14,
+                fontWeight: 600,
+                color: "#fff",
+              }}
+            >
+              {showcase.title}
+            </h3>
+          </div>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 12,
+              color: "#888",
+              lineHeight: 1.4,
+            }}
+          >
+            {showcase.description}
+          </p>
+        </div>
+      )}
+
+      {/* Schematic */}
+      <div style={{ padding: hideHeader ? 0 : 8, flex: hideHeader ? 1 : "none", minHeight: 0 }}>
+        <LogicSchematicLoader
+          schematicJson={schematicJson}
+          width={hideHeader ? "100%" : showcase.width}
+          height={hideHeader ? "100%" : showcase.height}
+          initialMode="edit"
+        />
+      </div>
+    </div>
+  );
+}

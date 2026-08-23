@@ -1,0 +1,893 @@
+"use client";
+
+/**
+ * TabbedSidePanel Component
+ *
+ * Left-side panel with tabbed content.
+ * Shows different tabs based on the current mode:
+ * - Edit mode: Properties, Devices
+ * - Run/Debug mode: Runtime, Devices
+ */
+
+import { memo, useState, useCallback, type ReactNode } from "react";
+import type { ComponentMode, DeviceId } from "@/tools/logic/lib/types";
+import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { PropertyPanel } from "@/tools/logic/components/PropertyPanel";
+import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
+import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
+import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
+import { DecorationProperties } from "@/tools/logic/components/property-panel/DecorationProperties";
+import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
+import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+
+/** Tab definition */
+interface Tab {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+}
+
+/** Get tabs for a given mode */
+function getTabsForMode(mode: ComponentMode): Tab[] {
+  switch (mode) {
+    case "edit":
+      return [
+        { id: "properties", label: "Properties" },
+        { id: "items", label: "Items" },
+      ];
+    case "run":
+      return [
+        { id: "runtime", label: "Runtime" },
+        { id: "items", label: "Items" },
+      ];
+    case "debug":
+      return [
+        { id: "runtime", label: "Debug" },
+        { id: "ticklog", label: "Tick Log" },
+        { id: "items", label: "Items" },
+      ];
+    default:
+      return [];
+  }
+}
+
+/**
+ * TabbedSidePanel component
+ */
+function TabbedSidePanelComponent() {
+  const { mode } = useSchematicMode();
+  const { selection } = useSchematicSelection();
+  const [activeTab, setActiveTab] = useState<string>("properties");
+
+  const tabs = getTabsForMode(mode);
+
+  // Reset to first tab when mode changes
+  const handleTabClick = useCallback((tabId: string) => {
+    setActiveTab(tabId);
+  }, []);
+
+  // Don't show if no tabs
+  if (tabs.length === 0) {
+    return <div style={{ display: "none" }} />;
+  }
+
+  // Ensure active tab is valid for current mode
+  const validActiveTab = tabs.find((t) => t.id === activeTab) ? activeTab : tabs[0]?.id;
+
+  return (
+    <div style={styles.container}>
+      {/* Tab bar */}
+      <div style={styles.tabBar}>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => handleTabClick(tab.id)}
+            style={{
+              ...styles.tab,
+              ...(validActiveTab === tab.id ? styles.activeTab : {}),
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab content */}
+      <div style={styles.content}>
+        {validActiveTab === "properties" && <PropertiesContent />}
+        {validActiveTab === "items" && <ItemListPanel />}
+        {validActiveTab === "runtime" && (
+          <RuntimeControlPanel initialCollapsed={false} mode={mode as "run" | "debug"} />
+        )}
+        {validActiveTab === "ticklog" && <TickLogPanel />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Properties content (extracted from PropertyPanel logic)
+ */
+function PropertiesContent() {
+  const { mode } = useSchematicMode();
+  const { runtime } = useSchematicRuntime();
+  const { wires, positions } = useSchematicDocument();
+  const { selection, setHighlightedPin } = useSchematicSelection();
+
+  const handlePinClick = useCallback(
+    (pin: { deviceId: string; pinName: string }) => {
+      setHighlightedPin(pin as any);
+    },
+    [setHighlightedPin]
+  );
+
+  if (!selection) {
+    return <div style={styles.empty}>No selection</div>;
+  }
+
+  if (selection.type === "device") {
+    const device = runtime.runtime.getDevice(selection.deviceId);
+    const position = positions.get(selection.deviceId);
+    const pinConfigs = runtime.runtime.getDevicePinConfigs(selection.deviceId);
+    const deviceRef = runtime.getConfig(selection.deviceId, "ref");
+
+    if (!device) {
+      return <div style={styles.empty}>Device not found</div>;
+    }
+
+    // Separate input and output pin configs
+    const inputPins = pinConfigs?.filter((p: any) => p.direction === "input") ?? [];
+    const outputPins = pinConfigs?.filter((p: any) => p.direction === "output") ?? [];
+
+    // Get config metadata from device definition
+    const configMetadata: ConfigMetadata = device.definition.getConfigMetadata?.() ?? {};
+
+    // Get config entries (excluding ref which we handle separately)
+    const allConfigEntries = Array.from(device.context.config.entries()) as Array<[string, unknown]>;
+    const configEntries = allConfigEntries.filter(([key]) => key !== "ref");
+
+    // Split into editable and read-only entries based on metadata
+    const editableConfigEntries = configEntries.filter(
+      ([key]) => configMetadata[key]?.type !== "readonly"
+    );
+    const readOnlyConfigEntries = configEntries.filter(
+      ([key]) => configMetadata[key]?.type === "readonly"
+    );
+
+    // Handler for config changes - applies the definition's dependent updates
+    // too, exactly as the PropertyPanel path does
+    const handleConfigChange = (key: string) => (value: unknown) => {
+      applyDeviceConfigChange(runtime, selection.deviceId, key, value);
+    };
+
+    return (
+      <>
+        {/* Device Information */}
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Device Information</div>
+          <div style={styles.row}>
+            <span style={styles.label}>ID</span>
+            <span style={styles.value}>{formatDeviceId(selection.deviceId, deviceRef)}</span>
+          </div>
+          <div style={styles.row}>
+            <span style={styles.label}>Type</span>
+            <span style={styles.value}>{device.type}</span>
+          </div>
+          <div style={styles.row}>
+            <span style={styles.label}>Category</span>
+            <span style={styles.value}>{formatCategory(device.definition.category)}</span>
+          </div>
+          {position && (
+            <div style={styles.row}>
+              <span style={styles.label}>Position</span>
+              <span style={styles.value}>({position.x}, {position.y})</span>
+            </div>
+          )}
+        </div>
+
+        {/* Device Configuration (edit mode - editable fields) */}
+        {mode === "edit" && (
+          <div style={styles.section}>
+            <div style={styles.sectionTitle}>Device Configuration</div>
+            {/* Ref is always available - format: 1-3 letters + number (e.g., U1, IC0) */}
+            <ConfigRow
+              label="ref"
+              value={deviceRef ?? ""}
+              onChange={handleConfigChange("ref")}
+              validate={validateRef}
+              transform={transformRef}
+              placeholder="e.g., U1"
+            />
+            {/* Other editable device-specific config entries */}
+            {editableConfigEntries.map(([key, value]) => (
+              <ConfigRow
+                key={key}
+                label={key}
+                value={value}
+                onChange={handleConfigChange(key)}
+                metadata={configMetadata[key]}
+              />
+            ))}
+            {/* Read-only config entries */}
+            {readOnlyConfigEntries.map(([key, value]) => (
+              <div key={key} style={styles.row}>
+                <span style={styles.label}>{key}</span>
+                <span style={styles.value}>{String(value)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Device Configuration (read-only in non-edit modes) */}
+        {mode !== "edit" && (deviceRef || configEntries.length > 0) && (
+          <div style={styles.section}>
+            <div style={styles.sectionTitle}>Device Configuration</div>
+            {deviceRef && (
+              <div style={styles.row}>
+                <span style={styles.label}>Ref</span>
+                <span style={styles.value}>{deviceRef}</span>
+              </div>
+            )}
+            {configEntries.map(([key, value]) => (
+              <div key={key} style={styles.row}>
+                <span style={styles.label}>{key}</span>
+                <span style={styles.value}>{String(value)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pin Configuration (edit mode only) */}
+        {mode === "edit" && (inputPins.length > 0 || outputPins.length > 0) && (
+          <div style={styles.section}>
+            <div style={styles.sectionTitle}>Pin Configuration</div>
+            {inputPins.length > 0 && (
+              <>
+                <div style={styles.subheader}>Inputs</div>
+                {inputPins.map((pinConfig: any) => (
+                  <PinConfigRow
+                    key={pinConfig.pinName}
+                    pinConfig={pinConfig}
+                    deviceId={selection.deviceId}
+                    runtime={runtime}
+                    onClick={() => handlePinClick({ deviceId: selection.deviceId, pinName: pinConfig.pinName })}
+                  />
+                ))}
+              </>
+            )}
+            {outputPins.length > 0 && (
+              <>
+                <div style={{ ...styles.subheader, marginTop: inputPins.length > 0 ? 12 : 0 }}>
+                  Outputs
+                </div>
+                {outputPins.map((pinConfig: any) => (
+                  <PinConfigRow
+                    key={pinConfig.pinName}
+                    pinConfig={pinConfig}
+                    deviceId={selection.deviceId}
+                    runtime={runtime}
+                    onClick={() => handlePinClick({ deviceId: selection.deviceId, pinName: pinConfig.pinName })}
+                  />
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  if (selection.type === "wire") {
+    const wire = wires.get(selection.wireId);
+    if (!wire) {
+      return <div style={styles.empty}>Wire not found</div>;
+    }
+
+    const fromRef = wire.fromPin ? runtime.getConfig(wire.fromPin.deviceId as DeviceId, "ref") : undefined;
+    const toRef = wire.toPin ? runtime.getConfig(wire.toPin.deviceId as DeviceId, "ref") : undefined;
+
+    return (
+      <div style={styles.section}>
+        <div style={styles.sectionTitle}>Wire</div>
+        <div style={styles.row}>
+          <span style={styles.label}>ID</span>
+          <span style={styles.value}>{selection.wireId}</span>
+        </div>
+        <div style={styles.row}>
+          <span style={styles.label}>Points</span>
+          <span style={styles.value}>{wire.points.length}</span>
+        </div>
+        {wire.fromPin && (
+          <div style={styles.row}>
+            <span style={styles.label}>From</span>
+            <span style={styles.value}>{formatDeviceId(wire.fromPin.deviceId, fromRef)}-{wire.fromPin.pinName}</span>
+          </div>
+        )}
+        {wire.toPin && (
+          <div style={styles.row}>
+            <span style={styles.label}>To</span>
+            <span style={styles.value}>{formatDeviceId(wire.toPin.deviceId, toRef)}-{wire.toPin.pinName}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (selection.type === "multi") {
+    return (
+      <MultiSelectionContent
+        deviceIds={selection.deviceIds}
+        wireIds={selection.wireIds}
+        mode={mode}
+        runtime={runtime}
+        wires={wires}
+      />
+    );
+  }
+
+  if (selection.type === "decoration") {
+    return <DecorationProperties decorationId={selection.decorationId} />;
+  }
+
+  return <div style={styles.empty}>Unknown selection type</div>;
+}
+
+/**
+ * iOS-style toggle switch
+ */
+function ToggleSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      onClick={() => onChange(!checked)}
+      style={{
+        width: 44,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: checked ? "#22c55e" : "#374151",
+        border: "none",
+        cursor: "pointer",
+        position: "relative",
+        transition: "background-color 0.2s ease",
+        flexShrink: 0,
+      }}
+    >
+      <span
+        style={{
+          position: "absolute",
+          top: 2,
+          left: checked ? 22 : 2,
+          width: 20,
+          height: 20,
+          borderRadius: "50%",
+          backgroundColor: "#fff",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
+          transition: "left 0.2s ease",
+        }}
+      />
+    </button>
+  );
+}
+
+/**
+ * Pin config toggle row
+ */
+function PinConfigRow({
+  pinConfig,
+  deviceId,
+  runtime,
+  onClick,
+}: {
+  pinConfig: any;
+  deviceId: string;
+  runtime: any;
+  onClick: () => void;
+}) {
+  const handleToggle = useCallback(
+    (checked: boolean) => {
+      runtime.setPinConfig(deviceId, pinConfig.pinName, checked);
+    },
+    [runtime, deviceId, pinConfig.pinName]
+  );
+
+  const label = pinConfig.direction === "input" ? "Inverted" : "Open-Collector";
+
+  return (
+    <div style={styles.pinRow} onClick={onClick}>
+      <div style={styles.pinInfo}>
+        <span style={styles.pinName}>{pinConfig.pinName}</span>
+        <span style={styles.pinLabel}>{label}</span>
+      </div>
+      <ToggleSwitch checked={pinConfig.value} onChange={handleToggle} />
+    </div>
+  );
+}
+
+/**
+ * Multi-selection content with batch editing
+ */
+function MultiSelectionContent({
+  deviceIds,
+  wireIds,
+  mode,
+  runtime,
+  wires,
+}: {
+  deviceIds: string[];
+  wireIds: string[];
+  mode: string;
+  runtime: any;
+  wires: Map<string, any>;
+}) {
+  // Get all devices
+  const devices = deviceIds
+    .map((id) => ({ id, device: runtime.runtime.getDevice(id) }))
+    .filter((d) => d.device !== undefined);
+
+  // Check if all devices are the same type
+  const types = [...new Set(devices.map((d) => d.device.type))];
+  const isSameType = types.length === 1;
+  const deviceType = isSameType ? types[0] : null;
+
+  // Get categories
+  const categories = [...new Set(devices.map((d) => d.device.definition.category))];
+  const categoryDisplay = categories.length === 1
+    ? formatCategory(categories[0])
+    : `Mixed (${categories.length} types)`;
+
+  // Get common pin configs (only if all same type)
+  const commonPinConfigs = isSameType ? getCommonPinConfigs(devices, runtime) : null;
+
+  return (
+    <>
+      {/* Selection Summary */}
+      <div style={styles.section}>
+        <div style={styles.sectionTitle}>Selection Summary</div>
+        <div style={styles.row}>
+          <span style={styles.label}>Devices</span>
+          <span style={styles.value}>{deviceIds.length}</span>
+        </div>
+        {wireIds.length > 0 && (
+          <div style={styles.row}>
+            <span style={styles.label}>Wires</span>
+            <span style={styles.value}>{wireIds.length}</span>
+          </div>
+        )}
+        <div style={styles.row}>
+          <span style={styles.label}>Type</span>
+          <span style={styles.value}>
+            {isSameType ? deviceType : `Mixed (${types.length})`}
+          </span>
+        </div>
+        <div style={styles.row}>
+          <span style={styles.label}>Category</span>
+          <span style={styles.value}>{categoryDisplay}</span>
+        </div>
+      </div>
+
+      {/* Batch Pin Configuration (edit mode, same type only) */}
+      {mode === "edit" && isSameType && commonPinConfigs && (
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Batch Pin Configuration</div>
+          {commonPinConfigs.inputPins.length === 0 && commonPinConfigs.outputPins.length === 0 ? (
+            <div style={styles.noConfig}>No configurable pins</div>
+          ) : (
+            <>
+              {/* Input pins */}
+              {commonPinConfigs.inputPins.length > 0 && (
+                <>
+                  <div style={styles.subheader}>Inputs</div>
+                  {commonPinConfigs.inputPins.map((pinInfo) => (
+                    <BatchPinConfigRow
+                      key={pinInfo.pinName}
+                      pinInfo={pinInfo}
+                      deviceIds={deviceIds}
+                      runtime={runtime}
+                    />
+                  ))}
+                </>
+              )}
+
+              {/* Output pins */}
+              {commonPinConfigs.outputPins.length > 0 && (
+                <>
+                  <div style={{ ...styles.subheader, marginTop: commonPinConfigs.inputPins.length > 0 ? 12 : 0 }}>
+                    Outputs
+                  </div>
+                  {commonPinConfigs.outputPins.map((pinInfo) => (
+                    <BatchPinConfigRow
+                      key={pinInfo.pinName}
+                      pinInfo={pinInfo}
+                      deviceIds={deviceIds}
+                      runtime={runtime}
+                    />
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Message when types are mixed */}
+      {mode === "edit" && !isSameType && (
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Pin Configuration</div>
+          <div style={styles.noConfig}>
+            Select devices of the same type to batch edit pin configurations
+          </div>
+        </div>
+      )}
+
+      {/* Selected devices list */}
+      <div style={styles.section}>
+        <div style={styles.sectionTitle}>Selected Devices</div>
+        <div style={styles.deviceList}>
+          {deviceIds.map((deviceId) => {
+            const device = runtime.runtime.getDevice(deviceId);
+            if (!device) return null;
+            const deviceRef = runtime.getConfig(deviceId as DeviceId, "ref");
+            return (
+              <div key={deviceId} style={styles.selectedDeviceItem}>
+                <span style={styles.selectedDeviceId}>{formatDeviceIdentifier(deviceId, deviceRef, device.type)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Selected wires list */}
+      {wireIds.length > 0 && (
+        <div style={styles.section}>
+          <div style={styles.sectionTitle}>Selected Wires</div>
+          <div style={styles.deviceList}>
+            {wireIds.map((wireId) => {
+              const wire = wires.get(wireId);
+              if (!wire) return null;
+              return (
+                <div key={wireId} style={styles.selectedDeviceItem}>
+                  <span style={styles.selectedDeviceId}>{wireId}</span>
+                  <span style={styles.selectedDeviceType}>
+                    {wire.fromPin && wire.toPin
+                      ? `${wire.fromPin.deviceId}.${wire.fromPin.pinName} → ${wire.toPin.deviceId}.${wire.toPin.pinName}`
+                      : "Incomplete"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Batch pin config info with mixed state support
+ */
+type BatchPinConfigInfo = {
+  pinName: string;
+  direction: "input" | "output";
+  meaning: "inverted" | "open-collector";
+  value: boolean | "mixed";
+};
+
+/**
+ * Get common pin configs across multiple devices of the same type
+ */
+function getCommonPinConfigs(
+  devices: Array<{ id: string; device: any }>,
+  runtime: any
+): { inputPins: BatchPinConfigInfo[]; outputPins: BatchPinConfigInfo[] } | null {
+  if (devices.length === 0) return null;
+
+  // Get pin configs for each device
+  const allPinConfigs = devices.map((d) => ({
+    id: d.id,
+    configs: runtime.runtime.getDevicePinConfigs(d.id) as any[] | undefined,
+  }));
+
+  // Use the first device's pin config structure as reference
+  const firstConfigs = allPinConfigs[0].configs;
+  if (!firstConfigs) return null;
+
+  const inputPins: BatchPinConfigInfo[] = [];
+  const outputPins: BatchPinConfigInfo[] = [];
+
+  for (const pinConfig of firstConfigs) {
+    // Check if all devices have the same value for this pin
+    const values = allPinConfigs.map((pc) => {
+      const config = pc.configs?.find((c: any) => c.pinName === pinConfig.pinName);
+      return config?.value ?? false;
+    });
+
+    const allSame = values.every((v) => v === values[0]);
+    const batchValue: boolean | "mixed" = allSame ? values[0] : "mixed";
+
+    const batchPinInfo: BatchPinConfigInfo = {
+      pinName: pinConfig.pinName,
+      direction: pinConfig.direction,
+      meaning: pinConfig.meaning,
+      value: batchValue,
+    };
+
+    if (pinConfig.direction === "input") {
+      inputPins.push(batchPinInfo);
+    } else {
+      outputPins.push(batchPinInfo);
+    }
+  }
+
+  return { inputPins, outputPins };
+}
+
+/**
+ * Batch pin config toggle row with mixed state support
+ */
+function BatchPinConfigRow({
+  pinInfo,
+  deviceIds,
+  runtime,
+}: {
+  pinInfo: BatchPinConfigInfo;
+  deviceIds: string[];
+  runtime: any;
+}) {
+  const handleToggle = useCallback(
+    (checked: boolean) => {
+      // Apply to all selected devices
+      for (const deviceId of deviceIds) {
+        runtime.setPinConfig(deviceId, pinInfo.pinName, checked);
+      }
+    },
+    [runtime, deviceIds, pinInfo.pinName]
+  );
+
+  const label = pinInfo.direction === "input" ? "Inverted" : "Open-Collector";
+  const isMixed = pinInfo.value === "mixed";
+
+  return (
+    <div style={styles.pinRow}>
+      <div style={styles.pinInfo}>
+        <span style={styles.pinName}>{pinInfo.pinName}</span>
+        <span style={styles.pinLabel}>
+          {label}
+          {isMixed && <span style={styles.mixedIndicator}> (mixed)</span>}
+        </span>
+      </div>
+      <TriStateToggle
+        checked={isMixed ? null : (pinInfo.value as boolean)}
+        onChange={handleToggle}
+      />
+    </div>
+  );
+}
+
+/**
+ * Tri-state toggle switch (on/off/mixed)
+ */
+function TriStateToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean | null; // null = mixed/indeterminate
+  onChange: (checked: boolean) => void;
+}) {
+  const isMixed = checked === null;
+
+  return (
+    <button
+      onClick={() => onChange(isMixed ? true : !checked)}
+      style={{
+        width: 44,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: isMixed ? "#6366f1" : checked ? "#22c55e" : "#374151",
+        border: "none",
+        cursor: "pointer",
+        position: "relative",
+        transition: "background-color 0.2s ease",
+        flexShrink: 0,
+      }}
+      title={isMixed ? "Mixed values - click to set all" : undefined}
+    >
+      <span
+        style={{
+          position: "absolute",
+          top: 2,
+          left: isMixed ? 12 : checked ? 22 : 2,
+          width: 20,
+          height: 20,
+          borderRadius: "50%",
+          backgroundColor: "#fff",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
+          transition: "left 0.2s ease",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {isMixed && (
+          <span style={{ fontSize: 12, color: "#6366f1", fontWeight: 600 }}>?</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Format category name for display
+ */
+function formatCategory(category: string): string {
+  return category
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/**
+ * Validate reference designator format
+ * Valid format: 1-3 uppercase letters followed by a non-negative number
+ * Examples: A1, U1, R2, IC0, LED12
+ */
+const REF_PATTERN = /^[A-Z]{1,3}\d+$/;
+
+function validateRef(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  return REF_PATTERN.test(value.toUpperCase());
+}
+
+function transformRef(value: string): string {
+  return value.toUpperCase();
+}
+
+/** Styles */
+const styles = {
+  container: {
+    width: 280,
+    backgroundColor: "#1e293b",
+    borderRight: "1px solid #334155",
+    display: "flex",
+    flexDirection: "column" as const,
+    overflow: "hidden",
+  },
+  tabBar: {
+    display: "flex",
+    backgroundColor: "#0f172a",
+    borderBottom: "1px solid #334155",
+  },
+  tab: {
+    flex: 1,
+    padding: "10px 12px",
+    fontSize: 12,
+    fontWeight: 500,
+    color: "#64748b",
+    backgroundColor: "transparent",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    cursor: "pointer",
+    transition: "all 0.15s ease",
+  },
+  activeTab: {
+    color: "#3b82f6",
+    borderBottom: "2px solid #3b82f6",
+    backgroundColor: "rgba(59, 130, 246, 0.1)",
+  },
+  content: {
+    flex: 1,
+    padding: 12,
+    overflowY: "auto" as const,
+  },
+  empty: {
+    color: "#64748b",
+    fontSize: 13,
+    textAlign: "center" as const,
+    padding: 20,
+  },
+  section: {
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: 600,
+    color: "#64748b",
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.05em",
+    marginBottom: 8,
+    paddingBottom: 6,
+    borderBottom: "1px solid #334155",
+  },
+  subheader: {
+    fontSize: 10,
+    fontWeight: 500,
+    color: "#94a3b8",
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.03em",
+    marginBottom: 6,
+  },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    fontSize: 12,
+    padding: "4px 0",
+  },
+  label: {
+    color: "#94a3b8",
+  },
+  value: {
+    color: "#e2e8f0",
+    fontFamily: "monospace",
+    fontSize: 11,
+  },
+  pinRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "8px 10px",
+    backgroundColor: "#0f172a",
+    borderRadius: 6,
+    cursor: "pointer",
+    marginBottom: 4,
+  },
+  pinInfo: {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 2,
+  },
+  pinName: {
+    fontSize: 12,
+    color: "#e2e8f0",
+    fontWeight: 500,
+  },
+  pinLabel: {
+    fontSize: 10,
+    color: "#64748b",
+  },
+  deviceList: {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 4,
+    maxHeight: 200,
+    overflowY: "auto" as const,
+  },
+  selectedDeviceItem: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "6px 10px",
+    backgroundColor: "#0f172a",
+    borderRadius: 4,
+    borderLeft: "2px solid #3b82f6",
+  },
+  selectedDeviceId: {
+    fontSize: 12,
+    color: "#e2e8f0",
+    fontFamily: "monospace",
+    fontWeight: 500,
+  },
+  selectedDeviceType: {
+    fontSize: 10,
+    color: "#64748b",
+  },
+  noConfig: {
+    fontSize: 12,
+    color: "#64748b",
+    fontStyle: "italic" as const,
+    padding: "8px 0",
+  },
+  mixedIndicator: {
+    color: "#6366f1",
+    fontStyle: "italic" as const,
+  },
+};
+
+export const TabbedSidePanel = memo(TabbedSidePanelComponent);
+TabbedSidePanel.displayName = "TabbedSidePanel";

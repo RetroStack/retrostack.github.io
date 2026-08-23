@@ -1,0 +1,227 @@
+"use client";
+
+/**
+ * useSchematicFileOps
+ *
+ * New, Open and Save. Open reads a file through the saved-schematic reader
+ * and replaces the whole document only once the runtime has accepted the
+ * circuit; New and Open share one reset so they cannot drift apart; Save
+ * writes a circuit by default and a snapshot (with runtime state) on
+ * request. Needs the runtime, every document collection with its setter or
+ * replacer, the selection/highlight/probe resets and the version bump.
+ */
+
+import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import type {
+  CompositePin,
+  Decoration,
+  DecorationId,
+  DeviceId,
+  DevicePosition,
+  GroupId,
+  HighlightedConnection,
+  Junction,
+  JunctionId,
+  LoadResult,
+  SelectionGroup,
+  SelectionTarget,
+  WireId,
+  WireSegment,
+} from "@/tools/logic/lib/types";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { deserializeDecorations } from "@/tools/logic/lib/schematic-parser";
+import { buildSavedSchematic, parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
+import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+
+export interface UseSchematicFileOpsReturn {
+  newSchematic: () => void;
+  /** Open a file in place of the document. Never throws; the outcome is the result. */
+  loadSchematic: (file: File) => Promise<LoadResult>;
+  /** Download the document as a circuit, or with `includeState` as a snapshot. */
+  saveSchematic: (options?: { includeState?: boolean }) => void;
+}
+
+export interface UseSchematicFileOpsDeps {
+  runtime: UseLogicRuntimeReturn;
+  incrementSchematicVersion: () => void;
+  positions: Map<DeviceId, DevicePosition>;
+  setPositions: Dispatch<SetStateAction<Map<DeviceId, DevicePosition>>>;
+  wires: Map<WireId, WireSegment>;
+  setWires: Dispatch<SetStateAction<Map<WireId, WireSegment>>>;
+  nextWireId: number;
+  setNextWireId: Dispatch<SetStateAction<number>>;
+  nextWireIdRef: MutableRefObject<number>;
+  junctions: Map<JunctionId, Junction>;
+  nextJunctionId: number;
+  replaceJunctions: (junctions: Map<JunctionId, Junction>, nextId: number) => void;
+  decorations: Map<DecorationId, Decoration>;
+  nextDecorationId: number;
+  replaceDecorations: (decorations: Map<DecorationId, Decoration>, nextId: number) => void;
+  groups: Map<GroupId, SelectionGroup>;
+  setGroups: Dispatch<SetStateAction<Map<GroupId, SelectionGroup>>>;
+  nextGroupId: number;
+  setNextGroupId: Dispatch<SetStateAction<number>>;
+  setSelection: (target: SelectionTarget) => void;
+  setHighlightedPin: (pin: CompositePin | null) => void;
+  setHighlightedConnection: (connection: HighlightedConnection | null) => void;
+  resetProbes: () => void;
+}
+
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+export function useSchematicFileOps({
+  runtime,
+  incrementSchematicVersion,
+  positions,
+  setPositions,
+  wires,
+  setWires,
+  nextWireId,
+  setNextWireId,
+  nextWireIdRef,
+  junctions,
+  nextJunctionId,
+  replaceJunctions,
+  decorations,
+  nextDecorationId,
+  replaceDecorations,
+  groups,
+  setGroups,
+  nextGroupId,
+  setNextGroupId,
+  setSelection,
+  setHighlightedPin,
+  setHighlightedConnection,
+  resetProbes,
+}: UseSchematicFileOpsDeps): UseSchematicFileOpsReturn {
+  /**
+   * Reset every piece of document state to empty.
+   *
+   * Shared by New and Open so the two cannot drift apart - the reason Open was
+   * able to leave the runtime holding the previous circuit is that it had its
+   * own, shorter idea of what "start from nothing" meant.
+   */
+  const resetDocumentState = useCallback(() => {
+    setPositions(new Map());
+    setWires(new Map());
+    replaceJunctions(new Map(), 0);
+    replaceDecorations(new Map(), 0);
+    setGroups(new Map());
+    setNextWireId(0);
+    nextWireIdRef.current = 0;
+    setNextGroupId(0);
+    setSelection(null);
+    // Probes, logs and highlights all point at devices of the old circuit.
+    resetProbes();
+    setHighlightedPin(null);
+    setHighlightedConnection(null);
+  }, [setPositions, setWires, replaceJunctions, replaceDecorations, setGroups, setNextWireId, nextWireIdRef, setNextGroupId, setSelection, resetProbes, setHighlightedPin, setHighlightedConnection]);
+
+  const newSchematic = useCallback(() => {
+    resetDocumentState();
+    // clear(), not reset(): reset only returns pins to their power-on values
+    // and leaves every device in place, so the canvas looked empty while the
+    // runtime still held the old circuit - and the next save wrote it back out.
+    runtime.clearRuntime();
+    incrementSchematicVersion();
+  }, [runtime, resetDocumentState, incrementSchematicVersion]);
+
+  /**
+   * Open a file. The reader refuses anything it cannot load whole, and the
+   * runtime is built before any editor state is touched, so a failure leaves
+   * the document on screen exactly as it was. The outcome - including why a
+   * file was refused - is returned for the UI to report, never logged here.
+   */
+  const loadSchematic = useCallback(async (file: File): Promise<LoadResult> => {
+    const fileName = file.name;
+    let text: string;
+    try {
+      text = await file.text();
+    } catch (err) {
+      return { ok: false, fileName, error: "The file could not be read", detail: errorMessage(err) };
+    }
+
+    const parsed = parseSavedSchematic(text);
+    if (!parsed.success) {
+      return { ok: false, fileName, error: parsed.error };
+    }
+    const { document: saved, migratedFrom } = parsed.data;
+
+    try {
+      runtime.loadRuntime(saved.runtime);
+    } catch (err) {
+      return { ok: false, fileName, error: "The circuit could not be loaded", detail: errorMessage(err) };
+    }
+
+    // Past this point the load cannot fail, so it is safe to replace the
+    // document wholesale. Every collection is assigned, not merged: a file
+    // that omits a section means that section is empty, not "keep whatever
+    // was on screen".
+    resetDocumentState();
+
+    const posMap = new Map<DeviceId, DevicePosition>();
+    for (const [id, pos] of Object.entries(saved.positions)) {
+      posMap.set(id as DeviceId, pos);
+    }
+    setPositions(posMap);
+
+    const wireMap = new Map(saved.wires.map((wire): [WireId, WireSegment] => [wire.id, wire]));
+    setWires(wireMap);
+    const wireIdValue = nextIdFrom(wireMap.keys(), "W", saved.nextWireId);
+    setNextWireId(wireIdValue);
+    nextWireIdRef.current = wireIdValue;
+
+    const junctionMap = new Map(saved.junctions.map((junction): [JunctionId, Junction] => [junction.id, junction]));
+    replaceJunctions(junctionMap, nextIdFrom(junctionMap.keys(), "J", saved.nextJunctionId));
+
+    const decorationMap = deserializeDecorations(saved.decorations);
+    replaceDecorations(decorationMap, nextIdFrom(decorationMap.keys(), "R", saved.nextDecorationId));
+
+    const groupMap = new Map(saved.groups.map((group): [GroupId, SelectionGroup] => [group.id, group]));
+    setGroups(groupMap);
+    setNextGroupId(nextIdFrom(groupMap.keys(), "G", saved.nextGroupId));
+
+    incrementSchematicVersion();
+    return { ok: true, fileName, kind: saved.kind, migratedFrom };
+  }, [runtime, resetDocumentState, setPositions, setWires, setNextWireId, nextWireIdRef, replaceJunctions, replaceDecorations, setGroups, setNextGroupId, incrementSchematicVersion]);
+
+  /**
+   * Download the document. By default it is a circuit: the runtime is saved
+   * without state and opens at power-on values. With `includeState` it is a
+   * snapshot that also carries every device's pin values, internal state and
+   * the tick count, and opening it resumes where it was saved.
+   */
+  const saveSchematic = useCallback((options?: { includeState?: boolean }) => {
+    const includeState = options?.includeState ?? false;
+    const saved = buildSavedSchematic({
+      kind: includeState ? "snapshot" : "circuit",
+      runtime: runtime.runtime.serialize({ includeState }),
+      positions,
+      wires,
+      junctions,
+      decorations,
+      groups,
+      nextWireId,
+      nextJunctionId,
+      nextDecorationId,
+      nextGroupId,
+    });
+
+    const json = JSON.stringify(saved, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = includeState ? "schematic-snapshot.json" : "schematic.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId]);
+
+  return useMemo<UseSchematicFileOpsReturn>(() => ({ newSchematic, loadSchematic, saveSchematic }), [newSchematic, loadSchematic, saveSchematic]);
+}

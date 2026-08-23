@@ -1,0 +1,330 @@
+"use client";
+
+/**
+ * ExportModal Component
+ *
+ * Modal dialog for exporting the schematic to PNG, SVG, or PDF format.
+ * Provides format-specific options like scale, padding, and page size.
+ */
+
+import { memo, useState, useCallback, useEffect } from "react";
+import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
+import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
+import type { ExportFormat, ExportOptions } from "@/tools/logic/lib/types";
+
+export interface ExportModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialFormat?: ExportFormat;
+  /** The live canvas SVG to export. */
+  getSvg: () => SVGSVGElement | null;
+}
+
+/**
+ * ExportModal component
+ */
+function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }: ExportModalProps) {
+  const getContentBounds = useContentBounds();
+  const { exportPNG, exportSVG, exportPDF, isExporting } = useSchematicExport({ getSvg, getContentBounds });
+  const [error, setError] = useState<string | null>(null);
+
+  const [format, setFormat] = useState<ExportFormat>(initialFormat);
+  const [padding, setPadding] = useState(20);
+  const [scale, setScale] = useState(2);
+  const [pixelsPerMm, setPixelsPerMm] = useState(3.78); // ~96 DPI
+  const [pageSize, setPageSize] = useState<"a4" | "letter" | "custom">("a4");
+
+  // Follow the format the toolbar opened the modal with
+  useEffect(() => {
+    setFormat(initialFormat);
+  }, [initialFormat]);
+
+  const handleExport = useCallback(async () => {
+    const options: ExportOptions = {
+      format,
+      padding,
+      scale,
+      pixelsPerMm,
+      pageSize,
+    };
+
+    setError(null);
+    try {
+      switch (format) {
+        case "png":
+          await exportPNG(options);
+          break;
+        case "svg":
+          await exportSVG(options);
+          break;
+        case "pdf":
+          await exportPDF(options);
+          break;
+      }
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }, [format, padding, scale, pixelsPerMm, pageSize, exportPNG, exportSVG, exportPDF, onClose]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <div style={styles.overlay} onClick={onClose}>
+      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <div style={styles.header}>
+          <h2 style={styles.title}>Export Schematic</h2>
+          <button style={styles.closeButton} onClick={onClose}>
+            &times;
+          </button>
+        </div>
+
+        <div style={styles.content}>
+          {/* Format Selection */}
+          <div style={styles.field}>
+            <label style={styles.label}>Format</label>
+            <div style={styles.formatButtons}>
+              <button
+                style={{
+                  ...styles.formatButton,
+                  ...(format === "png" ? styles.formatButtonActive : {}),
+                }}
+                onClick={() => setFormat("png")}
+              >
+                PNG
+              </button>
+              <button
+                style={{
+                  ...styles.formatButton,
+                  ...(format === "svg" ? styles.formatButtonActive : {}),
+                }}
+                onClick={() => setFormat("svg")}
+              >
+                SVG
+              </button>
+              <button
+                style={{
+                  ...styles.formatButton,
+                  ...(format === "pdf" ? styles.formatButtonActive : {}),
+                }}
+                onClick={() => setFormat("pdf")}
+              >
+                PDF
+              </button>
+            </div>
+          </div>
+
+          {/* Padding */}
+          <div style={styles.field}>
+            <label style={styles.label}>Padding (px)</label>
+            <input
+              type="number"
+              value={padding}
+              onChange={(e) => setPadding(Math.max(0, parseInt(e.target.value) || 0))}
+              style={styles.input}
+              min={0}
+              max={200}
+            />
+          </div>
+
+          {/* PNG-specific: Scale */}
+          {format === "png" && (
+            <div style={styles.field}>
+              <label style={styles.label}>Scale Factor</label>
+              <select
+                value={scale}
+                onChange={(e) => setScale(parseInt(e.target.value))}
+                style={styles.select}
+              >
+                <option value={1}>1x</option>
+                <option value={2}>2x</option>
+                <option value={4}>4x</option>
+              </select>
+            </div>
+          )}
+
+          {/* PDF-specific options */}
+          {format === "pdf" && (
+            <>
+              <div style={styles.field}>
+                <label style={styles.label}>Pixels per mm</label>
+                <input
+                  type="number"
+                  value={pixelsPerMm}
+                  onChange={(e) => setPixelsPerMm(Math.max(0.1, parseFloat(e.target.value) || 3.78))}
+                  style={styles.input}
+                  min={0.1}
+                  step={0.1}
+                />
+              </div>
+              <div style={styles.field}>
+                <label style={styles.label}>Page Size</label>
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(e.target.value as "a4" | "letter" | "custom")}
+                  style={styles.select}
+                >
+                  <option value="a4">A4</option>
+                  <option value="letter">Letter</option>
+                  <option value="custom">Fit to Content</option>
+                </select>
+              </div>
+            </>
+          )}
+        </div>
+
+        {error && (
+          <div role="alert" style={styles.error}>
+            Export failed: {error}
+          </div>
+        )}
+
+        <div style={styles.footer}>
+          <button style={styles.cancelButton} onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            style={styles.exportButton}
+            onClick={handleExport}
+            disabled={isExporting}
+          >
+            {isExporting ? "Exporting..." : "Export"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Modal styles */
+const styles = {
+  overlay: {
+    position: "fixed" as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1000,
+  },
+  modal: {
+    backgroundColor: "#1e293b",
+    borderRadius: 8,
+    border: "1px solid #334155",
+    width: 400,
+    maxWidth: "90vw",
+    boxShadow: "0 4px 20px rgba(0, 0, 0, 0.5)",
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "16px 20px",
+    borderBottom: "1px solid #334155",
+  },
+  title: {
+    margin: 0,
+    fontSize: 18,
+    fontWeight: 600,
+    color: "#e2e8f0",
+  },
+  closeButton: {
+    background: "none",
+    border: "none",
+    color: "#94a3b8",
+    fontSize: 24,
+    cursor: "pointer",
+    padding: 0,
+    lineHeight: 1,
+  },
+  content: {
+    padding: 20,
+  },
+  field: {
+    marginBottom: 16,
+  },
+  label: {
+    display: "block",
+    marginBottom: 6,
+    fontSize: 14,
+    color: "#94a3b8",
+  },
+  formatButtons: {
+    display: "flex",
+    gap: 8,
+  },
+  formatButton: {
+    flex: 1,
+    padding: "8px 16px",
+    backgroundColor: "#374151",
+    color: "#e2e8f0",
+    border: "1px solid #4b5563",
+    borderRadius: 6,
+    cursor: "pointer",
+    fontSize: 14,
+    transition: "background-color 0.15s",
+  },
+  formatButtonActive: {
+    backgroundColor: "#3b82f6",
+    borderColor: "#3b82f6",
+  },
+  input: {
+    width: "100%",
+    padding: "8px 12px",
+    backgroundColor: "#0f172a",
+    color: "#e2e8f0",
+    border: "1px solid #334155",
+    borderRadius: 6,
+    fontSize: 14,
+  },
+  select: {
+    width: "100%",
+    padding: "8px 12px",
+    backgroundColor: "#0f172a",
+    color: "#e2e8f0",
+    border: "1px solid #334155",
+    borderRadius: 6,
+    fontSize: 14,
+  },
+  error: {
+    margin: "0 20px",
+    padding: "8px 12px",
+    borderRadius: 4,
+    backgroundColor: "#450a0a",
+    color: "#fecaca",
+    fontSize: 13,
+  },
+  footer: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: 12,
+    padding: "16px 20px",
+    borderTop: "1px solid #334155",
+  },
+  cancelButton: {
+    padding: "8px 16px",
+    backgroundColor: "#374151",
+    color: "#e2e8f0",
+    border: "1px solid #4b5563",
+    borderRadius: 6,
+    cursor: "pointer",
+    fontSize: 14,
+  },
+  exportButton: {
+    padding: "8px 16px",
+    backgroundColor: "#3b82f6",
+    color: "#fff",
+    border: "none",
+    borderRadius: 6,
+    cursor: "pointer",
+    fontSize: 14,
+  },
+};
+
+export const ExportModal = memo(ExportModalComponent);
+ExportModal.displayName = "ExportModal";

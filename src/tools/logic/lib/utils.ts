@@ -1,0 +1,373 @@
+/**
+ * Utility functions for the logic simulation system
+ */
+
+import type {
+  LogicValue,
+  ComponentMode,
+  SignalValue,
+  BusValue,
+  PinWidth,
+  PinConfigOptions,
+} from "@/tools/logic/lib/types";
+import {
+  isBusValue,
+  isSingleBitValue,
+  SINGLE_BIT_KEY,
+  getPinSignalNames,
+} from "@/tools/logic/lib/types";
+import { SIGNAL_COLORS } from "@/tools/logic/lib/constants";
+
+/**
+ * Get the display color for a logic value
+ */
+export const getSignalColor = (value: LogicValue): string => {
+  if (value === undefined) return SIGNAL_COLORS.invalid;
+  if (value === null) return SIGNAL_COLORS.highZ;
+  return value ? SIGNAL_COLORS.high : SIGNAL_COLORS.low;
+};
+
+/**
+ * Get the display color based on mode and value
+ * - edit mode: Gray (edit color) - for drag/drop layout and configuration
+ * - run/debug mode: Actual signal colors
+ */
+export const getDisplayColor = (value: LogicValue, mode: ComponentMode): string => {
+  if (mode === "edit") return SIGNAL_COLORS.edit;
+  return getSignalColor(value);
+};
+
+/**
+ * Get the display color for a signal value based on mode
+ * - edit mode: Gray (edit color) - for drag/drop layout and configuration
+ * - run/debug mode: Actual signal colors (handles both single-bit and bus)
+ */
+export const getDisplayValueColor = (value: SignalValue, mode: ComponentMode): string => {
+  if (mode === "edit") return SIGNAL_COLORS.edit;
+  return getSignalValueColor(value);
+};
+
+/**
+ * Apply inversion to a single input value with tri-state support
+ * null and undefined values pass through unchanged
+ */
+export const applyInversion = (value: LogicValue, inverted: boolean): LogicValue => {
+  if (value === null || value === undefined) return value;
+  return inverted ? !value : value;
+};
+
+/**
+ * Get the raw (pre-inversion) input value for UI display
+ * The input map stores values after inversion was applied during propagation.
+ * This function reverses that inversion to get the original wire value.
+ * Use this for displaying pin states in the UI.
+ * Note: For single-bit pins only. Returns LogicValue even though input map may contain SignalValue.
+ */
+export const getRawInput = (
+  input: Map<string, SignalValue>,
+  pinConfig: Map<string, PinConfigOptions>,
+  pinName: string,
+): LogicValue => {
+  const storedValue = input.get(pinName);
+  // For single-bit pins, the value is LogicValue
+  // If it's a bus value, this function shouldn't be used
+  if (isBusValue(storedValue)) {
+    console.warn(`getRawInput called on bus pin "${pinName}"`);
+    return undefined;
+  }
+  const pinOpts = pinConfig.get(pinName) ?? {};
+  // Inversion is its own inverse, so applying it again recovers the raw value
+  return applyInversion(storedValue, pinOpts.inverted ?? false);
+};
+
+/**
+ * Apply open-collector behavior to an output value
+ * When open-collector is enabled:
+ * - LOW (false) drives actively
+ * - HIGH (true) becomes HIGH-Z (null)
+ * - HIGH-Z (null) stays HIGH-Z
+ * - Invalid (undefined) stays invalid
+ */
+export const applyOpenCollector = (value: LogicValue, openCollector: boolean): LogicValue => {
+  if (!openCollector) return value;
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  // Open-collector: can only drive LOW, HIGH becomes HIGH-Z
+  return value ? null : false;
+};
+
+/**
+ * Format a logic value for display
+ */
+export const formatLogicValue = (value: LogicValue): string => {
+  if (value === undefined) return "?";
+  if (value === null) return "Z";
+  return value ? "1" : "0";
+};
+
+/**
+ * Check if a value represents a rising edge
+ */
+export const isRisingEdge = (prevValue: LogicValue, currentValue: LogicValue): boolean => {
+  return prevValue === false && currentValue === true;
+};
+
+/**
+ * Check if a value represents a falling edge
+ */
+export const isFallingEdge = (prevValue: LogicValue, currentValue: LogicValue): boolean => {
+  return prevValue === true && currentValue === false;
+};
+
+/**
+ * Format a device ID with optional reference designator
+ * Short format: "D0 (U1)" when ref exists, "D0" when not set
+ */
+export const formatDeviceId = (deviceId: string, ref?: string): string => {
+  if (ref) {
+    return `${deviceId} (${ref})`;
+  }
+  return deviceId;
+};
+
+/**
+ * Format a full device identifier with type
+ * Full format: "D0 (U1) Buffer" when ref exists, "D0 Buffer" when not set
+ */
+export const formatDeviceIdentifier = (deviceId: string, ref?: string, deviceType?: string): string => {
+  const idPart = formatDeviceId(deviceId, ref);
+  if (deviceType) {
+    return `${idPart} ${deviceType}`;
+  }
+  return idPart;
+};
+
+// ============================================================================
+// Bus Signal Utilities
+// ============================================================================
+
+/**
+ * Get a single-bit input value, throwing if the value is a bus
+ * Use this in device compute functions when expecting a single-bit input
+ */
+export const getSingleInput = (
+  input: Map<string, SignalValue>,
+  pinName: string
+): LogicValue => {
+  const value = input.get(pinName);
+  if (value !== undefined && isBusValue(value)) {
+    throw new Error(`Pin "${pinName}" expected single-bit value but received bus`);
+  }
+  return value as LogicValue;
+};
+
+/**
+ * Get a bus input value, wrapping single-bit if needed
+ * Use this in device compute functions when expecting a bus input
+ * If a single-bit value is provided, it's wrapped with the SINGLE_BIT_KEY
+ */
+export const getBusInput = (
+  input: Map<string, SignalValue>,
+  pinName: string
+): BusValue => {
+  const value = input.get(pinName);
+  if (value === undefined) {
+    return {};
+  }
+  if (isBusValue(value)) {
+    return value;
+  }
+  // Wrap single-bit value in bus format
+  return { [SINGLE_BIT_KEY]: value };
+};
+
+/**
+ * Merge multiple bus values into a single bus value
+ * Later values override earlier values for the same key
+ */
+export const mergeBusValues = (values: BusValue[]): BusValue => {
+  const result: BusValue = {};
+  for (const bus of values) {
+    for (const [key, value] of Object.entries(bus)) {
+      result[key] = value;
+    }
+  }
+  return result;
+};
+
+/**
+ * Get the display color for a bus value
+ * - All HIGH: green
+ * - All LOW: gray
+ * - Mixed: purple
+ * - Any invalid: yellow
+ * - All unconnected: blue
+ */
+export const getBusSignalColor = (value: BusValue): string => {
+  const signals = Object.values(value);
+  if (signals.length === 0) return SIGNAL_COLORS.highZ;
+
+  const hasInvalid = signals.some((s) => s === undefined);
+  if (hasInvalid) return SIGNAL_COLORS.invalid;
+
+  const hasHigh = signals.some((s) => s === true);
+  const hasLow = signals.some((s) => s === false);
+  const allHighZ = signals.every((s) => s === null);
+
+  if (allHighZ) return SIGNAL_COLORS.highZ;
+  if (hasHigh && hasLow) return "#a855f7"; // Purple for mixed
+  if (hasHigh) return SIGNAL_COLORS.high;
+  if (hasLow) return SIGNAL_COLORS.low;
+
+  return SIGNAL_COLORS.highZ;
+};
+
+/**
+ * Get the display color for a signal value (single-bit or bus)
+ */
+export const getSignalValueColor = (value: SignalValue): string => {
+  if (isBusValue(value)) {
+    return getBusSignalColor(value);
+  }
+  return getSignalColor(value);
+};
+
+/**
+ * Format a bus value for display
+ * Shows as hex for indexed buses, or list of signal states
+ */
+export const formatBusValue = (value: BusValue): string => {
+  const entries = Object.entries(value);
+  if (entries.length === 0) return "[]";
+
+  // Check if all keys are numeric (indexed bus)
+  const isIndexed = entries.every(([key]) => /^\d+$/.test(key));
+
+  if (isIndexed) {
+    // Sort by numeric key and convert to binary/hex
+    const sorted = entries.sort(([a], [b]) => parseInt(a) - parseInt(b));
+    let binary = "";
+    let hasNonBoolean = false;
+
+    for (const [, val] of sorted) {
+      if (val === true) binary += "1";
+      else if (val === false) binary += "0";
+      else hasNonBoolean = true;
+    }
+
+    if (!hasNonBoolean && binary.length <= 16) {
+      const decimal = parseInt(binary, 2);
+      return `0x${decimal.toString(16).toUpperCase().padStart(Math.ceil(binary.length / 4), "0")}`;
+    }
+  }
+
+  // Fall back to showing individual signals
+  return entries.map(([key, val]) => `${key}:${formatLogicValue(val)}`).join(" ");
+};
+
+/**
+ * Format a signal value for display (single-bit or bus)
+ */
+export const formatSignalValue = (value: SignalValue): string => {
+  if (isBusValue(value)) {
+    return formatBusValue(value);
+  }
+  return formatLogicValue(value);
+};
+
+/**
+ * Check if two PinWidth specifications are compatible for connection
+ * They are compatible if they have the same width
+ */
+export const arePinWidthsCompatible = (
+  width1: PinWidth | undefined,
+  width2: PinWidth | undefined
+): boolean => {
+  const w1 = width1 === undefined ? 1 : typeof width1 === "number" ? width1 : width1.length;
+  const w2 = width2 === undefined ? 1 : typeof width2 === "number" ? width2 : width2.length;
+  return w1 === w2;
+};
+
+/**
+ * Apply inversion to a signal value
+ * For single-bit: inverts the boolean
+ * For bus: inverts each signal in the bus
+ */
+export const applySignalInversion = (value: SignalValue, inverted: boolean): SignalValue => {
+  if (!inverted) return value;
+
+  if (isBusValue(value)) {
+    const result: BusValue = {};
+    for (const [key, val] of Object.entries(value)) {
+      result[key] = applyInversion(val, true);
+    }
+    return result;
+  }
+
+  return applyInversion(value, true);
+};
+
+/**
+ * Apply open-collector behavior to a signal value
+ * For single-bit: HIGH becomes HIGH-Z
+ * For bus: applies to each signal
+ */
+export const applySignalOpenCollector = (value: SignalValue, openCollector: boolean): SignalValue => {
+  if (!openCollector) return value;
+
+  if (isBusValue(value)) {
+    const result: BusValue = {};
+    for (const [key, val] of Object.entries(value)) {
+      result[key] = applyOpenCollector(val, true);
+    }
+    return result;
+  }
+
+  return applyOpenCollector(value, true);
+};
+
+/**
+ * Combine what several drivers put on one scalar line.
+ *
+ * High-Z (null) drivers do not take part; with no driver the line is High-Z.
+ * Any Invalid driver makes the line Invalid, as do two drivers that disagree;
+ * drivers that agree give their common value.
+ */
+function resolveLogicDrivers(values: LogicValue[]): LogicValue {
+  let resolved: LogicValue = null;
+  for (const value of values) {
+    if (value === null) continue;
+    if (value === undefined) return undefined;
+    if (resolved === null) {
+      resolved = value;
+      continue;
+    }
+    if (resolved !== value) return undefined;
+  }
+  return resolved;
+}
+
+/**
+ * Combine what several drivers put on one net. Bus values resolve signal by
+ * signal; see resolveLogicDrivers for the per-line rule.
+ */
+export function resolveDrivers(values: SignalValue[]): SignalValue {
+  const buses = values.filter((value): value is BusValue => isBusValue(value));
+  if (buses.length === 0) {
+    return resolveLogicDrivers(values as LogicValue[]);
+  }
+  const result: BusValue = {};
+  const keys = new Set<string>();
+  for (const bus of buses) for (const key of Object.keys(bus)) keys.add(key);
+  for (const key of keys) {
+    result[key] = resolveLogicDrivers(buses.map((bus) => bus[key] ?? null));
+  }
+  return result;
+}
+
+/** True when a value drives nothing: null, or a bus whose every line is null. */
+export function isHighZ(value: SignalValue): boolean {
+  if (value === null) return true;
+  if (isBusValue(value)) return Object.values(value).every((line) => line === null);
+  return false;
+}

@@ -1,0 +1,137 @@
+"use client";
+
+/**
+ * IconButton Component
+ *
+ * Reusable icon button with tooltip support.
+ * Used across all toolbars (Top, Left, Right/Action).
+ */
+
+import { useState, type ReactNode } from "react";
+
+export type TooltipPosition = "top" | "bottom" | "left" | "right";
+
+export interface IconButtonProps {
+  children: ReactNode;
+  tooltip: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+  isActive?: boolean;
+  tooltipPosition?: TooltipPosition;
+  size?: number;
+}
+
+/**
+ * Icon button with tooltip
+ */
+export function IconButton({
+  children,
+  tooltip,
+  onClick,
+  disabled,
+  destructive,
+  isActive,
+  tooltipPosition = "left",
+  size = 40,
+}: IconButtonProps) {
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  const getBackgroundColor = () => {
+    if (disabled) return "#1e293b";
+    if (isActive) return "#3b82f6";
+    if (destructive) return "#7f1d1d";
+    return "#374151";
+  };
+
+  const getColor = () => {
+    if (disabled) return "#4b5563";
+    if (isActive) return "#fff";
+    if (destructive) return "#fecaca";
+    return "#e2e8f0";
+  };
+
+  const getTooltipStyle = (): React.CSSProperties => {
+    const base: React.CSSProperties = {
+      position: "absolute",
+      padding: "6px 10px",
+      backgroundColor: "#0f172a",
+      color: "#e2e8f0",
+      fontSize: 12,
+      borderRadius: 4,
+      whiteSpace: "nowrap",
+      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+      border: "1px solid #334155",
+      zIndex: 100,
+    };
+
+    switch (tooltipPosition) {
+      case "top":
+        return {
+          ...base,
+          bottom: "100%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          marginBottom: 8,
+        };
+      case "bottom":
+        return {
+          ...base,
+          top: "100%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          marginTop: 8,
+        };
+      case "left":
+        return {
+          ...base,
+          right: "100%",
+          top: "50%",
+          transform: "translateY(-50%)",
+          marginRight: 8,
+        };
+      case "right":
+        return {
+          ...base,
+          left: "100%",
+          top: "50%",
+          transform: "translateY(-50%)",
+          marginLeft: 8,
+        };
+    }
+  };
+
+  return (
+    <div style={{ position: "relative" }}>
+      <button
+        onClick={onClick}
+        disabled={disabled}
+        onMouseEnter={() => setShowTooltip(true)}
+        onMouseLeave={() => setShowTooltip(false)}
+        style={{
+          width: size,
+          height: size,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: getBackgroundColor(),
+          color: getColor(),
+          border: "none",
+          borderRadius: 6,
+          cursor: disabled ? "not-allowed" : "pointer",
+          opacity: disabled ? 0.5 : 1,
+          transition: "background-color 0.15s ease",
+        }}
+      >
+        {children}
+      </button>
+      {showTooltip && !disabled && (
+        <div style={getTooltipStyle()}>
+          {tooltip}
+        </div>
+      )}
+    </div>
+  );
+}
+
+IconButton.displayName = "IconButton";

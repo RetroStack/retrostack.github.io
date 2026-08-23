@@ -1,0 +1,225 @@
+"use client";
+
+/**
+ * Multi-device properties section - for batch editing multiple devices
+ */
+
+import { memo } from "react";
+import type { DeviceId, PinConfigInfo, PinConfigOptionType } from "@/tools/logic/lib/types";
+import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
+import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
+import { BatchPinConfigRow, type BatchPinConfigInfo, type BatchOptionValue } from "@/tools/logic/components/property-panel/BatchPinConfigRow";
+
+export interface MultiDevicePropertiesProps {
+  deviceIds: DeviceId[];
+  mode: string;
+  runtime: any;
+}
+
+const styles = {
+  subheader: {
+    fontSize: 10,
+    fontWeight: 500,
+    color: "#94a3b8",
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.03em",
+    marginBottom: 6,
+  },
+  noConfig: {
+    fontSize: 12,
+    color: "#64748b",
+    fontStyle: "italic" as const,
+    padding: "4px 0",
+  },
+  empty: {
+    padding: 16,
+    color: "#64748b",
+    fontSize: 13,
+    textAlign: "center" as const,
+  },
+};
+
+/**
+ * Format category name for display
+ */
+function formatCategory(category: string): string {
+  return category
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/**
+ * Get common pin configs across multiple devices of the same type
+ */
+function getCommonPinConfigs(
+  devices: Array<{ id: DeviceId; device: any }>,
+  runtime: any
+): { inputPins: BatchPinConfigInfo[]; outputPins: BatchPinConfigInfo[]; bidirectionalPins: BatchPinConfigInfo[] } | null {
+  if (devices.length === 0) return null;
+
+  // Get pin configs for each device
+  const allPinConfigs = devices.map((d) => ({
+    id: d.id,
+    configs: runtime.runtime.getDevicePinConfigs(d.id) as PinConfigInfo[] | undefined,
+  }));
+
+  // Use the first device's pin config structure as reference
+  const firstConfigs = allPinConfigs[0].configs;
+  if (!firstConfigs) return null;
+
+  const inputPins: BatchPinConfigInfo[] = [];
+  const outputPins: BatchPinConfigInfo[] = [];
+  const bidirectionalPins: BatchPinConfigInfo[] = [];
+
+  for (const pinConfig of firstConfigs) {
+    // Build option values with mixed state detection
+    const optionValues: Record<PinConfigOptionType, BatchOptionValue> = {
+      inverted: false,
+      openCollector: false,
+      terminated: false,
+    };
+
+    for (const option of pinConfig.availableOptions) {
+      const values = allPinConfigs.map((pc) => {
+        const config = pc.configs?.find((c) => c.pinName === pinConfig.pinName);
+        return config?.options[option] ?? false;
+      });
+
+      const allSame = values.every((v) => v === values[0]);
+      optionValues[option] = allSame ? values[0] : "mixed";
+    }
+
+    const batchPinInfo: BatchPinConfigInfo = {
+      pinName: pinConfig.pinName,
+      direction: pinConfig.direction,
+      optionValues,
+      availableOptions: pinConfig.availableOptions,
+    };
+
+    if (pinConfig.direction === "input") {
+      inputPins.push(batchPinInfo);
+    } else if (pinConfig.direction === "output") {
+      outputPins.push(batchPinInfo);
+    } else {
+      bidirectionalPins.push(batchPinInfo);
+    }
+  }
+
+  return { inputPins, outputPins, bidirectionalPins };
+}
+
+function MultiDevicePropertiesComponent({
+  deviceIds,
+  mode,
+  runtime,
+}: MultiDevicePropertiesProps) {
+  // Get all devices
+  const devices = deviceIds
+    .map((id) => ({ id, device: runtime.runtime.getDevice(id) }))
+    .filter((d) => d.device !== undefined);
+
+  if (devices.length === 0) {
+    return <div style={styles.empty}>No devices found</div>;
+  }
+
+  // Check if all devices are the same type
+  const types = [...new Set(devices.map((d) => d.device.type))];
+  const isSameType = types.length === 1;
+  const deviceType = isSameType ? types[0] : null;
+
+  // Get categories
+  const categories = [...new Set(devices.map((d) => d.device.definition.category))];
+  const categoryDisplay = categories.length === 1
+    ? formatCategory(categories[0])
+    : `Mixed (${categories.length} types)`;
+
+  // Get common pin configs (only if all same type)
+  const commonPinConfigs = isSameType ? getCommonPinConfigs(devices, runtime) : null;
+
+  return (
+    <>
+      {/* Section 1: Selection Summary */}
+      <PropertySection title="Selection Summary">
+        <PropertyRow label="Selected" value={`${deviceIds.length} devices`} />
+        <PropertyRow
+          label="Type"
+          value={isSameType ? deviceType : `Mixed (${types.length} types)`}
+        />
+        <PropertyRow label="Category" value={categoryDisplay} />
+      </PropertySection>
+
+      {/* Section 2: Batch Pin Configuration (edit mode, same type only) */}
+      {mode === "edit" && isSameType && commonPinConfigs && (
+        <PropertySection title="Batch Pin Configuration">
+          {commonPinConfigs.inputPins.length === 0 && commonPinConfigs.outputPins.length === 0 && commonPinConfigs.bidirectionalPins.length === 0 ? (
+            <div style={styles.noConfig}>No configurable pins</div>
+          ) : (
+            <>
+              {/* Input pins */}
+              {commonPinConfigs.inputPins.length > 0 && (
+                <>
+                  <div style={styles.subheader}>Inputs</div>
+                  {commonPinConfigs.inputPins.map((pinInfo) => (
+                    <BatchPinConfigRow
+                      key={pinInfo.pinName}
+                      pinInfo={pinInfo}
+                      deviceIds={deviceIds}
+                      runtime={runtime}
+                    />
+                  ))}
+                </>
+              )}
+
+              {/* Output pins */}
+              {commonPinConfigs.outputPins.length > 0 && (
+                <>
+                  <div style={{ ...styles.subheader, marginTop: commonPinConfigs.inputPins.length > 0 ? 12 : 0 }}>
+                    Outputs
+                  </div>
+                  {commonPinConfigs.outputPins.map((pinInfo) => (
+                    <BatchPinConfigRow
+                      key={pinInfo.pinName}
+                      pinInfo={pinInfo}
+                      deviceIds={deviceIds}
+                      runtime={runtime}
+                    />
+                  ))}
+                </>
+              )}
+
+              {/* Bidirectional pins */}
+              {commonPinConfigs.bidirectionalPins.length > 0 && (
+                <>
+                  <div style={{ ...styles.subheader, marginTop: (commonPinConfigs.inputPins.length > 0 || commonPinConfigs.outputPins.length > 0) ? 12 : 0 }}>
+                    Bidirectional
+                  </div>
+                  {commonPinConfigs.bidirectionalPins.map((pinInfo) => (
+                    <BatchPinConfigRow
+                      key={pinInfo.pinName}
+                      pinInfo={pinInfo}
+                      deviceIds={deviceIds}
+                      runtime={runtime}
+                    />
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </PropertySection>
+      )}
+
+      {/* Message when types are mixed */}
+      {mode === "edit" && !isSameType && (
+        <PropertySection title="Pin Configuration">
+          <div style={styles.noConfig}>
+            Select devices of the same type to batch edit pin configurations
+          </div>
+        </PropertySection>
+      )}
+    </>
+  );
+}
+
+export const MultiDeviceProperties = memo(MultiDevicePropertiesComponent);
+MultiDeviceProperties.displayName = "MultiDeviceProperties";

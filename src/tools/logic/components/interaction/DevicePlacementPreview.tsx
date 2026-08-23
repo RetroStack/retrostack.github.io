@@ -1,0 +1,72 @@
+"use client";
+
+/**
+ * DevicePlacementPreview Component
+ *
+ * Shows a preview of a device being placed at 50% opacity.
+ */
+
+import { memo } from "react";
+import type { Point } from "@/tools/logic/lib/types";
+import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
+import { getDeviceDefinition, getInitialLayout, type DeviceComponentProps } from "@/tools/logic/lib/devices";
+
+export interface DevicePlacementPreviewProps {
+  deviceType: string;
+  position: Point;
+}
+
+function DevicePlacementPreviewComponent({
+  deviceType,
+  position,
+}: DevicePlacementPreviewProps) {
+  const definition = getDeviceDefinition(deviceType);
+  if (!definition) return null;
+
+  const Component = definition.Component as React.ComponentType<DeviceComponentProps>;
+
+  // A device being placed has no runtime record yet: preview its initial layout
+  const layout = getInitialLayout(definition);
+
+  // Create empty context for preview
+  const emptyContext = {
+    input: new Map(),
+    output: new Map(),
+    state: new Map(),
+    config: new Map(),
+    pinConfig: new Map(),
+  };
+
+  // Calculate bounds including pins (consistent with selection highlight)
+  const bounds = getDeviceBoundsWithPins(position, layout.width, layout.height, layout.pins);
+  const padding = 2;
+
+  return (
+    <g style={{ pointerEvents: "none", opacity: 0.5 }}>
+      {/* Render actual device component */}
+      <Component
+        x={position.x}
+        y={position.y}
+        mode="edit"
+        deviceId={"D-preview" as any}
+        context={emptyContext}
+        onConfigChange={() => {}}
+        onClick={() => {}}
+      />
+      {/* Dashed border highlight */}
+      <rect
+        x={bounds.minX - padding}
+        y={bounds.minY - padding}
+        width={bounds.maxX - bounds.minX + padding * 2}
+        height={bounds.maxY - bounds.minY + padding * 2}
+        fill="none"
+        stroke="#3b82f6"
+        strokeWidth={2}
+        strokeDasharray="4 4"
+      />
+    </g>
+  );
+}
+
+export const DevicePlacementPreview = memo(DevicePlacementPreviewComponent);
+DevicePlacementPreview.displayName = "DevicePlacementPreview";

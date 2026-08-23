@@ -1,0 +1,179 @@
+"use client";
+
+/**
+ * TabbedBottomPanel Component
+ *
+ * Container with tab bar for Digital Analyzer, Truth Table, and Sheet Test panels.
+ * Visible in debug mode when there are sniffers, or when there are sheet inputs.
+ */
+
+import { memo, useState, useCallback, useMemo } from "react";
+import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
+import { DigitalAnalyzer } from "@/tools/logic/components/DigitalAnalyzer";
+import { TruthTablePanel } from "@/tools/logic/components/TruthTablePanel";
+import { SheetTestPanel } from "@/tools/logic/components/SheetTestPanel";
+
+type TabId = "analyzer" | "truthtable" | "sheettest";
+
+interface Tab {
+  id: TabId;
+  label: string;
+  /** Tab is only shown when this condition is true */
+  condition?: "hasSniffers" | "hasSheetInputs";
+}
+
+const TABS: Tab[] = [
+  { id: "analyzer", label: "Digital Analyzer", condition: "hasSniffers" },
+  { id: "truthtable", label: "Truth Table", condition: "hasSniffers" },
+  { id: "sheettest", label: "Sheet Test", condition: "hasSheetInputs" },
+];
+
+/**
+ * TabbedBottomPanel component
+ */
+function TabbedBottomPanelComponent() {
+  const { mode } = useSchematicMode();
+  const { runtime } = useSchematicRuntime();
+  const { sniffers } = useSchematicDebug();
+  const [activeTab, setActiveTab] = useState<TabId>("analyzer");
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const handleTabClick = useCallback((tabId: TabId) => {
+    setActiveTab(tabId);
+  }, []);
+
+  const snifferCount = sniffers.size;
+  const hasSniffers = snifferCount > 0;
+
+  // Check for sheet input devices
+  const sheetInputs = useMemo(() => {
+    return runtime.runtime.getSheetInputDevices();
+  }, [runtime.runtime]);
+  const hasSheetInputs = sheetInputs.length > 0;
+
+  // Filter tabs based on conditions
+  const visibleTabs = useMemo(() => {
+    return TABS.filter((tab) => {
+      if (!tab.condition) return true;
+      if (tab.condition === "hasSniffers") return hasSniffers;
+      if (tab.condition === "hasSheetInputs") return hasSheetInputs;
+      return true;
+    });
+  }, [hasSniffers, hasSheetInputs]);
+
+  // Auto-select first visible tab if current tab is not visible
+  const effectiveActiveTab = useMemo(() => {
+    if (visibleTabs.some((tab) => tab.id === activeTab)) {
+      return activeTab;
+    }
+    return visibleTabs[0]?.id ?? "analyzer";
+  }, [visibleTabs, activeTab]);
+
+  // Show in debug mode with sniffers, OR when there are sheet inputs
+  const shouldShow = (mode === "debug" && hasSniffers) || hasSheetInputs;
+
+  if (!shouldShow || visibleTabs.length === 0) {
+    // Return empty div to maintain component tree stability
+    return <div style={{ display: "none" }} />;
+  }
+
+  return (
+    <div style={styles.container}>
+      {/* Tab bar header */}
+      <div style={styles.header}>
+        <div style={styles.tabBar}>
+          {visibleTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => handleTabClick(tab.id)}
+              style={{
+                ...styles.tab,
+                ...(effectiveActiveTab === tab.id ? styles.activeTab : {}),
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          style={styles.collapseButton}
+          title={isCollapsed ? "Expand" : "Collapse"}
+        >
+          {isCollapsed ? "▼" : "▲"}
+        </button>
+      </div>
+
+      {/* Tab content */}
+      {!isCollapsed && (
+        <div style={styles.content}>
+          {effectiveActiveTab === "analyzer" && <DigitalAnalyzerContent />}
+          {effectiveActiveTab === "truthtable" && <TruthTablePanel />}
+          {effectiveActiveTab === "sheettest" && <SheetTestPanel />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Digital Analyzer content (embedded mode without its own header)
+ */
+function DigitalAnalyzerContent() {
+  return <DigitalAnalyzer embedded />;
+}
+
+const styles = {
+  container: {
+    backgroundColor: "#1e293b",
+    borderTop: "1px solid #334155",
+    display: "flex",
+    flexDirection: "column" as const,
+    flexShrink: 0,
+    maxHeight: 300,
+  },
+  header: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#0f172a",
+    borderBottom: "1px solid #334155",
+  },
+  tabBar: {
+    display: "flex",
+  },
+  tab: {
+    padding: "8px 16px",
+    fontSize: 12,
+    fontWeight: 500,
+    color: "#64748b",
+    backgroundColor: "transparent",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    cursor: "pointer",
+    transition: "all 0.15s ease",
+  },
+  activeTab: {
+    color: "#3b82f6",
+    borderBottom: "2px solid #3b82f6",
+    backgroundColor: "rgba(59, 130, 246, 0.1)",
+  },
+  collapseButton: {
+    background: "none",
+    border: "none",
+    color: "#94a3b8",
+    cursor: "pointer",
+    padding: "8px 12px",
+    fontSize: 12,
+  },
+  content: {
+    flex: 1,
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column" as const,
+    maxHeight: 250,
+  },
+};
+
+export const TabbedBottomPanel = memo(TabbedBottomPanelComponent);
+TabbedBottomPanel.displayName = "TabbedBottomPanel";

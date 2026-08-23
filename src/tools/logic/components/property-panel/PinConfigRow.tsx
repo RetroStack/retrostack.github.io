@@ -1,0 +1,110 @@
+"use client";
+
+/**
+ * Pin config row with multiple toggle options
+ * Shows available options based on pin direction
+ */
+
+import { memo, useCallback } from "react";
+import type { DeviceId, PinConfigInfo, PinConfigOptionType } from "@/tools/logic/lib/types";
+import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
+
+export interface PinConfigRowProps {
+  pinConfig: PinConfigInfo;
+  deviceId: DeviceId;
+  runtime: any;
+  onClick: () => void;
+}
+
+const styles = {
+  pinConfigRow: {
+    display: "flex" as const,
+    flexDirection: "column" as const,
+    padding: "8px 10px",
+    backgroundColor: "#0f172a",
+    borderRadius: 6,
+    cursor: "pointer",
+    transition: "background-color 0.15s ease",
+    gap: 8,
+  },
+  pinHeader: {
+    display: "flex" as const,
+    justifyContent: "space-between" as const,
+    alignItems: "center" as const,
+  },
+  pinName: {
+    fontSize: 13,
+    color: "#e2e8f0",
+    fontWeight: 500,
+  },
+  pinDirection: {
+    fontSize: 10,
+    color: "#64748b",
+    textTransform: "uppercase" as const,
+  },
+  optionsContainer: {
+    display: "flex" as const,
+    flexDirection: "column" as const,
+    gap: 6,
+  },
+  optionRow: {
+    display: "flex" as const,
+    justifyContent: "space-between" as const,
+    alignItems: "center" as const,
+  },
+  optionLabel: {
+    fontSize: 11,
+    color: "#94a3b8",
+  },
+};
+
+/** Human-readable labels for pin config options */
+const OPTION_LABELS: Record<PinConfigOptionType, string> = {
+  inverted: "Inverted",
+  openCollector: "Open-Collector",
+  terminated: "Terminated",
+};
+
+function PinConfigRowComponent({
+  pinConfig,
+  deviceId,
+  runtime,
+  onClick,
+}: PinConfigRowProps) {
+  const handleToggle = useCallback(
+    (option: PinConfigOptionType) => (checked: boolean) => {
+      runtime.runtime.setPinConfigOption(deviceId, pinConfig.pinName, option, checked);
+    },
+    [runtime, deviceId, pinConfig.pinName]
+  );
+
+  const directionLabel = pinConfig.direction === "bidirectional" ? "bidir" : pinConfig.direction;
+
+  return (
+    <div
+      style={styles.pinConfigRow}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+    >
+      <div style={styles.pinHeader}>
+        <span style={styles.pinName}>{pinConfig.pinName}</span>
+        <span style={styles.pinDirection}>{directionLabel}</span>
+      </div>
+      <div style={styles.optionsContainer}>
+        {pinConfig.availableOptions.map((option) => (
+          <div key={option} style={styles.optionRow}>
+            <span style={styles.optionLabel}>{OPTION_LABELS[option]}</span>
+            <ToggleSwitch
+              checked={pinConfig.options[option] ?? false}
+              onChange={handleToggle(option)}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const PinConfigRow = memo(PinConfigRowComponent);
+PinConfigRow.displayName = "PinConfigRow";

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "runtime": {
+    "nextDeviceId": 5,
+    "devices": [
+      { "id": "D0", "type": "SHEET_INPUT", "config": { "label": "S" }, "pinConfig": {} },
+      { "id": "D1", "type": "SHEET_INPUT", "config": { "label": "R" }, "pinConfig": {} },
+      { "id": "D2", "type": "RS_LATCH", "config": {}, "pinConfig": {} },
+      { "id": "D3", "type": "SHEET_OUTPUT", "config": { "label": "Q" }, "pinConfig": {} },
+      { "id": "D4", "type": "SHEET_OUTPUT", "config": { "label": "QB" }, "pinConfig": {} }
+    ],
+    "connections": [
+      { "from": { "deviceId": "D0", "pinName": "OUT" }, "to": { "deviceId": "D2", "pinName": "S" } },
+      { "from": { "deviceId": "D1", "pinName": "OUT" }, "to": { "deviceId": "D2", "pinName": "R" } },
+      { "from": { "deviceId": "D2", "pinName": "Q" }, "to": { "deviceId": "D3", "pinName": "IN" } },
+      { "from": { "deviceId": "D2", "pinName": "QB" }, "to": { "deviceId": "D4", "pinName": "IN" } }
+    ]
+  }
+}

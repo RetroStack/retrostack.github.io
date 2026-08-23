@@ -1,0 +1,343 @@
+"use client";
+
+/**
+ * Editable config row with input type based on value type or explicit metadata
+ * - boolean: toggle switch
+ * - number: number input
+ * - integer: integer input
+ * - percentage: slider (0-100% displayed, 0-1 stored)
+ * - string: text input
+ * - ref: reference designator input with validation
+ * - readonly: display only
+ *
+ * Supports optional validation and value transformation.
+ */
+
+import { memo, useState, useCallback, useEffect } from "react";
+import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
+import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/index";
+
+export interface ConfigRowProps {
+  label: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  /** Explicit field metadata (takes precedence over type inference) */
+  metadata?: ConfigFieldMetadata;
+  /** Optional validation function - returns true if valid, false if invalid */
+  validate?: (value: unknown) => boolean;
+  /** Optional transform function applied before onChange (e.g., toUpperCase) */
+  transform?: (value: string) => string;
+  /** Optional placeholder text for text inputs */
+  placeholder?: string;
+}
+
+const styles = {
+  row: {
+    display: "flex" as const,
+    justifyContent: "space-between" as const,
+    alignItems: "center" as const,
+    padding: "6px 0",
+  },
+  label: {
+    fontSize: 12,
+    color: "#94a3b8",
+  },
+  textInput: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #334155",
+    borderRadius: 4,
+    color: "#e2e8f0",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "4px 8px",
+    width: 80,
+    textAlign: "right" as const,
+    textTransform: "uppercase" as const,
+  },
+  textInputInvalid: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #ef4444",
+    borderRadius: 4,
+    color: "#fca5a5",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "4px 8px",
+    width: 80,
+    textAlign: "right" as const,
+    textTransform: "uppercase" as const,
+  },
+  numberInput: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #334155",
+    borderRadius: 4,
+    color: "#e2e8f0",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "4px 8px",
+    width: 60,
+    textAlign: "right" as const,
+  },
+  numberInputInvalid: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #ef4444",
+    borderRadius: 4,
+    color: "#fca5a5",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "4px 8px",
+    width: 60,
+    textAlign: "right" as const,
+  },
+  sliderContainer: {
+    display: "flex" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  },
+  slider: {
+    width: 80,
+    height: 4,
+    appearance: "none" as const,
+    backgroundColor: "#334155",
+    borderRadius: 2,
+    cursor: "pointer",
+  },
+  sliderValue: {
+    fontSize: 11,
+    color: "#94a3b8",
+    fontFamily: "monospace",
+    minWidth: 32,
+    textAlign: "right" as const,
+  },
+  readonlyValue: {
+    fontSize: 12,
+    color: "#64748b",
+    fontFamily: "monospace",
+  },
+};
+
+/**
+ * Determine the effective field type from metadata or value type
+ */
+function getEffectiveType(
+  value: unknown,
+  metadata?: ConfigFieldMetadata
+): ConfigFieldType {
+  if (metadata?.type) {
+    return metadata.type;
+  }
+  // Infer from value type
+  if (typeof value === "boolean") return "boolean";
+  if (typeof value === "number") return "number";
+  return "string";
+}
+
+function ConfigRowComponent({
+  label,
+  value,
+  onChange,
+  metadata,
+  validate,
+  transform,
+  placeholder,
+}: ConfigRowProps) {
+  const effectiveType = getEffectiveType(value, metadata);
+
+  // For text/number inputs, maintain local state for controlled input
+  const [localValue, setLocalValue] = useState(String(value ?? ""));
+  const [isValid, setIsValid] = useState(true);
+
+  // Sync local value when prop value changes externally
+  useEffect(() => {
+    if (effectiveType === "percentage") {
+      // Convert 0-1 to percentage display
+      setLocalValue(String(Math.round((value as number) * 100)));
+    } else {
+      setLocalValue(String(value ?? ""));
+    }
+    if (validate && value) {
+      setIsValid(validate(value));
+    } else {
+      setIsValid(true);
+    }
+  }, [value, validate, effectiveType]);
+
+  const handleTextChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newValue = e.target.value;
+      setLocalValue(newValue);
+      // Validate as user types
+      if (validate) {
+        const trimmed = newValue.trim();
+        setIsValid(trimmed === "" || validate(trimmed));
+      }
+    },
+    [validate]
+  );
+
+  const handleTextBlur = useCallback(() => {
+    let trimmed = localValue.trim();
+    if (transform && trimmed) {
+      trimmed = transform(trimmed);
+      setLocalValue(trimmed);
+    }
+    // Only commit if valid or empty
+    if (!trimmed) {
+      onChange(undefined);
+      setIsValid(true);
+    } else if (!validate || validate(trimmed)) {
+      onChange(trimmed);
+      setIsValid(true);
+    }
+    // If invalid, keep the local value but don't commit
+  }, [localValue, onChange, validate, transform]);
+
+  const handleNumberChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newValue = e.target.value;
+      setLocalValue(newValue);
+      // Validate as user types
+      if (validate) {
+        const parsed = parseFloat(newValue);
+        setIsValid(newValue === "" || (!isNaN(parsed) && validate(parsed)));
+      }
+    },
+    [validate]
+  );
+
+  const handleNumberBlur = useCallback(() => {
+    const parsed = parseFloat(localValue);
+    if (!isNaN(parsed)) {
+      // Apply min/max constraints from metadata
+      let constrained = parsed;
+      if (metadata?.min !== undefined) constrained = Math.max(constrained, metadata.min);
+      if (metadata?.max !== undefined) constrained = Math.min(constrained, metadata.max);
+
+      // For integer type, round to whole number
+      if (effectiveType === "integer") {
+        constrained = Math.round(constrained);
+      }
+
+      if (!validate || validate(constrained)) {
+        onChange(constrained);
+        setLocalValue(String(constrained));
+        setIsValid(true);
+      }
+    } else if (localValue.trim() === "") {
+      // Allow clearing the field - reset to original
+      setLocalValue(String(value ?? ""));
+      setIsValid(true);
+    } else {
+      // Reset to original value if invalid
+      setLocalValue(String(value ?? ""));
+      setIsValid(true);
+    }
+  }, [localValue, value, onChange, validate, metadata, effectiveType]);
+
+  const handlePercentageChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const percentValue = parseFloat(e.target.value);
+      setLocalValue(String(percentValue));
+      // Convert percentage (0-100) to decimal (0-1) for storage
+      onChange(percentValue / 100);
+    },
+    [onChange]
+  );
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      (e.target as HTMLInputElement).blur();
+    }
+  }, []);
+
+  const handleBooleanChange = useCallback(
+    (checked: boolean) => {
+      onChange(checked);
+    },
+    [onChange]
+  );
+
+  // Format label for display (camelCase to Title Case, or use metadata label)
+  const displayLabel = metadata?.label ?? label
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (str) => str.toUpperCase())
+    .trim();
+
+  // Render based on effective type
+  if (effectiveType === "readonly") {
+    return (
+      <div style={styles.row}>
+        <span style={styles.label}>{displayLabel}</span>
+        <span style={styles.readonlyValue}>{String(value)}</span>
+      </div>
+    );
+  }
+
+  if (effectiveType === "boolean") {
+    return (
+      <div style={styles.row}>
+        <span style={styles.label}>{displayLabel}</span>
+        <ToggleSwitch checked={value as boolean} onChange={handleBooleanChange} />
+      </div>
+    );
+  }
+
+  if (effectiveType === "percentage") {
+    const percentValue = Math.round((value as number) * 100);
+    return (
+      <div style={styles.row}>
+        <span style={styles.label}>{displayLabel}</span>
+        <div style={styles.sliderContainer}>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={percentValue}
+            onChange={handlePercentageChange}
+            style={styles.slider}
+          />
+          <span style={styles.sliderValue}>{percentValue}%</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (effectiveType === "number" || effectiveType === "integer") {
+    return (
+      <div style={styles.row}>
+        <span style={styles.label}>{displayLabel}</span>
+        <input
+          type="number"
+          value={localValue}
+          onChange={handleNumberChange}
+          onBlur={handleNumberBlur}
+          onKeyDown={handleKeyDown}
+          style={isValid ? styles.numberInput : styles.numberInputInvalid}
+          step={metadata?.step ?? (effectiveType === "integer" ? 1 : "any")}
+          min={metadata?.min}
+          max={metadata?.max}
+          placeholder={placeholder}
+        />
+      </div>
+    );
+  }
+
+  // Default: string input (also handles 'ref' type)
+  return (
+    <div style={styles.row}>
+      <span style={styles.label}>{displayLabel}</span>
+      <input
+        type="text"
+        value={localValue}
+        onChange={handleTextChange}
+        onBlur={handleTextBlur}
+        onKeyDown={handleKeyDown}
+        style={isValid ? styles.textInput : styles.textInputInvalid}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+export const ConfigRow = memo(ConfigRowComponent);
+ConfigRow.displayName = "ConfigRow";

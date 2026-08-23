@@ -1,0 +1,209 @@
+"use client";
+
+/**
+ * Editable string array config row for editing lists of strings (e.g., pin names)
+ * Displays each array element as an inline editable input.
+ */
+
+import { memo, useState, useCallback, useEffect } from "react";
+import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
+
+export interface StringArrayConfigRowProps {
+  label: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  metadata?: ConfigFieldMetadata;
+}
+
+const styles = {
+  container: {
+    padding: "6px 0",
+  },
+  header: {
+    display: "flex" as const,
+    justifyContent: "space-between" as const,
+    alignItems: "center" as const,
+    marginBottom: 6,
+  },
+  label: {
+    fontSize: 12,
+    color: "#94a3b8",
+  },
+  itemsContainer: {
+    display: "flex" as const,
+    flexDirection: "column" as const,
+    gap: 4,
+  },
+  itemRow: {
+    display: "flex" as const,
+    alignItems: "center" as const,
+    gap: 8,
+  },
+  index: {
+    fontSize: 10,
+    color: "#64748b",
+    fontFamily: "monospace",
+    minWidth: 20,
+    textAlign: "right" as const,
+  },
+  textInput: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #334155",
+    borderRadius: 4,
+    color: "#e2e8f0",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "3px 6px",
+    flex: 1,
+    minWidth: 0,
+  },
+  textInputInvalid: {
+    backgroundColor: "#0f172a",
+    border: "1px solid #ef4444",
+    borderRadius: 4,
+    color: "#fca5a5",
+    fontSize: 12,
+    fontFamily: "monospace",
+    padding: "3px 6px",
+    flex: 1,
+    minWidth: 0,
+  },
+};
+
+/**
+ * Validate a pin name - must be non-empty and valid identifier
+ */
+function validatePinName(name: string): boolean {
+  if (!name.trim()) return false;
+  // Allow alphanumeric and underscore, must start with letter or underscore
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+}
+
+function StringArrayConfigRowComponent({
+  label,
+  value,
+  onChange,
+  metadata,
+}: StringArrayConfigRowProps) {
+  // Local state for each input (allows editing without immediately committing)
+  const [localValues, setLocalValues] = useState<string[]>([...value]);
+  const [invalidIndices, setInvalidIndices] = useState<Set<number>>(new Set());
+
+  // Sync when external value changes (e.g., array resized)
+  useEffect(() => {
+    setLocalValues([...value]);
+    setInvalidIndices(new Set());
+  }, [value]);
+
+  const handleChange = useCallback(
+    (index: number, newValue: string) => {
+      const updated = [...localValues];
+      updated[index] = newValue;
+      setLocalValues(updated);
+
+      // Validate as user types
+      const newInvalid = new Set(invalidIndices);
+      if (!validatePinName(newValue)) {
+        newInvalid.add(index);
+      } else {
+        newInvalid.delete(index);
+      }
+      setInvalidIndices(newInvalid);
+    },
+    [localValues, invalidIndices]
+  );
+
+  const handleBlur = useCallback(
+    (index: number) => {
+      const trimmed = localValues[index].trim();
+      if (validatePinName(trimmed)) {
+        // Commit if valid
+        const updated = [...value];
+        updated[index] = trimmed;
+        onChange(updated);
+
+        // Update local to trimmed version
+        const newLocal = [...localValues];
+        newLocal[index] = trimmed;
+        setLocalValues(newLocal);
+
+        // Clear invalid state
+        const newInvalid = new Set(invalidIndices);
+        newInvalid.delete(index);
+        setInvalidIndices(newInvalid);
+      } else {
+        // Revert to original value
+        const newLocal = [...localValues];
+        newLocal[index] = value[index];
+        setLocalValues(newLocal);
+
+        const newInvalid = new Set(invalidIndices);
+        newInvalid.delete(index);
+        setInvalidIndices(newInvalid);
+      }
+    },
+    [localValues, value, onChange, invalidIndices]
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+      if (e.key === "Enter") {
+        (e.target as HTMLInputElement).blur();
+      } else if (e.key === "ArrowDown" || e.key === "Tab") {
+        // Move to next input
+        if (index < localValues.length - 1) {
+          e.preventDefault();
+          const nextInput = document.querySelector(
+            `[data-string-array-index="${index + 1}"]`
+          ) as HTMLInputElement;
+          nextInput?.focus();
+        }
+      } else if (e.key === "ArrowUp") {
+        // Move to previous input
+        if (index > 0) {
+          e.preventDefault();
+          const prevInput = document.querySelector(
+            `[data-string-array-index="${index - 1}"]`
+          ) as HTMLInputElement;
+          prevInput?.focus();
+        }
+      }
+    },
+    [localValues.length]
+  );
+
+  // Format label for display
+  const displayLabel =
+    metadata?.label ??
+    label
+      .replace(/([A-Z])/g, " $1")
+      .replace(/^./, (str) => str.toUpperCase())
+      .trim();
+
+  return (
+    <div style={styles.container}>
+      <div style={styles.header}>
+        <span style={styles.label}>{displayLabel}</span>
+      </div>
+      <div style={styles.itemsContainer}>
+        {localValues.map((item, index) => (
+          <div key={index} style={styles.itemRow}>
+            <span style={styles.index}>{index}:</span>
+            <input
+              type="text"
+              value={item}
+              onChange={(e) => handleChange(index, e.target.value)}
+              onBlur={() => handleBlur(index)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
+              style={invalidIndices.has(index) ? styles.textInputInvalid : styles.textInput}
+              data-string-array-index={index}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const StringArrayConfigRow = memo(StringArrayConfigRowComponent);
+StringArrayConfigRow.displayName = "StringArrayConfigRow";

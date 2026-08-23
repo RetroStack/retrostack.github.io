@@ -1,0 +1,346 @@
+"use client";
+
+/**
+ * LogicSchematic - Base component for displaying and simulating logic circuits
+ *
+ * This is the core schematic component that accepts mode as a prop.
+ * It does NOT include mode toggling - the parent controls the mode.
+ *
+ * For the full editing experience with mode toggles, toolbar, and sidebar,
+ * use LogicSchematicEditor instead.
+ *
+ * For minimal embeds and previews, use LogicSchematicViewer.
+ *
+ * Mode behaviors:
+ * - Edit mode: Device selection, placement, dragging, wire drawing, pin configuration
+ * - Run mode: Runtime simulation active, signal visualization, interactive inputs
+ * - View mode: Static display only, zoom/pan navigation, no editing
+ */
+
+import { useState, useCallback, useEffect, useRef } from "react";
+import type { ComponentMode, SchematicData, DeviceId, WireId, Point } from "@/tools/logic/lib/types";
+import { SchematicProvider, useSchematicMode, useSchematicSelection, useSchematicInteraction, useSchematicActions, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
+import { SchematicToolbar } from "@/tools/logic/components/SchematicToolbar";
+import { TopToolbar } from "@/tools/logic/components/TopToolbar";
+import { NoticeBanner } from "@/tools/logic/components/shared/NoticeBanner";
+import { loadFailureNotice } from "@/tools/logic/lib/notices";
+import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
+import { SchematicCanvas } from "@/tools/logic/components/SchematicCanvas";
+import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
+import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
+import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
+import { DebugToolbar } from "@/tools/logic/components/DebugToolbar";
+import { TabbedBottomPanel } from "@/tools/logic/components/TabbedBottomPanel";
+import { WarningsPanel } from "@/tools/logic/components/WarningsPanel";
+import { ExportModal } from "@/tools/logic/components/ExportModal";
+
+export interface LogicSchematicProps {
+  /** Schematic data for initialization */
+  schematicData: SchematicData;
+  /** Simulation tick interval in milliseconds (default: 16ms ~60fps) */
+  tickInterval?: number;
+  /** Initial mode (default: "edit") */
+  initialMode?: ComponentMode;
+  /** Whether to show the property panel (default: true) */
+  showPropertyPanel?: boolean;
+  /** Whether to show zoom controls (default: true) */
+  showZoomControls?: boolean;
+  /** Callback when a device is selected */
+  onDeviceSelect?: (deviceId: DeviceId | null) => void;
+  /** Callback when a wire is selected */
+  onWireSelect?: (wireId: WireId | null) => void;
+  /** Callback when a device is moved */
+  onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
+  /** Callback when schematic data changes */
+  onSchematicChange?: (data: SchematicData) => void;
+}
+
+/**
+ * LogicSchematic component
+ *
+ * The base entry point for the logic schematic.
+ * For full editing UI with mode toggles, use LogicSchematicEditor.
+ */
+export function LogicSchematic({
+  schematicData,
+  tickInterval = 16,
+  initialMode = "edit",
+  showPropertyPanel = true,
+  showZoomControls = true,
+  onDeviceSelect,
+  onWireSelect,
+  onDeviceMove,
+  onSchematicChange,
+}: LogicSchematicProps) {
+  return (
+    <SchematicProvider
+      schematicData={schematicData}
+      options={{ initialMode, tickInterval }}
+    >
+      <LogicSchematicContent
+        showPropertyPanel={showPropertyPanel}
+        showZoomControls={showZoomControls}
+        onDeviceSelect={onDeviceSelect}
+        onWireSelect={onWireSelect}
+        onDeviceMove={onDeviceMove}
+        onSchematicChange={onSchematicChange}
+      />
+    </SchematicProvider>
+  );
+}
+
+/**
+ * Internal component that uses the schematic context
+ */
+function LogicSchematicContent({
+  showPropertyPanel,
+  showZoomControls,
+  onDeviceSelect,
+  onWireSelect,
+  onDeviceMove,
+  onSchematicChange,
+}: {
+  showPropertyPanel: boolean;
+  showZoomControls: boolean;
+  onDeviceSelect?: (deviceId: DeviceId | null) => void;
+  onWireSelect?: (wireId: WireId | null) => void;
+  onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
+  onSchematicChange?: (data: SchematicData) => void;
+}) {
+  const { mode } = useSchematicMode();
+  const { selection } = useSchematicSelection();
+  const { startDevicePlacement, lastAddedDeviceType } = useSchematicInteraction();
+  const { deleteSelected } = useSchematicActions();
+  const { newSchematic, loadSchematic, saveSchematic, notice, showNotice, dismissNotice } = useSchematicFile();
+
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<"png" | "svg" | "pdf">("png");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // The canvas SVG is looked up under this editor's root, never page-wide.
+  const getCanvasSvg = useCallback(
+    () => rootRef.current?.querySelector<SVGSVGElement>("svg[data-schematic-canvas]") ?? null,
+    []
+  );
+
+  // Notify parent of selection changes
+  useEffect(() => {
+    if (selection?.type === "device") {
+      onDeviceSelect?.(selection.deviceId);
+      onWireSelect?.(null);
+    } else if (selection?.type === "wire") {
+      onDeviceSelect?.(null);
+      onWireSelect?.(selection.wireId);
+    } else {
+      onDeviceSelect?.(null);
+      onWireSelect?.(null);
+    }
+  }, [selection, onDeviceSelect, onWireSelect]);
+
+  // Handle opening device catalog
+  const handleAddDeviceClick = useCallback(() => {
+    setIsCatalogOpen(true);
+  }, []);
+
+  // Handle device selection from catalog
+  const handleSelectDevice = useCallback(
+    (deviceType: string) => {
+      startDevicePlacement(deviceType);
+    },
+    [startDevicePlacement]
+  );
+
+  // Handle quick add (add last device type again)
+  const handleQuickAdd = useCallback(() => {
+    if (lastAddedDeviceType) {
+      startDevicePlacement(lastAddedDeviceType);
+    }
+  }, [lastAddedDeviceType, startDevicePlacement]);
+
+  // Handle closing catalog
+  const handleCloseCatalog = useCallback(() => {
+    setIsCatalogOpen(false);
+  }, []);
+
+  // File operations
+  const handleNewSchematic = useCallback(() => {
+    if (confirm("Create a new schematic? All unsaved changes will be lost.")) {
+      newSchematic?.();
+    }
+  }, [newSchematic]);
+
+  /**
+   * Both ways of opening a file go through here, so the warning cannot be
+   * present on one and missing on the other. Opening replaces the whole
+   * schematic and there is no undo.
+   */
+  const requestLoadSchematic = useCallback(() => {
+    if (confirm("Open a schematic? All unsaved changes will be lost.")) {
+      fileInputRef.current?.click();
+    }
+  }, []);
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        void loadSchematic(file).then((result) => {
+          const failure = loadFailureNotice(result);
+          if (failure) showNotice(failure);
+        });
+      }
+      // Reset input so the same file can be selected again
+      e.target.value = "";
+    },
+    [loadSchematic, showNotice]
+  );
+
+  const handleSaveSchematic = useCallback(() => {
+    saveSchematic();
+  }, [saveSchematic]);
+
+  const handleSaveSnapshot = useCallback(() => {
+    saveSchematic({ includeState: true });
+  }, [saveSchematic]);
+
+  // Export operation
+  const handleExport = useCallback(() => {
+    setIsExportModalOpen(true);
+  }, []);
+
+  const handleCloseExportModal = useCallback(() => {
+    setIsExportModalOpen(false);
+  }, []);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't handle shortcuts when user is typing in an input field
+      const activeElement = document.activeElement;
+      const isTyping =
+        activeElement instanceof HTMLInputElement ||
+        activeElement instanceof HTMLTextAreaElement ||
+        activeElement?.getAttribute("contenteditable") === "true";
+
+      if (isTyping) {
+        return; // Let the input handle the key
+      }
+
+      // Delete selected item
+      if ((e.key === "Delete" || e.key === "Backspace") && mode === "edit" && selection) {
+        e.preventDefault();
+        deleteSelected();
+      }
+
+      // Ctrl/Cmd+S saves the circuit; with Shift it saves a snapshot with state
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && mode === "edit") {
+        e.preventDefault();
+        saveSchematic(e.shiftKey ? { includeState: true } : undefined);
+      }
+
+      // Ctrl/Cmd+O to open
+      if ((e.ctrlKey || e.metaKey) && e.key === "o" && mode === "edit") {
+        e.preventDefault();
+        requestLoadSchematic();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic]);
+
+  return (
+    <div
+      ref={rootRef}
+      className="logic-schematic"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        backgroundColor: "#0f172a",
+        color: "#e2e8f0",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+      }}
+    >
+      {/* Hidden file input for loading schematics */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+      />
+
+      {/* Mode Selector Toolbar */}
+      <SchematicToolbar />
+
+      {/* Top Toolbar (file ops, export) */}
+      <TopToolbar
+        onNewSchematic={handleNewSchematic}
+        onLoadSchematic={requestLoadSchematic}
+        onSaveSchematic={handleSaveSchematic}
+        onSaveSnapshot={handleSaveSnapshot}
+        onExport={handleExport}
+      />
+
+      <NoticeBanner notice={notice} onDismiss={dismissNotice} />
+
+      {/* Main content area */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
+        {/* Tabbed Side Panel (optional, LEFT side) */}
+        {showPropertyPanel && <TabbedSidePanel />}
+
+        {/* Left Toolbar (decoration tools) */}
+        <LeftToolbar />
+
+        {/* Center content: Canvas + Digital Analyzer stacked vertically */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          {/* Canvas with zoom controls */}
+          <div style={{ flex: 1, position: "relative", minWidth: 0 }}>
+            <SchematicCanvas showZoomControls={showZoomControls} />
+          </div>
+
+          {/* Bottom Panel with Digital Analyzer & Truth Table (debug mode only) */}
+          <TabbedBottomPanel />
+        </div>
+
+        {/* Action Toolbar (RIGHT side, edit mode) */}
+        <ActionToolbar
+          onAddDeviceClick={handleAddDeviceClick}
+          onQuickAddClick={handleQuickAdd}
+          lastAddedDeviceType={lastAddedDeviceType}
+        />
+
+        {/* Debug Toolbar (RIGHT side, debug mode) */}
+        <DebugToolbar />
+      </div>
+
+      {/* Warnings Panel (bottom, full width) */}
+      <WarningsPanel />
+
+      {/* Device Catalog Modal */}
+      <DeviceCatalogModal
+        isOpen={isCatalogOpen}
+        onClose={handleCloseCatalog}
+        onSelectDevice={handleSelectDevice}
+      />
+
+      {/* Export Modal */}
+      <ExportModal
+        isOpen={isExportModalOpen}
+        onClose={handleCloseExportModal}
+        initialFormat={exportFormat}
+        getSvg={getCanvasSvg}
+      />
+    </div>
+  );
+}

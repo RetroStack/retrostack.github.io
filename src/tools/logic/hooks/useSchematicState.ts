@@ -1,0 +1,1221 @@
+/**
+ * useSchematicState Hook
+ *
+ * Master state management hook for the LogicSchematic view.
+ * Consolidates mode state, selection, device positions, wires, and runtime control.
+ */
+
+import { useState, useCallback, useMemo, useRef, useEffect } from "react";
+import type {
+  ComponentMode,
+  EditMouseMode,
+  BezierEditMode,
+  SchematicData,
+  DeviceId,
+  WireId,
+  JunctionId,
+  WireSegment,
+  Point,
+  SelectionModifier,
+  WireDrawState,
+  DevicePlacementState,
+  CompositePin,
+  RectangleSelectState,
+  DecorationId,
+  GroupId,
+  SelectionGroup,
+  DevicePosition,
+  DeviceTransform,
+  EditorNotice,
+} from "@/tools/logic/lib/types";
+import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
+import {
+  getEffectiveTransform,
+  transformPinPosition,
+  getDeviceBounds,
+} from "@/tools/logic/lib/transform-utils";
+import { useLogicRuntime, type UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
+import { useDebugProbes, type UseDebugProbesReturn } from "@/tools/logic/hooks/useDebugProbes";
+import { useSelectionState, type UseSelectionStateReturn } from "@/tools/logic/hooks/useSelectionState";
+import { useDecorationCollection, type UseDecorationCollectionReturn } from "@/tools/logic/hooks/useDecorationCollection";
+import { useDecorationDrawing, type UseDecorationDrawingReturn } from "@/tools/logic/hooks/useDecorationDrawing";
+import { useDecorationResize, type UseDecorationResizeReturn } from "@/tools/logic/hooks/useDecorationResize";
+import { useDecorationDrag, type UseDecorationDragReturn } from "@/tools/logic/hooks/useDecorationDrag";
+import { useJunctionState, type UseJunctionStateReturn } from "@/tools/logic/hooks/useJunctionState";
+import { useWireSegmentDrag, type UseWireSegmentDragReturn } from "@/tools/logic/hooks/useWireSegmentDrag";
+import { useAlignment, type UseAlignmentReturn } from "@/tools/logic/hooks/useAlignment";
+import { useSelectionTransforms, type UseSelectionTransformsReturn } from "@/tools/logic/hooks/useSelectionTransforms";
+import { useBezierPointEditing, type UseBezierPointEditingReturn } from "@/tools/logic/hooks/useBezierPointEditing";
+import { useSchematicFileOps, type UseSchematicFileOpsReturn } from "@/tools/logic/hooks/useSchematicFileOps";
+import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
+import {
+  generateWireId,
+  createOrthogonalPath,
+  snapPointToGrid,
+  isWireConnectedToJunction,
+  PIN_HIT_RADIUS,
+  findFloatingWireEndpointNear,
+  getPinAbsolutePosition,
+} from "@/tools/logic/lib/wire-utils";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices";
+import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
+import { connectionFailureNotice } from "@/tools/logic/lib/notices";
+
+export interface UseSchematicStateOptions {
+  initialMode?: ComponentMode;
+  tickInterval?: number;
+}
+
+/**
+ * Every member of the schematic state. The hook returns them grouped as
+ * SchematicSlices; this interface is the catalogue the slice types pick from.
+ */
+export interface UseSchematicStateReturn extends UseDebugProbesReturn, UseSelectionStateReturn, UseDecorationCollectionReturn, UseDecorationDrawingReturn, UseDecorationResizeReturn, UseDecorationDragReturn, UseJunctionStateReturn, UseWireSegmentDragReturn, UseAlignmentReturn, UseSelectionTransformsReturn, UseBezierPointEditingReturn, UseSchematicFileOpsReturn {
+  // Mode
+  mode: ComponentMode;
+  setMode: (mode: ComponentMode) => void;
+
+  // Edit mouse mode (select vs pan)
+  editMouseMode: EditMouseMode;
+  setEditMouseMode: (mode: EditMouseMode) => void;
+
+  // Bezier editing mode (normal, add point, remove point)
+  bezierEditMode: BezierEditMode;
+  setBezierEditMode: (mode: BezierEditMode) => void;
+
+  // Runtime
+  runtime: UseLogicRuntimeReturn;
+
+  // Device positions (with optional transforms)
+  positions: Map<DeviceId, DevicePosition>;
+  setDevicePosition: (deviceId: DeviceId, position: Point) => void;
+  getDeviceTransform: (deviceId: DeviceId) => DeviceTransform;
+  setDeviceTransform: (deviceId: DeviceId, transform: DeviceTransform) => void;
+
+  // Wires
+  wires: Map<WireId, WireSegment>;
+  addWire: (wire: WireSegment) => void;
+  removeWire: (wireId: WireId) => void;
+  updateWire: (wireId: WireId, updates: Partial<WireSegment>) => void;
+  updateWirePoints: (wireId: WireId, points: Point[]) => void;
+
+  // Touch-friendly selection mode
+  touchSelectMode: boolean;
+  setTouchSelectMode: (enabled: boolean) => void;
+
+  // Wire drawing
+  wireDrawState: WireDrawState;
+  startWireDraw: (startPin: CompositePin, startPoint: Point) => void;
+  startWireDrawFromJunction: (junctionId: JunctionId, startPoint: Point) => void;
+  updateWirePreview: (currentPoint: Point) => void;
+  completeWireDraw: (endPin: CompositePin | null, endPoint: Point, endJunction?: JunctionId | null) => WireId | null;
+  cancelWireDraw: () => void;
+
+  // Device placement
+  placementState: DevicePlacementState;
+  startDevicePlacement: (deviceType: string) => void;
+  updatePlacementPreview: (position: Point) => void;
+  completeDevicePlacement: (position: Point) => DeviceId | null;
+  cancelDevicePlacement: () => void;
+  lastAddedDeviceType: string | null;
+
+  // Auto-connect wires to devices
+  autoConnectWiresToDevice: (deviceId: DeviceId) => void;
+
+  // Delete selected item(s)
+  deleteSelected: () => void;
+
+  // Duplicate selected device(s)
+  duplicateSelected: () => DeviceId[] | null;
+
+  // Get wires connected to a device
+  getWiresConnectedToDevice: (deviceId: DeviceId) => WireSegment[];
+
+  // Rectangle selection
+  rectangleSelectState: RectangleSelectState;
+  startRectangleSelect: (point: Point, mode: "left" | "right", modifier?: SelectionModifier) => void;
+  updateRectangleSelect: (point: Point) => void;
+  completeRectangleSelect: () => void;
+  cancelRectangleSelect: () => void;
+
+  // Next wire ID counter
+  nextWireId: number;
+
+  // Schematic structure version (increments when devices/connections change)
+  schematicVersion: number;
+
+  // Device/pin config version (increments on every config change, load and
+  // clear). Published here so the panels that display config re-render on a
+  // change; the per-tick fields deliberately are not.
+  configVersion: number;
+
+  // Notices
+  /** A message for the user (a refused file, a refused wire); null when there is none. */
+  notice: EditorNotice | null;
+  showNotice: (notice: EditorNotice) => void;
+  dismissNotice: () => void;
+
+  // Grouping
+  groups: Map<GroupId, SelectionGroup>;
+  createGroup: () => GroupId | null;
+  ungroupSelected: () => void;
+  getGroupForItem: (id: DeviceId | DecorationId) => GroupId | null;
+
+}
+
+/**
+ * The state in eight slices. Each slice object only changes when one of its
+ * members does, so a component that reads one slice re-renders only for that
+ * slice's changes. Slice membership is by concern:
+ * mode (view and tool modes), runtime (the runtime API and version counters),
+ * document (what is on the sheet), selection (what is selected or
+ * highlighted), interaction (gestures in progress), actions (commands on the
+ * selection), debug (sniffers and tick logs), file (open/save and notices).
+ */
+export type SchematicModeSlice = Pick<UseSchematicStateReturn, "mode" | "setMode" | "editMouseMode" | "setEditMouseMode" | "bezierEditMode" | "setBezierEditMode" | "touchSelectMode" | "setTouchSelectMode">;
+export type SchematicRuntimeSlice = Pick<UseSchematicStateReturn, "runtime" | "schematicVersion" | "configVersion">;
+export type SchematicDocumentSlice = Pick<UseSchematicStateReturn, "positions" | "setDevicePosition" | "getDeviceTransform" | "setDeviceTransform" | "wires" | "addWire" | "removeWire" | "updateWire" | "updateWirePoints" | "nextWireId" | "junctions" | "nextJunctionId" | "addJunction" | "removeJunction" | "deleteJunction" | "addWireToJunction" | "removeWireFromJunction" | "createJunctionOnWire" | "getJunctionAtPoint" | "rebuildConnectionsForJunction" | "getWiresConnectedToDevice" | "autoConnectWiresToDevice" | "decorations" | "nextDecorationId" | "addDecoration" | "removeDecoration" | "updateDecoration" | "updateDecorationStyle" | "bringDecorationToFront" | "sendDecorationToBack" | "bringDecorationForward" | "sendDecorationBackward" | "defaultDecorationStyle" | "setDefaultDecorationStyle" | "groups" | "getGroupForItem" | "addBezierPoint" | "removeBezierPoint">;
+export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" | "setSelection" | "clearSelection" | "addToSelection" | "removeFromSelection" | "toggleDeviceSelection" | "isDeviceSelected" | "isDecorationSelected" | "highlightedPin" | "setHighlightedPin" | "highlightedConnection" | "setHighlightedConnection">;
+export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
+export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">;
+export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
+export type SchematicFileSlice = Pick<UseSchematicStateReturn, "newSchematic" | "loadSchematic" | "saveSchematic" | "notice" | "showNotice" | "dismissNotice">;
+
+export interface SchematicSlices {
+  mode: SchematicModeSlice;
+  runtime: SchematicRuntimeSlice;
+  document: SchematicDocumentSlice;
+  selection: SchematicSelectionSlice;
+  interaction: SchematicInteractionSlice;
+  actions: SchematicActionsSlice;
+  debug: SchematicDebugSlice;
+  file: SchematicFileSlice;
+}
+
+/**
+ * Hook for managing complete schematic state
+ */
+/**
+ * Samples retained per sniffer.
+ *
+ * Chosen for the renderer rather than for memory: the analyzer draws one column
+ * per sample at 24px, so 500 is already 12,000px of SVG. Without a cap the
+ * array was copied whole on every sample - quadratic - and the DOM grew without
+ * bound until the user found Clear History.
+ */
+
+export function useSchematicState(
+  schematicData: SchematicData,
+  options?: UseSchematicStateOptions
+): SchematicSlices {
+  const { initialMode = "edit", tickInterval = 16 } = options ?? {};
+
+  // Mode state
+  const [mode, setModeInternal] = useState<ComponentMode>(initialMode);
+
+  // Edit mouse mode state (select vs pan)
+  const [editMouseMode, setEditMouseMode] = useState<EditMouseMode>("select");
+
+  // Bezier editing mode state (normal, add point, remove point)
+  const [bezierEditMode, setBezierEditMode] = useState<BezierEditMode>("normal");
+
+  // Runtime hook
+  const runtime = useLogicRuntime(schematicData.runtime, { tickInterval, autoStart: false });
+  // Config edits must reach every consumer (property panels, lists showing
+  // refs), so this one counter is part of the context; ticks are not.
+  const configVersion = useRuntimeStatus(runtime.status, (s) => s.configVersion);
+
+  // Debug-mode instrumentation: sniffers and the tick log
+  const { probes: debugSlice, resetProbes } = useDebugProbes(runtime, mode);
+
+  // Device positions with transforms (initialized from schematicData)
+  const [positions, setPositions] = useState<Map<DeviceId, DevicePosition>>(
+    () => new Map(schematicData.positions)
+  );
+
+  // Wires state (visual representation)
+  const [wires, setWires] = useState<Map<WireId, WireSegment>>(() => new Map());
+  const [nextWireId, setNextWireId] = useState(0);
+  // Ref to track wire ID synchronously (for operations that generate multiple wires in same event)
+  const nextWireIdRef = useRef(0);
+
+  // Selection and highlights
+  const { selection: selectionSlice, getSelectedDeviceIds } = useSelectionState();
+  const { selection, setSelection, setHighlightedPin, setHighlightedConnection } = selectionSlice;
+
+  // Touch-friendly select mode (for tapping to toggle selection)
+  const [touchSelectMode, setTouchSelectMode] = useState(false);
+
+  // Wire drawing state
+  const [wireDrawState, setWireDrawState] = useState<WireDrawState>({
+    isDrawing: false,
+    startPin: null,
+    startJunction: null,
+    startPoint: null,
+    previewPoints: [],
+  });
+
+  // Device placement state
+  const [placementState, setPlacementState] = useState<DevicePlacementState>({
+    isPlacing: false,
+    deviceType: null,
+    previewPosition: null,
+  });
+
+  // Last added device type (for quick-add feature)
+  const [lastAddedDeviceType, setLastAddedDeviceType] = useState<string | null>(null);
+
+  // Rectangle selection state
+  const [rectangleSelectState, setRectangleSelectState] = useState<RectangleSelectState>({
+    isSelecting: false,
+    startPoint: null,
+    currentPoint: null,
+    mode: null,
+    modifier: "replace",
+  });
+
+  // Ref to always have latest rectangle selection state (avoids stale closure issues)
+  const rectangleSelectStateRef = useRef(rectangleSelectState);
+  useEffect(() => {
+    rectangleSelectStateRef.current = rectangleSelectState;
+  }, [rectangleSelectState]);
+
+  // Decorations on the sheet and their default style
+  const { collection: decorationCollection, restoreDecoration, replaceDecorations } = useDecorationCollection(schematicData);
+  const { decorations, nextDecorationId, addDecoration, removeDecoration, updateDecoration, defaultDecorationStyle } = decorationCollection;
+
+  // A message for the user: a refused file, a wire the runtime would not accept.
+  const [notice, setNotice] = useState<EditorNotice | null>(null);
+  const showNotice = useCallback((next: EditorNotice) => setNotice(next), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  // The draw gesture (tool, first click to release)
+  const decorationDrawing = useDecorationDrawing({ defaultDecorationStyle, addDecoration, setSelection });
+  // The resize gesture on a selected decoration's handles
+  const decorationResize = useDecorationResize({ decorations, updateDecoration, restoreDecoration });
+  // The move gesture on a decoration
+  const decorationDrag = useDecorationDrag({ decorations, updateDecoration, restoreDecoration });
+
+  // Schematic structure version - increments when devices/connections change
+  // Used by components like WarningsPanel to trigger re-validation
+  const [schematicVersion, setSchematicVersion] = useState(0);
+  const incrementSchematicVersion = useCallback(() => {
+    setSchematicVersion((v) => v + 1);
+  }, []);
+
+  // Mode change handler
+  const setMode = useCallback(
+    (newMode: ComponentMode) => {
+      // Stop any running simulation when leaving run mode
+      if (mode === "run" && newMode !== "run") {
+        runtime.stop();
+      }
+
+      // The tick log describes the debug session being left
+      if (mode === "debug" && newMode !== "debug") {
+        debugSlice.clearTickLogs();
+      }
+
+      // Handle entering run mode
+      if (newMode === "run") {
+        // Run mode: reset, max speed, auto-start
+        runtime.reset();
+        runtime.setStepMode(false);
+        runtime.setTickInterval(0);
+        runtime.start();
+      }
+
+      // Handle entering debug mode
+      if (newMode === "debug") {
+        // Debug mode: keep state, start paused with 1 Hz default
+        runtime.stop();
+        runtime.setTickInterval(1000);
+        runtime.setStepMode(true);
+      }
+
+      // Handle entering edit mode
+      if (newMode === "edit") {
+        runtime.stop();
+        runtime.setStepMode(false);
+      }
+
+      // Clear selection when switching modes
+      setSelection(null);
+      setModeInternal(newMode);
+    },
+    [mode, runtime, debugSlice, setSelection]
+  );
+
+  // Device position management
+  const setDevicePosition = useCallback((deviceId: DeviceId, position: Point) => {
+    setPositions((prev) => {
+      const next = new Map(prev);
+      const existing = prev.get(deviceId);
+      // Preserve existing transform when updating position
+      next.set(deviceId, {
+        x: position.x,
+        y: position.y,
+        transform: existing?.transform,
+      });
+      return next;
+    });
+  }, []);
+
+  // Get device transform (returns default if no transform set)
+  const getDeviceTransform = useCallback((deviceId: DeviceId): DeviceTransform => {
+    const position = positions.get(deviceId);
+    return getEffectiveTransform(position?.transform);
+  }, [positions]);
+
+  // Set device transform
+  const setDeviceTransform = useCallback((deviceId: DeviceId, transform: DeviceTransform) => {
+    setPositions((prev) => {
+      const existing = prev.get(deviceId);
+      if (!existing) return prev;
+      const next = new Map(prev);
+      next.set(deviceId, {
+        x: existing.x,
+        y: existing.y,
+        transform,
+      });
+      return next;
+    });
+  }, []);
+
+  // Generate a new wire ID using the ref (for synchronous ID generation within same event)
+  const generateNextWireId = useCallback((): WireId => {
+    const id = generateWireId(nextWireIdRef.current);
+    nextWireIdRef.current += 1;
+    setNextWireId(nextWireIdRef.current);
+    return id;
+  }, []);
+
+  // Wire management
+  const addWire = useCallback((wire: WireSegment) => {
+    setWires((prev) => {
+      const next = new Map(prev);
+      next.set(wire.id, wire);
+      return next;
+    });
+  }, []);
+
+  const removeWire = useCallback((wireId: WireId) => {
+    setWires((prev) => {
+      const next = new Map(prev);
+      next.delete(wireId);
+      return next;
+    });
+  }, []);
+
+  const updateWire = useCallback((wireId: WireId, updates: Partial<WireSegment>) => {
+    setWires((prev) => {
+      const wire = prev.get(wireId);
+      if (!wire) return prev;
+      const next = new Map(prev);
+      next.set(wireId, { ...wire, ...updates });
+      return next;
+    });
+  }, []);
+
+  const updateWirePoints = useCallback((wireId: WireId, points: Point[]) => {
+    setWires((prev) => {
+      const wire = prev.get(wireId);
+      if (!wire) return prev;
+      const next = new Map(prev);
+      next.set(wireId, { ...wire, points });
+      return next;
+    });
+  }, []);
+
+  // Junctions and the runtime connections that fan out through them
+  const { junctionState, schedulePendingJunctionOp, replaceJunctions } = useJunctionState({
+    wires,
+    setWires,
+    runtime,
+    generateNextWireId,
+    incrementSchematicVersion,
+    showNotice,
+  });
+  const { junctions, nextJunctionId, addWireToJunction, removeWireFromJunction } = junctionState;
+
+  // Wire drawing
+  const startWireDraw = useCallback((startPin: CompositePin, startPoint: Point) => {
+    setWireDrawState({
+      isDrawing: true,
+      startPin,
+      startJunction: null,
+      startPoint: snapPointToGrid(startPoint),
+      previewPoints: [snapPointToGrid(startPoint)],
+    });
+  }, []);
+
+  const startWireDrawFromJunction = useCallback((junctionId: JunctionId, startPoint: Point) => {
+    setWireDrawState({
+      isDrawing: true,
+      startPin: null,
+      startJunction: junctionId,
+      startPoint: snapPointToGrid(startPoint),
+      previewPoints: [snapPointToGrid(startPoint)],
+    });
+  }, []);
+
+  const updateWirePreview = useCallback((currentPoint: Point) => {
+    setWireDrawState((prev) => {
+      if (!prev.isDrawing || !prev.startPoint) return prev;
+      const snapped = snapPointToGrid(currentPoint);
+      const path = createOrthogonalPath(prev.startPoint, snapped);
+      return { ...prev, previewPoints: path };
+    });
+  }, []);
+
+  const completeWireDraw = useCallback(
+    (endPin: CompositePin | null, endPoint: Point, endJunction: JunctionId | null = null): WireId | null => {
+      if (!wireDrawState.isDrawing || !wireDrawState.startPoint) {
+        return null;
+      }
+
+      // Must have either startPin or startJunction
+      if (!wireDrawState.startPin && !wireDrawState.startJunction) {
+        return null;
+      }
+
+      const snappedEnd = snapPointToGrid(endPoint);
+      const path = createOrthogonalPath(wireDrawState.startPoint, snappedEnd);
+
+      // Pin to pin: ask the runtime first. A wire it refuses (bus widths
+      // differ) is not drawn at all, and the user is told why.
+      if (wireDrawState.startPin && endPin) {
+        const failure = connectionFailureNotice(runtime.addConnection(wireDrawState.startPin, endPin));
+        if (failure) {
+          showNotice(failure);
+          setWireDrawState({ isDrawing: false, startPin: null, startJunction: null, startPoint: null, previewPoints: [] });
+          return null;
+        }
+        incrementSchematicVersion();
+      }
+
+      // Create wire segment
+      const wireId = generateNextWireId();
+      const newWire: WireSegment = {
+        id: wireId,
+        points: path,
+        fromPin: wireDrawState.startPin ?? undefined,
+        toPin: endPin ?? undefined,
+        fromJunction: wireDrawState.startJunction ?? undefined,
+        toJunction: endJunction ?? undefined,
+      };
+
+      // Add wire to state
+      addWire(newWire);
+
+      // Update junction wire lists if connected to junctions
+      if (wireDrawState.startJunction) {
+        addWireToJunction(wireDrawState.startJunction, wireId);
+      }
+      if (endJunction) {
+        addWireToJunction(endJunction, wireId);
+      }
+
+      // If connected to junctions, schedule rebuild connections through them
+      if (wireDrawState.startJunction) {
+        schedulePendingJunctionOp(wireDrawState.startJunction, "rebuild");
+      }
+      if (endJunction) {
+        schedulePendingJunctionOp(endJunction, "rebuild");
+      }
+
+      // Reset wire draw state
+      setWireDrawState({
+        isDrawing: false,
+        startPin: null,
+        startJunction: null,
+        startPoint: null,
+        previewPoints: [],
+      });
+
+      return wireId;
+    },
+    [wireDrawState, generateNextWireId, addWire, addWireToJunction, runtime, incrementSchematicVersion, schedulePendingJunctionOp, showNotice]
+  );
+
+  const cancelWireDraw = useCallback(() => {
+    setWireDrawState({
+      isDrawing: false,
+      startPin: null,
+      startJunction: null,
+      startPoint: null,
+      previewPoints: [],
+    });
+  }, []);
+
+  // Device placement
+  const startDevicePlacement = useCallback((deviceType: string) => {
+    setPlacementState({
+      isPlacing: true,
+      deviceType,
+      previewPosition: null,
+    });
+    // Clear selection when starting placement
+    setSelection(null);
+  }, [setSelection]);
+
+  const updatePlacementPreview = useCallback((position: Point) => {
+    setPlacementState((prev) => ({
+      ...prev,
+      previewPosition: snapPointToGrid(position),
+    }));
+  }, []);
+
+  const completeDevicePlacement = useCallback(
+    (position: Point): DeviceId | null => {
+      if (!placementState.isPlacing || !placementState.deviceType) {
+        return null;
+      }
+
+      const deviceType = placementState.deviceType;
+      const definition = getDeviceDefinition(deviceType);
+      if (!definition) {
+        console.warn(`Unknown device type: ${deviceType}`);
+        return null;
+      }
+
+      // Add device to runtime
+      const deviceId = runtime.addDevice(deviceType);
+      const snappedPosition = snapPointToGrid(position);
+
+      // Set device position
+      setDevicePosition(deviceId, snappedPosition);
+
+      // Remember device type for quick-add
+      setLastAddedDeviceType(deviceType);
+
+      // Reset placement state
+      setPlacementState({
+        isPlacing: false,
+        deviceType: null,
+        previewPosition: null,
+      });
+
+      // Select the new device
+      setSelection({ type: "device", deviceId });
+
+      // Increment version to trigger re-validation
+      incrementSchematicVersion();
+
+      return deviceId;
+    },
+    [placementState, runtime, setDevicePosition, incrementSchematicVersion, setSelection]
+  );
+
+  const cancelDevicePlacement = useCallback(() => {
+    setPlacementState({
+      isPlacing: false,
+      deviceType: null,
+      previewPosition: null,
+    });
+  }, []);
+
+  // The drag of one wire segment, keeping the wire's pin ends attached
+  const wireSegmentDrag = useWireSegmentDrag({ wires, setWires, positions, runtime, updateWirePoints });
+
+  // Auto-connect wires to devices when device is moved near floating wire endpoints
+  const autoConnectWiresToDevice = useCallback(
+    (deviceId: DeviceId) => {
+      const position = positions.get(deviceId);
+      if (!position) return;
+
+      const layout = runtime.runtime.getDeviceLayout(deviceId);
+      if (!layout) return;
+
+      const transform = getEffectiveTransform(position.transform);
+
+      // Check each pin of the device
+      for (const [pinName, pinDef] of Object.entries(layout.pins)) {
+        const pinPos = getPinAbsolutePosition(position, layout.pins, pinName, layout.width, layout.height, transform);
+        if (!pinPos) continue;
+
+        // Find floating wire endpoints near this pin
+        const floatingEndpoint = findFloatingWireEndpointNear(pinPos, wires, PIN_HIT_RADIUS);
+        if (!floatingEndpoint) continue;
+
+        const wire = wires.get(floatingEndpoint.wireId);
+        if (!wire) continue;
+
+        // Connect the wire to this pin
+        const pin: CompositePin = { deviceId, pinName };
+
+        // With the other end on a pin, the runtime decides first: a refused
+        // pair (bus widths differ) leaves the endpoint floating and says why.
+        const otherPin = floatingEndpoint.end === "from" ? wire.toPin : wire.fromPin;
+        if (otherPin) {
+          const connected = floatingEndpoint.end === "from" ? runtime.addConnection(pin, otherPin) : runtime.addConnection(otherPin, pin);
+          const failure = connectionFailureNotice(connected);
+          if (failure) {
+            showNotice(failure);
+            continue;
+          }
+          incrementSchematicVersion();
+        }
+
+        // Attach the endpoint and move its point onto the pin
+        const newPoints = [...wire.points];
+        const attached = floatingEndpoint.end === "from" ? { fromPin: pin } : { toPin: pin };
+        newPoints[floatingEndpoint.end === "from" ? 0 : newPoints.length - 1] = pinPos;
+        setWires((prev) => {
+          const next = new Map(prev);
+          next.set(floatingEndpoint.wireId, { ...wire, ...attached, points: newPoints });
+          return next;
+        });
+      }
+    },
+    [positions, runtime, wires, incrementSchematicVersion, showNotice]
+  );
+
+  // Take wires out of the runtime, out of their junctions and out of the
+  // document, then queue the junction follow-up for after the state updates.
+  // The plan itself is pure (core/junction-utils) and counts every removed
+  // wire against a junction at once.
+  const applyWireRemoval = useCallback(
+    (wireIds: WireId[]) => {
+      const plan = planWireRemoval(wireIds, wires, junctions);
+      for (const { from, to } of plan.connectionsToRemove) {
+        runtime.removeConnection(from, to);
+      }
+      for (const { junctionId, wireIds: detached } of plan.junctionUpdates) {
+        for (const wireId of detached) {
+          removeWireFromJunction(junctionId, wireId);
+        }
+      }
+      for (const wireId of wireIds) {
+        removeWire(wireId);
+      }
+      for (const { junctionId, operation } of plan.pendingOps) {
+        schedulePendingJunctionOp(junctionId, operation);
+      }
+    },
+    [wires, junctions, runtime, removeWireFromJunction, removeWire, schedulePendingJunctionOp]
+  );
+
+  // Helper to delete a single device
+  const deleteDevice = useCallback((deviceId: DeviceId) => {
+    // Its wires go first, while the device still exists for the connection
+    // removals, so the junctions they met at are cleaned up or rebuilt
+    // exactly as they would be for a deleted wire.
+    const connectedWireIds: WireId[] = [];
+    for (const wire of wires.values()) {
+      if (wire.fromPin?.deviceId === deviceId || wire.toPin?.deviceId === deviceId) {
+        connectedWireIds.push(wire.id);
+      }
+    }
+    applyWireRemoval(connectedWireIds);
+
+    runtime.removeDevice(deviceId);
+    setPositions((prev) => {
+      const next = new Map(prev);
+      next.delete(deviceId);
+      return next;
+    });
+    // Increment version to trigger re-validation
+    incrementSchematicVersion();
+  }, [wires, applyWireRemoval, runtime, incrementSchematicVersion]);
+
+  // Helper to delete a single wire
+  const deleteWire = useCallback((wireId: WireId) => {
+    if (!wires.has(wireId)) return;
+    applyWireRemoval([wireId]);
+    incrementSchematicVersion();
+  }, [wires, applyWireRemoval, incrementSchematicVersion]);
+
+  // Helper to duplicate a single device
+  const duplicateDevice = useCallback((deviceId: DeviceId, offsetX: number, offsetY: number): DeviceId | null => {
+    const device = runtime.runtime.getDevice(deviceId);
+    const position = positions.get(deviceId);
+    if (!device || !position) return null;
+
+    const newDeviceId = runtime.addDevice(device.type);
+    const newPosition = { x: position.x + offsetX, y: position.y + offsetY };
+    setDevicePosition(newDeviceId, newPosition);
+
+    // Copy the transform if present
+    if (position.transform) {
+      setDeviceTransform(newDeviceId, { ...position.transform });
+    }
+
+    for (const [key, value] of device.context.config.entries()) {
+      runtime.setConfig(newDeviceId, key, value);
+    }
+    for (const [pinName, value] of device.context.pinConfig.entries()) {
+      runtime.setPinConfig(newDeviceId, pinName, value);
+    }
+
+    return newDeviceId;
+  }, [runtime, positions, setDevicePosition, setDeviceTransform]);
+
+  // Rectangle selection functions
+  const startRectangleSelect = useCallback((point: Point, mode: "left" | "right", modifier: SelectionModifier = "replace") => {
+    const newState: RectangleSelectState = {
+      isSelecting: true,
+      startPoint: point,
+      currentPoint: point,
+      mode,
+      modifier,
+    };
+    // Update ref synchronously so completeRectangleSelect always has latest state
+    rectangleSelectStateRef.current = newState;
+    setRectangleSelectState(newState);
+    // Only clear selection when replacing (not for add/remove/toggle)
+    if (modifier === "replace") {
+      setSelection(null);
+    }
+  }, [setSelection]);
+
+  const updateRectangleSelect = useCallback((point: Point) => {
+    setRectangleSelectState((prev) => {
+      const newState = {
+        ...prev,
+        currentPoint: point,
+      };
+      // Update ref synchronously so completeRectangleSelect always has latest state
+      rectangleSelectStateRef.current = newState;
+      return newState;
+    });
+  }, []);
+
+  // Helper to check if a rectangle contains/intersects a device
+  const isDeviceInRectangle = useCallback(
+    (deviceId: DeviceId, rectStart: Point, rectEnd: Point, fullyContained: boolean): boolean => {
+      const position = positions.get(deviceId);
+      const layout = runtime.runtime.getDeviceLayout(deviceId);
+      if (!position || !layout) return false;
+
+      const bounds = getDeviceBounds(position, layout, position.transform);
+
+      // Normalize rectangle
+      const rectMinX = Math.min(rectStart.x, rectEnd.x);
+      const rectMaxX = Math.max(rectStart.x, rectEnd.x);
+      const rectMinY = Math.min(rectStart.y, rectEnd.y);
+      const rectMaxY = Math.max(rectStart.y, rectEnd.y);
+
+      if (fullyContained) {
+        // Device must be fully inside rectangle
+        return (
+          bounds.minX >= rectMinX &&
+          bounds.maxX <= rectMaxX &&
+          bounds.minY >= rectMinY &&
+          bounds.maxY <= rectMaxY
+        );
+      } else {
+        // Device just needs to intersect rectangle
+        return !(
+          bounds.maxX < rectMinX ||
+          bounds.minX > rectMaxX ||
+          bounds.maxY < rectMinY ||
+          bounds.minY > rectMaxY
+        );
+      }
+    },
+    [positions, runtime]
+  );
+
+  const completeRectangleSelect = useCallback(() => {
+    // Read from ref to get latest state (avoids stale closure issues)
+    const { startPoint, currentPoint, mode: selectMode, modifier } = rectangleSelectStateRef.current;
+    if (!startPoint || !currentPoint) {
+      setRectangleSelectState({
+        isSelecting: false,
+        startPoint: null,
+        currentPoint: null,
+        mode: null,
+        modifier: "replace",
+      });
+      return;
+    }
+
+    const fullyContained = selectMode === "left";
+    const devicesInRect: DeviceId[] = [];
+
+    // Check all devices
+    for (const deviceId of runtime.runtime.getAllDevices()) {
+      if (isDeviceInRectangle(deviceId, startPoint, currentPoint, fullyContained)) {
+        devicesInRect.push(deviceId);
+      }
+    }
+
+    // Get current selection
+    const currentIds = getSelectedDeviceIds();
+
+    // Apply modifier to combine with existing selection
+    let finalIds: DeviceId[];
+    switch (modifier) {
+      case "add":
+        // Add devices in rectangle to current selection
+        finalIds = [...new Set([...currentIds, ...devicesInRect])];
+        break;
+      case "remove":
+        // Remove devices in rectangle from current selection
+        finalIds = currentIds.filter((id) => !devicesInRect.includes(id));
+        break;
+      case "toggle":
+        // Toggle devices in rectangle
+        const idsToAdd = devicesInRect.filter((id) => !currentIds.includes(id));
+        const idsToKeep = currentIds.filter((id) => !devicesInRect.includes(id));
+        finalIds = [...idsToKeep, ...idsToAdd];
+        break;
+      case "replace":
+      default:
+        // Replace with devices in rectangle
+        finalIds = devicesInRect;
+        break;
+    }
+
+    // Update selection
+    if (finalIds.length === 0) {
+      setSelection(null);
+    } else if (finalIds.length === 1) {
+      setSelection({ type: "device", deviceId: finalIds[0] });
+    } else {
+      setSelection({ type: "multi", deviceIds: finalIds, wireIds: [] });
+    }
+
+    // Reset rectangle select state
+    setRectangleSelectState({
+      isSelecting: false,
+      startPoint: null,
+      currentPoint: null,
+      mode: null,
+      modifier: "replace",
+    });
+    // Note: We intentionally read from rectangleSelectStateRef.current instead of rectangleSelectState
+    // to avoid stale closure issues when completeRectangleSelect is called from mouse events
+  }, [runtime, isDeviceInRectangle, getSelectedDeviceIds, setSelection]);
+
+  const cancelRectangleSelect = useCallback(() => {
+    setRectangleSelectState({
+      isSelecting: false,
+      startPoint: null,
+      currentPoint: null,
+      mode: null,
+      modifier: "replace",
+    });
+  }, []);
+
+  // Get wires connected to a device
+  const getWiresConnectedToDevice = useCallback(
+    (deviceId: DeviceId): WireSegment[] => {
+      const connectedWires: WireSegment[] = [];
+      for (const wire of wires.values()) {
+        if (wire.fromPin?.deviceId === deviceId || wire.toPin?.deviceId === deviceId) {
+          connectedWires.push(wire);
+        }
+      }
+      return connectedWires;
+    },
+    [wires]
+  );
+
+  // Helper to duplicate a single decoration
+  const duplicateDecoration = useCallback(
+    (decorationId: DecorationId, offsetX: number, offsetY: number): DecorationId | null => {
+      const decoration = decorations.get(decorationId);
+      if (!decoration) return null;
+
+      // addDecoration assigns the copy its own id.
+      return addDecoration({ ...decoration, ...translateDecoration(decoration, offsetX, offsetY) });
+    },
+    [decorations, addDecoration]
+  );
+
+  // Delete selected item(s) - supports multi-select
+  const deleteSelected = useCallback(() => {
+    if (!selection) return;
+
+    if (selection.type === "device") {
+      deleteDevice(selection.deviceId);
+    } else if (selection.type === "wire") {
+      deleteWire(selection.wireId);
+    } else if (selection.type === "decoration") {
+      removeDecoration(selection.decorationId);
+    } else if (selection.type === "multi") {
+      // Delete all selected devices
+      for (const deviceId of selection.deviceIds) {
+        deleteDevice(deviceId);
+      }
+      // Delete all selected wires
+      for (const wireId of selection.wireIds) {
+        deleteWire(wireId);
+      }
+      // Delete all selected decorations
+      if (selection.decorationIds) {
+        for (const decorationId of selection.decorationIds) {
+          removeDecoration(decorationId);
+        }
+      }
+    }
+
+    // Clear selection
+    setSelection(null);
+  }, [selection, deleteDevice, deleteWire, removeDecoration, setSelection]);
+
+  // Duplicate selected device(s) and decoration(s) - supports multi-select
+  const duplicateSelected = useCallback((): DeviceId[] | null => {
+    if (!selection) return null;
+
+    if (selection.type === "device") {
+      const newId = duplicateDevice(selection.deviceId, 20, 20);
+      if (newId) {
+        setSelection({ type: "device", deviceId: newId });
+        return [newId];
+      }
+      return null;
+    } else if (selection.type === "decoration") {
+      const newId = duplicateDecoration(selection.decorationId, 20, 20);
+      if (newId) {
+        setSelection({ type: "decoration", decorationId: newId });
+      }
+      return null;
+    } else if (selection.type === "multi") {
+      const newDeviceIds: DeviceId[] = [];
+      const newDecorationIds: DecorationId[] = [];
+
+      // Duplicate devices
+      for (const deviceId of selection.deviceIds) {
+        const newId = duplicateDevice(deviceId, 20, 20);
+        if (newId) newDeviceIds.push(newId);
+      }
+
+      // Duplicate decorations
+      if (selection.decorationIds) {
+        for (const decorationId of selection.decorationIds) {
+          const newId = duplicateDecoration(decorationId, 20, 20);
+          if (newId) newDecorationIds.push(newId);
+        }
+      }
+
+      if (newDeviceIds.length > 0 || newDecorationIds.length > 0) {
+        setSelection({
+          type: "multi",
+          deviceIds: newDeviceIds,
+          wireIds: [],
+          decorationIds: newDecorationIds.length > 0 ? newDecorationIds : undefined,
+        });
+        return newDeviceIds.length > 0 ? newDeviceIds : null;
+      }
+    }
+    return null;
+  }, [selection, duplicateDevice, duplicateDecoration, setSelection]);
+
+  // ============================================================================
+  // Grouping State & Functions
+  // ============================================================================
+
+  const [groups, setGroups] = useState<Map<GroupId, SelectionGroup>>(() => new Map());
+  const [nextGroupId, setNextGroupId] = useState(0);
+
+  const createGroup = useCallback((): GroupId | null => {
+    if (selection?.type !== "multi") return null;
+    const { deviceIds, decorationIds = [] } = selection;
+    if (deviceIds.length + decorationIds.length < 2) return null;
+
+    const groupId: GroupId = `G${nextGroupId}`;
+    const newGroup: SelectionGroup = {
+      id: groupId,
+      deviceIds: [...deviceIds],
+      decorationIds: [...decorationIds],
+    };
+
+    setGroups(prev => new Map(prev).set(groupId, newGroup));
+    setNextGroupId(prev => prev + 1);
+    return groupId;
+  }, [selection, nextGroupId]);
+
+  const ungroupSelected = useCallback(() => {
+    if (selection?.type !== "multi") return;
+    // Find any groups containing selected items and remove them
+    setGroups(prev => {
+      const newGroups = new Map(prev);
+      const selectedDeviceSet = new Set(selection.deviceIds);
+      const selectedDecorationSet = new Set(selection.decorationIds ?? []);
+
+      for (const [groupId, group] of newGroups) {
+        const hasSelectedDevice = group.deviceIds.some(id => selectedDeviceSet.has(id));
+        const hasSelectedDecoration = group.decorationIds.some(id => selectedDecorationSet.has(id));
+        if (hasSelectedDevice || hasSelectedDecoration) {
+          newGroups.delete(groupId);
+        }
+      }
+      return newGroups;
+    });
+  }, [selection]);
+
+  const getGroupForItem = useCallback((id: DeviceId | DecorationId): GroupId | null => {
+    for (const [groupId, group] of groups) {
+      if (id.startsWith("D") && group.deviceIds.includes(id as DeviceId)) {
+        return groupId;
+      }
+      if (id.startsWith("R") && group.decorationIds.includes(id as DecorationId)) {
+        return groupId;
+      }
+    }
+    return null;
+  }, [groups]);
+
+  // ============================================================================
+  // Alignment & Distribution (useAlignment)
+  // ============================================================================
+
+  const alignment = useAlignment({ selection, positions, runtime, decorations, setDevicePosition, updateDecoration });
+
+  // ============================================================================
+  // Rotation and Flip (useSelectionTransforms)
+  // ============================================================================
+
+  const selectionTransforms = useSelectionTransforms({
+    selection,
+    positions,
+    wires,
+    runtime,
+    decorations,
+    updateDecoration,
+    updateWirePoints,
+    getDeviceTransform,
+    setDeviceTransform,
+  });
+
+  // ============================================================================
+  // Bezier Point Editing (useBezierPointEditing)
+  // ============================================================================
+
+  const bezierPointEditing = useBezierPointEditing({ decorations, updateDecoration, setBezierEditMode });
+
+  // ============================================================================
+  // File Operations (useSchematicFileOps)
+  // ============================================================================
+
+  const fileOps = useSchematicFileOps({
+    runtime,
+    incrementSchematicVersion,
+    positions,
+    setPositions,
+    wires,
+    setWires,
+    nextWireId,
+    setNextWireId,
+    nextWireIdRef,
+    junctions,
+    nextJunctionId,
+    replaceJunctions,
+    decorations,
+    nextDecorationId,
+    replaceDecorations,
+    groups,
+    setGroups,
+    nextGroupId,
+    setNextGroupId,
+    setSelection,
+    setHighlightedPin,
+    setHighlightedConnection,
+    resetProbes,
+  });
+
+  const modeSlice = useMemo<SchematicModeSlice>(
+    () => ({
+      mode,
+      setMode,
+      editMouseMode,
+      setEditMouseMode,
+      bezierEditMode,
+      setBezierEditMode,
+      touchSelectMode,
+      setTouchSelectMode,
+    }),
+    [mode, setMode, editMouseMode, setEditMouseMode, bezierEditMode, setBezierEditMode, touchSelectMode, setTouchSelectMode]
+  );
+
+  const runtimeSlice = useMemo<SchematicRuntimeSlice>(
+    () => ({
+      runtime,
+      schematicVersion,
+      configVersion,
+    }),
+    [runtime, schematicVersion, configVersion]
+  );
+
+  const documentSlice = useMemo<SchematicDocumentSlice>(
+    () => ({
+      positions,
+      setDevicePosition,
+      getDeviceTransform,
+      setDeviceTransform,
+      wires,
+      addWire,
+      removeWire,
+      updateWire,
+      updateWirePoints,
+      nextWireId,
+      ...junctionState,
+      getWiresConnectedToDevice,
+      autoConnectWiresToDevice,
+      ...decorationCollection,
+      groups,
+      getGroupForItem,
+      ...bezierPointEditing,
+    }),
+    [positions, setDevicePosition, getDeviceTransform, setDeviceTransform, wires, addWire, removeWire, updateWire, updateWirePoints, nextWireId, junctionState, getWiresConnectedToDevice, autoConnectWiresToDevice, decorationCollection, groups, getGroupForItem, bezierPointEditing]
+  );
+
+  const interactionSlice = useMemo<SchematicInteractionSlice>(
+    () => ({
+      wireDrawState,
+      startWireDraw,
+      startWireDrawFromJunction,
+      updateWirePreview,
+      completeWireDraw,
+      cancelWireDraw,
+      placementState,
+      startDevicePlacement,
+      updatePlacementPreview,
+      completeDevicePlacement,
+      cancelDevicePlacement,
+      lastAddedDeviceType,
+      ...wireSegmentDrag,
+      rectangleSelectState,
+      startRectangleSelect,
+      updateRectangleSelect,
+      completeRectangleSelect,
+      cancelRectangleSelect,
+      ...decorationDrawing,
+      ...decorationResize,
+      ...decorationDrag,
+    }),
+    [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
+  );
+
+  const actionsSlice = useMemo<SchematicActionsSlice>(
+    () => ({
+      deleteSelected,
+      duplicateSelected,
+      ...alignment,
+      ...selectionTransforms,
+      createGroup,
+      ungroupSelected,
+    }),
+    [deleteSelected, duplicateSelected, alignment, selectionTransforms, createGroup, ungroupSelected]
+  );
+
+  const fileSlice = useMemo<SchematicFileSlice>(
+    () => ({
+      ...fileOps,
+      notice,
+      showNotice,
+      dismissNotice,
+    }),
+    [fileOps, notice, showNotice, dismissNotice]
+  );
+
+  const slices = useMemo<SchematicSlices>(
+    () => ({ mode: modeSlice, runtime: runtimeSlice, document: documentSlice, selection: selectionSlice, interaction: interactionSlice, actions: actionsSlice, debug: debugSlice, file: fileSlice }),
+    [modeSlice, runtimeSlice, documentSlice, selectionSlice, interactionSlice, actionsSlice, debugSlice, fileSlice]
+  );
+
+  return slices;
+}

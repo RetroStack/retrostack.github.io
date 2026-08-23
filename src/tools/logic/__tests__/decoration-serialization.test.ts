@@ -1,0 +1,207 @@
+/**
+ * Decorations must survive a save/load round trip intact.
+ *
+ * Three fields were dropped in both directions - rotation, flipH, flipV - and
+ * multi-segment bezier geometry was dropped as well, so a four-point curve came
+ * back as a two-point one. Save wrote raw objects, so the data did reach disk
+ * and was destroyed only on load; these tests pin both halves.
+ */
+
+import {
+  serializeDecoration,
+  deserializeDecoration,
+  deserializeDecorations,
+} from "@/tools/logic/lib/schematic-parser";
+import type {
+  Decoration,
+  SerializedDecoration,
+  TextDecoration,
+  BezierDecoration,
+  RectangleDecoration,
+} from "@/tools/logic/lib/types";
+
+const style = {
+  strokeColor: "#fff",
+  strokeWidth: 2,
+  fillColor: "#000",
+  opacity: 1,
+};
+
+function roundTrip<T extends Decoration>(decoration: T): T {
+  const restored = deserializeDecoration(serializeDecoration(decoration));
+  expect(restored).not.toBeNull();
+  return restored as T;
+}
+
+describe("decoration round trip", () => {
+  it("keeps rotation and both flips", () => {
+    const rect: RectangleDecoration = {
+      id: "R0",
+      type: "rectangle",
+      style,
+      position: { x: 10, y: 20 },
+      width: 30,
+      height: 40,
+      rotation: 90,
+      flipH: true,
+      flipV: true,
+    };
+
+    const restored = roundTrip(rect);
+    expect(restored.rotation).toBe(90);
+    expect(restored.flipH).toBe(true);
+    expect(restored.flipV).toBe(true);
+  });
+
+  it("keeps every point of a multi-segment bezier", () => {
+    const bezier: BezierDecoration = {
+      id: "R1",
+      type: "bezier",
+      style,
+      start: { x: 0, y: 0 },
+      end: { x: 30, y: 0 },
+      controlPoint1: { x: 5, y: 10 },
+      controlPoint2: { x: 15, y: 10 },
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+        { x: 20, y: -5 },
+        { x: 30, y: 0 },
+      ],
+      controlPoints: [
+        { cp1: { x: 5, y: 10 }, cp2: { x: 15, y: 10 } },
+        { cp1: { x: 12, y: -8 }, cp2: { x: 18, y: -8 } },
+        { cp1: { x: 22, y: 4 }, cp2: { x: 28, y: 4 } },
+      ],
+    };
+
+    const restored = roundTrip(bezier);
+    expect(restored.points).toHaveLength(4);
+    expect(restored.controlPoints).toHaveLength(3);
+    expect(restored.points).toEqual(bezier.points);
+    expect(restored.controlPoints).toEqual(bezier.controlPoints);
+  });
+
+  it("keeps a text decoration whose text has been cleared", () => {
+    const text: TextDecoration = {
+      id: "R2",
+      type: "text",
+      style,
+      position: { x: 0, y: 0 },
+      text: "",
+      fontSize: 12,
+      fontFamily: "monospace",
+    };
+
+    // An empty string is a legal text decoration. Treating it as missing meant
+    // clearing the text and saving made the decoration disappear on reload.
+    const restored = deserializeDecoration(serializeDecoration(text));
+    expect(restored).not.toBeNull();
+    expect((restored as TextDecoration).text).toBe("");
+  });
+
+  it("skips an unreadable decoration without taking the others with it", () => {
+    const good = serializeDecoration({
+      id: "R3",
+      type: "rectangle",
+      style,
+      position: { x: 1, y: 2 },
+      width: 3,
+      height: 4,
+    } as RectangleDecoration);
+
+    const map = deserializeDecorations([
+      good,
+      { id: "R4", type: "rectangle", style } as never,
+    ]);
+
+    expect(map.size).toBe(1);
+    expect(map.has("R3")).toBe(true);
+  });
+});
+
+/**
+ * One fully-populated decoration per type. Every optional field is set so the
+ * identity round trip below proves the registry entry copies all of them.
+ */
+const fullyPopulated: Decoration[] = [
+  { id: "R10", type: "line", style, locked: true, zIndex: 3, rotation: 90, flipH: true, flipV: false, start: { x: 1, y: 2 }, end: { x: 3, y: 4 } },
+  { id: "R11", type: "rectangle", style, zIndex: 1, position: { x: 1, y: 2 }, width: 30, height: 40, cornerRadius: 5 },
+  { id: "R12", type: "circle", style, center: { x: 5, y: 6 }, radius: 7, startAngle: 10, endAngle: 200 },
+  { id: "R13", type: "ellipse", style, center: { x: 5, y: 6 }, radiusX: 7, radiusY: 8, startAngle: 0, endAngle: 90 },
+  {
+    id: "R14",
+    type: "text",
+    style,
+    position: { x: 1, y: 2 },
+    text: "label",
+    fontSize: 12,
+    fontFamily: "monospace",
+    fontWeight: "bold",
+    fontStyle: "italic",
+    textDecoration: "underline",
+    textAnchor: "middle",
+    textColor: "#123456",
+    backgroundColor: "#abcdef",
+    borderColor: "#fedcba",
+    borderWidth: 2,
+    borderStyle: "dashed",
+    padding: 4,
+  },
+  {
+    id: "R15",
+    type: "bezier",
+    style,
+    start: { x: 0, y: 0 },
+    end: { x: 20, y: 0 },
+    controlPoint1: { x: 5, y: 5 },
+    controlPoint2: { x: 15, y: 5 },
+    points: [{ x: 0, y: 0 }, { x: 10, y: 3 }, { x: 20, y: 0 }],
+    controlPoints: [
+      { cp1: { x: 5, y: 5 }, cp2: { x: 8, y: 5 } },
+      { cp1: { x: 12, y: -5 }, cp2: { x: 18, y: -5 } },
+    ],
+  },
+  { id: "R16", type: "image", style, position: { x: 1, y: 2 }, width: 100, height: 50, imageData: "data:image/png;base64,AAAA", filename: "a.png", preserveAspectRatio: false, borderRadius: 6 },
+];
+
+describe("identity round trip per type", () => {
+  it.each(fullyPopulated.map((d) => [d.type, d] as const))("%s comes back equal to what was saved", (_type, decoration) => {
+    const restored = roundTrip(decoration);
+    expect(restored).toEqual(decoration);
+    // Copies, not references: editing the restored decoration must not touch the saved data.
+    expect(restored).not.toBe(decoration);
+    expect(restored.style).not.toBe(decoration.style);
+  });
+
+  it("survives the JSON encoding a file goes through", () => {
+    for (const decoration of fullyPopulated) {
+      const viaJson = JSON.parse(JSON.stringify(serializeDecoration(decoration))) as SerializedDecoration;
+      expect(deserializeDecoration(viaJson)).toEqual(decoration);
+    }
+  });
+});
+
+describe("missing required fields", () => {
+  const missing: Array<[Decoration["type"], keyof SerializedDecoration]> = [
+    ["line", "end"],
+    ["rectangle", "height"],
+    ["circle", "radius"],
+    ["ellipse", "radiusY"],
+    ["text", "fontFamily"],
+    ["bezier", "controlPoint2"],
+    ["image", "imageData"],
+  ];
+
+  it.each(missing)("a %s without %s is rejected", (type, field) => {
+    const decoration = fullyPopulated.find((d) => d.type === type)!;
+    const data = serializeDecoration(decoration);
+    delete data[field];
+    expect(deserializeDecoration(data)).toBeNull();
+  });
+
+  it("rejects a type this build does not know", () => {
+    const data = { ...serializeDecoration(fullyPopulated[0]), type: "hexagon" } as unknown as SerializedDecoration;
+    expect(deserializeDecoration(data)).toBeNull();
+  });
+});

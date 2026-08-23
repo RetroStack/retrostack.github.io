@@ -1,0 +1,46 @@
+# Logic Simulator
+
+Digital logic schematic editor and simulator, imported from the standalone WebGAL app.
+Served at `/tools/logic` (the editor, opened on a blank sheet) and
+`/tools/logic/devices` (the device showcase: every device with a runnable schematic).
+
+## Layout
+
+- `lib/` — the headless runtime: `LogicRuntime`, `types.ts`, `SchematicContext` (eight
+  context slices), the schematic parser and saved-file format, wire/junction/decoration
+  utilities, SVG export and diagnostics
+- `lib/devices/` — the device library (gates, flip-flops, memory, displays, the 74xx
+  series, …); see [`lib/devices/README.md`](lib/devices/README.md) for the device
+  authoring guide
+- `lib/testing/` — the device self-test runner, comparator and allowlist report
+- `components/` — canvas, toolbars, panels, property panel, decorations, interaction layer
+- `hooks/` — editor state hooks (`useSchematicState` and the hooks extracted from it)
+- `views/` — the two pages above
+- `__tests__/` — the Jest suite, including `known-failing-devices.ts`
+
+## Conventions carried over from WebGAL
+
+- The `index.ts` files under `lib/devices/` are object-literal registries (`DEVICE_INDEX`
+  and the per-category maps it aggregates), not re-export barrels; they are the one place
+  a device is registered.
+- `lib/utils.ts` holds general utilities intended for device implementations and is kept
+  even while its usage is low.
+- Devices with `isBasic: true` appear in the catalog's "Simple" mode; advanced devices only
+  show when "Advanced" mode is enabled. Mark fundamental devices (gates, flip-flops, basic
+  I/O) as basic.
+- 74xx DIP devices declare their pins once as a `DipPinTable` and render with `DipPackage`
+  (`lib/devices/shared/DipPackage.tsx`); `getLayout` returns `dipLayout(table)`.
+- Structural changes to the device system (new `DeviceDefinition` fields, virtual pins,
+  config types) must be reflected in `lib/devices/README.md`.
+
+## Device self-tests
+
+`known-failing-devices.ts` is a generated burn-down of devices whose own declared test
+cases do not pass; the suite asserts they fail via `it.failing`, so fixing one turns its
+entry red until it is removed.
+
+```bash
+npm run test:devices            # the simulator's Jest suites
+npm run test:devices:report     # report; exits 1 on allowlist drift (CI runs this)
+npm run test:devices:allowlist  # regenerate known-failing-devices.ts
+```

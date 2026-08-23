@@ -1,0 +1,182 @@
+"use client";
+
+/**
+ * 74LS247 - BCD to 7-Segment Decoder (15V Open Collector)
+ * 16-pin DIP package
+ *
+ * Pinout:
+ * 1: B      16: VCC (not simulated)
+ * 2: C      15: f
+ * 3: LT     14: g
+ * 4: BI/RBO 13: a
+ * 5: RBI    12: b
+ * 6: D      11: c
+ * 7: A      10: d
+ * 8: GND     9: e
+ *
+ * Open collector outputs rated for 15V
+ * Active-low segment outputs
+ * LT = Lamp Test (active-low)
+ * BI/RBO = Blanking Input/Ripple Blanking Output
+ * RBI = Ripple Blanking Input
+ */
+
+import type {
+  DeviceContext,
+  LogicValue,
+  ComputeResults,
+} from "@/tools/logic/lib/types";
+import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
+import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
+import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import { getSingleInput } from "@/tools/logic/lib/utils";
+
+const SEGMENT_PATTERNS: boolean[][] = [
+  [false, false, false, false, false, false, true],  // 0
+  [true, false, false, true, true, true, true],       // 1
+  [false, false, true, false, false, true, false],    // 2
+  [false, false, false, false, true, true, false],    // 3
+  [true, false, false, true, true, false, false],     // 4
+  [false, true, false, false, true, false, false],    // 5
+  [false, true, false, false, false, false, false],   // 6
+  [false, false, false, true, true, true, true],      // 7
+  [false, false, false, false, false, false, false],  // 8
+  [false, false, false, false, true, false, false],   // 9
+  [true, true, true, false, false, true, false],      // 10
+  [true, true, false, false, true, true, false],      // 11
+  [true, false, true, true, true, false, false],      // 12
+  [false, true, false, true, true, false, false],     // 13
+  [true, true, true, false, false, false, false],     // 14
+  [true, true, true, true, true, true, true],         // 15
+];
+
+const PIN_TABLE: DipPinTable = {
+  pinCount: 16,
+  left: [
+    { name: "B", slot: -3.5 },
+    { name: "C", slot: -2.5 },
+    { name: "LT", slot: -1.5 },
+    { name: "BI", slot: -0.5 },
+    { name: "RBI", slot: 0.5 },
+    { name: "D", slot: 1.5 },
+    { name: "A", slot: 2.5 },
+  ],
+  right: [
+    { name: "f", slot: -3.5, kind: "output", openCollector: true },
+    { name: "g", slot: -2.5, kind: "output", openCollector: true },
+    { name: "a", slot: -1.5, kind: "output", openCollector: true },
+    { name: "b", slot: -0.5, kind: "output", openCollector: true },
+    { name: "c", slot: 0.5, kind: "output", openCollector: true },
+    { name: "d", slot: 1.5, kind: "output", openCollector: true },
+    { name: "e", slot: 2.5, kind: "output", openCollector: true },
+  ],
+};
+
+function Component74LS247({ x, y, mode, context }: DeviceComponentProps) {
+  return (
+    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS247" sublabel="BCD-7seg OC" />
+  );
+}
+
+export const IC_74LS247_DEFINITION: DeviceDefinition = {
+  displayName: "74LS247",
+  description: "BCD to 7-Segment Decoder 15V OC (16-pin DIP)",
+  isBasic: false,
+  category: "74xx-encoders",
+  ttl: true,
+  fanout: 10,
+
+  getLayout: () => dipLayout(PIN_TABLE),
+
+  compute: (context: DeviceContext): ComputeResults => {
+    const lt = getSingleInput(context.input, "LT");
+    const bi = getSingleInput(context.input, "BI");
+    const rbi = getSingleInput(context.input, "RBI");
+
+    if (bi === false) {
+      return [{
+        ticks: 0,
+        output: { a: null, b: null, c: null, d: null, e: null, f: null, g: null },
+      }];
+    }
+
+    if (lt === false) {
+      return [{
+        ticks: 0,
+        output: { a: false, b: false, c: false, d: false, e: false, f: false, g: false },
+      }];
+    }
+
+    const aIn = getSingleInput(context.input, "A") === true ? 1 : 0;
+    const bIn = getSingleInput(context.input, "B") === true ? 2 : 0;
+    const cIn = getSingleInput(context.input, "C") === true ? 4 : 0;
+    const dIn = getSingleInput(context.input, "D") === true ? 8 : 0;
+    const value = dIn + cIn + bIn + aIn;
+
+    if (rbi === false && value === 0) {
+      return [{
+        ticks: 0,
+        output: { a: null, b: null, c: null, d: null, e: null, f: null, g: null },
+      }];
+    }
+
+    const pattern = SEGMENT_PATTERNS[value];
+    return [{
+      ticks: 0,
+      output: {
+        a: pattern[0] ? null : false,
+        b: pattern[1] ? null : false,
+        c: pattern[2] ? null : false,
+        d: pattern[3] ? null : false,
+        e: pattern[4] ? null : false,
+        f: pattern[5] ? null : false,
+        g: pattern[6] ? null : false,
+      },
+    }];
+  },
+
+  Component: Component74LS247,
+
+  testCases: {
+    truthTable: [
+      { description: "BI=L blanks all segments (high-Z)", inputs: { BI: false, LT: true, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: null, b: null, c: null, d: null, e: null, f: null, g: null } },
+      { description: "LT=L lights all segments (low)", inputs: { BI: true, LT: false, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
+      { description: "BCD 0: a-f on, g off (OC: low=on, Z=off)", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: null } },
+      { description: "BCD 1: b,c on", inputs: { BI: true, LT: true, RBI: true, A: true, B: false, C: false, D: false }, expectedOutputs: { a: null, b: false, c: false, d: null, e: null, f: null, g: null } },
+      { description: "BCD 8: all segments on", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
+    ],
+  },
+
+  showcaseSchematic: {
+    title: "74LS247 Demo",
+    description: "BCD to 7-segment decoder with 15V open collector outputs.",
+    width: 400,
+    height: 380,
+    schematic: {
+      version: 1,
+      nextDeviceId: 5,
+      devices: [
+        { id: "D0", type: "VCC", x: 60, y: 140 },
+        { id: "D1", type: "DIP_SWITCH", x: 50, y: 230, config: { switchCount: 4 } },
+        { id: "D2", type: "74LS247", x: 180, y: 180 },
+        { id: "D3", type: "SEVEN_SEGMENT_DISPLAY", x: 320, y: 180 },
+      ],
+      connections: [
+        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "LT" } },
+        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "BI" } },
+        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "RBI" } },
+        { from: { deviceId: "D1", pinName: "Q0" }, to: { deviceId: "D2", pinName: "A" } },
+        { from: { deviceId: "D1", pinName: "Q1" }, to: { deviceId: "D2", pinName: "B" } },
+        { from: { deviceId: "D1", pinName: "Q2" }, to: { deviceId: "D2", pinName: "C" } },
+        { from: { deviceId: "D1", pinName: "Q3" }, to: { deviceId: "D2", pinName: "D" } },
+        { from: { deviceId: "D2", pinName: "a" }, to: { deviceId: "D3", pinName: "A" } },
+        { from: { deviceId: "D2", pinName: "b" }, to: { deviceId: "D3", pinName: "B" } },
+        { from: { deviceId: "D2", pinName: "c" }, to: { deviceId: "D3", pinName: "C" } },
+        { from: { deviceId: "D2", pinName: "d" }, to: { deviceId: "D3", pinName: "D" } },
+        { from: { deviceId: "D2", pinName: "e" }, to: { deviceId: "D3", pinName: "E" } },
+        { from: { deviceId: "D2", pinName: "f" }, to: { deviceId: "D3", pinName: "F" } },
+        { from: { deviceId: "D2", pinName: "g" }, to: { deviceId: "D3", pinName: "G" } },
+      ],
+    },
+  },
+};
