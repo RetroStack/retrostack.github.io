@@ -215,7 +215,9 @@ export function useEditorDocumentActions(
           id: actionId,
           label: getActionLabel(actionId, label, { isSaving, snapshotCount }),
           tooltip: getActionTooltip(actionId, tooltip, { isReadOnly }),
-          shortcut: shortcutOverrides[actionId] ?? config.shortcut,
+          // An empty-string override suppresses the hint entirely - for
+          // actions a tool exposes without binding a key.
+          shortcut: (shortcutOverrides[actionId] ?? config.shortcut) || undefined,
           icon,
           onClick: handler,
           disabled:

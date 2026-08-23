@@ -45,6 +45,9 @@ import { ShareModal } from "@/tools/binary-editor/components/modals/ShareModal";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { SaveAsModal } from "@/tools/binary-editor/components/modals/SaveAsModal";
 import { KeyboardShortcutsHelp } from "@/tools/binary-editor/components/help/KeyboardShortcutsHelp";
+import { TipsOverlay } from "@/tools/binary-editor/components/help/TipsOverlay";
+import { GoToOffsetModal } from "@/tools/binary-editor/components/modals/GoToOffsetModal";
+import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
@@ -99,6 +102,11 @@ export function Page() {
     bookmarks.importBookmarks(editor.document?.bookmarks ?? [], true);
   }, [editor.document, bookmarks]);
 
+  // Tips overlay - shared auto-show/seen persistence via the tool context.
+  const tipsOverlay = useToolTipsOverlay({
+    enabled: !!editor.document,
+  });
+
   // Search across the loaded bytes; navigating a match moves the cursor and
   // selects the matched range, which also scrolls the hex grid to it.
   const search = useBinarySearch({
@@ -130,7 +138,7 @@ export function Page() {
     | "resetConfirm"
     | "saveAs"
     | "search"
-    | "tips";
+    | "goToOffset";
   const modals = useModalManager<EditorModal>();
 
   // Save state
@@ -467,7 +475,8 @@ export function Page() {
       !modals.isOpen("share") &&
       !modals.isOpen("keyboardShortcuts") &&
       !modals.isOpen("saveAs") &&
-      !modals.isOpen("search"),
+      !modals.isOpen("search") &&
+      !modals.isOpen("goToOffset"),
     handlers: {
       open: handleOpenFile,
       save: handleSave,
@@ -481,6 +490,12 @@ export function Page() {
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
+      redoAlt: editor.redo,
+      selectAll: editor.selectAll,
+      goToStart: () => editor.setCursorOffset(0),
+      goToEnd: () => editor.setCursorOffset(Math.max(0, editor.data.length - 1)),
+      goToOffset: () => modals.open("goToOffset"),
+      help: () => modals.open("keyboardShortcuts"),
       toggleBookmark: () => bookmarks.toggleBookmark(editor.cursorOffset),
       nextBookmark: () => {
         const next = bookmarks.getNextBookmark(editor.cursorOffset);
@@ -492,6 +507,15 @@ export function Page() {
       },
     },
   });
+
+  // A toolbar hint is whatever key the tool really binds - or nothing.
+  const shortcutHint = useCallback(
+    (id: string) => {
+      const shortcut = shortcuts.find((entry) => entry.id === id);
+      return shortcut ? formatShortcut(shortcut) : "";
+    },
+    [shortcuts, formatShortcut],
+  );
 
   // Toolbar actions for ResponsiveToolbar (aligned with Character Editor pattern)
   // Toolbar generated from the shared document-action catalogue rather than
@@ -518,18 +542,31 @@ export function Page() {
       import: handleImport,
       export: handleExport,
       share: () => modals.open("share"),
-      tips: () => modals.open("tips"),
+      tips: tipsOverlay.open,
       keyboardShortcuts: () => modals.open("keyboardShortcuts"),
     },
     // The binary editor has no per-document notes.
     hidden: ["notes"],
-    // Shortcuts this tool actually listens for, where they differ from the
-    // catalogue defaults.
+    // Hints derived from the tool's own bound shortcuts, so the tooltips can
+    // never drift from the keys again; actions without a binding suppress the
+    // catalogue default (snapshots/share defaults collide with the real
+    // Save As / Export keys here).
     shortcutOverrides: {
-      export: "Ctrl+E",
-      saveAs: "Ctrl+Alt+S",
-      reset: "Ctrl+Alt+R",
-      redo: "Ctrl+Y",
+      save: shortcutHint("save"),
+      saveAs: shortcutHint("saveAs"),
+      export: shortcutHint("export"),
+      undo: shortcutHint("undo"),
+      redo: shortcutHint("redo"),
+      keyboardShortcuts: shortcutHint("help"),
+      new: "",
+      duplicate: "",
+      delete: "",
+      editMetadata: "",
+      reset: "",
+      snapshots: "",
+      import: "",
+      share: "",
+      tips: "",
     },
     // An empty document has nothing to duplicate or export.
     disabledOverrides: {
@@ -774,6 +811,32 @@ export function Page() {
           isSaving={isSaving}
         />
       )}
+
+      {/* Go To Offset */}
+      {modals.isOpen("goToOffset") && (
+        <GoToOffsetModal
+          isOpen
+          onClose={() => modals.close("goToOffset")}
+          onGoTo={(offset) => {
+            editor.setCursorOffset(offset);
+            modals.close("goToOffset");
+          }}
+          currentOffset={editor.cursorOffset}
+          dataLength={editor.data.length}
+          defaultBase={editor.displaySettings.offsetBase}
+        />
+      )}
+
+      {/* Tips overlay */}
+      <TipsOverlay
+        isOpen={tipsOverlay.isOpen}
+        onClose={tipsOverlay.close}
+        autoShowEnabled={tipsOverlay.autoShowEnabled}
+        onAutoShowChange={tipsOverlay.setAutoShowEnabled}
+        expandedCategories={tipsOverlay.expandedCategories}
+        onToggleCategory={tipsOverlay.toggleCategory}
+        onFirstClose={tipsOverlay.markAsSeen}
+      />
 
       {/* Keyboard Shortcuts Help */}
       <KeyboardShortcutsHelp

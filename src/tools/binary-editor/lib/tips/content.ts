@@ -90,8 +90,8 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "go-to-offset",
         title: "Go To Offset",
         description:
-          "Press G to open the Go To dialog. Enter a hex offset (like 0x1000) or decimal offset to jump directly to that location in the file.",
-        shortcut: "G",
+          "Press Ctrl+G to open the Go To dialog. Enter a hex offset (like 0x1000) or decimal offset to jump directly to that location in the file.",
+        shortcut: "Ctrl+G",
       },
       {
         id: "scroll-to-selection",

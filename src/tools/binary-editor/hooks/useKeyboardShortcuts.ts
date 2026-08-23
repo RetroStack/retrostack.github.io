@@ -182,6 +182,14 @@ export const DEFAULT_SHORTCUTS: KeyboardShortcut[] = [
     description: "Calculate checksums",
   },
   { id: "compare", label: "Compare", key: "KeyD", ctrl: true, category: "tools", description: "Compare files" },
+  {
+    id: "help",
+    label: "Keyboard Shortcuts",
+    key: "Slash",
+    shift: true,
+    category: "view",
+    description: "Show keyboard shortcuts",
+  },
 ];
 
 /**
@@ -259,17 +267,24 @@ export function useKeyboardShortcuts({
     handlersRef.current = handlers;
   }, [handlers]);
 
+  /**
+   * Only shortcuts that actually have a handler in this page. The full
+   * catalogue lists every binding any surface might make; advertising the
+   * unbound ones in the help modal taught keys that did nothing.
+   */
+  const boundShortcuts = useMemo(() => shortcuts.filter((shortcut) => handlers[shortcut.id] !== undefined), [shortcuts, handlers]);
+
   // Group shortcuts by category
   const shortcutsByCategory = useMemo(() => {
     const groups: Record<string, KeyboardShortcut[]> = {};
-    for (const shortcut of shortcuts) {
+    for (const shortcut of boundShortcuts) {
       if (!groups[shortcut.category]) {
         groups[shortcut.category] = [];
       }
       groups[shortcut.category].push(shortcut);
     }
     return groups;
-  }, [shortcuts]);
+  }, [boundShortcuts]);
 
   // Use the base hook for keyboard event handling
   useKeyboardShortcutsBase({
@@ -292,7 +307,7 @@ export function useKeyboardShortcuts({
   }, []);
 
   return {
-    shortcuts,
+    shortcuts: boundShortcuts,
     shortcutsByCategory,
     formatShortcut,
     matchesEvent,

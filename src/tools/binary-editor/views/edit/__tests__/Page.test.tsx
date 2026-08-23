@@ -1,3 +1,4 @@
+import type React from "react";
 /**
  * Tests for the edit page's document load.
  *
@@ -13,6 +14,8 @@
 
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { Page } from "../Page";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import {
   BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
   BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
@@ -104,7 +107,8 @@ beforeEach(() => {
 describe("edit page document load", () => {
   it("keeps an edit and the selection when useBinaryLibrary's callbacks change identity", async () => {
     seedPendingFile(ramp(64), "fixture.bin");
-    const { rerender } = render(<Page />);
+    const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+    const { rerender } = render(wrap(<Page />));
 
     await waitFor(() => expect(hexCell(0)).not.toBeNull());
     expect(hexCell(0)?.textContent).toBe("00");
@@ -120,7 +124,7 @@ describe("edit page document load", () => {
 
     // The character storage module landing is what re-creates `loadCharacterRom`.
     mockLoadCharacterRom = jest.fn(async () => null);
-    rerender(<Page />);
+    rerender(wrap(<Page />));
     await act(async () => {});
 
     expect(hexCell(0)?.textContent).toBe("FF");
@@ -136,13 +140,14 @@ describe("edit page document load", () => {
         : createDocumentFromFile({ name: "second.bin" } as File, ramp(32, 0x40)),
     );
     mockSearchParams = new URLSearchParams("id=doc-1");
-    const { rerender } = render(<Page />);
+    const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+    const { rerender } = render(wrap(<Page />));
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("10"));
     expect(mockGetById).toHaveBeenCalledTimes(1);
 
     mockSearchParams = new URLSearchParams("id=doc-2");
-    rerender(<Page />);
+    rerender(wrap(<Page />));
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
     expect(mockGetById).toHaveBeenLastCalledWith("doc-2");
