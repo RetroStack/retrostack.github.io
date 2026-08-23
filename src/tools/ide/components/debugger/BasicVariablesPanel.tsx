@@ -71,6 +71,11 @@ export default function BasicVariablesPanel() {
 
 function formatNumber(n: number): string {
   if (Number.isInteger(n)) return String(n);
-  // Show up to 6 significant digits
-  return n.toPrecision(6).replace(/\.?0+$/, "");
+  // Show up to 6 significant digits, trimming trailing zeros only after a
+  // decimal point - an unanchored trim ate significant zeros (100000.4
+  // rendered as "1").
+  return n
+    .toPrecision(6)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
 }

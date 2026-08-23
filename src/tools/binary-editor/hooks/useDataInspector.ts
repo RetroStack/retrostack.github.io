@@ -268,8 +268,13 @@ export function useDataInspector({ data, offset }: UseDataInspectorOptions): Use
           if (isNaN(numValue)) return "NaN";
           return numValue > 0 ? "+Infinity" : "-Infinity";
         }
-        // Show up to 6 decimal places, but trim trailing zeros
-        return numValue.toPrecision(6).replace(/\.?0+$/, "");
+        // Show up to 6 significant digits, trimming trailing zeros only after
+        // a decimal point - an unanchored trim ate the significant zeros of
+        // integral floats (100000 rendered as "1").
+        return numValue
+          .toPrecision(6)
+          .replace(/(\.\d*?)0+$/, "$1")
+          .replace(/\.$/, "");
       }
 
       // Number values

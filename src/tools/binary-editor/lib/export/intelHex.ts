@@ -119,8 +119,9 @@ export function toIntelHex(data: Uint8Array, options: IntelHexOptions = {}): str
   const lines: string[] = [];
 
   let currentExtendedAddress = 0;
+  let offset = 0;
 
-  for (let offset = 0; offset < data.length; offset += recordSize) {
+  while (offset < data.length) {
     const address = startAddress + offset;
 
     // Check if we need an extended address record
@@ -132,9 +133,12 @@ export function toIntelHex(data: Uint8Array, options: IntelHexOptions = {}): str
       }
     }
 
-    // Create data record
+    // Create data record. The address field is 16 bits, so a record must not
+    // run past the end of its 64 KB segment - a conforming reader would wrap
+    // the excess bytes onto 0x0000. Clamp the record to the segment and let
+    // the next iteration emit the extended address record for the remainder.
     const recordAddress = address & 0xffff;
-    const recordLength = Math.min(recordSize, data.length - offset);
+    const recordLength = Math.min(recordSize, data.length - offset, 0x10000 - recordAddress);
     const recordData: number[] = [];
 
     for (let i = 0; i < recordLength; i++) {
@@ -142,6 +146,7 @@ export function toIntelHex(data: Uint8Array, options: IntelHexOptions = {}): str
     }
 
     lines.push(createRecord(recordAddress, 0x00, recordData));
+    offset += recordLength;
   }
 
   // Add EOF record
