@@ -159,11 +159,6 @@ function ActionToolbarComponent({
     flipSelected?.("vertical");
   }, [flipSelected]);
 
-  // Only show in edit mode
-  if (mode !== "edit") {
-    return <div style={{ display: "none" }} />;
-  }
-
   const hasSelection = selection !== null;
   const hasDeviceSelection =
     selection?.type === "device" ||
@@ -254,6 +249,12 @@ function ActionToolbarComponent({
     { id: "flipV", icon: <FlipVerticalIcon />, label: "Flip Vertical", onClick: handleFlipV, disabled: !hasSelectionForTransform },
   ], [handleRotateLeft, handleRotateRight, handleFlipH, handleFlipV, hasSelectionForTransform]);
 
+
+  // Only show in edit mode. Decided after every hook above so the hook order is the
+  // same in every render.
+  if (mode !== "edit") {
+    return <div style={{ display: "none" }} />;
+  }
 
   return (
     <div style={toolbarStyles.container}>

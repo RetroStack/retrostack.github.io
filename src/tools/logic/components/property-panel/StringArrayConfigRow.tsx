@@ -5,7 +5,7 @@
  * Displays each array element as an inline editable input.
  */
 
-import { memo, useState, useCallback, useEffect } from "react";
+import { memo, useState, useCallback } from "react";
 import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
 
 export interface StringArrayConfigRowProps {
@@ -89,11 +89,14 @@ function StringArrayConfigRowComponent({
   const [localValues, setLocalValues] = useState<string[]>([...value]);
   const [invalidIndices, setInvalidIndices] = useState<Set<number>>(new Set());
 
-  // Sync when external value changes (e.g., array resized)
-  useEffect(() => {
+  // Re-sync when the external value changes (e.g. the array was resized) —
+  // previous-value pattern, during render.
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (syncedValue !== value) {
+    setSyncedValue(value);
     setLocalValues([...value]);
     setInvalidIndices(new Set());
-  }, [value]);
+  }
 
   const handleChange = useCallback(
     (index: number, newValue: string) => {

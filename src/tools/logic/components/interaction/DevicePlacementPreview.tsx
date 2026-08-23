@@ -7,7 +7,7 @@
  */
 
 import { memo } from "react";
-import type { Point } from "@/tools/logic/lib/types";
+import type { Point, DeviceId } from "@/tools/logic/lib/types";
 import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
 import { getDeviceDefinition, getInitialLayout, type DeviceComponentProps } from "@/tools/logic/lib/devices";
 
@@ -48,7 +48,7 @@ function DevicePlacementPreviewComponent({
         x={position.x}
         y={position.y}
         mode="edit"
-        deviceId={"D-preview" as any}
+        deviceId={"D-preview" as unknown as DeviceId}
         context={emptyContext}
         onConfigChange={() => {}}
         onClick={() => {}}

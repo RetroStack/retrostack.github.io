@@ -5,15 +5,16 @@
  */
 
 import { memo } from "react";
-import type { DeviceId, PinConfigInfo, PinConfigOptionType } from "@/tools/logic/lib/types";
+import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice } from "@/tools/logic/lib/types";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
 import { BatchPinConfigRow, type BatchPinConfigInfo, type BatchOptionValue } from "@/tools/logic/components/property-panel/BatchPinConfigRow";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface MultiDevicePropertiesProps {
   deviceIds: DeviceId[];
   mode: string;
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
 }
 
 const styles = {
@@ -53,8 +54,8 @@ function formatCategory(category: string): string {
  * Get common pin configs across multiple devices of the same type
  */
 function getCommonPinConfigs(
-  devices: Array<{ id: DeviceId; device: any }>,
-  runtime: any
+  devices: Array<{ id: DeviceId; device: RegisteredDevice }>,
+  runtime: UseLogicRuntimeReturn
 ): { inputPins: BatchPinConfigInfo[]; outputPins: BatchPinConfigInfo[]; bidirectionalPins: BatchPinConfigInfo[] } | null {
   if (devices.length === 0) return null;
 
@@ -117,7 +118,7 @@ function MultiDevicePropertiesComponent({
   // Get all devices
   const devices = deviceIds
     .map((id) => ({ id, device: runtime.runtime.getDevice(id) }))
-    .filter((d) => d.device !== undefined);
+    .filter((d): d is { id: DeviceId; device: RegisteredDevice } => d.device !== undefined);
 
   if (devices.length === 0) {
     return <div style={styles.empty}>No devices found</div>;
@@ -144,7 +145,7 @@ function MultiDevicePropertiesComponent({
         <PropertyRow label="Selected" value={`${deviceIds.length} devices`} />
         <PropertyRow
           label="Type"
-          value={isSameType ? deviceType : `Mixed (${types.length} types)`}
+          value={isSameType && deviceType !== null ? deviceType : `Mixed (${types.length} types)`}
         />
         <PropertyRow label="Category" value={categoryDisplay} />
       </PropertySection>

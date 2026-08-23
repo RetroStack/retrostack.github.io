@@ -10,7 +10,7 @@
  * - Pin hover indicators
  */
 
-import { memo, useState, useEffect, useRef, useCallback } from "react";
+import { memo, useMemo, useCallback } from "react";
 import type { Point, CompositePin, Junction, SnifferId } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { useWireDrawing } from "@/tools/logic/hooks/useWireDrawing";
@@ -44,35 +44,16 @@ function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
   const { sniffers, selectedSniffer, setSelectedSniffer } = useSchematicDebug();
   const { findPinAtPoint, findJunctionAtPoint, getPinPosition } = useWireDrawing();
 
-  // Track hovered pin and junction
-  const [hoveredPin, setHoveredPin] = useState<CompositePin | null>(null);
-  const [hoveredJunction, setHoveredJunction] = useState<Junction | null>(null);
-
-  // Use refs to avoid frequent changes in useEffect dependencies
-  const findPinAtPointRef = useRef(findPinAtPoint);
-  findPinAtPointRef.current = findPinAtPoint;
-  const findJunctionAtPointRef = useRef(findJunctionAtPoint);
-  findJunctionAtPointRef.current = findJunctionAtPoint;
-
-  // Update hovered pin/junction based on mouse position
-  useEffect(() => {
+  // The hovered pin (higher priority) or junction under the pointer, derived from the
+  // pointer position rather than mirrored into state.
+  const { hoveredPin, hoveredJunction } = useMemo<{ hoveredPin: CompositePin | null; hoveredJunction: Junction | null }>(() => {
     if (mousePosition === undefined || mousePosition === null || (mode !== "edit" && mode !== "debug")) {
-      setHoveredPin(null);
-      setHoveredJunction(null);
-      return;
+      return { hoveredPin: null, hoveredJunction: null };
     }
-    // Check for pin first (higher priority)
-    const pin = findPinAtPointRef.current(mousePosition);
-    if (pin) {
-      setHoveredPin(pin);
-      setHoveredJunction(null);
-      return;
-    }
-    // Then check for junction
-    const junction = findJunctionAtPointRef.current(mousePosition);
-    setHoveredPin(null);
-    setHoveredJunction(junction);
-  }, [mousePosition, mode]);
+    const pin = findPinAtPoint(mousePosition);
+    if (pin) return { hoveredPin: pin, hoveredJunction: null };
+    return { hoveredPin: null, hoveredJunction: findJunctionAtPoint(mousePosition) };
+  }, [mousePosition, mode, findPinAtPoint, findJunctionAtPoint]);
 
   // Handle sniffer click
   const handleSnifferClick = useCallback(

@@ -7,7 +7,7 @@
  * Organized by category with device previews.
  */
 
-import { memo, useState, useCallback, useMemo, useEffect } from "react";
+import { memo, useState, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 import { DEVICE_INDEX, getInitialLayout, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
@@ -17,26 +17,21 @@ import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
 /** Viewport breakpoints */
 type ViewportSize = "mobile" | "tablet" | "desktop";
 
-/** Hook to detect viewport size */
+function subscribeToResize(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
+
+function readViewportSize(): ViewportSize {
+  const width = window.innerWidth;
+  if (width < 640) return "mobile";
+  if (width < 1024) return "tablet";
+  return "desktop";
+}
+
+/** Viewport size class; "desktop" on the server and during hydration. */
 function useViewportSize(): ViewportSize {
-  const [size, setSize] = useState<ViewportSize>("desktop");
-
-  useEffect(() => {
-    const getSize = (): ViewportSize => {
-      const width = window.innerWidth;
-      if (width < 640) return "mobile";
-      if (width < 1024) return "tablet";
-      return "desktop";
-    };
-
-    setSize(getSize());
-
-    const handleResize = () => setSize(getSize());
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  return size;
+  return useSyncExternalStore(subscribeToResize, readViewportSize, () => "desktop");
 }
 
 export interface DeviceCatalogModalProps {
@@ -155,12 +150,11 @@ function DeviceCatalogModalComponent({
     });
   }, [sortedCategories, devicesByCategory, showAdvanced, deviceMatchesSearch]);
 
-  // Auto-select first category with matches if current category becomes empty
-  useEffect(() => {
-    if (searchQuery && visibleCategories.length > 0 && !visibleCategories.includes(selectedCategory)) {
-      setSelectedCategory(visibleCategories[0]);
-    }
-  }, [searchQuery, visibleCategories, selectedCategory]);
+  // Auto-select the first category with matches when the search empties the current one.
+  // Done during render: the condition is false again once the state has moved.
+  if (searchQuery && visibleCategories.length > 0 && !visibleCategories.includes(selectedCategory)) {
+    setSelectedCategory(visibleCategories[0]);
+  }
 
   const handleDeviceClick = useCallback(
     (deviceType: string) => {

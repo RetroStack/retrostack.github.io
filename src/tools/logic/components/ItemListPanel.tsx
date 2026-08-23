@@ -277,7 +277,7 @@ function ItemListPanelComponent() {
       </div>
 
       {!hasFilteredItems && filterText && (
-        <div style={styles.noResults}>No items match "{filterText}"</div>
+        <div style={styles.noResults}>No items match &quot;{filterText}&quot;</div>
       )}
 
       {/* Devices section */}

@@ -8,11 +8,12 @@
 import { memo, useCallback } from "react";
 import type { DeviceId, PinConfigInfo, PinConfigOptionType } from "@/tools/logic/lib/types";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface PinConfigRowProps {
   pinConfig: PinConfigInfo;
   deviceId: DeviceId;
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
   onClick: () => void;
 }
 

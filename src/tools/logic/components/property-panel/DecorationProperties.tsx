@@ -28,6 +28,19 @@ import { getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 
 /** SVG Icons for text alignment */
+
+/** The keys any decoration shape has, and the value type a given key carries on the shapes that have it. */
+type DecorationKey = Decoration extends infer D ? (D extends unknown ? keyof D : never) : never;
+type DecorationValue<K extends DecorationKey> = Decoration extends infer D
+  ? D extends unknown
+    ? K extends keyof D
+      ? D[K]
+      : never
+    : never
+  : never;
+/** Change one property of the selected decoration, typed per key. */
+type DecorationPropertyChange = <K extends DecorationKey>(key: K, value: DecorationValue<K>) => void;
+
 const AlignLeftIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
     <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -216,23 +229,24 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
   const { decorations, updateDecoration, updateDecorationStyle } = useSchematicDocument();
 
   const decoration = decorations.get(decorationId);
-  if (!decoration) {
-    return <div style={{ color: "#64748b", fontSize: 13 }}>Decoration not found</div>;
-  }
 
   const handleStyleChange = useCallback(
-    (key: keyof DecorationStyle, value: string | number) => {
+    (key: keyof DecorationStyle, value: string | number | undefined) => {
       updateDecorationStyle(decorationId, { [key]: value });
     },
     [decorationId, updateDecorationStyle]
   );
 
-  const handlePropertyChange = useCallback(
-    (key: string, value: any) => {
-      updateDecoration(decorationId, { [key]: value });
+  const handlePropertyChange = useCallback<DecorationPropertyChange>(
+    (key, value) => {
+      updateDecoration(decorationId, { [key]: value } as Partial<Decoration>);
     },
     [decorationId, updateDecoration]
   );
+
+  if (!decoration) {
+    return <div style={{ color: "#64748b", fontSize: 13 }}>Decoration not found</div>;
+  }
 
   // Helper to get current stroke style from strokeStyle or strokeDasharray
   const getCurrentStrokeStyle = (): StrokeStyle => {
@@ -320,7 +334,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
                   />
                   <button
                     style={panelStyles.button}
-                    onClick={() => handleStyleChange("fillColor", undefined as any)}
+                    onClick={() => handleStyleChange("fillColor", undefined)}
                   >
                     None
                   </button>
@@ -427,7 +441,7 @@ function LinePositionSection({
   onPropertyChange,
 }: {
   decoration: LineDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   return (
     <div style={panelStyles.section}>
@@ -486,7 +500,7 @@ function RectanglePositionSection({
   onPropertyChange,
 }: {
   decoration: RectangleDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   return (
     <div style={panelStyles.section}>
@@ -559,7 +573,7 @@ function CirclePositionSection({
   onPropertyChange,
 }: {
   decoration: CircleDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   const isArc = decoration.startAngle !== undefined && decoration.endAngle !== undefined;
   const arcPercentage = isArc
@@ -664,7 +678,7 @@ function EllipsePositionSection({
   onPropertyChange,
 }: {
   decoration: EllipseDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   const isArc = decoration.startAngle !== undefined && decoration.endAngle !== undefined;
   const arcPercentage = isArc
@@ -779,7 +793,7 @@ function TextPropertiesSection({
   onPropertyChange,
 }: {
   decoration: TextDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   // Helper to toggle text decoration values
   const toggleTextDecoration = (type: "underline" | "line-through") => {
@@ -1006,7 +1020,7 @@ function TextPropertiesSection({
               <span style={panelStyles.label}>Border Style</span>
               <select
                 value={decoration.borderStyle ?? "solid"}
-                onChange={(e) => onPropertyChange("borderStyle", e.target.value)}
+                onChange={(e) => onPropertyChange("borderStyle", e.target.value as StrokeStyle)}
                 style={{ ...panelStyles.input, width: 100 }}
               >
                 <option value="solid">Solid</option>
@@ -1039,7 +1053,7 @@ function BezierPropertiesSection({
   onPropertyChange,
 }: {
   decoration: BezierDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   return (
     <>
@@ -1156,7 +1170,7 @@ function ImagePropertiesSection({
   onPropertyChange,
 }: {
   decoration: ImageDecoration;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }) {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1271,7 +1285,7 @@ function ImagePropertiesSection({
 
 interface DecorationPropertiesSectionProps<D extends Decoration> {
   decoration: D;
-  onPropertyChange: (key: string, value: any) => void;
+  onPropertyChange: DecorationPropertyChange;
 }
 
 /** The type-specific section of the panel; keyed by type so a new decoration type cannot be forgotten. */

@@ -43,17 +43,17 @@ function BezierEditToolbarComponent() {
     return decoration as BezierDecoration;
   })();
 
-  if (!selectedBezier) return null;
-
-  const pointCount = getBezierPointCount(selectedBezier);
-  const canRemove = pointCount >= 3;
-
   const handleModeChange = useCallback(
     (mode: BezierEditMode) => {
       setBezierEditMode(mode);
     },
     [setBezierEditMode]
   );
+
+  if (!selectedBezier) return null;
+
+  const pointCount = getBezierPointCount(selectedBezier);
+  const canRemove = pointCount >= 3;
 
   return (
     <div style={styles.container}>

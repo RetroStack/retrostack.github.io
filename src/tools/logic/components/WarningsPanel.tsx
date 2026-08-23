@@ -28,6 +28,15 @@ export interface WarningsPanelProps {
 
 type GroupMode = "type" | "device";
 
+/** A group in "type" mode: all errors or all warnings. */
+type TypeGroup = { label: string; items: (ValidationError | ValidationWarning)[]; type: "error" | "warning" };
+/** A group in "device" mode: one device's errors and warnings together. */
+type DeviceGroup = { label: string; items: (ValidationError | ValidationWarning)[]; errors: ValidationError[]; warnings: ValidationWarning[] };
+
+function isDeviceGroup(group: TypeGroup | DeviceGroup): group is DeviceGroup {
+  return "errors" in group;
+}
+
 /** Group key for diagnostics that describe the schematic, not one device. */
 const SCHEMATIC_GROUP = "__schematic__";
 
@@ -63,8 +72,8 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
 
   // Handle clicking on an error/warning to select the device
   const handleItemClick = useCallback(
-    (deviceId: string) => {
-      setSelection({ type: "device", deviceId: deviceId as any });
+    (deviceId: DeviceId) => {
+      setSelection({ type: "device", deviceId });
     },
     [setSelection]
   );
@@ -291,7 +300,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                         )}
                       </span>
                       <span style={{ color: "#64748b" }}>
-                        ({(group as any).errors?.length || 0} errors, {(group as any).warnings?.length || 0} warnings)
+                        ({isDeviceGroup(group) ? group.errors.length : 0} errors, {isDeviceGroup(group) ? group.warnings.length : 0} warnings)
                       </span>
                     </>
                   ) : (
@@ -303,24 +312,24 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 </div>
 
                 {/* Items in group */}
-                {groupedItems.type === "type" ? (
+                {!isDeviceGroup(group) ? (
                   // Type mode: render errors or warnings
                   group.items.map((item, index) => (
                     <ValidationItem
                       key={index}
-                      type={(group as { type: "error" | "warning" }).type}
-                      item={item as ValidationError | ValidationWarning}
-                      deviceRef={runtime.getConfig((item as any).deviceId as DeviceId, "ref")}
-                      deviceType={runtime.runtime.getDevice((item as any).deviceId as DeviceId)?.type}
-                      onClick={() => handleItemClick((item as any).deviceId)}
-                      isSelected={selection?.type === "device" && selection.deviceId === (item as any).deviceId}
+                      type={group.type}
+                      item={item}
+                      deviceRef={item.deviceId ? runtime.getConfig<string>(item.deviceId, "ref") : undefined}
+                      deviceType={item.deviceId ? runtime.runtime.getDevice(item.deviceId)?.type : undefined}
+                      onClick={() => item.deviceId && handleItemClick(item.deviceId)}
+                      isSelected={selection?.type === "device" && selection.deviceId === item.deviceId}
                       showDevice={true}
                     />
                   ))
                 ) : (
                   // Device mode: render both errors and warnings for this device
                   <>
-                    {(group as any).errors?.map((item: ValidationError, index: number) => (
+                    {group.errors.map((item, index) => (
                       <ValidationItem
                         key={`error-${index}`}
                         type="error"
@@ -332,7 +341,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                         showDevice={false}
                       />
                     ))}
-                    {(group as any).warnings?.map((item: ValidationWarning, index: number) => (
+                    {group.warnings.map((item, index) => (
                       <ValidationItem
                         key={`warning-${index}`}
                         type="warning"

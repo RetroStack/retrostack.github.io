@@ -15,7 +15,7 @@ import type { ComponentMode } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 
-export interface SchematicToolbarProps {}
+export type SchematicToolbarProps = Record<string, never>;
 
 /**
  * SchematicToolbar component

@@ -8,6 +8,7 @@
 import { memo, useCallback } from "react";
 import type { DeviceId, PinDirection, PinConfigOptionType } from "@/tools/logic/lib/types";
 import { TriStateToggle } from "@/tools/logic/components/property-panel/TriStateToggle";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 /**
  * Option value with mixed state support
@@ -29,7 +30,7 @@ export type BatchPinConfigInfo = {
 export interface BatchPinConfigRowProps {
   pinInfo: BatchPinConfigInfo;
   deviceIds: DeviceId[];
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
 }
 
 const styles = {

@@ -129,7 +129,7 @@ function TruthTablePanelComponent() {
 
       {evaluationState.status === "idle" && inputCount > 0 && snifferCount > 0 && (
         <div style={styles.empty}>
-          Click "Evaluate" to test all {Math.pow(2, inputCount)} input combinations.
+          Click &quot;Evaluate&quot; to test all {Math.pow(2, inputCount)} input combinations.
         </div>
       )}
 

@@ -76,8 +76,8 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
   const { runtime } = options;
 
   // Sheet device info
-  const [sheetInputs, setSheetInputs] = useState<SheetDeviceInfo[]>([]);
-  const [sheetOutputs, setSheetOutputs] = useState<SheetDeviceInfo[]>([]);
+  const [sheetInputs, setSheetInputs] = useState<SheetDeviceInfo[]>(() => runtime.getSheetInputDevices());
+  const [sheetOutputs, setSheetOutputs] = useState<SheetDeviceInfo[]>(() => runtime.getSheetOutputDevices());
 
   // Test script state
   const [testScript, setTestScript] = useState<TestScriptRow[]>([]);
@@ -115,10 +115,13 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     setSheetOutputs(outputs);
   }, [runtime]);
 
-  // Refresh on mount and when runtime changes
-  useEffect(() => {
-    refreshSheetDevices();
-  }, [refreshSheetDevices]);
+  // Re-read when the runtime instance changes (previous-value pattern, during render).
+  const [devicesFromRuntime, setDevicesFromRuntime] = useState(runtime);
+  if (devicesFromRuntime !== runtime) {
+    setDevicesFromRuntime(runtime);
+    setSheetInputs(runtime.getSheetInputDevices());
+    setSheetOutputs(runtime.getSheetOutputDevices());
+  }
 
   // Derived values
   const hasSheetInputs = sheetInputs.length > 0;

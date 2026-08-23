@@ -11,7 +11,7 @@
 import { memo, useState, type ReactNode } from "react";
 import { useSchematicMode, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 
-export interface DebugToolbarProps {}
+export type DebugToolbarProps = Record<string, never>;
 
 /** SVG Icons */
 const AddSnifferIcon = () => (

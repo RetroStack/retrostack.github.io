@@ -13,11 +13,12 @@ import { PinConfigRow } from "@/tools/logic/components/property-panel/PinConfigR
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface DevicePropertiesProps {
   deviceId: DeviceId;
   mode: string;
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
   positions: Map<DeviceId, { x: number; y: number }>;
   onPinClick: (pin: CompositePin) => void;
 }
@@ -75,7 +76,7 @@ function DevicePropertiesComponent({
   const device = runtime.runtime.getDevice(deviceId);
   const position = positions.get(deviceId);
   const pinConfigs = runtime.runtime.getDevicePinConfigs(deviceId);
-  const currentRef = runtime.getConfig(deviceId, "ref") ?? "";
+  const currentRef = runtime.getConfig<string>(deviceId, "ref") ?? "";
 
   // Handler for config changes - also applies the dependent updates the
   // definition's onConfigChange asks for

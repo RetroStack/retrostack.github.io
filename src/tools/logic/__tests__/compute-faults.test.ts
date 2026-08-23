@@ -50,13 +50,12 @@ describe("compute faults", () => {
     const errors = jest.spyOn(console, "error").mockImplementation(() => {});
     try {
       const runtime = new LogicRuntime();
-      let good: ReturnType<LogicRuntime["addDevice"]>;
 
       withThrowingCompute(THROWER, () => {
         runtime.addDevice(THROWER);
       });
       // Added outside the patch, so this one computes normally.
-      good = runtime.addDevice("INVERTER");
+      const good = runtime.addDevice("INVERTER");
       const vcc = runtime.addDevice("VCC");
       runtime.addConnection(
         { deviceId: vcc, pinName: "OUT" },

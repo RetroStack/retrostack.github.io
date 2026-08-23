@@ -15,6 +15,7 @@ import { useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import type { QueueItem } from "@/tools/logic/lib/LogicRuntime";
 import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface RuntimeControlPanelProps {
   /** Whether panel starts collapsed */
@@ -73,7 +74,7 @@ function RuntimeControlPanelComponent({
 
   // Track queue items from before the last step (to identify newly added items)
   const prevQueueItemsRef = useRef<Set<string>>(new Set());
-  const newItemKeysRef = useRef<Set<string>>(new Set());
+  const [newItemKeys, setNewItemKeys] = useState<Set<string>>(() => new Set());
 
   const handleStep = useCallback(() => {
     // Before stepping, record current queue items
@@ -97,13 +98,13 @@ function RuntimeControlPanelComponent({
         newKeys.add(key);
       }
     }
-    newItemKeysRef.current = newKeys;
+    setNewItemKeys(newKeys);
   }, [runtime, recordSnifferValues, stepSize]);
 
   const handleReset = useCallback(() => {
     runtime.reset();
     prevQueueItemsRef.current.clear();
-    newItemKeysRef.current.clear();
+    setNewItemKeys(new Set());
     clearSnifferHistory();
   }, [runtime, clearSnifferHistory]);
 
@@ -324,7 +325,7 @@ function RuntimeControlPanelComponent({
             runtime={runtime}
             tickCount={status.tickCount}
             showAllItems={showAllQueueItems}
-            newItemKeys={newItemKeysRef.current}
+            newItemKeys={newItemKeys}
             onDeviceClick={handleDeviceClick}
           />
         </div>
@@ -381,7 +382,7 @@ function QueueVisualization({
   newItemKeys,
   onDeviceClick,
 }: {
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
   tickCount: number;
   showAllItems: boolean;
   newItemKeys: Set<string>;
@@ -414,7 +415,7 @@ function QueueVisualization({
           const itemKey = getQueueItemKey(item);
           const isNew = newItemKeys.has(itemKey);
           const isCurrent = item.ticks <= 1;
-          const deviceRef = runtime.getConfig(item.deviceId as DeviceId, "ref");
+          const deviceRef = runtime.getConfig<string>(item.deviceId as DeviceId, "ref");
           const deviceType = runtime.runtime.getDevice(item.deviceId as DeviceId)?.type;
 
           return (

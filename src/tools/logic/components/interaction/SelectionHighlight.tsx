@@ -7,7 +7,8 @@
  */
 
 import { memo } from "react";
-import type { Junction, JunctionId, DevicePosition } from "@/tools/logic/lib/types";
+import type { Junction, JunctionId, DevicePosition, DeviceId } from "@/tools/logic/lib/types";
+import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { JUNCTION_RADIUS } from "@/tools/logic/components/Junction";
 import { SELECTION_PADDING, BRACKET_SIZE_MAX } from "@/tools/logic/lib/constants";
 import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
@@ -19,9 +20,9 @@ const HIGHLIGHT_COLOR = "#3b82f6";
 // ============================================================================
 
 export interface DeviceSelectionHighlightProps {
-  deviceId: string;
-  positions: Map<string, DevicePosition>;
-  runtime: any;
+  deviceId: DeviceId;
+  positions: Map<DeviceId, DevicePosition>;
+  runtime: LogicRuntime;
 }
 
 function DeviceSelectionHighlightComponent({
@@ -29,7 +30,7 @@ function DeviceSelectionHighlightComponent({
   positions,
   runtime,
 }: DeviceSelectionHighlightProps) {
-  const position = positions.get(deviceId as any);
+  const position = positions.get(deviceId);
   const layout = runtime.getDeviceLayout(deviceId);
   if (!position || !layout) return null;
 

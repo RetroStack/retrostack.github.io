@@ -13,7 +13,7 @@
  * Supports optional validation and value transformation.
  */
 
-import { memo, useState, useCallback, useEffect } from "react";
+import { memo, useState, useCallback } from "react";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/index";
 
@@ -146,20 +146,18 @@ function ConfigRowComponent({
   const [localValue, setLocalValue] = useState(String(value ?? ""));
   const [isValid, setIsValid] = useState(true);
 
-  // Sync local value when prop value changes externally
-  useEffect(() => {
-    if (effectiveType === "percentage") {
-      // Convert 0-1 to percentage display
-      setLocalValue(String(Math.round((value as number) * 100)));
-    } else {
-      setLocalValue(String(value ?? ""));
-    }
-    if (validate && value) {
-      setIsValid(validate(value));
-    } else {
-      setIsValid(true);
-    }
-  }, [value, validate, effectiveType]);
+  // Re-sync the local text when the prop value (or its display type) changes externally
+  // — previous-value pattern, during render, so the field never shows a stale value.
+  const [syncedFrom, setSyncedFrom] = useState({ value, effectiveType });
+  if (syncedFrom.value !== value || syncedFrom.effectiveType !== effectiveType) {
+    setSyncedFrom({ value, effectiveType });
+    setLocalValue(
+      effectiveType === "percentage"
+        ? String(Math.round((value as number) * 100)) // 0-1 shown as a percentage
+        : String(value ?? ""),
+    );
+    setIsValid(validate && value ? validate(value) : true);
+  }
 
   const handleTextChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -20,16 +20,24 @@ export interface DecorationsLayerProps {
   onDecorationClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
 }
 
+/** SVG coordinates of a mouse event, through the nearest <svg> element's screen CTM. */
+function getSvgPoint(e: React.MouseEvent) {
+  const svg = (e.target as Element).closest("svg");
+  if (!svg) return { x: e.clientX, y: e.clientY };
+  const point = (svg as SVGSVGElement).createSVGPoint();
+  point.x = e.clientX;
+  point.y = e.clientY;
+  const ctm = svg.getScreenCTM()?.inverse();
+  if (!ctm) return { x: e.clientX, y: e.clientY };
+  const transformed = point.matrixTransform(ctm);
+  return { x: transformed.x, y: transformed.y };
+}
+
 function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick }: DecorationsLayerProps) {
   const { mode } = useSchematicMode();
   const { decorations, defaultDecorationStyle, updateDecoration } = useSchematicDocument();
   const { isDecorationSelected } = useSchematicSelection();
   const { decorationDrawState, startDecorationResize } = useSchematicInteraction();
-
-  // Only show decorations in edit mode
-  if (mode !== "edit") {
-    return null;
-  }
 
   const handleResizeStart = useCallback(
     (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => {
@@ -47,18 +55,12 @@ function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick }: Deco
     [updateDecoration]
   );
 
-  // Helper to get SVG coordinates from mouse event
-  const getSvgPoint = (e: React.MouseEvent) => {
-    const svg = (e.target as Element).closest("svg");
-    if (!svg) return { x: e.clientX, y: e.clientY };
-    const point = (svg as SVGSVGElement).createSVGPoint();
-    point.x = e.clientX;
-    point.y = e.clientY;
-    const ctm = svg.getScreenCTM()?.inverse();
-    if (!ctm) return { x: e.clientX, y: e.clientY };
-    const transformed = point.matrixTransform(ctm);
-    return { x: transformed.x, y: transformed.y };
-  };
+  // Only show decorations in edit mode. Decided after the hooks so their order is
+  // the same in every render.
+  if (mode !== "edit") {
+    return null;
+  }
+
 
   // Sort decorations by zIndex and render
   const sortedDecorations = Array.from(decorations.values())

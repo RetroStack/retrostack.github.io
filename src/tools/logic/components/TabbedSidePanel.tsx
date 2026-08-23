@@ -10,7 +10,7 @@
  */
 
 import { memo, useState, useCallback, type ReactNode } from "react";
-import type { ComponentMode, DeviceId } from "@/tools/logic/lib/types";
+import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
 import { PropertyPanel } from "@/tools/logic/components/PropertyPanel";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
@@ -118,8 +118,8 @@ function PropertiesContent() {
   const { selection, setHighlightedPin } = useSchematicSelection();
 
   const handlePinClick = useCallback(
-    (pin: { deviceId: string; pinName: string }) => {
-      setHighlightedPin(pin as any);
+    (pin: CompositePin) => {
+      setHighlightedPin(pin);
     },
     [setHighlightedPin]
   );
@@ -139,8 +139,8 @@ function PropertiesContent() {
     }
 
     // Separate input and output pin configs
-    const inputPins = pinConfigs?.filter((p: any) => p.direction === "input") ?? [];
-    const outputPins = pinConfigs?.filter((p: any) => p.direction === "output") ?? [];
+    const inputPins = pinConfigs?.filter((p) => p.direction === "input") ?? [];
+    const outputPins = pinConfigs?.filter((p) => p.direction === "output") ?? [];
 
     // Get config metadata from device definition
     const configMetadata: ConfigMetadata = device.definition.getConfigMetadata?.() ?? {};
@@ -247,7 +247,7 @@ function PropertiesContent() {
             {inputPins.length > 0 && (
               <>
                 <div style={styles.subheader}>Inputs</div>
-                {inputPins.map((pinConfig: any) => (
+                {inputPins.map((pinConfig) => (
                   <PinConfigRow
                     key={pinConfig.pinName}
                     pinConfig={pinConfig}
@@ -263,7 +263,7 @@ function PropertiesContent() {
                 <div style={{ ...styles.subheader, marginTop: inputPins.length > 0 ? 12 : 0 }}>
                   Outputs
                 </div>
-                {outputPins.map((pinConfig: any) => (
+                {outputPins.map((pinConfig) => (
                   <PinConfigRow
                     key={pinConfig.pinName}
                     pinConfig={pinConfig}
@@ -386,16 +386,19 @@ function PinConfigRow({
   runtime,
   onClick,
 }: {
-  pinConfig: any;
-  deviceId: string;
-  runtime: any;
+  pinConfig: PinConfigInfo;
+  deviceId: DeviceId;
+  runtime: UseLogicRuntimeReturn;
   onClick: () => void;
 }) {
+  // Inputs expose their inversion, outputs their open-collector mode — the same single
+  // option per direction the batch rows below edit.
+  const option = pinOptionFor(pinConfig.direction);
   const handleToggle = useCallback(
     (checked: boolean) => {
-      runtime.setPinConfig(deviceId, pinConfig.pinName, checked);
+      runtime.setPinConfigOption(deviceId, pinConfig.pinName, option, checked);
     },
-    [runtime, deviceId, pinConfig.pinName]
+    [runtime, deviceId, pinConfig.pinName, option]
   );
 
   const label = pinConfig.direction === "input" ? "Inverted" : "Open-Collector";
@@ -406,7 +409,7 @@ function PinConfigRow({
         <span style={styles.pinName}>{pinConfig.pinName}</span>
         <span style={styles.pinLabel}>{label}</span>
       </div>
-      <ToggleSwitch checked={pinConfig.value} onChange={handleToggle} />
+      <ToggleSwitch checked={pinConfig.options[option] ?? false} onChange={handleToggle} />
     </div>
   );
 }
@@ -425,7 +428,7 @@ function MultiSelectionContent({
   wireIds: string[];
   mode: string;
   runtime: UseLogicRuntimeReturn;
-  wires: Map<string, any>;
+  wires: Map<WireId, WireSegment>;
 }) {
   // Get all devices
   const devices = deviceIds
@@ -550,7 +553,7 @@ function MultiSelectionContent({
           <div style={styles.sectionTitle}>Selected Wires</div>
           <div style={styles.deviceList}>
             {wireIds.map((wireId) => {
-              const wire = wires.get(wireId);
+              const wire = wires.get(wireId as WireId);
               if (!wire) return null;
               return (
                 <div key={wireId} style={styles.selectedDeviceItem}>
@@ -576,23 +579,28 @@ function MultiSelectionContent({
 type BatchPinConfigInfo = {
   pinName: string;
   direction: "input" | "output";
-  meaning: "inverted" | "open-collector";
+  option: "inverted" | "openCollector";
   value: boolean | "mixed";
 };
+
+/** The one pin option each direction exposes in the side panel. */
+function pinOptionFor(direction: PinConfigInfo["direction"]): "inverted" | "openCollector" {
+  return direction === "input" ? "inverted" : "openCollector";
+}
 
 /**
  * Get common pin configs across multiple devices of the same type
  */
 function getCommonPinConfigs(
-  devices: Array<{ id: string; device: any }>,
-  runtime: any
+  devices: Array<{ id: string; device: RegisteredDevice }>,
+  runtime: UseLogicRuntimeReturn
 ): { inputPins: BatchPinConfigInfo[]; outputPins: BatchPinConfigInfo[] } | null {
   if (devices.length === 0) return null;
 
   // Get pin configs for each device
   const allPinConfigs = devices.map((d) => ({
     id: d.id,
-    configs: runtime.runtime.getDevicePinConfigs(d.id) as any[] | undefined,
+    configs: runtime.runtime.getDevicePinConfigs(d.id as DeviceId),
   }));
 
   // Use the first device's pin config structure as reference
@@ -603,10 +611,12 @@ function getCommonPinConfigs(
   const outputPins: BatchPinConfigInfo[] = [];
 
   for (const pinConfig of firstConfigs) {
+    if (pinConfig.direction !== "input" && pinConfig.direction !== "output") continue;
+    const option = pinOptionFor(pinConfig.direction);
     // Check if all devices have the same value for this pin
     const values = allPinConfigs.map((pc) => {
-      const config = pc.configs?.find((c: any) => c.pinName === pinConfig.pinName);
-      return config?.value ?? false;
+      const config = pc.configs?.find((c) => c.pinName === pinConfig.pinName);
+      return config?.options[option] ?? false;
     });
 
     const allSame = values.every((v) => v === values[0]);
@@ -615,7 +625,7 @@ function getCommonPinConfigs(
     const batchPinInfo: BatchPinConfigInfo = {
       pinName: pinConfig.pinName,
       direction: pinConfig.direction,
-      meaning: pinConfig.meaning,
+      option,
       value: batchValue,
     };
 
@@ -639,16 +649,16 @@ function BatchPinConfigRow({
 }: {
   pinInfo: BatchPinConfigInfo;
   deviceIds: string[];
-  runtime: any;
+  runtime: UseLogicRuntimeReturn;
 }) {
   const handleToggle = useCallback(
     (checked: boolean) => {
       // Apply to all selected devices
       for (const deviceId of deviceIds) {
-        runtime.setPinConfig(deviceId, pinInfo.pinName, checked);
+        runtime.setPinConfigOption(deviceId as DeviceId, pinInfo.pinName, pinInfo.option, checked);
       }
     },
-    [runtime, deviceIds, pinInfo.pinName]
+    [runtime, deviceIds, pinInfo.pinName, pinInfo.option]
   );
 
   const label = pinInfo.direction === "input" ? "Inverted" : "Open-Collector";
