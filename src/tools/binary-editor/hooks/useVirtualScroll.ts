@@ -6,7 +6,7 @@
  * programmatic navigation to specific offsets.
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 
 export interface VirtualScrollOptions {
   /** Total number of items */
@@ -17,6 +17,16 @@ export interface VirtualScrollOptions {
   containerHeight: number;
   /** Number of items to render above/below visible area */
   overscan?: number;
+  /**
+   * The element that scrolls.
+   *
+   * `scrollToIndex` and `scrollToOffset` write `scrollTop` on this element, so
+   * it has to be the same node whose scroll events feed `onScroll`. A consumer
+   * that already holds a ref to that node - `HexDataGrid` measures it with
+   * `useResizeObserver` - passes it here; without one the hook keeps its own,
+   * which the consumer must then attach.
+   */
+  containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export interface VirtualScrollResult {
@@ -52,6 +62,17 @@ export interface VirtualItem {
 export type ScrollAlign = "start" | "center" | "end" | "auto";
 
 /**
+ * Write the element's scroll position.
+ *
+ * Kept outside the hook on purpose: the React Compiler's immutability analysis
+ * cannot tell a DOM node reached through an injected ref from a frozen prop
+ * value, and rejects the assignment when it is written inline.
+ */
+function scrollElementTo(element: HTMLElement, top: number): void {
+  element.scrollTop = top;
+}
+
+/**
  * Hook for virtual scrolling of large lists
  */
 export function useVirtualScroll({
@@ -59,8 +80,13 @@ export function useVirtualScroll({
   itemHeight,
   containerHeight,
   overscan = 3,
+  containerRef: externalContainerRef,
 }: VirtualScrollOptions): VirtualScrollResult {
-  const containerRef = useRef<HTMLDivElement>(null);
+  // The consumer's ref wins; the internal one exists so the hook works on its
+  // own. The callbacks below select between them at call time - a derived ref
+  // at hook level is rejected by the React Compiler as a memoization
+  // dependency - and write through `scrollElementTo` above.
+  const internalContainerRef = useRef<HTMLDivElement>(null);
   const [scrollOffset, setScrollOffset] = useState(0);
 
   // Calculate total height
@@ -100,6 +126,7 @@ export function useVirtualScroll({
   // Scroll to specific index
   const scrollToIndex = useCallback(
     (index: number, align: ScrollAlign = "auto") => {
+      const containerRef = externalContainerRef ?? internalContainerRef;
       const container = containerRef.current;
       if (!container) return;
 
@@ -135,32 +162,25 @@ export function useVirtualScroll({
 
       // Clamp to valid range
       newScrollTop = Math.max(0, Math.min(newScrollTop, totalHeight - containerHeight));
-      container.scrollTop = newScrollTop;
+      scrollElementTo(container, newScrollTop);
       setScrollOffset(newScrollTop);
     },
-    [itemHeight, containerHeight, totalHeight]
+    [itemHeight, containerHeight, totalHeight, externalContainerRef]
   );
 
   // Scroll to specific offset
   const scrollToOffset = useCallback(
     (offset: number) => {
+      const containerRef = externalContainerRef ?? internalContainerRef;
       const container = containerRef.current;
       if (!container) return;
 
       const clampedOffset = Math.max(0, Math.min(offset, totalHeight - containerHeight));
-      container.scrollTop = clampedOffset;
+      scrollElementTo(container, clampedOffset);
       setScrollOffset(clampedOffset);
     },
-    [totalHeight, containerHeight]
+    [totalHeight, containerHeight, externalContainerRef]
   );
-
-  // Sync scroll position on mount and when container changes
-  useEffect(() => {
-    const container = containerRef.current;
-    if (container) {
-      setScrollOffset(container.scrollTop);
-    }
-  }, []);
 
   return {
     startIndex,
@@ -168,7 +188,7 @@ export function useVirtualScroll({
     virtualItems,
     totalHeight,
     scrollOffset,
-    containerRef,
+    containerRef: externalContainerRef ?? internalContainerRef,
     scrollToIndex,
     scrollToOffset,
     onScroll,

@@ -232,7 +232,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
   //
   // Making the document dirty from a test needs an edit, and there is no way to
   // perform one deterministically here: `HexDataGrid`'s `handleKeyDown`
-  // (HexDataGrid.tsx:227) handles only navigation - arrows, Home, End - so
+  // (HexDataGrid.tsx:232) handles only navigation - arrows, Home, End - so
   // typing hex digits over a byte does nothing. The only wired edit paths are
   // cut and paste (`views/edit/Page.tsx:481,483`), which need clipboard
   // permissions and are flaky across the WebKit and mobile projects.

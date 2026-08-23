@@ -2,7 +2,9 @@
  * HexDataGrid - Main hex editor grid component
  *
  * Features:
- * - Virtual scrolling for large files
+ * - Virtual scrolling for large files: the `overflow-auto` container is both
+ *   measured (`useResizeObserver`) and scrolled (`useVirtualScroll` is given
+ *   the same ref), and its scroll events decide which rows are mounted
  * - Byte selection (single, range, shift-click)
  * - Keyboard navigation
  * - Edit mode for direct byte input
@@ -111,6 +113,9 @@ export const HexDataGrid = memo(function HexDataGrid({
     itemHeight: ROW_HEIGHT,
     containerHeight,
     overscan: 5,
+    // The element measured above is the one that scrolls: `scrollToIndex` has
+    // to write `scrollTop` on the same node the scroll handler reads it from.
+    containerRef,
   });
 
   // Build highlight map from search matches and regions
@@ -342,13 +347,21 @@ export const HexDataGrid = memo(function HexDataGrid({
       `}
       style={{ height: computedHeight }}
       tabIndex={0}
+      data-testid="hex-data-grid"
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
+      onScroll={handleScroll}
     >
-      {/* Virtual scroll container */}
-      <div style={{ height: totalHeight, position: "relative" }} onScroll={handleScroll}>
+      {/*
+        Virtual scroll spacer: full content height, with the visible rows
+        absolutely positioned inside it. It has no overflow of its own and never
+        scrolls, which is why an `onScroll` placed here never fired - React
+        attaches scroll listeners to the element carrying the prop, and scroll
+        events do not bubble.
+      */}
+      <div style={{ height: totalHeight, position: "relative" }}>
         {/* Render visible rows */}
         {virtualItems.map((virtualItem) => {
           const rowOffset = virtualItem.index * displaySettings.bytesPerRow;

@@ -244,6 +244,46 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
   });
 });
 
+test.describe("Binary ROM Editor - Scrolling", () => {
+  /**
+   * A file far taller than the viewport: 64 KiB at 16 bytes a row is 4,096
+   * rows, of which the grid mounts only the visible window plus overscan. A
+   * row from the middle of the file exists only if scrolling actually advances
+   * the virtualiser, which is what this checks - jsdom has no layout, so the
+   * unit tests can only fake the scroll.
+   *
+   * Seeded with `addInitScript` rather than the reload pattern the tests above
+   * use: the keys are in place before the page's own scripts run, so no page
+   * instance can consume the one-shot handoff ahead of the one under test.
+   */
+  test("renders rows beyond the first screen after scrolling", async ({ page }) => {
+    const bytes = new Uint8Array(64 * 1024);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = i % 256;
+    const base64 = Buffer.from(bytes).toString("base64");
+
+    await page.addInitScript(
+      ({ data, keys }) => {
+        sessionStorage.setItem(keys.file, data);
+        sessionStorage.setItem(keys.name, "scroll-fixture.bin");
+      },
+      { data: base64, keys: sessionKeys },
+    );
+    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+
+    const grid = page.getByTestId("hex-data-grid");
+    await expect(grid.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
+    // Row 2,048 is nowhere near the first window.
+    await expect(grid.locator('[data-offset="32768"]')).toHaveCount(0);
+
+    await grid.evaluate((el) => {
+      el.scrollTop = el.scrollHeight / 2;
+    });
+
+    // Halfway down puts row 2,048 at the top of the viewport.
+    await expect(grid.locator('[data-offset="32768"]').first()).toBeVisible();
+  });
+});
+
 test.describe("Binary ROM Editor - Mobile", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 

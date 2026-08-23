@@ -175,8 +175,65 @@ describe("useVirtualScroll", () => {
       expect(typeof result.current.scrollToIndex).toBe("function");
     });
 
-    // Note: Full scrollToIndex testing requires a DOM element
-    // which is harder to set up in unit tests. E2E tests cover this better.
+    it("keeps its own ref when none is injected", () => {
+      const { result } = renderHook(() =>
+        useVirtualScroll({
+          itemCount: 100,
+          itemHeight: 20,
+          containerHeight: 200,
+        }),
+      );
+
+      expect(result.current.containerRef.current).toBeNull();
+    });
+
+    it("scrolls an injected container and reports it as the container ref", () => {
+      // jsdom keeps an assigned scrollTop, so the element records where it was sent.
+      const element = document.createElement("div");
+      const containerRef = { current: element };
+
+      const { result } = renderHook(() =>
+        useVirtualScroll({
+          itemCount: 100,
+          itemHeight: 20,
+          containerHeight: 200,
+          containerRef,
+        }),
+      );
+
+      expect(result.current.containerRef).toBe(containerRef);
+
+      act(() => {
+        result.current.scrollToIndex(50, "start");
+      });
+
+      expect(element.scrollTop).toBe(1000);
+      expect(result.current.scrollOffset).toBe(1000);
+      // Item 50 is the first visible one; the default overscan of 3 mounts from 47.
+      expect(result.current.startIndex).toBe(47);
+    });
+
+    it("clamps scrollToOffset on an injected container", () => {
+      const element = document.createElement("div");
+      const containerRef = { current: element };
+
+      const { result } = renderHook(() =>
+        useVirtualScroll({
+          itemCount: 100,
+          itemHeight: 20,
+          containerHeight: 200,
+          containerRef,
+        }),
+      );
+
+      act(() => {
+        result.current.scrollToOffset(5000);
+      });
+
+      // 100 items of 20px leave 1800px of scrollable range above a 200px viewport.
+      expect(element.scrollTop).toBe(1800);
+      expect(result.current.scrollOffset).toBe(1800);
+    });
   });
 
   describe("scrollToOffset", () => {

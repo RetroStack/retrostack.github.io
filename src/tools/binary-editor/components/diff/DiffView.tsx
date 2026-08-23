@@ -237,6 +237,9 @@ export const DiffView = memo(function DiffView({
     itemHeight: ROW_HEIGHT,
     containerHeight,
     overscan: 5,
+    // Same element as the one measured above; without it `scrollToIndex` had
+    // no container and the scroll-to-focus effect below was a no-op.
+    containerRef,
   });
 
   // Handle scroll event
