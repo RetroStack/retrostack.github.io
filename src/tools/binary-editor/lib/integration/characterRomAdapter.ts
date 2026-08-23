@@ -21,7 +21,7 @@ import {
   binaryToBase64,
   parseCharacterRom,
   serializeCharacterRom,
-} from "@/tools/character-editor/lib/import/binary";
+} from "@/core/lib/rom/codec";
 import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 
 /**
