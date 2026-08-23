@@ -1,0 +1,126 @@
+/**
+ * Pure conversion logic for the tape format converter.
+ * No React dependencies — can be called from store actions.
+ */
+
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { registerAllCassetteFormats } from "@/tools/ide/lib/core/emulator/cassette/formats";
+import { wavFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/wav";
+import { cswFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/csw";
+import { encodingAdapters, getEncodingAdapter } from "./encoding-adapters";
+import { DEFAULT_PARSE_CLOCK, FORMAT_TO_ENCODING, REFERENCE_CLOCKS } from "./constants";
+
+// Ensure formats are registered (idempotent)
+let formatsRegistered = false;
+export function ensureFormatsRegistered(): void {
+  if (formatsRegistered) return;
+  registerAllCassetteFormats();
+  formatsRegistered = true;
+}
+
+/** Detect format and parse input file to transitions */
+export function detectAndParse(data: Uint8Array, filename: string): {
+  formatId: string;
+  formatName: string;
+  transitions: Transition[];
+  clockHz: number;
+} | { error: string } {
+  ensureFormatsRegistered();
+
+  const format = cassetteFormatRegistry.detect(data, filename);
+  if (!format) {
+    return { error: `Unrecognized file format: ${filename}` };
+  }
+
+  // Use the implied encoding's clock if available, else default
+  const impliedEncoding = FORMAT_TO_ENCODING[format.id];
+  const clockHz = impliedEncoding
+    ? (REFERENCE_CLOCKS[impliedEncoding]?.clockHz ?? DEFAULT_PARSE_CLOCK)
+    : DEFAULT_PARSE_CLOCK;
+
+  try {
+    const transitions = format.toTransitions(data, clockHz);
+    return {
+      formatId: format.id,
+      formatName: format.name,
+      transitions,
+      clockHz,
+    };
+  } catch (e) {
+    return { error: `Failed to parse ${format.name}: ${e}` };
+  }
+}
+
+/** Convert transitions to WAV file bytes */
+export function transitionsToWav(transitions: Transition[], clockHz: number): Uint8Array {
+  return wavFormat.fromTransitions!(transitions, clockHz);
+}
+
+/** Convert transitions to CSW file bytes */
+export function transitionsToCsw(transitions: Transition[], clockHz: number): Uint8Array {
+  return cswFormat.fromTransitions!(transitions, clockHz);
+}
+
+/** Decode transitions using a specific encoding → raw bytes */
+export function decodeWithEncoding(
+  transitions: Transition[],
+  encodingId: string,
+  clockHz: number,
+): Uint8Array | { error: string } {
+  const adapter = getEncodingAdapter(encodingId);
+  if (!adapter) return { error: `Unknown encoding: ${encodingId}` };
+
+  try {
+    return adapter.decode(transitions, clockHz);
+  } catch (e) {
+    return { error: `Decode failed with ${adapter.name}: ${e}` };
+  }
+}
+
+/** Re-encode raw bytes for a target system → transitions at target clock */
+export function reEncode(
+  rawBytes: Uint8Array,
+  targetEncodingId: string,
+): { transitions: Transition[]; clockHz: number } | { error: string } {
+  const adapter = getEncodingAdapter(targetEncodingId);
+  if (!adapter) return { error: `Unknown encoding: ${targetEncodingId}` };
+
+  try {
+    const transitions = adapter.encode(rawBytes, adapter.referenceClockHz);
+    return { transitions, clockHz: adapter.referenceClockHz };
+  } catch (e) {
+    return { error: `Encode failed with ${adapter.name}: ${e}` };
+  }
+}
+
+/** Get the implied source encoding for a detected format */
+export function getImpliedEncoding(formatId: string): string | null {
+  return FORMAT_TO_ENCODING[formatId] ?? null;
+}
+
+/** Estimate duration in seconds from transitions and clock */
+export function estimateDuration(transitions: Transition[], clockHz: number): number {
+  if (transitions.length === 0 || clockHz === 0) return 0;
+  return transitions[transitions.length - 1].tState / clockHz;
+}
+
+/** Format bytes as human-readable size */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Format duration as m:ss or h:mm:ss */
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  if (m < 60) return `${m}m ${s.toString().padStart(2, "0")}s`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${(m % 60).toString().padStart(2, "0")}m`;
+}
+
+/** Get all encoding adapters */
+export { encodingAdapters };

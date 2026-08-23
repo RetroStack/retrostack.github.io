@@ -1,0 +1,45 @@
+/**
+ * The user-facing halves of project export/import, shared by the Tools menu and the
+ * project tree: pick the active project or a file, run the pure conversion, report.
+ */
+
+import { exportProjectAsZip, importProjectFromZip } from "@/tools/ide/lib/project-export";
+import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { useProjectStore } from "@/tools/ide/store/project-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+
+/** Download the active project as a ZIP; false (with a hint) when none is selected. */
+export function exportActiveProject(): boolean {
+  const project = useProjectStore.getState().getActiveProject();
+  if (!project) {
+    useToastStore.getState().addToast("Select a project to export.", "info");
+    return false;
+  }
+  const filename = `${project.name.replace(/[^\w.-]+/g, "_")}.zip`;
+  triggerDownload(exportProjectAsZip(project), filename);
+  return true;
+}
+
+/** Import an archive the user chose into a new project and make it active. */
+export async function importProjectArchive(file: File): Promise<boolean> {
+  const result = importProjectFromZip(new Uint8Array(await file.arrayBuffer()));
+  if (!result.ok) {
+    useToastStore.getState().addToast(`Import failed: ${result.error}`, "error");
+    return false;
+  }
+  useProjectStore.getState().importProject(result.manifest, result.files);
+  useToastStore.getState().addToast(`Imported project "${result.manifest.name}".`, "success");
+  return true;
+}
+
+/** Open the browser's file picker for a .zip and import the choice. */
+export function pickProjectArchive(): void {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".zip,application/zip";
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) void importProjectArchive(file);
+  };
+  input.click();
+}

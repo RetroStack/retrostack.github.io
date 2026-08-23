@@ -1,0 +1,61 @@
+{
+  "id": "c64",
+  "name": "Commodore 64",
+  "description": "Commodore 64 home computer (simplified)",
+  "cpu": "m6510",
+  "cpuLabel": "6510",
+  "defaultSyntax": "m6502-standard",
+  "clockSpeedHz": 1022727,
+  "interruptFrequencyHz": 60,
+  "components": [
+    { "type": "m6510-cpu", "id": "cpu", "config": {} },
+    { "type": "c64-pla", "id": "pla", "config": {} },
+    { "type": "generic-ram", "id": "ram", "config": { "start": "0x0000", "size": "0x10000" } },
+    { "type": "generic-rom", "id": "basic", "config": { "start": "0xA000", "size": "0x2000" } },
+    { "type": "generic-rom", "id": "kernal", "config": { "start": "0xE000", "size": "0x2000" } },
+    { "type": "generic-rom", "id": "charrom", "config": { "start": "0xD000", "size": "0x1000" } },
+    { "type": "vic-ii-simple", "id": "vic", "config": { "start": "0xD000", "size": "0x0400" } },
+    { "type": "cia-6526", "id": "cia1", "config": { "start": "0xDC00", "size": "0x0100" } },
+    { "type": "cia-6526", "id": "cia2", "config": { "start": "0xDD00", "size": "0x0100" } },
+    { "type": "sid-simple", "id": "sid", "config": { "start": "0xD400", "size": "0x0400" } }
+  ],
+  "roms": [
+    {
+      "componentId": "basic",
+      "description": "BASIC ROM (8KB)",
+      "file": "c64-basic.rom"
+    },
+    {
+      "componentId": "kernal",
+      "description": "KERNAL ROM (8KB)",
+      "file": "c64-kernal.rom"
+    },
+    {
+      "componentId": "charrom",
+      "description": "Character ROM (4KB)",
+      "file": "c64-charrom.rom",
+      "optional": true
+    }
+  ],
+  "basicDialect": "c64-v2",
+  "programLoad": {
+    "address": "0xC000",
+    "maxSize": "0x1000"
+  },
+  "display": { "type": "vic-ii", "componentId": "vic", "cols": 40, "rows": 25 },
+  "keyboard": { "type": "keyboard-matrix", "componentId": "cia1" },
+  "memoryRegions": [
+    { "label": "Zero Page", "start": "0x0000", "size": "0x100", "type": "ram" },
+    { "label": "Stack", "start": "0x0100", "size": "0x100", "type": "ram" },
+    { "label": "BASIC Area", "start": "0x0800", "size": "0x100", "type": "ram" },
+    { "label": "Program Area", "start": "0xC000", "size": "0x100", "type": "ram" },
+    { "label": "BASIC ROM", "start": "0xA000", "size": "0x2000", "type": "rom" },
+    { "label": "VIC-II", "start": "0xD000", "size": "0x0400", "type": "io" },
+    { "label": "SID", "start": "0xD400", "size": "0x0400", "type": "io" },
+    { "label": "CIA#1", "start": "0xDC00", "size": "0x0100", "type": "io" },
+    { "label": "CIA#2", "start": "0xDD00", "size": "0x0100", "type": "io" },
+    { "label": "KERNAL ROM", "start": "0xE000", "size": "0x2000", "type": "rom" },
+    { "label": "Vectors", "start": "0xFFFA", "size": "0x06", "type": "rom" }
+  ],
+  "examples": [{"title": "C64 — Screen Colors", "source": "; Commodore 64 — Fill Screen with Characters\n; Screen RAM at $0400, Color RAM at $D800\n\n    .ORG $C000\n\nSTART:\n    LDX #$00          ; counter\nLOOP:\n    TXA               ; A = counter\n    STA $0400,X       ; write to screen RAM\n    STA $0500,X\n    STA $0600,X\n    STA $0700,X\n    LDA #$01          ; white color\n    STA $D800,X       ; write to color RAM\n    STA $D900,X\n    STA $DA00,X\n    STA $DB00,X\n    INX\n    BNE LOOP\n    RTS\n"}]
+}

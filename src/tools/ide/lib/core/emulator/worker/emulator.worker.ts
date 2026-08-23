@@ -1,0 +1,1494 @@
+/**
+ * Emulator Web Worker.
+ * Runs the machine emulation loop off the main thread.
+ */
+import { EXECUTION_LOG_CAP } from "./protocol";
+import type { WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import type { CpuComponent, CassetteCapable, DiskCapable } from "@/tools/ide/lib/types/emulator";
+import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
+import { Machine } from "../machine";
+import { registerAllPlugins } from "../../register-plugins";
+import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
+import { cassetteFormatRegistry } from "../cassette/cassette-format-registry";
+import { disassemble } from "../../debugger/disassembler";
+import { isCallInstruction, getInstructionSize } from "../../debugger/instruction-utils";
+import { evaluateCondition } from "../../debugger/condition-eval";
+import { evaluateWatch } from "../../debugger/watch-eval";
+import { defaultRegistry } from "../registry";
+import { readBasicVariables } from "../../basic/variable-reader";
+import type { CpuType } from "@/tools/ide/lib/types/machine-config";
+
+// Register all component types and display adapters via plugin system
+registerAllPlugins();
+
+let machine: Machine | null = null;
+let running = false;
+let breakpointAddresses = new Set<number>();
+let breakpointConditions = new Map<number, string | undefined>();
+let breakpointActions = new Map<number, "pause" | "log">();
+let breakpointLogExprs = new Map<number, string>();
+let breakpointHitCounts = new Map<number, number>();
+let hasBreakpoints = false;
+let watchpointAddresses = new Map<number, "read" | "write" | "readwrite">();
+let hasWatchpoints = false;
+let watchpointTriggered: { address: number; type: "read" | "write" } | null = null;
+const MAX_SAVED_STATES = 20;
+// Keyed by `${machineId}::${slotName}` — a state captured on one machine is a 64KB dump of
+// that machine's address space, and restoring it into a different one writes garbage.
+const savedStates = new Map<string, { cpuState: Record<string, unknown>; memory: number[]; totalCycles: number; timestamp: number }>();
+let currentMachineId: string | null = null;
+let frameInterval: ReturnType<typeof setTimeout> | null = null;
+let throttled = true; // When true, run at real hardware speed
+let liveDebugInfo = false; // When true, send debug info while running
+let lastDebugInfoTime = 0;
+let kickNextTick: (() => void) | null = null;
+let executionLogEnabled = false;
+let executionLogBuf: (ExecutionLogEntry | null)[] = []; // lazily allocated
+let logHead = 0; // next write position
+let logCount = 0; // entries in buffer
+const MEM_WRITE_BUF_CAP = 10000;
+const memWriteBuf: { address: number; from: number; value: number }[] = [];
+
+function logPush(entry: ExecutionLogEntry) {
+  if (executionLogBuf.length === 0) {
+    executionLogBuf = new Array(EXECUTION_LOG_CAP).fill(null);
+  }
+  executionLogBuf[logHead] = entry;
+  logHead = (logHead + 1) % EXECUTION_LOG_CAP;
+  if (logCount < EXECUTION_LOG_CAP) logCount++;
+}
+
+function logDrain(): ExecutionLogEntry[] {
+  if (logCount === 0) return [];
+  const start = (logHead - logCount + EXECUTION_LOG_CAP) % EXECUTION_LOG_CAP;
+  const result: ExecutionLogEntry[] = new Array(logCount);
+  for (let i = 0; i < logCount; i++) {
+    result[i] = executionLogBuf[(start + i) % EXECUTION_LOG_CAP]!;
+  }
+  logCount = 0;
+  return result;
+}
+
+function logClear() {
+  logCount = 0;
+  logHead = 0;
+}
+
+/** Savestate slots are namespaced per machine so a slot saved on the TRS-80 is not
+ *  restorable into the C64. Machines without an id share the "?" namespace. */
+function stateKey(slotName: string): string {
+  return `${currentMachineId ?? "?"}::${slotName}`;
+}
+
+/** Drop every hook the worker installed on a bus, so a machine being discarded cannot keep
+ *  firing callbacks that close over worker state. */
+function detachBusHooks(m: Machine | null): void {
+  if (!m) return;
+  m.bus.onWrite = null;
+  m.bus.onRead = null;
+  m.bus.readHooksActive = false;
+}
+
+/** Clear every piece of per-session worker state before a different machine is loaded.
+ *
+ *  Breakpoints, watchpoints and the execution log are all keyed by address, and addresses
+ *  mean something different on each machine — carrying them across a swap points them at
+ *  unrelated memory. Worse, a stale `hasWatchpoints === true` survives onto a fresh bus
+ *  whose `onRead` is null, so the watchpoints go silently dead until the next unrelated
+ *  call to rebuildBusHooks() revives them with the previous machine's addresses.
+ *
+ *  UI preferences (`throttled`, `liveDebugInfo`, `executionLogEnabled`) are deliberately
+ *  preserved: they describe how the user wants the worker to behave, not what it is
+ *  running. Savestates are preserved too — they are namespaced by machine instead, so
+ *  switching away and back keeps them. */
+function resetWorkerStateForMachine(): void {
+  running = false;
+  if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+
+  breakpointAddresses.clear();
+  breakpointConditions.clear();
+  breakpointActions.clear();
+  breakpointLogExprs.clear();
+  breakpointHitCounts.clear();
+  hasBreakpoints = false;
+
+  watchpointAddresses.clear();
+  hasWatchpoints = false;
+  watchpointTriggered = null;
+
+  logClear();
+  memWriteBuf.length = 0;
+  lastDebugInfoTime = 0;
+
+  keyQueue.length = 0;
+  activeKeyPresses.clear();
+
+  cachedKeyboard = null;
+  cachedSerialKeyboard = null;
+  cachedCassetteIO = null;
+  cachedDiskIO = null;
+}
+
+/** Rebuild bus read/write hooks based on current watchpoint and execution log state.
+ *  Must be called whenever hasWatchpoints, executionLogEnabled, or machine changes. */
+function rebuildBusHooks() {
+  if (!machine) return;
+
+  // Write hook: execution log capture + write watchpoints
+  if (hasWatchpoints || executionLogEnabled) {
+    machine.bus.onWrite = (addr, val) => {
+      if (executionLogEnabled && memWriteBuf.length < MEM_WRITE_BUF_CAP) {
+        // Use readByteRaw to avoid triggering read watchpoints when capturing the old value
+        memWriteBuf.push({ address: addr, from: machine!.bus.readByteRaw(addr), value: val });
+      }
+      if (hasWatchpoints) {
+        const wpType = watchpointAddresses.get(addr);
+        if (wpType === "write" || wpType === "readwrite") {
+          watchpointTriggered = { address: addr, type: "write" };
+        }
+      }
+    };
+  } else {
+    machine.bus.onWrite = null;
+  }
+
+  // Read hook: read watchpoints only — enable via flag (no prototype manipulation)
+  const hasReadWatchpoints = hasWatchpoints && [...watchpointAddresses.values()].some(t => t === "read" || t === "readwrite");
+  if (hasReadWatchpoints) {
+    machine.bus.onRead = (addr) => {
+      const wpType = watchpointAddresses.get(addr);
+      if (wpType === "read" || wpType === "readwrite") {
+        watchpointTriggered = { address: addr, type: "read" };
+      }
+    };
+    machine.bus.readHooksActive = true;
+  } else {
+    machine.bus.onRead = null;
+    machine.bus.readHooksActive = false;
+  }
+}
+
+// Cached keyboard component — avoids getComponent() string lookup on every key event
+let cachedKeyboard: (import("@/tools/ide/lib/types/emulator").BusComponent & {
+  keyDown(row: number, bit: number): void;
+  keyUp(row: number, bit: number): void;
+}) | null = null;
+
+// Serial keyboards send an ASCII byte, not a matrix (row, bit) — so they are a different
+// component shape and a different cache. Machines with `keyboard.type === "serial"` had no
+// route at all: cachedKeyboard requires keyDown/keyUp, which a terminal does not have, so
+// every keystroke was dropped on the floor.
+let cachedSerialKeyboard: (import("@/tools/ide/lib/types/emulator").BusComponent & {
+  sendByte(byte: number): void;
+}) | null = null;
+
+// Cached cassette-capable and disk-capable components (using typed capability interfaces)
+let cachedCassetteIO: (import("@/tools/ide/lib/types/emulator").BusComponent & CassetteCapable) | null = null;
+let cachedDiskIO: (import("@/tools/ide/lib/types/emulator").BusComponent & DiskCapable) | null = null;
+
+
+// Keyboard event queue with minimum hold time to prevent missed keystrokes
+const MIN_KEY_HOLD_MS = 50; // ~3 frames — ensures key spans multiple ROM keyboard scans
+interface KeyEvent {
+  type: "down" | "up";
+  row: number;
+  bit: number;
+}
+const keyQueue: KeyEvent[] = [];
+
+
+function post(event: WorkerEvent) {
+  self.postMessage(event);
+}
+
+/** Write a single byte using debug-write (bypasses ROM protection), falling back to bus.writeByte */
+function debugWriteByte(m: Machine, addr: number, value: number): void {
+  for (const comp of m.bus.getComponents()) {
+    if (isDebugWritable(comp)) {
+      if (comp.debugWrite(addr & 0xffff, value)) return;
+    }
+  }
+  m.bus.writeByte(addr & 0xffff, value);
+}
+
+/** Write a block of bytes using debug-write */
+function debugWriteBlock(m: Machine, startAddr: number, data: Uint8Array | number[], length?: number): void {
+  const len = length ?? data.length;
+  for (let i = 0; i < len; i++) {
+    debugWriteByte(m, startAddr + i, data[i]);
+  }
+}
+
+// --- Individual command handlers ---
+
+/** The one command in the protocol union that carries this `type`. */
+type Cmd<T extends WorkerCommand["type"]> = Extract<WorkerCommand, { type: T }>;
+
+function handleLoadMachine(cmd: Cmd<"loadMachine">) {
+  try {
+    // Build the replacement before touching anything: a malformed config must leave the
+    // current session — breakpoints, watchpoints, running machine — untouched.
+    const config: MachineConfig = JSON.parse(cmd.configJson);
+    const next = new Machine(config);
+
+    detachBusHooks(machine);
+    resetWorkerStateForMachine();
+    machine = next;
+    currentMachineId = config.id ?? null;
+
+    // Wire CPU to the actual bus (Machine constructor already does this,
+    // but ensure it's wired to the correct bus instance)
+    machine.getCpu().setBus(machine.bus);
+
+    // Cache keyboard component for fast access during key events
+    const kbdId = config.keyboard?.componentId ?? "keyboard";
+    const kbdComp = machine.bus.getComponent(kbdId);
+    cachedKeyboard = kbdComp && "keyDown" in kbdComp && "keyUp" in kbdComp
+      ? kbdComp as typeof cachedKeyboard
+      : null;
+    cachedSerialKeyboard =
+      config.keyboard?.type === "serial" && kbdComp && "sendByte" in kbdComp
+        ? (kbdComp as typeof cachedSerialKeyboard)
+        : null;
+
+    // Cache any cassette-capable I/O component (TRS-80, Apple 1 ACI, etc.)
+    for (const comp of machine.bus.getComponents()) {
+      if (!cachedCassetteIO && isCassetteCapable(comp)) {
+        cachedCassetteIO = comp;
+      }
+      if (!cachedDiskIO && isDiskCapable(comp)) {
+        cachedDiskIO = comp;
+      }
+    }
+    // Install hooks on the new bus through the one function that knows the full rule set.
+    // Hand-rolling half of it here is what left read watchpoints unattached.
+    rebuildBusHooks();
+
+    const missing = machine.loadRoms();
+    post({ type: "machineLoaded", missingRoms: missing });
+  } catch (e) {
+    post({ type: "error", message: `Failed to load machine: ${e}` });
+  }
+}
+
+function handleLoadProgram(cmd: Cmd<"loadProgram">) {
+  if (!machine) { post({ type: "error", message: "No machine loaded" }); return; }
+  const wasRunning = running;
+  if (running) {
+    running = false;
+    if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  }
+  const binary = new Uint8Array(cmd.binary);
+  const loadAddr = cmd.address;
+  if (cmd.debug !== false) {
+    debugWriteBlock(machine, loadAddr, binary);
+  } else {
+    for (let i = 0; i < binary.length; i++) {
+      machine.bus.writeByte((loadAddr + i) & 0xffff, binary[i]);
+    }
+  }
+  // Only set PC when stopped — don't hijack a running machine
+  if (!running) {
+    machine.getCpu().pc = loadAddr;
+  }
+  if (wasRunning) {
+    running = true;
+    startEmulationLoop();
+  }
+}
+
+function handleLoadRom(cmd: Cmd<"loadRom">) {
+  if (!machine) return;
+  const data = new Uint8Array(cmd.data);
+  machine.loadRomBuffer(cmd.componentId, data);
+}
+
+function handleStart(cmd: Cmd<"start">) {
+  if (!machine) { post({ type: "error", message: "No machine loaded" }); return; }
+  running = true;
+  startEmulationLoop();
+}
+
+function handlePause(_cmd: Cmd<"pause">) {
+  running = false;
+  if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  if (machine) {
+    sendFrame();
+    sendDebugInfo();
+    flushExecutionLog();
+    post({
+      type: "paused",
+      reason: "user",
+      address: machine.getCpu().pc,
+    });
+  }
+}
+
+function handleStep(_cmd: Cmd<"step">) {
+  if (!machine) return;
+  if (running) {
+    running = false;
+    if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  }
+  if (executionLogEnabled) {
+    const cpu = machine.getCpu();
+    const beforeState = cpu.getState();
+    const stepPC = cpu.pc;
+    const stepCycle = machine.getTotalCycles();
+    machine.step();
+    const afterState = cpu.getState();
+    try {
+      const instrLines = disassemble(
+        machine.config.cpu as CpuType, stepPC, 1,
+        (a: number) => machine!.bus.readByte(a)
+      );
+      const instr = instrLines[0];
+      const changes: { reg: string; from: number; to: number }[] = [];
+      for (const key of Object.keys(beforeState)) {
+        if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
+        const bv = Number(beforeState[key]);
+        const av = Number(afterState[key]);
+        if (bv !== av) changes.push({ reg: key, from: bv, to: av });
+      }
+      logPush({
+        address: stepPC,
+        cycle: stepCycle,
+        bytes: instr?.bytes ?? [],
+        mnemonic: instr?.mnemonic ?? "???",
+        operands: instr?.operands ?? "",
+        changes,
+        memWrites: memWriteBuf.splice(0),
+      });
+    } catch { memWriteBuf.length = 0; }
+  } else {
+    machine.step();
+  }
+  sendFrame();
+  sendDebugInfo();
+  flushExecutionLog();
+  post({ type: "paused", reason: "step", address: machine.getCpu().pc });
+}
+
+function handleReset(_cmd: Cmd<"reset">) {
+  if (!machine) return;
+  running = false;
+  if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  keyQueue.length = 0;
+  activeKeyPresses.clear();
+  machine.reset();
+  sendFrame();
+  post({ type: "stopped" });
+}
+
+function handleNmi(_cmd: Cmd<"nmi">) {
+  if (!machine) return;
+  const cpu = machine.getCpu();
+  if (cpu.triggerNmi) {
+    const cycles = cpu.triggerNmi();
+    machine.bus.tick(cycles);
+    machine.addCycles(cycles);
+  }
+}
+
+function handleCpuReset(_cmd: Cmd<"cpuReset">) {
+  // Hardware RESET pin: resets CPU and I/O components, preserves RAM.
+  // Used by Apple I, KIM-1, etc. where RESET is wired to the CPU reset pin.
+  if (!machine) return;
+  // Reset only I/O components (not RAM/ROM)
+  for (const comp of machine.bus.getComponents()) {
+    if (comp.category === "io") comp.reset();
+  }
+  // Reset the CPU — reads reset vector and sets PC
+  machine.getCpu().reset();
+}
+
+function handleSetBreakpoints(cmd: Cmd<"setBreakpoints">) {
+  breakpointAddresses = new Set(cmd.breakpoints.map((b: any) => b.address));
+  breakpointConditions = new Map(
+    cmd.breakpoints.map((b: any) => [b.address, b.condition])
+  );
+  breakpointActions = new Map(
+    cmd.breakpoints.filter((b: any) => b.action).map((b: any) => [b.address, b.action!])
+  );
+  breakpointLogExprs = new Map(
+    cmd.breakpoints.filter((b: any) => b.logExpression).map((b: any) => [b.address, b.logExpression!])
+  );
+  hasBreakpoints = breakpointAddresses.size > 0;
+  // Preserve hit counts for addresses that still exist, clear removed ones
+  const newHits = new Map<number, number>();
+  for (const addr of breakpointAddresses) {
+    const prev = breakpointHitCounts.get(addr);
+    if (prev !== undefined) newHits.set(addr, prev);
+  }
+  breakpointHitCounts = newHits;
+}
+
+function handleSetWatchpoints(cmd: Cmd<"setWatchpoints">) {
+  watchpointAddresses = new Map();
+  for (const wp of cmd.watchpoints) {
+    for (let i = 0; i < wp.size; i++) {
+      watchpointAddresses.set((wp.address + i) & 0xffff, wp.type);
+    }
+  }
+  hasWatchpoints = watchpointAddresses.size > 0;
+  rebuildBusHooks();
+}
+
+function handleReadMemory(cmd: Cmd<"readMemory">) {
+  if (!machine) return;
+  const space = cmd.space ?? "memory";
+  const data = new Uint8Array(cmd.length);
+  if (space === "io") {
+    for (let i = 0; i < cmd.length; i++) {
+      data[i] = machine.bus.ioRead((cmd.address + i) & 0xff);
+    }
+  } else {
+    for (let i = 0; i < cmd.length; i++) {
+      data[i] = machine.bus.readByte(cmd.address + i);
+    }
+  }
+  post({ type: "memoryData", address: cmd.address, data: data.buffer, space });
+}
+
+function handleWriteMemory(cmd: Cmd<"writeMemory">) {
+  if (!machine) return;
+  if (cmd.space === "io") {
+    for (let i = 0; i < cmd.data.length; i++) {
+      machine.bus.ioWrite((cmd.address + i) & 0xff, cmd.data[i]);
+    }
+  } else {
+    for (let i = 0; i < cmd.data.length; i++) {
+      machine.bus.writeByte(cmd.address + i, cmd.data[i]);
+    }
+  }
+}
+
+function handleDebugWriteMemory(cmd: Cmd<"debugWriteMemory">) {
+  if (!machine) return;
+  if (cmd.space === "io") {
+    for (let i = 0; i < cmd.data.length; i++) {
+      machine.bus.ioWrite((cmd.address + i) & 0xff, cmd.data[i]);
+    }
+  } else {
+    debugWriteBlock(machine, cmd.address, cmd.data);
+  }
+}
+
+function handleGetAddressSpaces(_cmd: Cmd<"getAddressSpaces">) {
+  if (!machine) return;
+  const cpuType = machine.config.cpu;
+  const spaces: import("./protocol").AddressSpace[] = [
+    { id: "memory", label: "Memory", addressBits: 16, size: 0x10000 },
+  ];
+  if (cpuType === "z80" || cpuType === "i8080" || cpuType === "i8085") {
+    spaces.push({ id: "io", label: "I/O Ports", addressBits: 8, size: 0x100 });
+  }
+  post({ type: "addressSpaces", spaces });
+}
+
+function handleGetMemoryMap(_cmd: Cmd<"getMemoryMap">) {
+  if (!machine) return;
+  const regions: import("./protocol").MemoryRegion[] = [];
+  for (const comp of machine.bus.getComponents()) {
+    const state = comp.getState();
+    const start = Number(state.start ?? state.startAddress ?? -1);
+    const size = Number(state.size ?? 0);
+    if (start < 0 || size <= 0) continue;
+    const rtype: "rom" | "ram" | "io" | "video" | "other" = comp.category ?? "other";
+    regions.push({
+      id: comp.id,
+      label: `${comp.id} (${comp.type})`,
+      start,
+      size,
+      type: rtype,
+    });
+  }
+  // Sort by start address
+  regions.sort((a, b) => a.start - b.start);
+  post({ type: "memoryMap", regions });
+}
+
+function handleStepOver(_cmd: Cmd<"stepOver">) {
+  if (!machine) return;
+  if (running) {
+    running = false;
+    if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  }
+  const cpu = machine.getCpu();
+  const opcode = machine.bus.readByte(cpu.pc);
+  // Check if current instruction is a CALL-type
+  const isCall = isCallInstruction(machine.config.cpu, opcode, machine.bus, cpu.pc);
+  if (isCall) {
+    // Run until PC reaches the instruction after the call
+    const returnAddr = cpu.pc + getInstructionSize(machine.config.cpu, opcode, machine.bus, cpu.pc);
+    let safety = 100000;
+    do {
+      machine.step();
+      safety--;
+    } while (cpu.pc !== returnAddr && safety > 0 && !cpu.halted && !breakpointAddresses.has(cpu.pc));
+  } else {
+    machine.step();
+  }
+  sendFrame();
+  sendDebugInfo();
+  post({ type: "paused", reason: "step", address: cpu.pc });
+}
+
+function handleStepOut(_cmd: Cmd<"stepOut">) {
+  if (!machine) return;
+  if (running) {
+    running = false;
+    if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+  }
+  // Run until RET-type instruction executes
+  const cpuRef = machine.getCpu();
+  const startSP = getStackPointer(cpuRef);
+  let safety = 1000000;
+  do {
+    machine.step();
+    safety--;
+  } while (getStackPointer(cpuRef) <= startSP && safety > 0 && !cpuRef.halted && !breakpointAddresses.has(cpuRef.pc));
+  sendFrame();
+  sendDebugInfo();
+  post({ type: "paused", reason: "step", address: cpuRef.pc });
+}
+
+function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
+  if (!machine) return;
+  const cpuType = machine.config.cpu as CpuType;
+  const pc = machine.getCpu().pc;
+  try {
+    const lines = disassemble(cpuType, cmd.address, cmd.count,
+      (a: number) => machine!.bus.readByte(a));
+    post({
+      type: "disassembly",
+      lines: lines.map((l) => ({
+        address: l.address,
+        bytes: l.bytes,
+        mnemonic: l.mnemonic,
+        operands: l.operands,
+        isCurrentPC: l.address === pc,
+        hasBreakpoint: breakpointAddresses.has(l.address),
+      })),
+    });
+  } catch {
+    // fallback
+    post({ type: "disassembly", lines: [] });
+  }
+}
+
+function handleKeyDown(cmd: Cmd<"keyDown">) {
+  // A serial keyboard's `code` is the ASCII byte itself, not a packed (row, bit).
+  if (cachedSerialKeyboard) {
+    cachedSerialKeyboard.sendByte(cmd.code & 0xff);
+    if (kickNextTick) kickNextTick();
+    return;
+  }
+  if (!cachedKeyboard) return;
+  const row = (cmd.code >> 8) & 0xff;
+  const bit = cmd.code & 0xff;
+  cachedKeyboard.keyDown(row, bit);
+  activeKeyPresses.set((row << 8) | bit, performance.now());
+  // Fire NMI on keypress for machines without continuous haltTriggersNmi
+  // (real TRS-80 Model 1 NMI is edge-triggered from keyboard circuit)
+  if (machine && !machine.config.haltTriggersNmi) {
+    const mcpu = machine.getCpu();
+    if (mcpu.triggerNmi) {
+      const nmiCycles = mcpu.triggerNmi();
+      machine.bus.tick(nmiCycles);
+      machine.addCycles(nmiCycles);
+    }
+  }
+  if (kickNextTick) kickNextTick();
+}
+
+function handleKeyUp(cmd: Cmd<"keyUp">) {
+  if (!cachedKeyboard) return;
+  const row = (cmd.code >> 8) & 0xff;
+  const bit = cmd.code & 0xff;
+  if (!running) {
+    // Nothing drains the queue while paused, so a key let go during a breakpoint or pause
+    // would still be held when execution resumed. Apply the release now.
+    cachedKeyboard.keyUp(row, bit);
+    activeKeyPresses.delete((row << 8) | bit);
+    return;
+  }
+  keyQueue.push({ type: "up", row, bit });
+}
+
+/** Release every key the worker is holding; the browser sends no keyup on focus loss. */
+function handleReleaseAllKeys() {
+  keyQueue.length = 0;
+  if (cachedKeyboard) {
+    for (const key of activeKeyPresses.keys()) {
+      cachedKeyboard.keyUp((key >> 8) & 0xff, key & 0xff);
+    }
+  }
+  activeKeyPresses.clear();
+}
+
+function handleGetStack(cmd: Cmd<"getStack">) {
+  if (!machine) return;
+  const entries: { address: number; value: number }[] = [];
+  for (let i = 0; i < cmd.count; i++) {
+    const addr = (cmd.sp + i) & 0xFFFF;
+    entries.push({ address: addr, value: machine.bus.readByte(addr) });
+  }
+  post({ type: "stackData", entries });
+}
+
+function handleSetThrottle(cmd: Cmd<"setThrottle">) {
+  throttled = cmd.enabled;
+  // Restart the emulation loop so it switches scheduling strategy
+  if (running && machine) {
+    if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+    startEmulationLoop();
+  }
+  post({ type: "throttleChanged", throttled });
+}
+
+function handleSetLiveDebugInfo(cmd: Cmd<"setLiveDebugInfo">) {
+  liveDebugInfo = cmd.enabled;
+}
+
+function handleSetExecutionLog(cmd: Cmd<"setExecutionLog">) {
+  executionLogEnabled = cmd.enabled;
+  if (!cmd.enabled) {
+    memWriteBuf.length = 0;
+    logClear();
+  }
+  rebuildBusHooks();
+}
+
+function handleRefreshDebugInfo(_cmd: Cmd<"refreshDebugInfo">) {
+  if (!machine) return;
+  sendFrame();
+  sendDebugInfo();
+}
+
+function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
+  if (!cachedCassetteIO) return;
+  const casData = new Uint8Array(cmd.data);
+  const casFilename = cmd.filename ?? "";
+  const label = casFilename || "tape";
+
+  // No try/catch here previously: a corrupt image threw straight out of self.onmessage
+  // and reached worker.onerror, which stops the emulator with no explanation.
+  try {
+    // Try container format detection first (TZX, TAP, WAV, CSW, UEF, etc.)
+    const format = cassetteFormatRegistry.detect(casData, casFilename);
+    if (format && cachedCassetteIO.loadTransitions) {
+      const clockHz = machine?.config.clockSpeedHz ?? 3500000;
+      const transitions = format.toTransitions(casData, clockHz);
+      if (transitions.length === 0) {
+        // A detected container that decodes to nothing is a failure, not an empty tape.
+        post({
+          type: "error",
+          message: `"${label}" was detected as ${format.name} but decoded to no audio.`,
+        });
+        return;
+      }
+      cachedCassetteIO.loadTransitions(transitions);
+    } else {
+      // Fall back to raw-byte loading (component applies its own encoding)
+      cachedCassetteIO.loadTape(casData);
+    }
+  } catch (e) {
+    post({
+      type: "error",
+      message: `Could not load "${label}": ${e instanceof Error ? e.message : String(e)}`,
+    });
+  }
+}
+
+function handleCassetteRecord(_cmd: Cmd<"cassetteRecord">) {
+  if (!cachedCassetteIO) return;
+  cachedCassetteIO.startRecording();
+}
+
+function handleCassetteStop(_cmd: Cmd<"cassetteStop">) {
+  if (!cachedCassetteIO) return;
+  if (cachedCassetteIO.mode === "recording") {
+    const data = cachedCassetteIO.stopRecording();
+    const buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+    post({ type: "cassetteData", data: buf });
+  } else {
+    cachedCassetteIO.eject();
+  }
+}
+
+function handleCassetteEject(_cmd: Cmd<"cassetteEject">) {
+  if (!cachedCassetteIO) return;
+  cachedCassetteIO.eject();
+}
+
+function handleDiskLoad(cmd: Cmd<"diskLoad">) {
+  if (!cachedDiskIO) return;
+  // createDiskImage throws "Unknown disk format" for anything unrecognised, and this had
+  // no try/catch — so a bad image killed the worker rather than reporting.
+  try {
+    cachedDiskIO.loadDisk(cmd.drive, new Uint8Array(cmd.data), cmd.format);
+  } catch (e) {
+    post({
+      type: "error",
+      message: `Could not load disk in drive ${cmd.drive}: ${
+        e instanceof Error ? e.message : String(e)
+      }`,
+    });
+  }
+}
+
+function handleDiskEject(cmd: Cmd<"diskEject">) {
+  if (!cachedDiskIO) return;
+  cachedDiskIO.ejectDisk(cmd.drive);
+}
+
+function handleConnectPorts(cmd: Cmd<"connectPorts">) {
+  if (!machine) return;
+  machine.peripheralBus.connect(cmd.portKeyA, cmd.portKeyB);
+}
+
+function handleDisconnectPort(cmd: Cmd<"disconnectPort">) {
+  if (!machine) return;
+  machine.peripheralBus.disconnect(cmd.portKey);
+}
+
+function handleGetAvailablePorts(cmd: Cmd<"getAvailablePorts">) {
+  if (!machine) return;
+  const ports = machine.peripheralBus.getAvailablePorts(
+    cmd.filterType as import("@/tools/ide/lib/types/peripheral-port").PortType | undefined
+  );
+  post({
+    type: "availablePorts",
+    ports: ports.map((p) => ({
+      id: p.id,
+      label: p.label,
+      type: p.type,
+      direction: p.direction,
+      componentId: p.componentId,
+    })),
+  });
+}
+
+function handleGetPortConnections(_cmd: Cmd<"getPortConnections">) {
+  if (!machine) return;
+  post({
+    type: "portConnections",
+    connections: machine.peripheralBus.getConnections(),
+  });
+}
+
+function handleAddComponent(cmd: Cmd<"addComponent">) {
+  if (!machine) return;
+  try {
+    const comp = defaultRegistry.create(cmd.componentType, cmd.componentId, cmd.config);
+    machine.bus.addComponent(comp);
+    machine.peripheralBus.scanComponents(machine.bus.getComponents());
+    rescanCachedInterfaces();
+  } catch (e) {
+    post({ type: "error", message: `Failed to add component: ${e}` });
+  }
+}
+
+function handleRemoveComponent(cmd: Cmd<"removeComponent">) {
+  if (!machine) return;
+  machine.bus.removeComponent(cmd.componentId);
+  machine.peripheralBus.scanComponents(machine.bus.getComponents());
+  rescanCachedInterfaces();
+}
+
+function handleLoadBasicProgram(cmd: Cmd<"loadBasicProgram">) {
+  if (!machine) return;
+  const binary = new Uint8Array(cmd.binary);
+  const loadAddr = cmd.address;
+
+  // Write tokenized bytes using debug-write (bypass ROM protection)
+  debugWriteBlock(machine, loadAddr, binary);
+
+  // Apply system pointer patches (16-bit LE writes)
+  for (const patch of cmd.patches) {
+    machine.bus.writeByte(patch.address, patch.value & 0xff);
+    machine.bus.writeByte(patch.address + 1, (patch.value >> 8) & 0xff);
+  }
+
+  // Auto-RUN: queue keystrokes "RUN\r" into the keyboard
+  if (cmd.autoRun && cachedKeyboard) {
+    // Queue RUN + Enter as key events
+    // This uses the keyboard queue mechanism — will be processed by drainKeyQueue
+    const runKeys = "RUN\r";
+    for (const ch of runKeys) {
+      keyQueue.push(
+        { type: "down", row: 0, bit: 0 }, // placeholder — actual key routing needed
+      );
+    }
+    // For simplicity, we'll skip auto-RUN keyboard injection here
+    // and let the user click RUN or type it. The binary is already loaded.
+  }
+
+  sendFrame();
+}
+
+function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
+  if (!machine) return;
+  const cpu = machine.getCpu();
+  const bus = machine.bus;
+
+  // Read the BASIC interpreter's current line pointer
+  const linePointerAddr = cmd.linePointerAddress;
+  const currentLinePtr = bus.readWord(linePointerAddr);
+
+  // Build address -> line number lookup
+  const addrToLine = new Map<number, number>();
+  for (const entry of cmd.sourceMap) {
+    addrToLine.set(entry.address, entry.lineNumber);
+  }
+
+  // Run until the line pointer changes to a different BASIC line
+  let safety = 1000000; // ~560ms at 1.78MHz — plenty for one BASIC line
+  while (safety > 0) {
+    machine.step();
+    safety--;
+
+    const newLinePtr = bus.readWord(linePointerAddr);
+    if (newLinePtr !== currentLinePtr && addrToLine.has(newLinePtr)) {
+      break; // Moved to a different BASIC line
+    }
+    if (cpu.halted) break;
+    // Also respect CPU breakpoints (with condition evaluation)
+    if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
+      const condition = breakpointConditions.get(cpu.pc);
+      const { result } = condition ? evaluateCondition(condition, cpu.getState()) : { result: true };
+      if (result) break;
+    }
+  }
+
+  const finalLinePtr = bus.readWord(linePointerAddr);
+  sendFrame();
+  sendDebugInfo();
+  post({
+    type: "basicLinePaused",
+    basicLineNumber: addrToLine.get(finalLinePtr) ?? -1,
+    address: cpu.pc,
+  });
+}
+
+function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
+  if (!machine) return;
+  const readByte = (addr: number) => machine!.bus.readByte(addr);
+  const variables = readBasicVariables(readByte, cmd.varStartAddress, cmd.varEndAddress);
+  post({ type: "basicVariables", variables });
+}
+
+function handleSaveState(cmd: Cmd<"saveState">) {
+  if (!machine) { post({ type: "stateError", message: "No machine loaded" }); return; }
+  try {
+    const cpu = machine.getCpu();
+    const cpuState = cpu.getState();
+    // Dump all 64KB of memory. readByteRaw, not readByte: the hooked read fires a read
+    // watchpoint on every address in the space and side-effects read-sensitive I/O
+    // registers, so saving state would pause the machine and corrupt the thing it saves.
+    const memDump = new Uint8Array(0x10000);
+    for (let i = 0; i < 0x10000; i++) memDump[i] = machine.bus.readByteRaw(i);
+    const state = {
+      cpuState,
+      memory: Array.from(memDump),
+      totalCycles: machine.getTotalCycles(),
+      timestamp: Date.now(),
+    };
+    savedStates.set(stateKey(cmd.slotName), state);
+    // Evict oldest states when exceeding limit
+    if (savedStates.size > MAX_SAVED_STATES) {
+      let oldestKey: string | null = null;
+      let oldestTs = Infinity;
+      for (const [k, v] of savedStates) {
+        if (v.timestamp < oldestTs) { oldestTs = v.timestamp; oldestKey = k; }
+      }
+      if (oldestKey) savedStates.delete(oldestKey);
+    }
+    post({ type: "stateSaved", slotName: cmd.slotName });
+  } catch (e) {
+    post({ type: "stateError", message: `Save failed: ${e}` });
+  }
+}
+
+function handleLoadState(cmd: Cmd<"loadState">) {
+  if (!machine) { post({ type: "stateError", message: "No machine loaded" }); return; }
+  const state = savedStates.get(stateKey(cmd.slotName));
+  if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found` }); return; }
+  try {
+    const cpu = machine.getCpu();
+    // Restore memory
+    debugWriteBlock(machine, 0, state.memory, Math.min(state.memory.length, 0x10000));
+    // Restore CPU state
+    cpu.setState(state.cpuState);
+    running = false;
+    sendFrame();
+    sendDebugInfo();
+    post({ type: "stateLoaded", slotName: cmd.slotName });
+    post({ type: "paused", reason: "user", address: cpu.pc });
+  } catch (e) {
+    post({ type: "stateError", message: `Load failed: ${e}` });
+  }
+}
+
+function handleListStates(_cmd: Cmd<"listStates">) {
+  const prefix = `${currentMachineId ?? "?"}::`;
+  const slots = [...savedStates.keys()]
+    .filter((k) => k.startsWith(prefix))
+    .map((k) => k.slice(prefix.length));
+  post({ type: "stateList", slots });
+}
+
+function handleWriteRegister(cmd: Cmd<"writeRegister">) {
+  if (!machine) return;
+  const cpu = machine.getCpu();
+  if (!cpu.setRegister(cmd.register, cmd.value)) {
+    post({ type: "error", message: `${machine.config.cpu} has no register "${cmd.register}"` });
+    return;
+  }
+  sendFrame();
+  sendDebugInfo();
+}
+
+function handleSearchMemory(cmd: Cmd<"searchMemory">) {
+  if (!machine) return;
+  const { pattern, startAddress } = cmd;
+  const spaceId = cmd.space ?? "memory";
+  let found = false;
+  let foundAddr = 0;
+  const maxAddr = spaceId === "io" ? 0x100 : 0x10000;
+
+  for (let offset = 0; offset < maxAddr; offset++) {
+    const addr = (startAddress + offset) % maxAddr;
+    let match = true;
+    for (let j = 0; j < pattern.length; j++) {
+      const byte = spaceId === "io"
+        ? machine.bus.ioRead((addr + j) % maxAddr)
+        : machine.bus.readByte((addr + j) % maxAddr);
+      if (byte !== pattern[j]) { match = false; break; }
+    }
+    if (match) {
+      found = true;
+      foundAddr = addr;
+      break;
+    }
+  }
+  post({ type: "searchResult", address: foundAddr, found });
+}
+
+function handleEvalWatchExpressions(cmd: Cmd<"evalWatchExpressions">) {
+  if (!machine) return;
+  const cpu = machine.getCpu();
+  const cpuState = cpu.getState() as Record<string, unknown>;
+  const readByteFn = (addr: number) => machine!.bus.readByte(addr);
+  const watchResults = cmd.expressions.map((e: { id: string; expr: string }) => ({
+    id: e.id,
+    value: evaluateWatch(e.expr, cpuState, readByteFn, cpu.type),
+  }));
+  post({ type: "watchValues", values: watchResults });
+}
+
+function handleSerialInput(cmd: Cmd<"serialInput">) {
+  if (!machine) return;
+  const portKey = cmd.portKey ?? "external:terminal";
+  const handler = machine.peripheralBus.getHandler(portKey);
+  if (handler && "send" in handler) {
+    (handler as import("@/tools/ide/lib/types/peripheral-port").SerialPortHandler).send(cmd.byte);
+  }
+}
+
+// --- Dispatch map ---
+
+/** Every command in the protocol must have a handler, and every handler must be for a
+ *  command that exists. Record<string, ...> asserted neither: a command added to the
+ *  protocol with no handler was a silent no-op at runtime, and a handler for a command
+ *  that had been renamed was dead code nothing pointed at. */
+type CommandHandlers = { [K in WorkerCommand["type"]]: (cmd: Cmd<K>) => void };
+
+const handlers: CommandHandlers = {
+  loadMachine: handleLoadMachine,
+  loadProgram: handleLoadProgram,
+  loadRom: handleLoadRom,
+  start: handleStart,
+  pause: handlePause,
+  step: handleStep,
+  reset: handleReset,
+  nmi: handleNmi,
+  cpuReset: handleCpuReset,
+  setBreakpoints: handleSetBreakpoints,
+  setWatchpoints: handleSetWatchpoints,
+  readMemory: handleReadMemory,
+  writeMemory: handleWriteMemory,
+  debugWriteMemory: handleDebugWriteMemory,
+  getAddressSpaces: handleGetAddressSpaces,
+  getMemoryMap: handleGetMemoryMap,
+  stepOver: handleStepOver,
+  stepOut: handleStepOut,
+  getDisassembly: handleGetDisassembly,
+  keyDown: handleKeyDown,
+  keyUp: handleKeyUp,
+  releaseAllKeys: handleReleaseAllKeys,
+  getStack: handleGetStack,
+  setThrottle: handleSetThrottle,
+  setLiveDebugInfo: handleSetLiveDebugInfo,
+  setExecutionLog: handleSetExecutionLog,
+  refreshDebugInfo: handleRefreshDebugInfo,
+  cassetteLoad: handleCassetteLoad,
+  cassetteRecord: handleCassetteRecord,
+  cassetteStop: handleCassetteStop,
+  cassetteEject: handleCassetteEject,
+  diskLoad: handleDiskLoad,
+  diskEject: handleDiskEject,
+  connectPorts: handleConnectPorts,
+  disconnectPort: handleDisconnectPort,
+  getAvailablePorts: handleGetAvailablePorts,
+  getPortConnections: handleGetPortConnections,
+  addComponent: handleAddComponent,
+  removeComponent: handleRemoveComponent,
+  loadBasicProgram: handleLoadBasicProgram,
+  stepBasicLine: handleStepBasicLine,
+  readBasicVariables: handleReadBasicVariables,
+  saveState: handleSaveState,
+  loadState: handleLoadState,
+  listStates: handleListStates,
+  writeRegister: handleWriteRegister,
+  searchMemory: handleSearchMemory,
+  evalWatchExpressions: handleEvalWatchExpressions,
+  serialInput: handleSerialInput,
+};
+
+function handleCommand(cmd: WorkerCommand) {
+  // The cast is the one place the union has to be collapsed: TypeScript cannot correlate
+  // handlers[cmd.type] with cmd itself. Both sides are checked by CommandHandlers.
+  const handler = handlers[cmd.type] as ((c: WorkerCommand) => void) | undefined;
+  if (!handler) {
+    post({ type: "error", message: `Unknown worker command: ${(cmd as { type: string })?.type}` });
+    return;
+  }
+  try {
+    handler(cmd);
+  } catch (e) {
+    // Individual handlers were hardened one at a time; this catches the ones that were not,
+    // so a bad payload produces an error event instead of killing the dispatcher.
+    post({ type: "error", message: `${cmd.type}: ${e instanceof Error ? e.message : String(e)}` });
+  }
+}
+
+/** Rescan cached keyboard/cassette/disk interfaces after dynamic component changes */
+function rescanCachedInterfaces(): void {
+  if (!machine) return;
+  const config = machine.config;
+
+  const kbdId = config.keyboard?.componentId ?? "keyboard";
+  const kbdComp = machine.bus.getComponent(kbdId);
+  cachedKeyboard = kbdComp && "keyDown" in kbdComp && "keyUp" in kbdComp
+    ? kbdComp as typeof cachedKeyboard
+    : null;
+
+  cachedCassetteIO = null;
+  cachedDiskIO = null;
+  for (const comp of machine.bus.getComponents()) {
+    if (!cachedCassetteIO && isCassetteCapable(comp)) {
+      cachedCassetteIO = comp;
+    }
+    if (!cachedDiskIO && isDiskCapable(comp)) {
+      cachedDiskIO = comp;
+    }
+  }
+}
+
+/** Get stack pointer from CPU state */
+function getStackPointer(cpu: CpuComponent): number {
+  const state = cpu.getState();
+  return Number(state.sp ?? 0);
+}
+
+// Track when each key was pressed (row<<8|bit -> timestamp in ms)
+const activeKeyPresses = new Map<number, number>();
+
+/** Drain the keyboard event queue, enforcing minimum hold time for key presses */
+function drainKeyQueue() {
+  const kbd = cachedKeyboard;
+  if (!kbd || keyQueue.length === 0) return;
+
+  const now = performance.now();
+  let i = 0;
+  while (i < keyQueue.length) {
+    const evt = keyQueue[i];
+    const key = (evt.row << 8) | evt.bit;
+    // Only keyUp events remain in the queue; apply once hold time has elapsed
+    const pressedAt = activeKeyPresses.get(key) ?? 0;
+    if (now - pressedAt >= MIN_KEY_HOLD_MS) {
+      kbd.keyUp(evt.row, evt.bit);
+      activeKeyPresses.delete(key);
+      keyQueue.splice(i, 1);
+    } else {
+      i++;
+    }
+  }
+}
+
+function startEmulationLoop() {
+  if (!machine || !running) return;
+
+  // Cancel any pending frame
+  if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+
+  const config = machine.config;
+  const fps = config.displayFrequencyHz ?? 60;
+  const cyclesPerFrame = Math.floor(config.clockSpeedHz / fps);
+  const msPerFrame = 1000 / fps;
+  const cpu = machine.getCpu();
+  const bus = machine.bus;
+
+  // In unthrottled mode, run multiple frames per tick to amortize setTimeout's
+  // ~4ms minimum delay. 8 frames ≈ 2ms compute, so ~8 frames / ~6ms ≈ 50-80x.
+  const BATCH_FRAMES = 8;
+
+  // A throw inside a frame used to leave `running` true with no timer scheduled: the worker
+  // believed it was running, the UI was told nothing, and no command could restart it.
+  function tick() {
+    try {
+      runTick();
+    } catch (e) {
+      running = false;
+      if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
+      post({
+        type: "error",
+        message: `Emulation stopped: ${e instanceof Error ? e.message : String(e)}`,
+        fatal: true,
+      });
+    }
+  }
+
+  function runTick() {
+    if (!machine || !running) return;
+
+    const tickStart = performance.now();
+    drainKeyQueue();
+
+    const framesToRun = throttled ? 1 : BATCH_FRAMES;
+    const targetCycles = cyclesPerFrame * framesToRun;
+    let cyclesRun = 0;
+
+    while (cyclesRun < targetCycles && running) {
+      // Check watchpoints from previous instruction's memory writes
+      if (hasWatchpoints && watchpointTriggered) {
+        const wp = watchpointTriggered;
+        watchpointTriggered = null;
+        running = false;
+        sendFrame();
+        sendDebugInfo();
+        post({ type: "paused", reason: "breakpoint", address: cpu.pc });
+        return;
+      }
+
+      if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
+        const condition = breakpointConditions.get(cpu.pc);
+        const { result } = condition ? evaluateCondition(condition, cpu.getState()) : { result: true };
+        if (result) {
+          breakpointHitCounts.set(cpu.pc, (breakpointHitCounts.get(cpu.pc) ?? 0) + 1);
+          const action = breakpointActions.get(cpu.pc) ?? "pause";
+          if (action === "log") {
+            // Log and continue — don't pause
+            const logExpr = breakpointLogExprs.get(cpu.pc) ?? "";
+            const cpuState = cpu.getState();
+            let logMsg = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
+            if (logExpr) {
+              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, (a: number) => machine!.bus.readByte(a))}`;
+            }
+            logPush({
+              address: cpu.pc,
+              cycle: machine!.getTotalCycles(),
+              bytes: [],
+              mnemonic: "LOG",
+              operands: logMsg,
+              changes: [],
+              memWrites: [],
+            });
+          } else {
+            running = false;
+            sendFrame();
+            sendDebugInfo();
+            post({ type: "paused", reason: "breakpoint", address: cpu.pc });
+            return;
+          }
+        }
+      }
+
+      if (cpu.halted) {
+        bus.tick(4);
+        cyclesRun += 4;
+        machine!.addCycles(4);
+        // Check for INT first (e.g. EI 40 Hz heartbeat), then fall back to NMI
+        const intCycles = cpu.handleInterrupts();
+        if (intCycles > 0) {
+          bus.tick(intCycles);
+          cyclesRun += intCycles;
+          machine!.addCycles(intCycles);
+        } else if (config.haltTriggersNmi && cpu.triggerNmi) {
+          const nmiCycles = cpu.triggerNmi();
+          bus.tick(nmiCycles);
+          cyclesRun += nmiCycles;
+          machine!.addCycles(nmiCycles);
+        }
+      } else {
+        let beforeState: Record<string, unknown> | null = null;
+        let stepCycle = 0;
+        if (executionLogEnabled) {
+          beforeState = cpu.getState();
+          stepCycle = machine!.getTotalCycles();
+        }
+        const stepPC = cpu.pc;
+        const cycles = cpu.step();
+        bus.tick(cycles);
+        if (executionLogEnabled && beforeState) {
+          const afterState = cpu.getState();
+          // Disassemble the single instruction at the old PC
+          try {
+            const instrLines = disassemble(
+              machine!.config.cpu as CpuType,
+              stepPC, 1,
+              (a: number) => machine!.bus.readByte(a)
+            );
+            const instr = instrLines[0];
+            // Diff registers
+            const changes: { reg: string; from: number; to: number }[] = [];
+            for (const key of Object.keys(beforeState)) {
+              if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
+              const bv = Number(beforeState[key]);
+              const av = Number(afterState[key]);
+              if (bv !== av) {
+                changes.push({ reg: key, from: bv, to: av });
+              }
+            }
+            logPush({
+              address: stepPC,
+              cycle: stepCycle,
+              bytes: instr?.bytes ?? [],
+              mnemonic: instr?.mnemonic ?? "???",
+              operands: instr?.operands ?? "",
+              changes,
+              memWrites: memWriteBuf.splice(0),
+            });
+          } catch {
+            memWriteBuf.length = 0;
+          }
+        }
+        const intCycles = cpu.handleInterrupts();
+        if (intCycles > 0) {
+          bus.tick(intCycles);
+        }
+        const total = cycles + intCycles;
+        machine!.addCycles(total);
+        cyclesRun += total;
+      }
+    }
+
+    sendFrame();
+
+    if (liveDebugInfo) {
+      const now = performance.now();
+      if (now - lastDebugInfoTime >= 200) {
+        lastDebugInfoTime = now;
+        sendDebugInfo();
+      }
+    }
+
+    if (executionLogEnabled && logCount > 0) {
+      const now = performance.now();
+      if (now - lastDebugInfoTime >= 200 || !liveDebugInfo) {
+        flushExecutionLog();
+      }
+    }
+
+    if (!running) return;
+
+    if (throttled) {
+      const elapsed = performance.now() - tickStart;
+      frameInterval = setTimeout(tick, Math.max(1, msPerFrame - elapsed));
+    } else {
+      frameInterval = setTimeout(tick, 0);
+    }
+  }
+
+  kickNextTick = () => {
+    if (throttled && frameInterval) {
+      clearTimeout(frameInterval);
+      frameInterval = setTimeout(tick, 0);
+    }
+  };
+
+  tick();
+}
+
+function sendFrame() {
+  if (!machine) return;
+
+  const cpu = machine.getCpu();
+  const cpuState = cpu.getState();
+
+  // Collect extra frame state from components (e.g., TRS-80 wideMode)
+  for (const comp of machine.bus.getComponents()) {
+    if (comp.getFrameState) {
+      Object.assign(cpuState, comp.getFrameState());
+    }
+  }
+
+  // Report cassette state for any machine with a cassette interface
+  if (cachedCassetteIO) {
+    post({
+      type: "cassetteState",
+      mode: cachedCassetteIO.mode,
+      position: cachedCassetteIO.tStateCounter,
+      length: cachedCassetteIO.mode === "playing"
+        ? (cachedCassetteIO.getState().cassetteLength as number)
+        : 0,
+    });
+  }
+
+  // Report disk state for any machine with a floppy controller
+  if (cachedDiskIO) {
+    post({ type: "diskState", drives: cachedDiskIO.getDriveState() });
+  }
+
+  // Drain serial output from any UART-like components via peripheral bus
+  drainSerialOutput();
+
+  // Drain peripheral outputs (printer, votrax, audio)
+  drainPeripheralOutputs();
+
+  // Get display buffer using cached display component
+  const display = machine.bus.getDisplayComponent();
+  if (display) {
+    // Inject terminal cursor position into cpuState for UI rendering
+    if ("getCursor" in display) {
+      const cursor = (display as { getCursor(): { x: number; y: number } }).getCursor();
+      cpuState.cursorX = cursor.x;
+      cpuState.cursorY = cursor.y;
+    }
+    // A fresh copy per frame, transferred rather than cloned. An A/B "double buffer" used
+    // to sit here, but a transferred ArrayBuffer is detached on arrival, so both halves
+    // were re-allocated every frame anyway — the same allocation, without the pretence.
+    const src = display.getDisplayBuffer();
+    const displayBuffer = new ArrayBuffer(src.length);
+    new Uint8Array(displayBuffer).set(src);
+    self.postMessage(
+      { type: "frame", cpuState, displayBuffer, totalCycles: machine.getTotalCycles() },
+      { transfer: [displayBuffer] },
+    );
+  } else {
+    post({
+      type: "frame",
+      cpuState,
+      displayBuffer: new ArrayBuffer(0),
+      totalCycles: machine.getTotalCycles(),
+    });
+  }
+}
+
+/** Flush execution log entries to main thread */
+function flushExecutionLog() {
+  const entries = logDrain();
+  if (entries.length === 0) return;
+  post({ type: "executionLog", entries });
+}
+
+/** Send disassembly and stack info to main thread for debug panel */
+function sendDebugInfo() {
+  if (!machine) return;
+  const cpu = machine.getCpu();
+  const pc = cpu.pc;
+  const sp = getStackPointer(cpu);
+  const cpuType = machine.config.cpu as CpuType;
+
+  // Disassemble around PC: start ~30 bytes before PC, disassemble 40 instructions,
+  // then find PC in the result and take a window of ~10 before + ~10 after
+  try {
+    const startAddr = Math.max(0, pc - 30);
+    const allLines = disassemble(
+      cpuType,
+      startAddr,
+      40,
+      (addr: number) => machine!.bus.readByte(addr)
+    );
+    // Find PC index in the disassembled lines
+    let pcIndex = allLines.findIndex((l) => l.address === pc);
+    if (pcIndex === -1) {
+      // PC not found in backward scan — fall back to disassembling from PC
+      const fallback = disassemble(cpuType, pc, 20, (addr: number) => machine!.bus.readByte(addr));
+      pcIndex = 0;
+      allLines.length = 0;
+      allLines.push(...fallback);
+    }
+    // Take a window of ~10 before + ~10 after PC
+    const windowStart = Math.max(0, pcIndex - 10);
+    const windowEnd = Math.min(allLines.length, pcIndex + 11);
+    const windowLines = allLines.slice(windowStart, windowEnd);
+
+    post({
+      type: "disassembly",
+      lines: windowLines.map((l) => ({
+        address: l.address,
+        bytes: l.bytes,
+        mnemonic: l.mnemonic,
+        operands: l.operands,
+        isCurrentPC: l.address === pc,
+        hasBreakpoint: breakpointAddresses.has(l.address),
+      })),
+    });
+  } catch {
+    // Disassembler error — skip
+  }
+
+  // Send stack data (16 bytes from SP)
+  const stackEntries: { address: number; value: number }[] = [];
+  for (let i = 0; i < 16; i++) {
+    const addr = (sp + i) & 0xffff;
+    stackEntries.push({ address: addr, value: machine.bus.readByte(addr) });
+  }
+  post({ type: "stackData", entries: stackEntries });
+}
+
+/**
+ * Drain every OutputProvider once per frame. A new peripheral only has to implement the
+ * interface; nothing here or on the main thread lists device types.
+ */
+function drainPeripheralOutputs(): void {
+  if (!machine) return;
+  for (const comp of machine.bus.getComponents()) {
+    if (!isOutputProvider(comp)) continue;
+    const output = comp.drainPeripheralOutput();
+    if (output) post({ type: "peripheralOutput", componentId: comp.id, output });
+  }
+}
+
+/**
+ * Drain serial output from UART components.
+ * Scans for components with `drainOutput()` method (duck-typed) and
+ * posts serialOutput events for the terminal panel.
+ */
+function drainSerialOutput(): void {
+  if (!machine) return;
+  for (const comp of machine.bus.getComponents()) {
+    if ("drainOutput" in comp && typeof (comp as { drainOutput(): number[] }).drainOutput === "function") {
+      const bytes = (comp as { drainOutput(): number[] }).drainOutput();
+      if (bytes.length > 0) {
+        post({ type: "serialOutput", bytes, portKey: `${comp.id}:serial-0` });
+      }
+    }
+  }
+}
+
+self.onmessage = (e: MessageEvent<WorkerCommand>) => {
+  handleCommand(e.data);
+};
+
+// A command that cannot be structured-cloned never reaches onmessage, and without this it
+// disappears without a trace — the UI just waits for a reply that is never coming.
+self.onmessageerror = (e: MessageEvent) => {
+  post({ type: "error", message: `Worker could not deserialise a command: ${e.type}` });
+};
+
+post({ type: "ready" });

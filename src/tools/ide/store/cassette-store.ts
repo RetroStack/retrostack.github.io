@@ -1,0 +1,42 @@
+import { create } from "zustand";
+
+interface CassetteState {
+  mode: "idle" | "playing" | "recording";
+  position: number;
+  length: number;
+  fileName: string | null;
+  recordedData: Uint8Array | null;
+
+  setMode: (mode: "idle" | "playing" | "recording") => void;
+  setPosition: (position: number, length: number) => void;
+  /** Apply a whole transport update in one set(), rather than two notification passes. */
+  setTransport: (
+    mode: "idle" | "playing" | "recording",
+    position: number,
+    length: number,
+  ) => void;
+  setFileName: (name: string | null) => void;
+  setRecordedData: (data: Uint8Array | null) => void;
+}
+
+export const useCassetteStore = create<CassetteState>((set) => ({
+  mode: "idle",
+  position: 0,
+  length: 0,
+  fileName: null,
+  recordedData: null,
+
+  setMode: (mode) => set((s) => (s.mode === mode ? s : { mode })),
+  // Also driven from a per-frame worker message; skip the notification pass when the
+  // values have not moved.
+  setPosition: (position, length) =>
+    set((s) => (s.position === position && s.length === length ? s : { position, length })),
+  setTransport: (mode, position, length) =>
+    set((s) =>
+      s.mode === mode && s.position === position && s.length === length
+        ? s
+        : { mode, position, length },
+    ),
+  setFileName: (fileName) => set({ fileName }),
+  setRecordedData: (recordedData) => set({ recordedData }),
+}));

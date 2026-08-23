@@ -1,0 +1,391 @@
+import type {
+  ASTNode,
+  AssemblerResult,
+  AssemblerError,
+  SourceMapEntry,
+  SyntaxProfile,
+  CpuType,
+} from "@/tools/ide/lib/types/assembler";
+import type { OpcodeTable, OpcodeEntry } from "./opcodes/types";
+import { processDirective } from "./directives";
+import { parseNum } from "@/tools/ide/lib/parse-num";
+
+export class CodeGenerator {
+  private nodes: ASTNode[];
+  private opcodeTable: OpcodeTable;
+  private profile: SyntaxProfile;
+  private symbols = new Map<string, number>();
+  private errors: AssemblerError[] = [];
+  private output: number[] = [];
+  private sourceMap: SourceMapEntry[] = [];
+  private origin = 0;
+  private address = 0;
+  /** What `$` evaluates to: the start address of the instruction or directive being processed. */
+  private exprPc = 0;
+
+  constructor(nodes: ASTNode[], opcodeTable: OpcodeTable, profile: SyntaxProfile) {
+    this.nodes = nodes;
+    this.opcodeTable = opcodeTable;
+    this.profile = profile;
+  }
+
+  generate(): AssemblerResult {
+    // Pass 1: collect labels and calculate addresses
+    this.pass1();
+
+    // Pass 2: emit bytes
+    this.output = [];
+    this.sourceMap = [];
+    this.address = this.origin;
+    this.pass2();
+
+    return {
+      success: this.errors.filter((e) => e.severity === "error").length === 0,
+      binary: new Uint8Array(this.output),
+      origin: this.origin,
+      sourceMap: this.sourceMap,
+      symbols: new Map(this.symbols),
+      errors: [...this.errors],
+      cpu: this.profile.cpu,
+    };
+  }
+
+  private pass1(): void {
+    this.address = this.origin;
+    for (const node of this.nodes) {
+      if (node.type === "comment" || node.type === "blank") continue;
+
+      // Register label at current address (case-insensitive)
+      if (node.label) {
+        this.symbols.set(node.label.toUpperCase(), this.address);
+      }
+
+      if (node.type === "directive") {
+        this.exprPc = this.address;
+        const result = processDirective(node, this.address, this.symbols, (expr) =>
+          this.resolveExpression(expr, true, node.line),
+          this.profile.endianness === "big"
+        );
+        if (result.org !== undefined) {
+          this.origin = result.org;
+          this.address = result.org;
+        }
+        if (result.equ && node.label) {
+          this.symbols.set(node.label.toUpperCase(), result.equ[1]);
+        }
+        if (result.bytes) {
+          this.address += result.bytes.length;
+        }
+        if (result.reserve) {
+          this.address += result.reserve.count;
+        }
+      } else if (node.type === "instruction") {
+        this.exprPc = this.address;
+        const size = this.estimateInstructionSize(node);
+        this.address += size;
+      }
+    }
+  }
+
+  private pass2(): void {
+    this.address = this.origin;
+
+    for (const node of this.nodes) {
+      if (node.type === "comment" || node.type === "blank") continue;
+
+      if (node.type === "directive") {
+        this.exprPc = this.address;
+        const result = processDirective(node, this.address, this.symbols, (expr) =>
+          this.resolveExpression(expr, false, node.line),
+          this.profile.endianness === "big"
+        );
+        // Surface directive-level problems (unknown directive, bad arity) — these used to
+        // return {} and vanish.
+        for (const message of result.errors ?? []) {
+          this.errors.push({ message, line: node.line, severity: "error" });
+        }
+        if (result.org !== undefined) {
+          this.address = result.org;
+        }
+        if (result.bytes) {
+          const startAddr = this.address;
+          for (const b of result.bytes) {
+            this.output.push(b & 0xff);
+            this.address++;
+          }
+          this.sourceMap.push({ line: node.line, address: startAddr, size: result.bytes.length });
+        }
+        if (result.reserve) {
+          const startAddr = this.address;
+          for (let i = 0; i < result.reserve.count; i++) {
+            this.output.push(result.reserve.fill & 0xff);
+            this.address++;
+          }
+          this.sourceMap.push({ line: node.line, address: startAddr, size: result.reserve.count });
+        }
+      } else if (node.type === "instruction") {
+        this.emitInstruction(node);
+      }
+    }
+  }
+
+  private emitInstruction(node: ASTNode): void {
+    const mnemonic = node.mnemonic!;
+    const operands = node.operands ?? [];
+    const startAddr = this.address;
+    // `$` in an operand is the address of this instruction. The opcode bytes are pushed
+    // (and `this.address` advanced) before the operands are resolved, so the operands
+    // must not read `this.address`.
+    this.exprPc = startAddr;
+
+    const entry = this.lookupOpcode(mnemonic, operands);
+    if (!entry) {
+      this.errors.push({
+        message: `Unknown instruction or invalid operands: ${mnemonic} ${operands.map((o) => o.value).join(",")}`,
+        line: node.line,
+        severity: "error",
+      });
+      // Advance address by estimated size so subsequent labels resolve correctly
+      const estSize = this.estimateInstructionSize(node);
+      for (let i = 0; i < estSize; i++) {
+        this.output.push(0x00); // placeholder NOP
+        this.address++;
+      }
+      this.sourceMap.push({ line: node.line, address: startAddr, size: estSize });
+      return;
+    }
+
+    // Emit opcode bytes
+    for (const b of entry.bytes) {
+      this.output.push(b);
+      this.address++;
+    }
+
+    // Emit operand bytes
+    if (entry.immediateBytes) {
+      for (const immSpec of entry.immediateBytes) {
+        const value = this.resolveOperandValue(operands, immSpec.operandIndex, node.line);
+        if (immSpec.relative) {
+          // Relative offset: target - (current address + bytes remaining)
+          const offset = value - (this.address + 1);
+          if (offset < -128 || offset > 127) {
+            this.errors.push({
+              message: `Relative jump out of range: ${offset}`,
+              line: node.line,
+              severity: "error",
+            });
+          }
+          this.output.push(offset & 0xff);
+          this.address++;
+        } else if (immSpec.size === 1) {
+          this.output.push(value & 0xff);
+          this.address++;
+        } else if (immSpec.bigEndian) {
+          // 16-bit big-endian (Motorola)
+          this.output.push((value >> 8) & 0xff);
+          this.output.push(value & 0xff);
+          this.address += 2;
+        } else {
+          // 16-bit little-endian (Intel/Zilog)
+          this.output.push(value & 0xff);
+          this.output.push((value >> 8) & 0xff);
+          this.address += 2;
+        }
+      }
+    }
+
+    const size = this.address - startAddr;
+    this.sourceMap.push({ line: node.line, address: startAddr, size });
+  }
+
+  private lookupOpcode(mnemonic: string, operands: { type: string; value: string | number }[]): OpcodeEntry | null {
+    return this.opcodeTable.lookup(mnemonic, operands);
+  }
+
+  private estimateInstructionSize(node: ASTNode): number {
+    const entry = this.lookupOpcode(node.mnemonic!, node.operands ?? []);
+    if (!entry) return 1; // assume 1 byte for unknown
+    let size = entry.bytes.length;
+    if (entry.immediateBytes) {
+      for (const imm of entry.immediateBytes) {
+        size += imm.size;
+      }
+    }
+    return size;
+  }
+
+  private resolveOperandValue(
+    operands: { type: string; value: string | number; inner?: string | number }[],
+    index: number,
+    line: number
+  ): number {
+    if (index >= operands.length) return 0;
+    const op = operands[index];
+    // For `(nn)` the formatted string in `value` is not resolvable; `inner` carries the
+    // address the parentheses contain.
+    const raw = op.inner !== undefined ? op.inner : op.value;
+    if (typeof raw === "number") return raw;
+    return this.resolveExpression(raw, false, line);
+  }
+
+  private resolveExpression(expr: string | number, isPass1: boolean, line?: number): number {
+    if (typeof expr === "number") return expr;
+
+    // Simple identifier: symbol lookup or number (case-insensitive)
+    if (/^[a-zA-Z_@?][a-zA-Z0-9_']*$/.test(expr)) {
+      const upper = expr.toUpperCase();
+      if (this.symbols.has(upper)) return this.symbols.get(upper)!;
+      if (!isPass1 && line !== undefined) {
+        this.errors.push({ message: `Undefined symbol: ${expr}`, line, severity: "error" });
+      }
+      return 0;
+    }
+
+    // $ = address of the current instruction or directive
+    if (expr === "$") return this.exprPc;
+
+    // Try parsing as plain number
+    const num = parseInt(expr, 10);
+    if (!isNaN(num) && String(num) === expr) return num;
+
+    // Expression with operators: recursive descent parse
+    if (/[+\-*/()&|^~<>]/.test(expr)) {
+      try {
+        return this.evalExpression(expr, isPass1, line);
+      } catch {
+        if (!isPass1 && line !== undefined) {
+          this.errors.push({ message: `Invalid expression: ${expr}`, line, severity: "error" });
+        }
+        return 0;
+      }
+    }
+
+    // Fallback: try as number (hex, binary, decimal)
+    const fallback = parseNum(expr);
+    if (!isNaN(fallback)) return fallback;
+
+    if (!isPass1 && line !== undefined) {
+      this.errors.push({ message: `Undefined symbol: ${expr}`, line, severity: "error" });
+    }
+    return 0;
+  }
+
+  /** Recursive descent expression evaluator: |, ^, &, <<, >>, +, -, *, /, ~, parentheses */
+  private evalExpression(expr: string, isPass1: boolean, line?: number): number {
+    let pos = 0;
+    const s = expr.replace(/\s/g, "");
+
+    const peek = (): string => s[pos] ?? "";
+    const consume = (): string => s[pos++] ?? "";
+
+    const parseAtom = (): number => {
+      // Parentheses
+      if (peek() === "(") {
+        consume();
+        const val = parseBitOr();
+        if (peek() === ")") consume();
+        return val;
+      }
+      // Unary minus
+      if (peek() === "-") {
+        consume();
+        return -parseAtom();
+      }
+      // Unary plus
+      if (peek() === "+") {
+        consume();
+        return parseAtom();
+      }
+      // Unary bitwise NOT
+      if (peek() === "~") {
+        consume();
+        return ~parseAtom();
+      }
+      // $ = address of the current instruction or directive
+      if (peek() === "$" && (pos + 1 >= s.length || /[+\-*/()&|^~<>]/.test(s[pos + 1]))) {
+        consume();
+        return this.exprPc;
+      }
+      // Number or symbol
+      const start = pos;
+      while (pos < s.length && /[a-zA-Z0-9_@?'$]/.test(s[pos])) {
+        pos++;
+      }
+      const token = s.slice(start, pos);
+      if (!token) throw new Error("Expected value");
+
+      // Symbol lookup (case-insensitive)
+      const upperToken = token.toUpperCase();
+      if (this.symbols.has(upperToken)) return this.symbols.get(upperToken)!;
+      // Number (supports hex: 0xFF, FFh, $FF; binary: 0b..., %...; decimal)
+      const n = parseNum(token);
+      if (!isNaN(n)) return n;
+      // Unknown symbol in pass 1 is ok
+      if (isPass1) return 0;
+      throw new Error(`Undefined: ${token}`);
+    };
+
+    const parseMulDiv = (): number => {
+      let left = parseAtom();
+      while (peek() === "*" || peek() === "/") {
+        const op = consume();
+        const right = parseAtom();
+        left = op === "*" ? (left * right) | 0 : (right !== 0 ? (left / right) | 0 : 0);
+      }
+      return left;
+    };
+
+    const parseAddSub = (): number => {
+      let left = parseMulDiv();
+      while (peek() === "+" || peek() === "-") {
+        const op = consume();
+        const right = parseMulDiv();
+        left = op === "+" ? left + right : left - right;
+      }
+      return left;
+    };
+
+    const parseShift = (): number => {
+      let left = parseAddSub();
+      while ((peek() === "<" && s[pos + 1] === "<") || (peek() === ">" && s[pos + 1] === ">")) {
+        const op = consume();
+        consume(); // consume second < or >
+        const right = parseAddSub();
+        left = op === "<" ? (left << right) : (left >> right);
+      }
+      return left;
+    };
+
+    const parseBitAnd = (): number => {
+      let left = parseShift();
+      while (peek() === "&") {
+        consume();
+        const right = parseShift();
+        left = left & right;
+      }
+      return left;
+    };
+
+    const parseBitXor = (): number => {
+      let left = parseBitAnd();
+      while (peek() === "^") {
+        consume();
+        const right = parseBitAnd();
+        left = left ^ right;
+      }
+      return left;
+    };
+
+    const parseBitOr = (): number => {
+      let left = parseBitXor();
+      while (peek() === "|") {
+        consume();
+        const right = parseBitXor();
+        left = left | right;
+      }
+      return left;
+    };
+
+    return parseBitOr();
+  }
+}

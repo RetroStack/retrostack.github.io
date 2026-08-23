@@ -1,0 +1,184 @@
+/**
+ * Core emulator interfaces — Bus, Components, Machine.
+ * Pure TypeScript, no React dependencies.
+ */
+
+/** A component attached to the system bus */
+export interface BusComponent {
+  /** Unique instance identifier */
+  id: string;
+  /** Registry type key (e.g. "generic-ram", "z80-cpu") */
+  type: string;
+  /** Component category for memory map classification */
+  category?: "rom" | "ram" | "io" | "video" | "other";
+  /** Memory-mapped start address (for components occupying an address range) */
+  start?: number;
+  /** Memory-mapped size in bytes */
+  size?: number;
+  /** I/O port range this component responds to (inclusive) */
+  ioPortRange?: { start: number; end: number };
+
+  /** Memory read — return byte at address, or undefined if not handled */
+  read?(address: number): number | undefined;
+  /** Memory write — return true if handled */
+  write?(address: number, value: number): boolean;
+
+  /** I/O port read (Z80/8080/8085 only) */
+  ioRead?(port: number): number | undefined;
+  /** I/O port write (Z80/8080/8085 only) */
+  ioWrite?(port: number, value: number): boolean;
+
+  /** Second-phase init, called once by Machine after every component is on the bus.
+   *  For components that have to route to their siblings (e.g. the C64 PLA) — the
+   *  constructor only receives its own config, so there is nothing to resolve against
+   *  until the machine is fully built. */
+  attach?(bus: Bus): void;
+
+  /** Reset the component to initial state */
+  reset(): void;
+
+  /** Return current internal state for debugger inspection */
+  getState(): Record<string, unknown>;
+
+  /** Called each frame/step with elapsed T-states for timing-sensitive components */
+  tick?(tStates: number): void;
+
+  /** Return extra state to include in frame data for UI rendering */
+  getFrameState?(): Record<string, unknown>;
+
+  /** Assert INT/IRQ line */
+  interruptRequest?(): boolean;
+
+  /** Assert NMI line (Z80, 6502) */
+  nmiRequest?(): boolean;
+}
+
+/** CPU-specific extension of BusComponent */
+export interface CpuComponent extends BusComponent {
+  /** Execute one instruction, return T-states consumed */
+  step(): number;
+  /** Program counter */
+  pc: number;
+  /** Is CPU halted? */
+  halted: boolean;
+  /** Handle pending interrupts, return T-states consumed (0 if none) */
+  handleInterrupts(): number;
+  /** Trigger a non-maskable interrupt directly, return T-states consumed */
+  triggerNmi?(): number;
+  /** Wire CPU to a bus (called by Machine after construction) */
+  setBus(bus: Bus): void;
+
+  /**
+   * Write one register by name, case-insensitively. Returns false if the CPU has no
+   * register by that name, so a caller can report the miss rather than assume it worked.
+   */
+  setRegister(name: string, value: number): boolean;
+
+  /**
+   * Restore the state produced by getState(). The inverse of that method, and the reason
+   * savestates can carry a register file at all — reflection over the emulator object
+   * could not reach registers, which live in a sub-object on every one of these CPUs.
+   */
+  setState(state: Record<string, unknown>): void;
+}
+
+/** The system bus connecting all components */
+export interface Bus {
+  /** Read a byte from memory address */
+  readByte(address: number): number;
+  /** Write a byte to memory address */
+  writeByte(address: number, value: number): void;
+  /** Read a 16-bit word in little-endian byte order (lo at address, hi at address+1).
+   *  Motorola CPUs (6800, 6502) that need big-endian should call readByte() directly. */
+  readWord(address: number): number;
+  /** Write a 16-bit word in little-endian byte order (lo at address, hi at address+1).
+   *  Motorola CPUs (6800, 6502) that need big-endian should call writeByte() directly. */
+  writeWord(address: number, value: number): void;
+  /** Read from I/O port (Z80/8080/8085) */
+  ioRead(port: number): number;
+  /** Write to I/O port (Z80/8080/8085) */
+  ioWrite(port: number, value: number): void;
+  /** Get component by id */
+  getComponent(id: string): BusComponent | undefined;
+  /** Get all components */
+  getComponents(): readonly BusComponent[];
+  /** Tick all timing-sensitive components */
+  tick(tStates: number): void;
+  /** Check for interrupt requests from any component */
+  checkInterrupts(): boolean;
+  /** Check for NMI requests */
+  checkNmi(): boolean;
+}
+
+// --- Component capability interfaces ---
+// Use these with type predicates for compile-time safe capability checks
+// instead of duck-typing (`"loadDisk" in comp`).
+
+/** Component that provides a display buffer for rendering. */
+export interface DisplayCapable {
+  getDisplayBuffer(): Uint8Array;
+}
+
+/** Component that supports debug writes (bypassing ROM protection). */
+export interface DebugWritable {
+  debugWrite(address: number, value: number): boolean;
+}
+
+/** Component that can load ROM data. */
+export interface RomLoadable {
+  loadFromBuffer(data: Uint8Array): void;
+  loadFromBase64(base64: string): void;
+  isLoaded(): boolean;
+}
+
+/** Component that supports floppy disk I/O. */
+export interface DiskCapable {
+  loadDisk(drive: number, data: Uint8Array, format: string): void;
+  ejectDisk(drive: number): void;
+  getDriveState(): { drive: number; track: number; loaded: boolean }[];
+}
+
+/** Component that supports cassette tape I/O. */
+export interface CassetteCapable {
+  loadTape(data: Uint8Array): void;
+  loadTransitions?(transitions: unknown[]): void;
+  startRecording(): void;
+  stopRecording(): Uint8Array;
+  eject(): void;
+  mode: "idle" | "playing" | "recording";
+  tStateCounter: number;
+}
+
+// --- Type predicates ---
+
+export function isDisplayCapable(c: BusComponent): c is BusComponent & DisplayCapable {
+  return "getDisplayBuffer" in c;
+}
+
+export function isDebugWritable(c: BusComponent): c is BusComponent & DebugWritable {
+  return "debugWrite" in c;
+}
+
+export function isRomLoadable(c: BusComponent): c is BusComponent & RomLoadable {
+  return "loadFromBuffer" in c && "isLoaded" in c;
+}
+
+export function isDiskCapable(c: BusComponent): c is BusComponent & DiskCapable {
+  return "loadDisk" in c && "ejectDisk" in c;
+}
+
+export function isCassetteCapable(c: BusComponent): c is BusComponent & CassetteCapable {
+  return "loadTape" in c && "startRecording" in c;
+}
+
+/** Emulator execution state */
+export type EmulatorRunState = "stopped" | "running" | "paused" | "stepping";
+
+/** Full emulator state snapshot */
+export interface EmulatorState {
+  runState: EmulatorRunState;
+  machineId: string;
+  cpuState: Record<string, unknown>;
+  totalCycles: number;
+  totalFrames: number;
+}

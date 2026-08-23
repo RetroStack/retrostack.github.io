@@ -1,0 +1,370 @@
+import { create } from "zustand";
+import { isCpuType, type CpuType, type MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import type { SyntaxVariant, AssemblerResult, AssemblerError } from "@/tools/ide/lib/types/assembler";
+import type { BasicCompileResult, BasicError } from "@/tools/ide/lib/types/basic";
+import { loadMachineConfig, getMachineIds } from "@/tools/ide/lib/machine-manifest";
+import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
+import { getCpu, hasCpu } from "@/tools/ide/lib/cpu/registry";
+import {
+  loadSettings,
+  loadSource,
+  loadBasicSource,
+  saveSource,
+  type StoredSettings,
+} from "@/tools/ide/lib/persistence";
+import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { getShareDataFromUrl, type ShareData } from "@/tools/ide/lib/url-share";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+
+export type EditorMode = "assembly" | "basic";
+
+const WELCOME_SOURCE = "; Welcome to Retro Assembly IDE\n\n";
+const DEFAULT_MACHINE = "trs80-model1";
+
+interface EditorState {
+  // Assembly editor state
+  source: string;
+  cpu: CpuType;
+  syntaxVariant: SyntaxVariant;
+  machineId: string;
+  /** BASIC dialect of the bound machine config; null when it has none or is not bound yet */
+  basicDialect: string | null;
+  assemblyResult: AssemblerResult | null;
+  errors: AssemblerError[];
+  assembling: boolean;
+  dirty: boolean;
+  fileName: string | null;
+  loadAddress: string;
+  defaultLoadAddress: string;
+
+  /**
+   * False until hydrate() has read persisted state. Nothing may write to storage while
+   * this is false — that guarantee, not effect ordering, is what stops the auto-save
+   * effects from overwriting the user's stored settings with defaults on mount.
+   */
+  hydrated: boolean;
+
+  // Editor preferences
+  autoAssemble: boolean;
+
+  // BASIC editor state
+  editorMode: EditorMode;
+  basicSource: string;
+  basicCompileResult: BasicCompileResult | null;
+  basicErrors: BasicError[];
+  basicDirty: boolean;
+  basicLog: string[];
+
+  // Document lifecycle
+  hydrate: () => void;
+  /** Take what the editor needs from the loaded machine config; the page calls it per load. */
+  bindToMachineConfig: (config: MachineConfig) => void;
+  switchMachine: (id: string, cpu: CpuType, syntax: SyntaxVariant) => boolean;
+  replaceSource: (source: string, opts?: { fileName?: string | null }) => void;
+  replaceBasicSource: (source: string) => void;
+  /** False, with a toast, when the file names a machine this build does not ship. */
+  openNamedSource: (name: string, source: string, machineId: string) => boolean;
+  applyShare: (data: ShareData) => boolean;
+  markSaved: () => void;
+  markBasicSaved: () => void;
+
+  // Assembly actions
+  setSource: (source: string) => void;
+  setCpu: (cpu: CpuType) => void;
+  setSyntaxVariant: (variant: SyntaxVariant) => void;
+  setMachineId: (id: string) => void;
+  setAssemblyResult: (result: AssemblerResult) => void;
+  setAssembling: (assembling: boolean) => void;
+  setLoadAddress: (address: string) => void;
+  setDefaultLoadAddress: (address: string) => void;
+  setFileName: (name: string | null) => void;
+  saveFile: (name: string) => void;
+  loadFile: (name: string, source: string) => void;
+  loadExample: (machineId: string) => void;
+
+  // BASIC actions
+  setAutoAssemble: (enabled: boolean) => void;
+  setEditorMode: (mode: EditorMode) => void;
+  setBasicSource: (source: string) => void;
+  setBasicCompileResult: (result: BasicCompileResult) => void;
+  appendBasicLog: (msg: string) => void;
+  clearBasicLog: () => void;
+}
+
+/** Stored ids come from localStorage and share URLs; neither is trustworthy. */
+function isKnownMachine(id: unknown): id is string {
+  return typeof id === "string" && getMachineIds().includes(id);
+}
+
+function validSettings(s: StoredSettings | null): StoredSettings | null {
+  if (!s || !isKnownMachine(s.machineId)) return null;
+  return s;
+}
+
+/** Is `syntax` one of `cpu`'s syntax profiles? Read from the CPU definitions, not a list. */
+function isSyntaxFor(cpu: CpuType, syntax: unknown): syntax is SyntaxVariant {
+  registerAllCpus(); // idempotent; hydrate() may run before any component registered them
+  return (
+    typeof syntax === "string" &&
+    hasCpu(cpu) &&
+    getCpu(cpu).syntaxProfiles.some((p) => p.variant === syntax)
+  );
+}
+
+/**
+ * A stored or shared (cpu, syntax) pair, if it is self-consistent. Whether the cpu is the
+ * machine's is settled by bindToMachineConfig once the config — async — has loaded.
+ */
+function validPair(cpu: unknown, syntax: unknown): { cpu: CpuType; syntaxVariant: SyntaxVariant } | null {
+  return isCpuType(cpu) && isSyntaxFor(cpu, syntax) ? { cpu, syntaxVariant: syntax } : null;
+}
+
+/** Load the first example for a machine and install it, if the user has not moved on. */
+function loadExampleInto(
+  machineId: string,
+  set: (partial: Partial<EditorState>) => void,
+  get: () => EditorState,
+): void {
+  void loadMachineConfig(machineId)
+    .then((config) => {
+      const example = config?.examples?.[0];
+      if (!example) return;
+      // The user may have switched again while this resolved.
+      if (get().machineId !== machineId) return;
+      const source = Array.isArray(example.source)
+        ? example.source.join("\n")
+        : example.source;
+      set({ source, dirty: false, assemblyResult: null, errors: [], fileName: null });
+    })
+    .catch(() => {
+      /* falls back to whatever placeholder switchMachine already set */
+    });
+}
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  source: WELCOME_SOURCE,
+  cpu: "z80",
+  syntaxVariant: "z80-zilog",
+  machineId: DEFAULT_MACHINE,
+  basicDialect: null,
+  assemblyResult: null,
+  errors: [],
+  assembling: false,
+  dirty: false,
+  fileName: null,
+  loadAddress: "0x4000",
+  defaultLoadAddress: "0x4000",
+
+  hydrated: false,
+
+  autoAssemble: false,
+
+  editorMode: "assembly",
+  basicSource: '10 REM Welcome to BASIC\n20 PRINT "HELLO WORLD"\n30 END\n',
+  basicCompileResult: null,
+  basicErrors: [],
+  basicDirty: false,
+  basicLog: [],
+
+  // --- Document lifecycle -------------------------------------------------
+
+  hydrate: () => {
+    if (get().hydrated) return;
+
+    const share = getShareDataFromUrl();
+    if (share) {
+      // Clear the hash so a refresh does not re-apply it over later edits.
+      window.history.replaceState(null, "", window.location.pathname);
+      if (get().applyShare(share)) {
+        set({ hydrated: true });
+        return;
+      }
+    }
+
+    const settings = validSettings(loadSettings());
+    if (!settings) {
+      set({ hydrated: true });
+      return;
+    }
+
+    const stored = loadSource(settings.machineId);
+    const storedBasic = loadBasicSource(settings.machineId);
+
+    // One set(): never render a frame where machineId is new and source is still old.
+    set({
+      ...(validPair(settings.cpu, settings.syntaxVariant) ?? {}),
+      machineId: settings.machineId,
+      basicDialect: null,
+      source: stored ?? WELCOME_SOURCE,
+      ...(storedBasic !== null ? { basicSource: storedBasic } : {}),
+      dirty: false,
+      basicDirty: false,
+      assemblyResult: null,
+      errors: [],
+      hydrated: true,
+    });
+  },
+
+  /**
+   * The single owner of the buffer↔machine binding: flush the outgoing document, then
+   * load the incoming one, in one synchronous step. Returns false if the switch was
+   * abandoned because the outgoing program could not be saved.
+   */
+  switchMachine: (id, cpu, syntax) => {
+    const s = get();
+    if (s.machineId === id) {
+      set({ cpu, syntaxVariant: syntax });
+      return true;
+    }
+
+    // 1. Flush. Synchronous, so there is no window in which the debounce could write the
+    //    outgoing source under the incoming machine's key.
+    if (s.dirty && s.hydrated) {
+      const result = saveSource(s.machineId, s.source);
+      if (!result.ok) {
+        // Never trade a write failure for silent loss — stay put and say so.
+        reportStorageFailure(result, "the current program");
+        useToastStore
+          .getState()
+          .addToast("Could not save the current program — machine not switched.", "error");
+        return false;
+      }
+    }
+
+    // 2. Load the target's own document.
+    const stored = loadSource(id);
+    const storedBasic = loadBasicSource(id);
+
+    set({
+      machineId: id,
+      basicDialect: null,
+      cpu,
+      syntaxVariant: syntax,
+      source: stored ?? WELCOME_SOURCE,
+      ...(storedBasic !== null ? { basicSource: storedBasic } : {}),
+      dirty: false,
+      basicDirty: false,
+      assemblyResult: null,
+      errors: [],
+      fileName: null,
+    });
+
+    // 3. Nothing stored for this machine — fall back to its first example. Deliberately
+    //    not the outgoing buffer: carrying that across is the cross-contamination this
+    //    method exists to remove.
+    if (stored === null) loadExampleInto(id, set, get);
+
+    return true;
+  },
+
+  replaceSource: (source, opts) =>
+    set({
+      source,
+      dirty: false,
+      assemblyResult: null,
+      errors: [],
+      ...(opts && "fileName" in opts ? { fileName: opts.fileName ?? null } : {}),
+    }),
+
+  replaceBasicSource: (source) =>
+    set({ basicSource: source, basicDirty: false, basicCompileResult: null, basicErrors: [] }),
+
+  openNamedSource: (name, source, machineId) => {
+    if (!isKnownMachine(machineId)) {
+      useToastStore
+        .getState()
+        .addToast(`"${name}" was saved for a machine this build does not have ("${machineId}").`, "error");
+      return false;
+    }
+    const s = get();
+    if (s.dirty && s.hydrated) {
+      const result = saveSource(s.machineId, s.source);
+      reportStorageFailure(result, "the current program");
+    }
+    // Set both together. Note this deliberately does NOT re-read the target machine's
+    // autosave — that would discard the file the user just chose to open. The cpu and
+    // syntax follow when the machine's config binds.
+    set({
+      machineId,
+      basicDialect: null,
+      source,
+      fileName: name,
+      dirty: false,
+      assemblyResult: null,
+      errors: [],
+    });
+    return true;
+  },
+
+  applyShare: (data) => {
+    if (!isKnownMachine(data.machineId)) {
+      useToastStore
+        .getState()
+        .addToast(`Shared link names an unknown machine ("${data.machineId}").`, "error");
+      return false;
+    }
+    set({
+      source: data.source,
+      machineId: data.machineId,
+      basicDialect: null,
+      ...(validPair(data.cpu, data.syntax) ?? {}),
+      fileName: "shared",
+      dirty: false,
+      assemblyResult: null,
+      errors: [],
+    });
+    useToastStore
+      .getState()
+      .addToast(
+        `Loaded shared program — editing it will replace your ${data.machineId} program.`,
+        "info",
+      );
+    return true;
+  },
+
+  markSaved: () => set({ dirty: false }),
+  markBasicSaved: () => set({ basicDirty: false }),
+
+  // --- Assembly actions ---------------------------------------------------
+
+  /** The only setter that marks the buffer dirty. Its sole caller is the editor's onChange. */
+  setSource: (source) => set({ source, dirty: true }),
+  setCpu: (cpu) => set({ cpu }),
+  setSyntaxVariant: (variant) => set({ syntaxVariant: variant }),
+  setMachineId: (id) => set({ machineId: id, basicDialect: null }),
+
+  bindToMachineConfig: (config) => {
+    // The config import is async; one for a machine the editor has already left loses.
+    if (get().machineId !== config.id) return;
+    const { cpu, syntaxVariant } = get();
+    // The machine's cpu is not negotiable; the syntax variant is, within that cpu's profiles.
+    const keepSyntax = cpu === config.cpu && isSyntaxFor(config.cpu, syntaxVariant);
+    set({
+      basicDialect: config.basicDialect ?? null,
+      cpu: config.cpu,
+      syntaxVariant: keepSyntax ? syntaxVariant : config.defaultSyntax,
+    });
+  },
+  // Deliberately does NOT clear `dirty`. It used to, which cancelled the pending
+  // auto-save timer (the effect early-returns when !dirty and its cleanup clears the
+  // timer), so edits made shortly before an assemble were never written.
+  setAssemblyResult: (result) =>
+    set({ assemblyResult: result, errors: result.errors, assembling: false }),
+  setAssembling: (assembling) => set({ assembling }),
+  setLoadAddress: (address) => set({ loadAddress: address }),
+  setDefaultLoadAddress: (address) => set({ defaultLoadAddress: address, loadAddress: address }),
+  setFileName: (name) => set({ fileName: name }),
+  saveFile: (name) => set({ fileName: name, dirty: false }),
+  loadFile: (name, source) => get().replaceSource(source, { fileName: name }),
+  loadExample: (machineId) => loadExampleInto(machineId, set, get),
+
+  // --- BASIC actions ------------------------------------------------------
+
+  setAutoAssemble: (autoAssemble) => set({ autoAssemble }),
+  setEditorMode: (mode) => set({ editorMode: mode }),
+  setBasicSource: (source) => set({ basicSource: source, basicDirty: true }),
+  setBasicCompileResult: (result) =>
+    set({ basicCompileResult: result, basicErrors: result.errors }),
+  appendBasicLog: (msg) => set((s) => ({ basicLog: [...s.basicLog.slice(-999), msg] })),
+  clearBasicLog: () => set({ basicLog: [] }),
+}));

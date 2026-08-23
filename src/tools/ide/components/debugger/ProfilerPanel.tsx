@@ -1,0 +1,116 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { hexWord } from "@/tools/ide/lib/hex";
+
+/**
+ * Instruction Cycle Profiler — shows which addresses consume the most CPU cycles.
+ * Built from the execution log data (accumulates cycle counts per address).
+ */
+export default function ProfilerPanel() {
+  const executionLog = useDebuggerStore((s) => s.executionLog);
+  const executionLogEnabled = useDebuggerStore((s) => s.executionLogEnabled);
+  const setExecutionLogEnabled = useDebuggerStore((s) => s.setExecutionLogEnabled);
+  const [topN, setTopN] = useState(20);
+
+  // Accumulate cycles per address from execution log
+  const profile = useMemo(() => {
+    const map = new Map<number, { address: number; cycles: number; count: number; mnemonic: string; operands: string }>();
+    let totalCycles = 0;
+
+    for (let i = 0; i < executionLog.length; i++) {
+      const entry = executionLog[i];
+      // Compute cycles for this instruction (delta from previous)
+      const prevCycle = i > 0 ? executionLog[i - 1].cycle : entry.cycle;
+      const delta = entry.cycle - prevCycle;
+      const cycles = delta > 0 ? delta : 4; // fallback to 4 if first entry
+
+      const existing = map.get(entry.address);
+      if (existing) {
+        existing.cycles += cycles;
+        existing.count++;
+      } else {
+        map.set(entry.address, { address: entry.address, cycles, count: 1, mnemonic: entry.mnemonic, operands: entry.operands });
+      }
+      totalCycles += cycles;
+    }
+
+    // Sort by cycles descending
+    const sorted = [...map.values()].sort((a, b) => b.cycles - a.cycles).slice(0, topN);
+    return { entries: sorted, totalCycles };
+  }, [executionLog, topN]);
+
+  if (!executionLogEnabled) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-500 text-xs">
+        <p>Enable execution logging to use the profiler</p>
+        <button
+          onClick={() => setExecutionLogEnabled(true)}
+          className="px-3 py-1.5 bg-[#3a5a7a] text-gray-200 rounded text-xs hover:bg-[#4a6a8a]"
+        >
+          Enable
+        </button>
+      </div>
+    );
+  }
+
+  if (executionLog.length === 0) {
+    return (
+      <div className="p-3 text-xs text-gray-500 italic">
+        Run or step to collect profiling data
+      </div>
+    );
+  }
+
+  const maxCycles = profile.entries[0]?.cycles ?? 1;
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Header */}
+      <div className="flex items-center gap-2 px-2 py-1 border-b border-[#2a2a4a] shrink-0 text-[10px]">
+        <span className="text-gray-400">Top</span>
+        <select
+          value={topN}
+          onChange={(e) => setTopN(parseInt(e.target.value))}
+          className="bg-[#2a2a4a] text-gray-300 border border-[#3a3a5a] rounded px-1 py-0 text-[10px] outline-none"
+        >
+          <option value={10}>10</option>
+          <option value={20}>20</option>
+          <option value={50}>50</option>
+        </select>
+        <span className="text-gray-400">hottest addresses</span>
+        <div className="flex-1" />
+        <span className="text-gray-500">{profile.totalCycles} total cycles</span>
+      </div>
+
+      {/* Profile entries */}
+      <div className="flex-1 min-h-0 overflow-auto px-2 py-1">
+        {profile.entries.map((entry) => {
+          const pct = profile.totalCycles > 0 ? (entry.cycles / profile.totalCycles) * 100 : 0;
+          const barWidth = (entry.cycles / maxCycles) * 100;
+          return (
+            <div key={entry.address} className="flex items-center gap-1 py-0.5 font-mono text-[10px] group hover:bg-[#2a2a4a] rounded px-1">
+              {/* Address */}
+              <span className="text-blue-400 w-10 shrink-0 text-right">{hexWord(entry.address)}</span>
+              {/* Instruction */}
+              <span className="text-cyan-300 w-8 shrink-0">{entry.mnemonic}</span>
+              <span className="text-gray-400 w-16 shrink-0 truncate">{entry.operands}</span>
+              {/* Bar */}
+              <div className="flex-1 h-2 bg-[#1a1a2e] rounded overflow-hidden">
+                <div
+                  className="h-full bg-orange-500/60 rounded"
+                  style={{ width: `${barWidth}%` }}
+                />
+              </div>
+              {/* Stats */}
+              <span className="text-yellow-300 w-12 text-right shrink-0">{entry.cycles}</span>
+              <span className="text-gray-500 w-10 text-right shrink-0">{pct.toFixed(1)}%</span>
+              <span className="text-gray-600 w-8 text-right shrink-0">×{entry.count}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

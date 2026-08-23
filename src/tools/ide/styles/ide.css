@@ -1,0 +1,41 @@
+/*
+ * Assembly IDE styles. Imported by the IDE view only: the dockable layout's
+ * theme plus the handful of display effects the emulator components use.
+ * The page-level rules the standalone app kept in its globals.css (body
+ * overflow, fonts, colours) are deliberately not carried over — the IDE root
+ * locks its own viewport and the site's globals.css owns the rest.
+ */
+@import "flexlayout-react/style/dark.css";
+@import "./flexlayout-dark.css";
+
+/* Thin scrollbars, scoped to the IDE instead of every element on the site */
+.ide-root,
+.ide-root * {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a5a #1a1a2e;
+}
+
+/* Seven-segment glow effect */
+.segment-glow {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+/* Terminal cursor blink */
+@keyframes cursor-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.cursor-blink {
+  animation: cursor-blink 1s step-end infinite;
+}
+
+/* Green phosphor glow */
+.phosphor-glow {
+  text-shadow: 0 0 4px currentColor, 0 0 8px currentColor;
+}
+
+/* LED glow effect */
+.led-on {
+  box-shadow: 0 0 4px 1px currentColor;
+}

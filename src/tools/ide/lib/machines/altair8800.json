@@ -1,0 +1,37 @@
+{
+  "id": "altair8800",
+  "name": "Altair 8800",
+  "description": "MITS Altair 8800 microcomputer with Intel 8080 CPU, 64KB RAM, and front panel interface.",
+  "cpu": "i8080",
+  "cpuLabel": "8080",
+  "defaultSyntax": "i8080-intel",
+  "clockSpeedHz": 2000000,
+  "components": [
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0x0000",
+        "size": "0x10000"
+      }
+    },
+    {
+      "type": "front-panel",
+      "id": "panel",
+      "config": {}
+    }
+  ],
+  "roms": [],
+  "programLoad": {
+    "address": "0x0000"
+  },
+  "display": {
+    "type": "front-panel",
+    "componentId": "panel"
+  },
+  "keyboard": {
+    "type": "front-panel",
+    "componentId": "panel"
+  },
+  "examples": [{"title": "Altair 8800 — LED Pattern", "source": "; Altair 8800 — Rotating LED Pattern\n; Output a rotating bit pattern to port 0xFF\n\n    ORG 0000H\n\nSTART:\n    MVI A,01H         ; start with bit 0\nLOOP:\n    OUT 0FFH          ; output to LEDs\n    RLC               ; rotate left\n    MVI B,0FFH        ; delay counter\nDELAY:\n    DCR B\n    JNZ DELAY\n    JMP LOOP          ; repeat forever\n"}]
+}

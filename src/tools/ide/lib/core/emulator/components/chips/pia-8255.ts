@@ -1,0 +1,122 @@
+import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseNum } from "@/tools/ide/lib/parse-num";
+
+/**
+ * Intel 8255 Programmable Peripheral Interface.
+ * Used by: MPF-1 (seven-segment display + keypad)
+ * Three 8-bit ports (A, B, C) with mode control.
+ */
+export class PIA8255 implements BusComponent {
+  readonly id: string;
+  readonly type = "pia-8255";
+  readonly category = "io" as const;
+  readonly portBase: number;
+  readonly ioPortRange: { start: number; end: number };
+
+  private portA = 0;
+  private portB = 0;
+  private portC = 0;
+  private control = 0x9b; // Default: all ports input, mode 0
+
+  // External input values
+  private inputA = 0;
+  private inputB = 0;
+  private inputC = 0;
+
+  // Callbacks
+  private onPortAWrite?: (value: number) => void;
+  private onPortBWrite?: (value: number) => void;
+  private onPortCWrite?: (value: number) => void;
+
+  constructor(id: string, config: Record<string, unknown>) {
+    this.id = id;
+    this.portBase = config.portBase !== undefined ? parseNum(config.portBase as string | number) : 0x80;
+    this.ioPortRange = { start: this.portBase, end: this.portBase + 3 };
+  }
+
+  ioRead(port: number): number | undefined {
+    const offset = port - this.portBase;
+    if (offset < 0 || offset > 3) return undefined;
+
+    switch (offset) {
+      case 0: // Port A
+        return this.isPortAInput() ? this.inputA : this.portA;
+      case 1: // Port B
+        return this.isPortBInput() ? this.inputB : this.portB;
+      case 2: // Port C
+        return this.getPortCValue();
+      case 3: // Control (write-only, but reads return last written)
+        return this.control;
+    }
+    return undefined;
+  }
+
+  ioWrite(port: number, value: number): boolean {
+    const offset = port - this.portBase;
+    if (offset < 0 || offset > 3) return false;
+
+    switch (offset) {
+      case 0:
+        this.portA = value;
+        this.onPortAWrite?.(value);
+        break;
+      case 1:
+        this.portB = value;
+        this.onPortBWrite?.(value);
+        break;
+      case 2:
+        this.portC = value;
+        this.onPortCWrite?.(value);
+        break;
+      case 3:
+        if (value & 0x80) {
+          // Mode set
+          this.control = value;
+          this.portA = this.portB = this.portC = 0;
+        } else {
+          // Bit set/reset on port C
+          const bit = (value >> 1) & 0x07;
+          if (value & 0x01) {
+            this.portC |= (1 << bit);
+          } else {
+            this.portC &= ~(1 << bit);
+          }
+          this.onPortCWrite?.(this.portC);
+        }
+        break;
+    }
+    return true;
+  }
+
+  reset(): void {
+    this.portA = this.portB = this.portC = 0;
+    this.control = 0x9b;
+    this.inputA = this.inputB = this.inputC = 0;
+  }
+
+  getState(): Record<string, unknown> {
+    return {
+      portA: this.portA,
+      portB: this.portB,
+      portC: this.portC,
+      control: this.control,
+    };
+  }
+
+  setPortAInput(value: number): void { this.inputA = value & 0xff; }
+  setPortBInput(value: number): void { this.inputB = value & 0xff; }
+  setPortCInput(value: number): void { this.inputC = value & 0xff; }
+
+  onWritePortA(cb: (v: number) => void): void { this.onPortAWrite = cb; }
+  onWritePortB(cb: (v: number) => void): void { this.onPortBWrite = cb; }
+  onWritePortC(cb: (v: number) => void): void { this.onPortCWrite = cb; }
+
+  private isPortAInput(): boolean { return !!(this.control & 0x10); }
+  private isPortBInput(): boolean { return !!(this.control & 0x02); }
+
+  private getPortCValue(): number {
+    const upper = (this.control & 0x08) ? (this.inputC & 0xf0) : (this.portC & 0xf0);
+    const lower = (this.control & 0x01) ? (this.inputC & 0x0f) : (this.portC & 0x0f);
+    return upper | lower;
+  }
+}

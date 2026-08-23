@@ -1,0 +1,258 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { DEBUG_PANEL_IDS, ASSEMBLY_PANEL_IDS, BASIC_PANEL_IDS, EMULATOR_PANEL_IDS } from "@/tools/ide/lib/default-layout";
+import { ResetIcon, PowerIcon, TurboIcon } from "./icons";
+import { useDisplayStore } from "@/tools/ide/store/display-store";
+import { saveNamedSource, loadNamedSource } from "@/tools/ide/lib/persistence";
+import LoadModal from "./LoadModal";
+import ExampleModal from "./ExampleModal";
+import type { ExampleProgram } from "@/tools/ide/lib/types/machine-config";
+import MachineDropdown from "./MachineDropdown";
+import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
+import { encodeShareUrl } from "@/tools/ide/lib/url-share";
+import SettingsModal from "./SettingsModal";
+import ToolbarToolsMenu from "./ToolbarToolsMenu";
+import ToolbarViewMenu from "./ToolbarViewMenu";
+
+import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+
+import { copyToClipboard } from "@/tools/ide/lib/clipboard";
+import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
+registerAllCpus();
+
+export default function Toolbar() {
+  const {
+    machineId, source, fileName, loadExample, saveFile,
+    switchMachine, openNamedSource, replaceSource, replaceBasicSource,
+  } = useEditorStore();
+  const editorMode = useEditorStore((s) => s.editorMode);
+  const setEditorMode = useEditorStore((s) => s.setEditorMode);
+  const hasBasic = useEditorStore((s) => s.basicDialect) !== null;
+  const { runState } = useEmulatorStore();
+  const { getVisiblePanelIds, toggleDebugPanels, toggleAssemblyPanels, toggleBasicPanels, toggleEmulatorPanels } = useLayoutStore();
+  const { onMachineReset, onPowerToggle, onBuildAndRun, onAssemble } = useActionsStore();
+  const { fullSpeed, setFullSpeed } = useDisplayStore();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loadModalOpen, setLoadModalOpen] = useState(false);
+  const [exampleModalOpen, setExampleModalOpen] = useState(false);
+  const [exampleList, setExampleList] = useState<ExampleProgram[]>([]);
+  const [exampleMachineName, setExampleMachineName] = useState("");
+
+  const handleExampleClick = useCallback(async () => {
+    try {
+      const config = await loadMachineConfig(machineId);
+      if (!config) throw new Error(`unknown machine ${machineId}`);
+      const currentMode = useEditorStore.getState().editorMode;
+      const examples = (currentMode === "basic" ? config.basicExamples : config.examples) ?? [];
+      if (examples.length === 0) {
+        if (currentMode !== "basic") loadExample(machineId);
+        return;
+      }
+      const normalized = examples.map((ex) => ({
+        ...ex,
+        source: Array.isArray(ex.source) ? ex.source.join("\n") : ex.source,
+      }));
+      setExampleList(normalized as ExampleProgram[]);
+      setExampleMachineName((config.name ?? machineId) + (currentMode === "basic" ? " BASIC" : ""));
+      setExampleModalOpen(true);
+    } catch {
+      if (editorMode !== "basic") loadExample(machineId);
+    }
+  }, [machineId, editorMode, loadExample]);
+
+  const visibleIds = getVisiblePanelIds();
+  const debugVisible = visibleIds.some((id) => (DEBUG_PANEL_IDS as readonly string[]).includes(id));
+  const assemblyVisible = visibleIds.some((id) => (ASSEMBLY_PANEL_IDS as readonly string[]).includes(id));
+  const basicVisible = visibleIds.some((id) => (BASIC_PANEL_IDS as readonly string[]).includes(id));
+  const emulatorVisible = visibleIds.some((id) => (EMULATOR_PANEL_IDS as readonly string[]).includes(id));
+
+  const isOn = runState !== "stopped";
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5 bg-[#1a1a2e] border-b border-[#2a2a4a] text-sm">
+      {/* Power / Reset / Turbo */}
+      <button
+        onClick={onPowerToggle ?? undefined}
+        className={`w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 ${isOn ? "text-green-400" : "text-gray-400"}`}
+        title={isOn ? "Power Off" : "Power On"}
+        aria-label={isOn ? "Power Off" : "Power On"}
+      >
+        <PowerIcon />
+      </button>
+      <button
+        onClick={onMachineReset ?? undefined}
+        disabled={runState !== "running"}
+        className="w-7 h-7 flex items-center justify-center rounded text-gray-300 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        title="Machine Reset"
+        aria-label="Machine Reset"
+      >
+        <ResetIcon />
+      </button>
+      <button
+        onClick={() => setFullSpeed(!fullSpeed)}
+        className={`w-7 h-7 flex items-center justify-center rounded ${fullSpeed ? "text-yellow-400 bg-white/5" : "text-gray-500 hover:bg-white/10"}`}
+        title={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
+        aria-label={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
+      >
+        <TurboIcon />
+      </button>
+
+      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+
+      {/* Machine Selector */}
+      <MachineDropdown
+        value={machineId}
+        // switchMachine owns the flush-then-load; setting the three fields individually
+        // left the outgoing source in the buffer, which auto-save then wrote under the
+        // incoming machine's key.
+        onChange={(m) => { switchMachine(m.id, m.cpu, m.defaultSyntax); }}
+      />
+
+      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+
+      {/* Build actions */}
+      <button
+        onClick={onBuildAndRun ?? undefined}
+        className="px-2 py-0.5 bg-green-800/40 text-green-300 hover:bg-green-700/50 rounded text-sm border border-green-700/30"
+        title="Build & Run (Ctrl+Shift+B)"
+      >
+        &#9654; Build &amp; Run
+      </button>
+      <button
+        onClick={onAssemble ?? undefined}
+        className="px-2 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        title="Assemble only (Ctrl+B)"
+      >
+        Assemble
+      </button>
+
+      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+
+      {/* File operations */}
+      <button onClick={handleExampleClick} className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm" title="Load example program">
+        Example
+      </button>
+      <button
+        onClick={() => {
+          const name = window.prompt("Save as:", fileName ?? "");
+          if (!name?.trim()) return;
+          // Only mark the buffer saved if the write actually landed — saveFile clears
+          // `dirty`, which would otherwise tell the user their work is safe when it is not.
+          const result = saveNamedSource(name.trim(), source, machineId);
+          reportStorageFailure(result, `"${name.trim()}"`);
+          if (result.ok) saveFile(name.trim());
+        }}
+        className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        title="Save source to browser storage"
+      >
+        Save
+      </button>
+      <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm" title="Load saved source">
+        Load
+      </button>
+      <button
+        onClick={() => {
+          const { source: src, machineId: mid, cpu: c, syntaxVariant: sv } = useEditorStore.getState();
+          const url = encodeShareUrl({ source: src, machineId: mid, cpu: c, syntax: sv });
+          void copyToClipboard(url, "Share URL copied to clipboard!");
+        }}
+        className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        title="Copy shareable URL to clipboard"
+      >
+        Share
+      </button>
+
+      <ToolbarToolsMenu />
+
+      <div className="flex-1" />
+
+      {/* Settings */}
+      <button
+        onClick={() => setSettingsOpen(true)}
+        className="px-2 py-0.5 rounded text-sm text-gray-400 hover:text-gray-200 hover:bg-white/10"
+        title="Settings"
+        aria-label="Settings"
+      >
+        <svg width={14} height={14} viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 10a2 2 0 100-4 2 2 0 000 4z" />
+          <path fillRule="evenodd" d="M6.5 1a.5.5 0 00-.5.5v.7a5.5 5.5 0 00-1.7.7l-.5-.5a.5.5 0 00-.7 0l-1.1 1.1a.5.5 0 000 .7l.5.5A5.5 5.5 0 001.8 6.5H1a.5.5 0 00-.5.5v1.5a.5.5 0 00.5.5h.7a5.5 5.5 0 00.7 1.7l-.5.5a.5.5 0 000 .7l1.1 1.1a.5.5 0 00.7 0l.5-.5a5.5 5.5 0 001.7.7v.7a.5.5 0 00.5.5h1.5a.5.5 0 00.5-.5v-.7a5.5 5.5 0 001.7-.7l.5.5a.5.5 0 00.7 0l1.1-1.1a.5.5 0 000-.7l-.5-.5a5.5 5.5 0 00.7-1.7h.7a.5.5 0 00.5-.5V7a.5.5 0 00-.5-.5h-.7a5.5 5.5 0 00-.7-1.7l.5-.5a.5.5 0 000-.7L12.1 2.5a.5.5 0 00-.7 0l-.5.5a5.5 5.5 0 00-1.7-.7v-.7A.5.5 0 008.5 1h-2zM8 12a4 4 0 100-8 4 4 0 000 8z" clipRule="evenodd" />
+        </svg>
+      </button>
+
+      <ToolbarViewMenu />
+
+      {/* Panel Toggle Buttons */}
+      <button
+        onClick={() => {
+          if (editorMode !== "assembly") setEditorMode("assembly");
+          const vis = getVisiblePanelIds();
+          if (!(ASSEMBLY_PANEL_IDS as readonly string[]).some(id => vis.includes(id))) toggleAssemblyPanels();
+        }}
+        className={`px-3 py-0.5 rounded text-sm ${assemblyVisible && editorMode === "assembly" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+      >
+        Assembly
+      </button>
+      {hasBasic && (
+        <button
+          onClick={() => {
+            if (editorMode !== "basic") setEditorMode("basic");
+            const vis = getVisiblePanelIds();
+            if (!(BASIC_PANEL_IDS as readonly string[]).some(id => vis.includes(id))) toggleBasicPanels();
+          }}
+          className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+        >
+          Basic
+        </button>
+      )}
+      <button
+        onClick={() => toggleEmulatorPanels()}
+        className={`px-3 py-0.5 rounded text-sm ${emulatorVisible ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+      >
+        Emulator
+      </button>
+      <button
+        onClick={() => toggleDebugPanels()}
+        className={`px-3 py-0.5 rounded text-sm ${debugVisible ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+      >
+        Debug
+      </button>
+
+      {/* Modals */}
+      {loadModalOpen && (
+        <LoadModal
+          onLoad={(name) => {
+            const data = loadNamedSource(name);
+            // One action so machineId and source can never be applied in separate
+            // renders — and so the outgoing buffer is flushed first.
+            // A refused file (unknown machine) leaves the modal open to pick another.
+            if (data && !openNamedSource(name, data.source, data.machineId)) return;
+            setLoadModalOpen(false);
+          }}
+          onClose={() => setLoadModalOpen(false)}
+        />
+      )}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+      {exampleModalOpen && (
+        <ExampleModal
+          examples={exampleList}
+          machineName={exampleMachineName}
+          onSelect={(exampleSource) => {
+            if (editorMode === "basic") {
+              replaceBasicSource(exampleSource);
+            } else {
+              replaceSource(exampleSource, { fileName: null });
+            }
+            setExampleModalOpen(false);
+          }}
+          onClose={() => setExampleModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

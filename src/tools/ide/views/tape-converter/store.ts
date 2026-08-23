@@ -1,0 +1,325 @@
+import { create } from "zustand";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { ConversionResult } from "./types";
+import {
+  detectAndParse,
+  transitionsToWav,
+  transitionsToCsw,
+  decodeWithEncoding,
+  reEncode,
+  getImpliedEncoding,
+  estimateDuration,
+  ensureFormatsRegistered,
+} from "./convert";
+import { encodingAdapters } from "./encoding-adapters";
+import { detectAndDetokenize } from "./basic-detokenizers";
+import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { readFileBytes } from "@/tools/ide/lib/read-file";
+
+interface TapeConverterState {
+  // Input
+  inputFileName: string | null;
+  inputFileSize: number;
+  formatId: string | null;
+  formatName: string | null;
+  parseError: string | null;
+  transitionCount: number;
+  estimatedDurationSec: number;
+  parsedClockHz: number;
+
+  // Tier 2 source decoding
+  sourceEncodingId: string | null;
+  decodedBytes: Uint8Array | null;
+  decodeError: string | null;
+
+  // Content tab
+  activeTab: "waveform" | "hex" | "basic";
+
+  // BASIC
+  basicListing: string | null;
+  basicVariant: string | null;
+
+  // Conversion. The cache holds size and filename only — a WAV of a long tape is tens of
+  // megabytes, so bytes are regenerated when a download is requested.
+  convertingId: string | null;
+  conversionCache: Map<string, ConversionResult>;
+  conversionErrors: Map<string, string>;
+
+  // Non-reactive refs (large data)
+  _transitions: Transition[] | null;
+  _inputData: Uint8Array | null;
+
+  // Actions
+  loadFile: (file: File) => void;
+  setSourceEncoding: (id: string | null) => void;
+  setActiveTab: (tab: "waveform" | "hex" | "basic") => void;
+  runConversion: (key: string) => void;
+  convertDirect: (formatId: "wav" | "csw") => void;
+  convertReEncoded: (targetId: string, outputFormat: "wav" | "csw") => void;
+  convertAll: () => Promise<void>;
+  downloadResult: (key: string) => void;
+  reset: () => void;
+}
+
+/** Inputs a conversion needs, as a snapshot so the builder is pure and testable. */
+export type ConversionInputs = Pick<
+  TapeConverterState,
+  "inputFileName" | "parsedClockHz" | "_transitions" | "decodedBytes"
+>;
+
+/**
+ * Render the bytes for a conversion key: `direct-<wav|csw>` re-samples the source
+ * transitions; `re-<adapterId>-<wav|csw>` re-encodes the decoded bytes with another system's
+ * encoding. Pure, synchronous and free of side effects.
+ */
+export function buildConversion(
+  state: ConversionInputs,
+  key: string,
+): { bytes: Uint8Array; filename: string } | { error: string } {
+  const baseName = state.inputFileName?.replace(/\.[^.]+$/, "") ?? "tape";
+  const render = (transitions: Transition[], clockHz: number, format: "wav" | "csw") =>
+    format === "wav" ? transitionsToWav(transitions, clockHz) : transitionsToCsw(transitions, clockHz);
+
+  const direct = key.match(/^direct-(wav|csw)$/);
+  if (direct) {
+    if (!state._transitions) return { error: "No tape loaded" };
+    const format = direct[1] as "wav" | "csw";
+    return { bytes: render(state._transitions, state.parsedClockHz, format), filename: `${baseName}.${format}` };
+  }
+
+  const re = key.match(/^re-(.+)-(wav|csw)$/);
+  if (re) {
+    if (!state.decodedBytes) return { error: "No decoded data to re-encode" };
+    const [, targetId, format] = re as [string, string, "wav" | "csw"];
+    const reResult = reEncode(state.decodedBytes, targetId);
+    if ("error" in reResult) return reResult;
+    return {
+      bytes: render(reResult.transitions, reResult.clockHz, format),
+      filename: `${baseName}_${targetId}.${format}`,
+    };
+  }
+
+  return { error: `Unknown conversion: ${key}` };
+}
+
+/** Let the browser paint between conversions; each one can take hundreds of milliseconds. */
+const yieldToEventLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
+  inputFileName: null,
+  inputFileSize: 0,
+  formatId: null,
+  formatName: null,
+  parseError: null,
+  transitionCount: 0,
+  estimatedDurationSec: 0,
+  parsedClockHz: 0,
+  sourceEncodingId: null,
+  decodedBytes: null,
+  decodeError: null,
+  activeTab: "waveform",
+  basicListing: null,
+  basicVariant: null,
+  convertingId: null,
+  conversionCache: new Map(),
+  conversionErrors: new Map(),
+  _transitions: null,
+  _inputData: null,
+
+  /** Run one conversion under the `convertingId` marker, recording its outcome. */
+  runConversion(key: string): void {
+    const state = get();
+    if (state.conversionCache.has(key) || state.conversionErrors.has(key)) return;
+    set({ convertingId: key });
+    try {
+      const result = buildConversion(state, key);
+      if ("error" in result) {
+        set({ conversionErrors: new Map(get().conversionErrors).set(key, result.error) });
+        return;
+      }
+      const cache = new Map(get().conversionCache);
+      cache.set(key, { filename: result.filename, size: result.bytes.length });
+      set({ conversionCache: cache });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      set({ conversionErrors: new Map(get().conversionErrors).set(key, message) });
+    } finally {
+      set({ convertingId: null });
+    }
+  },
+
+  loadFile: (file: File) => {
+    ensureFormatsRegistered();
+    readFileBytes(file).then((data) => {
+      const result = detectAndParse(data, file.name);
+
+      if ("error" in result) {
+        set({
+          inputFileName: file.name,
+          inputFileSize: data.length,
+          formatId: null,
+          formatName: null,
+          parseError: result.error,
+          transitionCount: 0,
+          estimatedDurationSec: 0,
+          parsedClockHz: 0,
+          sourceEncodingId: null,
+          decodedBytes: null,
+          decodeError: null,
+          basicListing: null,
+          basicVariant: null,
+          conversionCache: new Map(),
+          conversionErrors: new Map(),
+          _transitions: null,
+          _inputData: data,
+          activeTab: "waveform",
+        });
+        return;
+      }
+
+      const implied = getImpliedEncoding(result.formatId);
+      let decoded: Uint8Array | null = null;
+      let decError: string | null = null;
+
+      if (implied) {
+        const decResult = decodeWithEncoding(result.transitions, implied, result.clockHz);
+        if (decResult instanceof Uint8Array) {
+          decoded = decResult;
+        } else {
+          decError = decResult.error;
+        }
+      }
+
+      let basicListing: string | null = null;
+      let basicVariant: string | null = null;
+      if (decoded && decoded.length > 0) {
+        const basicResult = detectAndDetokenize(decoded, implied);
+        if (basicResult) {
+          basicListing = basicResult.listing;
+          basicVariant = basicResult.name;
+        }
+      }
+
+      set({
+        inputFileName: file.name,
+        inputFileSize: data.length,
+        formatId: result.formatId,
+        formatName: result.formatName,
+        parseError: null,
+        transitionCount: result.transitions.length,
+        estimatedDurationSec: estimateDuration(result.transitions, result.clockHz),
+        parsedClockHz: result.clockHz,
+        sourceEncodingId: implied,
+        decodedBytes: decoded,
+        decodeError: decError,
+        basicListing,
+        basicVariant,
+        conversionCache: new Map(),
+        conversionErrors: new Map(),
+        _transitions: result.transitions,
+        _inputData: data,
+        activeTab: "waveform",
+      });
+    }, (e: Error) => {
+      // The read itself failed: the file's name and the reason are all there is to show.
+      get().reset();
+      set({ inputFileName: file.name, parseError: e.message });
+    });
+  },
+
+  setSourceEncoding: (id: string | null) => {
+    const state = get();
+    if (!state._transitions) return;
+
+    let decoded: Uint8Array | null = null;
+    let decError: string | null = null;
+
+    if (id) {
+      const result = decodeWithEncoding(state._transitions, id, state.parsedClockHz);
+      if (result instanceof Uint8Array) {
+        decoded = result;
+      } else {
+        decError = result.error;
+      }
+    }
+
+    let basicListing: string | null = null;
+    let basicVariant: string | null = null;
+    if (decoded && decoded.length > 0) {
+      const basicResult = detectAndDetokenize(decoded, id);
+      if (basicResult) {
+        basicListing = basicResult.listing;
+        basicVariant = basicResult.name;
+      }
+    }
+
+    set({
+      sourceEncodingId: id,
+      decodedBytes: decoded,
+      decodeError: decError,
+      basicListing,
+      basicVariant,
+      conversionCache: new Map(), // Clear cache on encoding change
+      conversionErrors: new Map(),
+    });
+  },
+
+  setActiveTab: (tab) => set({ activeTab: tab }),
+
+  convertDirect: (formatId) => {
+    get().runConversion(`direct-${formatId}`);
+  },
+
+  convertReEncoded: (targetId, outputFormat) => {
+    get().runConversion(`re-${targetId}-${outputFormat}`);
+  },
+
+  convertAll: async () => {
+    if (!get()._transitions) return;
+    const keys = ["direct-wav", "direct-csw"];
+    if (get().decodedBytes) {
+      for (const adapter of encodingAdapters) keys.push(`re-${adapter.id}-wav`, `re-${adapter.id}-csw`);
+    }
+    for (const key of keys) {
+      if (!get()._transitions) return; // the tape was replaced or cleared mid-run
+      await yieldToEventLoop();
+      get().runConversion(key);
+    }
+  },
+
+  downloadResult: (key) => {
+    const result = buildConversion(get(), key);
+    if ("error" in result) {
+      set({ conversionErrors: new Map(get().conversionErrors).set(key, result.error) });
+      return;
+    }
+    triggerDownload(
+      new Blob([result.bytes.buffer as ArrayBuffer], { type: "application/octet-stream" }),
+      result.filename,
+    );
+  },
+
+  reset: () => {
+    set({
+      inputFileName: null,
+      inputFileSize: 0,
+      formatId: null,
+      formatName: null,
+      parseError: null,
+      transitionCount: 0,
+      estimatedDurationSec: 0,
+      parsedClockHz: 0,
+      sourceEncodingId: null,
+      decodedBytes: null,
+      decodeError: null,
+      activeTab: "waveform",
+      basicListing: null,
+      basicVariant: null,
+      convertingId: null,
+      conversionCache: new Map(),
+      conversionErrors: new Map(),
+      _transitions: null,
+      _inputData: null,
+    });
+  },
+}));

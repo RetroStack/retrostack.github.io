@@ -1,0 +1,516 @@
+"use client";
+
+import "@/tools/ide/styles/ide.css";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import Toolbar from "@/tools/ide/components/ui/Toolbar";
+import StatusBar from "@/tools/ide/components/ui/StatusBar";
+import RomUploadDialog from "@/tools/ide/components/ui/RomUploadDialog";
+import KeyboardShortcutsModal from "@/tools/ide/components/ui/KeyboardShortcutsModal";
+import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
+import DockableLayout from "@/tools/ide/components/layout/DockableLayout";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useDebuggerStore, setWriteMemory, setRefreshMemory } from "@/tools/ide/store/debugger-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useDisplayStore } from "@/tools/ide/store/display-store";
+import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
+import { assemble } from "@/tools/ide/lib/assembler-service";
+import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
+import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
+import { expandMacros, buildMacroVars } from "@/tools/ide/lib/macro-expand";
+import { useAutoSave } from "@/tools/ide/lib/auto-save";
+import { downloadBinary, downloadSource } from "@/tools/ide/lib/persistence";
+import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
+import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { getCpu } from "@/tools/ide/lib/cpu/registry";
+import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
+
+export function Page() {
+  const { source, syntaxVariant, machineId, assemblyResult, setAssemblyResult, setAssembling } =
+    useEditorStore();
+  const hydrated = useEditorStore((s) => s.hydrated);
+  const runState = useEmulatorStore((s) => s.runState);
+  const missingRoms = useEmulatorStore((s) => s.missingRoms);
+  const worker = useEmulatorWorker();
+  const [machineConfig, setMachineConfig] = useState<MachineConfig | null>(null);
+  const [dialogMissing, setDialogMissing] = useState<string[]>([]);
+  const [charRomOverride, setCharRomOverride] = useState<Uint8Array | null>(null);
+  const [lowercaseMod, setLowercaseMod] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const romLoadAttempted = useRef(false);
+
+  // Read persisted state back BEFORE auto-save is registered. Effect order alone is not
+  // the guarantee — the store's `hydrated` flag is — but registering hydrate first means
+  // the flag flips in the same commit, so nothing is skipped on the first pass.
+  useEffect(() => {
+    useEditorStore.getState().hydrate();
+  }, []);
+
+  // Auto-save
+  useAutoSave();
+
+  // Auto-assemble on source change (when enabled)
+  const autoAssembleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const unsub = useEditorStore.subscribe((state, prevState) => {
+      if (!state.autoAssemble) return;
+      if (state.source !== prevState.source || state.basicSource !== prevState.basicSource) {
+        if (autoAssembleTimerRef.current) clearTimeout(autoAssembleTimerRef.current);
+        autoAssembleTimerRef.current = setTimeout(() => {
+          useActionsStore.getState().onAssemble?.();
+        }, 1000);
+      }
+    });
+    return () => { unsub(); if (autoAssembleTimerRef.current) clearTimeout(autoAssembleTimerRef.current); };
+  }, []);
+
+  // Load machine when machineId changes.
+  //
+  // Gated on `hydrated`: the first render carries the store's DEFAULT machineId, and
+  // hydrate() replaces it in a later commit — so without the gate every page load booted
+  // the default machine, then booted the persisted one on top of it. Two machines per
+  // load, and the first one's ROM fetches raced the second one's.
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    romLoadAttempted.current = false;
+    setDialogMissing([]);
+    setCharRomOverride(null);
+    setLowercaseMod(false);
+    loadMachineConfig(machineId).then((config) => {
+      // The config import is async, so a fast second switch can resolve out of order and
+      // hand the worker the machine the user just navigated away from.
+      if (cancelled || !config) return;
+      setMachineConfig(config);
+      useEditorStore.getState().bindToMachineConfig(config);
+      if (config.programLoad?.address) {
+        useEditorStore.getState().setDefaultLoadAddress(String(config.programLoad.address));
+      }
+      worker.loadMachine(JSON.stringify(config));
+    });
+    return () => { cancelled = true; };
+  }, [machineId, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When worker reports missing ROMs, try auto-loading from IndexedDB/fetch
+  useEffect(() => {
+    if (missingRoms.length === 0 || !machineConfig || romLoadAttempted.current) return;
+    romLoadAttempted.current = true;
+
+    loadMachineRoms(machineConfig, (componentId, data) => {
+      worker.loadRomBuffer(componentId, data);
+    })
+      .then((report) => {
+        setDialogMissing(report.missing);
+        // A ROM that came back as an HTML error page or an empty body is not "missing" —
+        // it is misconfigured, and saying so is more useful than an upload prompt.
+        for (const problem of report.errors) {
+          useToastStore.getState().addToast(problem, "error");
+        }
+      })
+      .catch((e) => {
+        useToastStore
+          .getState()
+          .addToast(`ROM loading failed: ${e instanceof Error ? e.message : String(e)}`, "error");
+      });
+  }, [missingRoms, machineConfig, worker]);
+
+  /**
+   * Assemble (or compile) the current buffer and push the result into the worker.
+   *
+   * `resetFirst` resets the machine AFTER a successful build and BEFORE the program is
+   * loaded. Order matters: machine.reset() clears RAM, so Build & Run used to load the
+   * program and then immediately erase it, starting the CPU on an empty machine. Doing it
+   * here rather than in the caller also means a failed build resets nothing.
+   *
+   * Returns whether the build succeeded, so callers can decide whether to start.
+   */
+  const buildAndLoad = useCallback((resetFirst: boolean): boolean => {
+    const editorState = useEditorStore.getState();
+
+    if (editorState.editorMode === "basic") {
+      // --- BASIC compilation path ---
+      setAssembling(true);
+      const dialect = editorState.basicDialect ? getDialect(editorState.basicDialect) : undefined;
+      if (!dialect) {
+        setAssembling(false);
+        return false;
+      }
+      const result = compileBasic(editorState.basicSource, dialect.id);
+      editorState.setBasicCompileResult(result);
+      setAssembling(false);
+
+      if (!result.success) {
+        useToastStore.getState().addToast(`BASIC: ${result.errors.length} error(s)`, "error");
+      }
+
+      if (result.success && result.binary.length > 0) {
+        useToastStore.getState().addToast(`BASIC compiled (${result.binary.length} bytes)`, "success");
+        // Store BASIC source map for debugging
+        useDebuggerStore.getState().setBasicSourceMap(result.sourceMap);
+
+        if (resetFirst) worker.send({ type: "reset" });
+        worker.send({
+          type: "loadBasicProgram",
+          binary: result.binary.buffer as ArrayBuffer,
+          address: result.loadAddress,
+          patches: result.systemPatches,
+          autoRun: false,
+        });
+
+        // Refresh debug panels
+        const dbg = useDebuggerStore.getState();
+        worker.send({
+          type: "readMemory",
+          address: dbg.memoryViewAddress,
+          length: dbg.memoryViewSize,
+          space: dbg.activeAddressSpace,
+        });
+        worker.send({ type: "refreshDebugInfo" });
+      }
+      return result.success;
+    } else {
+      // --- Assembly compilation path ---
+      setAssembling(true);
+      const vars = buildMacroVars(editorState.loadAddress, machineConfig);
+      const expandedSource = expandMacros(source, vars);
+      const result = assemble(expandedSource, syntaxVariant);
+      setAssemblyResult(result);
+
+      if (!result.success) {
+        useToastStore.getState().addToast(`Assembly: ${result.errors.length} error(s)`, "error");
+      }
+
+      if (result.success && result.binary.length > 0) {
+        useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)`, "success");
+        const addrStr = editorState.loadAddress;
+        const parsed = parseInt(addrStr, addrStr.toLowerCase().startsWith("0x") ? 16 : 10);
+        const effectiveAddress = !isNaN(parsed) ? parsed & 0xffff : result.origin;
+        if (resetFirst) worker.send({ type: "reset" });
+        worker.loadProgram(result.binary, effectiveAddress);
+
+        // Refresh memory panel and disassembly to reflect newly loaded program
+        const dbg = useDebuggerStore.getState();
+        worker.send({
+          type: "readMemory",
+          address: dbg.memoryViewAddress,
+          length: dbg.memoryViewSize,
+          space: dbg.activeAddressSpace,
+        });
+        worker.send({ type: "refreshDebugInfo" });
+
+        // Re-resolve breakpoint addresses from the new sourceMap
+        const lineToAddr = new Map<number, number>();
+        for (const entry of result.sourceMap) {
+          if (!lineToAddr.has(entry.line)) {
+            lineToAddr.set(entry.line, entry.address);
+          }
+        }
+        useDebuggerStore.getState().resolveAddresses(lineToAddr);
+      }
+      return result.success;
+    }
+  }, [source, syntaxVariant, setAssembling, setAssemblyResult, worker, machineConfig]);
+
+  const handleAssemble = useCallback(() => { buildAndLoad(false); }, [buildAndLoad]);
+
+  const handleRun = useCallback(() => {
+    const currentRunState = useEmulatorStore.getState().runState;
+    // Run in BASIC mode used to read assemblyResult, which the BASIC path never sets — so
+    // it always saw a stale (usually absent) result and returned without starting.
+    if (currentRunState === "stopped" && !buildAndLoad(false)) return;
+    worker.start();
+  }, [buildAndLoad, worker]);
+
+  const handleBuildAndRun = useCallback(() => {
+    if (!buildAndLoad(true)) return;
+    worker.start();
+  }, [buildAndLoad, worker]);
+
+  const handlePowerToggle = useCallback(() => {
+    const currentRunState = useEmulatorStore.getState().runState;
+    worker.send({ type: "reset" });
+    // postMessage preserves order, so the worker processes the reset before the start.
+    // The 50ms setTimeout this replaces was a guess, and it left a window in which the
+    // machine was reset but not yet running.
+    if (currentRunState === "stopped") worker.start();
+  }, [worker]);
+
+  const handleRomUploaded = useCallback(
+    (componentId: string, data: Uint8Array) => {
+      worker.loadRomBuffer(componentId, data);
+      setDialogMissing((prev) => prev.filter((id) => id !== componentId));
+    },
+    [worker],
+  );
+
+  const handleConfigRomChange = useCallback(
+    (componentId: string, data: Uint8Array) => {
+      worker.loadRomBuffer(componentId, data);
+    },
+    [worker],
+  );
+
+  const handleCharRomChange = useCallback((data: Uint8Array | null) => {
+    setCharRomOverride(data);
+  }, []);
+
+  // Register writeMemory + refreshMemory callbacks for the memory panel
+  useEffect(() => {
+    setWriteMemory((address: number, data: number[]) => {
+      const s = useDebuggerStore.getState();
+      worker.send({ type: "debugWriteMemory", address, data, space: s.activeAddressSpace });
+      worker.send({ type: "readMemory", address: s.memoryViewAddress, length: s.memoryViewSize, space: s.activeAddressSpace });
+    });
+    setRefreshMemory(() => {
+      const s = useDebuggerStore.getState();
+      worker.send({ type: "readMemory", address: s.memoryViewAddress, length: s.memoryViewSize, space: s.activeAddressSpace });
+    });
+    return () => {
+      setWriteMemory(null);
+      setRefreshMemory(null);
+    };
+  }, [worker]);
+
+  // Sync fullSpeed from display store to worker
+  useEffect(() => {
+    const unsub = useDisplayStore.subscribe((state) => {
+      worker.send({ type: "setThrottle", enabled: !state.fullSpeed });
+    });
+    return unsub;
+  }, [worker]);
+
+  // Set cpuEndianness, request memory map, set named regions when machine config changes
+  useEffect(() => {
+    if (!machineConfig) return;
+    try {
+      const cpuDef = getCpu(machineConfig.cpu);
+      useDebuggerStore.getState().setCpuEndianness(cpuDef.endianness);
+    } catch {
+      // CPU not registered yet, default is fine
+    }
+    worker.send({ type: "getMemoryMap" });
+    worker.send({ type: "getAddressSpaces" });
+    if (machineConfig.memoryRegions) {
+      const parseHex = (v: string | number) =>
+        typeof v === "number" ? v : parseInt(v, v.startsWith("0x") ? 16 : 10);
+      useDebuggerStore.getState().setNamedRegions(
+        machineConfig.memoryRegions.map((r) => ({
+          label: r.label,
+          address: parseHex(r.start),
+        }))
+      );
+    } else {
+      useDebuggerStore.getState().setNamedRegions([]);
+    }
+  }, [machineConfig, worker]);
+
+  // Sync breakpoints to worker whenever they change
+  useEffect(() => {
+    let prev = useDebuggerStore.getState().breakpoints;
+    const unsub = useDebuggerStore.subscribe((state) => {
+      if (state.breakpoints !== prev) {
+        prev = state.breakpoints;
+        worker.send({
+          type: "setBreakpoints",
+          breakpoints: state.breakpoints
+            .filter((bp) => bp.enabled && bp.address >= 0)
+            .map((bp) => ({ address: bp.address, condition: bp.condition, action: bp.action, logExpression: bp.logExpression })),
+        });
+      }
+    });
+    return unsub;
+  }, [worker]);
+
+  // Sync watchpoints to worker
+  useEffect(() => {
+    let prev = useDebuggerStore.getState().watchpoints;
+    const unsub = useDebuggerStore.subscribe((state) => {
+      if (state.watchpoints !== prev) {
+        prev = state.watchpoints;
+        worker.send({
+          type: "setWatchpoints",
+          watchpoints: state.watchpoints
+            .filter((wp) => wp.enabled)
+            .map((wp) => ({ address: wp.address, size: wp.size, type: wp.type })),
+        });
+      }
+    });
+    return unsub;
+  }, [worker]);
+
+  // Register actions in shared store
+  useEffect(() => {
+    useActionsStore.getState().register({
+      onAssemble: handleAssemble,
+      onRun: handleRun,
+      onPause: () => worker.send({ type: "pause" }),
+      onStep: worker.step,
+      onStepOver: worker.stepOver,
+      onStepOut: worker.stepOut,
+      onMachineReset: machineConfig?.resetType === "cpu-reset"
+        ? () => worker.send({ type: "cpuReset" })
+        : () => worker.send({ type: "nmi" }),
+      onPowerToggle: handlePowerToggle,
+      onBuildAndRun: handleBuildAndRun,
+      onCassetteLoad: worker.loadCassette,
+      onCassetteRecord: () => worker.send({ type: "cassetteRecord" }),
+      onCassetteStop: () => worker.send({ type: "cassetteStop" }),
+      onCassetteEject: () => worker.send({ type: "cassetteEject" }),
+      onDiskLoad: worker.loadDisk,
+      onDiskEject: (drive) => worker.send({ type: "diskEject", drive }),
+      send: worker.send,
+    });
+  }, [handleAssemble, handleRun, handleBuildAndRun, handlePowerToggle, worker, machineConfig]);
+
+  // Clear them on unmount only. The actions store is a module singleton and outlives this
+  // page: without this an unmounted page's callbacks stay reachable, holding the machine
+  // config, the last assembled binary and a terminated worker, and every component that
+  // reads the store still renders its buttons as live.
+  //
+  // Separate from the effect above deliberately — putting the cleanup there would null the
+  // whole store on every dependency change (which includes every keystroke, via
+  // handleAssemble) and flicker the toolbar disabled between the two commits.
+  useEffect(() => () => useActionsStore.getState().unregister(), []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "B") {
+        e.preventDefault();
+        handleBuildAndRun();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "b") {
+        e.preventDefault();
+        handleAssemble();
+      }
+      if (e.key === "F5") {
+        e.preventDefault();
+        if (useEmulatorStore.getState().runState === "running") worker.send({ type: "pause" });
+        else handleRun();
+      }
+      // Shift first, and exclusive: an if-chain matched Shift+F11 twice, so "step out"
+      // also single-stepped.
+      if (e.key === "F11") {
+        e.preventDefault();
+        if (e.shiftKey) worker.stepOut();
+        else worker.step();
+      }
+      if (e.key === "F10") {
+        e.preventDefault();
+        worker.stepOver();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "s" && !e.shiftKey) {
+        e.preventDefault();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "S") {
+        e.preventDefault();
+        downloadSource(source, `${machineId}.asm`);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "E") {
+        e.preventDefault();
+        if (assemblyResult?.success && assemblyResult.binary.length > 0) {
+          downloadBinary(assemblyResult.binary, `${machineId}.bin`);
+        }
+      }
+      if (e.key === "?" && !(e.target as HTMLElement)?.closest?.(".monaco-editor")) {
+        e.preventDefault();
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [handleAssemble, handleBuildAndRun, handleRun, worker, source, machineId, assemblyResult]);
+
+  // Machine keyboard input forwarding (config-driven). One handler instance serves both
+  // directions, so the synthetic Shift a matrix handler presses is released by the same
+  // object that pressed it.
+  const keyboardHandler = useMemo(
+    () => (machineConfig?.keyboard ? createKeyboardHandler(machineConfig.keyboard) : null),
+    [machineConfig],
+  );
+
+  // Presses only reach the machine while it runs…
+  useEffect(() => {
+    if (runState !== "running" || !keyboardHandler) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.(".monaco-editor")) return;
+      keyboardHandler.handleKeyDown(e, worker);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [runState, keyboardHandler, worker]);
+
+  // …but releases must always get through, or a key held across a pause or breakpoint
+  // stays latched in the emulated matrix until the next reset.
+  useEffect(() => {
+    if (!keyboardHandler) return;
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.(".monaco-editor")) return;
+      keyboardHandler.handleKeyUp(e, worker);
+    };
+    window.addEventListener("keyup", handleKeyUp);
+    return () => window.removeEventListener("keyup", handleKeyUp);
+  }, [keyboardHandler, worker]);
+
+  // The browser delivers no keyup for keys held while the window loses focus, so let go of
+  // everything on blur and when the page is hidden.
+  useEffect(() => {
+    if (!keyboardHandler) return;
+    const releaseAll = () => worker.send({ type: "releaseAllKeys" });
+    const onVisibilityChange = () => {
+      if (document.hidden) releaseAll();
+    };
+    window.addEventListener("blur", releaseAll);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("blur", releaseAll);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [keyboardHandler, worker]);
+
+  // Leaving the running state (pause, breakpoint, step) stops the worker draining
+  // releases, so whatever is held at that moment is released explicitly.
+  useEffect(() => {
+    if (!keyboardHandler || runState === "running") return;
+    worker.send({ type: "releaseAllKeys" });
+  }, [runState, keyboardHandler, worker]);
+
+  return (
+    <main className="ide-root force-dark flex flex-col h-screen overflow-hidden bg-[#0a0a1a]">
+      <Toolbar />
+
+      {/* Main dockable layout */}
+      <div className="flex-1 min-h-0 relative">
+        <DockableLayout
+          machineId={machineId}
+          machineConfig={machineConfig}
+          charRomOverride={charRomOverride}
+          lowercaseMod={lowercaseMod}
+          onConfigRomChange={handleConfigRomChange}
+          onCharRomChange={handleCharRomChange}
+          onLowercaseModChange={setLowercaseMod}
+        />
+      </div>
+
+      <StatusBar machineConfig={machineConfig} />
+
+      {/* ROM Upload Dialog */}
+      {machineConfig && dialogMissing.length > 0 && (
+        <RomUploadDialog
+          config={machineConfig}
+          missingRoms={dialogMissing}
+          onRomLoaded={handleRomUploaded}
+        />
+      )}
+
+      {shortcutsOpen && (
+        <KeyboardShortcutsModal onClose={() => setShortcutsOpen(false)} />
+      )}
+
+      <ToastContainer />
+    </main>
+  );
+}

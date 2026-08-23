@@ -1,0 +1,41 @@
+/**
+ * JV1 disk image format — the simplest TRS-80 floppy format.
+ *
+ * Layout: raw sequential sector data, no headers.
+ *   - 256 bytes per sector
+ *   - 10 sectors per track (numbered 0-9)
+ *   - Single-sided
+ *   - Typical sizes: 89,600 bytes (35 tracks) or 204,800 bytes (80 tracks)
+ *
+ * Sector offset = (track * 10 + sector) * 256
+ */
+import type { DiskImage } from "../../../disk/types";
+
+export class JV1DiskImage implements DiskImage {
+  private data: Uint8Array;
+  readonly tracks: number;
+  readonly sectorsPerTrack = 10;
+  readonly bytesPerSector = 256;
+
+  constructor(data: Uint8Array) {
+    this.data = new Uint8Array(data);
+    this.tracks = Math.floor(data.length / (this.sectorsPerTrack * this.bytesPerSector));
+  }
+
+  readSector(track: number, sector: number): Uint8Array | null {
+    if (track >= this.tracks || sector >= this.sectorsPerTrack) return null;
+    const offset = (track * this.sectorsPerTrack + sector) * this.bytesPerSector;
+    return this.data.subarray(offset, offset + this.bytesPerSector);
+  }
+
+  writeSector(track: number, sector: number, sectorData: Uint8Array): boolean {
+    if (track >= this.tracks || sector >= this.sectorsPerTrack) return false;
+    const offset = (track * this.sectorsPerTrack + sector) * this.bytesPerSector;
+    this.data.set(sectorData.subarray(0, this.bytesPerSector), offset);
+    return true;
+  }
+
+  toBytes(): Uint8Array {
+    return new Uint8Array(this.data);
+  }
+}

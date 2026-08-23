@@ -1,0 +1,50 @@
+/**
+ * Result type for storage writes.
+ *
+ * Every write in this app used to be a bare `try { ... } catch {}`, so a full quota was
+ * indistinguishable from success and the user's work vanished silently on the next reload.
+ * Writes now report what happened; `storage-report.ts` turns that into a toast.
+ */
+
+export type StorageErrorKind = "quota" | "unavailable" | "unknown";
+
+export type StorageResult =
+  | { ok: true }
+  | { ok: false; kind: StorageErrorKind; message: string };
+
+export const STORAGE_OK: StorageResult = { ok: true };
+
+/**
+ * Browsers disagree on how a full quota surfaces:
+ *  - Chrome/Edge throw DOMException "QuotaExceededError" (code 22)
+ *  - Firefox throws "NS_ERROR_DOM_QUOTA_REACHED" (code 1014)
+ *  - Safari in private mode throws QuotaExceededError on *any* write, even the first
+ * and a disabled-site-data setting throws SecurityError instead.
+ */
+export function classifyStorageError(e: unknown): StorageErrorKind {
+  const name = (e as { name?: string } | null)?.name;
+  const code = (e as { code?: number } | null)?.code;
+  if (
+    name === "QuotaExceededError" ||
+    name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+    code === 22 ||
+    code === 1014
+  ) {
+    return "quota";
+  }
+  if (name === "SecurityError" || name === "InvalidStateError") return "unavailable";
+  return "unknown";
+}
+
+export function storageFailure(e: unknown): StorageResult {
+  const kind = classifyStorageError(e);
+  const message =
+    kind === "quota"
+      ? "Browser storage is full."
+      : kind === "unavailable"
+        ? "Browser storage is unavailable (private mode, or site data is blocked)."
+        : e instanceof Error
+          ? e.message
+          : String(e);
+  return { ok: false, kind, message };
+}

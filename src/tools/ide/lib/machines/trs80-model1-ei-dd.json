@@ -1,0 +1,117 @@
+{
+  "id": "trs80-model1-ei-dd",
+  "name": "TRS-80 Model 1 (EI + Double Density)",
+  "description": "TRS-80 Model 1 with Expansion Interface featuring WD1793 double-density floppy disk controller, dual cassette, RS-232 serial, and 48KB RAM.",
+  "cpu": "z80",
+  "cpuLabel": "Z80",
+  "defaultSyntax": "z80-zilog",
+  "clockSpeedHz": 1780000,
+  "interruptMode": 1,
+  "haltTriggersNmi": false,
+  "components": [
+    {
+      "type": "generic-rom",
+      "id": "rom",
+      "config": {
+        "start": "0x0000",
+        "size": "0x3000"
+      }
+    },
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0x4000",
+        "size": "0xC000"
+      }
+    },
+    {
+      "type": "video-ram",
+      "id": "video-ram",
+      "config": {
+        "start": "0x3C00",
+        "size": "0x0400",
+        "cols": 64,
+        "rows": 16
+      }
+    },
+    {
+      "type": "keyboard-matrix",
+      "id": "keyboard",
+      "config": {
+        "start": "0x3800",
+        "size": "0x0400"
+      }
+    },
+    {
+      "type": "trs80-io",
+      "id": "trs80-io",
+      "config": {
+        "clockHz": 1780000,
+        "baudRate": 500
+      }
+    },
+    {
+      "type": "trs80-ei",
+      "id": "expansion-interface",
+      "config": {
+        "clockHz": 1780000,
+        "interruptHz": 40
+      }
+    },
+    {
+      "type": "wd1793",
+      "id": "fdc",
+      "config": {
+        "start": "0x37E0",
+        "size": "0x10"
+      }
+    },
+    {
+      "type": "trs80-uart",
+      "id": "uart",
+      "config": {}
+    }
+  ],
+  "roms": [
+    {
+      "componentId": "rom",
+      "description": "Level II BASIC ROM (12KB)",
+      "optional": false,
+      "file": "trs80-level2-basic.rom"
+    }
+  ],
+  "basicDialect": "trs80-l2",
+  "programLoad": {
+    "address": "0x4000",
+    "jumpAddress": "0x4000"
+  },
+  "display": {
+    "type": "video-ram",
+    "componentId": "video-ram",
+    "cols": 64,
+    "rows": 16,
+    "characterRomBank": {
+      "slotSize": 1024,
+      "toggles": [
+        { "bit": 0, "label": "Floating a" },
+        { "bit": 1, "label": "Arrows & pound sign" },
+        { "bit": 2, "label": "Descenders" },
+        { "bit": 3, "label": "Duplicate capitals" }
+      ],
+      "file": "trs80-charrom-bank.bin"
+    }
+  },
+  "keyboard": {
+    "type": "keyboard-matrix",
+    "componentId": "keyboard"
+  },
+  "memoryRegions": [
+    { "label": "ROM", "start": "0x0000", "size": "0x3000", "type": "rom" },
+    { "label": "Keyboard I/O", "start": "0x3800", "size": "0x0400", "type": "io" },
+    { "label": "Video RAM", "start": "0x3C00", "size": "0x0400", "type": "video" },
+    { "label": "RAM", "start": "0x4000", "size": "0xC000", "type": "ram" },
+    { "label": "Program Area", "start": "0x4300", "size": "0x100", "type": "ram" },
+    { "label": "Stack Area", "start": "0xFFE0", "size": "0x20", "type": "ram" }
+  ]
+}

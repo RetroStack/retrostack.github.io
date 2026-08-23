@@ -1,0 +1,559 @@
+import type { Token, ASTNode, Operand, SyntaxProfile, DirectiveArg } from "@/tools/ide/lib/types/assembler";
+
+export class Parser {
+  private tokens: Token[];
+  private pos = 0;
+  private profile: SyntaxProfile;
+  private registerNameSet: Set<string>;
+
+  constructor(tokens: Token[], profile: SyntaxProfile) {
+    this.tokens = tokens;
+    this.profile = profile;
+    this.registerNameSet = new Set(profile.registerNames.map((n) => n.toUpperCase()));
+  }
+
+  parse(): ASTNode[] {
+    const nodes: ASTNode[] = [];
+    this.pos = 0;
+
+    while (this.pos < this.tokens.length) {
+      const token = this.current();
+      if (!token || token.type === "eof") break;
+
+      if (token.type === "newline") {
+        this.pos++;
+        continue;
+      }
+
+      if (token.type === "comment") {
+        nodes.push({ type: "comment", comment: token.value, line: token.line });
+        this.pos++;
+        continue;
+      }
+
+      const node = this.parseLine();
+      if (node) {
+        nodes.push(node);
+      }
+
+      // Consume remaining tokens until newline
+      while (this.pos < this.tokens.length && this.current()?.type !== "newline" && this.current()?.type !== "eof") {
+        if (this.current()?.type === "comment") {
+          if (node) node.comment = this.current()!.value;
+          this.pos++;
+        } else {
+          this.pos++;
+        }
+      }
+      if (this.current()?.type === "newline") this.pos++;
+    }
+
+    return nodes;
+  }
+
+  private parseLine(): ASTNode | null {
+    const token = this.current();
+    if (!token) return null;
+
+    // Directive
+    if (token.type === "directive") {
+      return this.parseDirective();
+    }
+
+    // Identifier could be label, mnemonic, or directive without prefix
+    if (token.type === "identifier") {
+      // Check if followed by colon → label
+      if (this.peek()?.type === "colon") {
+        const label = token.value;
+        this.pos += 2; // skip identifier and colon
+
+        // Check if there's an instruction on the same line
+        if (this.current()?.type === "identifier") {
+          const inner = this.parseMnemonicOrDirective();
+          if (inner) {
+            inner.label = label;
+            inner.line = token.line;
+            return inner;
+          }
+        }
+        if (this.current()?.type === "directive") {
+          const inner = this.parseDirective();
+          if (inner) {
+            inner.label = label;
+            inner.line = token.line;
+            return inner;
+          }
+        }
+        return { type: "label", label, line: token.line };
+      }
+
+      // An identifier at line start followed by a directive is unambiguously a label,
+      // even in a profile that requires colons: no mnemonic is ever followed by a
+      // directive. This is how `SCREEN  .EQ 0x3C00` is written in the shipped TRS-80
+      // examples, which use EDTASM-style label syntax under the Zilog profile.
+      if (this.profile.labelRequiresColon && token.col === 1 && this.peek()?.type === "directive") {
+        const label = token.value;
+        this.pos++;
+        const inner = this.parseDirective();
+        if (inner) {
+          inner.label = label;
+          inner.line = token.line;
+          return inner;
+        }
+      }
+
+      // Label without colon (if profile doesn't require it and identifier is at line start)
+      if (!this.profile.labelRequiresColon && token.col === 1) {
+        // Check if next token looks like a mnemonic/directive
+        const next = this.peek();
+        if (next && (next.type === "identifier" || next.type === "directive" || next.type === "newline" || next.type === "eof" || next.type === "comment")) {
+          const label = token.value;
+          this.pos++;
+          if (this.current()?.type === "identifier") {
+            const inner = this.parseMnemonicOrDirective();
+            if (inner) {
+              inner.label = label;
+              inner.line = token.line;
+              return inner;
+            }
+          }
+          if (this.current()?.type === "directive") {
+            const inner = this.parseDirective();
+            if (inner) {
+              inner.label = label;
+              inner.line = token.line;
+              return inner;
+            }
+          }
+          return { type: "label", label, line: token.line };
+        }
+      }
+
+      return this.parseMnemonicOrDirective();
+    }
+
+    // `* = expr` sets the origin in DASM and Merlin sources. This used to consume the star
+    // and let the caller drop the rest of the line without a word.
+    if (token.type === "star") {
+      this.pos++;
+      const next = this.current();
+      if (next?.type === "operator" && next.value === "=") {
+        this.pos++;
+        return this.parseDirectiveInner("ORG", token.line);
+      }
+      return null;
+    }
+
+    return null;
+  }
+
+  private parseMnemonicOrDirective(): ASTNode {
+    const token = this.current()!;
+    const upper = token.value.toUpperCase();
+
+    // Check if it's a directive without prefix
+    if (this.isDirective(upper)) {
+      // Consume the directive name. The dot-prefixed path in parseDirective() does this
+      // too; omitting it here folded the directive's own name into its first argument, so
+      // `ORG 2000H` parsed as the single expression "ORG8192" and `DEFB 1,2,3` emitted the
+      // ASCII of "DEFB1" followed by 2 and 3.
+      this.pos++;
+      return this.parseDirectiveInner(upper, token.line);
+    }
+
+    // It's a mnemonic
+    this.pos++;
+    const operands = this.parseOperands();
+    return {
+      type: "instruction",
+      mnemonic: upper,
+      operands,
+      line: token.line,
+    };
+  }
+
+  private parseDirective(): ASTNode {
+    const token = this.current()!;
+    this.pos++;
+    return this.parseDirectiveInner(token.value.replace(/^\./, "").toUpperCase(), token.line);
+  }
+
+  private parseDirectiveInner(name: string, line: number): ASTNode {
+    const args: DirectiveArg[] = [];
+
+    // Read directive arguments until newline.
+    // Consecutive non-comma tokens are concatenated into expression strings
+    // to support expressions like "1+2", "label*4", etc.
+    while (this.pos < this.tokens.length) {
+      const t = this.current();
+      if (!t || t.type === "newline" || t.type === "eof" || t.type === "comment") break;
+
+      if (t.type === "comma") {
+        this.pos++;
+        continue;
+      }
+
+      // String literals are always standalone args
+      if (t.type === "string") {
+        args.push({ kind: "string", value: t.value });
+        this.pos++;
+        continue;
+      }
+
+      // Collect consecutive tokens as an expression.
+      // Include operators (+, -, *, lparen, rparen) so "1+2" and "(2+3)*4" work.
+      const exprParts: string[] = [];
+      while (this.pos < this.tokens.length) {
+        const cur = this.current();
+        if (!cur || cur.type === "newline" || cur.type === "eof" || cur.type === "comment" || cur.type === "comma") break;
+        if (cur.type === "string") break; // strings are separate
+
+        if (cur.type === "number") {
+          exprParts.push(this.numericText(cur.value));
+        } else if (cur.type === "dollar") {
+          exprParts.push("$");
+        } else if (cur.type === "lparen" || cur.type === "rparen") {
+          exprParts.push(cur.value);
+        } else {
+          exprParts.push(cur.value);
+        }
+        this.pos++;
+      }
+
+      if (exprParts.length === 1) {
+        // Single token - try as number
+        const n = Number(exprParts[0]);
+        args.push({
+          kind: "expr",
+          value: !isNaN(n) && isFinite(n) ? n : exprParts[0],
+        });
+      } else if (exprParts.length > 0) {
+        // Multi-token expression - join as string for codegen to evaluate
+        args.push({ kind: "expr", value: exprParts.join("") });
+      }
+    }
+
+    return { type: "directive", directive: name, directiveArgs: args, line };
+  }
+
+  private parseOperands(): Operand[] {
+    const operands: Operand[] = [];
+
+    while (this.pos < this.tokens.length) {
+      const t = this.current();
+      if (!t || t.type === "newline" || t.type === "eof" || t.type === "comment") break;
+
+      if (t.type === "comma") {
+        this.pos++;
+        continue;
+      }
+
+      const operand = this.parseExpressionOperand() ?? this.parseOperand();
+      if (operand) operands.push(operand);
+    }
+
+    return operands;
+  }
+
+  /** Token types that make a run of tokens an arithmetic expression rather than one operand. */
+  private static readonly EXPR_OPERATORS = new Set(["plus", "minus", "star", "operator"]);
+
+  /**
+   * Collect a whole arithmetic expression as one operand.
+   *
+   * parseOperand consumes exactly one syntactic unit, so `LD A,5+3` produced three
+   * operands and failed lookup, and `CP WIDTH-1` produced two. Only parseDirectiveInner
+   * ever joined tokens, which is why the expression evaluator worked in `.DB 1<<3` but
+   * never in an instruction operand.
+   *
+   * Returns null when the run is a single unit or starts with a structured form —
+   * `(IX+5)`, `(HL)`, `($10),Y` and `#$10` must keep their existing handling.
+   */
+  private parseExpressionOperand(): Operand | null {
+    const first = this.current();
+    if (!first) return null;
+    if (first.type === "lparen" || first.type === "lbracket") return null;
+
+    // Look ahead to the end of this operand (a top-level comma, or end of line).
+    let end = this.pos;
+    let depth = 0;
+    let sawOperator = false;
+    let count = 0;
+    const isHash = first.type === "hash";
+    for (; end < this.tokens.length; end++) {
+      const tok = this.tokens[end];
+      if (tok.type === "newline" || tok.type === "eof" || tok.type === "comment") break;
+      if (tok.type === "lparen" || tok.type === "lbracket") depth++;
+      else if (tok.type === "rparen" || tok.type === "rbracket") depth--;
+      else if (depth === 0 && tok.type === "comma") break;
+      if (depth === 0 && Parser.EXPR_OPERATORS.has(tok.type)) sawOperator = true;
+      count++;
+    }
+
+    // A lone token, or `#` plus a lone token, is not an expression.
+    if (!sawOperator || count < 2 || (isHash && count < 3)) return null;
+
+    const tokens: Token[] = [];
+    const parts: string[] = [];
+    for (let j = this.pos; j < end; j++) {
+      const tok = this.tokens[j];
+      tokens.push(tok);
+      if (tok.type === "hash") continue; // the marker, not part of the expression
+      if (tok.type === "number") parts.push(this.numericText(tok.value));
+      else if (tok.type === "dollar") parts.push("$");
+      else if (tok.type === "string") parts.push(String(tok.value.charCodeAt(0)));
+      else parts.push(tok.value);
+    }
+    this.pos = end;
+
+    // `#EXPR` is an immediate whose value happens to be computed; a bare EXPR is an address.
+    return { type: isHash ? "immediate" : "expression", value: parts.join(""), tokens };
+  }
+
+  private parseOperand(): Operand | null {
+    const t = this.current();
+    if (!t) return null;
+
+    // Hash for immediate (6502/6800)
+    if (t.type === "hash") {
+      this.pos++;
+      const valToken = this.current();
+      if (!valToken) return null;
+
+      if (valToken.type === "number") {
+        // A malformed literal is handed on as written, so codegen reports it by name
+        // instead of emitting NaN as 0.
+        const n = this.parseNumericValue(valToken.value);
+        const value = Number.isNaN(n) ? valToken.value : n;
+        this.pos++;
+        return { type: "immediate", value, tokens: [t, valToken] };
+      }
+      if (valToken.type === "dollar") {
+        this.pos++;
+        const numToken = this.current();
+        if (numToken?.type === "number") {
+          this.pos++;
+          return { type: "immediate", value: this.parseNumericValue("$" + numToken.value), tokens: [t, valToken, numToken] };
+        }
+      }
+      if (valToken.type === "identifier") {
+        this.pos++;
+        // Uppercased to match the bare-identifier arm below, so both symbolic operand
+        // forms are byte-identical downstream and codegen resolves them the same way.
+        return { type: "immediate", value: valToken.value.toUpperCase(), tokens: [t, valToken] };
+      }
+      return null;
+    }
+
+    // Character literal used as a value, e.g. LD (HL),'*'. The lexer emits these as
+    // string tokens and parseOperand had no branch for them, so the operand was silently
+    // dropped and the instruction then failed lookup with one operand missing.
+    if (t.type === "string") {
+      this.pos++;
+      if (t.value.length === 1) {
+        return { type: "immediate", value: t.value.charCodeAt(0), tokens: [t] };
+      }
+      return { type: "expression", value: t.value, tokens: [t] };
+    }
+
+    // Parenthesized (indirect/indexed)
+    if (t.type === "lparen") {
+      return this.parseIndirect();
+    }
+
+    // Bracketed (Z80 modern syntax)
+    if (t.type === "lbracket") {
+      return this.parseBracketedIndirect();
+    }
+
+    // Number. A malformed literal is handed on as written, so codegen names it in the
+    // error instead of emitting NaN as 0.
+    if (t.type === "number") {
+      const n = this.parseNumericValue(t.value);
+      this.pos++;
+      return { type: "address", value: Number.isNaN(n) ? t.value : n, tokens: [t] };
+    }
+
+    // Dollar sign for hex (6502)
+    if (t.type === "dollar") {
+      this.pos++;
+      const numToken = this.current();
+      if (numToken?.type === "number") {
+        this.pos++;
+        return { type: "address", value: this.parseNumericValue("$" + numToken.value), tokens: [t, numToken] };
+      }
+      return { type: "expression", value: "$", tokens: [t] };
+    }
+
+    // Identifier (register, label, or expression)
+    if (t.type === "identifier") {
+      this.pos++;
+      const upper = t.value.toUpperCase();
+      // Registers vs labels/symbols. `registerNames` is required on SyntaxProfile, so a
+      // profile that forgets it is a compile error rather than a runtime catastrophe in
+      // which every identifier is tagged as a register.
+      const isReg = this.registerNameSet.has(upper);
+      return { type: isReg ? "register" : "expression", value: upper, tokens: [t] };
+    }
+
+    this.pos++;
+    return null;
+  }
+
+  private parseIndirect(): Operand {
+    const tokens: Token[] = [this.current()!];
+    this.pos++; // skip (
+
+    const parts: string[] = [];
+    const innerTokens: Token[] = [];
+
+    while (this.pos < this.tokens.length) {
+      const t = this.current();
+      if (!t || t.type === "rparen" || t.type === "newline" || t.type === "eof") break;
+      innerTokens.push(t);
+      parts.push(t.value);
+      this.pos++;
+    }
+
+    if (this.current()?.type === "rparen") {
+      tokens.push(this.current()!);
+      this.pos++;
+    }
+
+    // Check for ,X or ,Y after ) for 6502-style (indirect),Y addressing
+    if (this.current()?.type === "comma") {
+      const commaToken = this.current()!;
+      const nextToken = this.tokens[this.pos + 1];
+      if (nextToken?.type === "identifier" && (nextToken.value.toUpperCase() === "X" || nextToken.value.toUpperCase() === "Y")) {
+        this.pos++; // skip comma
+        this.pos++; // skip index register
+        return {
+          type: "indirect",
+          value: `(${parts.join("").toUpperCase()}),${nextToken.value.toUpperCase()}`,
+          tokens: [...tokens, ...innerTokens, commaToken, nextToken],
+        };
+      }
+    }
+
+    return {
+      type: "indirect",
+      value: `(${parts.join("").toUpperCase()})`,
+      inner: this.indirectInner(innerTokens),
+      tokens: [...tokens, ...innerTokens],
+    };
+  }
+
+  /**
+   * The value inside `(...)` when it denotes an address rather than a register.
+   *
+   * Returns undefined when any token is a register name, so `(HL)`, `(C)`, `(IX+5)` and
+   * `($10,X)` are left entirely to the existing string-matching paths.
+   */
+  private indirectInner(innerTokens: Token[]): string | number | undefined {
+    if (innerTokens.length === 0) return undefined;
+    for (const tok of innerTokens) {
+      if (tok.type === "identifier" && this.registerNameSet.has(tok.value.toUpperCase())) {
+        return undefined;
+      }
+    }
+
+    if (innerTokens.length === 1) {
+      const only = innerTokens[0];
+      if (only.type === "number") {
+        const n = this.parseNumericValue(only.value);
+        return Number.isNaN(n) ? only.value : n;
+      }
+      if (only.type === "identifier") return only.value.toUpperCase();
+      return undefined;
+    }
+
+    // Multi-token: build an expression string for codegen, e.g. "(BUF+1)".
+    const parts: string[] = [];
+    for (const tok of innerTokens) {
+      if (tok.type === "number") parts.push(this.numericText(tok.value));
+      else if (tok.type === "dollar") parts.push("$");
+      else parts.push(tok.value);
+    }
+    return parts.join("");
+  }
+
+  private parseBracketedIndirect(): Operand {
+    const tokens: Token[] = [this.current()!];
+    this.pos++; // skip [
+
+    const parts: string[] = [];
+    while (this.pos < this.tokens.length) {
+      const t = this.current();
+      if (!t || t.type === "rbracket" || t.type === "newline" || t.type === "eof") break;
+      parts.push(t.value);
+      tokens.push(t);
+      this.pos++;
+    }
+
+    if (this.current()?.type === "rbracket") {
+      tokens.push(this.current()!);
+      this.pos++;
+    }
+
+    return { type: "indirect", value: `[${parts.join("")}]`, tokens };
+  }
+
+  parseNumericValue(value: string): number {
+    // $FF (6502/6800 hex)
+    if (value.startsWith("$")) {
+      return parseInt(value.substring(1), 16);
+    }
+    // 0xFF (C-style hex)
+    if (value.startsWith("0x") || value.startsWith("0X")) {
+      return parseInt(value.substring(2), 16);
+    }
+    // 0b binary
+    if (value.startsWith("0b") || value.startsWith("0B")) {
+      return parseInt(value.substring(2), 2);
+    }
+    // % binary (6502/6800)
+    if (value.startsWith("%")) {
+      return parseInt(value.substring(1), 2);
+    }
+    // FFh (Z80/8080 hex suffix)
+    if (/^[0-9][0-9A-Fa-f]*[hH]$/.test(value)) {
+      return parseInt(value.slice(0, -1), 16);
+    }
+    // Binary suffix
+    if (/^[01]+[bB]$/.test(value)) {
+      return parseInt(value.slice(0, -1), 2);
+    }
+    // Decimal. Strict: parseInt read the longest valid prefix, so `1F` was 1.
+    if (/^[0-9]+$/.test(value)) return parseInt(value, 10);
+    return NaN;
+  }
+
+  /** A number token for an expression string; a malformed one stays as written so the error names it. */
+  private numericText(value: string): string {
+    const n = this.parseNumericValue(value);
+    return Number.isNaN(n) ? value : String(n);
+  }
+
+  private isDirective(name: string): boolean {
+    const directives = [
+      "ORG", "EQU", "EQ", "DB", "DW", "DS", "DEFB", "DEFW", "DEFS", "DEFM",
+      "BYTE", "WORD", "FILL", "INCLUDE", "END", "IF", "ENDIF", "ELSE",
+      "MACRO", "ENDM", "ALIGN", "SECTION", "GLOBAL", "EXTERN",
+      // Motorola 6800 data directives. The converter's emitter already knew these
+      // (emitter.ts DIRECTIVE_NAMES) — the parser and codegen simply never learned them,
+      // so `FCB $48,$45` was reported as an unknown instruction.
+      "FCB", "FDB", "FCC", "RMB",
+      // 6502 assemblers (DASM, Merlin) spell DB as DFB.
+      "DFB",
+    ];
+    return directives.includes(name);
+  }
+
+  private current(): Token | undefined {
+    return this.tokens[this.pos];
+  }
+
+  private peek(): Token | undefined {
+    return this.tokens[this.pos + 1];
+  }
+}

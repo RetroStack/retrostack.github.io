@@ -1,0 +1,38 @@
+"use client";
+
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { AssembleIcon } from "./icons";
+
+export default function AssembleButton() {
+  const onAssemble = useActionsStore((s) => s.onAssemble);
+  const assembling = useEditorStore((s) => s.assembling);
+  const loadAddress = useEditorStore((s) => s.loadAddress);
+  const setLoadAddress = useEditorStore((s) => s.setLoadAddress);
+
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        type="text"
+        value={loadAddress}
+        onChange={(e) => setLoadAddress(e.target.value)}
+        onDoubleClick={(e) => e.stopPropagation()}
+        className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-1.5 py-0 text-xs w-16 font-mono h-5"
+        title="Load address (hex)"
+      />
+      <button
+        onClick={onAssemble ?? undefined}
+        onDoubleClick={(e) => e.stopPropagation()}
+        disabled={assembling}
+        className="w-5 h-5 flex items-center justify-center rounded text-blue-400 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        title="Assemble (Ctrl+B)"
+      >
+        {assembling ? (
+          <span className="w-3 h-3 border border-blue-400 border-t-transparent rounded-full animate-spin" />
+        ) : (
+          <AssembleIcon />
+        )}
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,69 @@
+{
+  "id": "trs80-model1-diag",
+  "name": "TRS-80 Model 1 (Diagnostics)",
+  "description": "TRS-80 Model 1 with diagnostic test ROM by Frank IZ8DWF / Dave KI3V / Adrian Black.",
+  "cpu": "z80",
+  "cpuLabel": "Z80",
+  "defaultSyntax": "z80-zilog",
+  "clockSpeedHz": 1780000,
+  "interruptMode": 1,
+  "haltTriggersNmi": true,
+  "components": [
+    {
+      "type": "generic-rom",
+      "id": "rom",
+      "config": {
+        "start": "0x0000",
+        "size": "0x3000"
+      }
+    },
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0x4000",
+        "size": "0xC000"
+      }
+    },
+    {
+      "type": "video-ram",
+      "id": "video-ram",
+      "config": {
+        "start": "0x3C00",
+        "size": "0x0400",
+        "cols": 64,
+        "rows": 16
+      }
+    },
+    {
+      "type": "keyboard-matrix",
+      "id": "keyboard",
+      "config": {
+        "start": "0x3800",
+        "size": "0x0400"
+      }
+    }
+  ],
+  "roms": [
+    {
+      "componentId": "rom",
+      "description": "M1/M3 Diagnostic Test ROM (12KB padded)",
+      "optional": false,
+      "file": "trs80-diagnostics.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x4000",
+    "jumpAddress": "0x4000"
+  },
+  "display": {
+    "type": "video-ram",
+    "componentId": "video-ram",
+    "cols": 64,
+    "rows": 16
+  },
+  "keyboard": {
+    "type": "keyboard-matrix",
+    "componentId": "keyboard"
+  }
+}

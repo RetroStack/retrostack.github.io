@@ -1,0 +1,57 @@
+{
+  "id": "sdk85",
+  "name": "Intel SDK-85",
+  "description": "Intel SDK-85 system design kit with 8085 CPU, 2KB monitor ROM, 256-byte RAM via 8155, and 8279 keyboard/display controller.",
+  "cpu": "i8085",
+  "cpuLabel": "8085",
+  "defaultSyntax": "i8080-intel",
+  "clockSpeedHz": 3000000,
+  "components": [
+    {
+      "type": "i8085-cpu",
+      "id": "cpu",
+      "config": {}
+    },
+    {
+      "type": "generic-rom",
+      "id": "monitor",
+      "config": {
+        "start": "0x0000",
+        "size": "0x0800"
+      }
+    },
+    {
+      "type": "chip-8155",
+      "id": "io",
+      "config": {
+        "start": "0x2000",
+        "size": "0x0100"
+      }
+    },
+    {
+      "type": "chip-8279",
+      "id": "display-ctrl",
+      "config": {}
+    }
+  ],
+  "roms": [
+    {
+      "componentId": "monitor",
+      "description": "Intel SDK-85 monitor ROM (2KB)",
+      "optional": false,
+      "file": "sdk85.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x2000"
+  },
+  "display": {
+    "type": "seven-segment",
+    "componentId": "display-ctrl"
+  },
+  "keyboard": {
+    "type": "hex-keypad",
+    "componentId": "display-ctrl"
+  },
+  "examples": [{"title": "SDK-85 — Hello Display", "source": "; Intel SDK-85 — Display Test\n; Write 'HELLO' pattern to 7-segment display\n\n    ORG 2000H\n\nSTART:\n    MVI A,76H         ; 'H' segments\n    OUT 01H           ; write to display\n    HLT\n"}]
+}

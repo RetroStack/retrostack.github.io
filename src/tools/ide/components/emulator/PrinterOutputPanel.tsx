@@ -1,0 +1,49 @@
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import { usePrinterStore } from "@/tools/ide/store/printer-store";
+
+export default function PrinterOutputPanel() {
+  const text = usePrinterStore((s) => s.text);
+  const revision = usePrinterStore((s) => s.revision);
+  const clear = usePrinterStore((s) => s.clear);
+  const scrollRef = useRef<HTMLPreElement>(null);
+
+  // Auto-scroll to bottom on new output
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [revision]);
+
+  return (
+    <div className="h-full flex flex-col bg-[#fafaf5]">
+      {/* Header */}
+      <div className="flex items-center justify-between px-2 py-1 border-b border-gray-300 bg-gray-100">
+        <span className="text-xs font-medium text-gray-600">Printer Output</span>
+        <button
+          onClick={clear}
+          className="text-[10px] px-1.5 py-0.5 rounded bg-gray-200 hover:bg-gray-300 text-gray-600"
+        >
+          Clear
+        </button>
+      </div>
+      {/* Output area — styled like printer paper */}
+      <pre
+        ref={scrollRef}
+        className="flex-1 overflow-auto p-3 m-0 text-xs leading-relaxed"
+        style={{
+          fontFamily: "'Courier New', Courier, monospace",
+          color: "#1a1a1a",
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-all",
+          // Subtle green-bar paper effect
+          backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 15px, #f0f5f0 15px, #f0f5f0 30px)",
+          backgroundSize: "100% 30px",
+        }}
+      >
+        {text || <span className="text-gray-400 italic">No output yet</span>}
+      </pre>
+    </div>
+  );
+}

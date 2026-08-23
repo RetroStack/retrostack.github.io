@@ -1,0 +1,155 @@
+/**
+ * Worker ↔ Main thread message protocol.
+ */
+import type { BasicVariable } from "@/tools/ide/lib/types/basic";
+import type { PeripheralOutput } from "@/tools/ide/lib/types/peripheral-port";
+
+export interface AddressSpace {
+  id: string;        // "memory" | "io"
+  label: string;     // "Memory" | "I/O Ports"
+  addressBits: number; // 16 or 8
+  size: number;      // 0x10000 or 0x100
+}
+
+// Messages from Main → Worker
+export type WorkerCommand =
+  | { type: "loadMachine"; configJson: string }
+  | { type: "loadProgram"; binary: ArrayBuffer; address: number; debug?: boolean }
+  | { type: "loadRom"; componentId: string; data: ArrayBuffer }
+  | { type: "start" }
+  | { type: "pause" }
+  | { type: "step" }
+  | { type: "stepOver" }
+  | { type: "stepOut" }
+  | { type: "reset" }
+  | { type: "nmi" }
+  | { type: "cpuReset" }
+  | { type: "setBreakpoints"; breakpoints: { address: number; condition?: string; action?: "pause" | "log"; logExpression?: string }[] }
+  | { type: "readMemory"; address: number; length: number; space?: string }
+  | { type: "writeMemory"; address: number; data: number[]; space?: string }
+  | { type: "debugWriteMemory"; address: number; data: number[]; space?: string }
+  | { type: "getMemoryMap" }
+  | { type: "getAddressSpaces" }
+  | { type: "keyDown"; key: string; code: number }
+  | { type: "keyUp"; key: string; code: number }
+  /** Let go of every key the worker is holding down (focus loss, pause, breakpoint). */
+  | { type: "releaseAllKeys" }
+  | { type: "getDisassembly"; address: number; count: number }
+  | { type: "getStack"; sp: number; count: number }
+  | { type: "setThrottle"; enabled: boolean }
+  | { type: "setLiveDebugInfo"; enabled: boolean }
+  | { type: "setExecutionLog"; enabled: boolean }
+  | { type: "refreshDebugInfo" }
+  | { type: "cassetteLoad"; data: ArrayBuffer; filename?: string }
+  | { type: "cassetteRecord" }
+  | { type: "cassetteStop" }
+  | { type: "cassetteEject" }
+  | { type: "diskLoad"; drive: number; data: ArrayBuffer; format: string }
+  | { type: "diskEject"; drive: number }
+  // Peripheral bus commands
+  | { type: "connectPorts"; portKeyA: string; portKeyB: string }
+  | { type: "disconnectPort"; portKey: string }
+  | { type: "getAvailablePorts"; filterType?: string }
+  | { type: "getPortConnections" }
+  // Dynamic component management
+  | { type: "addComponent"; componentType: string; componentId: string; config: Record<string, unknown> }
+  | { type: "removeComponent"; componentId: string }
+  // Serial terminal bridge
+  | { type: "serialInput"; byte: number; portKey?: string }
+  // BASIC program injection
+  | { type: "loadBasicProgram"; binary: ArrayBuffer; address: number; patches: { address: number; value: number }[]; autoRun: boolean }
+  // BASIC debugging
+  | { type: "stepBasicLine"; linePointerAddress: number; sourceMap: { lineNumber: number; address: number }[] }
+  | { type: "readBasicVariables"; varStartAddress: number; varEndAddress: number }
+  // Watch expressions
+  | { type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] }
+  // Register editing
+  | { type: "writeRegister"; register: string; value: number }
+  // Memory search
+  | { type: "searchMemory"; pattern: number[]; startAddress: number; space?: string }
+  // Memory watchpoints
+  | { type: "setWatchpoints"; watchpoints: { address: number; size: number; type: "read" | "write" | "readwrite" }[] }
+  // Savestates
+  | { type: "saveState"; slotName: string }
+  | { type: "loadState"; slotName: string }
+  | { type: "listStates" };
+
+// Messages from Worker → Main
+export type WorkerEvent =
+  | {
+      type: "frame";
+      cpuState: Record<string, unknown>;
+      displayBuffer: ArrayBuffer;
+      totalCycles: number;
+    }
+  | { type: "paused"; reason: "breakpoint" | "step" | "user" | "halt"; address: number }
+  | { type: "stopped" }
+  /** `fatal` means the emulation loop has stopped; the UI must drop to "stopped". */
+  | { type: "error"; message: string; fatal?: boolean }
+  | { type: "machineLoaded"; missingRoms: string[] }
+  | {
+      type: "memoryData";
+      address: number;
+      data: ArrayBuffer;
+      space: string;
+    }
+  | { type: "addressSpaces"; spaces: AddressSpace[] }
+  | { type: "ready" }
+  | {
+      type: "disassembly";
+      lines: {
+        address: number;
+        bytes: number[];
+        mnemonic: string;
+        operands: string;
+        isCurrentPC: boolean;
+        hasBreakpoint: boolean;
+      }[];
+    }
+  | { type: "stackData"; entries: { address: number; value: number }[] }
+  | { type: "memoryMap"; regions: MemoryRegion[] }
+  | { type: "throttleChanged"; throttled: boolean }
+  | { type: "executionLog"; entries: ExecutionLogEntry[] }
+  | { type: "cassetteState"; mode: "idle" | "playing" | "recording"; position: number; length: number }
+  | { type: "cassetteData"; data: ArrayBuffer }
+  | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
+  // Peripheral bus events
+  | { type: "availablePorts"; ports: { id: string; label: string; type: string; direction: string; componentId: string }[] }
+  | { type: "portConnections"; connections: [string, string][] }
+  // Serial output (from UART → terminal)
+  | { type: "serialOutput"; bytes: number[]; portKey?: string }
+  // One OutputProvider's output for the frame; the main thread routes it by `output.kind`
+  | { type: "peripheralOutput"; componentId: string; output: PeripheralOutput }
+  // BASIC debug events
+  | { type: "basicLinePaused"; basicLineNumber: number; address: number }
+  | { type: "basicVariables"; variables: BasicVariable[] }
+  // Watch expression results
+  | { type: "watchValues"; values: { id: string; value: string }[] }
+  // Memory search result
+  | { type: "searchResult"; address: number; found: boolean }
+  // Savestate events
+  | { type: "stateSaved"; slotName: string }
+  | { type: "stateLoaded"; slotName: string }
+  | { type: "stateList"; slots: string[] }
+  | { type: "stateError"; message: string };
+
+/** Maximum number of execution log entries retained. */
+export const EXECUTION_LOG_CAP = 1000;
+
+export interface ExecutionLogEntry {
+  address: number;
+  cycle: number;
+  bytes: number[];
+  mnemonic: string;
+  operands: string;
+  changes: { reg: string; from: number; to: number }[];
+  memWrites: { address: number; from: number; value: number }[];
+}
+
+export interface MemoryRegion {
+  id: string;
+  label: string;
+  start: number;
+  size: number;
+  type: "rom" | "ram" | "io" | "video" | "other";
+}

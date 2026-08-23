@@ -1,0 +1,541 @@
+# Retro Assembly IDE
+
+A browser-based multi-CPU assembly development environment for classic 8-bit computers. Write, assemble, emulate, and debug programs for the Z80, Intel 8080/8085, MOS 6502/6510, and Motorola 6800 — all from a single IDE with no installation required.
+
+Built with Next.js, React, Monaco Editor, and Web Workers.
+
+---
+
+## Table of Contents
+
+- [Supported CPUs](#supported-cpus)
+- [Emulated Machines](#emulated-machines)
+- [Code Editor](#code-editor)
+- [Assembler](#assembler)
+- [BASIC Support](#basic-support)
+- [Disassembler](#disassembler)
+- [Syntax Converter](#syntax-converter)
+- [Emulator](#emulator)
+- [Debugger](#debugger)
+- [Display Systems](#display-systems)
+- [Peripherals](#peripherals)
+- [Cassette Tape Support](#cassette-tape-support)
+- [Floppy Disk Support](#floppy-disk-support)
+- [Keyboard & Input](#keyboard--input)
+- [Layout & UI](#layout--ui)
+- [Sharing & Export](#sharing--export)
+- [Getting Started](#getting-started)
+
+---
+
+## Supported CPUs
+
+Six CPU architectures are fully supported, each with its own assembler, disassembler, emulator, and instruction documentation.
+
+| CPU | Description |
+|-----|-------------|
+| **Zilog Z80** | The most popular 8-bit CPU, used in the TRS-80, ZX Spectrum, MSX, and many others. Extends the 8080 with index registers (IX/IY), block instructions, and bit manipulation. Supports multiple syntax variants including Zilog, EDTASM, TDL, SJASM, and TASM. |
+| **Intel 8080** | The predecessor to the Z80, used in the Altair 8800 and IMSAI 8080. Uses Intel-standard mnemonics with H-suffix hexadecimal notation. |
+| **Intel 8085** | An enhanced 8080 with on-chip clock generation and serial I/O (RIM/SIM instructions). Used in the SDK-85 and various single-board computers. |
+| **MOS 6502** | The CPU behind the Apple I, Commodore 64, and NES. A minimalist design with a single accumulator, two index registers, and 256-byte zero page for fast access. Supports Standard, CA65 (cc65), DASM, and Merlin syntax variants. |
+| **MOS 6510** | The Commodore 64 variant of the 6502, adding a built-in I/O port at addresses $00-$01 for memory bank switching between RAM, ROM, and I/O. Uses the same instruction set and syntax as the 6502. |
+| **Motorola 6800** | A dual-accumulator CPU (ACCA/ACCB) used in the SWTPC 6800 and Heathkit trainers. Supports Motorola and Motorola AS syntax variants. |
+
+---
+
+## Emulated Machines
+
+Fifteen complete machine configurations are provided, each defining the CPU, memory layout, I/O devices, keyboard mapping, display type, ROM images, and example programs.
+
+### Z80 Systems
+
+| Machine | Description |
+|---------|-------------|
+| **TRS-80 Model 1** | Tandy/Radio Shack TRS-80 with Z80 at 1.78 MHz, 48 KB RAM, Level II BASIC ROM, 64x16 video RAM display, and cassette I/O. The definitive Z80 home computer. |
+| **TRS-80 Model 1 Level I** | A stripped-down TRS-80 running the simpler Level I BASIC ROM with more limited features but smaller ROM footprint. |
+| **TRS-80 Model 1 + Expansion Interface** | TRS-80 with the Expansion Interface card, adding floppy disk controller, printer port, and additional I/O capabilities. |
+| **TRS-80 Model 1 + EI + Double Density** | TRS-80 with Expansion Interface and upgraded WD1793 double-density disk controller for higher-capacity floppy disk support. |
+| **TRS-80 Model 1 Diagnostics** | A diagnostic/test configuration for TRS-80 hardware verification, using a test ROM instead of BASIC. |
+
+### Intel 8080 Systems
+
+| Machine | Description |
+|---------|-------------|
+| **Altair 8800** | The machine that started the personal computer revolution. An 8080-based system operated entirely through front panel toggle switches and LED indicators. Programs are entered in binary via address/data switches. |
+| **IMSAI 8080** | A more polished 8080 front-panel computer with a distinctive blue-and-red panel design. Functionally similar to the Altair but with improved S-100 bus implementation. |
+
+### Intel 8085 Systems
+
+| Machine | Description |
+|---------|-------------|
+| **Intel SDK-85** | Intel's official 8085 System Design Kit. A single-board trainer computer with six-digit seven-segment LED display and hex keypad for entering and running machine code programs. |
+| **SBC-85** | A generic 8085 single-board computer with a serial terminal interface, used for learning 8085 assembly with a more modern terminal-style interaction. |
+| **Microprofessor MPF-1** | A popular 8085-based educational trainer with six-digit seven-segment display and membrane keypad, widely used in electronics education. |
+| **Heathkit ET-3400** | A Heathkit educational trainer for learning microprocessor fundamentals, featuring a six-digit seven-segment display and hex keypad. |
+
+### 6502 Systems
+
+| Machine | Description |
+|---------|-------------|
+| **Apple I** | Steve Wozniak's first computer. A minimalist 6502 system with 4 KB RAM, the Woz Monitor ROM, PIA-based keyboard input, and a 40x24 terminal display. Includes Apple Cassette Interface (ACI) for tape storage. |
+| **Commodore 64** | The best-selling home computer of all time. Features a 6510 CPU, 64 KB RAM, VIC-II graphics chip, SID sound chip, dual CIA I/O chips, and BASIC v2 ROM. |
+
+### 6800 Systems
+
+| Machine | Description |
+|---------|-------------|
+| **KIM-1** | MOS Technology's single-board computer with a 6502 CPU (despite being in the 6800 section, uses 6800-family peripheral chips), six-digit LED display, hex keypad, and cassette I/O. A pioneering affordable computer kit. |
+| **SWTPC 6800** | Southwest Technical Products 6800 system with a serial terminal interface, used for 6800 assembly development with full-screen terminal I/O. |
+
+---
+
+## Code Editor
+
+The IDE provides a professional code editing experience powered by Monaco Editor (the same engine as VS Code).
+
+- **Syntax highlighting** — CPU-specific keyword coloring for all supported assembly languages and BASIC dialects. Mnemonics, registers, directives, labels, numbers, and comments are each distinctly colored for readability.
+- **Inline error markers** — Assembly errors and warnings appear as underlined squiggles directly in the editor with messages in the gutter, so you can see exactly which line and column has a problem.
+- **Breakpoint gutter** — Click in the editor gutter to set and remove breakpoints. Active breakpoints appear as red dots, letting you control where the debugger pauses execution.
+- **Instruction documentation** — Hover over any mnemonic or register to see a tooltip with the instruction's description, affected flags, cycle count, and byte size. Available for all supported CPUs.
+- **BASIC mode** — Toggle between assembly and BASIC editing modes. BASIC mode provides its own syntax highlighting, keyword completion, and documentation tooltips for the active BASIC dialect.
+- **Font size control** — Adjustable editor font size (10-20 pt) to suit your display and preference.
+- **Auto-assemble** — Optionally reassemble your code automatically each time you stop typing, giving instant feedback as you write.
+- **Example programs** — Each machine comes with built-in example programs (both assembly and BASIC) that you can load with one click to learn the system or use as starting templates.
+
+---
+
+## Assembler
+
+A full-featured multi-pass assembler that compiles source code to machine code for any supported CPU.
+
+### Syntax Variants
+
+Each CPU supports multiple commonly used assembler syntax conventions. The assembler auto-detects the syntax or lets you choose explicitly:
+
+- **Z80:** Zilog (standard), Modern (bracket notation), EDTASM (Radio Shack), TDL, SJASM, TASM
+- **8080/8085:** Intel standard (H-suffix hexadecimal)
+- **6502/6510:** Standard ($-prefix hex), CA65 (cc65 toolchain), DASM, Merlin
+- **6800:** Motorola standard, Motorola AS
+
+### Directives
+
+Standard assembler directives for controlling code generation:
+
+| Directive | Purpose |
+|-----------|---------|
+| `ORG` | Set the origin address — tells the assembler where in memory the following code will be placed. |
+| `EQU` | Define a named constant — assigns a value to a symbol that can be used throughout the source. |
+| `DB` / `DEFB` / `BYTE` | Define byte data — embeds literal byte values or strings in the output binary. |
+| `DW` / `DEFW` / `WORD` | Define word data — embeds 16-bit values (stored in the CPU's native byte order). |
+| `DS` / `DEFS` / `FILL` | Reserve space — advances the address counter, optionally filling with a specified byte value. |
+| `DEFM` | Define message — embeds a string of characters as raw bytes. |
+| `ALIGN` | Align to boundary — pads the output to the next address that is a multiple of the given value. |
+| `END` | End of source — stops assembly. Any code after this directive is ignored. |
+
+### Preprocessor
+
+- **Macros** — Define reusable code blocks with `MACRO` / `ENDM`. Macros expand inline at each call site, supporting parameterized code generation.
+- **Conditional assembly** — Use `IF`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` to include or exclude code sections based on symbol definitions or expressions.
+- **File inclusion** — `INCLUDE` pulls in external source files, enabling multi-file project organization.
+
+### Expression Evaluation
+
+The assembler evaluates arithmetic expressions in operands and directives, supporting `+`, `-`, `*`, `/`, parentheses, and symbol references. Forward references are resolved in a second pass.
+
+### Number Formats
+
+Multiple numeric literal formats are recognized automatically:
+
+- Hexadecimal: `$FF`, `0xFF`, `FFh`, `0FFh`
+- Binary: `%10101010`, `0b10101010`, `10101010b`
+- Decimal: `255`
+
+### Output
+
+Assembly produces a binary image, a symbol table, an assembly listing (showing addresses and bytes alongside source lines), and a source map for debugger integration.
+
+---
+
+## BASIC Support
+
+Write and run BASIC programs on supported machines, with the BASIC source tokenized and loaded into the emulated system's memory exactly as the original hardware would expect.
+
+### Supported Dialects
+
+| Dialect | Machine | Description |
+|---------|---------|-------------|
+| **Level I BASIC** | TRS-80 Model 1 L1 | An early, compact BASIC with limited string handling and no arrays. Good for simple programs. |
+| **Level II BASIC** | TRS-80 Model 1 | A full-featured BASIC with string functions, multi-dimensional arrays, graphics with `SET`/`RESET`, and file I/O. |
+| **BASIC v2** | Commodore 64 | Commodore's built-in BASIC with PEEK/POKE for hardware access, SID sound commands, and sprite control. |
+
+### Features
+
+- **Tokenizer** — Converts BASIC source text into the tokenized format the target machine's ROM interpreter expects, handling keyword encoding, line number parsing, and string escaping.
+- **BASIC compiler** — Compiles the tokenized program and places it in the correct memory location for the target machine, setting up system pointers so the ROM interpreter can run it.
+- **Variable inspector** — During emulation, reads the BASIC interpreter's variable storage area to display current variable names and values in a dedicated panel.
+- **BASIC debug panel** — Shows the BASIC source listing with the currently executing line highlighted. Click lines to set BASIC-level breakpoints that pause when that line number executes.
+- **BASIC output panel** — Displays PRINT output and program interaction in a dedicated output view.
+
+---
+
+## Disassembler
+
+A standalone tool (at `/tools/disassembler`) and an integrated debugger panel for converting binary machine code back into readable assembly source.
+
+- **Multi-CPU support** — Disassembles binaries for all six supported CPU architectures. Select the target CPU and the disassembler uses the correct instruction decoding tables.
+- **Syntax-aware export** — Output uses the syntax variant of your choice (e.g., Zilog vs. Intel mnemonics for Z80 code), so the disassembled source matches your preferred coding style.
+- **File format support** — Load `.bin`, `.rom`, `.com`, `.prg`, and other raw binary files. Specify the base address for correct address labeling.
+- **Detailed output** — Each disassembled line shows the address, raw hex bytes, mnemonic, operands, and cycle count.
+- **Integrated panel** — In the debugger, the disassembly panel shows a live view of memory around the current program counter, updating as the CPU executes.
+
+---
+
+## Syntax Converter
+
+A dedicated tool (at `/tools/assembly-converter`) for translating assembly source code between different syntax conventions without changing the program logic.
+
+- **Cross-syntax translation** — Convert between any supported syntax variants for a given CPU. For example, convert Z80 code from Zilog syntax (`LD A,B`) to Intel 8080 syntax (`MOV A,B`) or EDTASM syntax.
+- **Mnemonic mapping** — Automatically translates mnemonics, register names, addressing mode notation, and numeric literal formats between conventions.
+- **Auto-detection** — The converter can detect the source CPU and syntax variant from the code, with confidence scoring to handle ambiguous cases.
+- **Comment and label preservation** — Labels, comments, and program structure are preserved during conversion; only the syntax changes.
+- **Bidirectional** — Convert in any direction between supported variants. Useful for reading code written in an unfamiliar syntax or adapting published code to your preferred assembler.
+
+---
+
+## Emulator
+
+The emulator runs machine code on a cycle-accurate virtual CPU inside a Web Worker, keeping the browser UI responsive even during full-speed execution.
+
+- **Web Worker execution** — The CPU emulation loop runs in a background thread, preventing the UI from freezing during execution. Display updates, debug state, and I/O are synchronized via message passing.
+- **Run, pause, and step** — Full execution control: run continuously, pause at any time, or single-step through instructions one at a time. Step into, step over, and step out are supported for subroutine navigation.
+- **Speed control** — Run at the original hardware clock speed (e.g., 1.78 MHz for TRS-80) for authentic timing, or toggle turbo/full-speed mode to run as fast as the host CPU allows.
+- **Clock speed display** — The status bar shows the effective clock speed, so you can see how fast the emulated CPU is actually running.
+- **Cycle counter** — Tracks total CPU cycles executed since reset, useful for performance measurement and timing analysis.
+- **Power and reset** — Power toggle and reset button simulate turning the machine on/off and pressing the reset button, reinitializing the CPU and reloading ROMs.
+- **Program loading** — Assembled binaries are loaded into emulated memory at the configured load address, with the program counter set to the jump address. Each machine defines its own load configuration.
+- **ROM management** — Machine ROMs (BASIC interpreters, monitor programs, character generators) are loaded from files or built-in base64-encoded data. Missing ROMs are detected and reported. Custom ROMs can be uploaded via the ROM upload dialog.
+
+---
+
+## Debugger
+
+A comprehensive debugging suite with dedicated panels for inspecting every aspect of the CPU and system state.
+
+### Register Panel
+
+Displays all CPU registers in real time with color-coded grouping. Values update after each step or when paused. Registers can be edited inline by clicking on their values — type a new hex value and press Enter to modify the CPU state. Previous register values are shown alongside current values so you can see what changed.
+
+### Disassembly Panel
+
+Shows a scrolling view of disassembled memory around the current program counter. The current instruction is highlighted and the view auto-scrolls to follow execution. Click any address to toggle a breakpoint. Jump and branch targets are detected and displayed. A "go to address" input lets you navigate to any memory location.
+
+### Memory Panel
+
+A hex dump view of system memory with configurable window size and base address. Features an inspector row that shows the selected byte in multiple formats (unsigned, signed, character, 16-bit word). Named memory regions (ROM, RAM, Video RAM, Stack, etc.) are labeled for easy navigation. Supports direct byte editing via a modal dialog. Endianness-aware for multi-byte value display. Can be set to automatically follow the program counter.
+
+### Breakpoints Panel
+
+Manages all active breakpoints. Add breakpoints by address or source line number. Each breakpoint supports:
+- **Enable/disable toggle** — Temporarily disable a breakpoint without removing it.
+- **Conditional expressions** — Break only when a condition is true (e.g., `A == 0xFF` or `HL > 0x8000`). Conditions can reference any register or memory location.
+- **Hit counting** — Track how many times each breakpoint has been reached.
+
+### Watch Panel
+
+Define custom watch expressions that are evaluated after each instruction. Expressions can reference registers, memory addresses, or arithmetic combinations. Changed values flash green to draw attention. Previous values are tracked so you can see the progression.
+
+### Stack Panel
+
+Displays the contents of the stack, reading from the current stack pointer upward. Values are shown as 16-bit words (respecting the CPU's endianness) with symbol resolution when available.
+
+### Call Stack Panel
+
+Reconstructs the function call hierarchy by analyzing the stack contents. Return addresses are resolved to the nearest known symbol with offset, showing the chain of subroutine calls that led to the current execution point.
+
+### Execution Log Panel
+
+Records a history of every executed instruction (when logging is enabled). Each entry shows the address, mnemonic, operands, and any register changes. Features:
+- **Filtering** — Filter log entries by address range, mnemonic, operands, or register changes to find specific events.
+- **Pagination** — Navigate through large execution histories efficiently.
+- **CSV export** — Export the log for external analysis.
+- **Configurable buffer** — The log maintains a circular buffer with a configurable maximum size to bound memory usage.
+
+### Profiler Panel
+
+Tracks how many CPU cycles are spent at each instruction address, revealing performance hotspots. Shows a ranked list of the most-executed addresses with their cycle counts and execution frequencies. Useful for optimizing tight loops and finding performance bottlenecks.
+
+### Bus Tracer Panel
+
+Logs memory read and write transactions, showing which addresses are being accessed, what values are transferred, and which instruction initiated the access. Useful for understanding I/O behavior and debugging hardware interaction.
+
+### Interrupt Timeline Panel
+
+Records interrupt-related events (RST, INT, NMI, RETI, RETN instructions) in a chronological timeline. Useful for debugging interrupt-driven programs and understanding the timing of hardware interrupts.
+
+### BASIC Debug Panel
+
+When running a BASIC program, this panel shows the BASIC source listing with the currently executing line highlighted. Click on any line number to set a BASIC-level breakpoint. When a BASIC breakpoint is hit, the emulator pauses so you can inspect variables and step through the BASIC program.
+
+### BASIC Variables Panel
+
+Reads the BASIC interpreter's variable storage during execution and displays all defined variables with their current values. Provides a read-only view into the running BASIC program's state without needing to add PRINT statements.
+
+---
+
+## Display Systems
+
+Each emulated machine uses the display appropriate to its original hardware. The IDE renders these using canvas elements and SVG graphics.
+
+### Video RAM Displays
+
+- **TRS-80 Screen** — Renders the 64x16 character display by reading video RAM and drawing each character using the TRS-80 character ROM. Supports the optional lowercase modification and multiple character ROM banks (including Kana, GenDon, Teletext, and other alternate character sets).
+- **Apple I Screen** — A 40x24 terminal-style display matching the Apple I's video output, with a blinking cursor at the current position.
+- **Commodore 64 Screen** — Renders the VIC-II display with configurable border and background colors, supporting the C64's text mode character set.
+
+### Front Panel Displays
+
+- **Altair 8800 Panel** — A faithful reproduction of the Altair's front panel with address LEDs (A15-A0), data LEDs (D7-D0), and status LEDs showing the current bus state. Toggle switches for address/data input and control operations.
+- **IMSAI 8080 Panel** — The IMSAI front panel with its distinctive styling, functionally equivalent to the Altair panel with address, data, and status LED rows.
+
+### Seven-Segment Displays
+
+- **SDK-85 Display** — Six-digit seven-segment LED display matching the Intel SDK-85's output format, showing address and data values.
+- **MPF-1 Display** — Six-digit seven-segment display for the Microprofessor trainer.
+- **KIM-1 Display** — Six-digit display matching the KIM-1's LED output.
+- **ET-3400 Display** — Six-digit display for the Heathkit trainer.
+
+### Terminal Displays
+
+- **SBC-85 Terminal** — A text terminal interface for the generic 8085 single-board computer, displaying serial output as scrolling text.
+- **SWTPC Terminal** — Serial terminal for the SWTPC 6800 system.
+
+### Visual Effects
+
+- **CRT simulation** — Optional phosphor bloom glow and scanline overlay that mimic the look of a vintage CRT monitor. The bloom color and intensity match the selected phosphor type.
+- **Phosphor colors** — Choose between green (classic terminal), amber (warm vintage), or white (modern) phosphor simulation. Affects both the text color and the CRT glow.
+- **Screen scaling** — Scale the display from 1x to 4x to suit your screen size. CRT effects scale proportionally.
+- **Display presets** — Quick-select from preset combinations: Authentic (green phosphor, CRT effects, 2x), Amber CRT, or Modern (white, no effects).
+
+---
+
+## Peripherals
+
+Optional hardware peripherals that can be added to machine configurations for expanded functionality.
+
+| Peripheral | Description |
+|------------|-------------|
+| **Epson MX-80** | A dot-matrix printer emulation. Programs that send characters to the printer port see their output captured and displayed in the Printer Output panel. Used for programs that generate printed reports or listings. |
+| **Screen Printer** | A virtual printer that captures the current contents of video RAM as text. Useful for saving screen snapshots from within the emulated system. |
+| **Votrax SC-01** | A 64-phoneme speech synthesizer chip. Programs write phoneme codes to the Votrax port and hear synthesized speech through the browser's Web Audio API. Used by TRS-80 speech software. |
+| **Orchestra-85** | A two-channel 8-bit DAC stereo sound card. Programs write audio sample values to left and right channel ports for music and sound effect playback. |
+| **Joystick** | An Alpha Products-style analog joystick with ADC (analog-to-digital converter). Returns position values when the joystick port is read. Used by TRS-80 games that support analog joystick input. |
+| **Exatron Stringy Floppy** | A continuous-loop tape cartridge drive — faster than cassette but slower than floppy disk. Used as an intermediate storage device for TRS-80 programs and data. |
+
+---
+
+## Cassette Tape Support
+
+A comprehensive cassette tape subsystem with format conversion, encoding/decoding, and emulated tape I/O.
+
+### Cassette Deck Panel
+
+The emulator includes a visual cassette deck interface with play, record, and stop controls, tape position indicator, and file loading. Load tape images to play back into the emulated system, or record output to capture data saved by programs.
+
+### Tape Format Converter
+
+A standalone tool (at `/tools/tape-converter`) for converting between different retrocomputer cassette tape file formats.
+
+### Container Formats (9)
+
+These are file formats that store tape data on disk:
+
+| Format | Description |
+|--------|-------------|
+| **TZX** | The ZX Spectrum tape format, supporting 30+ block types with precise pulse timing. The most feature-rich tape container, capable of representing copy-protected and non-standard tape recordings. |
+| **TAP (Spectrum)** | A simpler ZX Spectrum format that stores just the data blocks without timing information. Suitable for standard, unprotected programs. |
+| **TAP (Commodore)** | The Commodore 64/VIC-20 tape format, storing raw pulse durations. Different from Spectrum TAP despite sharing the extension. |
+| **CAS (Atari)** | The Atari 8-bit cassette format, supporting both standard FSK encoding and high-speed PWM turbo loading schemes. |
+| **CAS (MSX)** | The MSX cassette format with in-stream leader detection for MSX, SVI-318, and SVI-328 computers. |
+| **UEF** | The BBC Micro and Acorn Electron tape format. Chunk-based with optional gzip compression. |
+| **DDP** | The Coleco Adam digital data pack format, using 256 x 1024-byte blocks for the Adam's proprietary tape drive. |
+| **CSW** | Compressed Square Wave — a cross-platform format that stores tape signals as RLE-encoded transitions. Compact representation of any tape signal. |
+| **WAV** | Standard PCM audio files. The converter can read tape data from audio recordings using zero-crossing detection, and generate audio files using square wave synthesis for playback on real hardware. |
+
+### Tape Encodings (14)
+
+These are the modulation schemes used by different computers to store digital data on audio tape:
+
+| Encoding | Baud | Description |
+|----------|------|-------------|
+| **KCS (Kansas City Standard)** | 300 | The universal early standard using FSK at 1200/2400 Hz. Used by the KIM-1, Altair, IMSAI, and SOL-20. |
+| **CUTS (Processor Tech)** | 1200 | A high-speed variant of KCS used by the SOL-20, achieving 4x the speed of standard KCS. |
+| **BBC Micro** | 1200 | The BBC Micro's tape encoding — 1200 baud FSK with 1 stop bit. |
+| **Acorn Atom** | 300 | The Acorn Atom's 300-baud FSK encoding with 1 stop bit. |
+| **MSX** | 1200/2400 | MSX tape encoding with selectable baud rate. |
+| **BASICODE** | 1200 | A cross-platform broadcast standard that allowed BASIC programs to be transmitted over radio and loaded on multiple computer brands. |
+| **Dragon/CoCo** | 1500 | The Dragon and Tandy CoCo encoding at 1500 baud, MSB-first bit ordering. |
+| **ZX Spectrum** | — | A unique pulse-pair width modulation scheme using T-state-counted timing (855/1710 T-states per pulse pair) rather than FSK. |
+| **Commodore C64/VIC-20** | — | Triple pulse-width encoding using short, medium, and long pulses to represent different bit patterns. |
+| **Atari 8-bit** | 600 | FSK at 3995/5327 Hz, a distinctive high-frequency encoding unique to Atari computers. |
+| **Apple II** | — | FSK at 1000/2000 Hz with sync bytes and checksums for error detection. |
+| **TI-99/4A** | — | FSK at 690/1379 Hz with error-correction doubling — every byte is written twice for reliability. |
+| **COSMAC VIP/ELF** | — | FSK at 800/2000 Hz with parity bits for the RCA COSMAC-based hobby computers. |
+| **TRS-80 CAS** | 500 | FSK at 735/1470 Hz, the encoding used by the TRS-80's built-in cassette system. Handled directly by the TRS-80 I/O emulation. |
+
+---
+
+## Floppy Disk Support
+
+Disk drive emulation and format conversion for TRS-80 floppy disk images.
+
+### Disk Drive Panel
+
+The emulator includes a multi-drive floppy disk panel (up to 4 drives) with track position display, format auto-detection, and drag-and-drop file loading. Shows which drive is active and the current head position.
+
+### Disk Format Converter
+
+A standalone tool (at `/tools/disk-converter`) for converting between TRS-80 floppy disk image formats.
+
+### Supported Formats
+
+| Format | Description |
+|--------|-------------|
+| **DMK** | David Keil's TRS-80 disk image format. Stores raw track data including sector headers and CRC bytes, preserving the exact magnetic flux layout. Supports single and double density, single and double sided disks. The most complete and widely used format. |
+| **JV3** | Jeff Vavasour's third-generation format. Stores sector data with a header table that records each sector's track, sector number, and flags. Supports mixed-density tracks and arbitrary sector layouts. |
+| **JV1** | Jeff Vavasour's original simple format. Stores sectors sequentially with no header information — assumes standard single-density, single-sided, 10 sectors per track layout. Used as a fallback for basic disk images. |
+
+### Disk Controllers
+
+- **WD1771** — Western Digital single-density floppy disk controller, emulating the FM-encoded disk interface used by the TRS-80 Expansion Interface.
+- **WD1793** — Western Digital double-density controller, supporting both FM and MFM encoding for higher-capacity disk access.
+
+---
+
+## Keyboard & Input
+
+Each machine uses the keyboard input method appropriate to its original hardware. The IDE translates host keyboard events to the correct format for the emulated system.
+
+| Input Type | Description |
+|------------|-------------|
+| **Keyboard Matrix** | Used by the TRS-80 and Commodore 64. The host keyboard is mapped to the machine's key matrix, where each key corresponds to a specific row/column intersection that the CPU reads through memory-mapped I/O. |
+| **PIA Keyboard** | Used by the Apple I. Keyboard input goes through a PIA (Peripheral Interface Adapter) chip, which sets a data-ready flag that the CPU polls. |
+| **Serial Keyboard** | Used by terminal-based systems (SBC-85, SWTPC 6800). Keystrokes are sent as ASCII bytes through a serial/UART interface. |
+| **Hex Keypad** | Used by trainer computers (SDK-85, MPF-1, KIM-1, ET-3400). A 16-key hexadecimal keypad (0-9, A-F) plus function keys, mapped through a keyboard controller chip. |
+| **Front Panel** | Used by the Altair 8800 and IMSAI 8080. Input is entered by toggling physical switches for address and data bits, then pressing control switches to deposit values, examine memory, or start/stop execution. |
+
+### Keyboard Map Panel
+
+A visual overlay showing the keyboard layout with active key highlights. Shows which host keys map to which machine keys, making it easy to find special characters and control keys on unfamiliar keyboard layouts.
+
+---
+
+## Layout & UI
+
+The IDE uses a dockable panel system that lets you arrange your workspace freely.
+
+### Dockable Panels
+
+All panels (editor, display, debugger views, peripherals) live in a FlexLayout-based dock system. Drag panels to rearrange, resize by dragging borders, and stack panels as tabs. The layout saves automatically and persists across sessions.
+
+### Panel Categories
+
+Panels are organized into four categories for the View menu:
+
+- **Code** — Editor, Output/Problems, BASIC Output, Project Tree
+- **Emulator** — Display, Terminal, Configuration, Cassette Deck, Floppy Drive, Keyboard Map
+- **Debug** — Disassembly, Registers, Stack, Call Stack, Breakpoints, Watch, Memory
+- **Analysis** — Execution Log, Profiler, Bus Tracer, Interrupt Timeline, BASIC Debug, BASIC Variables, Instruction Explorer, Tutorials
+
+### Toolbar
+
+The top toolbar provides quick access to:
+- Machine selection dropdown for switching between emulated systems
+- Assembly/BASIC mode toggle
+- Assemble button with auto-assemble option
+- Example program browser
+- Display preset selector
+- Settings, keyboard shortcuts, and sharing controls
+
+### Status Bar
+
+The bottom status bar shows at a glance:
+- Current machine name and CPU type
+- Run state (running, paused, stopped)
+- Effective clock speed
+- Program counter value
+- Total cycle count
+
+### Settings
+
+Configurable preferences including:
+- Display settings (phosphor color, CRT effects, screen scale)
+- Editor settings (font size, auto-assemble)
+- Debugging settings (track PC, execution logging)
+
+### Project Management
+
+A project tree panel supports multi-file projects. Create named projects, add multiple source files, and switch between them. Projects are persisted in the browser's local storage.
+
+### Instruction Explorer
+
+A searchable reference for all CPU instructions. Look up any mnemonic to see its description, operand formats, affected flags, byte size, and cycle count. Useful as a quick reference while writing assembly code.
+
+### Tutorial Panel
+
+Built-in tutorials that guide you through using the IDE, writing your first assembly program, and understanding each machine's architecture.
+
+### Toast Notifications
+
+Non-intrusive notifications for assembly results, file operations, and system messages. Auto-dismiss after a few seconds.
+
+---
+
+## Sharing & Export
+
+Multiple ways to save and share your work.
+
+| Feature | Description |
+|---------|-------------|
+| **URL sharing** | Generate a compact URL that encodes your source code, selected machine, and settings. Share the link and the recipient opens the IDE with your exact program loaded — no file transfers needed. |
+| **Download source** | Save your assembly or BASIC source code as a `.asm` or `.bas` text file (Ctrl+Shift+S). |
+| **Download binary** | Export the assembled binary as a raw `.bin` file (Ctrl+Shift+E) for use with other emulators, flash programmers, or real hardware. |
+| **Assembly listing** | Download the full assembly listing showing addresses, hex bytes, and source lines side by side — useful for documentation and debugging on paper. |
+| **Project export** | Export an entire multi-file project as a ZIP archive containing all source files and a project manifest. Import ZIP files to restore projects. |
+| **Auto-save** | Source code and settings are automatically saved to the browser's local storage as you type, so your work is preserved across page reloads and browser restarts. |
+| **ROM persistence** | Uploaded ROM files are stored in IndexedDB so they don't need to be re-uploaded each session. |
+
+---
+
+## Getting Started
+
+The IDE is one of the RetroStack web tools: the repository's root README covers
+installation, `npm run dev` and the test commands. It is served at `/tools/ide`; the
+syntax converter, disassembler and the tape and disk converters are their own pages at
+`/tools/assembly-converter`, `/tools/disassembler`, `/tools/tape-converter` and
+`/tools/disk-converter`. The icon reference lives at `/dev/ide-icons`.
+
+Machine ROMs are user-supplied and live in `public/roms/` (gitignored); the IDE offers an
+upload dialog for whatever a machine needs and is missing. Reference material — opcode
+tables, monitor listings and a few historical ROM dumps one test reads — is parked in the
+repository's gitignored `research/Z80/` folder.
+
+### Layout
+
+- `components/` — debugger panels, editor, emulator displays, dockable layout, toolbar UI
+- `lib/core/` — the headless emulator: assembler, BASIC, converter, debugger, machine, peripherals, the Web Worker
+- `lib/cpu/` — the six CPU cores · `lib/machines/` — machine configurations · `lib/types/` — shared types
+- `store/` — zustand stores · `views/` — the pages listed above · `__tests__/` — the Jest suite
+
+`lib/core`, `lib/cpu` and `lib/types` ship inside the Web Worker bundle and must stay
+free of React and main-thread modules; ESLint enforces that.
+
+### Tech Stack
+
+- **Next.js 16** — React framework with App Router
+- **React 19** — UI components
+- **Monaco Editor** — Code editing (self-hosted under `/monaco/vs`)
+- **FlexLayout React** — Dockable panel system
+- **Zustand** — State management
+- **Tailwind CSS 4** — Styling
+- **Web Workers** — Background emulation
+- **Jest** — Testing

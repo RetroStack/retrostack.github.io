@@ -1,0 +1,100 @@
+"use client";
+
+import React from "react";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
+import type { PhosphorType } from "@/tools/ide/store/display-store";
+import { displayRegistry } from "./display-registry";
+import { registerAllUiPlugins } from "./register-ui-plugins";
+import { PHOSPHOR_COLORS } from "./phosphor-colors";
+
+// Displays only. The hardware side lives in the worker, which registers it itself — pulling
+// registerAllPlugins() in here was what dragged every component factory onto the main
+// thread, and every display adapter into the worker.
+registerAllUiPlugins();
+
+export { PHOSPHOR_COLORS };
+
+interface EmulatorDisplayProps {
+  machineId: string;
+  displayConfig?: DisplayConfig;
+  characterRomOverride?: Uint8Array | null;
+  lowercaseMod?: boolean;
+  crtEffects?: boolean;
+  screenScale?: number;
+  phosphorType?: PhosphorType;
+}
+
+export default function EmulatorDisplay({ machineId, displayConfig, characterRomOverride, lowercaseMod, crtEffects = true, screenScale = 2, phosphorType = "green" }: EmulatorDisplayProps) {
+  const displayBuffer = useEmulatorStore((s) => s.displayBuffer);
+  const cpuState = useEmulatorStore((s) => s.cpuState);
+  const runState = useEmulatorStore((s) => s.runState);
+
+  const running = runState === "running";
+  const phosphor = PHOSPHOR_COLORS[phosphorType];
+
+  const DisplayComponent = displayRegistry.resolve(machineId, displayConfig?.type);
+
+  if (!DisplayComponent) {
+    return (
+      <div
+        style={{
+          padding: 32,
+          textAlign: "center",
+          color: "#888",
+          fontFamily: "monospace",
+        }}
+      >
+        {machineId
+          ? `Unknown machine: ${machineId}`
+          : "No machine loaded. Select a target to begin."}
+      </div>
+    );
+  }
+
+  const content: React.ReactNode = (
+    <DisplayComponent
+      displayBuffer={displayBuffer}
+      displayConfig={displayConfig}
+      cpuState={cpuState}
+      running={running}
+      phosphorType={phosphorType}
+      screenScale={screenScale}
+      characterRomOverride={characterRomOverride}
+      lowercaseMod={lowercaseMod}
+    />
+  );
+
+  if (!crtEffects) {
+    return (
+      <div className="crt-display" style={{ position: "relative" }}>
+        {content}
+      </div>
+    );
+  }
+
+  // Scale CRT effects proportionally to screen size
+  const s = screenScale;
+  const bloomRgba = `${phosphor.r},${phosphor.g},${phosphor.b}`;
+  const bloomFilter = `drop-shadow(0 0 ${2 * s}px rgba(${bloomRgba},0.9)) drop-shadow(0 0 ${5 * s}px rgba(${bloomRgba},0.5)) drop-shadow(0 0 ${10 * s}px rgba(${bloomRgba},0.25)) drop-shadow(0 0 ${20 * s}px rgba(${bloomRgba},0.1))`;
+  const scanlineSize = Math.max(1, Math.round(s / 2)); // dark line thickness
+  const scanlinePitch = s; // total period = scale (1px dark + 1px clear at 2x)
+  const scanlineBg = `repeating-linear-gradient(to bottom, rgba(0,0,0,0.3) 0px, rgba(0,0,0,0.3) ${scanlineSize}px, transparent ${scanlineSize}px, transparent ${scanlinePitch}px)`;
+
+  return (
+    <div className="crt-display" style={{ position: "relative", overflow: "hidden" }}>
+      <div style={{ filter: bloomFilter }}>
+        {content}
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: scanlineBg,
+          mixBlendMode: "multiply",
+        }}
+      />
+    </div>
+  );
+}

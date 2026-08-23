@@ -1,0 +1,39 @@
+{
+  "id": "imsai8080",
+  "name": "IMSAI 8080",
+  "description": "IMSAI 8080 microcomputer with Intel 8080 CPU, 64KB RAM, and IMSAI-style front panel interface.",
+  "cpu": "i8080",
+  "cpuLabel": "8080",
+  "defaultSyntax": "i8080-intel",
+  "clockSpeedHz": 2000000,
+  "components": [
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0x0000",
+        "size": "0x10000"
+      }
+    },
+    {
+      "type": "front-panel",
+      "id": "panel",
+      "config": {
+        "style": "imsai"
+      }
+    }
+  ],
+  "roms": [],
+  "programLoad": {
+    "address": "0x0000"
+  },
+  "display": {
+    "type": "front-panel",
+    "componentId": "panel"
+  },
+  "keyboard": {
+    "type": "front-panel",
+    "componentId": "panel"
+  },
+  "examples": [{"title": "IMSAI 8080 — Knight Rider", "source": "; IMSAI 8080 — Knight Rider LED Effect\n; Bounce a lit LED left and right\n\n    ORG 0000H\n\n    MVI A,01H         ; start with rightmost LED\nRIGHT:\n    OUT 0FFH          ; output to LEDs\n    RLC               ; shift left\n    CPI 80H           ; reached leftmost?\n    JNZ RIGHT\nLEFT:\n    OUT 0FFH          ; output to LEDs\n    RRC               ; shift right\n    CPI 01H           ; reached rightmost?\n    JNZ LEFT\n    JMP RIGHT         ; bounce back\n"}]
+}

@@ -1,0 +1,51 @@
+import { create } from "zustand";
+import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
+
+interface ActionsState {
+  onAssemble: (() => void) | null;
+  onRun: (() => void) | null;
+  onPause: (() => void) | null;
+  onStep: (() => void) | null;
+  onStepOver: (() => void) | null;
+  onStepOut: (() => void) | null;
+  onMachineReset: (() => void) | null;
+  onPowerToggle: (() => void) | null;
+  onBuildAndRun: (() => void) | null;
+  onCassetteLoad: ((data: Uint8Array, filename: string) => void) | null;
+  onCassetteRecord: (() => void) | null;
+  onCassetteStop: (() => void) | null;
+  onCassetteEject: (() => void) | null;
+  onDiskLoad: ((drive: number, data: Uint8Array, format: string) => void) | null;
+  onDiskEject: ((drive: number) => void) | null;
+  /** Typed worker command sender for peripheral management etc. */
+  send: ((cmd: WorkerCommand) => void) | null;
+  register: (actions: Partial<Omit<ActionsState, "register" | "unregister">>) => void;
+  /** Clear every registered callback. The page that registers them unmounts; the store
+   *  does not, so without this the callbacks outlive their worker. */
+  unregister: () => void;
+}
+
+const NO_ACTIONS = {
+  onAssemble: null,
+  onRun: null,
+  onPause: null,
+  onStep: null,
+  onStepOver: null,
+  onStepOut: null,
+  onMachineReset: null,
+  onPowerToggle: null,
+  onBuildAndRun: null,
+  onCassetteLoad: null,
+  onCassetteRecord: null,
+  onCassetteStop: null,
+  onCassetteEject: null,
+  onDiskLoad: null,
+  onDiskEject: null,
+  send: null,
+} as const;
+
+export const useActionsStore = create<ActionsState>((set) => ({
+  ...NO_ACTIONS,
+  register: (actions) => set(actions),
+  unregister: () => set({ ...NO_ACTIONS }),
+}));

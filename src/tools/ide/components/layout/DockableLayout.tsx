@@ -1,0 +1,316 @@
+"use client";
+
+import { useCallback, useEffect, useMemo } from "react";
+import { Layout, Model, TabNode, TabSetNode, BorderNode, ITabSetRenderValues, Action, Actions } from "flexlayout-react";
+import dynamic from "next/dynamic";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { PANEL_IDS, DEBUG_PANEL_IDS } from "@/tools/ide/lib/default-layout";
+import { resolvePanel } from "@/tools/ide/components/emulator/panel-registry";
+import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
+import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
+import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
+import ProblemsPanel from "@/tools/ide/components/ui/ProblemsPanel";
+import EmulatorPanel from "@/tools/ide/components/emulator/EmulatorPanel";
+import ConfigPanel from "@/tools/ide/components/ui/ConfigPanel";
+import RegisterPanel from "@/tools/ide/components/debugger/RegisterPanel";
+import DisassemblyPanel from "@/tools/ide/components/debugger/DisassemblyPanel";
+import StackPanel from "@/tools/ide/components/debugger/StackPanel";
+import BreakpointsPanel from "@/tools/ide/components/debugger/BreakpointsPanel";
+import MemoryPanel from "@/tools/ide/components/debugger/MemoryPanel";
+import ExecutionLogPanel from "@/tools/ide/components/debugger/ExecutionLogPanel";
+import CassetteDeckPanel from "@/tools/ide/components/emulator/CassetteDeckPanel";
+import FloppyDrivePanel from "@/tools/ide/components/emulator/FloppyDrivePanel";
+import TerminalPanel from "@/tools/ide/components/emulator/TerminalPanel";
+import BasicDebugPanel from "@/tools/ide/components/debugger/BasicDebugPanel";
+import BasicVariablesPanel from "@/tools/ide/components/debugger/BasicVariablesPanel";
+import BasicOutputPanel from "@/tools/ide/components/ui/BasicOutputPanel";
+import WatchPanel from "@/tools/ide/components/debugger/WatchPanel";
+import ProfilerPanel from "@/tools/ide/components/debugger/ProfilerPanel";
+import ProjectTree from "@/tools/ide/components/ui/ProjectTree";
+import CallStackPanel from "@/tools/ide/components/debugger/CallStackPanel";
+import InstructionExplorer from "@/tools/ide/components/ui/InstructionExplorer";
+import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
+import TutorialPanel from "@/tools/ide/components/ui/TutorialPanel";
+import BusTracerPanel from "@/tools/ide/components/debugger/BusTracerPanel";
+import InterruptTimelinePanel from "@/tools/ide/components/debugger/InterruptTimelinePanel";
+import { ErrorBoundary } from "@/tools/ide/components/ui/ErrorBoundary";
+import { MachineProvider, useMachineContext } from "./machine-context";
+import { hydrateLayoutStore } from "@/tools/ide/store/layout-store";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+
+// Read the saved layout out of localStorage. This module is only ever evaluated in the
+// browser (see the ssr:false dynamic import at the bottom), which is why the store itself
+// no longer does it at ITS module scope — importing the store used to touch localStorage,
+// so no test could reset it without first deciding what the browser had stored.
+hydrateLayoutStore();
+
+/** Panels that need machine props read them from context, so the factory below can be
+ *  memoised with an empty dependency list without freezing them on stale props. */
+function EmulatorPanelFromContext() {
+  const { machineId, machineConfig, charRomOverride, lowercaseMod } = useMachineContext();
+  return (
+    <EmulatorPanel
+      machineId={machineId}
+      machineConfig={machineConfig}
+      charRomOverride={charRomOverride}
+      lowercaseMod={lowercaseMod}
+    />
+  );
+}
+
+function ConfigPanelFromContext() {
+  const {
+    machineConfig, onConfigRomChange, onCharRomChange, lowercaseMod, onLowercaseModChange,
+  } = useMachineContext();
+  return (
+    <ConfigPanel
+      config={machineConfig}
+      onRomChange={onConfigRomChange}
+      onCharRomChange={onCharRomChange}
+      lowercaseMod={lowercaseMod}
+      onLowercaseModChange={onLowercaseModChange}
+    />
+  );
+}
+
+const MonacoEditor = dynamic(() => import("@/tools/ide/components/editor/MonacoEditor"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex items-center justify-center h-full bg-[#1a1a2e] text-gray-500">
+      Loading editor...
+    </div>
+  ),
+});
+
+interface DockableLayoutProps {
+  machineId: string;
+  machineConfig: MachineConfig | null;
+  charRomOverride: Uint8Array | null;
+  lowercaseMod: boolean;
+  onConfigRomChange: (componentId: string, data: Uint8Array) => void;
+  onCharRomChange: (data: Uint8Array | null) => void;
+  onLowercaseModChange: (v: boolean) => void;
+}
+
+function DockableLayoutInner(props: DockableLayoutProps) {
+  const { model, saveLayout } = useLayoutStore();
+  const fileName = useEditorStore((s) => s.fileName);
+  const dirty = useEditorStore((s) => s.dirty);
+  const editorMode = useEditorStore((s) => s.editorMode);
+
+  useEffect(() => {
+    const baseTitle = editorMode === "basic" ? "BASIC" : (fileName || "Assembly");
+    const title = baseTitle + (dirty ? " *" : "");
+    try {
+      model.doAction(Actions.renameTab(PANEL_IDS.EDITOR, title));
+    } catch {
+      // Tab may not exist if editor panel is hidden
+    }
+  }, [fileName, dirty, editorMode, model]);
+
+  const factory = useCallback(
+    (node: TabNode) => {
+      const component = node.getComponent();
+      let panel: React.ReactNode;
+      switch (component) {
+        case PANEL_IDS.EDITOR:
+          panel = (
+            <div className="h-full">
+              <MonacoEditor />
+            </div>
+          );
+          break;
+        case PANEL_IDS.PROBLEMS:
+          panel = <ProblemsPanel />;
+          break;
+        case PANEL_IDS.EMULATOR_DISPLAY:
+          panel = <EmulatorPanelFromContext />;
+          break;
+        case PANEL_IDS.CONFIG_PANEL:
+          panel = <ConfigPanelFromContext />;
+          break;
+        case PANEL_IDS.REGISTERS:
+          panel = (
+            <div className="h-full overflow-auto">
+              <RegisterPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.DISASSEMBLY:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <DisassemblyPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.STACK:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <StackPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.BREAKPOINTS:
+          panel = (
+            <div className="h-full overflow-auto">
+              <BreakpointsPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.MEMORY:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <MemoryPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.EXECUTION_LOG:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <ExecutionLogPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.CASSETTE_DECK:
+          panel = <CassetteDeckPanel />;
+          break;
+        case PANEL_IDS.FLOPPY_DRIVES:
+          panel = <FloppyDrivePanel />;
+          break;
+        case PANEL_IDS.TERMINAL:
+          panel = <TerminalPanel />;
+          break;
+        case PANEL_IDS.BASIC_DEBUG:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <BasicDebugPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.BASIC_VARS:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <BasicVariablesPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.BASIC_OUTPUT:
+          panel = <BasicOutputPanel />;
+          break;
+        case PANEL_IDS.WATCH:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <WatchPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.PROFILER:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <ProfilerPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.PROJECT_TREE:
+          panel = <ProjectTree />;
+          break;
+        case PANEL_IDS.CALL_STACK:
+          panel = (
+            <div className="h-full overflow-hidden">
+              <CallStackPanel />
+            </div>
+          );
+          break;
+        case PANEL_IDS.INSTRUCTION_EXPLORER:
+          panel = <InstructionExplorer />;
+          break;
+        case PANEL_IDS.KEYBOARD_MAP:
+          panel = <KeyboardMapPanel />;
+          break;
+        case PANEL_IDS.TUTORIALS:
+          panel = <TutorialPanel />;
+          break;
+        case PANEL_IDS.BUS_TRACER:
+          panel = <BusTracerPanel />;
+          break;
+        case PANEL_IDS.INTERRUPT_TIMELINE:
+          panel = <InterruptTimelinePanel />;
+          break;
+        default: {
+          // Anything outside PANEL_IDS is a panel a UI plugin registered, e.g. a peripheral's
+          const PanelComp = component ? resolvePanel(component) : undefined;
+          if (PanelComp) panel = <PanelComp />;
+          else return <div className="p-2 text-gray-400">Unknown panel: {component}</div>;
+        }
+      }
+      return <ErrorBoundary>{panel}</ErrorBoundary>;
+    },
+    []
+  );
+
+  // onAction is an interceptor: flexlayout dispatches whatever it returns. This applied the
+  // action itself and then returned doAction()'s result — a Node for the actions that
+  // create one — which flexlayout then tried to dispatch as if it were an Action. Saving
+  // belongs in onModelChange, which runs after the model has actually been updated; doing
+  // it inside onAction persisted the layout one action behind.
+  const handleModelChange = useCallback(() => saveLayout(), [saveLayout]);
+
+  const onRenderTabSet = useCallback(
+    (node: TabSetNode | BorderNode, renderValues: ITabSetRenderValues) => {
+      if (node instanceof TabSetNode) {
+        const children = node.getChildren();
+        const hasDebugPanel = children.some((c) =>
+          (DEBUG_PANEL_IDS as readonly string[]).includes(c.getId())
+        );
+        if (hasDebugPanel) {
+          renderValues.buttons.push(<DebugControlButtons key="debug-controls" />);
+        }
+        const hasEditor = children.some((c) => c.getId() === PANEL_IDS.EDITOR);
+        if (hasEditor) {
+          renderValues.buttons.push(<AssembleButton key="assemble" />);
+        }
+        const hasEmulator = children.some((c) => c.getId() === PANEL_IDS.EMULATOR_DISPLAY);
+        if (hasEmulator) {
+          renderValues.buttons.push(<EmulatorControls key="emulator-controls" />);
+        }
+      }
+    },
+    []
+  );
+
+  const machineContext = useMemo(
+    () => ({
+      machineId: props.machineId,
+      machineConfig: props.machineConfig,
+      charRomOverride: props.charRomOverride,
+      lowercaseMod: props.lowercaseMod,
+      onConfigRomChange: props.onConfigRomChange,
+      onCharRomChange: props.onCharRomChange,
+      onLowercaseModChange: props.onLowercaseModChange,
+    }),
+    [
+      props.machineId, props.machineConfig, props.charRomOverride, props.lowercaseMod,
+      props.onConfigRomChange, props.onCharRomChange, props.onLowercaseModChange,
+    ],
+  );
+
+  return (
+    <MachineProvider value={machineContext}>
+      <Layout
+        model={model}
+        factory={factory}
+        onModelChange={handleModelChange}
+        onRenderTabSet={onRenderTabSet}
+      />
+    </MachineProvider>
+  );
+}
+
+// Dynamic import with ssr: false since flexlayout reads localStorage
+const DockableLayout = dynamic(
+  () => Promise.resolve(DockableLayoutInner),
+  { ssr: false }
+);
+
+export default DockableLayout;

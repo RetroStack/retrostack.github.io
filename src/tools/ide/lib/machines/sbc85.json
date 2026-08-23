@@ -1,0 +1,54 @@
+{
+  "id": "sbc85",
+  "name": "Generic 8085 SBC",
+  "description": "Generic 8085 single-board computer with 8KB ROM, 8KB RAM, and serial terminal interface.",
+  "cpu": "i8085",
+  "cpuLabel": "8085",
+  "defaultSyntax": "i8080-intel",
+  "clockSpeedHz": 3000000,
+  "components": [
+    {
+      "type": "generic-rom",
+      "id": "system-rom",
+      "config": {
+        "start": "0x0000",
+        "size": "0x2000"
+      }
+    },
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0x8000",
+        "size": "0x2000"
+      }
+    },
+    {
+      "type": "serial-terminal",
+      "id": "terminal",
+      "config": {}
+    }
+  ],
+  "roms": [
+    {
+      "componentId": "system-rom",
+      "description": "Generic 8085 SBC ROM (8KB)",
+      "optional": false,
+      "file": "sbc85.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x8000"
+  },
+  "display": {
+    "type": "terminal",
+    "componentId": "terminal",
+    "cols": 80,
+    "rows": 24
+  },
+  "keyboard": {
+    "type": "serial",
+    "componentId": "terminal"
+  },
+  "examples": [{"title": "8085 SBC — Serial Hello", "source": "; Generic 8085 SBC — Serial Output\n; Outputs characters to serial terminal\n\n    ORG 8000H\n\nSTART:\n    LXI H,MSG         ; point to message\nLOOP:\n    MOV A,M            ; get character\n    ORA A              ; check for null\n    JZ DONE\n    OUT 01H            ; send to serial\n    INX H              ; next character\n    JMP LOOP\nDONE:\n    HLT\n\nMSG:\n    DB 'Hello, 8085!',0DH,0AH,00H\n"}]
+}

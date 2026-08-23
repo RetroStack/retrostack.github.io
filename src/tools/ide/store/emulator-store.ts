@@ -1,0 +1,66 @@
+import { create } from "zustand";
+import type { EmulatorRunState } from "@/tools/ide/lib/types/emulator";
+
+interface EmulatorState {
+  /** Current run state */
+  runState: EmulatorRunState;
+  /** Current machine id */
+  machineId: string;
+  /** CPU registers snapshot (updated each frame) */
+  cpuState: Record<string, unknown>;
+  /** Previous CPU state (for before/after comparison) */
+  prevCpuState: Record<string, unknown>;
+  /** Program counter as a top-level primitive for efficient selectors */
+  pc: number | null;
+  /** Total cycles executed */
+  totalCycles: number;
+  /** Display buffer (machine-specific format) */
+  displayBuffer: Uint8Array | null;
+  /** Missing ROM components */
+  missingRoms: string[];
+  /** Clock speed display */
+  effectiveClockHz: number;
+
+  // Actions
+  setRunState: (state: EmulatorRunState) => void;
+  setMachineId: (id: string) => void;
+  setCpuState: (state: Record<string, unknown>) => void;
+  setTotalCycles: (cycles: number) => void;
+  setDisplayBuffer: (buffer: Uint8Array) => void;
+  setMissingRoms: (roms: string[]) => void;
+  setEffectiveClockHz: (hz: number) => void;
+  batchUpdate: (partial: Partial<Pick<EmulatorState, "cpuState" | "pc" | "totalCycles" | "displayBuffer">>) => void;
+}
+
+export const useEmulatorStore = create<EmulatorState>((set) => ({
+  runState: "stopped",
+  machineId: "",
+  cpuState: {},
+  prevCpuState: {},
+  pc: null,
+  totalCycles: 0,
+  displayBuffer: null,
+  missingRoms: [],
+  effectiveClockHz: 0,
+
+  setRunState: (runState) => set({ runState }),
+  setMachineId: (machineId) => set({ machineId }),
+  setCpuState: (cpuState) => {
+    const pc = typeof cpuState.pc === "number" ? cpuState.pc : null;
+    set({ cpuState, pc });
+  },
+  setTotalCycles: (totalCycles) => set({ totalCycles }),
+  setDisplayBuffer: (displayBuffer) => set({ displayBuffer }),
+  setMissingRoms: (missingRoms) => set({ missingRoms }),
+  setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
+  batchUpdate: (partial) => {
+    if (partial.cpuState && typeof partial.cpuState.pc === "number") {
+      partial.pc = partial.cpuState.pc;
+    }
+    set((s) => ({
+      ...partial,
+      // Save previous CPU state for before/after comparison
+      prevCpuState: partial.cpuState ? s.cpuState : s.prevCpuState,
+    }));
+  },
+}));

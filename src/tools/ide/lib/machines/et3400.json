@@ -1,0 +1,30 @@
+{
+  "id": "et3400",
+  "name": "Heathkit ET-3400",
+  "description": "Heathkit ET-3400 microprocessor trainer",
+  "cpu": "m6800",
+  "cpuLabel": "6800",
+  "defaultSyntax": "m6800-motorola",
+  "clockSpeedHz": 1000000,
+  "components": [
+    { "type": "m6800-cpu", "id": "cpu", "config": {} },
+    { "type": "generic-rom", "id": "monitor", "config": { "start": "0xFC00", "size": "0x0400" } },
+    { "type": "generic-ram", "id": "ram", "config": { "start": "0x0000", "size": "0x0100" } },
+    { "type": "pia-6821", "id": "pia", "config": { "start": "0xC000", "size": 4 } },
+    { "type": "seven-segment", "id": "display", "config": {} }
+  ],
+  "roms": [
+    {
+      "componentId": "monitor",
+      "description": "ET-3400 Monitor (1KB)",
+      "file": "et3400.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x0000",
+    "resetVector": "0xFFFE"
+  },
+  "display": { "type": "seven-segment", "componentId": "display" },
+  "keyboard": { "type": "hex-keypad", "componentId": "pia" },
+  "examples": [{"title": "ET-3400 — Count Display", "source": "; Heathkit ET-3400 — Hex Counter\n; Counts 00-FF on 7-segment display\n\n        ORG $0000\n\nSTART   CLRA            ; start at 0\nLOOP    STAA $C000      ; write to PIA port\n        BSR DELAY       ; wait\n        INCA            ; increment\n        BRA LOOP        ; repeat\n\nDELAY   LDX #$00FF      ; delay count\nDLP     DEX\n        BNE DLP\n        RTS\n"}]
+}

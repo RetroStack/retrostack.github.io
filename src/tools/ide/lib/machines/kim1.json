@@ -1,0 +1,30 @@
+{
+  "id": "kim1",
+  "name": "KIM-1",
+  "description": "MOS Technology KIM-1 single-board computer",
+  "cpu": "m6502",
+  "cpuLabel": "6502",
+  "defaultSyntax": "m6502-standard",
+  "clockSpeedHz": 1000000,
+  "components": [
+    { "type": "m6502-cpu", "id": "cpu", "config": {} },
+    { "type": "generic-rom", "id": "monitor", "config": { "start": "0x1800", "size": "0x0800" } },
+    { "type": "generic-ram", "id": "ram", "config": { "start": "0x0000", "size": "0x0400" } },
+    { "type": "riot-6530", "id": "riot1", "config": { "start": "0x1700", "size": 64 } },
+    { "type": "riot-6530", "id": "riot2", "config": { "start": "0x1740", "size": 64 } }
+  ],
+  "roms": [
+    {
+      "componentId": "monitor",
+      "description": "KIM-1 Monitor (2KB)",
+      "file": "kim1.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x0200",
+    "resetVector": "0xFFFC"
+  },
+  "display": { "type": "seven-segment", "componentId": "riot1" },
+  "keyboard": { "type": "hex-keypad", "componentId": "riot1" },
+  "examples": [{"title": "KIM-1 — LED Counter", "source": "; KIM-1 — Count on 7-segment display\n; Uses RIOT at $1740\n\n    .ORG $0200\n\nSTART:\n    LDA #$00          ; start at 0\nLOOP:\n    STA $1740         ; write to RIOT port A\n    JSR DELAY\n    CLC\n    ADC #$01          ; increment\n    AND #$0F          ; mask to 0-F\n    JMP LOOP\n\nDELAY:\n    LDX #$FF\nDLP:\n    DEX\n    BNE DLP\n    RTS\n"}]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "mpf1",
+  "name": "MicroProfessor MPF-1",
+  "description": "Multitech MicroProfessor MPF-1 single-board computer with Z80 CPU, 4KB RAM, and six-digit seven-segment LED display.",
+  "cpu": "z80",
+  "cpuLabel": "Z80",
+  "defaultSyntax": "z80-zilog",
+  "clockSpeedHz": 1780000,
+  "interruptMode": 1,
+  "components": [
+    {
+      "type": "generic-rom",
+      "id": "system-rom",
+      "config": {
+        "start": "0x0000",
+        "size": "0x2000"
+      }
+    },
+    {
+      "type": "generic-ram",
+      "id": "main-ram",
+      "config": {
+        "start": "0xF000",
+        "size": "0x1000"
+      }
+    },
+    {
+      "type": "pia-8255",
+      "id": "pia-8255",
+      "config": {
+        "portBase": "0x80"
+      }
+    }
+  ],
+  "roms": [
+    {
+      "componentId": "system-rom",
+      "description": "MPF-1 Monitor ROM (8KB)",
+      "optional": false,
+      "file": "mpf1.rom"
+    }
+  ],
+  "programLoad": {
+    "address": "0x1800"
+  },
+  "display": {
+    "type": "seven-segment",
+    "componentId": "pia-8255"
+  },
+  "keyboard": {
+    "type": "hex-keypad",
+    "componentId": "pia-8255"
+  },
+  "examples": [{"title": "MPF-1 LED Counter", "source": "; MPF-1 — Seven-Segment Counter\n; Counts 0-F on the rightmost display\n\n    .ORG 0x1800\n\nSTART:\n    LD B,0            ; counter\nLOOP:\n    LD A,B            ; get counter value\n    OUT (0x82),A      ; write to display port\n    LD C,0xFF         ; delay counter\nDELAY:\n    DEC C\n    JR NZ,DELAY\n    INC B             ; increment counter\n    LD A,B\n    AND 0x0F          ; mask to 0-F\n    LD B,A\n    JR LOOP           ; repeat\n"}]
+}

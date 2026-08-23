@@ -1,0 +1,159 @@
+/**
+ * CAS ↔ FSK transition conversion for TRS-80 cassette interface.
+ *
+ * FSK timing at 1.78 MHz, 500 baud:
+ *   "0" bit = 1 cycle of ~735 Hz → period ≈ 2422 T-states (2 transitions ~1211 apart)
+ *   "1" bit = 1 cycle of ~1470 Hz → period ≈ 1211 T-states (2 transitions ~605 apart)
+ *
+ * Tape format: 256 × 0x00 leader → 0xA5 sync byte → data bytes (MSB first)
+ */
+
+import type { Transition } from "../../cassette/cassette-tape";
+// Re-export the shared Transition type
+export type { Transition } from "../../cassette/cassette-tape";
+
+/** T-state half-periods for FSK encoding */
+function halfPeriods(clockHz: number, baudRate: number) {
+  // One bit period in T-states
+  const bitPeriod = clockHz / baudRate;
+  // "0" bit = 1 cycle at baud rate → half period = bitPeriod / 2
+  const zero = Math.round(bitPeriod / 2);
+  // "1" bit = 2 cycles at 2× baud rate → half period = bitPeriod / 4
+  const one = Math.round(bitPeriod / 4);
+  return { zero, one };
+}
+
+/** Encode a single bit into transitions, returning updated tState and level */
+function encodeBit(
+  transitions: Transition[],
+  bit: boolean,
+  tState: number,
+  level: boolean,
+  halfZero: number,
+  halfOne: number,
+): { tState: number; level: boolean } {
+  if (bit) {
+    // "1" bit: 2 full cycles (4 transitions)
+    for (let i = 0; i < 4; i++) {
+      level = !level;
+      tState += halfOne;
+      transitions.push({ tState, level });
+    }
+  } else {
+    // "0" bit: 1 full cycle (2 transitions)
+    for (let i = 0; i < 2; i++) {
+      level = !level;
+      tState += halfZero;
+      transitions.push({ tState, level });
+    }
+  }
+  return { tState, level };
+}
+
+/** Encode .CAS bytes → FSK transition timeline */
+export function casToTransitions(
+  data: Uint8Array,
+  clockHz: number,
+  baudRate: number,
+): Transition[] {
+  const { zero: halfZero, one: halfOne } = halfPeriods(clockHz, baudRate);
+  const transitions: Transition[] = [];
+  let tState = 0;
+  let level = false;
+
+  // Leader: 256 × 0x00 bytes (all zero bits)
+  for (let i = 0; i < 256; i++) {
+    for (let bit = 7; bit >= 0; bit--) {
+      ({ tState, level } = encodeBit(transitions, false, tState, level, halfZero, halfOne));
+    }
+  }
+
+  // Sync byte: 0xA5
+  for (let bit = 7; bit >= 0; bit--) {
+    const b = ((0xa5 >> bit) & 1) === 1;
+    ({ tState, level } = encodeBit(transitions, b, tState, level, halfZero, halfOne));
+  }
+
+  // Data bytes, MSB first
+  for (let i = 0; i < data.length; i++) {
+    const byte = data[i];
+    for (let bit = 7; bit >= 0; bit--) {
+      const b = ((byte >> bit) & 1) === 1;
+      ({ tState, level } = encodeBit(transitions, b, tState, level, halfZero, halfOne));
+    }
+  }
+
+  return transitions;
+}
+
+/** Decode captured FSK transitions → raw bytes */
+export function transitionsToCas(
+  transitions: Transition[],
+  clockHz: number,
+  baudRate: number,
+): Uint8Array {
+  if (transitions.length < 2) return new Uint8Array(0);
+
+  const bitPeriod = clockHz / baudRate;
+  // Half-period for "0" = bitPeriod/2, for "1" = bitPeriod/4
+  // Threshold at midpoint between the two
+  const threshold = (bitPeriod / 2 + bitPeriod / 4) / 2;
+
+  // Measure cycles (rising-edge to rising-edge or falling-to-falling)
+  // We look at pairs of same-direction transitions
+  const bits: boolean[] = [];
+  let i = 0;
+
+  while (i < transitions.length - 1) {
+    // Measure half-cycle
+    const halfCycle = transitions[i + 1].tState - transitions[i].tState;
+
+    if (halfCycle < threshold) {
+      // Short half-cycle → "1" bit (need to consume 4 transitions = 2 full cycles)
+      // But we've only looked at one half-cycle, skip the next one too
+      bits.push(true);
+      i += 4; // skip the 4 transitions for this "1" bit
+    } else {
+      // Long half-cycle → "0" bit (2 transitions)
+      bits.push(false);
+      i += 2;
+    }
+  }
+
+  // Find sync byte 0xA5 = 10100101
+  const syncPattern = [true, false, true, false, false, true, false, true];
+  let syncIndex = -1;
+
+  for (let j = 0; j <= bits.length - 8; j++) {
+    let match = true;
+    for (let k = 0; k < 8; k++) {
+      if (bits[j + k] !== syncPattern[k]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) {
+      syncIndex = j + 8; // data starts after sync byte
+      break;
+    }
+  }
+
+  if (syncIndex < 0) return new Uint8Array(0);
+
+  // Assemble remaining bits into bytes
+  const dataStart = syncIndex;
+  const byteCount = Math.floor((bits.length - dataStart) / 8);
+  const result = new Uint8Array(byteCount);
+
+  for (let j = 0; j < byteCount; j++) {
+    let byte = 0;
+    for (let k = 0; k < 8; k++) {
+      if (bits[dataStart + j * 8 + k]) {
+        byte |= 1 << (7 - k);
+      }
+    }
+    result[j] = byte;
+  }
+
+  return result;
+}

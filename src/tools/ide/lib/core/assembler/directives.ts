@@ -1,0 +1,153 @@
+import type { ASTNode, DirectiveArg } from "@/tools/ide/lib/types/assembler";
+
+export interface DirectiveResult {
+  /** Output bytes */
+  bytes?: number[];
+  /** Set origin address */
+  org?: number;
+  /** Define symbol: [name, value] */
+  equ?: [string, number];
+  /** Reserve bytes (fill with value) */
+  reserve?: { count: number; fill: number };
+  /** Problems worth reporting, e.g. a directive used with the wrong number of arguments. */
+  errors?: string[];
+}
+
+/** Emit each character of a string literal. */
+function stringBytes(value: string): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < value.length; i++) out.push(value.charCodeAt(i) & 0xff);
+  return out;
+}
+
+export function processDirective(
+  node: ASTNode,
+  currentAddress: number,
+  symbols: Map<string, number>,
+  resolveExpr: (expr: string | number) => number,
+  bigEndian?: boolean,
+): DirectiveResult {
+  const dir = node.directive!;
+  const args: DirectiveArg[] = node.directiveArgs ?? [];
+
+  /** Resolve an argument, treating a string literal as its first character's code. */
+  const value = (arg: DirectiveArg | undefined): number => {
+    if (!arg) return 0;
+    return arg.kind === "string" ? (arg.value.charCodeAt(0) & 0xff) : resolveExpr(arg.value);
+  };
+
+  const requireArgs = (n: number): string[] | null =>
+    args.length < n ? [`${dir} expects ${n} argument${n === 1 ? "" : "s"}`] : null;
+
+  switch (dir) {
+    case "ORG": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      return { org: value(args[0]) };
+    }
+
+    // `.EQ` is the EDTASM/TRS-80 spelling, used by the shipped Bouncing Character examples.
+    case "EQU":
+    case "EQ": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      return { equ: [node.label ?? "", value(args[0])] };
+    }
+
+    // 8-bit data. FCB is the Motorola spelling, DFB the DASM/Merlin one.
+    case "DB":
+    case "DEFB":
+    case "BYTE":
+    case "FCB":
+    case "DFB": {
+      const bytes: number[] = [];
+      for (const arg of args) {
+        // The tag is what makes `DB "A"` and `DB "A-B"` work. This used to guess from the
+        // text — a one-character string fell through to expression resolution and emitted
+        // 0x00, and a hyphenated one was parsed as subtraction.
+        if (arg.kind === "string") bytes.push(...stringBytes(arg.value));
+        else bytes.push(resolveExpr(arg.value) & 0xff);
+      }
+      return { bytes };
+    }
+
+    // 16-bit data. FDB is the Motorola spelling and is always big-endian, matching the CPU.
+    case "DW":
+    case "DEFW":
+    case "WORD":
+    case "FDB": {
+      const bytes: number[] = [];
+      const big = bigEndian || dir === "FDB";
+      for (const arg of args) {
+        const val = value(arg);
+        if (big) {
+          bytes.push((val >> 8) & 0xff, val & 0xff);
+        } else {
+          bytes.push(val & 0xff, (val >> 8) & 0xff);
+        }
+      }
+      return { bytes };
+    }
+
+    // Reserve space. RMB is the Motorola spelling.
+    case "DS":
+    case "DEFS":
+    case "FILL":
+    case "RMB": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      const count = value(args[0]);
+      const fill = args.length > 1 ? value(args[1]) : 0;
+      if (!Number.isFinite(count) || count < 0) {
+        return { errors: [`${dir}: invalid count`] };
+      }
+      return { reserve: { count, fill } };
+    }
+
+    // Character data. FCC is the Motorola spelling.
+    case "DEFM":
+    case "FCC": {
+      const bytes: number[] = [];
+      for (const arg of args) {
+        if (arg.kind === "string") bytes.push(...stringBytes(arg.value));
+        else bytes.push(resolveExpr(arg.value) & 0xff);
+      }
+      return { bytes };
+    }
+
+    case "ALIGN": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      const alignment = value(args[0]);
+      if (alignment <= 0) return { errors: ["ALIGN: alignment must be positive"] };
+      const remainder = currentAddress % alignment;
+      if (remainder !== 0) {
+        return { reserve: { count: alignment - remainder, fill: 0 } };
+      }
+      return {};
+    }
+
+    case "END":
+      return {};
+
+    // Handled earlier by the preprocessor; reaching codegen means they were nested or
+    // malformed in a way it could not resolve.
+    case "INCLUDE":
+    case "IF":
+    case "ENDIF":
+    case "ELSE":
+    case "MACRO":
+    case "ENDM":
+      return { errors: [`${dir} was not resolved by the preprocessor`] };
+
+    // Declared in the parser's directive list but never implemented. Saying so beats
+    // silently emitting nothing.
+    case "SECTION":
+    case "GLOBAL":
+    case "EXTERN":
+      return { errors: [`${dir} is not supported`] };
+
+    default:
+      return { errors: [`Unknown directive: ${dir}`] };
+  }
+}

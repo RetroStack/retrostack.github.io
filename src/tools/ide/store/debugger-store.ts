@@ -1,0 +1,322 @@
+import { create } from "zustand";
+import type { Breakpoint } from "@/tools/ide/lib/core/debugger/breakpoints";
+import type { Watchpoint } from "@/tools/ide/lib/core/debugger/watchpoints";
+import { EXECUTION_LOG_CAP } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { MemoryRegion, AddressSpace, ExecutionLogEntry } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { BasicSourceMapEntry, BasicVariable } from "@/tools/ide/lib/types/basic";
+
+export type { MemoryRegion, AddressSpace, ExecutionLogEntry };
+
+export interface WatchEntry {
+  id: string;
+  label: string;
+  expr: string;
+  value: string;
+  prevValue: string;
+}
+
+interface DebuggerState {
+  /** Active breakpoints */
+  breakpoints: Breakpoint[];
+  /** Active watchpoints */
+  watchpoints: Watchpoint[];
+  /** Memory view start address */
+  memoryViewAddress: number;
+  /** How many bytes to show in the memory view */
+  memoryViewSize: number;
+  /** Memory view data */
+  memoryData: Uint8Array | null;
+  /** Memory regions from the loaded machine */
+  memoryRegions: MemoryRegion[];
+  /** Custom/system-defined named memory regions */
+  namedRegions: { label: string; address: number }[];
+  /** Available address spaces for current machine */
+  addressSpaces: AddressSpace[];
+  /** Currently selected address space */
+  activeAddressSpace: string;
+  /** Disassembly around PC */
+  disassembly: DisassemblyLine[];
+  /** Stack view */
+  stackData: { address: number; value: number }[];
+  /** CPU's native byte order */
+  cpuEndianness: "little" | "big";
+  /** Track PC — centralized toggle for disassembly + memory panels */
+  trackPC: boolean;
+  /** Execution log entries (max EXECUTION_LOG_CAP) */
+  executionLog: ExecutionLogEntry[];
+  /** Whether execution logging is enabled */
+  executionLogEnabled: boolean;
+
+  // BASIC debug state
+  /** Source map from last BASIC compilation */
+  basicSourceMap: BasicSourceMapEntry[] | null;
+  /** Current BASIC line number (when paused in BASIC stepping) */
+  currentBasicLine: number | null;
+  /** BASIC variables read from interpreter's variable table */
+  basicVariables: BasicVariable[];
+  /** BASIC line breakpoints */
+  basicBreakpoints: { lineNumber: number; enabled: boolean }[];
+  /** Which debug panel is currently focused (for context-aware stepping) */
+  activeDebugPanel: string | null;
+
+  /** Watch expressions */
+  watchExpressions: WatchEntry[];
+
+  // Actions
+  addWatch: (expr: string, label?: string) => void;
+  removeWatch: (id: string) => void;
+  updateWatchValues: (values: { id: string; value: string }[]) => void;
+  setBreakpoints: (bps: Breakpoint[]) => void;
+  addBreakpointAtLine: (line: number, condition?: string) => void;
+  removeBreakpointAtLine: (line: number) => void;
+  toggleBreakpointAtLine: (line: number) => void;
+  setConditionAtLine: (line: number, condition: string) => void;
+  addBreakpointAtAddress: (address: number, condition?: string) => void;
+  removeBreakpointAtAddress: (address: number) => void;
+  toggleBreakpointAtAddress: (address: number) => void;
+  setConditionAtAddress: (address: number, condition: string) => void;
+  /** Re-resolve all breakpoint addresses from a sourceMap */
+  resolveAddresses: (lineToAddress: Map<number, number>) => void;
+  setWatchpoints: (wps: Watchpoint[]) => void;
+  setMemoryViewAddress: (addr: number) => void;
+  setMemoryData: (data: Uint8Array) => void;
+  setDisassembly: (lines: DisassemblyLine[]) => void;
+  setStackData: (data: { address: number; value: number }[]) => void;
+  setCpuEndianness: (endianness: "little" | "big") => void;
+  setMemoryViewSize: (size: number) => void;
+  setMemoryRegions: (regions: MemoryRegion[]) => void;
+  setNamedRegions: (regions: { label: string; address: number }[]) => void;
+  setAddressSpaces: (spaces: AddressSpace[]) => void;
+  setActiveAddressSpace: (id: string) => void;
+  setTrackPC: (enabled: boolean) => void;
+  setExecutionLog: (entries: ExecutionLogEntry[]) => void;
+  appendExecutionLog: (entries: ExecutionLogEntry[]) => void;
+  setExecutionLogEnabled: (enabled: boolean) => void;
+  // BASIC debug actions
+  setBasicSourceMap: (map: BasicSourceMapEntry[] | null) => void;
+  setCurrentBasicLine: (line: number | null) => void;
+  setBasicVariables: (vars: BasicVariable[]) => void;
+  toggleBasicBreakpoint: (lineNumber: number) => void;
+  setActiveDebugPanel: (panelId: string | null) => void;
+  /** Reset debug state when switching machines */
+  resetForNewMachine: () => void;
+}
+
+export interface DisassemblyLine {
+  address: number;
+  bytes: number[];
+  mnemonic: string;
+  operands: string;
+  isCurrentPC: boolean;
+  hasBreakpoint: boolean;
+}
+
+export const useDebuggerStore = create<DebuggerState>((set) => ({
+  breakpoints: [],
+  watchpoints: [],
+  memoryViewAddress: 0,
+  memoryViewSize: 256,
+  memoryData: null,
+  memoryRegions: [],
+  namedRegions: [],
+  addressSpaces: [],
+  activeAddressSpace: "memory",
+  disassembly: [],
+  stackData: [],
+  cpuEndianness: "little",
+  trackPC: true,
+  executionLog: [],
+  executionLogEnabled: false,
+  basicSourceMap: null,
+  currentBasicLine: null,
+  basicVariables: [],
+  basicBreakpoints: [],
+  activeDebugPanel: null,
+  watchExpressions: [],
+
+  addWatch: (expr, label) =>
+    set((s) => ({
+      watchExpressions: [
+        ...s.watchExpressions,
+        { id: `w${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label: label ?? expr, expr, value: "", prevValue: "" },
+      ],
+    })),
+  removeWatch: (id) =>
+    set((s) => ({ watchExpressions: s.watchExpressions.filter((w) => w.id !== id) })),
+  updateWatchValues: (values) =>
+    set((s) => {
+      const map = new Map(values.map((v) => [v.id, v.value]));
+      return {
+        watchExpressions: s.watchExpressions.map((w) => {
+          const newVal = map.get(w.id);
+          if (newVal === undefined) return w;
+          return { ...w, prevValue: w.value, value: newVal };
+        }),
+      };
+    }),
+
+  setBreakpoints: (breakpoints) => set({ breakpoints }),
+  addBreakpointAtLine: (line, condition) =>
+    set((state) => {
+      if (state.breakpoints.some((bp) => bp.line === line)) return state;
+      const bp: Breakpoint = {
+        id: `bp-${Date.now()}-${line}`,
+        address: -1, // unresolved until assembly
+        line,
+        enabled: true,
+        condition,
+        hitCount: 0,
+      };
+      return { breakpoints: [...state.breakpoints, bp] };
+    }),
+  removeBreakpointAtLine: (line) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.filter((bp) => bp.line !== line),
+    })),
+  toggleBreakpointAtLine: (line) =>
+    set((state) => {
+      const existing = state.breakpoints.find((bp) => bp.line === line);
+      if (existing) {
+        return {
+          breakpoints: state.breakpoints.filter((bp) => bp.line !== line),
+        };
+      }
+      const bp: Breakpoint = {
+        id: `bp-${Date.now()}-${line}`,
+        address: -1,
+        line,
+        enabled: true,
+        hitCount: 0,
+      };
+      return { breakpoints: [...state.breakpoints, bp] };
+    }),
+  setConditionAtLine: (line, condition) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.map((bp) =>
+        bp.line === line ? { ...bp, condition } : bp
+      ),
+    })),
+  addBreakpointAtAddress: (address, condition) =>
+    set((state) => {
+      if (state.breakpoints.some((bp) => bp.address === address && bp.line === undefined)) return state;
+      const bp: Breakpoint = {
+        id: `bp-addr-${Date.now()}-${address}`,
+        address,
+        enabled: true,
+        condition,
+        hitCount: 0,
+      };
+      return { breakpoints: [...state.breakpoints, bp] };
+    }),
+  removeBreakpointAtAddress: (address) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.filter(
+        (bp) => !(bp.address === address && bp.line === undefined)
+      ),
+    })),
+  toggleBreakpointAtAddress: (address) =>
+    set((state) => {
+      const existing = state.breakpoints.find(
+        (bp) => bp.address === address && bp.line === undefined
+      );
+      if (existing) {
+        return {
+          breakpoints: state.breakpoints.filter((bp) => bp !== existing),
+        };
+      }
+      const bp: Breakpoint = {
+        id: `bp-addr-${Date.now()}-${address}`,
+        address,
+        enabled: true,
+        hitCount: 0,
+      };
+      return { breakpoints: [...state.breakpoints, bp] };
+    }),
+  setConditionAtAddress: (address, condition) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.map((bp) =>
+        bp.address === address && bp.line === undefined ? { ...bp, condition } : bp
+      ),
+    })),
+  resolveAddresses: (lineToAddress) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.map((bp) =>
+        bp.line !== undefined
+          ? { ...bp, address: lineToAddress.get(bp.line) ?? -1 }
+          : bp
+      ),
+    })),
+  setWatchpoints: (watchpoints) => set({ watchpoints }),
+  setMemoryViewAddress: (memoryViewAddress) => set({ memoryViewAddress }),
+  setMemoryData: (memoryData) => set({ memoryData }),
+  setDisassembly: (disassembly) => set({ disassembly }),
+  setStackData: (stackData) => set({ stackData }),
+  setCpuEndianness: (cpuEndianness) => set({ cpuEndianness }),
+  setMemoryViewSize: (memoryViewSize) => set({ memoryViewSize }),
+  setMemoryRegions: (memoryRegions) => set({ memoryRegions }),
+  setNamedRegions: (namedRegions) => set({ namedRegions }),
+  setAddressSpaces: (addressSpaces) => set({ addressSpaces }),
+  setActiveAddressSpace: (activeAddressSpace) => set({ activeAddressSpace }),
+  setTrackPC: (trackPC) => set({ trackPC }),
+  setExecutionLog: (executionLog) => set({ executionLog }),
+  appendExecutionLog: (entries) =>
+    set((state) => {
+      const prev = state.executionLog;
+      if (prev.length + entries.length <= EXECUTION_LOG_CAP) {
+        return { executionLog: prev.concat(entries) };
+      }
+      const combined = prev.concat(entries);
+      return { executionLog: combined.slice(-EXECUTION_LOG_CAP) };
+    }),
+  setExecutionLogEnabled: (executionLogEnabled) => set({ executionLogEnabled }),
+  // BASIC debug actions
+  setBasicSourceMap: (basicSourceMap) => set({ basicSourceMap }),
+  setCurrentBasicLine: (currentBasicLine) => set({ currentBasicLine }),
+  setBasicVariables: (basicVariables) => set({ basicVariables }),
+  toggleBasicBreakpoint: (lineNumber) =>
+    set((state) => {
+      const existing = state.basicBreakpoints.find((bp) => bp.lineNumber === lineNumber);
+      if (existing) {
+        return { basicBreakpoints: state.basicBreakpoints.filter((bp) => bp.lineNumber !== lineNumber) };
+      }
+      return { basicBreakpoints: [...state.basicBreakpoints, { lineNumber, enabled: true }] };
+    }),
+  setActiveDebugPanel: (activeDebugPanel) => set({ activeDebugPanel }),
+  resetForNewMachine: () =>
+    set({
+      breakpoints: [],
+      watchpoints: [],
+      memoryData: null,
+      memoryRegions: [],
+      namedRegions: [],
+      addressSpaces: [],
+      activeAddressSpace: "memory",
+      disassembly: [],
+      stackData: [],
+      executionLog: [],
+      basicSourceMap: null,
+      currentBasicLine: null,
+      basicVariables: [],
+      basicBreakpoints: [],
+      watchExpressions: [],
+    }),
+}));
+
+// Non-reactive callbacks — stored outside zustand to avoid render loops. (The worker's
+// liveDebugInfo and executionLog switches are driven by store subscriptions in
+// use-emulator-worker instead.)
+let _writeMemory: ((address: number, data: number[]) => void) | null = null;
+let _refreshMemory: (() => void) | null = null;
+
+export function setWriteMemory(fn: ((address: number, data: number[]) => void) | null) {
+  _writeMemory = fn;
+}
+export function getWriteMemory() {
+  return _writeMemory;
+}
+export function setRefreshMemory(fn: (() => void) | null) {
+  _refreshMemory = fn;
+}
+export function getRefreshMemory() {
+  return _refreshMemory;
+}

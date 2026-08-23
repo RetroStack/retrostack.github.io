@@ -1,0 +1,124 @@
+import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "../config-utils";
+
+/**
+ * Motorola 6850 ACIA (Asynchronous Communications Interface Adapter).
+ * Used by: SWTPC 6800 (serial terminal)
+ */
+export class ACIA6850 implements BusComponent {
+  readonly id: string;
+  readonly type = "acia-6850";
+  readonly category = "io" as const;
+  readonly start: number;
+  readonly size: number;
+
+  // Status register bits
+  private rdrf = false;  // Receive Data Register Full (bit 0)
+  private tdre = true;   // Transmit Data Register Empty (bit 1)
+  private irq = false;   // IRQ flag (bit 7)
+
+  // Registers
+  private receiveData = 0;
+  private transmitData = 0;
+  private control = 0;
+
+  // Buffers
+  private rxBuffer: number[] = [];
+  private onTransmit?: (byte: number) => void;
+
+  constructor(id: string, config: Record<string, unknown>) {
+    this.id = id;
+    const range = parseComponentRange(config, { size: 4 });
+    this.start = range.start;
+    this.size = range.size;
+  }
+
+  read(address: number): number | undefined {
+    const offset = address - this.start;
+    if (offset < 0 || offset >= this.size) return undefined;
+
+    if ((offset & 1) === 0) {
+      // Status register
+      let status = 0;
+      if (this.rdrf) status |= 0x01;
+      if (this.tdre) status |= 0x02;
+      if (this.irq) status |= 0x80;
+      return status;
+    } else {
+      // Data register (receive)
+      this.rdrf = false;
+      this.irq = false;
+      const data = this.receiveData;
+      // Load next byte from buffer
+      if (this.rxBuffer.length > 0) {
+        this.receiveData = this.rxBuffer.shift()!;
+        this.rdrf = true;
+      }
+      return data;
+    }
+  }
+
+  write(address: number, value: number): boolean {
+    const offset = address - this.start;
+    if (offset < 0 || offset >= this.size) return false;
+
+    if ((offset & 1) === 0) {
+      // Control register
+      this.control = value;
+      if ((value & 0x03) === 0x03) {
+        // Master reset
+        this.rdrf = false;
+        this.tdre = true;
+        this.irq = false;
+      }
+    } else {
+      // Data register (transmit)
+      this.transmitData = value;
+      this.tdre = true; // Ready for next byte immediately (simplified)
+      this.onTransmit?.(value);
+    }
+    return true;
+  }
+
+  reset(): void {
+    this.rdrf = false;
+    this.tdre = true;
+    this.irq = false;
+    this.receiveData = 0;
+    this.transmitData = 0;
+    this.control = 0;
+    this.rxBuffer = [];
+  }
+
+  getState(): Record<string, unknown> {
+    return {
+      rdrf: this.rdrf,
+      tdre: this.tdre,
+      control: this.control,
+      rxBufferLength: this.rxBuffer.length,
+    };
+  }
+
+  /** Feed a byte into the receive buffer (from terminal/serial input) */
+  receiveFromExternal(byte: number): void {
+    if (!this.rdrf) {
+      this.receiveData = byte & 0xff;
+      this.rdrf = true;
+      // Generate IRQ if receive interrupt enabled
+      if (this.control & 0x80) {
+        this.irq = true;
+      }
+    } else {
+      this.rxBuffer.push(byte & 0xff);
+    }
+  }
+
+  /** Register callback for transmitted bytes */
+  onTransmitByte(callback: (byte: number) => void): void {
+    this.onTransmit = callback;
+  }
+
+  interruptRequest(): boolean {
+    return this.irq;
+  }
+}

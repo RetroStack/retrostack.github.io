@@ -1,0 +1,132 @@
+"use client";
+
+import {
+  PlayIcon,
+  PauseIcon,
+  StepIntoIcon,
+  StepOverIcon,
+  StepOutIcon,
+  AssembleIcon,
+  PowerIcon,
+  ResetIcon,
+  CrtIcon,
+  TurboIcon,
+  ChipIcon,
+  RamIcon,
+  ScreenIcon,
+  KeyboardIcon,
+  WrenchIcon,
+  TrackPCIcon,
+  InspectIcon,
+  BreakpointDotIcon,
+  PencilIcon,
+  CloseIcon,
+} from "@/tools/ide/components/ui/icons";
+
+interface IconEntry {
+  name: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  component: React.FC<any>;
+}
+
+interface IconGroup {
+  label: string;
+  description: string;
+  icons: IconEntry[];
+}
+
+const groups: IconGroup[] = [
+  {
+    label: "Debug Controls",
+    description: "Used in DebugControlButtons for stepping through code",
+    icons: [
+      { name: "PlayIcon", component: PlayIcon },
+      { name: "PauseIcon", component: PauseIcon },
+      { name: "StepIntoIcon", component: StepIntoIcon },
+      { name: "StepOverIcon", component: StepOverIcon },
+      { name: "StepOutIcon", component: StepOutIcon },
+    ],
+  },
+  {
+    label: "Power & Reset",
+    description: "Used in Toolbar for machine power and reset",
+    icons: [
+      { name: "PowerIcon", component: PowerIcon },
+      { name: "ResetIcon", component: ResetIcon },
+    ],
+  },
+  {
+    label: "Emulator Controls",
+    description: "Used in EmulatorControls for display and speed settings",
+    icons: [
+      { name: "CrtIcon", component: CrtIcon },
+      { name: "TurboIcon", component: TurboIcon },
+    ],
+  },
+  {
+    label: "Editor",
+    description: "Used in AssembleButton to trigger assembly",
+    icons: [{ name: "AssembleIcon", component: AssembleIcon }],
+  },
+  {
+    label: "Configuration",
+    description: "Used in ConfigPanel for machine component indicators",
+    icons: [
+      { name: "ChipIcon", component: ChipIcon },
+      { name: "RamIcon", component: RamIcon },
+      { name: "ScreenIcon", component: ScreenIcon },
+      { name: "KeyboardIcon", component: KeyboardIcon },
+      { name: "WrenchIcon", component: WrenchIcon },
+    ],
+  },
+  {
+    label: "Debugger",
+    description:
+      "Used in BreakpointsPanel, DisassemblyPanel, and MemoryPanel",
+    icons: [
+      { name: "TrackPCIcon", component: TrackPCIcon },
+      { name: "InspectIcon", component: InspectIcon },
+      { name: "BreakpointDotIcon", component: BreakpointDotIcon },
+      { name: "PencilIcon", component: PencilIcon },
+      { name: "CloseIcon", component: CloseIcon },
+    ],
+  },
+];
+
+function IconCard({ name, component: Icon }: IconEntry) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10">
+      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-white/10">
+        <Icon className="h-6 w-6" fill="currentColor" />
+      </div>
+      <span className="text-xs text-neutral-400">{name}</span>
+    </div>
+  );
+}
+
+export function Page() {
+  return (
+    <div className="force-dark fixed inset-0 overflow-auto bg-[#0a0a1a] p-8 text-[#e0e0e0]">
+      <h1 className="mb-2 text-2xl font-bold">Icon Reference</h1>
+      <p className="mb-8 text-sm text-neutral-400">
+        All {groups.reduce((n, g) => n + g.icons.length, 0)} icons used in the
+        application, grouped by feature area.
+      </p>
+      <div className="space-y-10">
+        {groups.map((group) => (
+          <section key={group.label}>
+            <h2 className="mb-1 text-lg font-semibold">{group.label}</h2>
+            <p className="mb-4 text-xs text-neutral-500">
+              {group.description}
+            </p>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+              {group.icons.map((icon) => (
+                <IconCard key={icon.name} {...icon} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

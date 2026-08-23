@@ -1,0 +1,142 @@
+/* FlexLayout dark theme overrides */
+
+/* Splitters */
+.flexlayout__splitter {
+  background-color: #2a2a4a !important;
+}
+.flexlayout__splitter:hover {
+  background-color: #4a6a8a !important;
+}
+.flexlayout__splitter_drag {
+  background-color: #5a8aba !important;
+}
+
+/* Tab strip / tabset header */
+.flexlayout__tabset {
+  background-color: #0a0a1a;
+  overflow: hidden;
+}
+
+.flexlayout__tabset_header {
+  background-color: #1a1a2e;
+  border-bottom: 1px solid #2a2a4a;
+}
+
+.flexlayout__tabset_tabbar_outer {
+  background-color: #1a1a2e;
+  border-bottom: 1px solid #2a2a4a;
+}
+
+.flexlayout__tabset_tabbar_inner {
+  /* inner scrollable area */
+}
+
+/* Individual tabs */
+.flexlayout__tab_button {
+  color: #888;
+  padding: 3px 10px;
+  font-size: 11px;
+  background-color: transparent;
+  border: none;
+}
+.flexlayout__tab_button:hover {
+  color: #ccc;
+  background-color: rgba(74, 106, 138, 0.15);
+}
+.flexlayout__tab_button--selected {
+  color: #e0e0e0;
+  background-color: #0a0a1a;
+  border-bottom: 2px solid #4a6a8a;
+}
+.flexlayout__tab_button--unselected {
+  color: #888;
+}
+
+/* Tab close button */
+.flexlayout__tab_button_trailing {
+  margin-left: 4px;
+  width: 12px;
+  height: 12px;
+  opacity: 0.4;
+}
+.flexlayout__tab_button_trailing:hover {
+  opacity: 1;
+}
+
+/* Tab content area */
+.flexlayout__tab {
+  background-color: #0a0a1a;
+  overflow: hidden;
+}
+
+/* Maximize button */
+.flexlayout__tabset_header_button_max,
+.flexlayout__tabset-selected .flexlayout__tabset_header_button_max {
+  filter: invert(0.6);
+}
+.flexlayout__tabset_header_button_max:hover {
+  filter: invert(0.9);
+}
+
+/* Tabset maximize/overflow buttons in tabbar */
+.flexlayout__tab_toolbar_button {
+  filter: invert(0.6);
+}
+.flexlayout__tab_toolbar_button:hover {
+  filter: invert(0.9);
+}
+
+/* Drag rectangle indicator */
+.flexlayout__drag_rect {
+  background-color: rgba(74, 106, 138, 0.3);
+  border: 1px solid #4a6a8a;
+  color: #e0e0e0;
+}
+
+/* Drop target indicator */
+.flexlayout__outline_rect {
+  border: 2px solid #4a6a8a;
+}
+.flexlayout__outline_rect_edge {
+  border: 2px solid #4a6a8a;
+}
+
+/* Edge indicators during drag */
+.flexlayout__edge_rect {
+  background-color: rgba(74, 106, 138, 0.2);
+}
+
+/* Floating windows (if used) */
+.flexlayout__popup_menu {
+  background-color: #1a1a2e;
+  border: 1px solid #2a2a4a;
+  color: #e0e0e0;
+}
+.flexlayout__popup_menu_item {
+  padding: 4px 12px;
+}
+.flexlayout__popup_menu_item:hover {
+  background-color: rgba(74, 106, 138, 0.3);
+}
+
+/* Selected tabset border */
+.flexlayout__tabset-selected {
+  background-color: #0a0a1a;
+}
+
+/* Border bar (side borders if configured) */
+.flexlayout__border_bar {
+  background-color: #1a1a2e;
+}
+.flexlayout__border_button {
+  color: #888;
+}
+.flexlayout__border_button--selected {
+  color: #e0e0e0;
+}
+
+/* Error tab */
+.flexlayout__error_boundary_container {
+  background-color: #1a1a2e;
+  color: #ff6b6b;
+}

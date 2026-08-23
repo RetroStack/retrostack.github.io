@@ -1,0 +1,59 @@
+/**
+ * Register lookup shared by the watch and breakpoint-condition evaluators.
+ *
+ * Every CPU core's getState() exposes 8-bit halves (b, c, h, l, a_, f_ …) and stores the
+ * genuinely 16-bit registers (pc, sp, ix, iy) whole; none of them exposes the pairs. Width
+ * is a property of the register, not of the value in it, so it is decided here too.
+ */
+
+export interface RegisterValue {
+  value: number;
+  width: 8 | 16;
+}
+
+/** Pairs composed from two 8-bit halves. Shadow pairs use the `_` suffix the Z80 state emits. */
+const PAIRS: Record<string, [string, string]> = {
+  af: ["a", "f"],
+  bc: ["b", "c"],
+  de: ["d", "e"],
+  hl: ["h", "l"],
+  "af'": ["a_", "f_"],
+  "bc'": ["b_", "c_"],
+  "de'": ["d_", "e_"],
+  "hl'": ["h_", "l_"],
+};
+
+/** Registers stored whole that are 16 bits wide on every core that has them (sp aside). */
+const WORD_REGISTERS = new Set(["pc", "sp", "ix", "iy"]);
+
+/** The 6502 family keeps an 8-bit stack pointer (the low byte of the $01xx page). */
+function hasByteStackPointer(cpuType: string | undefined): boolean {
+  return cpuType !== undefined && /^m65(02|10)/.test(cpuType);
+}
+
+/**
+ * Resolve a register name (case-insensitive; shadow registers as `A'`, `HL'`) against a
+ * CPU state snapshot. `cpuType` is the component type (e.g. "z80-cpu") and only decides the
+ * width of `sp`.
+ */
+export function getRegisterValue(
+  name: string,
+  state: Record<string, unknown>,
+  cpuType?: string,
+): RegisterValue | null {
+  const lower = name.toLowerCase();
+
+  const pair = PAIRS[lower];
+  if (pair) {
+    const hi = state[pair[0]];
+    const lo = state[pair[1]];
+    if (typeof hi === "number" && typeof lo === "number") {
+      return { value: ((hi << 8) | lo) & 0xffff, width: 16 };
+    }
+  }
+
+  const direct = state[lower.replace("'", "_")];
+  if (typeof direct !== "number") return null;
+  const word = lower === "sp" ? !hasByteStackPointer(cpuType) : WORD_REGISTERS.has(lower);
+  return { value: direct, width: word ? 16 : 8 };
+}
