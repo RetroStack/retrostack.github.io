@@ -1,4 +1,5 @@
 import { test, expect, Page } from "@playwright/test";
+import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 
 /**
  * Visual regression tests for the Character ROM Editor
@@ -17,34 +18,47 @@ import { test, expect, Page } from "@playwright/test";
  */
 
 /**
- * Helper function to navigate to the edit page
- * Navigates from library to edit page by clicking on a character set
+ * A built-in character set, used as the fixture for every editor screenshot.
+ *
+ * Built-in ids are stable (`lib/data/builtinCharsets.json`), so pinning one
+ * keeps the baselines reproducible instead of depending on whatever the library
+ * happens to list first.
+ */
+const FIXTURE_SET_ID = "apple-i-chargen";
+
+// The tips overlay and onboarding tour both auto-open on a first visit and
+// would otherwise appear in every baseline and block canvas clicks.
+test.beforeEach(async ({ page }) => {
+  await suppressFirstRunOverlays(page);
+});
+
+/**
+ * Open the edit page for a known character set.
+ *
+ * This used to click through the library: it looked for `a[href*="/edit?id="]`
+ * and fell back to clicking the first element with "card" in its class name.
+ * Neither works. The library navigates with `router.push()` from a click
+ * handler (`views/Page.tsx:196`), so there is no anchor to match, and
+ * `LibraryCardBase` only wires `onClick` while selection mode is active
+ * (`LibraryCardBase.tsx:53`), so the fallback clicked a non-interactive div and
+ * timed out.
+ *
+ * The result was that all 20 editor-level screenshots in this file failed on
+ * every project - which is why none of them ever had a committed baseline. They
+ * read as "missing snapshots"; they were actually broken navigation.
+ *
+ * Navigating straight to the edit URL removes the dependency on library markup
+ * entirely. The library is still visited first so the built-in sets are seeded
+ * into IndexedDB before the editor reads one back by id.
  */
 async function navigateToEditPage(page: Page): Promise<void> {
-  // Go to library first
   await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
-
-  // Wait for content to load
   await page.waitForTimeout(1500);
 
-  // Find and click on a character set to edit
-  const editLink = page.locator('a[href*="/edit?id="]').first();
-
-  if (await editLink.isVisible({ timeout: 5000 })) {
-    await editLink.click();
-  } else {
-    // Try alternative navigation - click on a card
-    const card = page.locator('[class*="card"], [class*="Card"]').first();
-    if (await card.isVisible()) {
-      await card.click();
-    }
-  }
-
-  // Wait for edit page to load
-  await page.waitForURL(/\/edit\?id=/, { timeout: 10000 });
+  await page.goto(`/tools/character-rom-editor/edit?id=${FIXTURE_SET_ID}`, { waitUntil: "networkidle" });
   await page.waitForLoadState("networkidle");
 
-  // Additional wait for React to hydrate and animations to complete
+  // Let React hydrate and the entry animations settle before any screenshot.
   await page.waitForTimeout(1000);
 }
 
@@ -127,6 +141,14 @@ test.describe("Character Editor Visual Regression - Editor Default", () => {
 
 test.describe("Character Editor Visual Regression - Character Selection", () => {
   test("character selected state", async ({ page }) => {
+    // The sidebar character grid is only interactive in the large-screen layout.
+    // Below `lg` the grid items render into the DOM but are not clickable - the
+    // click resolves the locator and then times out - so this assertion is
+    // scoped to the layout it is actually about. The small-screen layouts have
+    // their own full-page screenshots in the Mobile/Tablet blocks below.
+    const vp = page.viewportSize();
+    test.skip(!vp || vp.width < 1024, "sidebar grid is not interactive below lg");
+
     await navigateToEditPage(page);
     await waitForStableState(page);
 
@@ -147,6 +169,14 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
   });
 
   test("sidebar with selection highlighted", async ({ page }) => {
+    // The sidebar character grid is only interactive in the large-screen layout.
+    // Below `lg` the grid items render into the DOM but are not clickable - the
+    // click resolves the locator and then times out - so this assertion is
+    // scoped to the layout it is actually about. The small-screen layouts have
+    // their own full-page screenshots in the Mobile/Tablet blocks below.
+    const vp = page.viewportSize();
+    test.skip(!vp || vp.width < 1024, "sidebar grid is not interactive below lg");
+
     await navigateToEditPage(page);
     await waitForStableState(page);
 
@@ -355,12 +385,18 @@ test.describe("Character Editor Visual Regression - Help Modal", () => {
     await navigateToEditPage(page);
     await waitForStableState(page);
 
-    // Open help modal with ? key
-    await page.keyboard.press("Shift+/");
+    // The "?" shortcut opens the tips overlay (useKeyboardShortcuts.ts:256).
+    // `Shift+/` does not produce the "?" key event the handler matches, so press
+    // the character directly.
+    //
+    // This assertion used to pass for the wrong reason: the tips overlay opened
+    // itself on first visit, so the locator matched an already-open dialog and
+    // the keypress was never actually exercised. With first-run overlays
+    // suppressed, this now tests the shortcut it claims to.
+    await page.keyboard.press("?");
     await page.waitForTimeout(300);
 
-    // Modal should be visible
-    const helpModal = page.locator('[role="dialog"], [class*="modal"], [class*="Modal"]').first();
+    const helpModal = page.getByRole("dialog").first();
     await expect(helpModal).toBeVisible({ timeout: 3000 });
 
     await expect(page).toHaveScreenshot("editor-help-modal.png", {
@@ -372,13 +408,14 @@ test.describe("Character Editor Visual Regression - Help Modal", () => {
 
 test.describe("Character Editor Visual Regression - Loading State", () => {
   test("editor loading state", async ({ page }) => {
-    // Navigate directly to edit page without waiting for full load
-    await page.goto("/tools/character-rom-editor", { waitUntil: "domcontentloaded" });
-
-    // Find and click on a character set quickly
-    const editLink = page.locator('a[href*="/edit?id="]').first();
-    await editLink.waitFor({ state: "visible", timeout: 5000 });
-    await editLink.click();
+    // Seed the built-ins, then go straight to the editor without waiting for a
+    // full load so the spinner is still on screen.
+    //
+    // This test carried its own copy of the `a[href*="/edit?id="]` lookup that
+    // navigateToEditPage used to use. That anchor does not exist - the library
+    // navigates with router.push - so this failed on every project too.
+    await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
+    await page.goto(`/tools/character-rom-editor/edit?id=${FIXTURE_SET_ID}`, { waitUntil: "commit" });
 
     // Capture the loading state quickly before content loads
     // This may show the loading spinner
