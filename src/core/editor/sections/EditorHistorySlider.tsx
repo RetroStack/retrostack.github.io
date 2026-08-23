@@ -15,12 +15,12 @@
 "use client";
 
 import { useCallback, useRef, useState, useEffect } from "react";
-import type { HistoryEntry } from "@/core/editor/lib/types";
+import type { HistoryTimelineEntry } from "@/core/editor/lib/types";
 import { TrashIcon } from "@/core/components/icons/FileIcons";
 
-export interface EditorHistorySliderProps<T> {
+export interface EditorHistorySliderProps {
   /** Full history timeline */
-  history: HistoryEntry<T>[];
+  history: HistoryTimelineEntry[];
   /** Current position in history */
   currentIndex: number;
   /** Callback when user jumps to a different position */
@@ -41,7 +41,7 @@ export interface EditorHistorySliderProps<T> {
  * History timeline slider for navigating undo/redo states
  * Shows a visual timeline with tick marks and allows jumping to any point
  */
-export function EditorHistorySlider<T>({
+export function EditorHistorySlider({
   history,
   currentIndex,
   onJump,
@@ -50,7 +50,7 @@ export function EditorHistorySlider<T>({
   onClear,
   compact = false,
   className = "",
-}: EditorHistorySliderProps<T>) {
+}: EditorHistorySliderProps) {
   const sliderRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);

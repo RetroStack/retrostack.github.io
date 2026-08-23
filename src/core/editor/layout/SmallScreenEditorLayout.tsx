@@ -65,7 +65,7 @@ export interface SmallScreenEditorLayoutProps {
   /** Whether to show history slider */
   showHistorySlider?: boolean;
   /** Props for the history slider */
-  historySliderProps?: Omit<EditorHistorySliderProps<unknown>, "className" | "compact">;
+  historySliderProps?: Omit<EditorHistorySliderProps, "className" | "compact">;
 
   // Small screen configuration
   /** Small screen-specific overrides */

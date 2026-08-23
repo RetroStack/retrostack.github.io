@@ -63,6 +63,25 @@ export interface UseEditorDocumentActionsOptions {
   /** Tooltip overrides */
   tooltipOverrides?: Partial<Record<DocumentActionId, string>>;
 
+  /**
+   * Override keyboard shortcut hints for specific actions.
+   *
+   * The hint in a tooltip has to match what the tool's shortcut handler actually
+   * listens for. `DOCUMENT_ACTIONS` carries one default per action, but tools
+   * disagree - export is Ctrl+E in the binary editor and E in the character
+   * editor - and a tooltip promising the wrong key is worse than no tooltip.
+   */
+  shortcutOverrides?: Partial<Record<DocumentActionId, string>>;
+
+  /**
+   * Override overflow priority for specific actions.
+   *
+   * `ResponsiveToolbar` collapses items into the overflow menu in priority
+   * order, so this decides what disappears first on a narrow screen. Tools
+   * reasonably differ about which actions matter most.
+   */
+  priorityOverrides?: Partial<Record<DocumentActionId, number>>;
+
   /** Actions to hide (won't appear in toolbar) */
   hidden?: DocumentActionId[];
 
@@ -143,6 +162,8 @@ export function useEditorDocumentActions(
     icons: iconOverrides = {},
     labelOverrides = {},
     tooltipOverrides = {},
+    shortcutOverrides = {},
+    priorityOverrides = {},
     hidden = [],
     additionalActions = {},
     includeSeparators = true,
@@ -181,7 +202,7 @@ export function useEditorDocumentActions(
           id: actionId,
           label: getActionLabel(actionId, label, { isSaving, snapshotCount }),
           tooltip: getActionTooltip(actionId, tooltip, { isReadOnly }),
-          shortcut: config.shortcut,
+          shortcut: shortcutOverrides[actionId] ?? config.shortcut,
           icon,
           onClick: handler,
           disabled: getActionDisabled(actionId, {
@@ -198,7 +219,7 @@ export function useEditorDocumentActions(
             hasNotes,
           }),
           activeVariant: getActionActiveVariant(actionId),
-          priority: config.priority,
+          priority: priorityOverrides[actionId] ?? config.priority,
         };
 
         items.push(action);
@@ -244,6 +265,8 @@ export function useEditorDocumentActions(
     iconOverrides,
     labelOverrides,
     tooltipOverrides,
+    shortcutOverrides,
+    priorityOverrides,
     hidden,
     additionalActions,
     includeSeparators,

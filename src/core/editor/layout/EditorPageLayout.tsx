@@ -89,7 +89,20 @@ export interface EditorPageLayoutProps {
 
   // History slider
   /** Props for the history slider (omit to hide) */
-  historySliderProps?: Omit<EditorHistorySliderProps<unknown>, "className" | "compact">;
+  historySliderProps?: Omit<EditorHistorySliderProps, "className" | "compact">;
+
+  /**
+   * Extra classes for the outermost content wrapper.
+   *
+   * Exists for `overflow-hidden`. An editor whose viewport is virtual-scrolled -
+   * the binary editor's hex grid is - needs a clipping context here, and without
+   * a way to add one the grid scrolls the page instead of itself.
+   */
+  contentWrapperClassName?: string;
+
+  /** Extra classes for the main content area, between the header and the footer. */
+  mainAreaClassName?: string;
+
   /** Whether to show history slider (default: true if historySliderProps provided) */
   showHistorySlider?: boolean;
 
@@ -145,6 +158,8 @@ export interface EditorPageLayoutProps {
  * ```
  */
 export function EditorPageLayout({
+  contentWrapperClassName,
+  mainAreaClassName,
   children,
   toolName,
   pageTitle,
@@ -223,6 +238,8 @@ export function EditorPageLayout({
   // Large screen layout
   return (
     <LargeScreenEditorLayout
+      contentWrapperClassName={contentWrapperClassName}
+      mainAreaClassName={mainAreaClassName}
       toolName={toolName}
       pageTitle={pageTitle}
       documentName={documentName}

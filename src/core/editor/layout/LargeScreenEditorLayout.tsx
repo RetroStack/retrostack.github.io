@@ -83,7 +83,20 @@ export interface LargeScreenEditorLayoutProps {
   /** Whether to show history slider */
   showHistorySlider?: boolean;
   /** Props for the history slider (omit to hide) */
-  historySliderProps?: Omit<EditorHistorySliderProps<unknown>, "className" | "compact">;
+  historySliderProps?: Omit<EditorHistorySliderProps, "className" | "compact">;
+
+  /**
+   * Extra classes for the outermost content wrapper.
+   *
+   * Exists for `overflow-hidden`. An editor whose viewport is virtual-scrolled -
+   * the binary editor's hex grid is - needs a clipping context here, and without
+   * a way to add one the grid scrolls the page instead of itself.
+   */
+  contentWrapperClassName?: string;
+
+  /** Extra classes for the main content area, between the header and the footer. */
+  mainAreaClassName?: string;
+
 
   // Status bar
   /** Whether to show status bar */
@@ -99,6 +112,8 @@ export interface LargeScreenEditorLayoutProps {
  * Large screen-specific layout for editor pages
  */
 export function LargeScreenEditorLayout({
+  contentWrapperClassName = "",
+  mainAreaClassName = "",
   children,
   toolName,
   pageTitle,
@@ -163,12 +178,12 @@ export function LargeScreenEditorLayout({
       toolbar={toolbarItems}
       fullHeight
     >
-      <div className="h-full flex flex-col">
+      <div className={`h-full flex flex-col ${contentWrapperClassName}`}>
         {/* Document header */}
         <EditorDocumentHeader {...documentHeaderProps} />
 
         {/* Main content area with sidebars */}
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className={`flex-1 min-h-0 flex flex-col ${mainAreaClassName}`}>
           <ToolContent
             leftSidebar={leftSidebar}
             leftSidebarWidth={leftSidebarWidth}

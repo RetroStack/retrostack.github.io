@@ -9,16 +9,30 @@
  */
 
 /**
- * A single entry in the history timeline
- * Used by EditorHistorySlider and undo/redo systems
+ * The part of a history entry the timeline UI actually reads.
+ *
+ * `EditorHistorySlider` only ever touches an entry's label and its position in
+ * the array - never the state it carries. Typing the slider on this instead of
+ * on `HistoryEntry<T>` lets editors with a different history model share it.
+ *
+ * The binary editor is the case in point: its entries hold an operation and an
+ * occasional snapshot rather than a full state, because storing a copy of a
+ * 16 MB ROM per undo step is not viable. It satisfies this shape exactly.
  */
-export interface HistoryEntry<T> {
-  /** The state snapshot */
-  state: T;
+export interface HistoryTimelineEntry {
   /** Human-readable label describing the operation */
   label?: string;
   /** Timestamp when this state was created */
   timestamp: number;
+}
+
+/**
+ * A single entry in the history timeline
+ * Used by EditorHistorySlider and undo/redo systems
+ */
+export interface HistoryEntry<T> extends HistoryTimelineEntry {
+  /** The state snapshot */
+  state: T;
 }
 
 /**
