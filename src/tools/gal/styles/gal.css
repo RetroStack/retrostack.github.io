@@ -1,0 +1,8 @@
+/*
+ * GAL assembler styles, imported by its view. The standalone app's globals.css
+ * also reset focus outlines and scrollbars document-wide; those are not carried
+ * over — only the Monaco padding tweak, scoped to this tool.
+ */
+.gal-root .monaco-editor {
+  padding-top: 8px;
+}

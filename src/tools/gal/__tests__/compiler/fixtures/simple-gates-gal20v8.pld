@@ -1,0 +1,20 @@
+GAL20V8
+Bsp.1
+
+B  C   D   E   F  G  H  I  J  NC NC GND
+K  NC  NC  NC  NC Z  Y  X  W  A  NC VCC
+
+
+ W = A * B * C
+/X = D * E
+ Y = F + G
+ Z = H * I + J * K
+
+
+DESCRIPTION:
+
+The GAL16V8 "Simple Gates" example re-pinned to the 24-pin GAL20V8: the
+OLMC outputs Z, Y, X, W and the OLMC-as-input A move from pins 15-19 to
+pins 18-22, K moves from pin 11 to pin 13. Compiles in mode 1 (all outputs
+combinational). Recorded for byte-stability of the GAL20V8 code paths, not
+for circuit meaning.

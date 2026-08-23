@@ -26,7 +26,7 @@ import nextTs from "eslint-config-next/typescript";
  * It does NOT see dynamic `import()`. The `no-restricted-syntax` rule below
  * covers that; both are needed.
  */
-const TOOLS = ["character-editor", "binary-editor", "rom-export", "ide"];
+const TOOLS = ["character-editor", "binary-editor", "rom-export", "ide", "gal"];
 
 const CORE_MSG =
   "src/core/ must not import from src/tools/. Core is shared infrastructure; " +

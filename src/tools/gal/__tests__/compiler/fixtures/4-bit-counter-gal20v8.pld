@@ -1,0 +1,39 @@
+GAL20V8
+Counter
+
+Clock D0    D1    D2    D3    Set   Clear NC    NC    NC    NC    GND
+/OE   NC    NC    NC    NC    NC    Q3    Q2    Q1    Q0    NC    VCC
+
+
+
+Q0.R =   /Clear *  Set *  D0
+       + /Clear * /Set * /Q0
+
+
+Q1.R =   /Clear *  Set *  D1
+       + /Clear * /Set * /Q1 *  Q0
+       + /Clear * /Set *  Q1 * /Q0
+
+
+Q2.R =   /Clear *  Set *  D2
+       + /Clear * /Set *  Q2 * /Q1
+       + /Clear * /Set *  Q2 * /Q0
+       + /Clear * /Set * /Q2 *  Q1 *  Q0
+
+
+Q3.R =   /Clear *  Set *  D3
+       + /Clear * /Set *  Q3 * /Q2
+       + /Clear * /Set *  Q3 * /Q1
+       + /Clear * /Set *  Q3 * /Q0
+       + /Clear * /Set * /Q3 *  Q2 *  Q1 *  Q0
+
+
+
+
+DESCRIPTION
+
+The GAL16V8 "4-Bit Counter" example re-pinned to the 24-pin GAL20V8: Clock
+stays on pin 1, /OE moves from pin 11 to pin 13, and the registered outputs
+Q3-Q0 move from pins 16-19 to pins 19-22. Compiles in mode 3 (registered).
+Recorded for byte-stability of the GAL20V8 code paths, not for circuit
+meaning.

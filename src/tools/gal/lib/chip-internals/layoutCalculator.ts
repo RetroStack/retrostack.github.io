@@ -1,0 +1,272 @@
+/**
+ * Layout Calculator
+ * =================
+ *
+ * Calculates dimensions and positions for chip internals visualization.
+ * First calculates the circuit bounds, then sizes the IC body to fit around it,
+ * and finally positions pins equally spaced on both sides.
+ */
+
+import type { GalType, OperatingMode, PinInfo } from '@/tools/gal/lib/compiler/types';
+import {
+  getChipConfig,
+  getPinToFuseMapping,
+  getOLMCRowMapping,
+  getOLMCSize,
+} from '@/tools/gal/lib/compiler/constants';
+import type {
+  ChipInternalsLayout,
+  InputColumnInfo,
+  OLMCDisplayInfo,
+} from './chipInternalsTypes';
+
+/**
+ * Base cell dimensions for the fuse matrix.
+ */
+const BASE_CELL_WIDTH = 8;
+const BASE_CELL_HEIGHT = 5;
+
+/**
+ * Spacing and margin constants.
+ */
+const PIN_WIDTH = 40;
+const PIN_HEIGHT = 16;
+const CHIP_BODY_PADDING_X = 30;
+const CHIP_BODY_PADDING_Y = 40;
+const AND_GATE_WIDTH = 18;
+const OR_GATE_WIDTH = 22;
+const OLMC_WIDTH = 120;
+const MARGIN = 40;
+const BUFFER_WIDTH = 60;
+
+/**
+ * Calculate layout dimensions for a specific GAL type.
+ * The circuit is laid out first, then the IC body is sized to contain it.
+ */
+export function calculateLayout(galType: GalType): ChipInternalsLayout {
+  const config = getChipConfig(galType);
+  const numColumns = config.numColumns;
+  const numRows = config.rowSize;
+  const numPins = config.numPins;
+  const halfPins = numPins / 2;
+
+  // Header height for labels
+  const headerHeight = 40;
+
+  // ========================================
+  // Step 1: Calculate circuit dimensions
+  // ========================================
+
+  // AND array dimensions
+  const andArrayWidth = numColumns * BASE_CELL_WIDTH;
+  const andArrayHeight = numRows * BASE_CELL_HEIGHT;
+
+  // Circuit width (from buffer input to OLMC output)
+  const circuitWidth = BUFFER_WIDTH + 20 + andArrayWidth + AND_GATE_WIDTH + 10 + OR_GATE_WIDTH + 15 + OLMC_WIDTH;
+
+  // Circuit height is the AND array height (OLMCs align with it)
+  const circuitHeight = andArrayHeight;
+
+  // ========================================
+  // Step 2: Size IC body to fit circuit
+  // ========================================
+
+  // IC body dimensions with padding around the circuit
+  const chipBodyWidth = circuitWidth + 2 * CHIP_BODY_PADDING_X;
+  const chipBodyHeight = circuitHeight + 2 * CHIP_BODY_PADDING_Y;
+
+  // IC body position
+  const chipBodyLeft = MARGIN + PIN_WIDTH;
+  const chipBodyRight = chipBodyLeft + chipBodyWidth;
+  const chipBodyTop = headerHeight + 20;
+  const chipBodyBottom = chipBodyTop + chipBodyHeight;
+
+  // ========================================
+  // Step 3: Position circuit centered in IC body
+  // ========================================
+
+  // Circuit starts after left padding
+  const circuitLeft = chipBodyLeft + CHIP_BODY_PADDING_X;
+  const circuitTop = chipBodyTop + CHIP_BODY_PADDING_Y;
+
+  // Position internal components
+  const bufferX = circuitLeft;
+  const andArrayX = bufferX + BUFFER_WIDTH + 20;
+  const andArrayY = circuitTop;
+  const orGateX = andArrayX + andArrayWidth + AND_GATE_WIDTH + 10;
+  const olmcAreaX = orGateX + OR_GATE_WIDTH + 15;
+
+  // ========================================
+  // Step 4: Position pins equally spaced on IC body
+  // ========================================
+
+  const leftPinX = MARGIN;
+  const rightPinX = chipBodyRight;
+
+  // Calculate pin spacing to distribute pins evenly along IC body height
+  // Leave some margin at top and bottom of IC body for the pins
+  const pinMarginY = 25;
+  const availablePinHeight = chipBodyHeight - 2 * pinMarginY;
+  const pinSpacing = availablePinHeight / (halfPins - 1);
+
+  // First pin Y position
+  const firstPinY = chipBodyTop + pinMarginY;
+
+  // ========================================
+  // Step 5: Calculate total dimensions
+  // ========================================
+
+  const totalWidth = chipBodyRight + PIN_WIDTH + MARGIN;
+  const totalHeight = chipBodyBottom + MARGIN;
+
+  return {
+    totalWidth,
+    totalHeight,
+
+    // Input buffer area
+    inputBufferX: bufferX,
+    inputBufferY: andArrayY,
+    inputBufferWidth: BUFFER_WIDTH,
+    inputBufferHeight: andArrayHeight,
+    inputSpacing: pinSpacing,
+
+    // AND array - centered in chip body
+    andArrayX,
+    andArrayY,
+    andArrayWidth,
+    andArrayHeight,
+    cellWidth: BASE_CELL_WIDTH,
+    cellHeight: BASE_CELL_HEIGHT,
+    numColumns,
+    numRows,
+
+    // OLMC area - aligned with AND array
+    olmcAreaX,
+    olmcAreaY: andArrayY,
+    olmcBlockWidth: OLMC_WIDTH,
+    olmcBlockHeight: 0, // Calculated per OLMC based on product terms
+    olmcSpacing: 4,
+
+    headerHeight,
+
+    marginLeft: MARGIN,
+    marginRight: MARGIN,
+    marginTop: MARGIN,
+    marginBottom: MARGIN,
+
+    // Chip package - pins equally spaced on both sides
+    leftPinX,
+    rightPinX,
+    pinWidth: PIN_WIDTH,
+    pinHeight: PIN_HEIGHT,
+    pinSpacing,
+    chipPadding: CHIP_BODY_PADDING_X,
+    halfPins,
+    numPins,
+
+    // Gate positions
+    andGateWidth: AND_GATE_WIDTH,
+    orGateX,
+    orGateWidth: OR_GATE_WIDTH,
+
+    // Chip body bounds
+    chipBodyLeft,
+    chipBodyRight,
+    chipBodyTop,
+    chipBodyBottom,
+
+    // First pin Y position for consistent pin placement
+    firstPinY,
+  };
+}
+
+/**
+ * Get input column information for rendering input buffers.
+ */
+export function getInputColumns(
+  galType: GalType,
+  mode: OperatingMode | undefined,
+  pinInfo: PinInfo[]
+): InputColumnInfo[] {
+  const pinToFuse = getPinToFuseMapping(galType, mode);
+  const config = getChipConfig(galType);
+  const columns: InputColumnInfo[] = [];
+  const seenColumns = new Set<number>();
+
+  for (let pinNum = 1; pinNum <= config.numPins; pinNum++) {
+    const fuseCol = pinToFuse[pinNum - 1];
+    if (fuseCol === -1) continue;
+    if (seenColumns.has(fuseCol)) continue;
+    seenColumns.add(fuseCol);
+
+    const pin = pinInfo.find(p => p.number === pinNum);
+    const pinName = pin?.name || `P${pinNum}`;
+    const isFeedback = pin?.type === 'OUTPUT';
+
+    columns.push({
+      pinNumber: pinNum,
+      pinName,
+      trueColumn: fuseCol,
+      complementColumn: fuseCol + 1,
+      isFeedback,
+    });
+  }
+
+  columns.sort((a, b) => a.trueColumn - b.trueColumn);
+  return columns;
+}
+
+/**
+ * Get OLMC display information with positioning based on product term rows.
+ */
+export function getOLMCDisplayInfos(
+  galType: GalType,
+  pinInfo: PinInfo[],
+  olmcConfigs: import('@/tools/gal/lib/compiler/types').OLMCConfig[]
+): OLMCDisplayInfo[] {
+  const config = getChipConfig(galType);
+  const rowMapping = getOLMCRowMapping(galType);
+  const displays: OLMCDisplayInfo[] = [];
+
+  for (let i = 0; i < config.numOLMCs; i++) {
+    const olmcConfig = olmcConfigs[i];
+    const startRow = rowMapping[i];
+    const numProductTerms = getOLMCSize(galType, i);
+
+    const pin = pinInfo.find(p => p.olmcIndex === i);
+    const pinNumber = pin?.number || (config.firstOLMCPin + i);
+    const pinName = pin?.name || `OLMC${i}`;
+
+    const hasActiveOutput = olmcConfig.pinType !== 'NOTUSED' && olmcConfig.pinType !== 'INPUT';
+
+    displays.push({
+      index: i,
+      pinNumber,
+      pinName,
+      config: olmcConfig,
+      startRow,
+      numProductTerms,
+      hasActiveOutput,
+    });
+  }
+
+  return displays;
+}
+
+/**
+ * Get signal name for a fuse column.
+ */
+export function getSignalName(
+  column: number,
+  inputColumns: InputColumnInfo[]
+): { name: string; isComplement: boolean } {
+  for (const input of inputColumns) {
+    if (column === input.trueColumn) {
+      return { name: input.pinName, isComplement: false };
+    }
+    if (column === input.complementColumn) {
+      return { name: input.pinName, isComplement: true };
+    }
+  }
+  return { name: `C${column}`, isComplement: false };
+}

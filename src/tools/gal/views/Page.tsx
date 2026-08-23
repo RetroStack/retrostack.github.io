@@ -1,0 +1,128 @@
+'use client';
+
+import '@/tools/gal/styles/gal.css';
+/**
+ * WebGAL - GAL Compiler Web Application
+ * =====================================
+ *
+ * Main page component that combines:
+ * - Monaco editor with GAL syntax highlighting
+ * - Debounced auto-compilation (useCompiler)
+ * - Output panel with JEDEC, fuse matrix, and chip visualization
+ */
+
+import { useState, useMemo, useCallback } from 'react';
+import { CodeEditor } from '@/tools/gal/components/Editor/CodeEditor';
+import { OutputPanel } from '@/tools/gal/components/Output/OutputPanel';
+import { Examples } from '@/tools/gal/components/Sidebar/Examples';
+import { useCompiler } from '@/tools/gal/hooks/useCompiler';
+import { EXAMPLES } from '@/tools/gal/lib/examples';
+
+// Default to first example
+const DEFAULT_CODE = EXAMPLES[0].code;
+
+export function Page() {
+  const [source, setSource] = useState(DEFAULT_CODE);
+  const { result, isCompiling } = useCompiler(source, { debounceMs: 300 });
+
+  /**
+   * Extract pin names for autocomplete.
+   */
+  const pinNames = useMemo(() => {
+    if (!result?.success) return [];
+    return result.pinInfo
+      .filter((pin) => !['GND', 'VCC', 'NC'].includes(pin.name))
+      .map((pin) => pin.name);
+  }, [result]);
+
+  /**
+   * Handle loading an example.
+   */
+  const handleSelectExample = useCallback((code: string) => {
+    setSource(code);
+  }, []);
+
+  /**
+   * Extract errors for editor markers.
+   */
+  const errors = useMemo(() => {
+    if (!result) return [];
+    if (result.success) return [];
+    return result.errors;
+  }, [result]);
+
+  return (
+    <main className="gal-root force-dark h-screen flex flex-col bg-gray-950 text-gray-100">
+      {/* Header */}
+      <header className="flex items-center justify-between px-4 py-2 bg-gray-900 border-b border-gray-800">
+        <div className="flex items-center gap-4">
+          <h1 className="text-lg font-bold text-blue-400">WebGAL</h1>
+          <span className="text-sm text-gray-500">GAL Assembler</span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Examples onSelectExample={handleSelectExample} />
+
+          <a
+            href="https://github.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-gray-400 hover:text-gray-200 transition-colors"
+          >
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              />
+            </svg>
+          </a>
+        </div>
+      </header>
+
+      {/* Main content - split pane */}
+      <div className="flex-1 flex min-h-0">
+        {/* Editor pane */}
+        <div className="w-1/2 flex flex-col border-r border-gray-800">
+          <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
+            Source Code (*.pld)
+          </div>
+          <div className="flex-1 min-h-0">
+            <CodeEditor
+              value={source}
+              onChange={setSource}
+              errors={errors}
+              pinNames={pinNames}
+            />
+          </div>
+        </div>
+
+        {/* Output pane */}
+        <div className="w-1/2 flex flex-col">
+          <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
+            Output
+          </div>
+          <div className="flex-1 min-h-0">
+            <OutputPanel result={result} isCompiling={isCompiling} />
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500 flex items-center justify-between">
+        <span>
+          WebGAL - TypeScript GAL Compiler based on{' '}
+          <a
+            href="https://github.com/daveho/GALasm"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-gray-400 hover:text-gray-200"
+          >
+            GALasm
+          </a>
+        </span>
+        <span>Supported: GAL16V8, GAL20V8, GAL22V10, GAL20RA10</span>
+      </footer>
+    </main>
+  );
+}

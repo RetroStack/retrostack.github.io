@@ -1,0 +1,25 @@
+GAL20V8
+Exa.2
+
+A  B  C  D  E  F  G  NC NC NC NC GND
+NC NC NC NC NC NC NC Y3 Y2 Y1 NC VCC
+
+
+Y1.T = B
+
+Y2.T = C + D
+
+Y3.T = /G
+
+
+Y1.E = /A
+
+Y3.E = E * F
+
+
+DESCRIPTION
+
+The GAL16V8 "Tristate Outputs" example re-pinned to the 24-pin GAL20V8: the
+tristate outputs Y3, Y2, Y1 move from pins 17-19 to pins 20-22. Compiles in
+mode 2 (tristate with enable). Recorded for byte-stability of the GAL20V8
+code paths, not for circuit meaning.

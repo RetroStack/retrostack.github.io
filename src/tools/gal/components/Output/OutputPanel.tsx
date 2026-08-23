@@ -1,0 +1,196 @@
+'use client';
+
+/**
+ * Output Panel Component
+ * ======================
+ *
+ * Tabbed container for displaying compilation results:
+ * - JEDEC: Formatted output file
+ * - Fuse Table: Visual fuse matrix
+ * - Pin Table: Pin assignments
+ * - Chip: Visual chip diagram
+ */
+
+import { useState } from 'react';
+import type { CompileResult, CompileFailure } from '@/tools/gal/lib/compiler/types';
+import { JedecViewer } from './JedecViewer';
+import { FuseMatrixViewer } from './FuseMatrixViewer';
+import { PinTable } from './PinTable';
+import { ChipVisualizer } from '../Visualizer/ChipVisualizer';
+import { ChipInternalsViewer } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
+
+interface OutputPanelProps {
+  result: CompileResult | CompileFailure | null;
+  isCompiling: boolean;
+}
+
+type TabId = 'jedec' | 'fuse' | 'pin' | 'chip' | 'internals';
+
+const TABS: Array<{ id: TabId; label: string }> = [
+  { id: 'jedec', label: 'JEDEC' },
+  { id: 'fuse', label: 'Fuse Table' },
+  { id: 'pin', label: 'Pin Table' },
+  { id: 'chip', label: 'Chip Diagram' },
+  { id: 'internals', label: 'Internals' },
+];
+
+export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
+  const [activeTab, setActiveTab] = useState<TabId>('jedec');
+
+  /**
+   * Render error messages.
+   */
+  const renderErrors = (errors: CompileFailure['errors']) => (
+    <div className="h-full overflow-auto p-4 bg-gray-900">
+      <h3 className="text-red-400 font-semibold mb-4">Compilation Errors</h3>
+      <ul className="space-y-2">
+        {errors.map((error, index) => (
+          <li key={index} className="text-sm">
+            <span className="text-red-400">Line {error.line}:</span>{' '}
+            <span className="text-gray-300">{error.message}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  /**
+   * Render loading state.
+   */
+  const renderLoading = () => (
+    <div className="h-full flex items-center justify-center bg-gray-900">
+      <div className="text-gray-400">Compiling...</div>
+    </div>
+  );
+
+  /**
+   * Render empty state.
+   */
+  const renderEmpty = () => (
+    <div className="h-full flex items-center justify-center bg-gray-900">
+      <div className="text-gray-500 text-center">
+        <p className="mb-2">No output yet</p>
+        <p className="text-sm">Edit the source code to compile</p>
+      </div>
+    </div>
+  );
+
+  /**
+   * Render tab content.
+   */
+  const renderContent = () => {
+    if (isCompiling) {
+      return renderLoading();
+    }
+
+    if (!result) {
+      return renderEmpty();
+    }
+
+    if (!result.success) {
+      return renderErrors(result.errors);
+    }
+
+    switch (activeTab) {
+      case 'jedec':
+        return (
+          <JedecViewer
+            jedecText={result.jedecText}
+            fuseChecksum={result.fuseChecksum}
+            fileChecksum={result.fileChecksum}
+            galType={result.galType}
+          />
+        );
+
+      case 'fuse':
+        return (
+          <FuseMatrixViewer
+            galType={result.galType}
+            jedec={result.jedec}
+            olmcConfigs={result.olmcConfigs}
+            pinInfo={result.pinInfo}
+          />
+        );
+
+      case 'pin':
+        return (
+          <PinTable
+            pinInfo={result.pinInfo}
+            galType={result.galType}
+            mode={result.mode}
+          />
+        );
+
+      case 'chip':
+        return (
+          <ChipVisualizer
+            galType={result.galType}
+            pinInfo={result.pinInfo}
+            olmcConfigs={result.olmcConfigs}
+          />
+        );
+
+      case 'internals':
+        return (
+          <ChipInternalsViewer
+            galType={result.galType}
+            mode={result.mode}
+            jedec={result.jedec}
+            pinInfo={result.pinInfo}
+            olmcConfigs={result.olmcConfigs}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-gray-900">
+      {/* Tab bar */}
+      <div className="flex border-b border-gray-700 bg-gray-800">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === tab.id
+                ? 'text-blue-400 border-b-2 border-blue-400 bg-gray-900'
+                : 'text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+
+        {/* Compilation status indicator */}
+        <div className="ml-auto px-4 py-2 text-sm text-gray-500 flex items-center gap-2">
+          {isCompiling && (
+            <>
+              <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse" />
+              <span>Compiling...</span>
+            </>
+          )}
+          {result?.success && (
+            <>
+              <span className="w-2 h-2 bg-green-400 rounded-full" />
+              <span>Compiled</span>
+            </>
+          )}
+          {result && !result.success && (
+            <>
+              <span className="w-2 h-2 bg-red-400 rounded-full" />
+              <span>{result.errors.length} error(s)</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Tab content */}
+      <div className="flex-1 overflow-hidden">{renderContent()}</div>
+    </div>
+  );
+}
+
+export default OutputPanel;

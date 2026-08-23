@@ -1,0 +1,136 @@
+'use client';
+
+/**
+ * Code Editor Component
+ * =====================
+ *
+ * Monaco Editor wrapper with GAL language support including:
+ * - Syntax highlighting
+ * - Error markers (red squiggles)
+ * - Autocomplete for pin names and suffixes
+ * - Hover information
+ */
+
+import { useRef, useEffect, useCallback, useState } from 'react';
+import Editor, { loader, OnMount, Monaco } from '@monaco-editor/react';
+import type { editor } from 'monaco-editor';
+import {
+  GAL_LANGUAGE_ID,
+  registerGalLanguage,
+  registerGalCompletionProvider,
+  registerGalHoverProvider,
+  errorsToMarkers,
+} from '@/tools/gal/lib/monaco-gal';
+import type { CompilerError } from '@/tools/gal/lib/compiler/types';
+
+// Serve the Monaco runtime from this origin (public/monaco/vs, populated by
+// scripts/copy-monaco.mjs) instead of the wrapper's default CDN.
+loader.config({ paths: { vs: '/monaco/vs' } });
+
+interface CodeEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  errors?: CompilerError[];
+  pinNames?: string[];
+  className?: string;
+}
+
+export function CodeEditor({
+  value,
+  onChange,
+  errors = [],
+  pinNames = [],
+  className = '',
+}: CodeEditorProps) {
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
+  const [isLanguageRegistered, setIsLanguageRegistered] = useState(false);
+  const pinNamesRef = useRef(pinNames);
+
+  // Keep pin names ref updated for the completion provider
+  useEffect(() => {
+    pinNamesRef.current = pinNames;
+  }, [pinNames]);
+
+  /**
+   * Handle editor mount.
+   */
+  const handleEditorMount: OnMount = useCallback((editor, monaco) => {
+    editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    // Register GAL language if not already registered
+    if (!isLanguageRegistered) {
+      registerGalLanguage(monaco);
+      registerGalCompletionProvider(monaco, () => pinNamesRef.current);
+      registerGalHoverProvider(monaco);
+      setIsLanguageRegistered(true);
+    }
+
+    // Focus editor
+    editor.focus();
+  }, [isLanguageRegistered]);
+
+  /**
+   * Update error markers when errors change.
+   */
+  useEffect(() => {
+    if (!editorRef.current || !monacoRef.current) return;
+
+    const model = editorRef.current.getModel();
+    if (!model) return;
+
+    const markers = errorsToMarkers(errors);
+    monacoRef.current.editor.setModelMarkers(model, 'gal-compiler', markers);
+  }, [errors]);
+
+  /**
+   * Handle value changes.
+   */
+  const handleChange = useCallback(
+    (newValue: string | undefined) => {
+      if (newValue !== undefined) {
+        onChange(newValue);
+      }
+    },
+    [onChange]
+  );
+
+  return (
+    <div className={`h-full w-full ${className}`}>
+      <Editor
+        height="100%"
+        defaultLanguage={GAL_LANGUAGE_ID}
+        language={GAL_LANGUAGE_ID}
+        value={value}
+        onChange={handleChange}
+        onMount={handleEditorMount}
+        theme="vs-dark"
+        options={{
+          fontSize: 14,
+          fontFamily: 'Menlo, Monaco, "Courier New", monospace',
+          lineNumbers: 'on',
+          minimap: { enabled: false },
+          scrollBeyondLastLine: false,
+          automaticLayout: true,
+          tabSize: 2,
+          wordWrap: 'off',
+          renderWhitespace: 'selection',
+          quickSuggestions: {
+            other: true,
+            comments: false,
+            strings: false,
+          },
+          suggestOnTriggerCharacters: true,
+          acceptSuggestionOnEnter: 'on',
+          folding: false,
+          glyphMargin: true,
+          lineDecorationsWidth: 10,
+          overviewRulerLanes: 0,
+        }}
+      />
+    </div>
+  );
+}
+
+export default CodeEditor;

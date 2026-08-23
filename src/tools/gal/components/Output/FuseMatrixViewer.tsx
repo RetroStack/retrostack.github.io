@@ -1,0 +1,171 @@
+'use client';
+
+/**
+ * Fuse Matrix Viewer Component
+ * ============================
+ *
+ * Displays the fuse matrix in a visual grid format:
+ * - '-' for intact fuse (connection exists)
+ * - 'x' for blown fuse (no connection)
+ *
+ * The matrix is grouped by OLMC for easier reading.
+ */
+
+import { useMemo } from 'react';
+import type { GalType, JedecData, OLMCConfig } from '@/tools/gal/lib/compiler/types';
+import { getChipConfig, getOLMCRowMapping, getOLMCSize } from '@/tools/gal/lib/compiler/constants';
+
+interface FuseMatrixViewerProps {
+  galType: GalType;
+  jedec: JedecData;
+  olmcConfigs: OLMCConfig[];
+  pinInfo: Array<{ number: number; name: string }>;
+}
+
+export function FuseMatrixViewer({
+  galType,
+  jedec,
+  olmcConfigs,
+  pinInfo,
+}: FuseMatrixViewerProps) {
+  const config = getChipConfig(galType);
+  const olmcRows = getOLMCRowMapping(galType);
+
+  /**
+   * Build display data for each OLMC.
+   */
+  const olmcData = useMemo(() => {
+    const result: Array<{
+      olmcIndex: number;
+      pinNumber: number;
+      pinName: string;
+      rows: Array<{ rowNum: number; fuses: number[] }>;
+      xor: number;
+      ac1?: number;
+      s1?: number;
+    }> = [];
+
+    const numOLMCs = galType === 'GAL22V10' || galType === 'GAL20RA10' ? 10 : 8;
+
+    for (let i = 0; i < numOLMCs; i++) {
+      const pinNumber = config.firstOLMCPin + (numOLMCs - 1 - i);
+      const pin = pinInfo.find((p) => p.number === pinNumber);
+      const startRow = olmcRows[numOLMCs - 1 - i];
+      const numRows = getOLMCSize(galType, numOLMCs - 1 - i);
+
+      const rows: Array<{ rowNum: number; fuses: number[] }> = [];
+      for (let r = 0; r < numRows; r++) {
+        const rowStart = (startRow + r) * config.numColumns;
+        const fuses = jedec.fuseMatrix.slice(rowStart, rowStart + config.numColumns);
+        rows.push({ rowNum: startRow + r, fuses });
+      }
+
+      result.push({
+        olmcIndex: numOLMCs - 1 - i,
+        pinNumber,
+        pinName: pin?.name || `Pin ${pinNumber}`,
+        rows,
+        xor: jedec.xorBits[i],
+        ac1: (galType === 'GAL16V8' || galType === 'GAL20V8') ? jedec.ac1Bits[i] : undefined,
+        s1: galType === 'GAL22V10' ? jedec.s1Bits[i] : undefined,
+      });
+    }
+
+    return result;
+  }, [galType, jedec, pinInfo, config, olmcRows]);
+
+  return (
+    <div className="h-full overflow-auto p-4 bg-gray-900 text-gray-300">
+      <div className="text-sm font-mono">
+        {olmcData.map((olmc) => (
+          <div key={olmc.olmcIndex} className="mb-6">
+            {/* OLMC header */}
+            <div className="flex items-center gap-4 mb-2 text-gray-400">
+              <span className="font-semibold text-gray-200">
+                Pin {olmc.pinNumber} = {olmc.pinName}
+              </span>
+              <span>XOR = {olmc.xor}</span>
+              {olmc.ac1 !== undefined && <span>AC1 = {olmc.ac1}</span>}
+              {olmc.s1 !== undefined && <span>S1 = {olmc.s1}</span>}
+            </div>
+
+            {/* Fuse rows */}
+            {olmc.rows.map((row) => (
+              <div key={row.rowNum} className="flex items-center gap-2">
+                <span className="w-10 text-right text-gray-500">{row.rowNum}</span>
+                <span className="flex gap-0">
+                  {row.fuses.map((fuse, col) => (
+                    <span
+                      key={col}
+                      className={`w-2 text-center ${
+                        fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                      }`}
+                      style={{
+                        marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',
+                      }}
+                    >
+                      {fuse === 0 ? 'x' : '-'}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+
+        {/* AR/SP for GAL22V10 */}
+        {galType === 'GAL22V10' && (
+          <>
+            <div className="mb-6">
+              <div className="font-semibold text-gray-200 mb-2">AR (Async Reset)</div>
+              <div className="flex items-center gap-2">
+                <span className="w-10 text-right text-gray-500">0</span>
+                <span className="flex gap-0">
+                  {jedec.fuseMatrix.slice(0, config.numColumns).map((fuse, col) => (
+                    <span
+                      key={col}
+                      className={`w-2 text-center ${
+                        fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                      }`}
+                      style={{
+                        marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',
+                      }}
+                    >
+                      {fuse === 0 ? 'x' : '-'}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <div className="font-semibold text-gray-200 mb-2">SP (Sync Preset)</div>
+              <div className="flex items-center gap-2">
+                <span className="w-10 text-right text-gray-500">131</span>
+                <span className="flex gap-0">
+                  {jedec.fuseMatrix
+                    .slice(131 * config.numColumns, 132 * config.numColumns)
+                    .map((fuse, col) => (
+                      <span
+                        key={col}
+                        className={`w-2 text-center ${
+                          fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                        }`}
+                        style={{
+                          marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',
+                        }}
+                      >
+                        {fuse === 0 ? 'x' : '-'}
+                      </span>
+                    ))}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default FuseMatrixViewer;
