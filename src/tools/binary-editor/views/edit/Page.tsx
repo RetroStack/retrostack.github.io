@@ -3,7 +3,11 @@
 import { useState, useCallback, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
-import { Button } from "@/core/components/Button";
+import {
+  FileInfoPanel,
+  DataInspectorPanel,
+  EmptyState,
+} from "@/tools/binary-editor/views/edit/components/InlinePanels";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
@@ -13,13 +17,10 @@ import { useBinarySnapshots } from "@/tools/binary-editor/hooks/useBinarySnapsho
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import {
   type BinaryDocument,
-  type ByteSelection,
-  type DisplaySettings,
   createEmptyDocument,
   createDocumentFromFile,
 } from "@/tools/binary-editor/lib/types";
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
-import { formatFileSize, formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
 import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { parseHighlightParams } from "@/core/lib/rom/handoff";
@@ -38,7 +39,7 @@ import { MetadataEditModal } from "@/tools/binary-editor/components/modals/Metad
 import { SaveAsModal } from "@/tools/binary-editor/components/modals/SaveAsModal";
 import { KeyboardShortcutsHelp } from "@/tools/binary-editor/components/help/KeyboardShortcutsHelp";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
-import { SpinnerIcon, ChipIcon } from "@/core/components/icons/UIIcons";
+import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
 /**
  * Main editor view for the Binary ROM Editor
@@ -685,125 +686,5 @@ export function Page() {
         />
       )}
     </ToolLayout>
-  );
-}
-
-// =============================================================================
-// Sub-components
-// =============================================================================
-
-interface FileInfoPanelProps {
-  document: BinaryDocument | null;
-  selection: ByteSelection | null;
-  displaySettings: DisplaySettings;
-}
-
-function FileInfoPanel({ document, selection, displaySettings }: FileInfoPanelProps) {
-  if (!document) {
-    return <div className="p-4 text-gray-500 text-sm">No document loaded</div>;
-  }
-
-  return (
-    <div className="p-4 space-y-4 text-sm">
-      <div>
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">File Name</div>
-        <div className="text-white font-medium truncate">{document.metadata.fileName || document.name}</div>
-      </div>
-
-      <div>
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">File Size</div>
-        <div className="text-white">{formatFileSize(document.data.length)}</div>
-        <div className="text-gray-500 text-xs">{document.data.length.toLocaleString()} bytes</div>
-      </div>
-
-      {selection && (
-        <div>
-          <div className="text-gray-500 text-xs uppercase tracking-wide mb-1">Selection</div>
-          <div className="text-retro-cyan text-xs font-mono">
-            {formatSelectionRange(selection.start, selection.end, displaySettings.offsetBase)}
-          </div>
-        </div>
-      )}
-
-      <div className="pt-4 border-t border-retro-grid/30">
-        <div className="text-gray-500 text-xs uppercase tracking-wide mb-2">Checksums</div>
-        <div className="text-gray-400 text-xs italic">Not calculated yet</div>
-      </div>
-    </div>
-  );
-}
-
-interface DataInspectorPanelProps {
-  document: BinaryDocument | null;
-  selection: ByteSelection | null;
-  displaySettings: DisplaySettings;
-}
-
-function DataInspectorPanel({ document, selection, displaySettings }: DataInspectorPanelProps) {
-  if (!document || !selection) {
-    return <div className="p-4 text-gray-500 text-sm">Select bytes to inspect their values</div>;
-  }
-
-  // Get the selected bytes (up to 8 for display)
-  const startOffset = Math.min(selection.start, selection.end);
-  const selectedBytes = document.data.slice(startOffset, startOffset + 8);
-
-  if (selectedBytes.length === 0) {
-    return <div className="p-4 text-gray-500 text-sm">No bytes selected</div>;
-  }
-
-  return (
-    <div className="p-4 space-y-3 text-sm font-mono">
-      <div className="text-gray-500 text-xs uppercase tracking-wide mb-2">
-        At offset {formatOffset(startOffset, displaySettings.offsetBase, document.data.length)}
-      </div>
-
-      <InspectorRow label="uint8" value={selectedBytes[0]?.toString() ?? "-"} />
-      <InspectorRow
-        label="int8"
-        value={
-          selectedBytes[0] !== undefined
-            ? (selectedBytes[0] > 127 ? selectedBytes[0] - 256 : selectedBytes[0]).toString()
-            : "-"
-        }
-      />
-      <InspectorRow label="hex" value={selectedBytes[0]?.toString(16).toUpperCase().padStart(2, "0") ?? "-"} />
-      <InspectorRow label="binary" value={selectedBytes[0]?.toString(2).padStart(8, "0") ?? "-"} />
-      <InspectorRow
-        label="ASCII"
-        value={
-          selectedBytes[0] !== undefined && selectedBytes[0] >= 32 && selectedBytes[0] < 127
-            ? String.fromCharCode(selectedBytes[0])
-            : "."
-        }
-      />
-    </div>
-  );
-}
-
-function InspectorRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between">
-      <span className="text-gray-500">{label}</span>
-      <span className="text-white">{value}</span>
-    </div>
-  );
-}
-
-interface EmptyStateProps {
-  onOpenFile: () => void;
-}
-
-function EmptyState({ onOpenFile }: EmptyStateProps) {
-  return (
-    <div className="flex-1 flex items-center justify-center">
-      <div className="text-center">
-        <ChipIcon className="w-16 h-16 mx-auto text-gray-600 mb-4" />
-        <p className="text-gray-400 mb-4">No file loaded</p>
-        <Button variant="pink" onClick={onOpenFile}>
-          Open File
-        </Button>
-      </div>
-    </div>
   );
 }

@@ -21,6 +21,13 @@ import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 
+/** Literal class sets per breakpoint, so Tailwind's scanner can see them. */
+const REVEAL_CLASSES = {
+  sm: { inline: "hidden sm:inline", block: "hidden sm:block" },
+  md: { inline: "hidden md:inline", block: "hidden md:block" },
+  lg: { inline: "hidden lg:inline", block: "hidden lg:block" },
+} as const;
+
 export interface EditorDocumentHeaderProps {
   /** Document/item name to display */
   documentName: string;
@@ -54,6 +61,18 @@ export interface EditorDocumentHeaderProps {
   /** Callback when unsaved warning is confirmed (navigating away) */
   onUnsavedConfirm?: () => void;
 
+  /**
+   * Viewport width at which the back label, document name and info slot appear.
+   *
+   * Tailwind cannot see dynamically built class names, so the breakpoint is a
+   * union rather than a raw string and each variant is spelled out below.
+   *
+   * Defaults to "lg". The binary editor passes "sm": its header has always
+   * revealed at 640px, and adopting the default would hide the filename on every
+   * phone and tablet profile - the document name in particular is `hidden` below
+   * the breakpoint rather than merely narrower.
+   */
+  revealBreakpoint?: "sm" | "md" | "lg";
   /** Additional CSS classes */
   className?: string;
 }
@@ -77,8 +96,10 @@ export function EditorDocumentHeader({
   unsavedWarningTitle = "Unsaved Changes",
   unsavedWarningMessage = "You have unsaved changes. Are you sure you want to leave? Your changes will be lost.",
   onUnsavedConfirm,
+  revealBreakpoint = "lg",
   className = "",
 }: EditorDocumentHeaderProps) {
+  const reveal = REVEAL_CLASSES[revealBreakpoint];
   const router = useRouter();
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
 
@@ -125,14 +146,14 @@ export function EditorDocumentHeader({
             aria-label={`${backLabel}: Return to previous page`}
           >
             <ArrowLeftIcon className="w-3 h-3" />
-            <span className="hidden lg:inline">{backLabel}</span>
+            <span className={reveal.inline}>{backLabel}</span>
           </button>
         )}
 
         {/* Document name with badges */}
         <div className="flex items-center gap-2 text-sm text-gray-300 min-w-0">
           <span
-            className="hidden lg:inline truncate max-w-[200px]"
+            className={`${reveal.inline} truncate max-w-[200px]`}
             title={documentName}
           >
             {documentName}
@@ -146,8 +167,8 @@ export function EditorDocumentHeader({
         {/* Info slot divider and content */}
         {infoSlot && (
           <>
-            <div className="w-px h-4 bg-retro-grid/50 hidden lg:block" />
-            <div className="hidden lg:block">{infoSlot}</div>
+            <div className={`w-px h-4 bg-retro-grid/50 ${reveal.block}`} />
+            <div className={reveal.block}>{infoSlot}</div>
           </>
         )}
 
