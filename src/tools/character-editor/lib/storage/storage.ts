@@ -876,16 +876,5 @@ export async function createCharacterSetStorage(kvStorage?: IKeyValueStorage): P
   return { storage: lsStorage, backend: "localstorage" };
 }
 
-/**
- * Create character set storage (simple version without metadata)
- *
- * @param kvStorage - Optional key-value storage for testing
- * @returns Promise resolving to storage instance
- */
-export async function createCharacterStorage(kvStorage?: IKeyValueStorage): Promise<ICharacterSetStorage> {
-  const result = await createCharacterSetStorage(kvStorage);
-  return result.storage;
-}
-
 // Export the localStorage storage class for direct use if needed
 export { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";

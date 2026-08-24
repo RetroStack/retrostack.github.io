@@ -27,12 +27,8 @@ import {
   parseTextToCharacters,
   getDefaultTextImportOptions,
 } from "@/tools/character-editor/lib/import/textImport";
-import {
-  exportToCHeader,
-  exportToAssembly,
-  getDefaultCHeaderOptions,
-  getDefaultAssemblyOptions,
-} from "@/tools/character-editor/lib/exports";
+import { getDefaultCHeaderOptions, getDefaultAssemblyOptions } from "@/tools/character-editor/lib/exports/types";
+import { exportSetToCHeader, exportSetToAssembly } from "@/tools/character-editor/lib/exports/__tests__/singleSetExport";
 import {
   invertCharacter,
   flipHorizontal,
@@ -503,8 +499,8 @@ describe("Cross-Format Consistency Integration", () => {
       const characters = createMockCharacters(8, 8, 8, ["filled", "empty", "checkerboard", "diagonal"]);
       const config = createMockConfig();
 
-      const cHeader = exportToCHeader(characters, config, getDefaultCHeaderOptions("test"));
-      const assembly = exportToAssembly(characters, config, getDefaultAssemblyOptions("test"));
+      const cHeader = exportSetToCHeader(characters, config, getDefaultCHeaderOptions("test"));
+      const assembly = exportSetToAssembly(characters, config, getDefaultAssemblyOptions("test"));
 
       // Extract hex values from C header (0xNN format)
       const cHexMatches = cHeader.match(/0x[0-9A-Fa-f]{2}/g) || [];
@@ -521,8 +517,8 @@ describe("Cross-Format Consistency Integration", () => {
       const characters = createMockCharacters(16, 8, 8, ["checkerboard"]);
       const config = createMockConfig();
 
-      const cHeader = exportToCHeader(characters, config, getDefaultCHeaderOptions("test"));
-      const assembly = exportToAssembly(characters, config, getDefaultAssemblyOptions("test"));
+      const cHeader = exportSetToCHeader(characters, config, getDefaultCHeaderOptions("test"));
+      const assembly = exportSetToAssembly(characters, config, getDefaultAssemblyOptions("test"));
 
       const cHexMatches = cHeader.match(/0x[0-9A-Fa-f]{2}/g) || [];
       const asmHexMatches = assembly.match(/\$[0-9A-Fa-f]{2}/g) || [];
@@ -541,7 +537,7 @@ describe("Cross-Format Consistency Integration", () => {
       const binaryData = serializeCharacterRom(characters, config);
 
       // Get C header and extract hex values
-      const cHeader = exportToCHeader(characters, config, getDefaultCHeaderOptions("test"));
+      const cHeader = exportSetToCHeader(characters, config, getDefaultCHeaderOptions("test"));
       const cHexMatches = cHeader.match(/0x[0-9A-Fa-f]{2}/g) || [];
       const cHexValues = cHexMatches.map((h) => parseInt(h.slice(2), 16));
 
@@ -555,7 +551,7 @@ describe("Cross-Format Consistency Integration", () => {
 
       const binaryData = serializeCharacterRom(characters, config);
 
-      const assembly = exportToAssembly(characters, config, getDefaultAssemblyOptions("test"));
+      const assembly = exportSetToAssembly(characters, config, getDefaultAssemblyOptions("test"));
       const asmHexMatches = assembly.match(/\$[0-9A-Fa-f]{2}/g) || [];
       const asmHexValues = asmHexMatches.map((h) => parseInt(h.slice(1), 16));
 
@@ -573,12 +569,12 @@ describe("Cross-Format Consistency Integration", () => {
       const serializedBytes = serializeCharacterRom(characters, config);
 
       // From C header export
-      const cHeader = exportToCHeader(characters, config, getDefaultCHeaderOptions("test"));
+      const cHeader = exportSetToCHeader(characters, config, getDefaultCHeaderOptions("test"));
       const cHexMatches = cHeader.match(/0x[0-9A-Fa-f]{2}/g) || [];
       const cBytes = cHexMatches.map((h) => parseInt(h.slice(2), 16));
 
       // From assembly export
-      const assembly = exportToAssembly(characters, config, getDefaultAssemblyOptions("test"));
+      const assembly = exportSetToAssembly(characters, config, getDefaultAssemblyOptions("test"));
       const asmHexMatches = assembly.match(/\$[0-9A-Fa-f]{2}/g) || [];
       const asmBytes = asmHexMatches.map((h) => parseInt(h.slice(1), 16));
 
@@ -651,7 +647,7 @@ describe("Complete Workflow Integration", () => {
     const modified = invertCharacter(parseResult.characters[0]);
 
     // Export to C header
-    const cHeader = exportToCHeader([modified], parseResult.config, getDefaultCHeaderOptions("test"));
+    const cHeader = exportSetToCHeader([modified], parseResult.config, getDefaultCHeaderOptions("test"));
 
     // Reimport the header as it was written.
     //
@@ -706,7 +702,7 @@ describe("Complete Workflow Integration", () => {
     const restored = deserializeCharacterSet(serialized);
 
     // Export to assembly
-    const assembly = exportToAssembly(restored.characters, restored.config, getDefaultAssemblyOptions("test"));
+    const assembly = exportSetToAssembly(restored.characters, restored.config, getDefaultAssemblyOptions("test"));
 
     // Extract bytes from assembly
     const asmHexMatches = assembly.match(/\$[0-9A-Fa-f]{2}/g) || [];
@@ -819,7 +815,7 @@ describe("Edge Case Integration", () => {
     const restored = deserializeCharacterSet(serialized);
     expect(restored.characters).toEqual([]);
 
-    const assembly = exportToAssembly(restored.characters, restored.config, getDefaultAssemblyOptions("test"));
+    const assembly = exportSetToAssembly(restored.characters, restored.config, getDefaultAssemblyOptions("test"));
     expect(assembly).toContain("test:");
     expect(assembly.match(/\$[0-9A-Fa-f]{2}/g)).toBeNull();
   });
@@ -833,12 +829,12 @@ describe("Edge Case Integration", () => {
     expect(binary.length).toBe(8);
 
     // C header
-    const cHeader = exportToCHeader([character], config, getDefaultCHeaderOptions("test"));
+    const cHeader = exportSetToCHeader([character], config, getDefaultCHeaderOptions("test"));
     const cBytes = (cHeader.match(/0x[0-9A-Fa-f]{2}/g) || []).length;
     expect(cBytes).toBe(8);
 
     // Assembly
-    const assembly = exportToAssembly([character], config, getDefaultAssemblyOptions("test"));
+    const assembly = exportSetToAssembly([character], config, getDefaultAssemblyOptions("test"));
     const asmBytes = (assembly.match(/\$[0-9A-Fa-f]{2}/g) || []).length;
     expect(asmBytes).toBe(8);
 
@@ -860,7 +856,7 @@ describe("Edge Case Integration", () => {
     expect(characterArraysEqual(characters, restored)).toBe(true);
 
     // Export and verify
-    const cHeader = exportToCHeader(characters, config, getDefaultCHeaderOptions("test"));
+    const cHeader = exportSetToCHeader(characters, config, getDefaultCHeaderOptions("test"));
     const cBytes = (cHeader.match(/0x[0-9A-Fa-f]{2}/g) || []).length;
     expect(cBytes).toBe(4 * 32);
   });

@@ -7,7 +7,7 @@ import {
   TextParseResult,
 } from "@/tools/character-editor/lib/import/textImport";
 import { Character } from "@/tools/character-editor/lib/types";
-import { exportToCHeader } from "@/tools/character-editor/lib/exports/cHeader";
+import { exportSetToCHeader } from "@/tools/character-editor/lib/exports/__tests__/singleSetExport";
 import { getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
@@ -578,7 +578,7 @@ describe("round-trips the application's own exports", () => {
     const characters = createMockCharacters(2, 8, 8, ["filled", "checkerboard"]);
     const config = createMockConfig();
 
-    const cHeader = exportToCHeader(characters, config, {
+    const cHeader = exportSetToCHeader(characters, config, {
       ...getDefaultCHeaderOptions("font_data"),
       arrayName: "font_data",
       includeComments: true,
@@ -597,7 +597,7 @@ describe("round-trips the application's own exports", () => {
   it("re-imports a C header whose array carries an explicit size", () => {
     const characters = createMockCharacters(2, 8, 8, ["filled"]);
     const config = createMockConfig();
-    const cHeader = exportToCHeader(characters, config, {
+    const cHeader = exportSetToCHeader(characters, config, {
       ...getDefaultCHeaderOptions("font_data"),
       includeComments: false,
     }).replace(/\[\s*\]/, "[16]");
@@ -612,7 +612,7 @@ describe("round-trips the application's own exports", () => {
     const config = createMockConfig();
     const expected = characterToBytes(characters[0], config);
 
-    const cHeader = exportToCHeader(characters, config, {
+    const cHeader = exportSetToCHeader(characters, config, {
       ...getDefaultCHeaderOptions("font_data"),
       includeComments: true,
     });

@@ -371,20 +371,3 @@ export function isModeAvailable(
 
   return { available: true };
 }
-
-/**
- * Get all available modes for the current ROM selection
- */
-export function getAvailableModes(roms: RomEntry[]): LayoutMode[] {
-  const allModes: LayoutMode[] = [
-    "pack",
-    "slot",
-    "page-aligned",
-    "banked",
-    "interleaved",
-    "mirrored",
-    "split",
-  ];
-
-  return allModes.filter((mode) => isModeAvailable(roms, mode).available);
-}

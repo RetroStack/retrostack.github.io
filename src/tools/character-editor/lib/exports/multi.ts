@@ -102,17 +102,6 @@ export interface MultiPreviewOptions {
 }
 
 /**
- * Complete multi-ROM export state
- */
-export interface MultiRomExportState {
-  roms: RomEntry[];
-  binaryOptions: MultiBinaryOptions;
-  arrangementOptions: MultiArrangementOptions;
-  previewOptions: MultiPreviewOptions;
-  filename: string;
-}
-
-/**
  * Block info for visual preview
  */
 export interface RomBlock {

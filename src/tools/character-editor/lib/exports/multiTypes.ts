@@ -266,55 +266,6 @@ export function getDefaultAddressDisplayOptions(): AddressDisplayOptions {
 }
 
 /**
- * Type guard for Pack mode
- */
-export function isPackMode(options: LayoutOptions): options is PackLayoutOptions {
-  return options.mode === "pack";
-}
-
-/**
- * Type guard for Slot mode
- */
-export function isSlotMode(options: LayoutOptions): options is SlotLayoutOptions {
-  return options.mode === "slot";
-}
-
-/**
- * Type guard for Page-Aligned mode
- */
-export function isPageAlignedMode(options: LayoutOptions): options is PageAlignedLayoutOptions {
-  return options.mode === "page-aligned";
-}
-
-/**
- * Type guard for Banked mode
- */
-export function isBankedMode(options: LayoutOptions): options is BankedLayoutOptions {
-  return options.mode === "banked";
-}
-
-/**
- * Type guard for Interleaved mode
- */
-export function isInterleavedMode(options: LayoutOptions): options is InterleavedLayoutOptions {
-  return options.mode === "interleaved";
-}
-
-/**
- * Type guard for Mirrored mode
- */
-export function isMirroredMode(options: LayoutOptions): options is MirroredLayoutOptions {
-  return options.mode === "mirrored";
-}
-
-/**
- * Type guard for Split mode
- */
-export function isSplitMode(options: LayoutOptions): options is SplitLayoutOptions {
-  return options.mode === "split";
-}
-
-/**
  * Get default options for Pack mode
  */
 export function getDefaultPackOptions(): PackLayoutOptions {
