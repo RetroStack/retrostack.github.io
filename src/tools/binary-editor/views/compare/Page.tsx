@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { DiffView } from "@/tools/binary-editor/views/compare/components/DiffView";
 import { DiffNavigator, DiffStats } from "@/tools/binary-editor/views/compare/components/DiffNavigator";
@@ -25,6 +25,7 @@ import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
 import { CloseIcon } from "@/core/components/icons/UIIcons";
 import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
+import { FileDropZone } from "@/core/components/FileDropZone";
 
 /**
  * File info for display
@@ -38,53 +39,19 @@ interface FileInfo {
 /**
  * Simple file drop zone for binary files
  */
-interface FileDropZoneProps {
+interface CompareDropZoneProps {
   onDrop: (files: FileList) => void;
   label?: string;
   className?: string;
 }
 
-function FileDropZone({ onDrop, label = "Drop file here", className = "" }: FileDropZoneProps) {
-  const [isDragging, setIsDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-      if (e.dataTransfer.files.length > 0) {
-        onDrop(e.dataTransfer.files);
-      }
-    },
-    [onDrop],
-  );
-
-  const handleClick = useCallback(() => {
-    inputRef.current?.click();
-  }, []);
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files.length > 0) {
-        onDrop(e.target.files);
-      }
-    },
-    [onDrop],
-  );
-
+function CompareDropZone({ onDrop, label = "Drop file here", className = "" }: CompareDropZoneProps) {
   return (
-    <div
-      className={`
+    <FileDropZone
+      onFiles={onDrop}
+      accept=".bin,.rom,.chr,.nes,.sms,.gb,.gbc,.gba,.sfc,.smc"
+      ariaLabel={label}
+      className={(isDragging) => `
         flex flex-col items-center justify-center
         border-2 border-dashed rounded-lg p-8 cursor-pointer
         transition-colors
@@ -95,22 +62,15 @@ function FileDropZone({ onDrop, label = "Drop file here", className = "" }: File
         }
         ${className}
       `}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      onClick={handleClick}
     >
-      <UploadIcon className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-400"}`} />
-      <span className={`text-sm ${isDragging ? "text-retro-cyan" : "text-gray-400"}`}>{label}</span>
-      <span className="text-xs text-gray-400 mt-1">or click to browse</span>
-      <input
-        ref={inputRef}
-        type="file"
-        className="hidden"
-        accept=".bin,.rom,.chr,.nes,.sms,.gb,.gbc,.gba,.sfc,.smc"
-        onChange={handleChange}
-      />
-    </div>
+      {(isDragging) => (
+        <>
+          <UploadIcon className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-400"}`} />
+          <span className={`text-sm ${isDragging ? "text-retro-cyan" : "text-gray-400"}`}>{label}</span>
+          <span className="text-xs text-gray-400 mt-1">or click to browse</span>
+        </>
+      )}
+    </FileDropZone>
   );
 }
 
@@ -360,7 +320,7 @@ export function Page() {
                   <div className="text-sm text-gray-400">{formatFileSize(leftFile.size)}</div>
                 </div>
               ) : (
-                <FileDropZone onDrop={handleLeftDrop} label="Drop original file" className="flex-1" />
+                <CompareDropZone onDrop={handleLeftDrop} label="Drop original file" className="flex-1" />
               )}
             </div>
 
@@ -382,7 +342,7 @@ export function Page() {
                   <div className="text-sm text-gray-400">{formatFileSize(rightFile.size)}</div>
                 </div>
               ) : (
-                <FileDropZone onDrop={handleRightDrop} label="Drop modified file" className="flex-1" />
+                <CompareDropZone onDrop={handleRightDrop} label="Drop modified file" className="flex-1" />
               )}
             </div>
           </div>

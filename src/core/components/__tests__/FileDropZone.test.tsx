@@ -1,0 +1,86 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import { FileDropZone } from "../FileDropZone";
+
+function makeFileList(...files: File[]): FileList {
+  return files as unknown as FileList;
+}
+
+const FILE = new File(["data"], "rom.bin");
+
+describe("FileDropZone", () => {
+  it("reflects the drag state in classes and content, and delivers dropped files", () => {
+    const onFiles = jest.fn();
+    render(
+      <FileDropZone
+        onFiles={onFiles}
+        ariaLabel="Drop zone"
+        className={(isDragging) => (isDragging ? "dragging" : "idle")}
+      >
+        {(isDragging) => <span>{isDragging ? "release" : "drop here"}</span>}
+      </FileDropZone>,
+    );
+
+    const zone = screen.getByRole("button", { name: "Drop zone" });
+    expect(zone).toHaveClass("idle");
+    expect(screen.getByText("drop here")).toBeInTheDocument();
+
+    fireEvent.dragOver(zone);
+    expect(zone).toHaveClass("dragging");
+    expect(screen.getByText("release")).toBeInTheDocument();
+
+    fireEvent.dragLeave(zone);
+    expect(zone).toHaveClass("idle");
+
+    fireEvent.dragOver(zone);
+    fireEvent.drop(zone, { dataTransfer: { files: makeFileList(FILE) } });
+    expect(onFiles).toHaveBeenCalledTimes(1);
+    expect(onFiles.mock.calls[0][0][0]).toBe(FILE);
+    // Drop ends the drag state
+    expect(zone).toHaveClass("idle");
+  });
+
+  it("ignores drops that carry no files", () => {
+    const onFiles = jest.fn();
+    render(
+      <FileDropZone onFiles={onFiles} ariaLabel="Drop zone">
+        <span>content</span>
+      </FileDropZone>,
+    );
+
+    fireEvent.drop(screen.getByRole("button", { name: "Drop zone" }), { dataTransfer: { files: makeFileList() } });
+    expect(onFiles).not.toHaveBeenCalled();
+  });
+
+  it("opens the file browser on click and on keyboard activation", () => {
+    const { container } = render(
+      <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone">
+        <span>content</span>
+      </FileDropZone>,
+    );
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const clickSpy = jest.spyOn(input, "click");
+    const zone = screen.getByRole("button", { name: "Drop zone" });
+
+    fireEvent.click(zone);
+    fireEvent.keyDown(zone, { key: "Enter" });
+    fireEvent.keyDown(zone, { key: " " });
+    fireEvent.keyDown(zone, { key: "a" });
+    expect(clickSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("delivers files chosen through the input and resets it for reselection", () => {
+    const onFiles = jest.fn();
+    const { container } = render(
+      <FileDropZone onFiles={onFiles} ariaLabel="Drop zone">
+        <span>content</span>
+      </FileDropZone>,
+    );
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: makeFileList(FILE) } });
+
+    expect(onFiles).toHaveBeenCalledTimes(1);
+    expect(input.value).toBe("");
+  });
+});

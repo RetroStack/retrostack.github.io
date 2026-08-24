@@ -10,6 +10,7 @@ import { Button } from "@/core/components/Button";
 import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
+import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
@@ -135,22 +136,6 @@ export function Page() {
     }
   }, []);
 
-  // Handle drag and drop
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const droppedFile = e.dataTransfer.files[0];
-      if (droppedFile) {
-        handleFileSelect(droppedFile);
-      }
-    },
-    [handleFileSelect],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
-
   const handleNext = useCallback(() => {
     if (step < 3) {
       setStep((step + 1) as WizardStep);
@@ -247,23 +232,20 @@ export function Page() {
                 <div className="space-y-4">
                   <h2 className="text-lg font-medium text-white">Select PSF File</h2>
 
-                  <div
-                    className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                      loading
-                        ? "border-retro-cyan/50 bg-retro-cyan/5"
-                        : "border-retro-grid/50 hover:border-retro-cyan/50"
-                    }`}
-                    onDrop={handleDrop}
-                    onDragOver={handleDragOver}
+                  <FileDropZone
+                    onFiles={(files) => handleFileSelect(files[0])}
+                    accept=".psf,.psfu"
+                    ariaLabel="Drop a PSF file or click to browse"
+                    className={(isDragging) =>
+                      `border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
+                        isDragging
+                          ? "border-retro-cyan bg-retro-cyan/10"
+                          : loading
+                            ? "border-retro-cyan/50 bg-retro-cyan/5"
+                            : "border-retro-grid/50 hover:border-retro-cyan/50"
+                      }`
+                    }
                   >
-                    <input
-                      type="file"
-                      accept=".psf,.psfu"
-                      onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
-                      className="hidden"
-                      id="psf-file-input"
-                    />
-
                     {loading ? (
                       <div className="text-retro-cyan">
                         <svg className="w-8 h-8 mx-auto mb-2 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -286,15 +268,12 @@ export function Page() {
                           PSF{font.header.version}, {font.header.glyphCount} glyphs, {font.header.width}x
                           {font.header.height} pixels
                         </p>
-                        <label
-                          htmlFor="psf-file-input"
-                          className="text-xs text-retro-cyan hover:text-retro-pink cursor-pointer mt-2 inline-block"
-                        >
+                        <span className="text-xs text-retro-cyan hover:text-retro-pink cursor-pointer mt-2 inline-block">
                           Choose different file
-                        </label>
+                        </span>
                       </div>
                     ) : (
-                      <label htmlFor="psf-file-input" className="cursor-pointer block">
+                      <div>
                         <svg
                           className="w-12 h-12 mx-auto mb-3 text-gray-400"
                           fill="none"
@@ -310,9 +289,9 @@ export function Page() {
                         </svg>
                         <p className="text-gray-400">Drag and drop a PSF file here, or click to browse</p>
                         <p className="text-xs text-gray-400 mt-2">Supports .psf and .psfu files</p>
-                      </label>
+                      </div>
                     )}
-                  </div>
+                  </FileDropZone>
 
                   {error && (
                     <div className="text-red-400 text-sm p-3 bg-red-500/10 border border-red-500/30 rounded">

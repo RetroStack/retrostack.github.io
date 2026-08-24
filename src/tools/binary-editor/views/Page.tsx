@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/core/components/Button";
 import { LibraryFilters } from "@/tools/binary-editor/components/library/LibraryFilters";
 import { LibraryGrid, type LibraryViewMode } from "@/tools/binary-editor/components/library/LibraryGrid";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
@@ -91,8 +92,6 @@ export function Page() {
   // File input ref for file selection
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Drag and drop state
-  const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Metadata saving state
@@ -160,29 +159,9 @@ export function Page() {
     [router, toast],
   );
 
-  // Handle drag events
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-
-      const file = e.dataTransfer.files[0];
-      if (file) {
-        handleFileSelect(file);
-      }
-    },
-    [handleFileSelect],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  }, []);
+  // Drag and drop onto the whole page surface
+  const handleDroppedFiles = useCallback((files: FileList) => handleFileSelect(files[0]), [handleFileSelect]);
+  const { isDragging, dropHandlers } = useFileDrop({ onFiles: handleDroppedFiles });
 
   // Handle file input change
   const handleFileInputChange = useCallback(
@@ -372,9 +351,7 @@ export function Page() {
       importTooltip="Import from Intel HEX, S-Record, or other formats"
       exportTooltip="Export all documents (owner mode)"
       dragDropConfig={{
-        onDrop: handleDrop,
-        onDragOver: handleDragOver,
-        onDragLeave: handleDragLeave,
+        ...dropHandlers,
         isDragging,
         renderDragOverlay,
       }}

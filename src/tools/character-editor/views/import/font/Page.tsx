@@ -11,6 +11,7 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
+import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -46,7 +47,6 @@ export function Page() {
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`
     : "/tools/character-rom-editor/import";
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
 
   // Font parse controller for cancellation support
@@ -229,32 +229,6 @@ export function Page() {
     setFile(selectedFile);
   }, []);
 
-  // Handle drag and drop
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        handleFileSelect(files[0]);
-      }
-    },
-    [handleFileSelect],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
-
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (files && files.length > 0) {
-        handleFileSelect(files[0]);
-      }
-    },
-    [handleFileSelect],
-  );
-
   // Update option handlers
   const updateOption = useCallback(<K extends keyof FontImportOptions>(key: K, value: FontImportOptions[K]) => {
     setOptions((prev) => ({ ...prev, [key]: value }));
@@ -365,19 +339,17 @@ export function Page() {
                       <p className="text-sm text-gray-400">Select a TTF, OTF, or WOFF font file</p>
                     </div>
 
-                    <input
-                      ref={fileInputRef}
-                      type="file"
+                    <FileDropZone
+                      onFiles={(files) => handleFileSelect(files[0])}
                       accept=".ttf,.otf,.woff,.woff2"
-                      onChange={handleInputChange}
-                      className="hidden"
-                    />
-
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      onDrop={handleDrop}
-                      onDragOver={handleDragOver}
-                      className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-lg cursor-pointer transition-colors border-retro-grid/50 hover:border-retro-amber/50 bg-retro-navy/30"
+                      ariaLabel="Drop a font file or click to browse"
+                      className={(isDragging) =>
+                        `flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${
+                          isDragging
+                            ? "border-retro-amber bg-retro-amber/10"
+                            : "border-retro-grid/50 hover:border-retro-amber/50 bg-retro-navy/30"
+                        }`
+                      }
                     >
                       <div className="w-16 h-16 rounded-full bg-retro-amber/20 flex items-center justify-center mb-4">
                         <svg className="w-8 h-8 text-retro-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -387,7 +359,7 @@ export function Page() {
                       <p className="text-sm text-gray-300 mb-1">Drag and drop a font file here</p>
                       <p className="text-xs text-gray-400 mb-3">or click to browse</p>
                       <p className="text-[10px] text-gray-600">Supports: {getSupportedFontExtensions()}</p>
-                    </div>
+                    </FileDropZone>
 
                     {error && (
                       <div className="flex items-start gap-2 text-sm text-red-400">

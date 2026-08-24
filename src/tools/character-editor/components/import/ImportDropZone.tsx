@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { isValidBinaryFile, formatFileSize } from "@/tools/character-editor/lib/utils";
 import { FileIcon, FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { FileDropZone } from "@/core/components/FileDropZone";
 
 export interface ImportDropZoneProps {
   /** Callback when a file is selected */
@@ -28,14 +29,13 @@ export function ImportDropZone({
   error = null,
   className = "",
 }: ImportDropZoneProps) {
-  const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const displayError = error || localError;
 
-  const handleFile = useCallback(
-    async (file: File) => {
+  const handleFiles = useCallback(
+    async (files: FileList) => {
+      const file = files[0];
       setLocalError(null);
 
       // Validate file type
@@ -61,79 +61,13 @@ export function ImportDropZone({
     [onFileSelect],
   );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragging(false);
-
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        handleFile(files[0]);
-      }
-    },
-    [handleFile],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  }, []);
-
-  const handleClick = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (files && files.length > 0) {
-        handleFile(files[0]);
-      }
-    },
-    [handleFile],
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        handleClick();
-      }
-    },
-    [handleClick],
-  );
-
   return (
     <div className={className}>
-      {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
+      <FileDropZone
+        onFiles={handleFiles}
         accept=".bin,.rom,.chr,.fnt,.dat"
-        onChange={handleInputChange}
-        className="hidden"
-        aria-hidden="true"
-      />
-
-      {/* Drop zone */}
-      <div
-        onClick={handleClick}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onKeyDown={handleKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-label="Drop a ROM file or click to browse"
-        className={`
+        ariaLabel="Drop a ROM file or click to browse"
+        className={(isDragging) => `
           relative flex flex-col items-center justify-center
           p-8 sm:p-12
           border-2 border-dashed rounded-lg
@@ -190,7 +124,7 @@ export function ImportDropZone({
             <div className="text-[10px] text-gray-400">Accepts: .bin, .rom, .chr, .fnt, .dat</div>
           </div>
         )}
-      </div>
+      </FileDropZone>
 
       {/* Error message */}
       {displayError && (
