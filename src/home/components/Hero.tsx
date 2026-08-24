@@ -21,7 +21,10 @@ import Link from "next/link";
 import { GridBackground } from "@/home/components/GridBackground";
 import { NeonText } from "@/core/components/NeonText";
 import { Container } from "@/core/components/Container";
-import { SITE_CONFIG } from "@/core/lib/constants";
+import { NAV_ITEMS, SITE_CONFIG } from "@/core/lib/constants";
+
+// Mirrors the home page's own section gating.
+const isSystemsEnabled = NAV_ITEMS.find((item) => item.label === "Systems")?.enabled ?? false;
 
 export function Hero() {
   return (
@@ -75,14 +78,18 @@ export function Hero() {
           {SITE_CONFIG.description}
         </p>
 
-        {/* CTAs - stack on mobile, row on larger screens */}
+        {/* CTAs - stack on mobile, row on larger screens. Tools is the primary
+            call to action; Systems only appears once its section ships, so the
+            landing page never leads with a "coming soon" dead end. */}
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4 sm:px-0">
-          <Link href="/systems" className="btn-neon btn-neon-pink px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
-            Explore Systems
-          </Link>
-          <Link href="/tools" className="btn-neon btn-neon-cyan px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
+          <Link href="/tools" className="btn-neon btn-neon-pink px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
             Try Our Tools
           </Link>
+          {isSystemsEnabled && (
+            <Link href="/systems" className="btn-neon btn-neon-cyan px-6 sm:px-8 py-3 text-xs sm:text-sm touch-target">
+              Explore Systems
+            </Link>
+          )}
         </div>
 
         {/* Scroll indicator - hidden on very short screens */}

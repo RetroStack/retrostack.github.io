@@ -13,9 +13,10 @@ test.describe('Home Page', () => {
     // Tagline should be visible
     await expect(page.getByText(/Vintage Computing, Modern Tools/i)).toBeVisible();
 
-    // CTA buttons should be visible
-    await expect(page.getByRole('link', { name: /Explore Systems/i })).toBeVisible();
+    // Tools leads; the Systems CTA is gated on its section being enabled,
+    // which it is not yet (see NAV_ITEMS).
     await expect(page.getByRole('link', { name: /Try Our Tools/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Explore Systems/i })).toHaveCount(0);
   });
 
   test('features section is visible with all feature cards', async ({ page }) => {
@@ -35,11 +36,6 @@ test.describe('Home Page', () => {
     for (const title of featureTitles) {
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
     }
-  });
-
-  test('Explore Systems CTA navigates to systems page', async ({ page }) => {
-    await page.getByRole('link', { name: /Explore Systems/i }).click();
-    await expect(page).toHaveURL('/systems');
   });
 
   test('Try Our Tools CTA navigates to tools page', async ({ page }) => {
