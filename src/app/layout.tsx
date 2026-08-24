@@ -41,6 +41,40 @@ const orbitron = Orbitron({
   display: "swap",
 });
 
+/**
+ * Content Security Policy for the static export.
+ *
+ * GitHub Pages cannot send response headers, so the policy ships as a meta
+ * tag (which is why there is no frame-ancestors: meta CSP ignores it).
+ * Emitted only for production builds - `next dev` needs eval for HMR.
+ *
+ * What the directives accommodate, measured against the built export:
+ * - script-src 'unsafe-inline': Next inlines its flight data and this layout
+ *   inlines the PWA install-prompt hook. No 'unsafe-eval': neither the app,
+ *   the self-hosted Monaco AMD build, nor the emulator worker evaluates
+ *   strings.
+ * - style-src 'unsafe-inline': next/font and Monaco inject style elements.
+ * - worker-src blob:: Monaco bootstraps its language workers from blob URLs;
+ *   'self' covers the emulator worker and the service worker.
+ * - img-src data: blob:: canvas previews and schematic image decorations.
+ * - font-src data:: Monaco's codicon font ships as a data URI in its CSS.
+ * - connect-src 'self': keeps exfiltration and remote loads off the table;
+ *   everything the site fetches is same-origin.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "worker-src 'self' blob:",
+  "connect-src 'self'",
+  "media-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
 export const metadata: Metadata = {
   title: title,
   description: description,
@@ -71,6 +105,9 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <head>
+        {process.env.NODE_ENV === "production" && (
+          <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY} />
+        )}
         <meta name="apple-mobile-web-app-title" content="RetroStack" />
         <meta name="theme-color" content="#0a0a1a" />
         <meta name="mobile-web-app-capable" content="yes" />
