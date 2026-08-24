@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as DevicesView } from "@/tools/logic/views/devices/Page";
 
 export const metadata: Metadata = {
-  title: "Device Showcase - Logic Simulator | RetroStack",
+  title: "Device Showcase - Logic Simulator - RetroStack",
   description: "Browse every device the logic simulator provides, each with a runnable showcase schematic.",
 };
 

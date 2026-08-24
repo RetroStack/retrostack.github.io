@@ -437,7 +437,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
       const characterSet = await getById(id);
       if (!characterSet) {
-        toast.error("Character set not found");
+        toast.error("ROM not found");
         return;
       }
 
@@ -763,7 +763,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       }
 
       downloadBlob(blob, exportFilename);
-      toast.success(`Exported ${roms.length} character set${roms.length !== 1 ? "s" : ""}`);
+      toast.success(`Exported ${roms.length} ROM${roms.length !== 1 ? "s" : ""}`);
       options?.onExportComplete?.();
     } catch (e) {
       console.error("Export failed:", e);
@@ -782,7 +782,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     try {
       const characterSets = getCharacterSetsArray();
       if (characterSets.length === 0) {
-        toast.error("No character sets loaded");
+        toast.error("No ROMs loaded");
         return false;
       }
 

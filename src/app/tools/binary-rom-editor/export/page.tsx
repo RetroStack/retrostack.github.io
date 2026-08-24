@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata = {
-  title: "Export Binary ROM | RetroStack",
+  title: "Export Binary ROM - RetroStack",
   description: "Export binary ROM data in various formats including Intel HEX, S-Record, C array, and assembly.",
 };
 

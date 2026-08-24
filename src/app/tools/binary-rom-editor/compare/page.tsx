@@ -11,7 +11,7 @@ import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Compare ROMs - Binary ROM Editor | RetroStack",
+  title: "Compare ROMs - Binary ROM Editor - RetroStack",
   description:
     "Compare two binary ROM files side-by-side to find differences. View byte-level changes with highlighting.",
 };

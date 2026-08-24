@@ -190,7 +190,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
         }
       }
 
-      toast.success(`${idsToDelete.length} ${itemLabelPlural} deleted`);
+      toast.success(`${idsToDelete.length} ${idsToDelete.length === 1 ? itemLabel : itemLabelPlural} deleted`);
       state.clearSelection();
       state.exitSelectionMode();
     } catch (e) {
