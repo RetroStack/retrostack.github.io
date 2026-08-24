@@ -38,7 +38,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=INTEL 1101 / 1101A%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2102",
+        "kind": "functional",
+        "note": "the NMOS generation that displaced it"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -59,6 +65,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -96,7 +112,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for Intel's 1101/1101A: 256×1 PMOS static RAM from 1969 - among the first MOS memories sold, needing multiple supplies and offering microsecond-class access.\n\nPure computer archaeology; boards carrying them predate the microprocessor."
   },
   {
     "slug": "intel-3101",
@@ -130,7 +147,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=INTEL 3101%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS670",
+        "kind": "functional",
+        "note": "TTL 4×4 register file"
+      },
+      {
+        "part": "74LS189",
+        "kind": "functional",
+        "note": "TTL 16×4 scratchpad (inverted outputs)"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -151,6 +179,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -188,7 +226,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Intel's first product (1969): a 16×4 bipolar Schottky scratchpad RAM, tens of nanoseconds fast, used for register files and tiny buffers in minicomputer-class logic.\n\nCollector territory today; the 74LS189/'670 class covers its role in TTL terms."
   },
   {
     "slug": "74ls189-74s189",
@@ -219,7 +258,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=74LS189 / 74S189%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS189",
+        "kind": "drop-in",
+        "note": "LS grade (see logic category entry)"
+      },
+      {
+        "part": "74S189",
+        "kind": "drop-in",
+        "note": "Schottky speed grade"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -240,6 +290,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -277,7 +337,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket pairing the LS and Schottky grades of the 16×4 TTL RAM: same inverted-output 64-bit scratchpad, the 74S189 markedly faster (and hungrier) than the 74LS189.\n\nSee the logic catalog's 74LS189 entry for full behaviour; choose the grade the original board used - S-grade timing sometimes matters."
   },
   {
     "slug": "93l422-93422",
@@ -308,7 +369,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=93L422 / 93422%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "93422",
+        "kind": "drop-in",
+        "note": "standard-power grade"
+      },
+      {
+        "part": "2114 + glue",
+        "kind": "functional",
+        "note": "slower NMOS stand-in where timing forgives it"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -329,6 +401,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -366,7 +448,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "256×4 bipolar SRAM family (Fairchild 93422 and low-power 93L422): fast open-collector/3-state nibble RAM everywhere in arcade hardware - palette RAM, sprite line buffers, scratchpads.\n\nBipolar speed with era-typical power draw; the L grade halves current at some speed cost. Arcade repair encounters these constantly; NOS stock and pin-compatible pulls are the practical supply."
   },
   {
     "slug": "93415",
@@ -492,7 +575,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=93415%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "93425",
+        "kind": "drop-in",
+        "note": "3-state sibling class"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -513,6 +602,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -550,7 +649,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "1K×1 bipolar SRAM: single-bit-wide, very fast, deployed in parallel banks where speed beat density (cache-like buffers, video timing).\n\nEight of them made a byte; boards full of 93415s are unmistakable."
   },
   {
     "slug": "intel-2102-2102a",
@@ -581,7 +681,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=INTEL 2102 / 2102A%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2114",
+        "kind": "functional",
+        "note": "4× the density, nibble-wide - different socket"
+      },
+      {
+        "part": "6116 + adapter board",
+        "kind": "modern",
+        "note": "one chip replaces the bank"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -602,6 +713,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -639,7 +760,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the 1K×1 NMOS SRAM that fed the first microcomputer wave: single 5 V supply, ~450-650 ns access, one data in, one data out, /CS and R/W - eight chips per kilobyte of memory.\n\nAltair-class machines and early terminals are full of 2102s. The A grade improved speed/power. Modern substitution usually replaces the whole bank with one small SRAM on an adapter."
   },
   {
     "slug": "intel-2111-and-compatibles",
@@ -674,7 +796,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=INTEL 2111 (AND COMPATIBLES)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2112",
+        "kind": "functional",
+        "note": "sibling organisation - check I/O arrangement"
+      },
+      {
+        "part": "5101",
+        "kind": "functional",
+        "note": "CMOS 256×4 with compatible roles"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -690,6 +823,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -709,7 +852,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 256×4 NMOS SRAM with common I/O and separate /CE/OD control, from the 2101/2111/2112 trio of early-70s organisation experiments.\n\nMet on pre-1977 micro boards; each trio member wires I/O differently, so identify exactly which the board expects."
   },
   {
     "slug": "mws5101-5101",
@@ -740,7 +884,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MWS5101 / 5101%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "MWS5101",
+        "kind": "drop-in",
+        "note": "RCA marking"
+      },
+      {
+        "part": "6116 + adapter",
+        "kind": "modern",
+        "note": "common pinball-community substitution boards"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -761,6 +916,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -804,7 +969,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the 5101 class: 256×4 CMOS SRAM whose claim to fame is MICROWATT standby - the first practically battery-backable RAM, hence its reign in pinball machines (high scores), cash registers and instrument settings through the late 70s and 80s.\n\nSeparate data in/out pins, /CE1+CE2 selects, and a standby current small enough that a coin cell lasts years. Pinball repair still replaces leaky-battery-corroded 5101s routinely."
   },
   {
     "slug": "hm-6508-hm6508",
@@ -836,7 +1002,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM-6508 / HM6508%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "HM6504",
+        "kind": "functional",
+        "note": "4K×1 sibling"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -852,6 +1024,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -871,7 +1053,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 1K×1 CMOS SRAM (Harris/Intersil lineage) built for battery-backed and radiation-adjacent niches - microamp standby, wide voltage tolerance.\n\nSerial-bit-wide banks in telecom and military-adjacent gear; the CMOS standby is the defining feature."
   },
   {
     "slug": "hm-6504-hm6504",
@@ -903,7 +1086,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM-6504 / HM6504%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "HM6508",
+        "kind": "functional",
+        "note": "1K×1 sibling"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -919,6 +1108,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -938,7 +1137,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 4K×1 CMOS SRAM of the Harris 6500-series line - the density step above the 6508 with the same low-standby CMOS character.\n\nParallel banks built words; industrial and avionics-adjacent boards are its habitat."
   },
   {
     "slug": "cdp1822",
@@ -972,7 +1172,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CDP1822%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "5101",
+        "kind": "functional",
+        "note": "generic 256×4 CMOS class"
+      },
+      {
+        "part": "6116 + glue",
+        "kind": "modern",
+        "note": "for capacity upgrades in ELF-style builds"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -993,6 +1204,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1032,7 +1253,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "RCA's 256×4 CMOS SRAM for COSMAC (CDP1802) systems: the processor family's wide supply range (to 10 V+) and micro-power standby carried into its memory - the RAM of choice in space-adjacent and battery COSMAC designs (and the ELF hobby line).\n\nSeparate data in/out, chip-selects per the 1800-bus conventions."
   },
   {
     "slug": "tc5514",
@@ -1069,7 +1291,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC5514%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "5514/5515 class",
+        "kind": "drop-in",
+        "note": "vendor equivalents"
+      },
+      {
+        "part": "6116 + adapter",
+        "kind": "modern",
+        "note": "common synth-community substitution"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1090,6 +1323,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1129,7 +1372,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Toshiba 1K×4 CMOS SRAM: low-power nibble RAM famous as the Roland TB-303/TR-606 pattern memory (battery-backed by design) and present across Japanese consumer gear.\n\nStandard async SRAM protocol with CMOS standby; synth restorers know it well."
   },
   {
     "slug": "mcm6810",
@@ -1167,7 +1411,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MCM6810%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116 + adapter",
+        "kind": "modern",
+        "note": "vast overkill capacity; adapter matches selects"
+      },
+      {
+        "part": "MC6810 pulls",
+        "kind": "drop-in",
+        "note": "NOS/pulls remain findable"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1188,6 +1443,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1233,7 +1498,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Motorola's 128×8 SRAM for the 6800 family: byte-wide when byte-wide was novel, with SIX chip-select pins (mixed polarities) so small systems could decode addresses with zero external logic.\n\nEvery early 6800 SBC (and the KIM-adjacent world) leans on 6810s for scratchpad. Async SRAM protocol; the select spaghetti is the only quirk."
   },
   {
     "slug": "2147-family-e-g-am2147",
@@ -1267,7 +1533,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=2147 FAMILY (E.G., AM2147)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2147H",
+        "kind": "drop-in",
+        "note": "faster HMOS grades"
+      },
+      {
+        "part": "TMS4044-class",
+        "kind": "functional",
+        "note": "slower 4K×1 where timing allows"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1288,6 +1565,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1327,7 +1614,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 4K×1 NMOS SRAM tuned for SPEED (55-70 ns) with automatic power-down when deselected - the cache and video line-buffer RAM of the late 70s. Bit-wide banks of eight built fast byte paths.\n\nThe 2147H (HMOS) grades pushed speed further. Power per chip is significant when active; the deselect power-down was the era's efficiency trick."
   },
   {
     "slug": "2114-family-e-g-mm2114-f2114",
@@ -1361,7 +1649,23 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=2114 FAMILY (E.G., MM2114, F2114)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "AM2149",
+        "kind": "drop-in",
+        "note": "fast CMOS pin-compatible upgrade"
+      },
+      {
+        "part": "5114-class CMOS",
+        "kind": "drop-in",
+        "note": "low-power drop-in - verify control pins per vendor"
+      },
+      {
+        "part": "6116 + adapter",
+        "kind": "modern",
+        "note": "replaces pairs on adapter boards"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1382,6 +1686,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1421,7 +1735,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for THE arcade/micro nibble RAM: 1K×4 NMOS, common data I/O, /CS and /WE - two chips per kilobyte made it the standard work RAM of Apple IIs, arcade boards beyond counting, and every 1978-1983 SBC.\n\n300-450 ns typical; power-hungry by later standards (they run hot - a finger on a dead arcade board's 2114s is a classic diagnostic). Vendor prefixes (MM2114, F2114, UM2114...) interchange freely within speed grades."
   },
   {
     "slug": "am2149",
@@ -1462,7 +1777,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM2149%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2114",
+        "kind": "drop-in",
+        "note": "the part it upgrades"
+      },
+      {
+        "part": "2149",
+        "kind": "drop-in",
+        "note": "other vendors' markings"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1483,6 +1809,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1522,7 +1858,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "AMD's fast 1K×4 SRAM: pin-compatible 2114 upgrade at a fraction of the access time (45-70 ns grades) - the fix when a marginal 2114 board needs timing headroom.\n\nSame socket, same protocol, dramatically better timing."
   },
   {
     "slug": "cmos-2114-compatible-often-5114-family",
@@ -1556,7 +1893,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CMOS 2114-COMPATIBLE (OFTEN 5114 FAMILY)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2114",
+        "kind": "drop-in",
+        "note": "the NMOS original (check pin details)"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1577,6 +1920,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1616,7 +1969,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: CMOS 1K×4 parts (5114 and kin) built as low-power 2114 drop-ins - cool-running, battery-backable, usually socket-compatible though some vendors shuffle a control pin.\n\nVerify the exact pinout against the board before swapping; then enjoy the power savings."
   },
   {
     "slug": "mk4104",
@@ -1659,7 +2013,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4104%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMS4044",
+        "kind": "functional",
+        "note": "4K×1 class equivalent"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1675,6 +2035,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -1694,7 +2064,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Mostek 4K×1 SRAM (MK4104): bit-wide mid-70s static RAM bridging the 2102 era toward denser parts.\n\nBank-of-eight deployment; Mostek-heavy boards (and their arcade cousins) are its home."
   },
   {
     "slug": "mk4801",
@@ -1737,7 +2108,17 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4801%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "MK4118",
+        "kind": "functional",
+        "note": "the popular 1K×8 of the moment"
+      },
+      {
+        "part": "6116 + adapter",
+        "kind": "modern"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1753,6 +2134,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -1772,7 +2163,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Mostek 1K×8 SRAM: early byte-wide convenience (one chip per kilobyte) in the era just before 2K×8 standardised.\n\nMK4118's smaller sibling in spirit; async SRAM protocol throughout."
   },
   {
     "slug": "mostek-mk4118-and-compatibles",
@@ -1807,7 +2199,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MOSTEK MK4118 (AND COMPATIBLES)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116 + adapter",
+        "kind": "modern",
+        "note": "the standard upgrade path"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1823,6 +2221,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -1842,7 +2250,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the 1K×8 SRAM generation (MK4118 and compatibles) that byte-wide small systems adopted before 2K×8 (6116-class) swept the field.\n\n24-pin byte-wide async SRAM; boards using it (early Big Board / SBC designs) usually take a 6116 with minor adapter wiring today."
   },
   {
     "slug": "tms4016",
@@ -1876,7 +2285,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4016%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in",
+        "note": "the generic class part"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1897,6 +2312,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1942,7 +2367,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "TI's 2K×8 SRAM, 6116-pin-compatible: the TI-99/4A's scratchpad and a frequent 6116-slot resident across TI-adjacent hardware.\n\nStandard async byte-wide protocol (/CS, /OE, /WE); NMOS power rather than the CMOS 6116's standby frugality."
   },
   {
     "slug": "tms4044",
@@ -1977,7 +2403,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4044%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2147",
+        "kind": "functional",
+        "note": "fast 4K×1 class (speed differs - verify)"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1993,6 +2425,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -2012,7 +2454,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "TI's 4K×1 SRAM: the bit-wide 4K class in TI marking, deployed in banks across mid-70s to early-80s designs.\n\nStandard bit-wide async protocol."
   },
   {
     "slug": "am9128",
@@ -2053,7 +2496,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM9128%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2074,6 +2522,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2119,7 +2577,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "AMD's 2K×8 SRAM in the 6116 pinout - a second-source of the class with AMD speed grades.\n\nSee the 6116 family entry for the class behaviour."
   },
   {
     "slug": "2016-generic-family",
@@ -2153,7 +2612,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=2016 GENERIC FAMILY%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in",
+        "note": "the CMOS class equivalent"
+      },
+      {
+        "part": "TMM2016",
+        "kind": "drop-in",
+        "note": "the canonical member"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2174,6 +2644,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2219,7 +2699,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: '2016' marked 2K×8 SRAMs (TMM2016 the most famous) - the same 24-pin byte-wide class as the 6116, usually NMOS, heavily used in arcade video RAM.\n\nInterchangeable with 6116-class parts in nearly every socket; match speed grades on picky video timing."
   },
   {
     "slug": "6116-generic-family",
@@ -2257,7 +2738,23 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6116 GENERIC FAMILY%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "HM6116",
+        "kind": "drop-in",
+        "note": "the canonical Hitachi member"
+      },
+      {
+        "part": "6264 + adapter",
+        "kind": "functional",
+        "note": "when more capacity helps and wiring allows"
+      },
+      {
+        "part": "AS6C1008 + adapter",
+        "kind": "modern",
+        "note": "modern SRAM on adapter boards"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2278,6 +2775,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2323,7 +2830,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, SOIC-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for THE 2K×8 SRAM: 24-pin, /CS //OE //WE async protocol, CMOS with modest standby - the work RAM, video RAM and buffer RAM of the entire 8-bit world (ZX81 upgrades, arcade boards, synths, printer buffers).\n\nRead: /CS and /OE low, /WE high. Write: /CS and /WE low ( /OE ignored). Data bus 3-states when deselected. Every vendor made one (HM6116, TMM2016 as the NMOS cousin, MB8416, MSM5128...); all interchange within speed and power grades - which is exactly why the family earns one entry."
   },
   {
     "slug": "6116-low-power-variants-l-lp",
@@ -2355,7 +2863,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6116 LOW-POWER VARIANTS (-L/-LP)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116LP",
+        "kind": "drop-in",
+        "note": "any vendor's LP grade"
+      },
+      {
+        "part": "FM1608 FRAM + adapter",
+        "kind": "modern",
+        "note": "nonvolatile without the battery"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2376,6 +2895,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2421,7 +2950,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, SOIC-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the -L/-LP screened 6116 grades with microamp data-retention standby at 2 V - the battery-backed variants that hold synth patches, arcade high scores and instrument settings for years on a coin cell.\n\nFunctionally identical to standard 6116s when powered; only the standby spec (and price) differed. When replacing in battery-backed sockets, use LP-grade or better, or the battery drains fast."
   },
   {
     "slug": "cxk5816",
@@ -2458,7 +2988,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CXK5816%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2479,6 +3014,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2524,7 +3069,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Sony's 2K×8 SRAM in the 6116 class, met in Sony-built and licensed hardware.\n\nSee the 6116 family entry; interchange within grades."
   },
   {
     "slug": "mb8416",
@@ -2565,7 +3111,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB8416%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2586,6 +3137,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2631,7 +3192,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's 2K×8 SRAM, 6116-compatible; everywhere in Japanese arcade and computer hardware.\n\nSee the 6116 family entry."
   },
   {
     "slug": "lc3517",
@@ -2672,7 +3234,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=LC3517%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116LP",
+        "kind": "drop-in",
+        "note": "match low-power grade for save-RAM uses"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2693,6 +3261,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2738,7 +3316,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Sanyo's 2K×8 SRAM of the 6116 class - notable as a Game Boy cartridge save-RAM resident and general consumer-gear part.\n\nSee the 6116 family entry; LP grades matter for battery-backed cartridge sockets."
   },
   {
     "slug": "msm5128",
@@ -2775,7 +3354,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MSM5128%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2796,6 +3380,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2841,7 +3435,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "OKI's 2K×8 SRAM in the 6116 class.\n\nSee the 6116 family entry."
   },
   {
     "slug": "4016-4516-style-srams-older-naming-families",
@@ -2873,7 +3468,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=4016/4516-STYLE SRAMS (OLDER NAMING FAMILIES)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116",
+        "kind": "drop-in",
+        "note": "after pinout verification"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2894,6 +3495,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2939,7 +3550,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: house-numbered 2K×8 parts ('4016', '4516' and similar) on arcade and industrial boards - usually the TMM2016/6116 class wearing an OEM's numbering.\n\nVerify organisation and pinout from the board context, then substitute the class part."
   },
   {
     "slug": "hm6116-hitachi-example",
@@ -2980,7 +3592,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM6116 (HITACHI EXAMPLE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116-class any vendor",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3001,6 +3618,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3046,7 +3673,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "The canonical Hitachi HM6116: the reference member of the 2K×8 CMOS class (see the family entry for the protocol), in speed grades from 200 ns down and LP variants for battery backup.\n\nWhen a schematic says '6116', this is the part it is picturing."
   },
   {
     "slug": "idt6116-idt-example",
@@ -3088,7 +3716,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=IDT6116 (IDT EXAMPLE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116-class any vendor",
+        "kind": "drop-in",
+        "note": "match or beat the speed grade"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3109,6 +3743,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3154,7 +3798,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, SOIC-24"
       }
-    ]
+    ],
+    "howItWorks": "IDT's 6116: the class part in FAST grades (down to 25-45 ns) - far quicker than the home-computer originals, useful where a marginal design needs timing slack.\n\nOtherwise the standard 2K×8 protocol."
   },
   {
     "slug": "6264-generic-family-8kx8",
@@ -3192,7 +3837,23 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6264 GENERIC FAMILY (8K×8)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "HM6264",
+        "kind": "drop-in",
+        "note": "canonical member"
+      },
+      {
+        "part": "AS6C6264",
+        "kind": "modern",
+        "note": "in-production Alliance part"
+      },
+      {
+        "part": "62256 + A13 handling",
+        "kind": "functional",
+        "note": "bigger part where wiring allows"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3213,6 +3874,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3262,7 +3933,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the 28-pin 8K×8 SRAM standard: async protocol with TWO chip enables (/CE1 low AND CE2 high) plus /OE //WE - the extra enable simplifies battery-backup switching and decode. The 27C64-adjacent pinout drops into the same board grid as the EPROM ladder.\n\nTHE late-8-bit work RAM (C64 cartridges, arcade, synths, embedded everywhere). Vendors galore (HM6264, MB8464, CXK5864, M5M5165...) interchanging within grades."
   },
   {
     "slug": "6264-low-power-variants-6264lp-l",
@@ -3294,7 +3966,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6264 LOW-POWER VARIANTS (6264LP/-L)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264LP",
+        "kind": "drop-in",
+        "note": "any vendor LP grade"
+      },
+      {
+        "part": "FM16W08 FRAM",
+        "kind": "modern",
+        "note": "nonvolatile alternative"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3315,6 +3998,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3364,7 +4057,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: LP-screened 6264 grades for battery-backed service - the RAM inside countless SRAM+RTC modules (Dallas DS1225-style) and pattern memories.\n\nData-retention standby at 2 V, microamp draw; CE2 gates cleanly to the backup switchover."
   },
   {
     "slug": "6164-vendor-naming-for-8kx8-class",
@@ -3398,7 +4092,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6164 (VENDOR NAMING FOR 8K×8 CLASS)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in",
+        "note": "after CE verification"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3419,6 +4119,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3468,7 +4178,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: '6164' and similar vendor numberings of the 8K×8 class - same 6264-family behaviour, occasionally single-CE pinouts.\n\nVerify the CE arrangement per datasheet before substitution."
   },
   {
     "slug": "56xx-8kx8-sram-families-vendor-specific",
@@ -3503,7 +4214,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=56XX 8K×8 SRAM FAMILIES (VENDOR-SPECIFIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in",
+        "note": "after verification"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3519,6 +4236,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -3538,7 +4265,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 56-prefixed vendor families in the 8K×8 class (telecom/industrial house numbers).\n\nIdentify from datasheet; then treat as 6264-class."
   },
   {
     "slug": "cxk5864",
@@ -3575,7 +4303,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CXK5864%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3596,6 +4329,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3645,7 +4388,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Sony's 8K×8 in the 6264 class - console and arcade resident.\n\nSee the 6264 family entry."
   },
   {
     "slug": "mb8464",
@@ -3686,7 +4430,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB8464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3707,6 +4456,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3756,7 +4515,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's 8K×8, 6264-compatible.\n\nSee the 6264 family entry."
   },
   {
     "slug": "idt7164",
@@ -3798,7 +4558,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=IDT7164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264-class",
+        "kind": "drop-in",
+        "note": "match speed grade"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3819,6 +4585,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3868,7 +4644,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "IDT's fast 8K×8 (to 20-45 ns): the 6264 class at cache-adjacent speeds for fast buses and video.\n\nStandard class protocol otherwise."
   },
   {
     "slug": "cy6264-cypress-example",
@@ -3910,7 +4687,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CY6264 (CYPRESS EXAMPLE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264-class any vendor",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3931,6 +4713,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3980,7 +4772,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "Cypress's 6264: a representative fast-CMOS member of the 8K×8 class with clean datasheets - which is why this catalog points at it as the documentation example.\n\nSee the family entry for behaviour."
   },
   {
     "slug": "6117-6118-small-sram-families-vendor-specific",
@@ -4013,7 +4806,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6117/6118 SMALL SRAM FAMILIES (VENDOR-SPECIFIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2114 or MK4118 class",
+        "kind": "functional",
+        "note": "per actual organisation"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4029,6 +4828,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -4048,7 +4857,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 6117/6118-numbered small SRAMs whose organisation varies by vendor (1K×4 or 1K×8 commonly).\n\nDatasheet first; then substitute the matching class."
   },
   {
     "slug": "6264a-b-speed-bin-families",
@@ -4079,7 +4889,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=6264A/B SPEED-BIN FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in",
+        "note": "matching speed grade"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4100,6 +4916,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4149,7 +4975,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the A/B suffix letters on 6264-class parts mark die revisions and speed bins (meaning varies by vendor - Hitachi's A is a die shrink, others differ).\n\nFunctionally 6264s; match access time to the socket's need and ignore the letters otherwise."
   },
   {
     "slug": "cy7c185",
@@ -4188,7 +5015,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CY7C185%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "IDT7164",
+        "kind": "drop-in",
+        "note": "competing fast 8K×8"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4209,6 +5042,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4258,7 +5101,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "Cypress 8K×8 in their high-speed 7C line: 15-35 ns grades that made it cache and video-line-buffer material well beyond the home-computer class.\n\nStandard async protocol at serious speed."
   },
   {
     "slug": "62256-62c256-generic-family-32kx8",
@@ -4294,7 +5138,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=62256 / 62C256 GENERIC FAMILY (32K×8)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "AS6C62256",
+        "kind": "modern",
+        "note": "in-production Alliance part - the standard modern buy"
+      },
+      {
+        "part": "HM62256",
+        "kind": "drop-in",
+        "note": "canonical vintage member"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4315,6 +5170,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4364,7 +5229,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28, TSOP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the iconic 28-pin 32K×8 SRAM: single /CE plus /OE //WE async protocol - maximum capacity in the 28-pin grid, the RAM of late-8-bit machines, upgrades and every homebrew Z80/6502 build since.\n\nRead: /CE //OE low. Write: /CE //WE low. CMOS grades sip power; the pinout pairs naturally with the 27C256 for the classic ROM+RAM pair. Vendor markings legion (HM62256, M5M5256, CY62256, UM61256...), interchange within grades."
   },
   {
     "slug": "62256-low-power-variants-lp-l",
@@ -4397,7 +5263,18 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=62256 LOW-POWER VARIANTS (-LP/-L)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "AS6C62256",
+        "kind": "modern",
+        "note": "meets LP specs out of the box"
+      },
+      {
+        "part": "FM18W08 FRAM",
+        "kind": "modern",
+        "note": "drop the battery entirely"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4418,6 +5295,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4467,7 +5354,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28, TSOP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: LP grades of the 32K×8 class for battery-backed NVRAM roles - microamp retention, 2 V data hold.\n\nThe modern AS6C62256 already meets LP-class specs, simplifying replacement."
   },
   {
     "slug": "61256-alternate-naming-for-32kx8",
@@ -4501,7 +5389,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=61256 (ALTERNATE NAMING FOR 32K×8)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256",
+        "kind": "drop-in",
+        "note": "after verification"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4522,6 +5416,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4571,7 +5475,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: '61256'-style numberings (UM61256 etc.) of the 32K×8 class - typically pin-compatible 62256s under other vendors' schemes.\n\nVerify pinout; then substitute freely."
   },
   {
     "slug": "m5m5165",
@@ -4612,7 +5517,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M5165%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4633,6 +5543,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4682,7 +5602,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's 8K×8 in the 6264 class.\n\nSee the 6264 family entry."
   },
   {
     "slug": "m5m5256",
@@ -4723,7 +5644,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M5256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4744,6 +5670,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4793,7 +5729,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's 32K×8 in the 62256 class.\n\nSee the 62256 family entry."
   },
   {
     "slug": "43256-vendor-family-naming",
@@ -4827,7 +5764,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=43256 (VENDOR FAMILY NAMING)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256",
+        "kind": "drop-in",
+        "note": "after verification"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4848,6 +5791,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4897,7 +5850,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 43256-style numberings (NEC uPD43256 the famous one) of the 32K×8 class - 62256-compatible as a rule.\n\nVerify and substitute."
   },
   {
     "slug": "21256-vendor-family-naming",
@@ -4931,7 +5885,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=21256 (VENDOR FAMILY NAMING)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256",
+        "kind": "drop-in",
+        "note": "after confirming the part truly is SRAM"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4952,6 +5912,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5001,7 +5971,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 21256-style numberings in the 32K×8 SRAM class - confusable with DRAM-era 41256 numbering (which is 256K×1 DRAM, a completely different part). Confirm SRAM-ness from the datasheet before anything else.\n\nOnce confirmed, treat as 62256-class."
   },
   {
     "slug": "cy62256-cypress-example",
@@ -5043,7 +6014,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=CY62256 (CYPRESS EXAMPLE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256-class any vendor",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5064,6 +6040,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5113,7 +6099,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28, SOIC-28"
       }
-    ]
+    ],
+    "howItWorks": "Cypress's 62256: the class's representative fast-CMOS member with exemplary documentation - this catalog's datasheet-example pick.\n\nSee the family entry."
   },
   {
     "slug": "62256a-b-speed-bin-families",
@@ -5144,7 +6131,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=62256A/B SPEED-BIN FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256",
+        "kind": "drop-in",
+        "note": "matching speed grade"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5165,6 +6158,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5214,7 +6217,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: A/B suffixes on 62256-class parts - die revisions and speed bins per vendor, functionally the same RAM.\n\nMatch access time; ignore the letter otherwise."
   },
   {
     "slug": "intel-2147h-intel-example",
@@ -5248,7 +6252,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=INTEL 2147H (INTEL EXAMPLE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2147",
+        "kind": "drop-in",
+        "note": "slower original where timing allows"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5269,6 +6279,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5308,7 +6328,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Intel's HMOS 2147H: the 4K×1 speed part's faster generation (45-55 ns) with the family's deselect power-down.\n\nSee the 2147 family entry; the H grades substitute upward freely."
   },
   {
     "slug": "sram-4kx4-families-vendor-specific",
@@ -5344,7 +6365,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 4K×4 FAMILIES (VENDOR-SPECIFIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2149-class",
+        "kind": "functional",
+        "note": "per actual part class"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5360,6 +6387,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5379,7 +6416,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 4K×4 SRAMs (2148/2149-adjacent and later CMOS classes) for nibble-wide buses - two chips per byte at 16Kbit density.\n\nIdentify the exact class from the datasheet; arcade video sections use these widely."
   },
   {
     "slug": "sram-8kx4-families-vendor-specific",
@@ -5415,7 +6453,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 8K×4 FAMILIES (VENDOR-SPECIFIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "vendor class part",
+        "kind": "functional",
+        "note": "per datasheet"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5431,6 +6475,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5450,7 +6504,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 8K×4 parts - a less common width met on boards that paired nibbles into bytes at 32Kbit density.\n\nDatasheet-identify; substitution within class."
   },
   {
     "slug": "sram-16kx1-families",
@@ -5486,7 +6541,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 16K×1 FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "vendor class part",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5502,6 +6562,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5521,7 +6591,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 16K×1 bit-slice SRAMs for timing/video/PLC designs that wanted deep single-bit planes.\n\nBank deployment as with all ×1 parts."
   },
   {
     "slug": "sram-16kx4-families",
@@ -5557,7 +6628,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 16K×4 FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "vendor class part",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5573,6 +6649,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5592,7 +6678,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 16K×4 SRAMs, commonly paired for 8-bit paths at 64Kbit density on late-80s boards.\n\nIdentify class; substitute within it."
   },
   {
     "slug": "sram-8kx1-families",
@@ -5628,7 +6715,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 8K×1 FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "vendor class part",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5644,6 +6736,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5663,7 +6765,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 8K×1 parts from the older bit-plane buffering era.\n\nBank-of-eight deployment; class identification per board."
   },
   {
     "slug": "sram-2kx4-families",
@@ -5699,7 +6802,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 2K×4 FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116 + glue",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5715,6 +6823,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5734,7 +6852,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 2K×4 transitional parts between the 2114 and later densities.\n\nPer-datasheet identification; often substitutable by 6116-class halves with glue."
   },
   {
     "slug": "sram-1kx8-families-e-g-mk4118-class",
@@ -5769,7 +6888,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 1K×8 FAMILIES (E.G., MK4118 CLASS)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6116 + adapter",
+        "kind": "modern"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5785,6 +6909,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5804,7 +6938,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the 1K×8 generation (MK4118 class) - see the Mostek entry; byte-wide RAM before the 2K×8 standard swept in.\n\n6116-with-adapter is the universal revival path."
   },
   {
     "slug": "sram-4kx8-families",
@@ -5840,7 +6975,12 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM 4K×8 FAMILIES%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264 + wiring",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5856,6 +6996,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5875,7 +7025,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-24, DIP-28"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 4K×8 SRAMs (the 6-series and vendor equivalents between 6116 and 6264 densities) on mid-80s boards.\n\nOften a 6264 substitutes with an address line handled."
   },
   {
     "slug": "sram-with-dual-chip-enable-variants-ce1-ce2",
@@ -5906,7 +7057,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM WITH DUAL CHIP-ENABLE VARIANTS (CE1/CE2)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "6264-class",
+        "kind": "drop-in",
+        "note": "the convention's home family"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5922,6 +7079,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -5941,7 +7108,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP, SOIC"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the DUAL-chip-enable pinout convention (6264-style /CE1 + CE2): the second, active-HIGH enable exists for battery-backup switchover - pull CE2 low as power fails and the RAM deselects into retention regardless of the bus.\n\nWhen substituting, honour both enables; tying CE2 high permanently is correct only in non-backed sockets."
   },
   {
     "slug": "sram-with-single-chip-enable-variants-ce",
@@ -5975,7 +7143,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=SRAM WITH SINGLE CHIP-ENABLE VARIANTS (CE)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "62256-class",
+        "kind": "drop-in",
+        "note": "the convention's home family"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5991,6 +7165,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -6010,7 +7194,8 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP, SOIC"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the SINGLE-/CE pinout convention (62256-style): one enable, /OE and /WE - the simplest async SRAM interface and the 32K×8 class's standard.\n\nBackup designs gate the single /CE high during power-down instead of using a dedicated pin."
   },
   {
     "slug": "arcade-video-ram-footprints-2114-2147-class",
@@ -6042,7 +7227,13 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=ARCADE VIDEO RAM FOOTPRINTS (2114/2147 CLASS)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2114 / 2147 per position",
+        "kind": "drop-in",
+        "note": "match the class the position uses"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6058,6 +7249,16 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -6077,6 +7278,7 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the two footprints arcade video sections lean on - 1K×4 (2114-class) for tile/colour RAM and 4K×1 (2147-class) for fast line and sprite buffers.\n\nRepair guidance: identify which class a dead board position holds (width and speed tell you), then substitute within that class; both run hot enough that failures cluster there."
   }
 ];
