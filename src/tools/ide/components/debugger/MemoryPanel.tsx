@@ -5,7 +5,7 @@ import { useDebuggerStore, getWriteMemory, getRefreshMemory } from "@/tools/ide/
 import type { AddressSpace } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
-import { InspectIcon } from "@/tools/ide/components/ui/icons";
+import { InspectIcon } from "@/tools/ide/components/ui/icons/InspectIcon";
 import MemoryEditModal from "./MemoryEditModal";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 

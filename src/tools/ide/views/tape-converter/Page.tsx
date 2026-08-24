@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTapeConverterStore } from "./store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import DropZone from "./components/DropZone";
 import InputFileInfo from "./components/InputFileInfo";
 import DirectConversion from "./components/DirectConversion";

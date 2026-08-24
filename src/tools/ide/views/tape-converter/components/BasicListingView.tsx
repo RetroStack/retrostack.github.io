@@ -1,6 +1,6 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 export default function BasicListingView() {

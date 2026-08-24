@@ -1,8 +1,8 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
-import { encodingAdapters } from "../encoding-adapters";
-import { formatSize } from "../convert";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
+import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
 
 const dlBtnClass =
   "px-2 py-0.5 rounded text-xs font-mono border border-gray-600 hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-colors";

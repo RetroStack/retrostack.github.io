@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTapeConverterStore } from "../store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 
 const CANVAS_HEIGHT = 160;
 const BAR_COLOR_LOW = "#2a2a4a";

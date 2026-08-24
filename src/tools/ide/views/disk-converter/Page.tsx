@@ -2,8 +2,8 @@
 
 import { useCallback } from "react";
 import Link from "next/link";
-import { useDiskConverterStore } from "./store";
-import { detectAndParse, convertDisk, formatBytes, DISK_FORMATS } from "./convert";
+import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
+import { detectAndParse, convertDisk, formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import DropZone from "./components/DropZone";
 import { triggerDownload } from "@/core/lib/download";
 

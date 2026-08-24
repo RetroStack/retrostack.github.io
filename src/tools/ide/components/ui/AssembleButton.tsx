@@ -2,7 +2,7 @@
 
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
-import { AssembleIcon } from "./icons";
+import { AssembleIcon } from "./icons/AssembleIcon";
 
 export default function AssembleButton() {
   const onAssemble = useActionsStore((s) => s.onAssemble);

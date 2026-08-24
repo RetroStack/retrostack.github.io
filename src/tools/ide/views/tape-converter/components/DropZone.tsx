@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
-import { useTapeConverterStore } from "../store";
-import { ACCEPTED_EXTENSIONS } from "../constants";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { ACCEPTED_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
 
 export default function DropZone() {
   const loadFile = useTapeConverterStore((s) => s.loadFile);

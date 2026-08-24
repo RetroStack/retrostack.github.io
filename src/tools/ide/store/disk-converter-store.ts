@@ -1,11 +1,5 @@
 import { create } from "zustand";
-
-export interface DiskInfo {
-  tracks: number;
-  sectorsPerTrack: number;
-  totalSectors: number;
-  totalBytes: number;
-}
+import type { DiskInfo } from "@/tools/ide/lib/disk-converter/types";
 
 interface DiskConverterState {
   // Input

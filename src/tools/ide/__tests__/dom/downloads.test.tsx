@@ -6,8 +6,8 @@ import "./setup";
 
 describe("tape converter downloadResult", () => {
   it("regenerates the bytes and hands them to triggerDownload under the conversion's filename", async () => {
-    const { useTapeConverterStore } = await import("@/tools/ide/views/tape-converter/store");
-    const { encodingAdapters } = await import("@/tools/ide/views/tape-converter/encoding-adapters");
+    const { useTapeConverterStore } = await import("@/tools/ide/store/tape-converter-store");
+    const { encodingAdapters } = await import("@/tools/ide/lib/tape-converter/encoding-adapters");
     const adapter = encodingAdapters[0];
     useTapeConverterStore.setState({
       inputFileName: "demo.cas",

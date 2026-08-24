@@ -1,7 +1,7 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
-import { formatSize, formatDuration } from "../convert";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { formatSize, formatDuration } from "@/tools/ide/lib/tape-converter/convert";
 import ContentTabs from "./ContentTabs";
 
 export default function InputFileInfo() {

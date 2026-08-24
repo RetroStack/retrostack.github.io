@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { encodingAdapters } from "../encoding-adapters";
-import { REFERENCE_CLOCKS } from "../constants";
+import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
+import { REFERENCE_CLOCKS } from "@/tools/ide/lib/tape-converter/constants";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);

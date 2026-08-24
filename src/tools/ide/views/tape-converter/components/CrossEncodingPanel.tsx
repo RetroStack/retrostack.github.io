@@ -1,8 +1,8 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
-import { encodingAdapters } from "../encoding-adapters";
-import { formatSize } from "../convert";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
+import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
 import EncodingTable from "./EncodingTable";
 
 export default function CrossEncodingPanel() {

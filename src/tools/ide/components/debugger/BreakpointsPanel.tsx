@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
-import { BreakpointDotIcon, PencilIcon, CloseIcon } from "@/tools/ide/components/ui/icons";
+import { BreakpointDotIcon } from "@/tools/ide/components/ui/icons/BreakpointDotIcon";
+import { PencilIcon } from "@/tools/ide/components/ui/icons/PencilIcon";
+import { CloseIcon } from "@/tools/ide/components/ui/icons/CloseIcon";
 
 export default function BreakpointsPanel() {
   const {

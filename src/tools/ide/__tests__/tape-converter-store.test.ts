@@ -6,9 +6,9 @@
  * in memory. Bytes are now regenerated on download; the cache remembers size and name.
  */
 
-jest.mock("@/tools/ide/views/tape-converter/convert", () => {
-  const actual = jest.requireActual<typeof import("@/tools/ide/views/tape-converter/convert")>(
-    "@/tools/ide/views/tape-converter/convert",
+jest.mock("@/tools/ide/lib/tape-converter/convert", () => {
+  const actual = jest.requireActual<typeof import("@/tools/ide/lib/tape-converter/convert")>(
+    "@/tools/ide/lib/tape-converter/convert",
   );
   return {
     ...actual,
@@ -19,8 +19,8 @@ jest.mock("@/tools/ide/views/tape-converter/convert", () => {
   };
 });
 
-import { useTapeConverterStore, buildConversion } from "@/tools/ide/views/tape-converter/store";
-import { encodingAdapters } from "@/tools/ide/views/tape-converter/encoding-adapters";
+import { useTapeConverterStore, buildConversion } from "@/tools/ide/store/tape-converter-store";
+import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 
 const adapter = encodingAdapters[0];
 const payload = new Uint8Array([0x55, 0xaa, 0x01, 0x02]);

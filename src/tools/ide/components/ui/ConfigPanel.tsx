@@ -2,7 +2,11 @@
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import type { MachineConfig, ComponentConfig, RomSource, DisplayConfig } from "@/tools/ide/lib/types/machine-config";
-import { ChipIcon, RamIcon, ScreenIcon, KeyboardIcon, WrenchIcon } from "./icons";
+import { ChipIcon } from "./icons/ChipIcon";
+import { RamIcon } from "./icons/RamIcon";
+import { ScreenIcon } from "./icons/ScreenIcon";
+import { KeyboardIcon } from "./icons/KeyboardIcon";
+import { WrenchIcon } from "./icons/WrenchIcon";
 import { hexWord } from "@/tools/ide/lib/hex";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { useActionsStore } from "@/tools/ide/store/actions-store";

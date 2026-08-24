@@ -5,7 +5,12 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
-import { PlayIcon, PauseIcon, StepIntoIcon, StepOverIcon, StepOutIcon, TrackPCIcon } from "./icons";
+import { PlayIcon } from "./icons/PlayIcon";
+import { PauseIcon } from "./icons/PauseIcon";
+import { StepIntoIcon } from "./icons/StepIntoIcon";
+import { StepOverIcon } from "./icons/StepOverIcon";
+import { StepOutIcon } from "./icons/StepOutIcon";
+import { TrackPCIcon } from "./icons/TrackPCIcon";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 
 export default function DebugControlButtons() {

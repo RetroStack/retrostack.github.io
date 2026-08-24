@@ -8,7 +8,7 @@
  */
 import { JV3DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv3";
 import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/dmk";
-import { convertDisk, detectAndParse } from "@/tools/ide/views/disk-converter/convert";
+import { convertDisk, detectAndParse } from "@/tools/ide/lib/disk-converter/convert";
 import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
 
 const JV3_HEADER_ENTRIES = 2901;

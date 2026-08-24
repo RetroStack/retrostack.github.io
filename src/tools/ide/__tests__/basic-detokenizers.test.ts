@@ -10,7 +10,7 @@ import {
   MSX_TOKENS,
   decodeMsBasic,
   detectAndDetokenize,
-} from "@/tools/ide/views/tape-converter/basic-detokenizers";
+} from "@/tools/ide/lib/tape-converter/basic-detokenizers";
 
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
 

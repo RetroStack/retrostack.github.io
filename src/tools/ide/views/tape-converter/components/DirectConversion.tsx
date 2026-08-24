@@ -1,7 +1,7 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
-import { formatSize } from "../convert";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
 
 const btnClass =
   "px-3 py-1.5 rounded text-xs font-mono border border-gray-600 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";

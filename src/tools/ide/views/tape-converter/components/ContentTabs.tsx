@@ -1,6 +1,6 @@
 "use client";
 
-import { useTapeConverterStore } from "../store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import WaveformPreview from "./WaveformPreview";
 import HexDumpView from "./HexDumpView";
 import BasicListingView from "./BasicListingView";

@@ -9,7 +9,7 @@ import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/dis
 import { JV3DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv3";
 import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/dmk";
 import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
-import type { DiskInfo } from "./store";
+import type { DiskInfo } from "./types";
 
 let registered = false;
 function ensureRegistered() {

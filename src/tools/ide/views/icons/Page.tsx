@@ -1,27 +1,25 @@
 "use client";
 
-import {
-  PlayIcon,
-  PauseIcon,
-  StepIntoIcon,
-  StepOverIcon,
-  StepOutIcon,
-  AssembleIcon,
-  PowerIcon,
-  ResetIcon,
-  CrtIcon,
-  TurboIcon,
-  ChipIcon,
-  RamIcon,
-  ScreenIcon,
-  KeyboardIcon,
-  WrenchIcon,
-  TrackPCIcon,
-  InspectIcon,
-  BreakpointDotIcon,
-  PencilIcon,
-  CloseIcon,
-} from "@/tools/ide/components/ui/icons";
+import { PlayIcon } from "@/tools/ide/components/ui/icons/PlayIcon";
+import { PauseIcon } from "@/tools/ide/components/ui/icons/PauseIcon";
+import { StepIntoIcon } from "@/tools/ide/components/ui/icons/StepIntoIcon";
+import { StepOverIcon } from "@/tools/ide/components/ui/icons/StepOverIcon";
+import { StepOutIcon } from "@/tools/ide/components/ui/icons/StepOutIcon";
+import { AssembleIcon } from "@/tools/ide/components/ui/icons/AssembleIcon";
+import { PowerIcon } from "@/tools/ide/components/ui/icons/PowerIcon";
+import { ResetIcon } from "@/tools/ide/components/ui/icons/ResetIcon";
+import { CrtIcon } from "@/tools/ide/components/ui/icons/CrtIcon";
+import { TurboIcon } from "@/tools/ide/components/ui/icons/TurboIcon";
+import { ChipIcon } from "@/tools/ide/components/ui/icons/ChipIcon";
+import { RamIcon } from "@/tools/ide/components/ui/icons/RamIcon";
+import { ScreenIcon } from "@/tools/ide/components/ui/icons/ScreenIcon";
+import { KeyboardIcon } from "@/tools/ide/components/ui/icons/KeyboardIcon";
+import { WrenchIcon } from "@/tools/ide/components/ui/icons/WrenchIcon";
+import { TrackPCIcon } from "@/tools/ide/components/ui/icons/TrackPCIcon";
+import { InspectIcon } from "@/tools/ide/components/ui/icons/InspectIcon";
+import { BreakpointDotIcon } from "@/tools/ide/components/ui/icons/BreakpointDotIcon";
+import { PencilIcon } from "@/tools/ide/components/ui/icons/PencilIcon";
+import { CloseIcon } from "@/tools/ide/components/ui/icons/CloseIcon";
 
 interface IconEntry {
   name: string;

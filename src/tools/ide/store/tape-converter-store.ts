@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
-import type { ConversionResult } from "./types";
+import type { ConversionResult } from "@/tools/ide/lib/tape-converter/types";
 import {
   detectAndParse,
   transitionsToWav,
@@ -10,9 +10,9 @@ import {
   getImpliedEncoding,
   estimateDuration,
   ensureFormatsRegistered,
-} from "./convert";
-import { encodingAdapters } from "./encoding-adapters";
-import { detectAndDetokenize } from "./basic-detokenizers";
+} from "@/tools/ide/lib/tape-converter/convert";
+import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
+import { detectAndDetokenize } from "@/tools/ide/lib/tape-converter/basic-detokenizers";
 import { triggerDownload } from "@/core/lib/download";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
 
