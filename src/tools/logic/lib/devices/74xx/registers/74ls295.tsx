@@ -20,14 +20,9 @@
  * Shifts on positive edge of S0 or S1 changing
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -50,21 +45,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS295({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS295" sublabel="4-bit SR 3S" />
-  );
-}
-
-export const IC_74LS295_DEFINITION: DeviceDefinition = {
+export const IC_74LS295_DEFINITION = defineDipDevice({
   displayName: "74LS295",
   description: "4-Bit Bidirectional Shift Register with Tri-State (14-pin DIP)",
-  isBasic: false,
   category: "74xx-registers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "4-bit SR 3S",
 
   getInitialState: () => ({
     q: 0,
@@ -104,8 +90,6 @@ export const IC_74LS295_DEFINITION: DeviceDefinition = {
       state: { q, prevS0: s0 },
     }];
   },
-
-  Component: Component74LS295,
 
   testCases: {
     sequences: [
@@ -156,4 +140,4 @@ export const IC_74LS295_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -21,14 +21,9 @@
  * A-H = Parallel inputs (A=MSB for serial out)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const BODY_WIDTH = 60;
@@ -55,30 +50,11 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS165({ x, y, mode, context }: DeviceComponentProps) {
-  // Show register value
-  const reg = context.state.get("register") as number ?? 0;
-
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS165">
-      {mode === "run" && (
-        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-          {reg.toString(16).toUpperCase().padStart(2, '0')}
-        </text>
-      )}
-    </DipPackage>
-  );
-}
-
-export const IC_74LS165_DEFINITION: DeviceDefinition = {
+export const IC_74LS165_DEFINITION = defineDipDevice({
   displayName: "74LS165",
   description: "8-Bit Parallel-In Serial-Out Shift Register (16-pin DIP)",
-  isBasic: false,
   category: "74xx-registers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
 
   getInitialState: () => ({
     register: 0,
@@ -126,8 +102,6 @@ export const IC_74LS165_DEFINITION: DeviceDefinition = {
       },
     }];
   },
-
-  Component: Component74LS165,
 
   testCases: {
     sequences: [
@@ -183,4 +157,16 @@ export const IC_74LS165_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+
+  renderBody: ({ mode, context }) => {
+    // Show register value
+    const reg = context.state.get("register") as number ?? 0;
+    return (
+      mode === "run" && (
+        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+          {reg.toString(16).toUpperCase().padStart(2, '0')}
+        </text>
+      )
+    );
+  },
+});

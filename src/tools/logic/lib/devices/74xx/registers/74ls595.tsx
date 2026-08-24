@@ -23,14 +23,9 @@
  * QH' = Serial output for cascading
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const BODY_WIDTH = 60;
@@ -57,36 +52,11 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS595({ x, y, mode, context }: DeviceComponentProps) {
-  // Show register values
-  const shiftReg = context.state.get("shiftRegister") as number ?? 0;
-  const storageReg = context.state.get("storageRegister") as number ?? 0;
-
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS595">
-      {mode === "run" && (
-        <>
-          <text x={BODY_WIDTH / 2} y={2} fill="#22c55e" fontSize={8} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-            S:{shiftReg.toString(16).toUpperCase().padStart(2, '0')}
-          </text>
-          <text x={BODY_WIDTH / 2} y={14} fill="#3b82f6" fontSize={8} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-            L:{storageReg.toString(16).toUpperCase().padStart(2, '0')}
-          </text>
-        </>
-      )}
-    </DipPackage>
-  );
-}
-
-export const IC_74LS595_DEFINITION: DeviceDefinition = {
+export const IC_74LS595_DEFINITION = defineDipDevice({
   displayName: "74LS595",
   description: "8-Bit Shift Register with Output Latch (16-pin DIP)",
-  isBasic: false,
   category: "74xx-registers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
 
   getInitialState: () => ({
     shiftRegister: 0,
@@ -152,8 +122,6 @@ export const IC_74LS595_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS595,
-
   testCases: {
     sequences: [
       {
@@ -214,4 +182,22 @@ export const IC_74LS595_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+
+  renderBody: ({ mode, context }) => {
+    // Show register values
+    const shiftReg = context.state.get("shiftRegister") as number ?? 0;
+    const storageReg = context.state.get("storageRegister") as number ?? 0;
+    return (
+      mode === "run" && (
+        <>
+          <text x={BODY_WIDTH / 2} y={2} fill="#22c55e" fontSize={8} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+            S:{shiftReg.toString(16).toUpperCase().padStart(2, '0')}
+          </text>
+          <text x={BODY_WIDTH / 2} y={14} fill="#3b82f6" fontSize={8} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+            L:{storageReg.toString(16).toUpperCase().padStart(2, '0')}
+          </text>
+        </>
+      )
+    );
+  },
+});

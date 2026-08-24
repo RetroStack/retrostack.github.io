@@ -18,14 +18,9 @@
  * Shifts on positive edge of clock
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isRisingEdge } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -40,21 +35,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS91({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS91" sublabel="8-bit SR" />
-  );
-}
-
-export const IC_74LS91_DEFINITION: DeviceDefinition = {
+export const IC_74LS91_DEFINITION = defineDipDevice({
   displayName: "74LS91",
   description: "8-Bit Shift Register (14-pin DIP)",
-  isBasic: false,
   category: "74xx-registers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "8-bit SR",
 
   getInitialState: () => ({
     shift: 0,
@@ -85,8 +71,6 @@ export const IC_74LS91_DEFINITION: DeviceDefinition = {
       state: { shift, prevClk: clk },
     }];
   },
-
-  Component: Component74LS91,
 
   testCases: {
     sequences: [
@@ -132,4 +116,4 @@ export const IC_74LS91_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

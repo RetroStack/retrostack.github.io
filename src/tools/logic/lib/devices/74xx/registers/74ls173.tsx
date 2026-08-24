@@ -21,14 +21,9 @@
  * CLR = Clear (active-high, async)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const BODY_WIDTH = 60;
@@ -55,29 +50,11 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS173({ x, y, mode, context }: DeviceComponentProps) {
-  const latch = context.state.get("latch") as number ?? 0;
-
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS173">
-      {mode === "run" && (
-        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-          {latch.toString(16).toUpperCase()}
-        </text>
-      )}
-    </DipPackage>
-  );
-}
-
-export const IC_74LS173_DEFINITION: DeviceDefinition = {
+export const IC_74LS173_DEFINITION = defineDipDevice({
   displayName: "74LS173",
   description: "4-Bit D-Type Register with Tri-State (16-pin DIP)",
-  isBasic: false,
   category: "74xx-registers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
 
   getInitialState: () => ({ latch: 0, prevClk: false }),
 
@@ -119,8 +96,6 @@ export const IC_74LS173_DEFINITION: DeviceDefinition = {
 
     return [{ ticks: 0, output, state: { latch, prevClk: clk } }];
   },
-
-  Component: Component74LS173,
 
   testCases: {
     sequences: [
@@ -184,4 +159,15 @@ export const IC_74LS173_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+
+  renderBody: ({ mode, context }) => {
+    const latch = context.state.get("latch") as number ?? 0;
+    return (
+      mode === "run" && (
+        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+          {latch.toString(16).toUpperCase()}
+        </text>
+      )
+    );
+  },
+});
