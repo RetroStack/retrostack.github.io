@@ -78,7 +78,7 @@ export function PageLayout({
     <div className="min-h-screen flex flex-col safe-top">
       <Header />
 
-      <main className={`flex-1 bg-retro-dark pt-24 pb-12 ${className}`}>
+      <main id="main-content" className={`flex-1 bg-retro-dark pt-24 pb-12 ${className}`}>
         <Container size={containerSize}>
           {/* Page header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">

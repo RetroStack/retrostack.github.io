@@ -62,6 +62,7 @@ export function ToolLayout({
 
       {/* Main Content */}
       <main
+        id="main-content"
         className={`
           flex-1 bg-retro-dark
           ${!toolbar ? "mt-[var(--header-height)]" : ""}

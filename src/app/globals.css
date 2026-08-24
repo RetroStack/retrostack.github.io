@@ -1041,3 +1041,53 @@ body:has(.viewport-locked) {
   border-radius: 0.5rem;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
 }
+
+/* ==========================================================================
+   Skip link - visually hidden until focused, then pinned over the header
+   ========================================================================== */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  background-color: var(--retro-navy);
+  color: var(--retro-cyan);
+  border: 1px solid var(--retro-cyan);
+  border-radius: 0.375rem;
+  font-family: var(--font-ui, inherit);
+  font-size: 0.875rem;
+  transition: top 0.15s ease-out;
+}
+.skip-link:focus {
+  top: 1rem;
+  outline: none;
+}
+
+/* ==========================================================================
+   Reduced motion - decorative animation off, progress spinners kept
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .neon-flicker-fast,
+  .neon-flicker-medium,
+  .neon-flicker-slow,
+  .neon-glow-pink,
+  .neon-glow-cyan,
+  .neon-glow-violet,
+  .neon-glow-amber,
+  .grid-animated::before,
+  .animate-slide-up,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

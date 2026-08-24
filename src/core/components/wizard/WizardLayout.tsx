@@ -123,7 +123,7 @@ export function WizardLayout({
     <div className="min-h-screen flex flex-col safe-top">
       <Header />
 
-      <main className={`flex-1 bg-retro-dark pt-24 pb-12 ${hasSidebar ? "pb-20 lg:pb-12" : ""}`}>
+      <main id="main-content" className={`flex-1 bg-retro-dark pt-24 pb-12 ${hasSidebar ? "pb-20 lg:pb-12" : ""}`}>
         <Container size={hasSidebar ? "wide" : containerSize}>
           {/* Page header */}
           <div className="mb-6">
