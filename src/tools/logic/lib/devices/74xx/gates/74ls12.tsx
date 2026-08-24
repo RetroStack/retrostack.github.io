@@ -17,14 +17,9 @@
  * Simplified: Each gate has inputs A, B, C and output Y
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -47,21 +42,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS12({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS12" sublabel="3x3 NAND OC" />
-  );
-}
-
-export const IC_74LS12_DEFINITION: DeviceDefinition = {
+export const IC_74LS12_DEFINITION = defineDipDevice({
   displayName: "74LS12",
   description: "Triple 3-Input NAND Gates with Open Collector (14-pin DIP)",
-  isBasic: false,
   category: "74xx-gates",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "3x3 NAND OC",
 
   compute: (context: DeviceContext): ComputeResults => {
     const output: Record<string, LogicValue> = {};
@@ -77,8 +63,6 @@ export const IC_74LS12_DEFINITION: DeviceDefinition = {
 
     return [{ ticks: 0, output }];
   },
-
-  Component: Component74LS12,
 
   testCases: {
     truthTable: [
@@ -112,4 +96,4 @@ export const IC_74LS12_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

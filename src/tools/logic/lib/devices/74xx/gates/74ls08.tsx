@@ -15,14 +15,9 @@
  * 7: GND    8: 3Y
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -45,21 +40,11 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS08({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS08" />
-  );
-}
-
-export const IC_74LS08_DEFINITION: DeviceDefinition = {
+export const IC_74LS08_DEFINITION = defineDipDevice({
   displayName: "74LS08",
   description: "Quad 2-input AND gates (14-pin DIP)",
-  isBasic: false,
   category: "74xx-gates",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
 
   compute: (context: DeviceContext): ComputeResults => {
     // AND gate: output is true only when both inputs are true
@@ -88,8 +73,6 @@ export const IC_74LS08_DEFINITION: DeviceDefinition = {
       },
     }];
   },
-
-  Component: Component74LS08,
 
   testCases: {
     truthTable: [
@@ -124,4 +107,4 @@ export const IC_74LS08_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
