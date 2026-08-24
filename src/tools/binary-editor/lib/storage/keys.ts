@@ -99,6 +99,21 @@ export const BINARY_EDITOR_STORAGE_KEY_ONBOARDING = commonKeys.onboarding;
 export const BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY = commonKeys.tipsOverlay;
 
 /**
+ * Library sort field
+ */
+export const BINARY_EDITOR_STORAGE_KEY_SORT_FIELD = commonKeys.sortField;
+
+/**
+ * Library sort direction
+ */
+export const BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION = commonKeys.sortDirection;
+
+/**
+ * Library page size
+ */
+export const BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE = commonKeys.pageSize;
+
+/**
  * All localStorage keys used by the binary editor
  * Useful for clearing all editor data
  */
@@ -112,6 +127,9 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
   BINARY_EDITOR_STORAGE_KEY_PREFERENCES,
   BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
   BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
+  BINARY_EDITOR_STORAGE_KEY_SORT_FIELD,
+  BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION,
+  BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE,
 ] as const;
 
 // =============================================================================

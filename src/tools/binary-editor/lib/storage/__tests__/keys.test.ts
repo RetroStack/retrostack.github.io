@@ -32,7 +32,7 @@ describe("binary editor storage keys", () => {
 
   it("lists every localStorage key exactly once for bulk clearing", () => {
     expect(new Set(ALL_BINARY_EDITOR_STORAGE_KEYS).size).toBe(ALL_BINARY_EDITOR_STORAGE_KEYS.length);
-    expect(ALL_BINARY_EDITOR_STORAGE_KEYS).toHaveLength(9);
+    expect(ALL_BINARY_EDITOR_STORAGE_KEYS).toHaveLength(12);
     for (const key of ALL_BINARY_EDITOR_STORAGE_KEYS) {
       expect(key).toMatch(/^retrostack-binary-editor-/);
     }

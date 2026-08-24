@@ -22,6 +22,12 @@ import type {
   DocumentOrigin,
 } from "@/tools/binary-editor/lib/types";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
+import {
+  BINARY_EDITOR_STORAGE_KEY_SORT_FIELD,
+  BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION,
+  BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE,
+} from "@/tools/binary-editor/lib/storage/keys";
 import {
   type LibraryFilterState,
   type SortField,
@@ -99,6 +105,11 @@ export interface UseBinaryLibraryOptions {
    * Initial sort direction
    */
   initialSortDirection?: SortDirection;
+  /**
+   * Where sort and page-size choices persist (defaults to localStorage);
+   * inject a stand-in for tests.
+   */
+  sortStorage?: Storage;
 }
 
 /**
@@ -365,13 +376,29 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   const [filters, setFilters] = useState<LibraryFilterState>(createEmptyFilterState);
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
-  // Sort state
-  const [sortField, setSortField] = useState<SortField>(options?.initialSortField ?? "fileName");
-  const [sortDirection, setSortDirection] = useState<SortDirection>(options?.initialSortDirection ?? "asc");
-
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState<PageSize>(options?.initialPageSize ?? DEFAULT_PAGE_SIZE);
+  // Sort and pagination state, persisted across visits like the character
+  // editor's library (it used to reset to the defaults on every page load)
+  const {
+    sortField,
+    sortDirection,
+    setSortField,
+    setSortDirection,
+    currentPage,
+    pageSize,
+    setCurrentPage,
+    setPageSize,
+    resetToFirstPage,
+  } = useLibrarySortPagination<SortField>({
+    defaultSortField: options?.initialSortField ?? "fileName",
+    defaultSortDirection: options?.initialSortDirection ?? "asc",
+    defaultPageSize: options?.initialPageSize ?? DEFAULT_PAGE_SIZE,
+    storageKeys: {
+      sortField: BINARY_EDITOR_STORAGE_KEY_SORT_FIELD,
+      sortDirection: BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION,
+      pageSize: BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE,
+    },
+    storage: options?.sortStorage,
+  });
 
   // Computed available filter options
   const availableTags = useMemo(() => getAvailableTags(documents), [documents]);
@@ -401,10 +428,10 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [filteredDocuments, currentPage, pageSize],
   );
 
-  // Reset page when filters change
+  // Reset page when filters or sort change (a page-size change resets it itself)
   useEffect(() => {
-    setCurrentPage(1);
-  }, [filters, sortField, sortDirection, pageSize]);
+    resetToFirstPage();
+  }, [filters, sortField, sortDirection, resetToFirstPage]);
 
   // Load binary documents
   const loadBinaryDocuments = useCallback(async () => {

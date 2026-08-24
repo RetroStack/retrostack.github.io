@@ -132,3 +132,51 @@ describe("useBinaryLibrary character ROM readiness", () => {
     await act(async () => {});
   });
 });
+
+describe("useBinaryLibrary sort and page-size persistence", () => {
+  /** A Storage stand-in, so the test never touches the real localStorage. */
+  function memoryStorage(): Storage {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => {
+        map.set(key, value);
+      },
+      removeItem: (key) => {
+        map.delete(key);
+      },
+      clear: () => map.clear(),
+      key: (index) => [...map.keys()][index] ?? null,
+      get length() {
+        return map.size;
+      },
+    };
+  }
+
+  it("restores the sort field, direction and page size on the next mount", () => {
+    const sortStorage = memoryStorage();
+    const options = { storage: storageStub, includeCharacterRoms: false, sortStorage };
+
+    const first = renderHook(() => useBinaryLibrary(options));
+    act(() => {
+      first.result.current.setSortField("fileSize");
+      first.result.current.setSortDirection("desc");
+      first.result.current.setPageSize(50);
+    });
+    first.unmount();
+
+    const second = renderHook(() => useBinaryLibrary(options));
+    expect(second.result.current.sortField).toBe("fileSize");
+    expect(second.result.current.sortDirection).toBe("desc");
+    expect(second.result.current.pageSize).toBe(50);
+    expect(localStorage.getItem("retrostack-binary-editor-sort-field")).toBeNull();
+  });
+
+  it("starts from the defaults when nothing has been persisted", () => {
+    const options = { storage: storageStub, includeCharacterRoms: false, sortStorage: memoryStorage() };
+    const { result } = renderHook(() => useBinaryLibrary(options));
+    expect(result.current.sortField).toBe("fileName");
+    expect(result.current.sortDirection).toBe("asc");
+    expect(result.current.pageSize).toBe(20);
+  });
+});
