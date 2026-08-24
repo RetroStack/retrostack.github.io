@@ -4,12 +4,8 @@
  * LogicSchematic - Base component for displaying and simulating logic circuits
  *
  * This is the core schematic component that accepts mode as a prop.
- * It does NOT include mode toggling - the parent controls the mode.
- *
- * For the full editing experience with mode toggles, toolbar, and sidebar,
- * use LogicSchematicEditor instead.
- *
- * For minimal embeds and previews, use LogicSchematicViewer.
+ * It does NOT include mode toggling - the parent controls the mode. The
+ * simulator page composes the toolbar and sidebars around it.
  *
  * Mode behaviors:
  * - Edit mode: Device selection, placement, dragging, wire drawing, pin configuration
@@ -58,8 +54,8 @@ export interface LogicSchematicProps {
 /**
  * LogicSchematic component
  *
- * The base entry point for the logic schematic.
- * For full editing UI with mode toggles, use LogicSchematicEditor.
+ * The base entry point for the logic schematic; the parent supplies the mode
+ * and any surrounding chrome.
  */
 export function LogicSchematic({
   schematicData,
