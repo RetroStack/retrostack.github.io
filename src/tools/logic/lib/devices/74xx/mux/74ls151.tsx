@@ -20,14 +20,9 @@
  * Y is output, W is inverted output
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -52,21 +47,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS151({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS151" sublabel="8-to-1 Mux" />
-  );
-}
-
-export const IC_74LS151_DEFINITION: DeviceDefinition = {
+export const IC_74LS151_DEFINITION = defineDipDevice({
   displayName: "74LS151",
   description: "8-to-1 Data Selector/Multiplexer (16-pin DIP)",
-  isBasic: false,
   category: "74xx-mux",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "8-to-1 Mux",
 
   compute: (context: DeviceContext): ComputeResults => {
     const g = getSingleInput(context.input, "G");
@@ -97,8 +83,6 @@ export const IC_74LS151_DEFINITION: DeviceDefinition = {
       output: { Y: y, W: w },
     }];
   },
-
-  Component: Component74LS151,
 
   testCases: {
     truthTable: [
@@ -142,4 +126,4 @@ export const IC_74LS151_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

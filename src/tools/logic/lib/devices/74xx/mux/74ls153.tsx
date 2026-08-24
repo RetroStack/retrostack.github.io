@@ -20,14 +20,9 @@
  * 1C0-1C3, 2C0-2C3 are data inputs
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -52,21 +47,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS153({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS153" sublabel="Dual 4-1 Mux" />
-  );
-}
-
-export const IC_74LS153_DEFINITION: DeviceDefinition = {
+export const IC_74LS153_DEFINITION = defineDipDevice({
   displayName: "74LS153",
   description: "Dual 4-to-1 Data Selector/Multiplexer (16-pin DIP)",
-  isBasic: false,
   category: "74xx-mux",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual 4-1 Mux",
 
   compute: (context: DeviceContext): ComputeResults => {
     const a = getSingleInput(context.input, "A");
@@ -107,8 +93,6 @@ export const IC_74LS153_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS153,
-
   testCases: {
     truthTable: [
       { description: "Mux1 select C0 (addr=0)", inputs: { "1G": false, A: false, B: false, "1C0": true, "1C1": false }, expectedOutputs: { "1Y": true } },
@@ -144,4 +128,4 @@ export const IC_74LS153_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
