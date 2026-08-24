@@ -33,14 +33,9 @@
  * Inverted outputs (Q = NOT D on clock edge)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isRisingEdge } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -69,21 +64,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS534({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS534" sublabel="Oct DFF Inv" />
-  );
-}
-
-export const IC_74LS534_DEFINITION: DeviceDefinition = {
+export const IC_74LS534_DEFINITION = defineDipDevice({
   displayName: "74LS534",
   description: "Octal D Flip-Flop Inverted Tri-State (20-pin DIP)",
-  isBasic: false,
   category: "74xx-buffers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Oct DFF Inv",
 
   getInitialState: () => ({
     q: 0,
@@ -120,8 +106,6 @@ export const IC_74LS534_DEFINITION: DeviceDefinition = {
       state: { q, prevClk: clk },
     }];
   },
-
-  Component: Component74LS534,
 
   testCases: {
     sequences: [
@@ -177,4 +161,4 @@ export const IC_74LS534_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

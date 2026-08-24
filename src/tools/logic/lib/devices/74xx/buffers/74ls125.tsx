@@ -18,14 +18,9 @@
  * When OE is low, Y = A; when OE is high, Y = high-Z
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -48,21 +43,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS125({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS125" sublabel="Quad 3-State" />
-  );
-}
-
-export const IC_74LS125_DEFINITION: DeviceDefinition = {
+export const IC_74LS125_DEFINITION = defineDipDevice({
   displayName: "74LS125",
   description: "Quad Tri-State Buffers with Active-Low Enable (14-pin DIP)",
-  isBasic: false,
   category: "74xx-buffers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Quad 3-State",
 
   compute: (context: DeviceContext): ComputeResults => {
     const triStateBuffer = (oe: LogicValue, a: LogicValue): LogicValue => {
@@ -102,8 +88,6 @@ export const IC_74LS125_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS125,
-
   testCases: {
     truthTable: [
       { description: "OE=L (active): passes input HIGH", inputs: { "1OE": false, "1A": true }, expectedOutputs: { "1Y": true } },
@@ -137,4 +121,4 @@ export const IC_74LS125_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

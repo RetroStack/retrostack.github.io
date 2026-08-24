@@ -19,14 +19,9 @@
  * Outputs are inverted
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -47,21 +42,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS242({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS242" sublabel="Inv Xcvr" />
-  );
-}
-
-export const IC_74LS242_DEFINITION: DeviceDefinition = {
+export const IC_74LS242_DEFINITION = defineDipDevice({
   displayName: "74LS242",
   description: "Quad Bus Transceiver Inverting (14-pin DIP)",
-  isBasic: false,
   category: "74xx-buffers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Inv Xcvr",
 
   compute: (context: DeviceContext): ComputeResults => {
     const gab = getSingleInput(context.input, "GAB");
@@ -100,8 +86,6 @@ export const IC_74LS242_DEFINITION: DeviceDefinition = {
     return [{ ticks: 0, output }];
   },
 
-  Component: Component74LS242,
-
   testCases: {
     truthTable: [
       { description: "GAB=L (A->B enabled): A1 inverted to B1", inputs: { GAB: false, GBA: true, A1: true }, expectedOutputs: { B1: false } },
@@ -137,4 +121,4 @@ export const IC_74LS242_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

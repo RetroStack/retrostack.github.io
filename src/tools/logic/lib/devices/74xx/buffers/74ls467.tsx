@@ -21,14 +21,9 @@
  * Non-inverting buffers
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -59,21 +54,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS467({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS467" sublabel="Oct Buf Split" />
-  );
-}
-
-export const IC_74LS467_DEFINITION: DeviceDefinition = {
+export const IC_74LS467_DEFINITION = defineDipDevice({
   displayName: "74LS467",
   description: "Octal Buffer Tri-State Split Enable (20-pin DIP)",
-  isBasic: false,
   category: "74xx-buffers",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Oct Buf Split",
 
   compute: (context: DeviceContext): ComputeResults => {
     const g1a = getSingleInput(context.input, "G1A");
@@ -104,8 +90,6 @@ export const IC_74LS467_DEFINITION: DeviceDefinition = {
       output,
     }];
   },
-
-  Component: Component74LS467,
 
   testCases: {
     truthTable: [
@@ -143,4 +127,4 @@ export const IC_74LS467_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
