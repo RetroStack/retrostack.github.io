@@ -136,6 +136,45 @@ describe("legacy database migration", () => {
   });
 });
 
+describe("legacy timestamps", () => {
+  // Earlier builds stored `updatedAt` as an ISO string while every other writer
+  // stored epoch milliseconds, so the store's updatedAt index held both key types.
+  const ISO = "2025-03-04T05:06:07.000Z";
+
+  it("reads ISO-string timestamps from older records as epoch milliseconds", async () => {
+    const storage = await freshStorage();
+    // Open through the module first so the upgrade creates the stores putRaw writes to.
+    await storage.database.openSharedDatabase();
+    const doc = sampleDocument("old.bin");
+    await putRaw(BINARY_EDITOR_STORES.main, {
+      id: doc.id,
+      name: doc.name,
+      data: "",
+      regions: [],
+      bookmarks: [],
+      metadata: { ...doc.metadata, createdAt: ISO, updatedAt: ISO },
+    });
+
+    const [meta] = await storage.getAllDocumentMetadata();
+    expect(meta.updatedAt).toBe(Date.parse(ISO));
+    expect(meta.createdAt).toBe(Date.parse(ISO));
+    const [serialized] = await storage.getAllSerializedDocuments();
+    expect(serialized.metadata.updatedAt).toBe(Date.parse(ISO));
+    const loaded = await storage.loadDocument(doc.id);
+    expect(loaded?.metadata.updatedAt).toBe(Date.parse(ISO));
+    const [listed] = await storage.listDocuments();
+    expect(listed.updatedAt).toBe(Date.parse(ISO));
+  });
+
+  it("writes updatedAt as epoch milliseconds, so the index no longer mixes key types", async () => {
+    const storage = await freshStorage();
+    await storage.saveDocument(sampleDocument("new.bin"));
+
+    const [stored] = (await readAll(BINARY_EDITOR_STORES.main)) as Array<{ metadata: { updatedAt: unknown } }>;
+    expect(typeof stored.metadata.updatedAt).toBe("number");
+  });
+});
+
 describe("resetDatabase", () => {
   it("clears only the binary editor's stores, leaving character sets intact", async () => {
     const { saveDocument, resetDatabase } = await freshStorage();

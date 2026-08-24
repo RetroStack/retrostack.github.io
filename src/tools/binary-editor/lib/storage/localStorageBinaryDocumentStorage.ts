@@ -7,6 +7,7 @@
  * @module lib/binary-editor/storage/localStorageBinaryDocumentStorage
  */
 
+import { toEpochMs } from "@/core/lib/storage/timestamps";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import type { IBinaryDocumentStorage } from "./interfaces";
@@ -86,8 +87,8 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
     const entry: BinaryDocumentIndexEntry = {
       id: doc.id,
       name: doc.name,
-      updatedAt: typeof doc.metadata.updatedAt === "number" ? doc.metadata.updatedAt : Date.now(),
-      createdAt: typeof doc.metadata.createdAt === "number" ? doc.metadata.createdAt : Date.now(),
+      updatedAt: toEpochMs(doc.metadata.updatedAt),
+      createdAt: toEpochMs(doc.metadata.createdAt),
       isPinned: doc.metadata.isPinned ?? false,
       fileSize: doc.metadata.fileSize,
       fileName: doc.metadata.fileName,

@@ -11,6 +11,7 @@ import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryD
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import { triggerDownload } from "@/core/lib/download";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
+import { toEpochMs } from "@/core/lib/storage/timestamps";
 import {
   BINARY_EDITOR_STORE_NAME,
   BINARY_EDITOR_SNAPSHOTS_STORE,
@@ -268,7 +269,8 @@ export interface DocumentStorageResult {
   id: string;
   name: string;
   size: number;
-  updatedAt: string;
+  /** Epoch milliseconds */
+  updatedAt: number;
 }
 
 /**
@@ -291,7 +293,7 @@ export async function saveDocument(doc: BinaryDocument): Promise<void> {
     data: bytesToBase64(doc.data),
     metadata: {
       ...doc.metadata,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     },
   };
 
@@ -311,10 +313,15 @@ export async function loadDocument(id: string): Promise<BinaryDocument | null> {
   const result = await promisifyRequest(store.get(id));
   if (!result) return null;
 
-  // Deserialize Base64 data back to Uint8Array
+  // Deserialize Base64 data back to Uint8Array; older records carry ISO-string timestamps
   const doc: BinaryDocument = {
     ...result,
     data: base64ToBytes(result.data) || new Uint8Array(0),
+    metadata: {
+      ...result.metadata,
+      updatedAt: toEpochMs(result.metadata.updatedAt),
+      createdAt: toEpochMs(result.metadata.createdAt),
+    },
   };
   return doc;
 }
@@ -344,9 +351,9 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
         id: meta.id,
         name: meta.name,
         size: meta.fileSize,
-        updatedAt: String(meta.updatedAt ?? meta.createdAt),
+        updatedAt: meta.updatedAt ?? meta.createdAt,
       }))
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   const db = await openDatabase();
@@ -358,8 +365,8 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
     name: string;
     metadata: {
       fileSize: number;
-      updatedAt?: string;
-      createdAt: string;
+      updatedAt?: string | number;
+      createdAt: string | number;
     };
   }
 
@@ -367,11 +374,11 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
     id: doc.id,
     name: doc.name,
     size: doc.metadata.fileSize,
-    updatedAt: doc.metadata.updatedAt || doc.metadata.createdAt,
+    updatedAt: toEpochMs(doc.metadata.updatedAt ?? doc.metadata.createdAt),
   }));
 
   // Sort by updatedAt descending
-  results.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  results.sort((a, b) => b.updatedAt - a.updatedAt);
 
   return results;
 }
@@ -403,15 +410,9 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
   }
 
   const results: SerializedBinaryDocument[] = stored.map((doc: StoredDoc) => {
-    // Normalize timestamps - handle both ISO strings and numbers
-    const updatedAt =
-      typeof doc.metadata.updatedAt === "string"
-        ? new Date(doc.metadata.updatedAt).getTime()
-        : (doc.metadata.updatedAt ?? Date.now());
-    const createdAt =
-      typeof doc.metadata.createdAt === "string"
-        ? new Date(doc.metadata.createdAt).getTime()
-        : (doc.metadata.createdAt ?? Date.now());
+    // Older records carry ISO-string timestamps
+    const updatedAt = toEpochMs(doc.metadata.updatedAt);
+    const createdAt = toEpochMs(doc.metadata.createdAt);
 
     return {
       metadata: {
@@ -448,15 +449,9 @@ export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]
   }
 
   const results: BinaryDocumentMetadata[] = stored.map((doc: StoredDoc) => {
-    // Normalize timestamps
-    const updatedAt =
-      typeof doc.metadata.updatedAt === "string"
-        ? new Date(doc.metadata.updatedAt).getTime()
-        : (doc.metadata.updatedAt ?? Date.now());
-    const createdAt =
-      typeof doc.metadata.createdAt === "string"
-        ? new Date(doc.metadata.createdAt).getTime()
-        : (doc.metadata.createdAt ?? Date.now());
+    // Older records carry ISO-string timestamps
+    const updatedAt = toEpochMs(doc.metadata.updatedAt);
+    const createdAt = toEpochMs(doc.metadata.createdAt);
 
     return {
       ...doc.metadata,
@@ -526,7 +521,8 @@ export async function renameDocument(id: string, newName: string): Promise<void>
 export interface RecentFile {
   id: string;
   name: string;
-  openedAt: string;
+  /** Epoch milliseconds */
+  openedAt: number;
 }
 
 /**
@@ -584,7 +580,7 @@ export function createSettingsStorage(storage: IAsyncKeyValueStorage = asyncLoca
       const filtered = recent.filter((f) => f.id !== id);
 
       // Add to front
-      filtered.unshift({ id, name, openedAt: new Date().toISOString() });
+      filtered.unshift({ id, name, openedAt: Date.now() });
 
       // Keep only last 10
       const limited = filtered.slice(0, 10);
@@ -664,7 +660,7 @@ export function addRecentFile(id: string, name: string): void {
   const filtered = recent.filter((f) => f.id !== id);
 
   // Add to front
-  filtered.unshift({ id, name, openedAt: new Date().toISOString() });
+  filtered.unshift({ id, name, openedAt: Date.now() });
 
   // Keep only last 10
   const limited = filtered.slice(0, 10);
