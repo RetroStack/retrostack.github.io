@@ -130,3 +130,43 @@ describe("useBinaryEditor persistence on exit", () => {
     warn.mockRestore();
   });
 });
+
+describe("useBinaryEditor storage injection", () => {
+  it("saves through the injected document storage instead of the module default", async () => {
+    const saveDocument = jest.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0, documentStorage: { saveDocument } }));
+    act(() => {
+      result.current.loadDocument(sampleDocument());
+    });
+    act(() => {
+      result.current.overwrite(0, new Uint8Array([0xaa]));
+    });
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(saveDocument).toHaveBeenCalledTimes(1);
+    expect(mockSaveDocument).not.toHaveBeenCalled();
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("reads and writes display settings through the injected settings storage", async () => {
+    const settingsStorage = {
+      getDisplaySettings: jest.fn().mockResolvedValue(null),
+      setDisplaySettings: jest.fn().mockResolvedValue(undefined),
+      addRecentFile: jest.fn().mockResolvedValue(undefined),
+    };
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0, settingsStorage }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(settingsStorage.getDisplaySettings).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.setDisplaySettings({});
+    });
+
+    expect(settingsStorage.setDisplaySettings).toHaveBeenCalledTimes(1);
+  });
+});

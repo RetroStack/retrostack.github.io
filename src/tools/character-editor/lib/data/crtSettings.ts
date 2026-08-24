@@ -8,6 +8,10 @@
  */
 
 import { CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS } from "../storage/keys";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
+
+/** Persistence takes a storage so tests can inject one; production uses localStorage. */
+const defaultStorage = createLocalStorageWrapper();
 
 /**
  * Pixel aspect ratio presets for different video standards
@@ -64,9 +68,9 @@ export const PIXEL_ASPECT_RATIO_LABELS: Record<PixelAspectRatio, string> = {
 /**
  * Save CRT settings to localStorage
  */
-export function saveCRTSettings(settings: CRTSettings): void {
+export function saveCRTSettings(settings: CRTSettings, storage: IKeyValueStorage = defaultStorage): void {
   try {
-    localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS, JSON.stringify(settings));
+    storage.setItem(CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS, JSON.stringify(settings));
   } catch {
     // Ignore storage errors
   }
@@ -75,9 +79,9 @@ export function saveCRTSettings(settings: CRTSettings): void {
 /**
  * Get saved CRT settings from localStorage
  */
-export function getCRTSettings(): CRTSettings {
+export function getCRTSettings(storage: IKeyValueStorage = defaultStorage): CRTSettings {
   try {
-    const saved = localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS);
+    const saved = storage.getItem(CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS);
     if (saved) {
       const parsed = JSON.parse(saved);
       // Merge with defaults to handle any missing fields

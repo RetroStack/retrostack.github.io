@@ -98,6 +98,10 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET,
   CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS,
 } from "../storage/keys";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
+
+/** Every persistence function takes a storage so tests can inject one; production uses localStorage. */
+const defaultStorage = createLocalStorageWrapper();
 
 export interface CustomColors {
   foreground: string;
@@ -122,9 +126,9 @@ export function getPresetById(id: string): ColorPreset | undefined {
 /**
  * Save the selected preset ID to localStorage
  */
-export function saveSelectedPreset(presetId: string): void {
+export function saveSelectedPreset(presetId: string, storage: IKeyValueStorage = defaultStorage): void {
   try {
-    localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET, presetId);
+    storage.setItem(CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET, presetId);
   } catch {
     // Ignore storage errors
   }
@@ -133,9 +137,9 @@ export function saveSelectedPreset(presetId: string): void {
 /**
  * Get the saved preset ID from localStorage
  */
-export function getSavedPresetId(): string {
+export function getSavedPresetId(storage: IKeyValueStorage = defaultStorage): string {
   try {
-    return localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET) || "classic";
+    return storage.getItem(CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET) || "classic";
   } catch {
     return "classic";
   }
@@ -144,9 +148,9 @@ export function getSavedPresetId(): string {
 /**
  * Save custom colors to localStorage
  */
-export function saveCustomColors(colors: CustomColors): void {
+export function saveCustomColors(colors: CustomColors, storage: IKeyValueStorage = defaultStorage): void {
   try {
-    localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS, JSON.stringify(colors));
+    storage.setItem(CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS, JSON.stringify(colors));
   } catch {
     // Ignore storage errors
   }
@@ -155,9 +159,9 @@ export function saveCustomColors(colors: CustomColors): void {
 /**
  * Get saved custom colors from localStorage
  */
-export function getCustomColors(): CustomColors {
+export function getCustomColors(storage: IKeyValueStorage = defaultStorage): CustomColors {
   try {
-    const saved = localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS);
+    const saved = storage.getItem(CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS);
     if (saved) {
       return JSON.parse(saved);
     }
@@ -195,11 +199,11 @@ export function findPresetIdByColors(colors: CustomColors): string {
 /**
  * Get the current active colors based on saved preset
  */
-export function getActiveColors(): CustomColors {
-  const presetId = getSavedPresetId();
+export function getActiveColors(storage: IKeyValueStorage = defaultStorage): CustomColors {
+  const presetId = getSavedPresetId(storage);
 
   if (presetId === "custom") {
-    return getCustomColors();
+    return getCustomColors(storage);
   }
 
   const preset = getPresetById(presetId);

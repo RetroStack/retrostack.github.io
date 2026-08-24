@@ -9,6 +9,7 @@
  * - Export All button in character editor library
  *
  * The state is persisted in localStorage and survives page refreshes.
+ * Accepts an injected key-value storage for tests.
  *
  * @module hooks/useOwnerMode
  */
@@ -16,13 +17,16 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
+
+const defaultStorage = createLocalStorageWrapper();
 
 /**
- * Get the current owner mode value from localStorage
+ * Read the current owner mode value
  */
-function getSnapshot(): boolean {
+function readOwnerMode(storage: IKeyValueStorage): boolean {
   try {
-    return localStorage.getItem(CORE_STORAGE_KEY_OWNER_MODE) === "true";
+    return storage.getItem(CORE_STORAGE_KEY_OWNER_MODE) === "true";
   } catch {
     return false;
   }
@@ -65,25 +69,26 @@ function subscribe(callback: () => void): () => void {
  * {isOwnerMode && <Button href="/export-all">Export All</Button>}
  * ```
  */
-export function useOwnerMode() {
+export function useOwnerMode(options?: { storage?: IKeyValueStorage }) {
+  const storage = options?.storage ?? defaultStorage;
+  const getSnapshot = useCallback(() => readOwnerMode(storage), [storage]);
   const isOwnerMode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   // Toggle owner mode
   const toggleOwnerMode = useCallback(() => {
     try {
-      const currentValue = localStorage.getItem(CORE_STORAGE_KEY_OWNER_MODE) === "true";
-      const newValue = !currentValue;
+      const newValue = !readOwnerMode(storage);
       if (newValue) {
-        localStorage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
+        storage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
       } else {
-        localStorage.removeItem(CORE_STORAGE_KEY_OWNER_MODE);
+        storage.removeItem(CORE_STORAGE_KEY_OWNER_MODE);
       }
       // Dispatch storage event for same-tab reactivity
       window.dispatchEvent(new StorageEvent("storage", { key: CORE_STORAGE_KEY_OWNER_MODE }));
     } catch {
       // localStorage might not be available
     }
-  }, []);
+  }, [storage]);
 
   return {
     isOwnerMode,

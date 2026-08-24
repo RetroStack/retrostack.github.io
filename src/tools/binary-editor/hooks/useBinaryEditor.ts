@@ -21,10 +21,19 @@ import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
 import {
   indexedDBDocumentStorage,
-  settingsStorage,
+  settingsStorage as defaultSettingsStorage,
   exportDocument,
   exportBytes,
 } from "@/tools/binary-editor/lib/storage/storage";
+
+/** The slice of document storage the editor writes through. */
+export type EditorDocumentStorage = Pick<typeof indexedDBDocumentStorage, "saveDocument">;
+
+/** The slice of settings storage the editor reads and writes. */
+export type EditorSettingsStorage = Pick<
+  typeof defaultSettingsStorage,
+  "getDisplaySettings" | "setDisplaySettings" | "addRecentFile"
+>;
 
 export interface UseBinaryEditorOptions {
   /** Initial document to edit */
@@ -35,6 +44,10 @@ export interface UseBinaryEditorOptions {
   onChange?: (doc: BinaryDocument) => void;
   /** Callback when save completes */
   onSave?: (doc: BinaryDocument) => void;
+  /** Where documents are saved (defaults to the shared IndexedDB); inject a stub in tests */
+  documentStorage?: EditorDocumentStorage;
+  /** Where display settings and recent files live (defaults to localStorage) */
+  settingsStorage?: EditorSettingsStorage;
 }
 
 export interface UseBinaryEditorResult {
@@ -170,6 +183,8 @@ export function useBinaryEditor({
   autoSaveInterval = 30000,
   onChange,
   onSave,
+  documentStorage = indexedDBDocumentStorage,
+  settingsStorage = defaultSettingsStorage,
 }: UseBinaryEditorOptions = {}): UseBinaryEditorResult {
   // Document state
   const [document, setDocument] = useState<BinaryDocument | null>(initialDocument);
@@ -185,7 +200,7 @@ export function useBinaryEditor({
         setDisplaySettingsState(stored);
       }
     });
-  }, []);
+  }, [settingsStorage]);
 
   // Edit operations with undo/redo and history slider support
   const {
@@ -284,7 +299,7 @@ export function useBinaryEditor({
     autoSaveTimerRef.current = setTimeout(async () => {
       try {
         if (document && isDirty) {
-          await indexedDBDocumentStorage.saveDocument({
+          await documentStorage.saveDocument({
             ...document,
             data,
           });
@@ -301,14 +316,14 @@ export function useBinaryEditor({
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [autoSaveInterval, document, isDirty, data, markClean]);
+  }, [autoSaveInterval, document, isDirty, data, markClean, documentStorage]);
 
   // Flush a pending auto-save when the editor unmounts (a client-side route
   // change) or the page unloads. The interval timer alone dropped whatever it
   // had not yet written: the cleanup above only clears it.
-  const latestRef = useRef({ document, data, isDirty });
+  const latestRef = useRef({ document, data, isDirty, documentStorage });
   useEffect(() => {
-    latestRef.current = { document, data, isDirty };
+    latestRef.current = { document, data, isDirty, documentStorage };
   });
   useEffect(() => {
     if (autoSaveInterval <= 0) return;
@@ -316,7 +331,7 @@ export function useBinaryEditor({
     const flush = () => {
       const latest = latestRef.current;
       if (latest.document && latest.isDirty) {
-        indexedDBDocumentStorage.saveDocument({ ...latest.document, data: latest.data }).catch((error) => {
+        latest.documentStorage.saveDocument({ ...latest.document, data: latest.data }).catch((error) => {
           console.error("Auto-save on exit failed:", error);
         });
       }
@@ -361,7 +376,7 @@ export function useBinaryEditor({
         setIsLoading(false);
       }
     },
-    [loadDocument],
+    [loadDocument, settingsStorage],
   );
 
   // New document
@@ -474,11 +489,11 @@ export function useBinaryEditor({
       },
     };
 
-    await indexedDBDocumentStorage.saveDocument(docToSave);
+    await documentStorage.saveDocument(docToSave);
     markClean();
     setBookmarksDirty(false);
     onSave?.(docToSave);
-  }, [document, data, markClean, onSave]);
+  }, [document, data, markClean, onSave, documentStorage]);
 
   // Export document
   const exportFile = useCallback(() => {
@@ -505,7 +520,7 @@ export function useBinaryEditor({
       settingsStorage.setDisplaySettings(newSettings);
       return newSettings;
     });
-  }, []);
+  }, [settingsStorage]);
 
   return {
     // Document state

@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { useOwnerMode } from "../useOwnerMode";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 
 // Storage key used by the hook
 const STORAGE_KEY = "retrostack-owner-mode";
@@ -532,5 +533,22 @@ describe("useOwnerMode", () => {
       expect(keys).toContain("isOwnerMode");
       expect(keys).toContain("toggleOwnerMode");
     });
+  });
+});
+
+describe("useOwnerMode with injected storage", () => {
+  it("reads and toggles through the injected storage, leaving localStorage alone", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(STORAGE_KEY, "true");
+    const { result } = renderHook(() => useOwnerMode({ storage }));
+    expect(result.current.isOwnerMode).toBe(true);
+
+    act(() => {
+      result.current.toggleOwnerMode();
+    });
+
+    expect(result.current.isOwnerMode).toBe(false);
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
