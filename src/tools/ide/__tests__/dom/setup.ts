@@ -21,7 +21,7 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 beforeEach(() => {
   // Order matters: display-store uses zustand's persist middleware, so restoring it
   // writes its key back to localStorage. Reset first, then clear, or every test starts
-  // with a stray "display-settings" entry.
+  // with a stray "retro-asm-ide:display-settings" entry.
   resetAllStores();
   localStorage.clear();
   sessionStorage.clear();

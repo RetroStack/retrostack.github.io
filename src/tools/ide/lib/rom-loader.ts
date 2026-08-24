@@ -9,7 +9,7 @@
  */
 
 import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
-import { loadRom, saveRom, deleteRom, listRomKeys } from "@/tools/ide/lib/persistence";
+import { loadRom, saveRom, deleteRom } from "@/tools/ide/lib/persistence";
 
 /** A ROM the user supplied. Survives deploys; only the user clears it. */
 export const romUserKey = (machineId: string, componentId: string) =>
@@ -26,74 +26,6 @@ export interface RomLoadReport {
   missing: string[];
   /** Human-readable problems worth surfacing (a bad response, a failed cache write). */
   errors: string[];
-}
-
-/** Set once the legacy scan has completed, so later sessions skip it. */
-const MIGRATION_MARKER = "retro-asm-ide:rom-migration";
-
-/** The pre-namespace key shape, `machineId:componentId`: one colon, no prefix. */
-const LEGACY_KEY = /^[^:]+:[^:]+$/;
-
-let migration: Promise<void> | null = null;
-
-/** Test helper — lets a suite exercise migration more than once per module load. */
-export function resetRomMigration(): void {
-  migration = null;
-  try {
-    localStorage.removeItem(MIGRATION_MARKER);
-  } catch {
-    // No storage, nothing to clear.
-  }
-}
-
-function migrationDone(): boolean {
-  try {
-    return localStorage.getItem(MIGRATION_MARKER) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Move pre-namespace records into the user namespace.
- *
- * Existing records are an unknowable mix of user uploads and cached defaults. Treating
- * them all as user overrides mislabels some cached defaults as "Custom" — cosmetic, and
- * the Reset button fixes it. Treating them as cache would silently destroy real uploads.
- * Cosmetic wrongness beats data loss. Only keys of the legacy shape are touched; an
- * override the user has saved since wins over the legacy copy; a record that cannot be
- * read is left where it is.
- */
-async function migrateLegacyKeys(): Promise<void> {
-  if (migrationDone()) return;
-  try {
-    const keys = await listRomKeys();
-    for (const key of keys.filter((k) => LEGACY_KEY.test(k))) {
-      let data: Uint8Array | null;
-      try {
-        data = await loadRom(key);
-      } catch {
-        continue;
-      }
-      if (data) {
-        const target = `rom-user:${key}`;
-        if ((await loadRom(target)) === null) await saveRom(target, data);
-      }
-      await deleteRom(key);
-    }
-    try {
-      localStorage.setItem(MIGRATION_MARKER, "1");
-    } catch {
-      // Then the scan runs again next session; it is idempotent.
-    }
-  } catch {
-    // Best-effort: without the marker, the next session tries again.
-  }
-}
-
-/** Once per session; a load that arrives while the scan runs waits for the same pass. */
-function ensureMigrated(): Promise<void> {
-  return (migration ??= migrateLegacyKeys());
 }
 
 /** Reject an "ok" response that is plainly not a ROM — a SPA 404 page, or an empty body. */
@@ -115,8 +47,6 @@ export async function loadMachineRoms(
   config: MachineConfig,
   sendToWorker: (componentId: string, data: Uint8Array) => void,
 ): Promise<RomLoadReport> {
-  await ensureMigrated();
-
   const report: RomLoadReport = { loaded: [], missing: [], errors: [] };
 
   // ROMs are independent of one another; fetching them in sequence made machine load

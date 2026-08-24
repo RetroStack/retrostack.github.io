@@ -1,6 +1,6 @@
 /**
  * Referential-stability guards on the stores the worker drives per frame, plus the
- * display-store key migration.
+ * display-store's handling of persisted versions.
  */
 import "./setup";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
@@ -81,24 +81,7 @@ describe("cassette store", () => {
   });
 });
 
-describe("display-store key migration", () => {
-  it("adopts preferences stored under the old unprefixed key", async () => {
-    // A plain rename would silently reset everyone's display settings: zustand's
-    // `migrate` only runs when a record already exists under the NEW name.
-    localStorage.setItem(
-      "display-settings",
-      JSON.stringify({ state: { crtEffects: false, screenScale: 4, phosphorType: "amber", fontSize: 20 }, version: 0 }),
-    );
-
-    jest.resetModules();
-    const { useDisplayStore } = await import("@/tools/ide/store/display-store");
-
-    expect(useDisplayStore.getState().phosphorType).toBe("amber");
-    expect(useDisplayStore.getState().screenScale).toBe(4);
-    // ...and the legacy key is cleaned up so this happens once.
-    expect(localStorage.getItem("display-settings")).toBeNull();
-    expect(localStorage.getItem("retro-asm-ide:display-settings")).not.toBeNull();
-  });
+describe("display-store persistence", () => {
 
   it("uses the namespaced key for new writes", async () => {
     jest.resetModules();

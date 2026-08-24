@@ -223,6 +223,10 @@ function isBuildAsset(url) {
  * the build that produced it.
  */
 function isRouteDataPayload(url) {
+  // Next 16's static export still writes these as .txt - both the per-route
+  // `index.txt` and the `__next.*.txt` segment files - and the client router
+  // requests `.txt`; the `.rsc` files under .next/server are build-side names
+  // that never reach the export.
   return url.pathname.endsWith(".txt");
 }
 

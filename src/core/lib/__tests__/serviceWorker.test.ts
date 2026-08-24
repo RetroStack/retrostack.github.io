@@ -198,6 +198,21 @@ describe("public/sw.js", () => {
     expect(await response!.text()).toBe("body of /");
   });
 
+  it.each(["/tools/index.txt", "/tools/__next._tree.txt"])(
+    "serves the router data payload %s network-first, so a new build's chunk paths win over the cached copy",
+    async (path) => {
+      loadWorker();
+      await install();
+      await dispatchFetch(makeRequest(path));
+      fetchMock.mockResolvedValueOnce(new Response("fresh build", { status: 200 }));
+
+      const { response } = await dispatchFetch(makeRequest(path));
+
+      expect(await response!.text()).toBe("fresh build");
+      expect(await (await caches.match(path))!.text()).toBe("fresh build");
+    },
+  );
+
   it("stores content-hashed assets in a cache that is not keyed by build", async () => {
     const { source } = loadWorker();
     await dispatchFetch(makeRequest("/_next/static/chunks/app-abc123.js"));

@@ -33,37 +33,6 @@ interface DisplayState {
 /** Every other key in the app carries this prefix; this one did not, so it collided with
  *  any other app served from the same origin. */
 const DISPLAY_STORAGE_KEY = "retro-asm-ide:display-settings";
-const LEGACY_DISPLAY_KEY = "display-settings";
-
-/**
- * Renaming a persist key does not migrate anything — zustand's `migrate` only runs when a
- * record already exists under the *new* name, so a plain rename would silently reset
- * everyone's display preferences. This reads the legacy key once and then removes it.
- */
-const legacyAwareStorage: Storage = {
-  get length() {
-    return localStorage.length;
-  },
-  key: (i) => localStorage.key(i),
-  clear: () => localStorage.clear(),
-  removeItem: (k) => localStorage.removeItem(k),
-  setItem: (k, v) => localStorage.setItem(k, v),
-  getItem: (k) => {
-    const current = localStorage.getItem(k);
-    if (current !== null) return current;
-    if (k !== DISPLAY_STORAGE_KEY) return null;
-    const legacy = localStorage.getItem(LEGACY_DISPLAY_KEY);
-    if (legacy === null) return null;
-    try {
-      localStorage.setItem(k, legacy);
-      localStorage.removeItem(LEGACY_DISPLAY_KEY);
-    } catch {
-      // Read-only storage — still return the value so preferences survive this session.
-    }
-    return legacy;
-  },
-};
-
 export const useDisplayStore = create<DisplayState>()(
   persist(
     (set) => ({
@@ -92,7 +61,7 @@ export const useDisplayStore = create<DisplayState>()(
       // never seen — a rollback after a future change — gets the defaults, not a blind cast.
       migrate: (persisted, version) =>
         version === 0 ? (persisted as Partial<DisplayState>) : ({} as Partial<DisplayState>),
-      storage: createJSONStorage(() => legacyAwareStorage),
+      storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         crtEffects: state.crtEffects,
         screenScale: state.screenScale,
