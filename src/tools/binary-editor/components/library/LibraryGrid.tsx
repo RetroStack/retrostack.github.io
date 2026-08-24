@@ -2,13 +2,8 @@
  * Binary Editor Library Grid Component
  *
  * Grid layout for displaying binary documents in the library.
- * Features:
- * - Responsive grid layout
- * - Grid and list view modes
- * - Selection mode for bulk operations
- * - Loading skeleton
- * - Empty state
- * - Error state
+ * Uses LibraryGridBase for the shared structure (error, loading, empty,
+ * grid and list branches) with binary-editor-specific cards.
  *
  * @module components/binary-editor/library/LibraryGrid
  */
@@ -16,13 +11,12 @@
 
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
-import { ErrorIcon } from "@/core/components/icons/StatusIcons";
-import { CheckboxIcon } from "@/core/components/icons/UIIcons";
+import { LibraryGridBase, LibraryListSkeleton, type ViewMode } from "@/core/library/components/LibraryGridBase";
 
 /**
  * View mode options
  */
-export type LibraryViewMode = "grid" | "list";
+export type LibraryViewMode = ViewMode;
 
 export interface LibraryGridProps {
   /** Documents to display */
@@ -55,8 +49,6 @@ export interface LibraryGridProps {
   onEditMetadata?: (id: string) => void;
   /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
   onOpenInCharacterEditor?: (id: string) => void;
-  /** Callback when filters should be cleared (for empty filtered state) */
-  onClearFilters?: () => void;
   /** Callback when open file is clicked (for empty card) */
   onOpenFile?: () => void;
   /** Callback when create new is clicked (for empty card) */
@@ -105,77 +97,7 @@ function LibraryCardSkeleton() {
   );
 }
 
-/**
- * List skeleton row
- */
-function LibraryListSkeleton() {
-  return (
-    <div className="flex items-center gap-4 p-3 bg-retro-dark/50 rounded border border-retro-grid/30 animate-pulse">
-      <div className="w-6 h-6 bg-retro-grid/20 rounded" />
-      <div className="flex-1">
-        <div className="h-4 bg-retro-grid/30 rounded w-48" />
-        <div className="h-3 bg-retro-grid/20 rounded w-32 mt-1" />
-      </div>
-      <div className="h-3 w-16 bg-retro-grid/20 rounded" />
-      <div className="h-3 w-20 bg-retro-grid/20 rounded" />
-    </div>
-  );
-}
-
-/**
- * Empty state component
- */
-function EmptyState({
-  hasFilters,
-  onClearFilters,
-  onOpenFile,
-  onCreate,
-}: {
-  hasFilters: boolean;
-  onClearFilters?: () => void;
-  onOpenFile?: () => void;
-  onCreate?: () => void;
-}) {
-  if (hasFilters) {
-    return (
-      <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
-        <CheckboxIcon className="w-12 h-12 text-gray-600 mb-4" />
-        <p className="text-gray-400 mb-2">No documents match your filters</p>
-        {onClearFilters && (
-          <button
-            onClick={onClearFilters}
-            className="text-sm text-retro-cyan hover:text-retro-cyan/80 transition-colors"
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="col-span-full">
-      <LibraryCardEmpty onOpen={onOpenFile} onCreate={onCreate} />
-    </div>
-  );
-}
-
-/**
- * Error state component
- */
-function ErrorState({ error, onRetry }: { error: string; onRetry?: () => void }) {
-  return (
-    <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
-      <ErrorIcon className="w-12 h-12 text-red-500 mb-4" />
-      <p className="text-red-400 mb-2">{error}</p>
-      {onRetry && (
-        <button onClick={onRetry} className="text-sm text-retro-cyan hover:text-retro-cyan/80 transition-colors">
-          Try again
-        </button>
-      )}
-    </div>
-  );
-}
+const GRID_CLASS = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4";
 
 /**
  * Grid layout for displaying binary documents
@@ -196,102 +118,57 @@ export function LibraryGrid({
   onRename,
   onEditMetadata,
   onOpenInCharacterEditor,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onClearFilters,
   onOpenFile,
   onCreate,
   onRetry,
   showEmptyCard = true,
 }: LibraryGridProps) {
-  // Show error state
-  if (error) {
-    return (
-      <div className="grid grid-cols-1 gap-4">
-        <ErrorState error={error} onRetry={onRetry} />
-      </div>
-    );
+  // The library page renders its own empty state and passes showEmptyCard
+  // false; an empty, card-less document list then renders nothing at all.
+  if (!error && !loading && documents.length === 0 && !showEmptyCard) {
+    return null;
   }
 
-  // Show loading skeletons
-  if (loading) {
-    if (viewMode === "list") {
-      return (
-        <div className="space-y-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <LibraryListSkeleton key={i} />
-          ))}
-        </div>
-      );
-    }
-
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <LibraryCardSkeleton key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  // Show empty state
-  if (documents.length === 0 && showEmptyCard) {
-    return (
-      <div className="grid grid-cols-1 gap-4">
-        <EmptyState hasFilters={false} onOpenFile={onOpenFile} onCreate={onCreate} />
-      </div>
-    );
-  }
-
-  // List view
-  if (viewMode === "list") {
-    return (
-      <div className="space-y-2">
-        {documents.map((doc) => {
-          const isSelected = selectedIds.has(doc.metadata.id);
-
-          return (
-            <LibraryCardCompact
-              key={doc.metadata.id}
-              document={doc}
-              isSelected={isSelected}
-              selectionMode={selectionMode}
-              onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
-              onClick={onOpen ? () => onOpen(doc.metadata.id) : undefined}
-              onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
-              onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
-            />
-          );
-        })}
-      </div>
-    );
-  }
-
-  // Grid view
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {documents.map((doc) => {
-        const isSelected = selectedIds.has(doc.metadata.id);
-
-        return (
-          <LibraryCard
-            key={doc.metadata.id}
-            document={doc}
-            isSelected={isSelected}
-            selectionMode={selectionMode}
-            onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
-            onEdit={onOpen ? () => onOpen(doc.metadata.id) : undefined}
-            onExport={onExport ? () => onExport(doc.metadata.id) : undefined}
-            onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
-            onDuplicate={onDuplicate ? () => onDuplicate(doc.metadata.id) : undefined}
-            onRename={onRename ? () => onRename(doc.metadata.id) : undefined}
-            onEditMetadata={onEditMetadata ? () => onEditMetadata(doc.metadata.id) : undefined}
-            onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
-            onOpenInCharacterEditor={
-              onOpenInCharacterEditor ? () => onOpenInCharacterEditor(doc.metadata.id) : undefined
-            }
-          />
-        );
-      })}
-    </div>
+    <LibraryGridBase<SerializedBinaryDocument>
+      items={documents}
+      viewMode={viewMode}
+      loading={loading}
+      error={error}
+      skeletonCount={{ grid: 8, list: 8 }}
+      getItemId={(doc) => doc.metadata.id}
+      renderGridSkeleton={() => <LibraryCardSkeleton />}
+      renderListSkeleton={() => <LibraryListSkeleton />}
+      onRetry={onRetry}
+      gridClassName={GRID_CLASS}
+      renderEmptyState={() => <LibraryCardEmpty onOpen={onOpenFile} onCreate={onCreate} />}
+      renderCompactCard={(doc) => (
+        <LibraryCardCompact
+          document={doc}
+          isSelected={selectedIds.has(doc.metadata.id)}
+          selectionMode={selectionMode}
+          onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
+          onClick={onOpen ? () => onOpen(doc.metadata.id) : undefined}
+          onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
+          onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
+        />
+      )}
+      renderCard={(doc) => (
+        <LibraryCard
+          document={doc}
+          isSelected={selectedIds.has(doc.metadata.id)}
+          selectionMode={selectionMode}
+          onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
+          onEdit={onOpen ? () => onOpen(doc.metadata.id) : undefined}
+          onExport={onExport ? () => onExport(doc.metadata.id) : undefined}
+          onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
+          onDuplicate={onDuplicate ? () => onDuplicate(doc.metadata.id) : undefined}
+          onRename={onRename ? () => onRename(doc.metadata.id) : undefined}
+          onEditMetadata={onEditMetadata ? () => onEditMetadata(doc.metadata.id) : undefined}
+          onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
+          onOpenInCharacterEditor={onOpenInCharacterEditor ? () => onOpenInCharacterEditor(doc.metadata.id) : undefined}
+        />
+      )}
+    />
   );
 }

@@ -464,7 +464,6 @@ export function Page() {
                 onEditMetadata={itemActions.handleEditMetadata}
                 onTogglePin={itemActions.handleTogglePinned}
                 onOpenInCharacterEditor={handleOpenInCharacterEditor}
-                onClearFilters={library.clearFilters}
                 onOpenFile={handleOpenFile}
                 onCreate={handleCreate}
                 onRetry={library.refresh}
