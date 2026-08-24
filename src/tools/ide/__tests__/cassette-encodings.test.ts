@@ -5,8 +5,20 @@
  * not decode their own output. Every encoder is the inverse of its decoder or it is
  * useless, so that is exactly what these assert.
  */
-import * as enc from "@/tools/ide/lib/core/emulator/cassette/encodings";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import { kcsEncode, kcsDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/kcs";
+import { cutsEncode, cutsDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/cuts";
+import { bbcMicroEncode, bbcMicroDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/bbc-micro-encoding";
+import { acornAtomEncode, acornAtomDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/acorn-atom-encoding";
+import { msxEncode, msxDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/msx-encoding";
+import { basicodeEncode, basicodeDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/basicode-encoding";
+import { dragonCocoEncode, dragonCocoDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/dragon-coco-encoding";
+import { spectrumEncode, spectrumDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/zx-spectrum-encoding";
+import { c64Encode, c64Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/c64-encoding";
+import { atariEncode, atariDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/atari-encoding";
+import { apple2Encode, apple2Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/apple2-encoding";
+import { cosmacEncode, cosmacDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/cosmac-encoding";
+import { ti99Encode, ti99Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/ti99-encoding";
 
 /** TRS-80 Model I clock; the encoders scale their reference timings to it. */
 const CLOCK_HZ = 1_774_080;
@@ -20,40 +32,25 @@ interface Codec {
   decode: Decoder;
 }
 
-const registry = enc as unknown as Record<string, Encoder | Decoder>;
-
 const CODECS: Codec[] = [
-  "kcs",
-  "cuts",
-  "bbcMicro",
-  "acornAtom",
-  "msx",
-  "basicode",
-  "dragonCoco",
-  "spectrum",
-  "c64",
-  "atari",
-  "apple2",
-  "cosmac",
-].map((name) => ({
-  name,
-  encode: registry[`${name}Encode`] as Encoder,
-  decode: registry[`${name}Decode`] as Decoder,
-}));
+  { name: "kcs", encode: kcsEncode, decode: kcsDecode },
+  { name: "cuts", encode: cutsEncode, decode: cutsDecode },
+  { name: "bbcMicro", encode: bbcMicroEncode, decode: bbcMicroDecode },
+  { name: "acornAtom", encode: acornAtomEncode, decode: acornAtomDecode },
+  { name: "msx", encode: msxEncode, decode: msxDecode },
+  { name: "basicode", encode: basicodeEncode, decode: basicodeDecode },
+  { name: "dragonCoco", encode: dragonCocoEncode, decode: dragonCocoDecode },
+  { name: "spectrum", encode: spectrumEncode, decode: spectrumDecode },
+  { name: "c64", encode: c64Encode, decode: c64Decode },
+  { name: "atari", encode: atariEncode, decode: atariDecode },
+  { name: "apple2", encode: apple2Encode, decode: apple2Decode },
+  { name: "cosmac", encode: cosmacEncode, decode: cosmacDecode },
+];
 
 /** Bytes chosen to exercise every bit position, both parities, and the extremes. */
 function sample(n: number): Uint8Array {
   return new Uint8Array(Array.from({ length: n }, (_, i) => (i * 13 + 1) & 0xff));
 }
-
-describe("every codec is exported", () => {
-  for (const codec of CODECS) {
-    it(`${codec.name} has an encoder and a decoder`, () => {
-      expect(typeof codec.encode).toBe("function");
-      expect(typeof codec.decode).toBe("function");
-    });
-  }
-});
 
 describe("decode(encode(x)) === x", () => {
   for (const codec of CODECS) {
@@ -83,7 +80,7 @@ describe("TI-99 records", () => {
   // original length. That is the format, not a defect — the payload must still be intact.
   it("returns a padded 64-byte record containing the payload", () => {
     const data = sample(8);
-    const back = enc.ti99Decode(enc.ti99Encode(data, CLOCK_HZ), CLOCK_HZ);
+    const back = ti99Decode(ti99Encode(data, CLOCK_HZ), CLOCK_HZ);
     expect(back.length).toBe(64);
     expect([...back.slice(0, 8)]).toEqual([...data]);
     expect([...back.slice(8)].every((b) => b === 0)).toBe(true);
@@ -91,7 +88,7 @@ describe("TI-99 records", () => {
 
   it("round-trips a full record exactly", () => {
     const data = sample(64);
-    const back = enc.ti99Decode(enc.ti99Encode(data, CLOCK_HZ), CLOCK_HZ);
+    const back = ti99Decode(ti99Encode(data, CLOCK_HZ), CLOCK_HZ);
     expect([...back]).toEqual([...data]);
   });
 });
@@ -102,6 +99,6 @@ describe("large payloads do not blow the call stack", () => {
     // size produces hundreds of thousands of transitions, and spreading that many
     // arguments throws RangeError.
     const data = sample(16 * 1024);
-    expect(() => enc.spectrumEncode(data, CLOCK_HZ)).not.toThrow();
+    expect(() => spectrumEncode(data, CLOCK_HZ)).not.toThrow();
   });
 });
