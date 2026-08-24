@@ -12,7 +12,7 @@
  * - Ellipse: Ellipse shapes (outline/filled)
  * - Fill: Flood fill tool
  *
- * @module components/character-editor/editor/DrawingToolbar
+ * @module tools/character-editor/views/edit/components/DrawingToolbar
  */
 "use client";
 

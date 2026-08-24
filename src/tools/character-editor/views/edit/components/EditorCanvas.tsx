@@ -12,12 +12,12 @@
  * - Batch editing mode with mixed-pixel visualization
  * - Overlay layer for tracing from another character set
  *
- * @module components/character-editor/editor/EditorCanvas
+ * @module tools/character-editor/views/edit/components/EditorCanvas
  */
 "use client";
 
 import { useMemo, useCallback, useRef, useState, useEffect } from "react";
-import { CharacterDisplay } from "../character/CharacterDisplay";
+import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { NoCharacterIcon } from "@/core/components/icons/UIIcons";
 import { usePinchZoom } from "@/core/hooks/usePinchZoom";

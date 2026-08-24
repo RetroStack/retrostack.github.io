@@ -77,6 +77,7 @@ src/
 │   │       ├── Page.tsx    # Main view (injected into route)
 │   │       └── edit/
 │   │           ├── Page.tsx
+│   │           ├── components/ # Page-specific components
 │   │           └── modals/ # Page-specific modals
 │   ├── binary-editor/
 │   ├── ide/                # Assembly IDE suite (imported from the Z80 app)

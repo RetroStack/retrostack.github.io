@@ -12,7 +12,7 @@
  *
  * Uses ResponsiveToolbar internally for adaptive layout.
  *
- * @module components/character-editor/editor/TransformToolbar
+ * @module tools/character-editor/views/edit/components/TransformToolbar
  */
 "use client";
 

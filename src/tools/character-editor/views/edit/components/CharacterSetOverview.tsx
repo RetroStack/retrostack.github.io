@@ -11,7 +11,7 @@
  * - Collapsible panel support
  * - Auto-scrolls to keep selected character visible
  *
- * @module components/character-editor/character/CharacterSetOverview
+ * @module tools/character-editor/views/edit/components/CharacterSetOverview
  */
 "use client";
 

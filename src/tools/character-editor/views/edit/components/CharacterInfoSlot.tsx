@@ -4,7 +4,7 @@
  * Displays character-specific information in the editor header.
  * Shows character index, ASCII representation, and control character info.
  *
- * @module tools/character-editor/components/editor/CharacterInfoSlot
+ * @module tools/character-editor/views/edit/components/CharacterInfoSlot
  */
 "use client";
 

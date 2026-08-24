@@ -25,12 +25,12 @@ import Link from "next/link";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
-import { EditorCanvas } from "@/tools/character-editor/components/editor/EditorCanvas";
-import { EditorSidebar } from "@/tools/character-editor/components/editor/EditorSidebar";
-import { CharacterInfoSlot } from "@/tools/character-editor/components/editor/CharacterInfoSlot";
-import { EditorViewportControls } from "@/tools/character-editor/components/editor/EditorViewportControls";
-import { KeyboardShortcutsDisplay } from "@/tools/character-editor/components/editor/EditorFooter";
-import { TransformToolbar } from "@/tools/character-editor/components/editor/TransformToolbar";
+import { EditorCanvas } from "@/tools/character-editor/views/edit/components/EditorCanvas";
+import { EditorSidebar } from "@/tools/character-editor/views/edit/components/EditorSidebar";
+import { CharacterInfoSlot } from "@/tools/character-editor/views/edit/components/CharacterInfoSlot";
+import { EditorViewportControls } from "@/tools/character-editor/views/edit/components/EditorViewportControls";
+import { KeyboardShortcutsDisplay } from "@/tools/character-editor/views/edit/components/EditorFooter";
+import { TransformToolbar } from "@/tools/character-editor/views/edit/components/TransformToolbar";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import {
   CharacterContextMenu,
@@ -82,7 +82,7 @@ import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { useToast } from "@/core/components/toast/useToast";
-import { DrawingToolbar } from "@/tools/character-editor/components/editor/DrawingToolbar";
+import { DrawingToolbar } from "@/tools/character-editor/views/edit/components/DrawingToolbar";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 
 /**

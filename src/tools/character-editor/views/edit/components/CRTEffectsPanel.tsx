@@ -5,7 +5,7 @@
  * Features toggle switches for each effect with intensity sliders
  * and a dropdown for pixel aspect ratio selection.
  *
- * @module components/character-editor/editor/CRTEffectsPanel
+ * @module tools/character-editor/views/edit/components/CRTEffectsPanel
  */
 "use client";
 

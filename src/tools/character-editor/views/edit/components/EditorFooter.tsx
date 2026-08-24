@@ -4,7 +4,7 @@
  * Displays keyboard shortcuts for the character editor in a horizontal layout.
  * Used by EditorPageLayout's statusBarProps.
  *
- * @module tools/character-editor/components/editor/EditorFooter
+ * @module tools/character-editor/views/edit/components/EditorFooter
  */
 "use client";
 

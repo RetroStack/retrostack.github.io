@@ -9,7 +9,7 @@
  * Used in TransformToolbar to show the effect of transforms
  * before applying them.
  *
- * @module components/character-editor/editor/TransformPreview
+ * @module tools/character-editor/views/edit/components/TransformPreview
  */
 "use client";
 

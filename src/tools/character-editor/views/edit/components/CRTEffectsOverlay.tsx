@@ -4,7 +4,7 @@
  * Wraps content and applies CRT simulation effects based on settings.
  * Uses CSS classes and custom properties for GPU-accelerated effects.
  *
- * @module components/character-editor/editor/CRTEffectsOverlay
+ * @module tools/character-editor/views/edit/components/CRTEffectsOverlay
  */
 "use client";
 

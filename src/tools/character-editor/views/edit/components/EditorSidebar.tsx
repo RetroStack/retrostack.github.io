@@ -12,13 +12,13 @@
  * - Context menu support
  * - Batch selection with select all/none
  *
- * @module components/character-editor/editor/EditorSidebar
+ * @module tools/character-editor/views/edit/components/EditorSidebar
  */
 "use client";
 
 import { useCallback, useState } from "react";
-import { InteractiveCharacterGrid } from "../character/CharacterGrid";
-import { CharacterSetOverview } from "../character/CharacterSetOverview";
+import { InteractiveCharacterGrid } from "@/tools/character-editor/components/character/CharacterGrid";
+import { CharacterSetOverview } from "./CharacterSetOverview";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { useSelectionMode } from "@/tools/character-editor/hooks/useSelectionMode";
 import { SelectionModeBar } from "@/core/components/SelectionModeBar";

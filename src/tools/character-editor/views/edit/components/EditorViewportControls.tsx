@@ -4,7 +4,7 @@
  * Combined zoom controls and color preset selector for the editor header.
  * Designed for use in the EditorPageLayout headerControlsSlot.
  *
- * @module tools/character-editor/components/editor/EditorViewportControls
+ * @module tools/character-editor/views/edit/components/EditorViewportControls
  */
 "use client";
 
