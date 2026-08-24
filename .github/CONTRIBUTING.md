@@ -23,7 +23,7 @@ Please be respectful and constructive in all interactions. We welcome contributo
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 24+ (see `.nvmrc`)
 - npm
 - Git
 

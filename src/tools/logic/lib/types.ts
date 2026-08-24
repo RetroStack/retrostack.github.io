@@ -1,5 +1,5 @@
 /**
- * Core type definitions for the WebGAL logic simulation system
+ * Core type definitions for the logic simulation system
  */
 
 import { DeviceDefinition } from "@/tools/logic/lib/devices";

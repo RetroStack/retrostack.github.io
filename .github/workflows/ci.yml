@@ -68,7 +68,7 @@ jobs:
       #                          workflow rather than the merge gate.
       #   npm run test:visual  - every committed baseline under
       #                          e2e/*-snapshots/ carries a "-darwin" suffix
-      #                          (99 of them). They cannot match on
+      #                          (345 of them). They cannot match on
       #                          ubuntu-latest, so this would fail on every
       #                          run until Linux baselines are generated.
       #

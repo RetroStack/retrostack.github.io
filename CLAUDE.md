@@ -27,7 +27,7 @@ npm run typecheck    # TypeScript checking
 npm run lint         # ESLint
 npm run test         # Jest unit tests
 npm run test:e2e     # Playwright e2e tests
-npm run validate     # Full validation (lint + typecheck + tests)
+npm run validate     # Full validation (typecheck + lint + coverage + e2e + visual)
 ```
 
 ## Project Structure
@@ -46,10 +46,12 @@ src/
 │
 ├── core/                   # SHARED code (reusable across entire app)
 │   ├── components/         # Reusable UI primitives (Button, Modal, icons/, library/)
-│   ├── editor/             # Editor system (co-located components, hooks, lib)
-│   │   ├── components/     # Editor UI (EditorPageLayout, DirtyIndicator, etc.)
-│   │   ├── hooks/          # Editor hooks (useEditorDocumentActions, usePinchZoom)
-│   │   └── lib/            # Editor types and utilities
+│   ├── editor/             # Editor system (co-located layout, sections, components, hooks, lib)
+│   │   ├── layout/         # EditorPageLayout + large/small-screen compositions
+│   │   ├── sections/       # EditorDocumentHeader, EditorHistorySlider, EditorStatusBar
+│   │   ├── components/     # DirtyIndicator, ReadOnlyBadge, ToolbarButton, ToolbarSeparator
+│   │   ├── hooks/          # useEditorDocumentActions, useHistoryBase
+│   │   └── lib/            # Editor types, document-action catalogue
 │   ├── hooks/              # Shared hooks (useDropdown, useModalManager, etc.)
 │   ├── library/            # Shared library UI, hooks, layout and lib
 │   └── lib/                # Shared utilities (constants, storage/, filters/)
@@ -153,7 +155,7 @@ import { EditView } from "@/tools/character-editor/views/edit/EditView";
 
 ## Component Patterns
 
-- Use `forwardRef` for ref forwarding
+- Accept `ref` as a plain prop (React 19); `forwardRef` is only needed to stay compatible with code that still calls it
 - Extend HTML attributes for flexibility
 - Use `useOutsideClick` for dropdowns/menus
 - Use `ToggleSwitch` instead of checkboxes
@@ -253,7 +255,8 @@ For full-page editor tools, use the shared editor components organized in `src/c
 |-----------|---------|
 | `DirtyIndicator` | Pulsing indicator for unsaved changes |
 | `ReadOnlyBadge` | Badge for read-only documents |
-| `ToolbarSection` | Collapsible section for organizing toolbar items |
+| `ToolbarButton` | Shared toolbar button with tooltip, shortcut hint and active state |
+| `ToolbarSeparator` | Orientation-aware separator, optionally labelled |
 
 ### useEditorDocumentActions Hook
 
@@ -382,7 +385,7 @@ const responsiveConfig: EditorResponsiveConfig = {
 ### New UI Component
 
 1. Create in `/src/core/components/`
-2. Use `forwardRef` for ref forwarding
+2. Accept `ref` as a plain prop (React 19 - no `forwardRef` needed)
 3. Extend HTML attributes
 
 ## Key Files

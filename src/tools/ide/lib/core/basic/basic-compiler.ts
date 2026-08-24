@@ -1,6 +1,6 @@
 /**
  * BASIC compiler service — high-level entry point for compiling BASIC source.
- * Analogous to src/lib/assembler-service.ts for assembly.
+ * Analogous to src/tools/ide/lib/assembler-service.ts for assembly.
  */
 
 import type { BasicCompileResult } from "@/tools/ide/lib/types/basic";

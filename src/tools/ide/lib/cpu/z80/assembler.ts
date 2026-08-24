@@ -44,7 +44,7 @@ const CB_SHIFTS: Record<string, number> = {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// A structural subset of the canonical Operand in @/types/assembler, kept local because
+// A structural subset of the canonical Operand in @/tools/ide/lib/types/assembler, kept local because
 // this table is also driven directly by unit tests with hand-built operand literals.
 type Operand = { type: string; value: string | number; inner?: string | number };
 

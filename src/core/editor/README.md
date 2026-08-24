@@ -53,10 +53,8 @@ src/core/editor/
 ├── components/
 │   ├── DirtyIndicator.tsx
 │   ├── ReadOnlyBadge.tsx
-│   ├── ToolbarSection.tsx
 │   ├── ToolbarButton.tsx      # Shared toolbar button
-│   ├── ToolbarSeparator.tsx   # Orientation-aware separator
-│   └── EditorToolbar.tsx      # Configuration-driven toolbar
+│   └── ToolbarSeparator.tsx   # Orientation-aware separator
 └── hooks/
     ├── useEditorDocumentActions.ts
     └── useHistoryBase.ts      # Core undo/redo hook
@@ -385,57 +383,6 @@ import { ToolbarSeparator, ToolbarLabel } from "@/core/editor/components/Toolbar
 <ToolbarLabel>Drawing</ToolbarLabel>
 ```
 
-### EditorToolbar
-
-Configuration-driven toolbar component supporting sections, collapsible groups, and custom layouts.
-
-```tsx
-import { EditorToolbar } from "@/core/editor/components/EditorToolbar";
-import type { ToolbarConfig } from "@/core/editor/lib/toolbarTypes";
-
-const toolbarConfig: ToolbarConfig = {
-  sections: [
-    {
-      id: "drawing",
-      title: "Drawing",
-      collapsible: true,
-      defaultExpanded: true,
-      items: [
-        {
-          id: "pencil",
-          label: "Pencil",
-          tooltip: "Draw pixels",
-          shortcut: "P",
-          icon: <PencilIcon />,
-          onClick: () => setTool("pencil"),
-          active: tool === "pencil",
-          activeColor: "amber",
-        },
-        {
-          id: "brush",
-          label: "Brush",
-          tooltip: "Paint with brush",
-          shortcut: "B",
-          icon: <BrushIcon />,
-          onClick: () => setTool("brush"),
-          active: tool === "brush",
-        },
-      ],
-    },
-    {
-      id: "shapes",
-      title: "Shapes",
-      items: [...],
-    },
-  ],
-  orientation: "vertical",  // or "horizontal"
-  showSectionTitles: true,
-  ariaLabel: "Drawing tools",
-};
-
-<EditorToolbar {...toolbarConfig} />
-```
-
 ### DirtyIndicator
 
 Pulsing indicator for unsaved changes.
@@ -465,23 +412,6 @@ import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
 |------|------|---------|-------------|
 | `label` | `string` | `"Read-only"` | Badge text |
 
-### ToolbarSection
-
-Collapsible section for organizing toolbar items.
-
-```tsx
-import { ToolbarSection } from "@/core/editor/components/ToolbarSection";
-
-<ToolbarSection
-  id="drawing-tools"
-  title="Drawing Tools"
-  defaultExpanded={true}
-  collapsible={true}
->
-  <ToolbarButton ... />
-  <ToolbarButton ... />
-</ToolbarSection>
-```
 
 ---
 
