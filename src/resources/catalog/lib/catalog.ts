@@ -12,6 +12,8 @@ import { LOGIC_COMPONENTS } from "./data/logic";
 import { ROM_COMPONENTS } from "./data/rom";
 import { SRAM_COMPONENTS } from "./data/sram";
 import { DRAM_COMPONENTS } from "./data/dram";
+import { CPU_COMPONENTS } from "./data/cpu";
+import { SUPPORT_COMPONENTS } from "./data/support";
 import { buildReplacementIndex } from "./replacements";
 import type { ComponentCategory, ComponentEntry } from "./types";
 
@@ -21,6 +23,8 @@ export const ALL_COMPONENTS: ComponentEntry[] = [
   ...ROM_COMPONENTS,
   ...SRAM_COMPONENTS,
   ...DRAM_COMPONENTS,
+  ...CPU_COMPONENTS,
+  ...SUPPORT_COMPONENTS,
 ];
 
 /** Display labels for the categories, in presentation order. */

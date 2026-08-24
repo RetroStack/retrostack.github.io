@@ -10,6 +10,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
+import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 
 /** Display names for device categories */
@@ -204,6 +205,24 @@ export function Page() {
           <span style={{ color: "#888", fontSize: 14 }}>
             {selectedDevice.showcase.description}
           </span>
+        )}
+
+        {selectedDevice && CATALOG_SLUGS.has(selectedDevice.deviceType.toLowerCase()) && (
+          <a
+            href={`/resources/components/${selectedDevice.deviceType.toLowerCase()}`}
+            style={{
+              marginLeft: "auto",
+              color: "#00f5ff",
+              fontSize: 13,
+              textDecoration: "none",
+              border: "1px solid #00f5ff44",
+              borderRadius: 6,
+              padding: "6px 10px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            View in Component Catalog →
+          </a>
         )}
       </div>
 

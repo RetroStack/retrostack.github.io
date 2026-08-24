@@ -1724,13 +1724,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=62fa2e3de0f26c7e8e8c1d6f5c4b3a2d"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=UPD4116"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/UPD4116-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=UPD4116%20datasheet"
@@ -1839,13 +1833,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM4116"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM4116"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/HM4116-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=HM4116%20datasheet"
@@ -1953,9 +1941,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-16"
     ],
     "datasheets": [
-      {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=MB8116"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=MB8116"
       },
@@ -2179,9 +2164,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=AM4116"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/AM4116-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=AM4116%20datasheet"
@@ -2834,9 +2816,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=uPD4164"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=UPD4164"
       },
       {
@@ -2948,9 +2927,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-16"
     ],
     "datasheets": [
-      {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM4864"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM4864"
       },
@@ -3388,9 +3364,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-16"
     ],
     "datasheets": [
-      {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=TC5565"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=TC5565"
       },
@@ -5288,13 +5261,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM51464"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM51464"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/HM51464-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=HM51464%20datasheet"
@@ -5971,9 +5938,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=MK41256"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/MK41256-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=MK41256%20datasheet"
@@ -7068,9 +7032,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=AM41256"
       },
       {
-        "url": "https://www.datasheetarchive.com/AM41256-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=AM41256%20datasheet"
       }
     ],
@@ -7404,9 +7365,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=LH41256"
       },
       {
-        "url": "https://www.datasheetarchive.com/LH41256-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=LH41256%20datasheet"
       }
     ],
@@ -7518,9 +7476,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=GM41256"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/GM41256-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=GM41256%20datasheet"
@@ -7857,9 +7812,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=TMS44256"
       },
       {
-        "url": "https://www.datasheetarchive.com/TMS44256-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=TMS44256%20datasheet"
       }
     ],
@@ -8085,9 +8037,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=UPD44256"
       },
       {
-        "url": "https://www.datasheetarchive.com/UPD44256-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=UPD44256%20datasheet"
       }
     ],
@@ -8197,9 +8146,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-20"
     ],
     "datasheets": [
-      {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM514256"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM514256"
       },
@@ -8772,9 +8718,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=KM44256"
       },
       {
-        "url": "https://www.datasheetarchive.com/KM44256-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=KM44256%20datasheet"
       }
     ],
@@ -9110,9 +9053,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "SOJ"
     ],
     "datasheets": [
-      {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM511000"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM511000"
       },
@@ -9675,9 +9615,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://datasheetarchive.com/pdf/download.php?id=HM514400"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM514400"
       },
       {
@@ -9797,9 +9734,6 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=UPD414400"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/UPD414400-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=UPD414400%20datasheet"

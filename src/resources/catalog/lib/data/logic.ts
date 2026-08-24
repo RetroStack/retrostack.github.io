@@ -16423,9 +16423,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS134"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS134-datasheet.html"
       }
     ],
     "replacements": [
@@ -23566,9 +23563,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS178"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS178-datasheet.html"
       }
     ],
     "replacements": [
@@ -27122,9 +27116,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS199"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS199-datasheet.html"
       }
     ],
     "replacements": [
@@ -31888,9 +31879,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS274"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS274-datasheet.html"
       }
     ],
     "replacements": [
@@ -32780,9 +32768,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS284"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS284-datasheet.html"
       }
     ],
     "replacements": [
@@ -42601,9 +42586,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS871"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS871-datasheet.html"
       }
     ],
     "replacements": [
@@ -42793,9 +42775,6 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=74LS873"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/74LS873-datasheet.html"
       }
     ],
     "replacements": [

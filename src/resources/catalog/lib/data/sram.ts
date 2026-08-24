@@ -563,9 +563,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=93415"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=93415"
       },
       {
@@ -1279,9 +1276,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=tc5514"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=TC5514"
       },
       {
@@ -1764,9 +1758,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-18"
     ],
     "datasheets": [
-      {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=am2149"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=AM2149"
       },
@@ -2484,9 +2475,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=am9128"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=AM9128"
       },
       {
@@ -2976,9 +2964,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=cxk5816"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=CXK5816"
       },
       {
@@ -3098,9 +3083,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-24"
     ],
     "datasheets": [
-      {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=mb8416"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=MB8416"
       },
@@ -3222,9 +3204,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=lc3517"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=LC3517"
       },
       {
@@ -3341,9 +3320,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-24"
     ],
     "datasheets": [
-      {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=msm5128"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=MSM5128"
       },
@@ -3586,9 +3562,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HM6116 (HITACHI EXAMPLE)"
       },
       {
-        "url": "https://www.datasheetarchive.com/HM6116 (HITACHI EXAMPLE)-datasheet.html"
-      },
-      {
         "url": "https://archive.org/search?query=HM6116 (HITACHI EXAMPLE)%20datasheet"
       }
     ],
@@ -3708,9 +3681,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=IDT6116 (IDT EXAMPLE)"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/IDT6116 (IDT EXAMPLE)-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=IDT6116 (IDT EXAMPLE)%20datasheet"
@@ -4291,9 +4261,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=cxk5864"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=CXK5864"
       },
       {
@@ -4417,9 +4384,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-28"
     ],
     "datasheets": [
-      {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=mb8464"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=MB8464"
       },
@@ -4675,13 +4639,7 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.cypress.com/file/42636/download"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=CY6264 (CYPRESS EXAMPLE)"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/CY6264 (CYPRESS EXAMPLE)-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=CY6264 (CYPRESS EXAMPLE)%20datasheet"
@@ -5505,9 +5463,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
     ],
     "datasheets": [
       {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=m5m5165"
-      },
-      {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=M5M5165"
       },
       {
@@ -5631,9 +5586,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       "DIP-28"
     ],
     "datasheets": [
-      {
-        "url": "https://www.datasheetarchive.com/pdf/download.php?id=m5m5256"
-      },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=M5M5256"
       },
@@ -6006,9 +5958,6 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=CY62256 (CYPRESS EXAMPLE)"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/CY62256 (CYPRESS EXAMPLE)-datasheet.html"
       },
       {
         "url": "https://archive.org/search?query=CY62256 (CYPRESS EXAMPLE)%20datasheet"

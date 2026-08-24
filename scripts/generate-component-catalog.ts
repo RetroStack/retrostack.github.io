@@ -248,7 +248,28 @@ function main() {
     emitDataFile(category, entries);
     console.log(`${category}: ${entries.length} entries`);
   }
-  console.log(`Total: ${all.length} entries, validation clean.`);
+
+  // Refresh the slug index over every category, including the hand-seeded
+  // cpu/support files this generator does not produce.
+  const allSlugs: string[] = [];
+  for (const category of listExistingCategories()) {
+    for (const entry of readDataFile<ComponentEntry>(category)) allSlugs.push(entry.slug);
+  }
+  fs.writeFileSync(
+    path.join(ROOT, "src", "resources", "catalog", "lib", "data", "slugs.ts"),
+    `/**
+ * GENERATED FILE - do not edit by hand.
+ *
+ * The catalog's slug index: every entry's URL slug, importable without
+ * pulling the full catalog data in - the device showcase uses it to decide
+ * which devices get a "view in catalog" link. Regenerated with the data
+ * files by the catalog scripts.
+ */
+
+export const CATALOG_SLUGS: ReadonlySet<string> = new Set(${JSON.stringify(allSlugs, null, 2)});
+`,
+  );
+  console.log(`Total: ${all.length} generated entries, ${allSlugs.length} slugs indexed, validation clean.`);
 }
 
 main();

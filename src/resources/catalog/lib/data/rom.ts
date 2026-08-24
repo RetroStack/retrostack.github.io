@@ -202,9 +202,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/1702-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_1702"
-      },
-      {
         "url": "https://archive.org/search?query=1702%20datasheet"
       }
     ],
@@ -417,9 +414,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/2704-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_2704"
       },
       {
         "url": "https://archive.org/search?query=2704%20datasheet"
@@ -636,9 +630,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/2708-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_2708"
-      },
-      {
         "url": "https://archive.org/search?query=2708%20datasheet"
       }
     ],
@@ -851,9 +842,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/2716-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_2716"
       },
       {
         "url": "https://archive.org/search?query=2716%20datasheet"
@@ -1257,9 +1245,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/2732-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_2732"
       },
       {
         "url": "https://archive.org/search?query=2732%20datasheet"
@@ -1666,9 +1651,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/2764-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_2764"
-      },
-      {
         "url": "https://archive.org/search?query=2764%20datasheet"
       }
     ],
@@ -1891,9 +1873,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27128-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27128"
       },
       {
         "url": "https://archive.org/search?query=27128%20datasheet"
@@ -2120,9 +2099,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/27256-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27256"
-      },
-      {
         "url": "https://archive.org/search?query=27256%20datasheet"
       }
     ],
@@ -2345,9 +2321,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27512-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27512"
       },
       {
         "url": "https://archive.org/search?query=27512%20datasheet"
@@ -2668,9 +2641,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27010-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27010"
       },
       {
         "url": "https://archive.org/search?query=27010%20datasheet"
@@ -3785,9 +3755,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/27C020-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C020"
-      },
-      {
         "url": "https://archive.org/search?query=27C020%20datasheet"
       }
     ],
@@ -4013,9 +3980,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27C040-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C040"
       },
       {
         "url": "https://archive.org/search?query=27C040%20datasheet"
@@ -4245,9 +4209,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/27C080-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C080"
-      },
-      {
         "url": "https://archive.org/search?query=27C080%20datasheet"
       }
     ],
@@ -4468,9 +4429,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27C1024-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C1024"
       },
       {
         "url": "https://archive.org/search?query=27C1024%20datasheet"
@@ -4708,9 +4666,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/27C2048-datasheet.html"
       },
       {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C2048"
-      },
-      {
         "url": "https://archive.org/search?query=27C2048%20datasheet"
       }
     ],
@@ -4944,9 +4899,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       {
         "url": "https://www.datasheetarchive.com/27C4096-datasheet.html"
-      },
-      {
-        "url": "https://archive.org/details/bitsavers_intelMCS4_27C4096"
       },
       {
         "url": "https://archive.org/search?query=27C4096%20datasheet"
@@ -5352,9 +5304,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=HN46256"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/HN46256-datasheet.html"
       }
     ],
     "replacements": [
@@ -9846,9 +9795,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=901225-XX"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/901225-XX-datasheet.html"
       }
     ],
     "replacements": [
@@ -11148,9 +11094,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=NM2764"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/NM2764-datasheet.html"
       }
     ],
     "replacements": [
@@ -11272,9 +11215,6 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "datasheets": [
       {
         "url": "https://www.alldatasheet.com/view.jsp?Searchword=KM2764"
-      },
-      {
-        "url": "https://www.datasheetarchive.com/KM2764-datasheet.html"
       }
     ],
     "replacements": [

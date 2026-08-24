@@ -19,7 +19,7 @@ describe("Component Catalog list view", () => {
   it("renders every catalog entry grouped by category", () => {
     render(<Page />);
 
-    expect(screen.getByText("401 of 401 components")).toBeInTheDocument();
+    expect(screen.getByText("423 of 423 components")).toBeInTheDocument();
     expect(screen.getByText(/74LS Logic/)).toBeInTheDocument();
     expect(screen.getByText(/ROM & EPROM/)).toBeInTheDocument();
     expect(screen.getByText("74LS00")).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("Component Catalog list view", () => {
       target: { value: "74LS138" },
     });
 
-    expect(screen.getByText(/1 of 401 components/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 423 components/)).toBeInTheDocument();
     expect(screen.getByText("74LS138")).toBeInTheDocument();
     expect(screen.queryByText("74LS00")).not.toBeInTheDocument();
   });

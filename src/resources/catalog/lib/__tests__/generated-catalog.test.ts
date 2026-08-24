@@ -15,7 +15,7 @@ describe("generated catalog", () => {
     expect(validateCatalog(ALL_COMPONENTS)).toEqual([]);
   });
 
-  it("carries all 401 source entries in their categories", () => {
+  it("carries all source entries in their categories", () => {
     const byCategory = new Map<string, number>();
     for (const entry of ALL_COMPONENTS) {
       byCategory.set(entry.category, (byCategory.get(entry.category) ?? 0) + 1);
@@ -24,7 +24,9 @@ describe("generated catalog", () => {
     expect(byCategory.get("rom")).toBe(62);
     expect(byCategory.get("sram")).toBe(65);
     expect(byCategory.get("dram")).toBe(87);
-    expect(ALL_COMPONENTS).toHaveLength(401);
+    expect(byCategory.get("cpu")).toBe(6);
+    expect(byCategory.get("support")).toBe(16);
+    expect(ALL_COMPONENTS).toHaveLength(423);
   });
 
   it("classifies family-style ids as families and plain parts as parts", () => {
@@ -52,7 +54,9 @@ describe("generated catalog", () => {
   });
 
   it("looks up entries by slug, including the awkward source ids", () => {
-    expect(listComponentSlugs()).toHaveLength(401);
+    expect(listComponentSlugs()).toHaveLength(423);
+    expect(getComponentBySlug("z80")?.category).toBe("cpu");
+    expect(getComponentBySlug("mc6847")?.category).toBe("support");
     expect(getComponentBySlug("74ls138")?.id).toBe("74LS138");
     // "Intel 2102 / 2102A" - slash and spaces slugged away
     expect(getComponentBySlug("intel-2102-2102a")?.kind).toBe("family");
