@@ -4,7 +4,7 @@
  * Functions for importing character sets from PNG/image files
  */
 
-import { Character } from "../types";
+import { Character } from "@/tools/character-editor/lib/types";
 
 /**
  * Reading order for character extraction

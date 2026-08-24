@@ -7,7 +7,7 @@
  * now declared on the plugin manifest like everything else it contributes.
  */
 
-import type { DiskFormatPlugin } from "../../../disk/disk-format-registry";
+import type { DiskFormatPlugin } from "@/tools/ide/lib/core/emulator/disk/disk-format-registry";
 import { JV1DiskImage } from "./jv1";
 import { JV3DiskImage } from "./jv3";
 import { DMKDiskImage } from "./dmk";

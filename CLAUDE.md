@@ -122,7 +122,8 @@ These arrived as copies of standalone apps and keep their internal structure. No
 
 ### Imports
 
-- Always use `@/` path alias
+- Cross-directory imports use the `@/` path alias; same-directory imports may use `./name`
+- Never `../` - parent-relative paths break when folders move (lint warns via `retrostack/no-parent-imports`; co-located `__tests__/` files are exempt for their `../subject` import)
 - Import directly from source files - no barrel files (`index.ts`)
 
 ```typescript
@@ -135,6 +136,9 @@ import { PageLayout } from "@/layout/PageLayout";
 
 // Tool-specific
 import { EditView } from "@/tools/character-editor/views/edit/EditView";
+
+// Same directory only
+import { AddressingMode } from "./spec";
 ```
 
 ### File Naming

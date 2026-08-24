@@ -7,7 +7,7 @@
  * @module lib/binary-editor/search/hexSearch
  */
 
-import type { SearchMatch } from "../types";
+import type { SearchMatch } from "@/tools/binary-editor/lib/types";
 
 /**
  * Parse a hex string pattern into bytes

@@ -6,7 +6,7 @@
  * @module lib/character-editor/exports/png
  */
 
-import { Character, CharacterSetConfig } from "../types";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import type { PngOptions } from "./types";
 
 /**

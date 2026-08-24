@@ -7,8 +7,8 @@
  * @module lib/character-editor/exports/multi
  */
 
-import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "../types";
-import { serializeCharacterRom } from "../import/binary";
+import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
+import { serializeCharacterRom } from "@/tools/character-editor/lib/import/binary";
 
 // Re-export new type system
 export * from "./multiTypes";

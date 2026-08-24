@@ -1,7 +1,7 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
-import { parseComponentRange } from "../config-utils";
-import type { DiskImage } from "../../disk/types";
-import { createDiskImage } from "../../disk/detect";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
+import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
 
 // Status register bits
 export const STATUS_BUSY = 0x01;

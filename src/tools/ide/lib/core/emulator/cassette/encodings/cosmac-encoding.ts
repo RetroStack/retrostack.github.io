@@ -17,7 +17,7 @@
  * but this encoding is included for cross-platform tape file support.
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import {
   halfPeriodTStates,
   encodeFskBit,

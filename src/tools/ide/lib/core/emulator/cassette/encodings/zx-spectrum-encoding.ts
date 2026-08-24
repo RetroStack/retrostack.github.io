@@ -21,7 +21,7 @@
  * Reference clock: 3,500,000 Hz (Z80A).
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { encodePulse, scaleTStates } from "./fsk-utils";
 
 /** Standard ROM timing constants (at 3.5 MHz reference) */

@@ -22,14 +22,14 @@
  * Reference: https://atari8.co.uk/data-storage/cas-files/
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import {
   halfPeriodTStates,
   encodeFskCycles,
   encodeSerialByte,
   encodePulse,
-} from "../encodings/fsk-utils";
+} from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 const FUJI_SIGNATURE = [0x46, 0x55, 0x4a, 0x49]; // "FUJI"
 

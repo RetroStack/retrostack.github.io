@@ -18,7 +18,7 @@
  *   - Start bit first phase: ~(30+47) × 5 = 385 cycles (shorter than header)
  */
 
-import type { Transition } from "../../cassette/cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 /** Half-period durations in T-states for Apple 1 ACI */
 function timings(clockHz: number) {

@@ -7,8 +7,8 @@
  * @module lib/character-editor/storage/localStorageCharacterSetStorage
  */
 
-import type { SerializedCharacterSet, CharacterSetNote } from "../types";
-import { generateId } from "../types";
+import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
+import { generateId } from "@/tools/character-editor/lib/types";
 import type { ICharacterSetStorage } from "./interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";

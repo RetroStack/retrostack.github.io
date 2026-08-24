@@ -17,8 +17,8 @@
  * Systems: Cross-platform — any cassette recording.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 
 import { readU16, readU32 } from "./bytes";
 function readI16(data: Uint8Array, offset: number): number {

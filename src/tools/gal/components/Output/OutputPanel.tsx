@@ -16,7 +16,7 @@ import type { CompileResult, CompileFailure } from '@/tools/gal/lib/compiler/typ
 import { JedecViewer } from './JedecViewer';
 import { FuseMatrixViewer } from './FuseMatrixViewer';
 import { PinTable } from './PinTable';
-import { ChipVisualizer } from '../Visualizer/ChipVisualizer';
+import { ChipVisualizer } from '@/tools/gal/components/Visualizer/ChipVisualizer';
 import { ChipInternalsViewer } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
 
 interface OutputPanelProps {

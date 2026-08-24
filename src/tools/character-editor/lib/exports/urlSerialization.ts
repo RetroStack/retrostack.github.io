@@ -49,7 +49,7 @@ import type {
   ReferenceSheetOptions,
   ReferenceSheetOutputFormat,
 } from "./types";
-import type { PaddingDirection, BitDirection, ByteOrder } from "../types";
+import type { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
 // Re-export the extended URL state type
 export type { WizardUrlFullState };

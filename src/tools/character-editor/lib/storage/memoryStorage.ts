@@ -14,8 +14,8 @@ import type {
   AutoSaveData,
   IAutoSaveStorage,
 } from "./interfaces";
-import type { SerializedCharacterSet, CharacterSetNote } from "../types";
-import { generateId } from "../types";
+import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
+import { generateId } from "@/tools/character-editor/lib/types";
 
 /**
  * In-memory key-value storage implementation

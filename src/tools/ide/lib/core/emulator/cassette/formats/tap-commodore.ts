@@ -19,9 +19,9 @@
  * Systems: Commodore PET, VIC-20, C64, C128, C16, Plus/4.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
-import { encodePulse } from "../encodings/fsk-utils";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
 const C64_TAP_SIGNATURE = [0x43, 0x36, 0x34, 0x2d, 0x54, 0x41, 0x50, 0x45, 0x2d, 0x52, 0x41, 0x57]; // "C64-TAPE-RAW"

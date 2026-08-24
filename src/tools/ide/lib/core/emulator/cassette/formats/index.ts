@@ -17,7 +17,7 @@
  *   - WAV — PCM audio (zero-crossing detection / square wave synthesis)
  */
 
-import { cassetteFormatRegistry } from "../cassette-format-registry";
+import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { tzxFormat } from "./tzx";
 import { tapSpectrumFormat } from "./tap-spectrum";
 import { tapCommodoreFormat } from "./tap-commodore";

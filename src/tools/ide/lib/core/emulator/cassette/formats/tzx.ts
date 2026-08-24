@@ -28,9 +28,9 @@
  * Systems: ZX Spectrum 48K/128K/+2/+3, Timex Sinclair 2068.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
-import { scaleTStates, encodePulse } from "../encodings/fsk-utils";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
 const TZX_SIGNATURE = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a]; // "ZXTape!\x1A"

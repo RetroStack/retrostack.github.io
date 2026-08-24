@@ -22,7 +22,7 @@ import {
   parseCharacterRom,
   serializeCharacterRom,
 } from "@/core/lib/rom/codec";
-import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
+import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 
 /**
  * Interface for character storage (for dependency injection)

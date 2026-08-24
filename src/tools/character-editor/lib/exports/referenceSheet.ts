@@ -6,7 +6,7 @@
  * @module lib/character-editor/exports/referenceSheet
  */
 
-import { Character, CharacterSetConfig } from "../types";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { jsPDF } from "jspdf";
 import type { ReferenceSheetOptions } from "./types";
 

@@ -18,13 +18,13 @@
  * Systems: MSX, MSX2, MSX2+, MSX turboR, Spectravideo SVI-318/328.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import {
   halfPeriodTStates,
   encodeFskCycles,
   encodeSerialByte,
-} from "../encodings/fsk-utils";
+} from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 const MSX_CAS_HEADER = [0x1f, 0xa6, 0xde, 0xba, 0xcc, 0x13, 0x7d, 0x74];
 

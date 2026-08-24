@@ -1,5 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
-import { parseComponentRange } from "../config-utils";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Simplified VIC-II — text mode only for C64.

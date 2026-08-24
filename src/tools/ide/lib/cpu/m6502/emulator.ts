@@ -20,7 +20,7 @@ import { M6502ALU } from "./alu";
 import { AddressingMode, OPCODE_TABLE } from "./decoder";
 import {
   setNamedRegister, restoreRegisters, stateFlag, stateNumber, type RegisterWidths,
-} from "../register-access";
+} from "@/tools/ide/lib/cpu/register-access";
 
 export class M6502 implements CpuComponent {
   readonly id: string;

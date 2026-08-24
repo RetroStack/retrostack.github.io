@@ -34,9 +34,9 @@
  * Systems: Cross-platform (ZX Spectrum, BBC Micro, Amstrad, etc.)
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
-import { encodePulse } from "../encodings/fsk-utils";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
 import { unzlibSync } from "fflate";

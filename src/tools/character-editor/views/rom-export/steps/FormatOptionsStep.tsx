@@ -1,11 +1,11 @@
 "use client";
 
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
-import { BinaryOptionsPanel } from "../components/BinaryOptionsPanel";
-import { SourceCodeOptionsPanel } from "../components/SourceCodeOptionsPanel";
-import { PngOptionsPanel } from "../components/PngOptionsPanel";
-import { ReferenceSheetOptionsPanel } from "../components/ReferenceSheetOptionsPanel";
-import { JsonOptionsPanel } from "../components/JsonOptionsPanel";
+import { BinaryOptionsPanel } from "@/tools/character-editor/views/rom-export/components/BinaryOptionsPanel";
+import { SourceCodeOptionsPanel } from "@/tools/character-editor/views/rom-export/components/SourceCodeOptionsPanel";
+import { PngOptionsPanel } from "@/tools/character-editor/views/rom-export/components/PngOptionsPanel";
+import { ReferenceSheetOptionsPanel } from "@/tools/character-editor/views/rom-export/components/ReferenceSheetOptionsPanel";
+import { JsonOptionsPanel } from "@/tools/character-editor/views/rom-export/components/JsonOptionsPanel";
 
 interface FormatOptionsStepProps {
   wizard: UseExportWizardReturn;

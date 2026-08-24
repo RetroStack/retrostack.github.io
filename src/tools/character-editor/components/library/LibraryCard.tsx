@@ -19,7 +19,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CharacterPreview } from "../character/CharacterPreview";
+import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { NotesPreviewModal } from "./NotesPreviewModal";
 import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
 import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";

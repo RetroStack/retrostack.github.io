@@ -13,7 +13,7 @@ import type {
   Bookmark,
   RomTemplate,
   SearchQuery,
-} from "../types";
+} from "@/tools/binary-editor/lib/types";
 
 // Re-export shared storage interfaces
 export type { IKeyValueStorage, IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
@@ -200,7 +200,7 @@ export interface AutoSaveData {
   documentId: string;
   binaryData: string; // Base64 encoded
   metadata: BinaryDocumentMetadata;
-  regions: import("../types").Region[];
+  regions: import("@/tools/binary-editor/lib/types").Region[];
   bookmarks: Bookmark[];
   timestamp: number;
 }

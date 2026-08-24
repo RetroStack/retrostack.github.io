@@ -6,8 +6,8 @@
  */
 
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
-import { Character, CharacterSetConfig, generateId } from "../types";
-import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "../import/binary";
+import { Character, CharacterSetConfig, generateId } from "@/tools/character-editor/lib/types";
+import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
 import type { Snapshot, ISnapshotStorage } from "./interfaces";

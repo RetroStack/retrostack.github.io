@@ -8,7 +8,7 @@
  * - File reading/writing
  */
 
-import type { EndianMode, DataInspectorValues } from "../types";
+import type { EndianMode, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
 
 // =============================================================================

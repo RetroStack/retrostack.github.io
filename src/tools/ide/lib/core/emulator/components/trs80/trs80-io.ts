@@ -1,6 +1,6 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { casToTransitions, transitionsToCas } from "./cas-encoding";
-import { CassetteTape } from "../../cassette/cassette-tape";
+import { CassetteTape } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 /**
  * TRS-80 Model 1 Port 0xFF — cassette interface + wide character mode.
@@ -147,7 +147,7 @@ export class Trs80IO implements BusComponent {
   }
 
   /** Load pre-encoded transitions directly (for container formats like TZX, WAV) */
-  loadTransitions(transitions: import("../../cassette/cassette-tape").Transition[], deck?: number): void {
+  loadTransitions(transitions: import("@/tools/ide/lib/core/emulator/cassette/cassette-tape").Transition[], deck?: number): void {
     this.tapes[deck ?? this.activeDeck].loadTransitions(transitions);
   }
 

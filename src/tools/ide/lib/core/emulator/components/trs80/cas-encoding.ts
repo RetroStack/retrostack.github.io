@@ -8,9 +8,9 @@
  * Tape format: 256 × 0x00 leader → 0xA5 sync byte → data bytes (MSB first)
  */
 
-import type { Transition } from "../../cassette/cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 // Re-export the shared Transition type
-export type { Transition } from "../../cassette/cassette-tape";
+export type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 /** T-state half-periods for FSK encoding */
 function halfPeriods(clockHz: number, baudRate: number) {

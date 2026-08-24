@@ -5,8 +5,8 @@
  * Uses v2 compressed format with DEFLATE compression and base64url encoding.
  */
 
-import { Character, CharacterSetConfig } from "../types";
-import { serializeCharacterRom, parseCharacterRom } from "../import/binary";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { serializeCharacterRom, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import {
   base64urlEncode,
   base64urlDecode,

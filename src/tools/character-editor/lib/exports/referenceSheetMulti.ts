@@ -6,7 +6,7 @@
  * @module lib/character-editor/exports/referenceSheetMulti
  */
 
-import type { CharacterSet } from "../types";
+import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { ReferenceSheetOptions } from "./types";
 import type { ReferenceSheetFormatOptions } from "./wizardTypes";
 import { exportToReferenceSheet, exportToReferenceSheetPdf } from "./referenceSheet";

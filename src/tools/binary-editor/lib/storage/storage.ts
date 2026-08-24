@@ -7,8 +7,8 @@
  * @module lib/binary-editor/storage/storage
  */
 
-import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
-import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
+import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { triggerDownload } from "@/core/lib/download";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { toEpochMs } from "@/core/lib/storage/timestamps";

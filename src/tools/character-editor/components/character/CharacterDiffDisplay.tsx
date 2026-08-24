@@ -10,7 +10,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { PixelGrid } from "../editor/PixelGrid";
+import { PixelGrid } from "@/tools/character-editor/components/editor/PixelGrid";
 import { Character } from "@/tools/character-editor/lib/types";
 import { findDifferingPixels } from "@/tools/character-editor/lib/utils";
 

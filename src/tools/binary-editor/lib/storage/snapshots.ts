@@ -8,7 +8,7 @@
  */
 
 import { BINARY_EDITOR_SNAPSHOTS_STORE, MAX_SNAPSHOTS_PER_DOCUMENT } from "./keys";
-import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { openSharedDatabase } from "@/core/lib/storage/database";

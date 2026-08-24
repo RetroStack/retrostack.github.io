@@ -26,15 +26,15 @@
  * Reference: https://electrem.emuunlim.com/UEFspec.html
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { readU16, readU32 } from "./bytes";
 import { gunzipSync } from "fflate";
 import {
   halfPeriodTStates,
   encodeFskCycles,
   encodeSerialByte,
-} from "../encodings/fsk-utils";
+} from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 const UEF_SIGNATURE = [0x55, 0x45, 0x46, 0x20, 0x46, 0x69, 0x6c, 0x65, 0x21, 0x00]; // "UEF File!\0"
 const GZIP_MAGIC = [0x1f, 0x8b];

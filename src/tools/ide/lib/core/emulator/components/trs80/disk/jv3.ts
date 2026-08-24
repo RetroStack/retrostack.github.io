@@ -13,7 +13,7 @@
  *
  * Sector data follows the header, in entry order.
  */
-import type { DiskImage } from "../../../disk/types";
+import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 
 const JV3_HEADER_ENTRIES = 2901;
 const JV3_HEADER_SIZE = JV3_HEADER_ENTRIES * 3 + 1; // 8704 bytes

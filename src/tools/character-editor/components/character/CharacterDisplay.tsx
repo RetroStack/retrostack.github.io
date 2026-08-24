@@ -14,7 +14,7 @@
 "use client";
 
 import { useMemo, memo } from "react";
-import { PixelGrid } from "../editor/PixelGrid";
+import { PixelGrid } from "@/tools/character-editor/components/editor/PixelGrid";
 import { Character } from "@/tools/character-editor/lib/types";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
 

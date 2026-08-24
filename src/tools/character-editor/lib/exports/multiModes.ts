@@ -6,8 +6,8 @@
  * @module lib/character-editor/exports/multiModes
  */
 
-import type { CharacterSetConfig } from "../types";
-import { serializeCharacterRom } from "../import/binary";
+import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { serializeCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import type { RomEntry, MultiBinaryOptions } from "./multi";
 import { calculateSlotAssignments, calculateSlotCount } from "./multi";
 import type {

@@ -131,6 +131,52 @@ const layering = [
   }),
   workerGuard(),
   {
+    // Cross-directory imports go through `@/`; same-directory `./name` is fine.
+    // `../` is the form that silently breaks when a folder moves, so it warns.
+    // Co-located `__tests__/` files are exempt: their `../subject` import moves
+    // with the module. This is a tiny inline rule because the check is on the
+    // literal specifier (no resolution - the import plugin's
+    // no-relative-parent-imports resolves `@/` and flags it too), and because
+    // flat config replaces no-restricted-imports options per file, which would
+    // force a `../` pattern into every layering block above.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/__tests__/**"],
+    plugins: {
+      retrostack: {
+        rules: {
+          "no-parent-imports": {
+            meta: {
+              type: "suggestion",
+              docs: { description: "Disallow ../ import specifiers; import via the @/ alias instead" },
+              schema: [],
+            },
+            create(context) {
+              const report = (node, value) => {
+                if (typeof value === "string" && value.startsWith("..")) {
+                  context.report({
+                    node,
+                    message: "Import via the @/ alias - parent-relative paths break when folders move.",
+                  });
+                }
+              };
+              return {
+                ImportDeclaration: (n) => report(n.source, n.source.value),
+                ExportNamedDeclaration: (n) => n.source && report(n.source, n.source.value),
+                ExportAllDeclaration: (n) => report(n.source, n.source.value),
+                ImportExpression: (n) => n.source.type === "Literal" && report(n.source, n.source.value),
+                TSImportType: (n) => {
+                  const lit = n.argument?.literal ?? n.argument;
+                  if (lit?.type === "Literal") report(lit, lit.value);
+                },
+              };
+            },
+          },
+        },
+      },
+    },
+    rules: { "retrostack/no-parent-imports": "warn" },
+  },
+  {
     // A tool's views/<view>/components/ is private to that view. Route files and
     // any other tool must go through the tool's own components/ or through core.
     files: ["src/app/**/*.ts", "src/app/**/*.tsx"],

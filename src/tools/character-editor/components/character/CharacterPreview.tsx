@@ -19,7 +19,7 @@
 "use client";
 
 import { useMemo, memo } from "react";
-import { PixelGrid } from "../editor/PixelGrid";
+import { PixelGrid } from "@/tools/character-editor/components/editor/PixelGrid";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 
 export interface CharacterPreviewProps {

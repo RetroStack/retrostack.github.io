@@ -1,7 +1,7 @@
 /**
  * Register all peripheral plugins and their bus component factories.
  */
-import type { ComponentRegistry } from "../../registry";
+import type { ComponentRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import type { PeripheralPlugin } from "@/tools/ide/lib/types/peripheral-plugin";
 

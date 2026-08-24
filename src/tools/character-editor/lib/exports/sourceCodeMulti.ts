@@ -7,9 +7,9 @@
  * @module lib/character-editor/exports/sourceCodeMulti
  */
 
-import type { CharacterSet, CharacterSetConfig } from "../types";
-import { bytesPerCharacter } from "../types";
-import { characterToBytes } from "../import/binary";
+import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
+import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
 import type { CHeaderOptions, AssemblyOptions } from "./types";
 import type { SourceCodeFormatOptions } from "./wizardTypes";
 import JSZip from "jszip";

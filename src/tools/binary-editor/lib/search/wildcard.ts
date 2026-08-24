@@ -10,7 +10,7 @@
  * @module lib/binary-editor/search/wildcard
  */
 
-import type { SearchMatch } from "../types";
+import type { SearchMatch } from "@/tools/binary-editor/lib/types";
 
 /**
  * A single byte in a wildcard pattern

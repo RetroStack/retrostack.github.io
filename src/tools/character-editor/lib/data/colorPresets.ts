@@ -97,7 +97,7 @@ export const COLOR_PRESETS: ColorPreset[] = [
 import {
   CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET,
   CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS,
-} from "../storage/keys";
+} from "@/tools/character-editor/lib/storage/keys";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 /** Every persistence function takes a storage so tests can inject one; production uses localStorage. */

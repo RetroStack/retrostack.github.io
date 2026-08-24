@@ -6,7 +6,7 @@
  * making them easy to unit test.
  */
 
-import type { SerializedBinaryDocument, DocumentOrigin } from "../types";
+import type { SerializedBinaryDocument, DocumentOrigin } from "@/tools/binary-editor/lib/types";
 
 // Re-export common filter types from shared module
 export type { SortDirection, IsPinnedFilterValue } from "@/core/lib/filters/types";

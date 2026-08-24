@@ -6,7 +6,7 @@
  */
 
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
-import { SerializedCharacterSet, generateId, CharacterSetNote } from "../types";
+import { SerializedCharacterSet, generateId, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import {
   DB_NAME,
   CHARACTER_EDITOR_STORE_NAME,

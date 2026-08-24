@@ -22,8 +22,8 @@
  * @module lib/character-editor/import/psfImport
  */
 
-import { Character, CharacterSetConfig } from "../types";
-import { clearCharacter } from "../transforms";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { clearCharacter } from "@/tools/character-editor/lib/transforms";
 
 /** PSF version identifier */
 export type PsfVersion = 1 | 2;

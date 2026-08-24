@@ -9,7 +9,7 @@
  *
  * Sector offset = (track * 10 + sector) * 256
  */
-import type { DiskImage } from "../../../disk/types";
+import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 
 export class JV1DiskImage implements DiskImage {
   private data: Uint8Array;

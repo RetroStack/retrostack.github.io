@@ -15,7 +15,7 @@
  * by CUTS, BBC Micro, Acorn Atom, MSX, BASICODE, Dragon/CoCo, and others.
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import {
   halfPeriodTStates,
   encodeFskCycles,

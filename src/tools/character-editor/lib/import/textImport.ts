@@ -10,7 +10,7 @@ import {
   CharacterSetConfig,
   ByteOrder,
   createDefaultConfig,
-} from "../types";
+} from "@/tools/character-editor/lib/types";
 import { parseCharacterRom } from "./binary";
 
 /**

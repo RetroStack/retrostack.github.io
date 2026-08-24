@@ -8,8 +8,8 @@
  */
 
 import { toEpochMs } from "@/core/lib/storage/timestamps";
-import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "../types";
-import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import type { IBinaryDocumentStorage } from "./interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";

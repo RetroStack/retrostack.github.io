@@ -18,7 +18,7 @@
  *   0xFE, C (track), H (head), R (sector), N (size code), CRC1, CRC2
  *   Followed by gap bytes, then DAM (0xFB/0xF8), then sector data.
  */
-import type { DiskImage } from "../../../disk/types";
+import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 
 const DMK_HEADER_SIZE = 16;
 interface ParsedSector {

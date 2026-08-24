@@ -7,7 +7,7 @@
  * @module lib/character-editor/data/crtSettings
  */
 
-import { CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS } from "../storage/keys";
+import { CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS } from "@/tools/character-editor/lib/storage/keys";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 /** Persistence takes a storage so tests can inject one; production uses localStorage. */

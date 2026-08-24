@@ -1,5 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
-import { CassetteTape } from "../../cassette/cassette-tape";
+import { CassetteTape } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { apple1Encode, apple1Decode } from "./apple1-encoding";
 
 /**
@@ -105,7 +105,7 @@ export class Apple1ACI implements BusComponent {
   }
 
   /** Load pre-encoded transitions directly (for container formats like WAV) */
-  loadTransitions(transitions: import("../../cassette/cassette-tape").Transition[]): void {
+  loadTransitions(transitions: import("@/tools/ide/lib/core/emulator/cassette/cassette-tape").Transition[]): void {
     this.tape.loadTransitions(transitions);
   }
 

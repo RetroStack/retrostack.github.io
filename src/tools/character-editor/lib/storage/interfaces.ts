@@ -5,7 +5,7 @@
  * and testing without browser APIs (localStorage, IndexedDB).
  */
 
-import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "../types";
+import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import type {
   SnapshotBase,
   ISnapshotStorageBase,

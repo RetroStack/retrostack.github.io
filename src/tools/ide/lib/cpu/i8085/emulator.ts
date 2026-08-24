@@ -10,7 +10,7 @@
 
 import type { Bus } from "@/tools/ide/lib/types/emulator";
 import { I8080 } from "@/tools/ide/lib/cpu/i8080/emulator";
-import { stateFlag } from "../register-access";
+import { stateFlag } from "@/tools/ide/lib/cpu/register-access";
 
 /** Interrupt vectors */
 const TRAP_VECTOR  = 0x0024;

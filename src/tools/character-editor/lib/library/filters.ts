@@ -6,8 +6,8 @@
  * making them easy to unit test.
  */
 
-import type { SerializedCharacterSet } from "../types";
-import { getCharacterCount } from "../types";
+import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { getCharacterCount } from "@/tools/character-editor/lib/types";
 
 // Re-export common filter types from shared module
 export type { SortDirection, IsPinnedFilterValue } from "@/core/lib/filters/types";

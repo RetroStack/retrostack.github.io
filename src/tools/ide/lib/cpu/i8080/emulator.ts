@@ -14,7 +14,7 @@
 import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
 import { I8080Registers, FLAG_CY, FLAG_AC, parity } from "./registers";
 import { OPCODES_8080 } from "./decoder";
-import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "../register-access";
+import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "@/tools/ide/lib/cpu/register-access";
 
 export class I8080 implements CpuComponent {
   readonly id: string;

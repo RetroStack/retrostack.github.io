@@ -6,7 +6,7 @@
  * @module lib/character-editor/exports/jsonExport
  */
 
-import type { CharacterSet } from "../types";
+import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { JsonFormatOptions } from "./wizardTypes";
 
 /**

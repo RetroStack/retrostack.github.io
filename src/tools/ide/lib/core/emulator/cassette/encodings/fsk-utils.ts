@@ -9,7 +9,7 @@
  *          Atari 8-bit, TI-99/4, COSMAC VIP/ELF, and others.
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 // ─── Encoding helpers ──────────────────────────────────────────────
 

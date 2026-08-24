@@ -11,7 +11,7 @@
  * Serial framing: 1 start bit + 8 data bits + 2 stop bits, LSB first.
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { KcsParams } from "./kcs";
 import { kcsEncode, kcsDecode } from "./kcs";
 

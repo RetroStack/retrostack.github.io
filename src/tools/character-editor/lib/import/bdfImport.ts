@@ -21,8 +21,8 @@
  * @module lib/character-editor/import/bdfImport
  */
 
-import { Character, CharacterSetConfig } from "../types";
-import { clearCharacter } from "../transforms";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { clearCharacter } from "@/tools/character-editor/lib/transforms";
 
 /**
  * A single glyph from a BDF font

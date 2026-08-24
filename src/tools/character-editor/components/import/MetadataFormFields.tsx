@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { MetadataFormFieldsBase } from "@/core/components/MetadataFormFieldsBase";
-import { ChipSelect } from "../selectors/ChipSelect";
+import { ChipSelect } from "@/tools/character-editor/components/selectors/ChipSelect";
 import { defaultChipForSystem } from "@/tools/character-editor/lib/utils";
 
 export interface MetadataFormFieldsProps {

@@ -14,7 +14,7 @@
  * BBC Micro CPU clock: 2,000,000 Hz.
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { KcsParams } from "./kcs";
 import { kcsEncode, kcsDecode } from "./kcs";
 

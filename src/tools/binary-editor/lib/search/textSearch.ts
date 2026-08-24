@@ -7,7 +7,7 @@
  * @module lib/binary-editor/search/textSearch
  */
 
-import type { SearchMatch } from "../types";
+import type { SearchMatch } from "@/tools/binary-editor/lib/types";
 
 /**
  * Search options for text search

@@ -21,13 +21,13 @@
  * Systems: Coleco Adam.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import {
   halfPeriodTStates,
   encodeFskCycles,
   encodeSerialByte,
-} from "../encodings/fsk-utils";
+} from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 const DDP_BLOCK_SIZE = 1024;
 const DDP_TOTAL_BLOCKS = 256;

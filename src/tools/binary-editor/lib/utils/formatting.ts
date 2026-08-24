@@ -8,7 +8,7 @@
  * - Display mode formatting
  */
 
-import type { DisplayMode, ByteGrouping, DisplaySettings } from "../types";
+import type { DisplayMode, ByteGrouping, DisplaySettings } from "@/tools/binary-editor/lib/types";
 import { byteToHex, byteToBinary, byteToDecimal, byteToOctal } from "./conversion";
 
 // =============================================================================
@@ -289,7 +289,7 @@ export { formatTimestamp, formatRelativeTime, formatDateWithTime } from "@/core/
 /**
  * Get a human-readable label for a region type
  */
-export function getRegionTypeLabel(type: import("../types").RegionType): string {
+export function getRegionTypeLabel(type: import("@/tools/binary-editor/lib/types").RegionType): string {
   switch (type) {
     case "header":
       return "Header";
@@ -315,7 +315,7 @@ export function getRegionTypeLabel(type: import("../types").RegionType): string 
 /**
  * Get a default color for a region type
  */
-export function getRegionTypeColor(type: import("../types").RegionType): string {
+export function getRegionTypeColor(type: import("@/tools/binary-editor/lib/types").RegionType): string {
   switch (type) {
     case "header":
       return "#ff2a6d"; // retro-pink

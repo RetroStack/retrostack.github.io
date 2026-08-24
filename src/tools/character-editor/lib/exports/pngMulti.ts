@@ -7,7 +7,7 @@
  * @module lib/character-editor/exports/pngMulti
  */
 
-import type { CharacterSet } from "../types";
+import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { PngFormatOptions } from "./wizardTypes";
 import { exportToPng } from "./png";
 import JSZip from "jszip";

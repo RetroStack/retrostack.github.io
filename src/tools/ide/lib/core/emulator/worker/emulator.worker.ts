@@ -7,16 +7,16 @@ import type { WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { CpuComponent, CassetteCapable, DiskCapable } from "@/tools/ide/lib/types/emulator";
 import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
-import { Machine } from "../machine";
-import { registerAllPlugins } from "../../register-plugins";
+import { Machine } from "@/tools/ide/lib/core/emulator/machine";
+import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
-import { cassetteFormatRegistry } from "../cassette/cassette-format-registry";
-import { disassemble } from "../../debugger/disassembler";
-import { isCallInstruction, getInstructionSize } from "../../debugger/instruction-utils";
-import { evaluateCondition } from "../../debugger/condition-eval";
-import { evaluateWatch } from "../../debugger/watch-eval";
-import { defaultRegistry } from "../registry";
-import { readBasicVariables } from "../../basic/variable-reader";
+import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
+import { isCallInstruction, getInstructionSize } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
+import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
+import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
+import { readBasicVariables } from "@/tools/ide/lib/core/basic/variable-reader";
 import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 
 // Register all component types and display adapters via plugin system

@@ -18,7 +18,7 @@
  */
 
 import type { Font as OpenTypeFont } from "opentype.js";
-import { Character } from "../types";
+import { Character } from "@/tools/character-editor/lib/types";
 import type { WorkerRequest, WorkerResponse } from "./fontImportWorker";
 import type { FontImportOptions, FontNameTable } from "./fontImportUtils";
 import { getFontFamilyName } from "./fontImportUtils";

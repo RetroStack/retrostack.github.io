@@ -24,9 +24,9 @@
  * Systems: ZX Spectrum 48K/128K/+2/+3.
  */
 
-import type { Transition } from "../cassette-tape";
-import type { CassetteFormat } from "../cassette-format-registry";
-import { scaleTStates, encodePulse } from "../encodings/fsk-utils";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
+import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 const TAP_REF_CLOCK = 3500000;
 const PILOT_PULSE = 2168;

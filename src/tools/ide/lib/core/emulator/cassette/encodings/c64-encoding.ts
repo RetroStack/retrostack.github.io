@@ -24,7 +24,7 @@
  *   VIC-20 NTSC: 1,022,727 Hz
  */
 
-import type { Transition } from "../cassette-tape";
+import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { encodePulse } from "./fsk-utils";
 
 /** Pulse durations in microseconds (platform-independent reference) */

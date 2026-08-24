@@ -18,7 +18,7 @@ import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
 import { Z80Registers, FLAG_C, FLAG_N, FLAG_PV, FLAG_H, FLAG_Z, FLAG_S, FLAG_F3, FLAG_F5 } from "./registers";
 import { Z80ALU } from "./alu";
 import { Prefix, decodePrefix, decodeFields, conditionMet } from "./decoder";
-import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "../register-access";
+import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "@/tools/ide/lib/cpu/register-access";
 
 export class Z80 implements CpuComponent {
   readonly id: string;

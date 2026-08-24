@@ -14,7 +14,7 @@ import type {
   ReferenceSheetOptions,
 } from "./types";
 import type { LayoutOptions } from "./multiTypes";
-import type { PaddingDirection, BitDirection, ByteOrder } from "../types";
+import type { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
 /**
  * Wizard steps

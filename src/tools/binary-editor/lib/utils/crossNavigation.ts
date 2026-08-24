@@ -12,10 +12,10 @@
  * @module lib/binary-editor/utils/crossNavigation
  */
 
-import type { CharacterRomRegion } from "../analysis/characterRom";
-import { toCharacterSetConfig } from "../analysis/characterRom";
+import type { CharacterRomRegion } from "@/tools/binary-editor/lib/analysis/characterRom";
+import { toCharacterSetConfig } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { bytesToBase64 } from "./conversion";
-import { SESSION_TRANSFER_LIMIT } from "../storage/keys";
+import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { setCharacterEditorNavData, type CharacterEditorNavData } from "@/core/lib/rom/handoff";
 
 /**
