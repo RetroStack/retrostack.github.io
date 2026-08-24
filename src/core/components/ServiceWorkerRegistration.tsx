@@ -3,6 +3,8 @@
  *
  * Registers the service worker on page load and handles updates.
  * Uses silent update strategy - new versions activate on next visit.
+ * Under next dev it registers nothing and removes any leftover registration,
+ * because path-named dev chunks served cache-first would pin a tab to stale code.
  * Also requests persistent storage to protect user data from eviction.
  *
  * Place this component in the root layout after ToastProvider.
@@ -109,6 +111,22 @@ export function ServiceWorkerRegistration() {
   useEffect(() => {
     // Only register service worker if supported
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
+
+    // next dev names chunks by path rather than by content, so the worker's
+    // cache-first handling of /_next/static/ would pin a tab to the chunks it
+    // first saw and hide every later edit. A registration left behind by an
+    // earlier session keeps doing exactly that until it is removed.
+    if (process.env.NODE_ENV === "development") {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister();
+          }
+        })
+        .catch(() => undefined);
       return;
     }
 

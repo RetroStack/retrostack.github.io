@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { ServiceWorkerRegistration } from "../ServiceWorkerRegistration";
 
 const mockShowToast = jest.fn();
@@ -75,5 +75,45 @@ describe("ServiceWorkerRegistration with storage access denied", () => {
 
   it("mounts without throwing", () => {
     expect(() => render(<ServiceWorkerRegistration />)).not.toThrow();
+  });
+});
+
+describe("ServiceWorkerRegistration under next dev", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  function setNodeEnv(value: string | undefined) {
+    Object.defineProperty(process.env, "NODE_ENV", { value, configurable: true, writable: true });
+  }
+
+  beforeEach(() => {
+    setNodeEnv("development");
+    localStorage.setItem("retrostack-storage-info-shown", "true");
+  });
+
+  afterEach(() => {
+    setNodeEnv(originalNodeEnv);
+    localStorage.clear();
+  });
+
+  it("removes any existing registration instead of registering", async () => {
+    // Dev chunks are path-named, so a worker serving them cache-first would
+    // keep every tab on the code it first loaded.
+    const unregister = jest.fn();
+    const register = jest.fn();
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        controller: null,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        register,
+        getRegistrations: jest.fn().mockResolvedValue([{ unregister }]),
+      },
+    });
+
+    render(<ServiceWorkerRegistration />);
+
+    await waitFor(() => expect(unregister).toHaveBeenCalledTimes(1));
+    expect(register).not.toHaveBeenCalled();
   });
 });
