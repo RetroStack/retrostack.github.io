@@ -393,7 +393,8 @@ test.describe("Character Editor Visual Regression - Help Modal", () => {
     // itself on first visit, so the locator matched an already-open dialog and
     // the keypress was never actually exercised. With first-run overlays
     // suppressed, this now tests the shortcut it claims to.
-    await page.keyboard.press("?");
+    // A real keyboard reports "?" with Shift held; a bare "?" press does not.
+    await page.keyboard.press("Shift+?");
     await page.waitForTimeout(300);
 
     const helpModal = page.getByRole("dialog").first();

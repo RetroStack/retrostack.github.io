@@ -468,8 +468,8 @@ test.describe("Character Editor - Keyboard Navigation", () => {
   });
 
   test("Help shortcut opens help modal", async ({ page }) => {
-    // Press ? to open help
-    await page.keyboard.press("Shift+/"); // This types ?
+    // A real keyboard reports "?" with Shift held; "Shift+/" would report "/".
+    await page.keyboard.press("Shift+?");
 
     // Help modal should appear
     const helpModal = page.locator('[role="dialog"], [class*="modal"], [class*="Modal"]').first();

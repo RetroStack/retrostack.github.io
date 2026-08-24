@@ -251,9 +251,11 @@ export function createEditorShortcuts(actions: {
         ]
       : []),
 
-    // Help
+    // Help - "?" is a shifted character on every common layout, and the
+    // matcher requires the declared modifiers to equal the pressed ones.
     {
       key: "?",
+      shift: true,
       action: actions.showHelp,
       description: "Show keyboard shortcuts",
       context: "Global",
