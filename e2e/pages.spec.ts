@@ -222,8 +222,9 @@ test.describe('Resources Page', () => {
     await expect(page.getByText(/datasheets/i)).toBeVisible();
   });
 
-  test('coming soon badge is displayed', async ({ page }) => {
-    await expect(page.getByText(/Coming Soon/i)).toBeVisible();
+  test('lists the component catalog instead of a coming-soon badge', async ({ page }) => {
+    await expect(page.getByRole('link', { name: /Component Catalog/i }).first()).toBeVisible();
+    await expect(page.getByText(/Coming Soon/i)).toHaveCount(0);
   });
 
   test('back to home link works', async ({ page }) => {

@@ -140,8 +140,14 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Resources",
     href: "/resources",
-    enabled: false,
+    enabled: true,
     children: [
+      {
+        label: "Component Catalog",
+        href: "/resources/components",
+        description: "Vintage ICs with pinouts, datasheets and replacements",
+        enabled: true,
+      },
       { label: "Datasheets", href: "/resources/datasheets", description: "Component datasheets", enabled: false },
       { label: "Documentation", href: "/resources/documentation", description: "Guides and manuals", enabled: false },
     ],
