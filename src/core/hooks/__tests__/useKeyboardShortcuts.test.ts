@@ -130,6 +130,26 @@ describe("useKeyboardShortcuts utilities", () => {
       expect(isMacPlatform()).toBe(false);
     });
 
+    it("reads User-Agent Client Hints, which report the platform as 'macOS'", () => {
+      Object.defineProperty(global, "navigator", {
+        value: { userAgentData: { platform: "macOS" }, platform: "" },
+        writable: true,
+        configurable: true,
+      });
+
+      expect(isMacPlatform()).toBe(true);
+    });
+
+    it("prefers Client Hints over the deprecated navigator.platform", () => {
+      Object.defineProperty(global, "navigator", {
+        value: { userAgentData: { platform: "Windows" }, platform: "MacIntel" },
+        writable: true,
+        configurable: true,
+      });
+
+      expect(isMacPlatform()).toBe(false);
+    });
+
     it("returns false when navigator is undefined", () => {
       Object.defineProperty(global, "navigator", {
         value: undefined,

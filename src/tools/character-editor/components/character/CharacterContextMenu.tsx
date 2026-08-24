@@ -15,7 +15,8 @@
  */
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 export interface ContextMenuItem {
   label: string;
@@ -46,30 +47,8 @@ export function CharacterContextMenu({
   items,
   onClose,
 }: CharacterContextMenuProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Close on escape or click outside
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [onClose]);
+  // Close on Escape, or on a click or touch outside the menu
+  const menuRef = useOutsideClick<HTMLDivElement>(onClose);
 
   // Adjust position to stay within viewport
   useEffect(() => {
@@ -88,7 +67,7 @@ export function CharacterContextMenu({
     if (rect.bottom > viewportHeight - 8) {
       menuRef.current.style.top = `${viewportHeight - rect.height - 8}px`;
     }
-  }, [x, y]);
+  }, [x, y, menuRef]);
 
   const handleItemClick = useCallback(
     (item: ContextMenuItem) => {

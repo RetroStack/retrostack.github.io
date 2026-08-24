@@ -33,12 +33,20 @@ export interface KeyboardShortcutBase {
   context?: string;
 }
 
+/** Chromium exposes the platform through User-Agent Client Hints; other browsers do not. */
+type NavigatorWithClientHints = Navigator & { userAgentData?: { platform: string } };
+
 /**
- * Detect if running on Mac platform
+ * Detect if running on Mac platform.
+ *
+ * `navigator.platform` is deprecated but is still the only signal in Firefox
+ * and Safari, so it stays as the fallback. Client Hints report "macOS" where
+ * `platform` reports "MacIntel", hence the case-insensitive match.
  */
 export function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") return false;
-  return /Mac/.test(navigator.platform);
+  const platform = (navigator as NavigatorWithClientHints).userAgentData?.platform ?? navigator.platform;
+  return /mac/i.test(platform);
 }
 
 /**
