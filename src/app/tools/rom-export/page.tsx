@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { Page as ExportWizardView } from "@/tools/character-editor/views/export-wizard/Page";
+import { Page as ExportWizardView } from "@/tools/character-editor/views/rom-export/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
