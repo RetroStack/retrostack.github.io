@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { gotoSettled } from './support/settle';
 
 test.describe('Home Page', () => {
   test('should load the home page', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
     await expect(page).toHaveTitle(/RetroStack/);
   });
 
   test('should have navigation', async ({ page, isMobile }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     if (isMobile) {
       // On mobile, the hamburger button should be visible
@@ -21,7 +22,7 @@ test.describe('Home Page', () => {
   });
 
   test('should have responsive header', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Header should always be visible
     const header = page.locator('header');
@@ -35,7 +36,7 @@ test.describe('Home Page', () => {
   test('should have touch-friendly targets on mobile', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Only run on mobile');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Check hamburger button has proper touch target
     const hamburger = page.getByRole('button', { name: /open menu/i });
@@ -49,7 +50,7 @@ test.describe('Home Page', () => {
   test('mobile menu should open and close', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Only run on mobile');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Open mobile menu
     await page.getByRole('button', { name: /open menu/i }).click();

@@ -1,4 +1,7 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { gotoSettled, reloadSettled } from "./support/settle";
+import { libraryEditButtons, openFirstCharacterSet, waitForLibrary } from "./support/characterEditor";
+import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 
 /**
  * E2E tests for the Character ROM Editor
@@ -12,9 +15,15 @@ import { test, expect, Page } from "@playwright/test";
  * 6. Undo/Redo functionality
  */
 
+// The editor opens its tips overlay and onboarding tour on a first visit; the
+// overlay's backdrop intercepts every click below it.
+test.beforeEach(async ({ page }) => {
+  await suppressFirstRunOverlays(page);
+});
+
 test.describe("Character Editor - Library Page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/character-rom-editor");
   });
 
   test("loads the library page", async ({ page }) => {
@@ -25,29 +34,23 @@ test.describe("Character Editor - Library Page", () => {
   });
 
   test("displays character set cards", async ({ page }) => {
-    // Wait for character sets to load by looking for edit links (stable selector)
-    const editLink = page.locator('a[href*="/edit?id="]').first();
-    await expect(editLink).toBeVisible({ timeout: 10000 });
+    // A card's Edit action means a set has loaded
+    await waitForLibrary(page);
   });
 
   test("can navigate to edit page from library", async ({ page }) => {
-    // Wait for edit links to be visible (indicates content has loaded)
-    const editLink = page.locator('a[href*="/edit?id="]').first();
-    await expect(editLink).toBeVisible({ timeout: 10000 });
+    await waitForLibrary(page);
+    await libraryEditButtons(page).first().click();
 
-    // Click the first edit link
-    await editLink.click();
-
-    // Should navigate to edit page
-    await expect(page).toHaveURL(/\/edit\?id=/, { timeout: 5000 });
+    // Should navigate to edit page (the site is exported with trailing slashes)
+    await expect(page).toHaveURL(/\/edit\/?\?id=/, { timeout: 5000 });
   });
 });
 
 test.describe("Character Editor - Library Pagination", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
-    // Wait for library to load by checking for edit links
-    await page.locator('a[href*="/edit?id="]').first().waitFor({ state: "visible", timeout: 10000 });
+    await gotoSettled(page, "/tools/character-rom-editor");
+    await waitForLibrary(page);
   });
 
   test("displays pagination controls when there are enough items", async ({ page }) => {
@@ -88,8 +91,8 @@ test.describe("Character Editor - Library Pagination", () => {
     const showLabel = page.locator("text=Show:");
 
     if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Count initial cards using stable selector
-      const editLinks = page.locator('a[href*="/edit?id="]');
+      // One Edit action per card
+      const editLinks = libraryEditButtons(page);
       const initialCount = await editLinks.count();
 
       // Click on page size dropdown and select a different option
@@ -285,7 +288,7 @@ test.describe("Character Editor - Library Pagination", () => {
       await page.waitForLoadState("domcontentloaded");
 
       // Reload the page
-      await page.reload({ waitUntil: "networkidle" });
+      await reloadSettled(page);
 
       // Wait for dropdown to be visible
       const dropdownButton = page.locator('button[aria-label="Items per page"]');
@@ -300,27 +303,12 @@ test.describe("Character Editor - Library Pagination", () => {
 
 test.describe("Character Editor - Edit Page", () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to library first
-    await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
-
-    // Wait for edit links to be visible (indicates content has loaded)
-    const editLink = page.locator('a[href*="/edit?id="]').first();
-    await expect(editLink).toBeVisible({ timeout: 10000 });
-
-    // Click the first edit link
-    await editLink.click();
-
-    // Wait for edit page to load
-    await page.waitForURL(/\/edit\?id=/, { timeout: 10000 });
-    await page.waitForLoadState("networkidle");
-
-    // Wait for canvas to be visible (indicates editor is ready)
-    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 5000 });
+    await openFirstCharacterSet(page);
   });
 
   test("loads editor page with all main components", async ({ page }) => {
     // Verify the page loaded correctly
-    await expect(page).toHaveURL(/\/edit\?id=/);
+    await expect(page).toHaveURL(/\/edit\/?\?id=/);
 
     // Main layout should be visible
     // Header with character set name
@@ -383,7 +371,7 @@ test.describe("Character Editor - Edit Page", () => {
 
 test.describe("Character Editor - Character Navigation", () => {
   test.beforeEach(async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
   });
 
   test("clicking character in grid changes selection", async ({ page }) => {
@@ -430,7 +418,7 @@ test.describe("Character Editor - Character Navigation", () => {
 
 test.describe("Character Editor - Keyboard Navigation", () => {
   test.beforeEach(async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
   });
 
   test("arrow keys navigate between characters", async ({ page }) => {
@@ -491,7 +479,7 @@ test.describe("Character Editor - Keyboard Navigation", () => {
 
 test.describe("Character Editor - Pixel Editing", () => {
   test.beforeEach(async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
   });
 
   test("clicking on canvas pixel toggles it", async ({ page }) => {
@@ -551,7 +539,7 @@ test.describe("Character Editor - Pixel Editing", () => {
 
 test.describe("Character Editor - Transform Operations", () => {
   test.beforeEach(async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
   });
 
   test("rotate buttons are visible in toolbar", async ({ page }) => {
@@ -647,7 +635,7 @@ test.describe("Character Editor - Transform Operations", () => {
 
 test.describe("Character Editor - Undo/Redo", () => {
   test.beforeEach(async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
   });
 
   test("undo button is visible", async ({ page }) => {
@@ -753,7 +741,7 @@ test.describe("Character Editor - Mobile/Touch Support", () => {
   test("touch targets are adequately sized on mobile", async ({ page, isMobile }) => {
     test.skip(!isMobile, "Mobile only test");
 
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
 
     // Check toolbar buttons have adequate touch target size (44px minimum)
     const buttons = page.locator("button");
@@ -775,7 +763,7 @@ test.describe("Character Editor - Mobile/Touch Support", () => {
   test("canvas is touch-enabled", async ({ page, isMobile }) => {
     test.skip(!isMobile, "Mobile only test");
 
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
 
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible();
@@ -788,7 +776,7 @@ test.describe("Character Editor - Mobile/Touch Support", () => {
 
 test.describe("Character Editor - Responsive Layout", () => {
   test("layout adapts to viewport size", async ({ page, viewport }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
 
     // On smaller viewports, sidebar might be collapsed or hidden
     if (viewport && viewport.width < 768) {
@@ -803,7 +791,7 @@ test.describe("Character Editor - Responsive Layout", () => {
   });
 
   test("canvas remains interactive at all sizes", async ({ page }) => {
-    await navigateToEditPage(page);
+    await openFirstCharacterSet(page);
 
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
@@ -815,26 +803,3 @@ test.describe("Character Editor - Responsive Layout", () => {
     expect(box!.height).toBeGreaterThan(0);
   });
 });
-
-/**
- * Helper function to navigate to the edit page
- * Navigates from library to edit page by clicking on a character set
- */
-async function navigateToEditPage(page: Page): Promise<void> {
-  // Go to library first
-  await page.goto("/tools/character-rom-editor", { waitUntil: "networkidle" });
-
-  // Wait for edit links to be visible (indicates content has loaded)
-  const editLink = page.locator('a[href*="/edit?id="]').first();
-  await expect(editLink).toBeVisible({ timeout: 10000 });
-
-  // Click the first edit link
-  await editLink.click();
-
-  // Wait for edit page to load
-  await page.waitForURL(/\/edit\?id=/, { timeout: 10000 });
-  await page.waitForLoadState("networkidle");
-
-  // Wait for canvas to be visible (indicates editor is ready)
-  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 5000 });
-}

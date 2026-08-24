@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
 import { join } from "node:path";
 
 /**
@@ -14,7 +15,7 @@ const FIXTURE = join(__dirname, "..", "test-fixtures", "OpenDyslexic3-Regular.tt
 
 test.describe("Character Editor - Font Import", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/character-rom-editor/import/font", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/character-rom-editor/import/font");
   });
 
   test("parses an uploaded TrueType font and previews its glyphs", async ({ page }) => {
@@ -29,7 +30,7 @@ test.describe("Character Editor - Font Import", () => {
     expect(Number(imported)).toBeGreaterThan(0);
 
     // A successful parse is what unlocks the next wizard step.
-    await expect(page.getByRole("button", { name: "Next" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
   });
 
   test("rejects a file that is not a font", async ({ page }) => {
@@ -40,6 +41,6 @@ test.describe("Character Editor - Font Import", () => {
     });
 
     await expect(page.getByText(/invalid file type/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
   });
 });

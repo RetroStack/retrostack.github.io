@@ -5,6 +5,7 @@
  * - Font loading (VT323 for terminal, Press Start 2P for headings, Orbitron for UI)
  * - Global CSS via globals.css
  * - ToastProvider for notifications
+ * - HydrationMarker so end-to-end tests can wait for hydration
  * - SEO metadata
  *
  * All pages inherit from this layout.
@@ -13,6 +14,7 @@
  */
 import type { Metadata } from "next";
 import { SkipLink } from "@/layout/SkipLink";
+import { HydrationMarker } from "@/layout/HydrationMarker";
 import { VT323, Press_Start_2P, Orbitron } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
@@ -89,6 +91,7 @@ export default function RootLayout({
       </head>
       <body className={`${vt323.variable} ${pressStart2P.variable} ${orbitron.variable} antialiased`}>
         <SkipLink />
+        <HydrationMarker />
         <ToastProvider>
           {children}
           <ServiceWorkerRegistration />

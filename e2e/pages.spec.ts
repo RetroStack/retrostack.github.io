@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { gotoSettled, settle } from './support/settle';
 
 test.describe('Home Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
   });
 
   test('hero section is visible with key elements', async ({ page }) => {
@@ -53,7 +54,7 @@ test.describe('Navigation', () => {
   test('desktop navigation shows all main nav items', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Main nav items should be visible
     const nav = page.locator('nav');
@@ -66,7 +67,7 @@ test.describe('Navigation', () => {
   test('desktop dropdown menus show on hover', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Hover over Systems to open dropdown
     const systemsButton = page.locator('nav').getByText('Systems').first();
@@ -80,7 +81,7 @@ test.describe('Navigation', () => {
   test('navigation from dropdown to subpage works', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Open Tools dropdown
     const toolsButton = page.locator('nav').getByText('Tools').first();
@@ -95,7 +96,7 @@ test.describe('Navigation', () => {
   test('mobile menu navigation works', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Mobile only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Open mobile menu
     await page.getByRole('button', { name: /open menu/i }).click();
@@ -111,7 +112,7 @@ test.describe('Navigation', () => {
   });
 
   test('clicking logo navigates to home', async ({ page }) => {
-    await page.goto('/systems', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/systems');
 
     // Click on logo in header
     await page.locator('header').getByAltText(/RetroStack/i).click();
@@ -122,7 +123,7 @@ test.describe('Navigation', () => {
 
 test.describe('Systems Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/systems', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/systems');
   });
 
   test('page loads with correct title', async ({ page }) => {
@@ -154,7 +155,7 @@ test.describe('Systems Page', () => {
 
 test.describe('Tools Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/tools', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/tools');
   });
 
   test('page loads with correct title', async ({ page }) => {
@@ -180,12 +181,12 @@ test.describe('Tools Page', () => {
 
 test.describe('Character ROM Editor', () => {
   test('page loads with correct title', async ({ page }) => {
-    await page.goto('/tools/character-rom-editor', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/tools/character-rom-editor');
     await expect(page).toHaveTitle(/Character ROM Editor.*RetroStack/i);
   });
 
   test('editor library view loads', async ({ page }) => {
-    await page.goto('/tools/character-rom-editor', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/tools/character-rom-editor');
 
     // The character editor library should show some content
     // Look for common UI elements in the editor
@@ -196,7 +197,7 @@ test.describe('Character ROM Editor', () => {
   test('navigating from home tools dropdown', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     // Hover Tools menu and click Character ROM Editor
     const toolsButton = page.locator('nav').getByText('Tools').first();
@@ -209,7 +210,7 @@ test.describe('Character ROM Editor', () => {
 
 test.describe('Resources Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/resources', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/resources');
   });
 
   test('page loads with correct title', async ({ page }) => {
@@ -233,9 +234,8 @@ test.describe('Resources Page', () => {
 
 test.describe('404 Page', () => {
   test('invalid URL shows 404 or redirects gracefully', async ({ page }) => {
-    const response = await page.goto('/this-page-does-not-exist-12345', {
-      waitUntil: 'networkidle',
-    });
+    const response = await page.goto('/this-page-does-not-exist-12345');
+    await settle(page);
 
     // Next.js may show a 404 page or the response status could be 404
     // Check either the status code or look for 404 content
@@ -259,9 +259,8 @@ test.describe('404 Page', () => {
   });
 
   test('invalid nested URL shows 404', async ({ page }) => {
-    const response = await page.goto('/systems/nonexistent-system-xyz', {
-      waitUntil: 'networkidle',
-    });
+    const response = await page.goto('/systems/nonexistent-system-xyz');
+    await settle(page);
 
     const status = response?.status();
 
@@ -281,7 +280,7 @@ test.describe('404 Page', () => {
 
 test.describe('Responsive Layout', () => {
   test('header adapts to viewport size', async ({ page, viewport, isMobile }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     const header = page.locator('header');
     await expect(header).toBeVisible();
@@ -299,7 +298,7 @@ test.describe('Responsive Layout', () => {
   test('hero CTA buttons stack on mobile', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Mobile only');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     const exploreBtn = page.getByRole('link', { name: /Explore Systems/i });
     const toolsBtn = page.getByRole('link', { name: /Try Our Tools/i });
@@ -315,7 +314,7 @@ test.describe('Responsive Layout', () => {
     test.skip(isMobile, 'Desktop only');
     test.skip(!viewport || viewport.width < 640, 'Needs wider viewport');
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
 
     const exploreBtn = page.getByRole('link', { name: /Explore Systems/i });
     const toolsBtn = page.getByRole('link', { name: /Try Our Tools/i });
@@ -335,7 +334,7 @@ test.describe('Cross-Page Navigation Flow', () => {
     isMobile,
   }) => {
     // Start at home
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await gotoSettled(page, '/');
     await expect(page).toHaveURL('/');
 
     // Navigate to Systems via CTA

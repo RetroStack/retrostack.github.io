@@ -8,6 +8,7 @@
  */
 
 import { test, expect } from "@playwright/test";
+import { gotoSettled, reloadSettled } from "./support/settle";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
@@ -21,7 +22,7 @@ const sessionKeys = {
 
 test.describe("Binary ROM Editor - Landing Page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor");
   });
 
   test("page loads with correct title", async ({ page }) => {
@@ -65,14 +66,14 @@ test.describe("Binary ROM Editor - Landing Page", () => {
 
 test.describe("Binary ROM Editor - Edit View", () => {
   test("edit page loads successfully", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Page should load without crashing
     await expect(page).toHaveURL(/edit/);
   });
 
   test("edit page shows empty state or file picker", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Should show either empty state or prompt to open file
     const pageContent = await page.content();
@@ -85,14 +86,14 @@ test.describe("Binary ROM Editor - Edit View", () => {
   });
 
   test("edit page shows status bar with offset", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Status bar should be present (shows offset)
     await expect(page.getByText(/Offset/i)).toBeVisible({ timeout: 5000 });
   });
 
   test("loads file from session storage and displays hex", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Create test data: 256 bytes with values 0x00 to 0xFF
     const testData = new Uint8Array(256);
@@ -111,7 +112,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
     );
 
     // Reload to pick up the session data
-    await page.reload({ waitUntil: "networkidle" });
+    await reloadSettled(page);
 
     // Wait for content to load
     await page.waitForLoadState("domcontentloaded");
@@ -127,7 +128,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
   });
 
   test("displays file size after loading", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     const testData = new Uint8Array(256);
     for (let i = 0; i < 256; i++) {
@@ -143,16 +144,15 @@ test.describe("Binary ROM Editor - Edit View", () => {
       { data: base64, keys: sessionKeys },
     );
 
-    await page.reload({ waitUntil: "networkidle" });
-    await page.waitForLoadState("domcontentloaded");
+    await reloadSettled(page);
 
-    // Should show file size (256 bytes) somewhere on the page
-    const pageContent = await page.content();
-    expect(pageContent).toContain("256");
+    // The file-info panel reports the size once the document has loaded; a
+    // one-shot read of page.content() raced that load.
+    await expect(page.getByText(/256/).first()).toBeVisible();
   });
 
   test("clicking hex cell updates selection", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     const testData = new Uint8Array(256);
     for (let i = 0; i < 256; i++) {
@@ -168,7 +168,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
       { data: base64, keys: sessionKeys },
     );
 
-    await page.reload({ waitUntil: "networkidle" });
+    await reloadSettled(page);
     await page.waitForLoadState("domcontentloaded");
 
     // Try to click on a hex cell
@@ -186,7 +186,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
 
 test.describe("Binary ROM Editor - Keyboard Navigation", () => {
   async function loadTestFile(page: import("@playwright/test").Page) {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     const testData = new Uint8Array(256);
     for (let i = 0; i < 256; i++) {
@@ -202,7 +202,7 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
       { data: base64, keys: sessionKeys },
     );
 
-    await page.reload({ waitUntil: "networkidle" });
+    await reloadSettled(page);
     await page.waitForLoadState("domcontentloaded");
   }
 
@@ -268,7 +268,7 @@ test.describe("Binary ROM Editor - Scrolling", () => {
       },
       { data: base64, keys: sessionKeys },
     );
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     const grid = page.getByTestId("hex-data-grid");
     await expect(grid.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
@@ -288,7 +288,7 @@ test.describe("Binary ROM Editor - Mobile", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test("landing page loads on mobile", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor");
 
     // Page should load without errors
     await expect(page).toHaveURL(/binary-rom-editor/);
@@ -299,7 +299,7 @@ test.describe("Binary ROM Editor - Mobile", () => {
   });
 
   test("edit page loads on mobile", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Page should load without errors
     await expect(page).toHaveURL(/edit/);
