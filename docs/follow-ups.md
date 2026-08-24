@@ -240,7 +240,58 @@ and what it recorded rather than changed:
   is wired to a toolbar button and Ctrl+G whose handler never opens it. Left in
   place under the dead-code rule (item 1).
 
-## 9. Imported tools (WebGAL and Z80, August 2026)
+## 9. Opportunity sweep (August 2026) — deliberate non-actions
+
+The `Opportunity sweep` stack worked through the review appendix at the
+"everything" level. What it deliberately did **not** do, and the adjustments it
+made along the way:
+
+- **DC7 — `Card` and `TabbedPanel` kept.** Their sole consumer is
+  `src/dev/component-showcase/Page.tsx`; they are the showcase's subject
+  matter, not dead code.
+- **DU6 — imported-tool drop zones deferred.** `FileDropZone`/`useFileDrop`
+  now back every character/binary-editor drop surface; the five sites in the
+  imported tools (`ide` tape/disk-converter `DropZone.tsx`,
+  `CassetteDeckPanel`, `FloppyDrivePanel`, the disassembler page) keep their
+  own implementations until the visual-integration restyle (item 10) touches
+  those trees.
+- **DU10 — table-driven disassembler landed for 6502 and 6800 only.**
+  `ide/lib/cpu/table-disassembler.ts` frames both; the other cores decode
+  algorithmically (prefix bytes, octal operand fields) and gain nothing from
+  a `byOpcode` map, so they keep their existing decoders.
+- **OD3a — binary-editor auto-save left off `useAutoSaveBase` on purpose.**
+  The binary editor persists the document itself on a debounce;
+  `useAutoSaveBase` implements a recovery copy *beside* the document.
+  Adopting it would change semantics, not remove duplication.
+- **DC3 — fuse-path tracer wired, two components deleted.** `traceActivePaths`
+  now drives per-term equations and OLMC tooltips in `ChipInternalsViewer`;
+  `InputBuffers.tsx` and `ProductTermLine.tsx` were deleted rather than
+  kept-dead — unreferenced duplicates of what `ANDArray` already draws,
+  superseded rather than unfinished.
+- **SE5 — CSP shipped, dompurify advisory unchanged.** The production
+  meta-CSP carries no `unsafe-eval` (verified against the built export with
+  Monaco live). The `dompurify` moderate advisory is transitive via `jspdf`
+  and stays open in item 6.
+- **Catalog — seed text preserved, corrections ride `howItWorks`.** The
+  generated fields (`description`, category, `partNumbers`) reproduce
+  `research/WebGAL/lists/unified_ic_catalog.json` verbatim so regeneration
+  stays byte-stable; where the seed is wrong, the hand-authored `howItWorks`
+  (which regeneration preserves) says so in the entry itself. Known seed
+  errors carried this way: the 74LS682 described as a register (it is a
+  magnitude comparator), the 74LS241 described as inverting (it is the
+  non-inverting split-enable part; the inverting one is the '240), TMS2716
+  listed among the 2716's part numbers (it is a three-rail 2708-style part —
+  the dedicated `tms2716` entry wins index lookup because id/slug keys are
+  written after part-number keys), and TC5565/TC55257 grouped as DRAMs (they
+  are 8K×8 / 32K×8 SRAM-class parts). The durable fix is a confirmation pass
+  (`scripts/confirm-component.ts`), which freezes corrected sections against
+  regeneration.
+- **Catalog — datasheet-link vetting keeps 403s.**
+  `scripts/check-datasheet-links.mjs` flagged 472 URLs; 406 were HTTP 403
+  from aggregators that block non-browser clients and resolve fine
+  interactively — kept. Only the 66 hard 404/400 responses were pruned.
+
+## 10. Imported tools (WebGAL and Z80, August 2026)
 
 The `Tool import` stack copied the WebGAL app (GAL assembler, logic simulator)
 and the Z80 app (assembly IDE suite) into `src/tools/{gal,logic,ide}` as
