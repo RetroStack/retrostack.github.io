@@ -6990,7 +6990,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS42-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT42",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS145",
+        "kind": "functional",
+        "note": "open-collector high-current version"
+      },
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "3-to-8 decoder covers 0-7 with enables"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -7013,6 +7029,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7047,7 +7078,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS42"
+    "simulatorDeviceId": "74LS42",
+    "howItWorks": "BCD-to-decimal decoder: the 4-bit input 0-9 pulls exactly one of ten active-low outputs low; inputs 10-15 leave all outputs high (no false decode).\n\nDrives decimal indicator lamps and selects one of ten circuits; the reject-invalid property also made it a handy 1-of-8 decoder with the top input as an enable.",
+    "functionTable": {
+      "inputHeaders": [
+        "DCBA"
+      ],
+      "outputHeaders": [
+        "/Y0../Y9"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "0000-1001"
+          ],
+          "outputs": [
+            "one low"
+          ],
+          "note": "output n for value n"
+        },
+        {
+          "inputs": [
+            "1010-1111"
+          ],
+          "outputs": [
+            "all high"
+          ],
+          "note": "invalid codes rejected"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls43",
@@ -7156,7 +7216,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS43-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS42",
+        "kind": "functional",
+        "note": "plain-BCD sibling"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -7179,6 +7245,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7213,7 +7289,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS43"
+    "simulatorDeviceId": "74LS43",
+    "howItWorks": "Excess-3-to-decimal decoder: like the '42 but the input code is excess-3 (value + 3), a self-complementing BCD variant used by some early calculators and instruments. Valid codes 0011-1100 select one of ten active-low outputs.\n\nOnly met where excess-3 arithmetic survived; otherwise the '42 is the same machine on plain BCD."
   },
   {
     "slug": "74ls45",
@@ -7322,7 +7399,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS45-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS145",
+        "kind": "functional",
+        "note": "15 V open-collector sibling"
+      },
+      {
+        "part": "74LS42",
+        "kind": "functional",
+        "note": "logic-level decoding only"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -7345,6 +7433,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7379,7 +7477,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS45"
+    "simulatorDeviceId": "74LS45",
+    "howItWorks": "BCD-to-decimal decoder/driver: '42 logic with high-current open-collector outputs (rated to 30 V, 80 mA) for driving lamps, relays and gas-discharge displays directly.\n\nThe muscle version - each selected output sinks real load current; the pull-up (or load) goes to the display's supply."
   },
   {
     "slug": "74ls46",
@@ -7488,7 +7587,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS46-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS47",
+        "kind": "drop-in",
+        "note": "the common 15 V-rated version, same pinout and function"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -7511,6 +7616,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7545,7 +7660,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS46"
+    "simulatorDeviceId": "74LS46",
+    "howItWorks": "BCD-to-7-segment decoder/driver with 30 V open-collector outputs: decodes 0-9 into segment patterns for common-anode displays, with ripple-blanking (RBI//RBO) for leading-zero suppression, lamp test, and blanking input. The high output rating suits gas-discharge and high-voltage LED displays.\n\nSegment outputs pull low to light a segment through its resistor from the display anode supply."
   },
   {
     "slug": "74ls47",
@@ -7660,7 +7776,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS47-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT47",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS48",
+        "kind": "functional",
+        "note": "active-high outputs for common-cathode displays"
+      },
+      {
+        "part": "CD4511",
+        "kind": "modern",
+        "note": "CMOS latch/decoder/driver for common-cathode"
+      }
+    ],
     "similarParts": "Similar: 74LS48 (common‑cathode variant), also 74HC4511 (CMOS latch/driver)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; hobby suppliers",
@@ -7684,6 +7816,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7718,7 +7865,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS47"
+    "simulatorDeviceId": "74LS47",
+    "howItWorks": "The classic BCD-to-7-segment decoder/driver for common-anode LED displays: active-low open-collector segment outputs sink current through the segment resistors. Decodes 0-9 (codes 10-15 draw the distinctive partial patterns), with /LT lamp test lighting all segments, /BI blanking everything, and RBI//RBO ripple-blanking chains that suppress leading zeros across multi-digit displays.\n\nOne '47 per digit (static drive) or one multiplexed across digits with the anodes switched - the standard seven-segment recipe of the era.",
+    "functionTable": {
+      "inputHeaders": [
+        "/LT",
+        "/BI",
+        "DCBA"
+      ],
+      "outputHeaders": [
+        "a..g"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "all on"
+          ],
+          "note": "lamp test"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "all off"
+          ],
+          "note": "blanked"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "0-9"
+          ],
+          "outputs": [
+            "digit pattern"
+          ],
+          "note": "active-low segments"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls48",
@@ -7830,7 +8023,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS48-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS248",
+        "kind": "functional",
+        "note": "same function, internal pull-up variant family"
+      },
+      {
+        "part": "CD4511",
+        "kind": "modern",
+        "note": "latch + higher-drive common-cathode driver"
+      },
+      {
+        "part": "74LS47",
+        "kind": "functional",
+        "note": "for common-anode displays instead"
+      }
+    ],
     "similarParts": "Similar: 74LS47; confirm common‑cathode vs anode and output drive",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -7854,6 +8063,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7888,7 +8107,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS48"
+    "simulatorDeviceId": "74LS48",
+    "howItWorks": "BCD-to-7-segment decoder with active-HIGH outputs and internal pull-ups - the common-cathode counterpart of the '47, with the same lamp-test, blanking and ripple-blanking controls.\n\nIts outputs source only a few milliamps, so bright displays want external segment drivers; for direct common-cathode LED drive the CMOS CD4511 became the usual successor."
   },
   {
     "slug": "74ls49",
@@ -7997,7 +8217,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS49-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS47",
+        "kind": "functional",
+        "note": "full-featured 16-pin common-anode driver"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -8020,6 +8246,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8052,7 +8288,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS49"
+    "simulatorDeviceId": "74LS49",
+    "howItWorks": "BCD-to-7-segment decoder with open-collector outputs in a 14-pin package - the stripped version: blanking input only, no lamp test or ripple blanking.\n\nThe pin savings cost the display niceties; it appears where board space beat features."
   },
   {
     "slug": "74ls51",
@@ -16192,7 +16429,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS137-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "no latches - add a '373 if needed"
+      },
+      {
+        "part": "74HCT137",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -16215,6 +16463,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -16249,7 +16507,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS137"
+    "simulatorDeviceId": "74LS137",
+    "howItWorks": "3-to-8 decoder with input latches: the '138's decoder preceded by transparent latches on the address bits - /GL low makes the address flow through, /GL high freezes it while the select lines change.\n\nBuilt for multiplexed-bus systems: latch the address field with the strobe, decode stable selects while the bus moves on. Enables mirror the '138 (G1 high, /G2 low)."
   },
   {
     "slug": "74ls138",
@@ -16364,7 +16623,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS138-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT138",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS238",
+        "kind": "functional",
+        "note": "active-high outputs"
+      },
+      {
+        "part": "74LS139",
+        "kind": "functional",
+        "note": "two independent 2-to-4 decoders"
+      }
+    ],
     "similarParts": "Similar: 74LS139 (dual 2‑to‑4), 74LS154 (4‑to‑16); note enable polarity and active‑low outputs",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; very common for address decoding",
@@ -16388,6 +16663,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -16422,7 +16712,51 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS138"
+    "simulatorDeviceId": "74LS138",
+    "howItWorks": "THE address decoder: three address inputs select exactly one of eight active-low outputs, gated by three enables (G1 must be high, /G2A and /G2B low). Any enable false forces all outputs high.\n\nThe enable triple is the design win: high address bits and control strobes fold straight into the decode with zero external gates - one '138 turns A13-A15 into eight 8K chip-selects on a Z80-class memory map. As a demultiplexer, feed data into an enable and it routes to the selected output.",
+    "functionTable": {
+      "inputHeaders": [
+        "G1",
+        "/G2A+/G2B",
+        "CBA"
+      ],
+      "outputHeaders": [
+        "/Y0../Y7"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/Yn low"
+          ],
+          "note": "one-hot active-low"
+        },
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "all high"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "all high"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls139",
@@ -16534,7 +16868,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS139-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT139",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "single 3-to-8 with richer enables"
+      },
+      {
+        "part": "74LS155",
+        "kind": "functional",
+        "note": "dual 2-to-4 with shared select lines"
+      }
+    ],
     "similarParts": "Similar: 74LS138 (3‑to‑8), 74LS155 (dual 1‑of‑4)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; kits",
@@ -16558,6 +16908,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -16592,7 +16957,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS139"
+    "simulatorDeviceId": "74LS139",
+    "howItWorks": "Two independent 2-to-4 decoders, each with its own active-low enable: two address bits select one active-low output; enable high forces all four high.\n\nHalf a '138 twice over: pairs of small decodes (bank selects, quadrant selects, I/O strobes) without wasting a full 3-to-8. Demux use mirrors the '138 - data into the enable.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "B A"
+      ],
+      "outputHeaders": [
+        "/Y0../Y3"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/Yn low"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "all high"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls145",
@@ -16707,7 +17103,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS145-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS42",
+        "kind": "functional",
+        "note": "logic-level totem-pole version"
+      },
+      {
+        "part": "74LS45",
+        "kind": "functional",
+        "note": "30 V-rated sibling"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -16730,6 +17137,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -16764,7 +17186,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS145"
+    "simulatorDeviceId": "74LS145",
+    "howItWorks": "BCD-to-decimal decoder/driver with open-collector outputs rated to 15 V and 80 mA sink: '42 decoding with enough muscle to drive Nixie tubes (via their anode resistor), lamps and relay coils directly.\n\nThe classic Nixie driver of TTL-era instruments. Invalid codes (10-15) turn all outputs off.",
+    "functionTable": {
+      "inputHeaders": [
+        "DCBA"
+      ],
+      "outputHeaders": [
+        "/Y0../Y9"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "0000-1001"
+          ],
+          "outputs": [
+            "one low"
+          ],
+          "note": "selected output sinks load current"
+        },
+        {
+          "inputs": [
+            "1010-1111"
+          ],
+          "outputs": [
+            "all off"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls147",
@@ -16876,7 +17326,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS147-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT147",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS148",
+        "kind": "functional",
+        "note": "8-to-3 with enable/group signals for cascading"
+      }
+    ],
     "similarParts": "Similar: 74LS148 (8‑to‑3); check active‑low conventions",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -16900,6 +17361,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -16934,7 +17410,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS147"
+    "simulatorDeviceId": "74LS147",
+    "howItWorks": "10-to-4 priority encoder: nine active-low inputs (1-9) encode to inverted BCD on four active-low outputs; the highest-numbered active input wins, and with no input active the output is the code for zero (all outputs high).\n\nThe keypad chip: wire a 0-9 keypad's columns straight in and read BCD out - simultaneous presses resolve to the highest digit automatically.",
+    "functionTable": {
+      "inputHeaders": [
+        "/I1../I9"
+      ],
+      "outputHeaders": [
+        "/D /C /B /A"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "none low"
+          ],
+          "outputs": [
+            "H H H H"
+          ],
+          "note": "encodes 0"
+        },
+        {
+          "inputs": [
+            "/In low (highest n wins)"
+          ],
+          "outputs": [
+            "inverted BCD of n"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls148",
@@ -17049,7 +17553,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS148-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT148",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS147",
+        "kind": "functional",
+        "note": "10-input, no cascading"
+      }
+    ],
     "similarParts": "Similar: 74LS147 (10‑to‑4), 74HC148; mind active‑low conventions",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -17073,6 +17588,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17107,7 +17637,56 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS148"
+    "simulatorDeviceId": "74LS148",
+    "howItWorks": "8-to-3 priority encoder with cascade hooks: eight active-low inputs encode the highest active one onto three active-low outputs, gated by an enable-in (/EI); enable-out (/EO) passes 'nothing active here' down a chain and group-select (/GS) flags 'something active here'.\n\nThe interrupt-controller primitive: eight request lines in, the winning vector out, /GS as the interrupt line, and /EO→/EI chaining extends to 16 or more levels. Two '148s plus a couple of gates make the classic 16-level encoder.",
+    "functionTable": {
+      "inputHeaders": [
+        "/EI",
+        "/I0../I7"
+      ],
+      "outputHeaders": [
+        "/A2 /A1 /A0",
+        "/GS",
+        "/EO"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H H H",
+            "H",
+            "H"
+          ],
+          "note": "disabled"
+        },
+        {
+          "inputs": [
+            "L",
+            "none low"
+          ],
+          "outputs": [
+            "H H H",
+            "H",
+            "L"
+          ],
+          "note": "pass enable down"
+        },
+        {
+          "inputs": [
+            "L",
+            "/In low (highest n)"
+          ],
+          "outputs": [
+            "inverted n",
+            "L",
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls150",
@@ -17216,7 +17795,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS150-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS151",
+        "kind": "functional",
+        "note": "two 8-to-1s plus a gate, or one with an address bit on the strobe"
+      },
+      {
+        "part": "74HCT4067",
+        "kind": "modern",
+        "note": "CMOS 16-channel analog/digital mux"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -17239,6 +17829,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17281,7 +17886,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS150"
+    "simulatorDeviceId": "74LS150",
+    "howItWorks": "16-to-1 multiplexer in 24 pins: four select bits route one of sixteen data inputs to the single INVERTED output (W = /selected input), gated by an active-low strobe.\n\nBig enough to implement any 4-input logic function directly - wire the sixteen data inputs to the truth table's output column and the select lines become the function's inputs. Also the natural 16-line scanner for keyboards and sensor arrays.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "DCBA"
+      ],
+      "outputHeaders": [
+        "W"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "disabled"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/En"
+          ],
+          "note": "inverted selected input"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls151",
@@ -17396,7 +18033,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS151-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT151",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS251",
+        "kind": "functional",
+        "note": "3-state outputs for bus connection"
+      },
+      {
+        "part": "74LS153",
+        "kind": "functional",
+        "note": "two 4-to-1s when the split fits"
+      }
+    ],
     "similarParts": "Similar: 74LS153 (dual 4‑to‑1), 74LS157/158 (quad 2‑to‑1)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -17420,6 +18073,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17454,7 +18122,41 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS151"
+    "simulatorDeviceId": "74LS151",
+    "howItWorks": "8-to-1 multiplexer: three select bits pick one of eight inputs, delivered both true (Y) and inverted (W), with an active-low strobe that forces Y low / W high when deasserted.\n\nThe data-selector workhorse: bus source selection, parallel-to-serial conversion (count the select lines), and single-package logic - any 3-input function by wiring its truth table into D0-D7. Both output polarities save an inverter surprisingly often.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "CBA"
+      ],
+      "outputHeaders": [
+        "Y",
+        "W"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ],
+          "note": "disabled"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "Dn",
+            "/Dn"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls152",
@@ -17563,7 +18265,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS152-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS151",
+        "kind": "functional",
+        "note": "adds strobe and true output"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -17586,6 +18294,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17618,7 +18336,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS152"
+    "simulatorDeviceId": "74LS152",
+    "howItWorks": "8-to-1 multiplexer in 14 pins: the '151 stripped to essentials - inverted output only (W), no strobe.\n\nThe pin diet made it a niche part; most designs paid two pins for the '151's strobe and true output."
   },
   {
     "slug": "74ls153",
@@ -17733,7 +18452,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS153-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT153",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS253",
+        "kind": "functional",
+        "note": "3-state outputs"
+      },
+      {
+        "part": "74LS352",
+        "kind": "functional",
+        "note": "inverting outputs"
+      }
+    ],
     "similarParts": "Similar: 74LS151 (single 8‑to‑1), 74LS157 (quad 2‑to‑1)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -17757,6 +18492,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17791,7 +18541,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS153"
+    "simulatorDeviceId": "74LS153",
+    "howItWorks": "Two 4-to-1 multiplexers sharing two select lines, each with its own active-low strobe: two bits of a 2-bit-addressed selection in one package.\n\nPaired '153s build 4-way data-path switches (two bits per package); a single half implements any 2-input logic function from its truth table. Strobe low enables; high forces that output low.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "B A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "Cn"
+          ],
+          "note": "selected input"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls154",
@@ -17903,7 +18685,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS154-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT154",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "two of them, top address bit into the enables"
+      }
+    ],
     "similarParts": "Similar: 74LS138; larger decode; often used for memory chip‑selects",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -17927,6 +18720,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -17969,7 +18777,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS154"
+    "simulatorDeviceId": "74LS154",
+    "howItWorks": "4-to-16 decoder/demultiplexer in a 24-pin package: four address bits select exactly one of sixteen active-low outputs when both enables (/G1, /G2) are low.\n\nOne package decodes a full nibble - sixteen chip selects, sixteen keyboard rows, or a 1-of-16 data router with data fed into an enable. Where board space is tight, two '138s do the same with the top bit into the enables.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G1·/G2",
+        "DCBA"
+      ],
+      "outputHeaders": [
+        "/Y0../Y15"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/Yn low"
+          ],
+          "note": "one-hot"
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "all high"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls155",
@@ -18081,7 +18920,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS155-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS139",
+        "kind": "functional",
+        "note": "independent selects per half"
+      },
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "native 3-to-8"
+      }
+    ],
     "similarParts": "Similar: 74LS139; compare enable/output polarity",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -18105,6 +18955,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18139,7 +19004,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS155"
+    "simulatorDeviceId": "74LS155",
+    "howItWorks": "Dual 2-to-4 decoder/demultiplexer with SHARED select lines and per-half data/enable inputs of opposite polarity (one half's data input is active-high, the other's active-low) - which is the trick: tie the two data inputs together and the pair becomes a 3-to-8 decoder.\n\nAs a demux, each half routes its data input to the output selected by the common address. Active-low outputs.",
+    "functionTable": {
+      "inputHeaders": [
+        "data/enable",
+        "B A"
+      ],
+      "outputHeaders": [
+        "/Y0../Y3"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "enabled",
+            "n"
+          ],
+          "outputs": [
+            "/Yn low"
+          ],
+          "note": "per half; polarities differ between halves"
+        },
+        {
+          "inputs": [
+            "disabled",
+            "X"
+          ],
+          "outputs": [
+            "all high"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls156",
@@ -18254,7 +19150,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS156-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS155",
+        "kind": "functional",
+        "note": "totem-pole sibling"
+      },
+      {
+        "part": "74LS139",
+        "kind": "functional",
+        "note": "independent dual decoder"
+      }
+    ],
     "similarParts": "Similar: 74LS155 (totem‑pole), OC allows higher‑voltage loads/pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -18278,6 +19185,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18312,7 +19229,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS156"
+    "simulatorDeviceId": "74LS156",
+    "howItWorks": "The '155 with open-collector outputs: dual 2-to-4 decode/demux, shared selects, wired-logic-capable outputs.\n\nOpen collectors let decoded terms from several packages share lines (wired-AND decode matrices); pull-ups required as usual."
   },
   {
     "slug": "74ls157",
@@ -18427,7 +19345,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS157-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT157",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS158",
+        "kind": "functional",
+        "note": "inverting version (faster, invert downstream)"
+      },
+      {
+        "part": "74LS257",
+        "kind": "functional",
+        "note": "3-state outputs for direct bus drive"
+      }
+    ],
     "similarParts": "Similar: 74LS158 (inverting outputs), 74LS257 (tri‑state outputs)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; common glue logic",
@@ -18451,6 +19385,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18485,7 +19434,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS157"
+    "simulatorDeviceId": "74LS157",
+    "howItWorks": "Four 2-to-1 multiplexers with a common select and common active-low enable: select low passes the A nibble, high the B nibble; enable high forces all outputs low.\n\nThe data-path switch: choosing between two address sources (CPU vs refresh, CPU vs DMA), routing register vs constant into an ALU, or halving a bus. DRAM row/column address multiplexing is the canonical retro use.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "SEL"
+      ],
+      "outputHeaders": [
+        "Y (×4)"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "all outputs low"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "A"
+          ],
+          "note": "A inputs pass"
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "B"
+          ],
+          "note": "B inputs pass"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls158",
@@ -18600,7 +19591,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS158-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS157",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74LS258",
+        "kind": "functional",
+        "note": "3-state inverting version"
+      }
+    ],
     "similarParts": "Similar: 74LS157 (non‑inverting), choose based on polarity needs",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -18624,6 +19626,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18658,7 +19675,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS158"
+    "simulatorDeviceId": "74LS158",
+    "howItWorks": "Quad 2-to-1 multiplexer with INVERTED outputs - the '157 minus the output buffer stage, which makes it a shade faster and cheaper; the selected nibble arrives complemented.\n\nUse where the next stage inverts anyway (into active-low inputs) or where the extra nanoseconds matter - DRAM address muxing tolerated the inversion happily since both row and column pass through the same inversion.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "SEL"
+      ],
+      "outputHeaders": [
+        "/Y (×4)"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "/A"
+          ],
+          "note": "complement of A"
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "/B"
+          ],
+          "note": "complement of B"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls160",
@@ -25833,7 +26891,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS238-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT238",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS138",
+        "kind": "functional",
+        "note": "active-low sibling"
+      }
+    ],
     "similarParts": "Similar: 74LS138 (active‑low outputs); choose based on required polarity",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -25857,6 +26926,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -25890,7 +26974,51 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "3-to-8 decoder with active-HIGH outputs - the '138 with its output polarity flipped, same three-enable gating (G1 high, /G2A and /G2B low).\n\nFor loads that want a high-true select: enable inputs of peripheral chips, LED indicators, or logic that would otherwise need an inverter after a '138.",
+    "functionTable": {
+      "inputHeaders": [
+        "G1",
+        "/G2A+/G2B",
+        "CBA"
+      ],
+      "outputHeaders": [
+        "Y0..Y7"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "Yn high"
+          ],
+          "note": "one-hot active-high"
+        },
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "all low"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "all low"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls240",
@@ -27047,7 +28175,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS247-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS47",
+        "kind": "drop-in",
+        "note": "the common sibling (tail-less 6/9 glyphs)"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27070,6 +28204,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27104,7 +28248,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS247"
+    "simulatorDeviceId": "74LS247",
+    "howItWorks": "BCD-to-7-segment decoder/driver, '47 family with 15 V open-collector outputs and the same lamp-test/blanking/ripple-blanking controls; the visible difference is the glyph style (6 and 9 gain tails).\n\nDrives common-anode displays; segment current comes from the display supply through external resistors."
   },
   {
     "slug": "74ls248",
@@ -27213,7 +28358,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS248-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS48",
+        "kind": "drop-in",
+        "note": "near-identical common-cathode decoder"
+      },
+      {
+        "part": "CD4511",
+        "kind": "modern",
+        "note": "higher-drive CMOS replacement"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27236,6 +28392,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27270,7 +28436,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS248"
+    "simulatorDeviceId": "74LS248",
+    "howItWorks": "BCD-to-7-segment decoder with active-high outputs and internal 2 kΩ pull-ups - the '48's sibling for common-cathode displays, sourcing modest segment current directly.\n\nSame auxiliary controls (lamp test, blanking, ripple blanking); same drive limitation - bright displays want buffers."
   },
   {
     "slug": "74ls251",
@@ -27385,7 +28552,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS251-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT251",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS151",
+        "kind": "functional",
+        "note": "always-driven outputs"
+      }
+    ],
     "similarParts": "Similar: 74LS151 (non‑3‑state), 74LS257 (quad 2‑to‑1 3‑state)",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -27409,6 +28587,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27443,7 +28636,41 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS251"
+    "simulatorDeviceId": "74LS251",
+    "howItWorks": "8-to-1 multiplexer with 3-state true and inverted outputs: the '151 for buses - output-enable high floats both Y and W, so several '251s can share one line, each enabled by its own decode.\n\nBuilds wide selector trees directly onto a bus: sixteen-plus sources onto one wire with no OR gates, just one '251 per byte-group and decoded enables.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "CBA"
+      ],
+      "outputHeaders": [
+        "Y",
+        "W"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z",
+            "Z"
+          ],
+          "note": "floating"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "Dn",
+            "/Dn"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls253",
@@ -27558,7 +28785,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS253-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT253",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS153",
+        "kind": "functional",
+        "note": "always-driven outputs"
+      },
+      {
+        "part": "74LS353",
+        "kind": "functional",
+        "note": "inverting 3-state sibling"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27581,6 +28824,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27615,7 +28873,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS253"
+    "simulatorDeviceId": "74LS253",
+    "howItWorks": "Dual 4-to-1 multiplexer with 3-state outputs: '153 selection with per-half output enables that float the outputs for bus sharing.\n\nTwo bus bits selected from four sources each, or cascaded into wider bus muxes without combining gates.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "B A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "Cn"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls257",
@@ -27727,7 +29016,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS257-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT257",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS157",
+        "kind": "functional",
+        "note": "always-driven outputs"
+      },
+      {
+        "part": "74LS258",
+        "kind": "functional",
+        "note": "inverting 3-state sibling"
+      }
+    ],
     "similarParts": "Similar: 74LS157 (no 3‑state), used for bus sharing",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -27751,6 +29056,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27785,7 +29105,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS257"
+    "simulatorDeviceId": "74LS257",
+    "howItWorks": "Quad 2-to-1 multiplexer with 3-state outputs: '157 selection plus an output-enable that floats all four outputs.\n\nThe bus-side nibble switch - two address or data sources multiplexed straight onto a bus, with the enable doubling as the bus-grant. DRAM addressing and shared-bus video/CPU access are its home turf.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "SEL"
+      ],
+      "outputHeaders": [
+        "Y (×4)"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "floating"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "A"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "B"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls258",
@@ -27894,7 +29254,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS258-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS257",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74LS158",
+        "kind": "functional",
+        "note": "always-driven inverting version"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27917,6 +29288,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27951,7 +29337,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS258"
+    "simulatorDeviceId": "74LS258",
+    "howItWorks": "Quad 2-to-1 multiplexer with 3-state INVERTED outputs - the '257 with complemented data, buying a stage of speed like the '158.\n\nBus multiplexing where downstream logic is active-low or a second inversion exists anyway.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "SEL"
+      ],
+      "outputHeaders": [
+        "/Y (×4)"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "/A"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "/B"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls259",
@@ -30657,7 +32082,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS298-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS399",
+        "kind": "functional",
+        "note": "the register-styled sibling"
+      },
+      {
+        "part": "74LS157",
+        "kind": "functional",
+        "note": "mux into a '175, two packages"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -30680,6 +32116,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -30714,7 +32165,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS298"
+    "simulatorDeviceId": "74LS298",
+    "howItWorks": "Quad 2-to-1 multiplexer WITH storage: word-select picks nibble A or B, and the selected nibble is captured into an internal register on the falling clock edge - mux and register fused into one part.\n\nPerfect for double-buffered data paths: select between two sources and hold the choice stable for the downstream logic regardless of source changes. The '399 is the same concept with the register-first perspective.",
+    "functionTable": {
+      "inputHeaders": [
+        "WS",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q (×4)"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "A captured"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "↓"
+          ],
+          "outputs": [
+            "B captured"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H/L"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls299",
@@ -31470,7 +32960,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS352-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS153",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74LS353",
+        "kind": "functional",
+        "note": "3-state inverting version"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -31493,6 +32994,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31527,7 +33043,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS352"
+    "simulatorDeviceId": "74LS352",
+    "howItWorks": "Dual 4-to-1 multiplexer with INVERTED outputs - the '153 with complemented data out, saving the internal buffer stage.\n\nChosen where inversion is free downstream; otherwise identical selection behaviour per half with individual strobes.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "B A"
+      ],
+      "outputHeaders": [
+        "/Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/Cn"
+          ],
+          "note": "complement of selected input"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls353",
@@ -31636,7 +33184,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS353-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS253",
+        "kind": "functional",
+        "note": "non-inverting 3-state sibling"
+      },
+      {
+        "part": "74LS352",
+        "kind": "functional",
+        "note": "always-driven inverting version"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -31659,6 +33218,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31693,7 +33267,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS353"
+    "simulatorDeviceId": "74LS353",
+    "howItWorks": "Dual 4-to-1 multiplexer with 3-state inverted outputs - the '253's inverting twin: per-half output enables float the outputs, selected data arrives complemented.\n\nBus multiplexing into active-low consumers without an extra inverter.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "B A"
+      ],
+      "outputHeaders": [
+        "/Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "L",
+            "n"
+          ],
+          "outputs": [
+            "/Cn"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls365",
