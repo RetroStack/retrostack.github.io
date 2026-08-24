@@ -18,14 +18,9 @@
  * Negative-edge triggered
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isFallingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -48,21 +43,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS73({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS73" sublabel="Dual JK FF" />
-  );
-}
-
-export const IC_74LS73_DEFINITION: DeviceDefinition = {
+export const IC_74LS73_DEFINITION = defineDipDevice({
   displayName: "74LS73",
   description: "Dual JK Flip-Flops with Clear (14-pin DIP)",
-  isBasic: false,
   category: "74xx-flip-flops",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual JK FF",
 
   getInitialState: () => ({
     q1: false,
@@ -137,8 +123,6 @@ export const IC_74LS73_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS73,
-
   testCases: {
     sequences: [
       {
@@ -185,4 +169,4 @@ export const IC_74LS73_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
