@@ -141,7 +141,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=1103%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "1103A",
+        "kind": "drop-in",
+        "note": "improved grade, relaxed timing"
+      },
+      {
+        "part": "MK4027-class + redesign",
+        "kind": "functional",
+        "note": "any later DRAM needs interface redesign"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -162,6 +173,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -201,7 +222,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "The chip that killed core memory: Intel's 1K×1 PMOS DRAM (1970), the first commercially successful dynamic RAM. Three-ish supply arrangement, sub-milliwatt-per-bit storage on leaky capacitors, and an unforgiving interface - level-shifted clocks, precharge discipline and 2 ms refresh - that made early 1103 boards a black art.\n\nMainframe and minicomputer memory boards carried them by the hundred. Restoration means period-correct support circuitry; there is no drop-in modern part."
   },
   {
     "slug": "1103a",
@@ -335,7 +357,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=1103A%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "1103",
+        "kind": "drop-in",
+        "note": "original grade, tighter margins"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -356,6 +384,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -395,7 +433,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "The improved 1103: same 1K×1 PMOS design with better margins and refresh behaviour - what most surviving 1103 boards actually carry.\n\nSee the 1103 entry; the A grade eased the timing pain without changing the interface."
   },
   {
     "slug": "mk4027",
@@ -437,7 +476,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4027%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "MK4096",
+        "kind": "functional",
+        "note": "Mostek sibling generation"
+      },
+      {
+        "part": "4116 + rail check",
+        "kind": "functional",
+        "note": "next generation, same rails, 4× density"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -458,6 +508,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -497,7 +557,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "4K×1 DRAM of the first NMOS generation (Mostek's 16-pin design): the part that established the multiplexed RAS/CAS address scheme every later DRAM copied - 12 address bits through 6 pins.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter. Runs on the era's three rails (+12/+5/-5).\n\nThe 4K generation fed mid-70s minis and the first memory-rich micros."
   },
   {
     "slug": "mk4006",
@@ -540,7 +601,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4006%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "MK4027",
+        "kind": "functional",
+        "note": "the multiplexed successor"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -556,6 +623,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -575,7 +652,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Early Mostek 4K DRAM with separate data in/out and pre-multiplex addressing lineage - the generation before the 4027's multiplexed scheme settled the standard.\n\nMet on the earliest DRAM boards; interface details per datasheet."
   },
   {
     "slug": "mm5260",
@@ -617,7 +695,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MM5260%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "MM5270",
+        "kind": "functional",
+        "note": "National's improved 4K"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -633,6 +717,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -652,7 +746,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "National Semiconductor 4K×1 DRAM of the early generation, present in first-wave microcomputer and terminal memory.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "mm5270",
@@ -694,7 +789,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MM5270%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4K-generation class",
+        "kind": "functional",
+        "note": "per board interface"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -710,6 +811,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -729,7 +840,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "National's improved 4K×1 DRAM generation.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "2107-i2107",
@@ -760,7 +872,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=2107 / I2107%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "AM2107",
+        "kind": "drop-in",
+        "note": "AMD second source"
+      },
+      {
+        "part": "MK4027 + redesign",
+        "kind": "functional",
+        "note": "the other school needs board changes"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -781,6 +904,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -820,7 +953,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: Intel's 2107 4K×1 DRAM (22-pin, unmultiplexed addresses - unlike the Mostek 16-pin school) - the other major 4K design, common on S-100 and Intel-reference boards.\n\nRefresh and three-rail supplies as with the generation; the two 4K pinout schools do not interchange."
   },
   {
     "slug": "am2107",
@@ -858,7 +992,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM2107%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "2107 4K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -879,6 +1018,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -918,7 +1067,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "AMD's marking of the 2107 4K×1 class.\n\nSee the 2107-i2107 family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms40xx-4k-family",
@@ -953,7 +1103,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS40XX (4K FAMILY)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "exact TMS part per datasheet",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -969,6 +1124,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -988,7 +1153,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: TI's several 4K DRAM lines (TMS4030/4050/4060 among them) with differing pinouts and supplies - the seed's own warning stands: identify the exact part from the datasheet before touching supply rails.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "s2605",
@@ -1031,7 +1197,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=S2605%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "S2606",
+        "kind": "functional",
+        "note": "improved sibling"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1047,6 +1219,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -1066,7 +1248,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Signetics 4K×1 DRAM - a minor player in the 4K generation.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "s2606",
@@ -1109,7 +1292,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=S2606%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4K-generation class",
+        "kind": "functional"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1125,6 +1313,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -1144,7 +1342,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-22"
       }
-    ]
+    ],
+    "howItWorks": "Signetics' improved 4K×1 DRAM variant.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "mk4116",
@@ -1189,7 +1388,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMS4116 / uPD416 / MB8116...",
+        "kind": "drop-in",
+        "note": "the many second sources, matching speed"
+      },
+      {
+        "part": "4164 + adapter",
+        "kind": "modern",
+        "note": "single-rail part on adapter, rails unused"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1210,6 +1420,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1247,7 +1467,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "THE 16K×1 DRAM: Mostek's MK4116 defined the generation - 16-pin package, multiplexed 7-bit address, and the infamous THREE RAILS (+12 V, +5 V, -5 V) whose sequencing requirements killed chips when supplies misbehaved. Eight of them made 16K bytes: the memory of the TRS-80, Apple II (16K rows), early arcade boards and countless S-100 cards.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter.\n\nHeat and the -5 V bias supply are the classic failure axes; piggy-backing a known-good part over a suspect one remains folk diagnosis. Modern one-chip replacements (4116 adapter boards deriving the odd rails or substituting 4164 halves) are a cottage industry."
   },
   {
     "slug": "mkb4116",
@@ -1292,7 +1513,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MKB4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1313,6 +1539,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1350,7 +1586,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Mostek's European-lineage's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms4116",
@@ -1384,7 +1621,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1405,6 +1647,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1442,7 +1694,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "TI's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "upd4116",
@@ -1483,7 +1736,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1504,6 +1762,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1541,7 +1809,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm4116",
@@ -1582,7 +1851,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1603,6 +1877,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1640,7 +1924,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb8116",
@@ -1681,7 +1966,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB8116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1702,6 +1992,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1739,7 +2039,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "msm4116",
@@ -1774,7 +2075,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MSM4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1795,6 +2101,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1832,7 +2148,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "OKI's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "am4116",
@@ -1870,7 +2187,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1891,6 +2213,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1928,7 +2260,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "AMD's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mm2116",
@@ -1966,7 +2299,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MM2116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -1987,6 +2325,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2024,7 +2372,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "National Semiconductor's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mcm4116",
@@ -2062,7 +2411,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MCM4116%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4116 16K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2083,6 +2437,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2120,7 +2484,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Motorola's marking of the 4116 16K×1 class.\n\nSee the MK4116 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "4532-various-markings",
@@ -2155,7 +2520,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=4532 (VARIOUS MARKINGS)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164",
+        "kind": "drop-in",
+        "note": "full part works in either half-select"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2171,6 +2542,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "specs": [
@@ -2190,7 +2571,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: the 4532 is a 4164 die with one half disabled - sold as 32K×1 with a pin selecting which half works (TI's TMS4532 famously fed the C64's early boards as two devices covering 64K).\n\nSingle 5 V rail, 4164-generation behaviour otherwise. Like all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "mk4164",
@@ -2232,7 +2614,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMS4164 / uPD4164 / HM4864...",
+        "kind": "drop-in",
+        "note": "any vendor, matching speed"
+      },
+      {
+        "part": "41256",
+        "kind": "functional",
+        "note": "quarter-populated boards often accept it with A8 tied"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2253,6 +2646,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2290,7 +2693,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "The 64K×1 generation anchor: single +5 V supply at last (on-chip substrate bias), 16-pin, 8-bit multiplexed address, 4 ms refresh over 128 or 256 rows. Eight chips per 64K bank - the C64, ZX Spectrum issue boards, IBM PC planars and the whole 1982-85 home-computer wave ran on 4164s.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter.\n\nInterchange across vendors is near-total within speed grades (150/200 ns typical); the pin-1 no-connect gave later parts a refresh option slot. Piggyback testing and per-bit fault isolation (one chip per data bit!) make 4164 banks pleasantly debuggable."
   },
   {
     "slug": "tms4164",
@@ -2327,7 +2731,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2348,6 +2757,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2385,7 +2804,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "TI's marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "upd4164",
@@ -2426,7 +2846,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2447,6 +2872,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2484,7 +2919,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm4864",
@@ -2525,7 +2961,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM4864%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2546,6 +2987,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2583,7 +3034,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi (HM4864 numbering)'s marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb8264-mb8464",
@@ -2618,7 +3070,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB8264 / MB8464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2639,6 +3096,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2676,7 +3143,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: Fujitsu's 64K×1 DRAM markings (MB8264; the MB8464 marking also appears on DRAM lists though it collides with Fujitsu's 8K×8 SRAM number - identify by board context).\n\nSee the MK4164 entry for generation behaviour."
   },
   {
     "slug": "m5m4164",
@@ -2714,7 +3182,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2735,6 +3208,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2772,7 +3255,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "msm3764",
@@ -2806,7 +3290,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MSM3764%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2827,6 +3316,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2864,7 +3363,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "OKI (3764 numbering)'s marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc5565",
@@ -2901,7 +3401,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC5565%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMM4164",
+        "kind": "functional",
+        "note": "if the position is truly 64K×1 DRAM"
+      },
+      {
+        "part": "6264",
+        "kind": "functional",
+        "note": "if the part is actually the 8K×8 SRAM"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -2922,6 +3433,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2959,7 +3480,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Caution: the seed's claim (Toshiba 64K×1 DRAM naming) collides with the better-documented TC5565 = 8K×8 CMOS SRAM (6264 class). Boards and lists mixing the two exist; identify from the package context (16-pin DRAM bank vs 28-pin byte-wide) before ordering anything.\n\nToshiba's actual 4164-class DRAM markings are TMM4164/TC511- lineage parts."
   },
   {
     "slug": "km4164",
@@ -2993,7 +3515,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=KM4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3014,6 +3541,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3051,7 +3588,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Samsung's marking of the 4164 64K×1 class. Late-80s supply that kept old boards serviceable.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mt4264",
@@ -3085,7 +3623,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MT4264%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3106,6 +3649,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3143,7 +3696,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Micron (MT4264 numbering)'s marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "2164",
@@ -3277,7 +3831,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=2164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3298,6 +3857,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3335,7 +3904,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Intel's marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "am4164",
@@ -3373,7 +3943,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3394,6 +3969,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3431,7 +4016,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "AMD's marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mcm4164",
@@ -3469,7 +4055,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MCM4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3490,6 +4081,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3527,7 +4128,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Motorola (MCM6665-adjacent numbering)'s marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hyb4164",
@@ -3569,7 +4171,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HYB4164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3590,6 +4197,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3627,7 +4244,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Siemens (HYB prefix)'s marking of the 4164 64K×1 class. Common in European machines.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "lh2164",
@@ -3661,7 +4279,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=LH2164%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4164 64K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3682,6 +4305,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3719,7 +4352,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Sharp (LH prefix)'s marking of the 4164 64K×1 class.\n\nSee the MK4164 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms4416",
@@ -3753,7 +4387,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4416%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "uPD4416 / MB81416...",
+        "kind": "drop-in",
+        "note": "vendor equivalents, matching speed"
+      },
+      {
+        "part": "4464",
+        "kind": "functional",
+        "note": "4× density; boards designed for both exist"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3774,6 +4419,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3813,7 +4468,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "The 16K×4 anchor: a 64Kbit die organised nibble-wide, so TWO chips make an 8-bit bank instead of eight - the memory of the TI-99/4A (fittingly), MSX machines, Atari 8-bit XL/XE and arcade boards that wanted compact banks. 18-pin, single 5 V, /G output enable joins the usual RAS/CAS/W.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "4416-generic",
@@ -3847,7 +4503,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=4416 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMS4416-class",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3868,6 +4529,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3907,7 +4578,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the 16K×4 class - see the TMS4416 anchor entry; vendor markings interchange within speed grades."
   },
   {
     "slug": "upd4416",
@@ -3945,7 +4617,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD4416%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4416 16K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -3966,6 +4643,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4005,7 +4692,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 4416 16K×4 class.\n\nSee the TMS4416 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb81416",
@@ -4043,7 +4731,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB81416%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4416 16K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4064,6 +4757,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4103,7 +4806,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 4416 16K×4 class.\n\nSee the TMS4416 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms4464",
@@ -4140,7 +4844,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "uPD4464 / MB81464 / KM41464...",
+        "kind": "drop-in",
+        "note": "vendor equivalents, matching speed"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4161,6 +4871,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4200,7 +4920,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "The 64K×4 anchor: 256Kbit nibble-wide - two chips per 64K byte bank. The late Atari XE, C64C/C128 variants, Sega and Nintendo console boards and mid-80s arcade all lean on 4464s. 18-pin, /OE-equipped, page-mode capable.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "4464-generic",
@@ -4234,7 +4955,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=4464 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "TMS4464-class",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4255,6 +4981,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4294,7 +5030,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket for the 64K×4 class - see the TMS4464 anchor; vendors interchange within speed grades."
   },
   {
     "slug": "upd4464",
@@ -4332,7 +5069,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD4464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4353,6 +5095,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4392,7 +5144,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm50464",
@@ -4430,7 +5183,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM50464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4451,6 +5209,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4490,7 +5258,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi (HM50464 numbering)'s marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm51464",
@@ -4531,7 +5300,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM51464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4552,6 +5326,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4591,7 +5375,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi (HM51464 numbering)'s marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb81464",
@@ -4629,7 +5414,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB81464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4650,6 +5440,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4689,7 +5489,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "m5m4464",
@@ -4727,7 +5528,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M4464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4748,6 +5554,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4787,7 +5603,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc51464",
@@ -4821,7 +5638,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC51464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4842,6 +5664,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4881,7 +5713,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Toshiba (TC51464 numbering)'s marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "km41464",
@@ -4915,7 +5748,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=KM41464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "4464 64K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -4936,6 +5774,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4975,7 +5823,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Samsung's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "41256-generic",
@@ -5009,7 +5858,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=41256 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "any vendor 41256, matching speed",
+        "kind": "drop-in"
+      },
+      {
+        "part": "4164",
+        "kind": "functional",
+        "note": "only on boards strapped for 64K parts"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5030,6 +5889,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5067,7 +5936,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket anchor for the 256K×1 generation: the 4164's pinout with A8 on the old no-connect - which is why so many boards jumper between the two. Single 5 V, 16-pin, CAS-before-RAS refresh arrives as standard equipment. The PC/AT era's memory (nine per bank with parity), Amiga expansions, Mac Pluses, and every '256K' upgrade of the mid 80s.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "mk41256",
@@ -5109,7 +5979,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MK41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5130,6 +6005,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5167,7 +6052,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Mostek's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms4256",
@@ -5201,7 +6087,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS4256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5222,6 +6113,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5259,7 +6160,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "TI (TMS4256 numbering)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "upd41256",
@@ -5297,7 +6199,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5318,6 +6225,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5355,7 +6272,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm50256-hm51256",
@@ -5390,7 +6308,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM50256 / HM51256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5411,6 +6334,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5448,7 +6381,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: Hitachi's 256K×1 markings (HM50256, HM51256 generations).\n\nSee the 41256 family anchor."
   },
   {
     "slug": "mb81256",
@@ -5486,7 +6420,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB81256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5507,6 +6446,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5544,7 +6493,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "m5m4256",
@@ -5582,7 +6532,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M4256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5603,6 +6558,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5640,7 +6605,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "msm51256",
@@ -5674,7 +6640,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MSM51256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5695,6 +6666,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5732,7 +6713,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "OKI's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc55257",
@@ -5766,7 +6748,18 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC55257%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 class",
+        "kind": "functional",
+        "note": "if truly a DRAM position"
+      },
+      {
+        "part": "62256",
+        "kind": "functional",
+        "note": "if actually the SRAM"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5787,6 +6780,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5824,7 +6827,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Caution: as with the TC5565, this Toshiba number is better documented as a 32K×8 CMOS SRAM (62256 class) than as the seed's 256K×1 DRAM claim. Identify from the board: 16-pin bank chip = DRAM class (Toshiba's TC511256 lineage); 28-pin byte-wide = the SRAM.\n\nOrder by what the position actually is."
   },
   {
     "slug": "51256",
@@ -5958,7 +6962,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=51256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -5979,6 +6988,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6016,7 +7035,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Intel (51256 numbering)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "am41256",
@@ -6054,7 +7074,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=AM41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6075,6 +7100,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6112,7 +7147,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "AMD's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mcm41256",
@@ -6150,7 +7186,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MCM41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6171,6 +7212,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6208,7 +7259,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Motorola's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hyb41256",
@@ -6250,7 +7302,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HYB41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6271,6 +7328,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6308,7 +7375,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Siemens's marking of the 41256 256K×1 class. Common in European PCs.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "lh41256",
@@ -6342,7 +7410,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=LH41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6363,6 +7436,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6400,7 +7483,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Sharp's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "gm41256",
@@ -6442,7 +7526,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=GM41256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41256 256K×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6463,6 +7552,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6500,7 +7599,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "Goldstar (LG)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "41464-generic",
@@ -6534,7 +7634,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=41464 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "uPD41464 / HM514256-class kin",
+        "kind": "drop-in",
+        "note": "within the ×4 1Mbit class, matching speed"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6555,6 +7661,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6596,7 +7712,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket: 256K×4 in the 41464 numbering - 1Mbit nibble-wide, two chips per 256K byte bank; late-80s home computers (Amiga 500 rev boards, ST variants) and VGA cards.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "upd41464",
@@ -6634,7 +7751,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD41464%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "41464 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6655,6 +7777,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6696,7 +7828,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 41464 256K×4 class.\n\nSee the 41464-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tms44256",
@@ -6730,7 +7863,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TMS44256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6751,6 +7889,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6792,7 +7940,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "TI (TMS44256 numbering)'s marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "44256-generic",
@@ -6826,7 +7975,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=44256 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "any vendor 44256, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6847,6 +8001,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6888,7 +8052,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket anchor: 256K×4 DRAM as the 30-pin SIMM workhorse - two per 1MB nine-bit SIMM alongside a ×1 parity chip, filling PCs, Amigas and Mac IIs at the decade's turn. 20-pin ZIP/DIP/SOJ packages; fast-page-mode standard.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter."
   },
   {
     "slug": "upd44256",
@@ -6926,7 +8091,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD44256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -6947,6 +8117,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6988,7 +8168,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm514256",
@@ -7029,7 +8210,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM514256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7050,6 +8236,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7091,7 +8287,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi (HM514256 numbering)'s marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb814256",
@@ -7129,7 +8326,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB814256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7150,6 +8352,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7191,7 +8403,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "m5m44256",
@@ -7229,7 +8442,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=M5M44256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7250,6 +8468,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7291,7 +8519,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Mitsubishi's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "msm514256",
@@ -7325,7 +8554,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MSM514256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7346,6 +8580,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7387,7 +8631,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "OKI's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc514256",
@@ -7421,7 +8666,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC514256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7442,6 +8692,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7483,7 +8743,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Toshiba's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "km44256",
@@ -7517,7 +8778,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=KM44256%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "44256 256K×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7538,6 +8804,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7579,7 +8855,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Samsung's marking of the 44256 256K×4 class.\n\nSee the 44256-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "411000-generic",
@@ -7613,7 +8890,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=411000 (GENERIC)%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "any vendor 1M×1, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7634,6 +8916,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7673,7 +8965,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18"
       }
-    ]
+    ],
+    "howItWorks": "Family bucket anchor: the 1M×1 generation (18-pin) - nine per 1MB parity bank on PS/2-era boards and big SIMMs, the ×1 school's last mainstream stand before ×4/×16 widths took over.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter. Fast-page-mode; CAS-before-RAS standard."
   },
   {
     "slug": "upd411000",
@@ -7712,7 +9005,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD411000%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7733,6 +9031,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7772,7 +9080,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, SOJ"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm511000",
@@ -7814,7 +9123,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM511000%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7835,6 +9149,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7874,7 +9198,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, SOJ"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb811000",
@@ -7913,7 +9238,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB811000%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -7934,6 +9264,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -7973,7 +9313,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, SOJ"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc511000",
@@ -8008,7 +9349,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC511000%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8029,6 +9375,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8068,7 +9424,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-18, SOJ"
       }
-    ]
+    ],
+    "howItWorks": "Toshiba's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mt4c1024",
@@ -8102,7 +9459,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MT4C1024%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8123,6 +9485,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8162,7 +9534,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ"
       }
-    ]
+    ],
+    "howItWorks": "Micron's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "km41c1000",
@@ -8196,7 +9569,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=KM41C1000%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "411000 1M×1 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8217,6 +9595,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8256,7 +9644,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ"
       }
-    ]
+    ],
+    "howItWorks": "Samsung's marking of the 411000 1M×1 class.\n\nSee the 411000-generic family entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "hm514400",
@@ -8298,7 +9687,13 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=HM514400%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "uPD414400 / MB814400 / TC514400",
+        "kind": "drop-in",
+        "note": "vendor equivalents, matching speed"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8319,6 +9714,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8360,7 +9765,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ, ZIP"
       }
-    ]
+    ],
+    "howItWorks": "Hitachi's 1M×4 (4Mbit) fast-page DRAM - the 44256's successor width filling 4MB 30-pin and early 72-pin SIMMs at the 80s/90s boundary.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter. The class marks the practical end of this catalog's era."
   },
   {
     "slug": "upd414400",
@@ -8399,7 +9805,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=UPD414400%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "514400 1M×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8420,6 +9831,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8461,7 +9882,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ, ZIP"
       }
-    ]
+    ],
+    "howItWorks": "NEC's marking of the 514400 1M×4 class.\n\nSee the HM514400 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "mb814400",
@@ -8500,7 +9922,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=MB814400%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "514400 1M×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8521,6 +9948,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8562,7 +9999,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ, ZIP"
       }
-    ]
+    ],
+    "howItWorks": "Fujitsu's marking of the 514400 1M×4 class.\n\nSee the HM514400 entry for the generation's behaviour; parts interchange within speed grades."
   },
   {
     "slug": "tc514400",
@@ -8597,7 +10035,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "url": "https://archive.org/search?query=TC514400%20datasheet"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "514400 1M×4 class, matching speed",
+        "kind": "drop-in"
+      }
+    ],
     "provenance": {
       "description": {
         "status": "unconfirmed",
@@ -8618,6 +10061,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored memory reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8659,6 +10112,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "SOJ, ZIP"
       }
-    ]
+    ],
+    "howItWorks": "Toshiba's marking of the 514400 1M×4 class.\n\nSee the HM514400 entry for the generation's behaviour; parts interchange within speed grades."
   }
 ];
