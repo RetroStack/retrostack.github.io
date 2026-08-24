@@ -27,14 +27,9 @@
  * - SET9: Sets counter to 9
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -58,21 +53,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS167({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS167" sublabel="Rate Mult" />
-  );
-}
-
-export const IC_74LS167_DEFINITION: DeviceDefinition = {
+export const IC_74LS167_DEFINITION = defineDipDevice({
   displayName: "74LS167",
   description: "Synchronous Decade Rate Multiplier (16-pin DIP)",
-  isBasic: false,
   category: "74xx-special",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Rate Mult",
 
   getInitialState: () => ({
     count: 0,
@@ -127,8 +113,6 @@ export const IC_74LS167_DEFINITION: DeviceDefinition = {
       },
     }];
   },
-
-  Component: Component74LS167,
 
   testCases: {
     sequences: [
@@ -187,4 +171,4 @@ export const IC_74LS167_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

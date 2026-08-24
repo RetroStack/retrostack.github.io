@@ -21,14 +21,10 @@
  * - Z/ZB: Complementary outputs
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -51,31 +47,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS124({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS124" sublabel="Dual VCO" />
-  );
-}
-
-export const IC_74LS124_DEFINITION: DeviceDefinition = {
+export const IC_74LS124_DEFINITION = defineDipDevice({
   displayName: "74LS124",
   description: "Dual Voltage-Controlled Oscillator (16-pin DIP)",
-  isBasic: false,
   category: "74xx-special",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
-
-  getInitialConfig: () => ({
-    period1: 10,
-    period2: 10,
-  }),
-
-  getConfigMetadata: (): ConfigMetadata => ({
-    period1: { type: "integer", min: 2, max: 1000, label: "VCO1 Period", description: "Oscillation period for VCO1 in ticks" },
-    period2: { type: "integer", min: 2, max: 1000, label: "VCO2 Period", description: "Oscillation period for VCO2 in ticks" },
-  }),
+  table: PIN_TABLE,
+  sublabel: "Dual VCO",
 
   getInitialState: () => ({
     counter1: 0,
@@ -135,8 +112,6 @@ export const IC_74LS124_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS124,
-
   testCases: {
     sequences: [
       {
@@ -182,4 +157,15 @@ export const IC_74LS124_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+
+  extra: {
+    getInitialConfig: () => ({
+      period1: 10,
+      period2: 10,
+    }),
+    getConfigMetadata: (): ConfigMetadata => ({
+      period1: { type: "integer", min: 2, max: 1000, label: "VCO1 Period", description: "Oscillation period for VCO1 in ticks" },
+      period2: { type: "integer", min: 2, max: 1000, label: "VCO2 Period", description: "Oscillation period for VCO2 in ticks" },
+    }),
+  },
+});

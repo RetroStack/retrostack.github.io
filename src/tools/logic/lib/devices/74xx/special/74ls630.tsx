@@ -22,14 +22,9 @@
  * Simplified implementation: Computes parity for error detection
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -59,21 +54,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS630({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS630" sublabel="16-bit ECC" />
-  );
-}
-
-export const IC_74LS630_DEFINITION: DeviceDefinition = {
+export const IC_74LS630_DEFINITION = defineDipDevice({
   displayName: "74LS630",
   description: "16-Bit Error Detection and Correction (20-pin DIP)",
-  isBasic: false,
   category: "74xx-special",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "16-bit ECC",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Read all 16 data bits
@@ -104,8 +90,6 @@ export const IC_74LS630_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS630,
-
   testCases: {
     truthTable: [
       { description: "Even number of 1s: S=L (no error)", inputs: { D0: true, D1: true, D2: false, D3: false }, expectedOutputs: { S: false, SER: false } },
@@ -135,4 +119,4 @@ export const IC_74LS630_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
