@@ -13,6 +13,7 @@ import { useState, useCallback } from "react";
 import type { ExportOptions } from "@/tools/logic/lib/types";
 import { exportViewBox, type Bounds } from "@/tools/logic/lib/content-bounds";
 import { prepareSvgForExport } from "@/tools/logic/lib/svg-export";
+import { triggerDownload } from "@/core/lib/download";
 
 export interface UseSchematicExportOptions {
   /** The live canvas SVG, or null when there is none on screen. */
@@ -31,21 +32,6 @@ export interface UseSchematicExportReturn {
 const SVG_NAMESPACE_HEADER =
   '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n';
-
-/** Hand a blob to the browser as a download, releasing the object URL afterwards. */
-function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  try {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 /** Rasterise an SVG document onto a canvas at `scale` device pixels per unit. */
 async function rasterise(svg: SVGSVGElement, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
@@ -99,7 +85,7 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
         const canvas = await rasterise(svg, width, height, options.scale ?? 2);
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("Could not create PNG blob");
-        downloadBlob(blob, "schematic.png");
+        triggerDownload(blob, "schematic.png");
       } finally {
         setIsExporting(false);
       }
@@ -113,7 +99,7 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
       try {
         const { svg } = prepare(options.padding ?? 20);
         const svgString = SVG_NAMESPACE_HEADER + new XMLSerializer().serializeToString(svg);
-        downloadBlob(new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }), "schematic.svg");
+        triggerDownload(new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }), "schematic.svg");
       } finally {
         setIsExporting(false);
       }

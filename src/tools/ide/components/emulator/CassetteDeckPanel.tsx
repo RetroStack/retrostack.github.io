@@ -3,7 +3,7 @@
 import React, { useCallback, useRef } from "react";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 
 /** SVG reel with rotation based on position */

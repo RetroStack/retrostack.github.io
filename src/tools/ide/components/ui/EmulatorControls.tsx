@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 
 export default function EmulatorControls() {
   const [recording, setRecording] = useState(false);

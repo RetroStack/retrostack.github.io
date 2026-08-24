@@ -11,6 +11,7 @@
  */
 
 import { useCallback } from 'react';
+import { triggerDownload } from '@/core/lib/download';
 
 interface JedecViewerProps {
   jedecText: string;
@@ -29,15 +30,7 @@ export function JedecViewer({
    * Download JEDEC file.
    */
   const handleDownload = useCallback(() => {
-    const blob = new Blob([jedecText], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `output.jed`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), 'output.jed');
   }, [jedecText]);
 
   /**

@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { triggerDownload } from "@/core/lib/download";
 import type {
   CompositePin,
   Decoration,
@@ -219,16 +220,10 @@ export function useSchematicFileOps({
     });
 
     const json = JSON.stringify(saved, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = includeState ? "schematic-snapshot.json" : "schematic.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerDownload(
+      new Blob([json], { type: "application/json" }),
+      includeState ? "schematic-snapshot.json" : "schematic.json"
+    );
   }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId]);
 
   return useMemo<UseSchematicFileOpsReturn>(() => ({ newSchematic, loadSchematic, saveSchematic }), [newSchematic, loadSchematic, saveSchematic]);

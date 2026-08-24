@@ -9,6 +9,7 @@
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
+import { triggerDownload } from "@/core/lib/download";
 import {
   BINARY_EDITOR_STORE_NAME,
   BINARY_EDITOR_SNAPSHOTS_STORE,
@@ -782,14 +783,7 @@ export function exportDocument(doc: BinaryDocument): void {
   // Create a copy of the data to avoid SharedArrayBuffer issues
   const dataCopy = new Uint8Array(doc.data);
   const blob = new Blob([dataCopy.buffer as ArrayBuffer], { type: "application/octet-stream" });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = doc.metadata.fileName || doc.name;
-  link.click();
-
-  URL.revokeObjectURL(url);
+  triggerDownload(blob, doc.metadata.fileName || doc.name);
 }
 
 /**
@@ -799,14 +793,7 @@ export function exportBytes(bytes: Uint8Array, filename: string = "selection.bin
   // Create a copy of the data to avoid SharedArrayBuffer issues
   const dataCopy = new Uint8Array(bytes);
   const blob = new Blob([dataCopy.buffer as ArrayBuffer], { type: "application/octet-stream" });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-
-  URL.revokeObjectURL(url);
+  triggerDownload(blob, filename);
 }
 
 // =============================================================================

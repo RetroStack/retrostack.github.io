@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { hexWord } from "@/tools/ide/lib/hex";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 
 export default function ProblemsPanel() {
   const editorMode = useEditorStore((s) => s.editorMode);

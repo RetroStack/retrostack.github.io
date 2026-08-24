@@ -11,6 +11,7 @@ import { toIntelHex, type IntelHexOptions } from "./intelHex";
 import { toSRecord, type SRecordOptions, type SRecordFormat } from "./sRecord";
 import { toCArray, type CArrayOptions } from "./cArray";
 import { toAssembly, type AssemblyOptions, type AssemblySyntax } from "./assembly";
+import { triggerDownload } from "@/core/lib/download";
 
 /**
  * Export format type
@@ -217,14 +218,7 @@ export function downloadExport(result: ExportResult): void {
     throw new Error("Invalid export data");
   }
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = result.fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  triggerDownload(blob, result.fileName);
 }
 
 // Re-export types and functions from individual modules

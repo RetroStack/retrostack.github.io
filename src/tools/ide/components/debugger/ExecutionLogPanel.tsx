@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import type { ExecutionLogEntry } from "@/tools/ide/store/debugger-store";
 import { hexWord, hexByte } from "@/tools/ide/lib/hex";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 
 const ENTRIES_PER_PAGE = 20;
 

@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
+import { triggerDownload } from "@/core/lib/download";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { encodeCharacterSet, createShareUrl, getUrlLengthStatus } from "@/tools/character-editor/lib/storage/sharing";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
@@ -92,14 +93,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
       // Convert to PNG and download
       canvas.toBlob((blob) => {
         if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${name.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-qr.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        triggerDownload(blob, `${name.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-qr.png`);
       }, "image/png");
 
       URL.revokeObjectURL(svgUrl);

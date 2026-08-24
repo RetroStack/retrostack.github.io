@@ -9,6 +9,7 @@
  */
 
 import type { EndianMode, DataInspectorValues } from "../types";
+import { triggerDownload } from "@/core/lib/download";
 
 // =============================================================================
 // Hex String Conversions
@@ -491,15 +492,7 @@ export function createDownloadBlob(bytes: Uint8Array): Blob {
  * Download bytes as a file
  */
 export function downloadBytes(bytes: Uint8Array, filename: string): void {
-  const blob = createDownloadBlob(bytes);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  triggerDownload(createDownloadBlob(bytes), filename);
 }
 
 // =============================================================================

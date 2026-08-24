@@ -20,5 +20,4 @@ export {
   deserializeCharacterSet,
   convertCharacter,
   createDownloadBlob,
-  downloadBlob,
 } from "@/core/lib/rom/codec";

@@ -4,7 +4,7 @@
  */
 
 import { exportProjectAsZip, importProjectFromZip } from "@/tools/ide/lib/project-export";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 

@@ -9,6 +9,7 @@
  */
 
 import { STORAGE_OK, storageFailure, type StorageResult } from "./storage-result";
+import { triggerDownload } from "@/core/lib/download";
 
 const STORAGE_PREFIX = "retro-asm-ide:";
 
@@ -95,25 +96,6 @@ export function saveSettings(settings: StoredSettings): StorageResult {
 /** Load last used settings */
 export function loadSettings(): StoredSettings | null {
   return readJson(`${STORAGE_PREFIX}settings`, isStoredSettings);
-}
-
-/**
- * Trigger a browser download.
- *
- * The anchor must be connected to the document for the click to dispatch in Firefox, and
- * the object URL must outlive the click — revoking synchronously cancels the download in
- * Firefox and Safari.
- */
-export function triggerDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /** Export assembled binary as a downloadable file */

@@ -13,7 +13,7 @@ import {
 } from "./convert";
 import { encodingAdapters } from "./encoding-adapters";
 import { detectAndDetokenize } from "./basic-detokenizers";
-import { triggerDownload } from "@/tools/ide/lib/persistence";
+import { triggerDownload } from "@/core/lib/download";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
 
 interface TapeConverterState {

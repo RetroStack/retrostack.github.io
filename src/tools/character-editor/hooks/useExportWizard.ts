@@ -45,7 +45,7 @@ import {
   getDefaultReferenceSheetOptions,
 } from "@/tools/character-editor/lib/exports/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
-import { downloadBlob } from "@/tools/character-editor/lib/import/binary";
+import { triggerDownload } from "@/core/lib/download";
 import { generateBinaryByMode } from "@/tools/character-editor/lib/exports/multiModes";
 import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/exports/jsonExport";
 import {
@@ -762,7 +762,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         }
       }
 
-      downloadBlob(blob, exportFilename);
+      triggerDownload(blob, exportFilename);
       toast.success(`Exported ${roms.length} ROM${roms.length !== 1 ? "s" : ""}`);
       options?.onExportComplete?.();
     } catch (e) {
