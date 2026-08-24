@@ -223,8 +223,8 @@ coordinate. They declare one pin table and hand it to two helpers:
   exactly as the PinLine components require.
 
 ```typescript
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 14,
@@ -240,16 +240,26 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS00({ x, y, mode, context }: DeviceComponentProps) {
-  return <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS00" />;
-}
-
-export const IC_74LS00_DEFINITION: DeviceDefinition = {
-  // ...
-  getLayout: () => dipLayout(PIN_TABLE),
-  Component: Component74LS00,
-};
+export const IC_74LS00_DEFINITION = defineDipDevice({
+  displayName: "74LS00",
+  description: "Quad 2-Input NAND (14-pin DIP)",
+  category: "74xx-gates",
+  table: PIN_TABLE,
+  sublabel: "Quad NAND",
+  compute: (context) => { /* ... */ },
+  testCases: { /* ... */ },
+  showcaseSchematic: { /* ... */ },
+});
 ```
+
+`defineDipDevice` (`devices/shared/define-dip-device.tsx`) builds the rest:
+`getLayout` is `dipLayout(table)`, `Component` draws `DipPackage` with the
+part number and sublabel, and `isBasic: false`, `ttl: true` and a fanout of
+10 are filled in (`fanout` can be overridden). `getInitialState` passes
+through when given; the rare per-device fields (`getInitialConfig`,
+`getConfigMetadata`, `role`) go in `extra`. A device that needs something the
+factory cannot express writes its definition by hand with the two helpers
+directly.
 
 **Table fields:**
 - `pinCount` - 14, 16, 20 or 24; sets the body height (one slot per pin per side).
@@ -260,18 +270,22 @@ export const IC_74LS00_DEFINITION: DeviceDefinition = {
 - `openCollector` - outputs and bidirectional pins that are open-collector by construction: the marker is always drawn, whatever the user's `pinConfig` says. Visual only; the compute function models the behaviour.
 - `bodyWidth` - defaults to 60.
 
-Run-mode extras (a counter value, register contents) go in as children.
+Run-mode extras (a counter value, register contents) come from `renderBody`,
+which receives the component's props and returns the package's children.
 They are drawn inside the translated group, whose origin is the body's left
 edge at its vertical centre:
 
 ```typescript
-<DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS161">
-  {mode === "run" && (
-    <text x={30} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle">
-      {count.toString(16)}
-    </text>
-  )}
-</DipPackage>
+renderBody: ({ mode, context }) => {
+  const count = (context.state.get("count") as number) ?? 0;
+  return (
+    mode === "run" && (
+      <text x={30} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle">
+        {count.toString(16)}
+      </text>
+    )
+  );
+},
 ```
 
 `DipPackage` puts the part label at y = 0 when it is alone, at y = -4 above
