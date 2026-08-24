@@ -128,6 +128,12 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Draw and simulate digital logic schematics",
         enabled: true,
       },
+      {
+        label: "Device Showcase",
+        href: "/tools/logic/devices",
+        description: "Every Logic Simulator device with a runnable showcase schematic",
+        enabled: true,
+      },
       { label: "PCB Viewer", href: "/tools/pcb-viewer", description: "PCB layout viewer", enabled: false },
     ],
   },
