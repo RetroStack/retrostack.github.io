@@ -16,6 +16,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import Link from "next/link";
 import { NAV_ITEMS, SOCIAL_LINKS } from "@/core/lib/constants";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
@@ -28,6 +29,11 @@ interface MobileMenuProps {
 
 export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
+
+  // A modal dialog keeps keyboard focus inside itself and gives it back to
+  // the opener on close; without this, Tab walked into the page behind the
+  // backdrop.
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: isOpen });
 
   // Prevent body scroll when menu is open
   useEffect(() => {
@@ -72,6 +78,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
+        ref={panelRef}
       >
         {/* Close button, theme toggle, install app, and bug report */}
         <div className="p-3 sm:p-4 border-b border-retro-grid flex justify-between items-center">

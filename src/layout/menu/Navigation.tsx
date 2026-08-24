@@ -10,12 +10,26 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { NAV_ITEMS } from "@/core/lib/constants";
 
 export function Navigation() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Keyboard users cannot hover: the dropdown also opens from its chevron
+  // button, closes on Escape, and closes when focus leaves the group.
+  const handleGroupKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && openDropdown !== null) {
+      event.preventDefault();
+      setOpenDropdown(null);
+    }
+  };
+  const handleGroupBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setOpenDropdown(null);
+    }
+  };
 
   // Filter to only show enabled items
   const enabledItems = NAV_ITEMS.filter((item) => item.enabled);
@@ -27,23 +41,39 @@ export function Navigation() {
         const enabledChildren = item.children?.filter((child) => child.enabled);
         const hasEnabledChildren = enabledChildren && enabledChildren.length > 0;
 
+        const isOpen = openDropdown === item.label;
+        const menuId = `nav-menu-${item.label.toLowerCase().replace(/\s+/g, "-")}`;
+
         return (
           <div
             key={item.label}
             className="relative"
             onMouseEnter={() => hasEnabledChildren && setOpenDropdown(item.label)}
             onMouseLeave={() => setOpenDropdown(null)}
+            onKeyDown={handleGroupKeyDown}
+            onBlur={handleGroupBlur}
           >
             <Link
               href={item.href}
               className="px-3 xl:px-4 py-2 font-ui text-xs xl:text-sm uppercase tracking-wider text-gray-300 hover:text-retro-cyan transition-colors duration-200 whitespace-nowrap"
             >
               {item.label}
-              {hasEnabledChildren && <span className="ml-1 text-xs">▼</span>}
             </Link>
+            {hasEnabledChildren && (
+              <button
+                type="button"
+                className="-ml-2 pr-2 py-2 text-xs text-gray-300 hover:text-retro-cyan transition-colors duration-200"
+                aria-label={`${isOpen ? "Close" : "Open"} ${item.label} menu`}
+                aria-expanded={isOpen}
+                aria-controls={menuId}
+                onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+              >
+                ▼
+              </button>
+            )}
 
-            {hasEnabledChildren && openDropdown === item.label && (
-              <div className="absolute left-0 top-full pt-2 z-50">
+            {hasEnabledChildren && isOpen && (
+              <div id={menuId} className="absolute left-0 top-full pt-2 z-50">
                 <div className="glass rounded-md py-2 min-w-[220px] xl:min-w-[260px] shadow-lg shadow-retro-purple/20">
                   {enabledChildren.map((child) => (
                     <Link
