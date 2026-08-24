@@ -14,10 +14,10 @@
  * @module lib/binary-editor/import/formats
  */
 
-import { parseIntelHex, isIntelHex, type IntelHexParseResult } from "./intelHex";
-import { parseSRecord, isSRecord, type SRecordParseResult } from "./sRecord";
-import { parseCArray, isCArray, type CArrayParseResult } from "./cArray";
-import { parseAssembly, isAssembly, type AssemblyParseResult } from "./assembly";
+import { parseIntelHex, isIntelHex, IntelHexParseError, type IntelHexParseResult } from "./intelHex";
+import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } from "./sRecord";
+import { parseCArray, isCArray, CArrayParseError, type CArrayParseResult } from "./cArray";
+import { parseAssembly, isAssembly, AssemblyParseError, type AssemblyParseResult } from "./assembly";
 
 /**
  * Supported import format IDs
@@ -288,16 +288,57 @@ export async function importFile(
     const extFormat = detectFormatFromExtension(file.name);
     // If extension suggests a text format, try to parse as text
     if (extFormat !== "binary") {
+      const text = new TextDecoder().decode(content);
       try {
-        const text = new TextDecoder().decode(content);
         return parseImport(text, extFormat, file.name);
-      } catch {
-        // Fall back to content detection
+      } catch (extensionError) {
+        // The extension may simply be wrong: if the content clearly is a
+        // different text format, parse it as that. Anything else propagates
+        // the typed parse error - this catch used to swallow it and fall
+        // back to content detection, which could import a malformed HEX or
+        // S-Record file as raw binary garbage with no error at all.
+        const detected = detectFormat(text);
+        if (detected !== "binary" && detected !== extFormat) {
+          return parseImport(text, detected, file.name);
+        }
+        throw extensionError;
       }
     }
   }
 
   return parseImport(content, format, file.name);
+}
+
+/**
+ * Structured description of an import failure.
+ */
+export interface ImportErrorInfo {
+  /** Human-readable message (already names the format and line if known) */
+  message: string;
+  /** 1-based line the parser failed on, when the format tracks lines */
+  line?: number;
+  /** The offending line's text, when the parser captured it */
+  content?: string;
+}
+
+/**
+ * Narrow an import failure to its typed parse error.
+ *
+ * The format parsers throw typed errors carrying the failing line number and
+ * its text, but every consumer used to display only `message` - the
+ * structured fields never reached the user.
+ */
+export function describeImportError(e: unknown): ImportErrorInfo {
+  if (e instanceof IntelHexParseError || e instanceof SRecordParseError) {
+    return { message: e.message, line: e.line, content: e.content };
+  }
+  if (e instanceof AssemblyParseError) {
+    return { message: e.message, line: e.line };
+  }
+  if (e instanceof CArrayParseError) {
+    return { message: e.message };
+  }
+  return { message: e instanceof Error ? e.message : "Failed to parse file" };
 }
 
 /**

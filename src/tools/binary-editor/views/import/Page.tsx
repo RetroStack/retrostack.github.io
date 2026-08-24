@@ -19,6 +19,8 @@ import {
   type ImportFormat,
   IMPORT_FORMATS,
   importFile,
+  describeImportError,
+  type ImportErrorInfo,
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
@@ -128,7 +130,7 @@ export function Page() {
 
   const [selectedFormat, setSelectedFormat] = useState<ImportFormat>("auto");
   const [isImporting, setIsImporting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ImportErrorInfo | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [editableName, setEditableName] = useState<string>("");
   const [importSuccess, setImportSuccess] = useState(false);
@@ -151,7 +153,7 @@ export function Page() {
         const baseName = result.name || result.fileName?.replace(/\.[^.]+$/, "") || "Imported";
         setEditableName(baseName);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to parse file");
+        setError(describeImportError(e));
       } finally {
         setIsImporting(false);
       }
@@ -210,7 +212,7 @@ export function Page() {
       setImportSuccess(true);
       setIsImporting(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save document");
+      setError({ message: e instanceof Error ? e.message : "Failed to save document" });
       setIsImporting(false);
     }
   }, [importResult, editableName, showToast]);
@@ -418,7 +420,13 @@ export function Page() {
             {/* Error display */}
             {error && (
               <div className="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
-                <p className="text-sm text-red-400">{error}</p>
+                <p className="text-sm text-red-400">{error.message}</p>
+                {error.content !== undefined && (
+                  <pre className="mt-2 px-3 py-2 bg-retro-dark/60 rounded text-xs font-mono text-gray-300 overflow-x-auto">
+                    {error.line !== undefined ? `${error.line}: ` : ""}
+                    {error.content}
+                  </pre>
+                )}
               </div>
             )}
           </div>
