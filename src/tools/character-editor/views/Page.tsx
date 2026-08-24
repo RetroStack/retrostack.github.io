@@ -7,7 +7,7 @@ import {
   LibraryGridEmptyResults,
   LibraryGridError,
 } from "@/tools/character-editor/components/library/LibraryGrid";
-import { MetadataEditModal } from "./edit/modals/MetadataEditModal";
+import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
 import {
   LibraryFilters,
   type SortField,

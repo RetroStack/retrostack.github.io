@@ -52,7 +52,7 @@ import {
   ImportSetIcon,
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
-import { MetadataEditModal } from "./modals/MetadataEditModal";
+import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
 import { ResizeModal } from "./modals/ResizeModal";
 import { ImportCharactersModal } from "./modals/ImportCharactersModal";
 import { CopyCharacterModal } from "./modals/CopyCharacterModal";
