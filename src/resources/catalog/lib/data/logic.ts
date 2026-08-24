@@ -14813,7 +14813,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS121-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS221",
+        "kind": "functional",
+        "note": "two '121-style one-shots with clear"
+      },
+      {
+        "part": "74HCT123",
+        "kind": "modern",
+        "note": "retriggerable dual - different behaviour, check usage"
+      },
+      {
+        "part": "555",
+        "kind": "modern",
+        "note": "monostable mode for slow pulses"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -14836,6 +14852,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -14868,7 +14899,45 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS121"
+    "simulatorDeviceId": "74LS121",
+    "howItWorks": "Single-shot (monostable multivibrator) with Schmitt-trigger gating: an edge on the A/B trigger inputs fires one output pulse whose width is set by an external resistor and capacitor (t ≈ 0.7·R·C), from tens of nanoseconds to seconds. NOT retriggerable - once fired, further edges are ignored until the pulse ends - and that predictability is why designs chose it.\n\nClassic duties: stretching narrow strobes, generating memory-timing pulses, delay generation, switch-press one-shots. Keep R·C leads short; timing parts of this era drift with temperature and supply.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1 A2 B"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "falling A (B high)"
+          ],
+          "outputs": [
+            "pulse"
+          ],
+          "note": "width ≈ 0.7·R·C"
+        },
+        {
+          "inputs": [
+            "rising B (an A low)"
+          ],
+          "outputs": [
+            "pulse"
+          ],
+          "note": "Schmitt-conditioned trigger"
+        },
+        {
+          "inputs": [
+            "during pulse"
+          ],
+          "outputs": [
+            "unchanged"
+          ],
+          "note": "not retriggerable"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls122",
@@ -14983,7 +15052,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS122-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS123",
+        "kind": "functional",
+        "note": "dual version - one section, same behaviour"
+      },
+      {
+        "part": "74HCT123",
+        "kind": "modern",
+        "note": "CMOS dual retriggerable"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -15006,6 +15086,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -15038,7 +15128,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS122"
+    "simulatorDeviceId": "74LS122",
+    "howItWorks": "Single RETRIGGERABLE one-shot with clear: each qualifying trigger edge restarts the timing interval, so a pulse train faster than the period holds Q high continuously - the missing-pulse / watchdog behaviour.\n\nInternal timing resistor optional, external R·C for real designs. Use for activity detectors ('data still arriving'), pulse stretching that must follow bursts, and watchdogs; use the non-retriggerable '121 when one fixed pulse per event is the contract."
   },
   {
     "slug": "74ls123",
@@ -15153,7 +15244,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS123-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT123",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS221",
+        "kind": "functional",
+        "note": "non-retriggerable dual with Schmitt triggers"
+      }
+    ],
     "similarParts": "Similar: 74LS221 (non‑retriggerable), CMOS 74HC123",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; useful for pulse stretching",
@@ -15177,6 +15279,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -15211,7 +15328,63 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS123"
+    "simulatorDeviceId": "74LS123",
+    "howItWorks": "Two independent retriggerable one-shots with active-low clears: per section, an edge on A (falling) or B (rising) fires Q for t ≈ 0.45·R·C (LS formula); triggers during the pulse RESTART it; /CLR terminates it immediately.\n\nThe general-purpose timing Swiss army knife of TTL boards - keyboard debounce windows, DRAM timing chains, missing-pulse detectors, power-on delays. Two sections cross-coupled make a crude astable. Timing accuracy is modest; anything precise moved to crystals.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H"
+          ],
+          "outputs": [
+            "pulse"
+          ],
+          "note": "trigger"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "pulse"
+          ],
+          "note": "trigger"
+        },
+        {
+          "inputs": [
+            "H",
+            "trigger during pulse"
+          ],
+          "outputs": [
+            "extends"
+          ],
+          "note": "retriggerable"
+        },
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "clear ends pulse"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls125",
@@ -22386,7 +22559,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS170-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS670",
+        "kind": "drop-in",
+        "note": "same file with 3-state outputs - usually preferred"
+      },
+      {
+        "part": "74HCT670",
+        "kind": "modern",
+        "note": "CMOS 3-state version"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -22409,6 +22593,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22443,7 +22642,57 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS170"
+    "simulatorDeviceId": "74LS170",
+    "howItWorks": "4×4 register file with fully independent read and write ports: two write-address bits plus a write-enable store the 4-bit data input into one of four registers, while two separate read-address bits present another (or the same) register on the open-collector outputs - simultaneously.\n\nThe dual-port property is the point: one register can be written while another is read in the same cycle, which is what a CPU's register bank needs. Open-collector outputs wire-AND across packages to widen words; pull-ups required. The '670 is the same file with 3-state outputs.",
+    "functionTable": {
+      "inputHeaders": [
+        "/GW",
+        "WB WA",
+        "/GR",
+        "RB RA"
+      ],
+      "outputHeaders": [
+        "Q1..Q4"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "n",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "-"
+          ],
+          "note": "write D into register n"
+        },
+        {
+          "inputs": [
+            "X",
+            "X",
+            "L",
+            "m"
+          ],
+          "outputs": [
+            "register m"
+          ],
+          "note": "read (open-collector)"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "off"
+          ],
+          "note": "no write, outputs released"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls173",
@@ -24517,7 +24766,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS189-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS219",
+        "kind": "functional",
+        "note": "3-state sibling (also inverted data)"
+      },
+      {
+        "part": "74LS670",
+        "kind": "functional",
+        "note": "for 4×4 register-file jobs"
+      },
+      {
+        "part": "6116",
+        "kind": "modern",
+        "note": "any small SRAM dwarfs it; add glue"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -24540,6 +24805,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -24574,7 +24854,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS189"
+    "simulatorDeviceId": "74LS189",
+    "howItWorks": "16×4 static RAM (64 bits) with INVERTED open-collector outputs: four address bits select a word; /CS with /WE low writes the data inputs; reads present the COMPLEMENT of the stored word on the outputs.\n\nThe output inversion is the '189's trap - plan an inverting stage or store complemented data. Access is a few tens of nanoseconds, making it scratchpad-register territory (CPU register banks, tiny stacks) rather than main memory. Wire-AND expansion via the open collectors.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CS",
+        "/WE"
+      ],
+      "outputHeaders": [
+        "O1..O4"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "off"
+          ],
+          "note": "write D into addressed word"
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "/data"
+          ],
+          "note": "read - INVERTED"
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "off"
+          ],
+          "note": "deselected"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls190",
@@ -27001,7 +27323,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS219-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS189",
+        "kind": "functional",
+        "note": "open-collector sibling"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27024,6 +27352,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27058,7 +27401,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS219"
+    "simulatorDeviceId": "74LS219",
+    "howItWorks": "16×4 static RAM with inverted THREE-STATE outputs - the '189 with the open collectors replaced by 3-state drivers for direct bus connection.\n\nSame inverted-read caveat, same scratchpad roles, but no pull-ups and clean bus sharing via /CS.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CS",
+        "/WE"
+      ],
+      "outputHeaders": [
+        "O1..O4"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "write"
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "/data"
+          ],
+          "note": "read - INVERTED"
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "deselected"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls221",
@@ -27173,7 +27558,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS221-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT221",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS123",
+        "kind": "functional",
+        "note": "retriggerable behaviour instead"
+      },
+      {
+        "part": "74LS121",
+        "kind": "functional",
+        "note": "single section equivalent"
+      }
+    ],
     "similarParts": "Similar: 74LS123 (retriggerable), 74HC221 CMOS",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -27197,6 +27598,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27231,7 +27647,62 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS221"
+    "simulatorDeviceId": "74LS221",
+    "howItWorks": "Two independent NON-retriggerable one-shots with Schmitt-trigger inputs and clears: per section a clean single pulse (t ≈ 0.7·R·C) per qualifying edge, immune to further triggers until it completes; /CLR aborts.\n\nThe disciplined dual one-shot: fixed-width strobes, precise pulse shaping from slow edges (the Schmitt inputs take direct RC ramps), address/CAS timing chains in DRAM boards.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H"
+          ],
+          "outputs": [
+            "pulse"
+          ],
+          "note": "width ≈ 0.7·R·C"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "pulse"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "trigger during pulse"
+          ],
+          "outputs": [
+            "unchanged"
+          ],
+          "note": "not retriggerable"
+        },
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "clear"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls238",
@@ -32680,7 +33151,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS289-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS189",
+        "kind": "functional",
+        "note": "inverted-output sibling"
+      },
+      {
+        "part": "74LS219",
+        "kind": "functional",
+        "note": "3-state, inverted"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -32703,6 +33185,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32737,7 +33229,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS289"
+    "simulatorDeviceId": "74LS289",
+    "howItWorks": "16×4 static RAM with open-collector outputs and NON-inverted reads - the '189's straight-data sibling.\n\nSame timing class and expansion tricks; check which of the '189/'219/'289 family a board actually used before substituting, since the read polarity differs."
   },
   {
     "slug": "74ls295",
@@ -40765,7 +41258,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS630-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS636",
+        "kind": "functional",
+        "note": "8-bit sibling (5 check bits)"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -40788,6 +41287,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -40826,7 +41335,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS630"
+    "simulatorDeviceId": "74LS630",
+    "howItWorks": "16-bit error detection and correction (EDAC) unit: generates a 6-bit modified-Hamming check word alongside 16 data bits on write; on read, recomputes and compares, correcting any single-bit error in data or check bits and flagging double-bit errors on its syndrome/error outputs.\n\nBuilt for DRAM arrays that had to survive soft errors - minicomputer and industrial memory boards. Operating modes select generate / check-correct via control pins; 3-state data latches sit on the memory bus."
   },
   {
     "slug": "74ls636",
@@ -40935,7 +41445,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS636-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS630",
+        "kind": "functional",
+        "note": "16-bit sibling"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -40958,6 +41474,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -40996,7 +41522,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS636"
+    "simulatorDeviceId": "74LS636",
+    "howItWorks": "8-bit EDAC: 5 check bits over a data byte, single-bit correction and double-bit detection, with 3-state buses and generate/check modes - the byte-wide sibling of the '630.\n\nGave small DRAM systems mainframe-style memory integrity; the error flags typically drove an NMI or logging latch."
   },
   {
     "slug": "74ls670",
@@ -41108,7 +41635,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS670-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT670",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS170",
+        "kind": "functional",
+        "note": "open-collector sibling"
+      }
+    ],
     "similarParts": "Similar: small SRAMs replace it; unique TTL part for CPU/register builds",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -41132,6 +41670,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -41166,7 +41719,57 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS670"
+    "simulatorDeviceId": "74LS670",
+    "howItWorks": "4×4 register file with independent read and write ports and 3-STATE outputs: write two address bits + /GW to store the nibble, read two other address bits + /GR to drive it out - simultaneously, even the same register (reads see the old data during the write).\n\nThe classic TTL register bank: two '670s side by side make a byte-wide 4-register file, the heart of many homebrew CPUs. The 3-state read port sits directly on a bus.",
+    "functionTable": {
+      "inputHeaders": [
+        "/GW",
+        "WB WA",
+        "/GR",
+        "RB RA"
+      ],
+      "outputHeaders": [
+        "Q1..Q4"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "n",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "-"
+          ],
+          "note": "write D into register n"
+        },
+        {
+          "inputs": [
+            "X",
+            "X",
+            "L",
+            "m"
+          ],
+          "outputs": [
+            "register m"
+          ],
+          "note": "read, 3-state driven"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "idle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls682",
@@ -42003,7 +42606,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS871-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS85",
+        "kind": "functional",
+        "note": "4-bit magnitude comparator"
+      },
+      {
+        "part": "74LS688",
+        "kind": "functional",
+        "note": "8-bit equality with enable"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -42026,6 +42640,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -42064,7 +42688,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS871"
+    "simulatorDeviceId": "74LS871",
+    "howItWorks": "4-bit identity comparator with enable from the rarely-seen '87x series - asserts its match output when the two nibbles agree and the enable allows.\n\nA scarce part; byte-scale designs standardised on the '85/'688 families instead."
   },
   {
     "slug": "74ls873",
@@ -42173,7 +42798,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS873-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS373",
+        "kind": "functional",
+        "note": "the standard octal transparent latch"
+      },
+      {
+        "part": "74LS573",
+        "kind": "functional",
+        "note": "straight-through pinout"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -42196,6 +42832,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -42238,6 +42884,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS873"
+    "simulatorDeviceId": "74LS873",
+    "howItWorks": "8-bit (dual 4-bit) transparent latch with 3-state outputs from the '87x bus-interface series, catalogued here with parity support in its lineage.\n\nA rare alternative to the '373/'573 generation; treat datasheet-in-hand only."
   }
 ];
