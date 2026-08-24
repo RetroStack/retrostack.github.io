@@ -15,6 +15,7 @@
  */
 
 import { Character, CharacterSetConfig } from "./types";
+import { getRomChipsForSystem } from "@/core/lib/reference/systems";
 
 // Re-export shared formatting utilities
 export { formatFileSize } from "@/core/lib/utils/formatting";
@@ -209,4 +210,14 @@ export function findDifferingPixels(charA: Character, charB: Character): Set<str
   }
 
   return diffPixels;
+}
+
+/**
+ * The chip to suggest when a system is chosen: its first known ROM chip as
+ * "<manufacturer> <part number>", or null when the system has none on record.
+ */
+export function defaultChipForSystem(system: string): string | null {
+  if (!system) return null;
+  const chips = getRomChipsForSystem(system);
+  return chips.length > 0 ? `${chips[0].manufacturer} ${chips[0].partNumber}` : null;
 }

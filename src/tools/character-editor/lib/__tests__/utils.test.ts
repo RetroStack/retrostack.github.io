@@ -8,8 +8,10 @@ import {
   debounce,
   throttle,
   clamp,
+  defaultChipForSystem,
 } from "@/tools/character-editor/lib/utils";
 import { CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { SYSTEMS, getRomChipsForSystem } from "@/core/lib/reference/systems";
 
 describe("formatFileSize", () => {
   it("formats bytes correctly", () => {
@@ -602,5 +604,18 @@ describe("clamp", () => {
   it("handles edge case where min equals max", () => {
     expect(clamp(100, 50, 50)).toBe(50);
     expect(clamp(-100, 50, 50)).toBe(50);
+  });
+});
+
+describe("defaultChipForSystem", () => {
+  it("suggests the system's first known ROM chip as manufacturer and part number", () => {
+    const system = SYSTEMS.find((entry) => getRomChipsForSystem(entry.id).length > 0)!;
+    const [first] = getRomChipsForSystem(system.id);
+    expect(defaultChipForSystem(system.id)).toBe(`${first.manufacturer} ${first.partNumber}`);
+  });
+
+  it("suggests nothing for an empty or unknown system", () => {
+    expect(defaultChipForSystem("")).toBeNull();
+    expect(defaultChipForSystem("no-such-system")).toBeNull();
   });
 });
