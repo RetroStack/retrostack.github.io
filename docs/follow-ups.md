@@ -1,96 +1,71 @@
 # Follow-ups
 
-Work identified during the codebase review and its remediation that was
+Work identified during the codebase reviews and their remediation that was
 deliberately **not** done. Each entry says what the issue is, the evidence, and
 why it was left.
 
 Nothing here is a guess: every item was verified against the code at the time of
-writing.
+writing. This revision re-verified every section against the tree as the
+`Opportunity sweep` stack left it (August 2026); rows the sweep resolved were
+dropped, with the outcomes recorded in their sections.
 
 ---
 
-## 1. Dead code (~7,800 LOC)
+## 1. Dead code — what remains
 
-Confirmed zero production consumers by repo-wide search, excluding each module's
-own definition and its own tests. Left in place under the standing
-"notice dead code → mention, don't delete" rule; several look like unfinished
-migrations rather than obsolete code, and deleting an in-progress migration is
-worse than keeping it.
+The sweep's deletion commits removed the bulk of the previous revision's two
+tables (`useBinaryEdits`, both `EditorToolbar`s, `ViewModeSelector`,
+`SaveButtons`, `core/lib/keyboardShortcuts/`, `storageFactory`,
+`useSimplifiedMode`, `autosave.ts`, `BinaryHistorySlider`, `ExportModal`).
+Still dead, still deliberately left:
 
-### Superseded — safe to delete
-| Module | LOC | Tests | Note |
-|---|---:|---:|---|
-| `tools/binary-editor/hooks/useBinaryEdits.ts` | 483 | 725 | A third history implementation alongside `useBinaryHistory`. No importers. |
-| `tools/binary-editor/components/toolbar/EditorToolbar.tsx` | 277 | 0 | No importers. |
-| `tools/binary-editor/components/toolbar/ViewModeSelector.tsx` | 319 | 0 | Imported only by the dead `EditorToolbar`. |
-| `tools/binary-editor/components/toolbar/SaveButtons.tsx` | 146 | 0 | Imported only by the dead `EditorToolbar`. |
-| `core/lib/keyboardShortcuts/` (3 files) | 275 | 0 | Entire subsystem unreferenced; both tools use `useKeyboardShortcutsBase`. |
-| `core/editor/components/EditorToolbar.tsx` | 274 | 733 | Referenced only by its own test and the `core/editor` README. |
+| Module | Note |
+|---|---|
+| `core/components/SnapshotsModal/` (4 files) | Zero external importers; blocked on the type split in item 4. |
+| `core/lib/filters/{filterHelpers,searchUtils}.ts` | Test-only, unchanged. |
+| `tools/character-editor/lib/defaults.ts` — `getDefaultCharacterSets`, `isBuiltInCharacterSet` | Zero non-test consumers. |
+| `tools/binary-editor/components/modals/ChecksumModal.tsx` | Only survivor of the dead-modal family: `SearchModal` and `GoToOffsetModal` are now rendered by the edit page, `ExportModal` was deleted, this one is still rendered nowhere. |
 
-### Possibly unfinished — decide before deleting
-| Module | LOC | Note |
-|---|---:|---|
-| `core/lib/storage/storageFactory.ts` | 215 | Zero references. Sole importer of `LocalStorageEntityStorage`. |
-| `core/lib/storage/localStorageEntityStorage.ts` | 323 | Reachable only from the two dead modules here. |
-| `tools/character-editor/lib/storage/localStorageCharacterSetStorage.ts` | 390 | Instantiated only by `createCharacterSetStorage`, which has no callers. |
-| `core/components/SnapshotsModal/` (4 files) | 668 | No external importers; both tools ship their own modal. See item 4. |
-| `core/hooks/useSimplifiedMode.tsx` | 130 | Test-only. |
-| `core/lib/filters/{filterHelpers,searchUtils}.ts` | 283 | Test-only. |
-| `tools/character-editor/lib/storage/autosave.ts` | 224 | All 11 exports unreferenced; live auto-save runs through `useAutoSaveBase`. |
-| `tools/character-editor/lib/defaults.ts` — `getDefaultCharacterSets`, `isBuiltInCharacterSet` | — | Zero non-test consumers. |
+One family was consolidated rather than deleted: the localStorage storage
+chain. `createCharacterSetStorage` in
+`character-editor/lib/storage/storage.ts` now falls back to
+`LocalStorageCharacterSetStorage` (which uses `localStorageEntityStorage`)
+when IndexedDB is unavailable — but nothing calls that factory yet; the live
+pages construct the IndexedDB storage directly, so the fallback path is
+reachable only from tests.
 
 ---
 
 ## 2. Architectural coupling
 
-### `rom-export` depends on `character-editor` view internals
-All 12 files in `src/tools/rom-export/` import from `@/tools/character-editor/`,
-and `BinaryOptionsPanel.tsx` reaches into `views/export-multi/components/` —
-another tool's **view-private** directory. `rom-export`'s own `components/`,
-`hooks/` and `lib/` directories are empty.
-
-The fix is to promote the shared pieces into `core/`: `wizardTypes.ts` (413 LOC,
-pure), `multiTypes.ts` (489, pure), `useExportWizard.ts` (891), the eight
-multi-ROM option panels (2,699) and the five `*OptionsPanel` components (1,156).
-
-**Ordering matters:** the five `*OptionsPanel` files currently live inside
-`rom-export` and import *out of* `character-editor`. Wiring
-`character-editor/views/export/Page.tsx` to them directly — which looks like the
-obvious de-duplication — would create a tool→tool import cycle. They must reach
-`core/` first.
-
-### `core/` depends on a tool
-`core/hooks/useOnboarding.ts:22` imports
-`CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING` from
-`@/tools/character-editor/lib/storage/keys`. The binary editor's equivalent
-content correctly lives in the tool. Also `core/hooks/useSimplifiedMode.tsx:20`
-hardcodes a `retrostack-character-editor-*` key, and
-`core/components/dialogs/DatabaseCorruptionDialog.tsx` branches on
-`toolName === "Character ROM Editor"` by string equality.
+Two of the three rows resolved since the last revision: `rom-export` was
+folded into `character-editor/views/rom-export/` (its route imports the view,
+the `*OptionsPanel` components live in its `components/`, and `rom-export`
+left the ESLint `TOOLS` list), and `core/` no longer reaches into tools
+(`useOnboarding` lost its tool-key import, `DatabaseCorruptionDialog` lost its
+tool-name string match, `useSimplifiedMode` is deleted). What remains:
 
 ### A stateful view in the routing layer
-`src/app/tools/character-rom-editor/shared/page.tsx` is 241 lines with five
-`useState` hooks, URL-hash decoding and save-to-library logic. CLAUDE.md declares
-`src/app/` routing-only, its destination `views/shared/` exists and is empty, and
-the binary editor's 18-line sibling already does it correctly.
+`src/app/tools/character-rom-editor/shared/page.tsx` is 240 lines with six
+`useState` hooks, URL-hash decoding and save-to-library logic. CLAUDE.md
+declares `src/app/` routing-only, and the binary editor's thin sibling already
+does it correctly.
 
 ---
 
 ## 3. Duplication that a single commit could remove
 
-- **Import wizard state.** `useImportWizardState` (260 LOC) is used by 1 of 6
-  import pages. The other five each re-declare the same 16 state entries and a
-  49-line `handleSave` — byte-identical between `bdf` and `psf`, differing by
-  2–5 lines elsewhere.
-- **History slider.** `binary-editor/components/toolbar/BinaryHistorySlider.tsx`
-  (285) differs from `core/editor/sections/EditorHistorySlider.tsx` (301) by 72
-  lines, nearly all comments, a dropped generic and two dropped optional props.
-- **Binary editor toolbar.** `views/edit/Page.tsx:492-638` hand-rolls 147 lines
-  of toolbar items that `useEditorDocumentActions` generates. Action ids have
-  already drifted (`save-as` vs `saveAs`).
-- **Export options.** `character-editor/views/export/Page.tsx` is 1,689 lines
-  with 610 lines of inline `format === "..."` branches that the extracted
-  `*OptionsPanel` components already cover. Blocked on the move above.
+Three of the four rows resolved: the binary editor's toolbar now comes from
+`useEditorDocumentActions`, its history slider is the shared
+`EditorHistorySlider`, and the 1,689-line export page with inline format
+branches is gone (the ROM-export wizard and its `*OptionsPanel` components
+replaced it). What remains:
+
+- **Import wizard state.** `useImportWizardState` is used by 1 of 6 import
+  pages (`import/text`). The other five each re-declare the same state
+  entries and a near-identical `handleSave`. The file-picker/drop-zone part
+  of the duplication has since been extracted (`FileDropZone`/`useFileDrop`),
+  which narrows the remaining delta to the state and save plumbing.
 
 ---
 
@@ -100,83 +75,83 @@ the binary editor's 18-line sibling already does it correctly.
 `core/components/SnapshotsModal/types.ts:20` declares `createdAt: string | Date`.
 No snapshot can satisfy both, which is why the shared modal has zero consumers
 and each tool ships its own. Unify on the storage-layer type, then either adopt
-or delete the shared modal.
+or delete the shared modal (item 1).
 
 ---
 
 ## 5. Test and CI gaps
 
-- **Visual baselines are macOS-only.** All 345 committed snapshots under
-  `e2e/*-snapshots/` carry a `-darwin` suffix, so the visual suite cannot run on
-  `ubuntu-latest`. CI deliberately excludes it, with the reason recorded in
-  `.github/workflows/ci.yml`. Generating Linux baselines would let it run.
-- **`test:visual` now covers 24 tests it never did.** The glob was fixed, so
-  `e2e/visual-character-editor.spec.ts` and its 241 baselines are reachable for
-  the first time. Those baselines have never been verified by that script and
-  may need regenerating on first run.
+- **Visual baselines are macOS-only.** All committed snapshots under
+  `e2e/*-snapshots/` carry a `-darwin` suffix, so the visual suite cannot run
+  on `ubuntu-latest`. CI deliberately excludes it, with the reason recorded in
+  `.github/workflows/ci.yml`. The sweep regenerated the full baseline set on
+  darwin (the earlier caveat about never-verified character-editor baselines
+  is resolved by that run); generating Linux baselines would let CI run them.
 - **End-to-end tests never exercise the shipped artifact.**
-  `playwright.config.ts:104` has a `webServer` block, but it runs `npm run dev`
+  `playwright.config.ts` has a `webServer` block, but it runs `npm run dev`
   and `baseURL` points at `localhost:3000`, so every test runs against
   `next dev`. Production is a static export with `trailingSlash: true` and a
   service worker in front — none of which is covered.
 - **No coverage threshold.** `collectCoverageFrom` is configured but
-  `coverageThreshold` is not, so `npm run test:coverage` passes at any coverage
-  level. CLAUDE.md states targets of >90% for pure functions, >80% for hooks and
-  >70% for components. Set the threshold once actual coverage is measured, or CI
-  breaks immediately.
+  `coverageThreshold` is not, so `npm run test:coverage` passes at any
+  coverage level. CLAUDE.md states targets of >90% for pure functions, >80%
+  for hooks and >70% for components. Set the threshold once actual coverage
+  is measured, or CI breaks immediately.
 
 ---
 
 ## 6. Known defects not yet fixed
 
-- **Transitive advisories remain after the dependency bump.** Round two bumped
-  `jspdf` to 4.2.1, which cleared its own direct critical finding. `npm audit`
-  now reports 10 advisories, all in transitive dependencies: the only one that
-  reaches production is `dompurify` (moderate), pulled in by `jspdf`; the rest
-  — including a `handlebars` critical — are dev-tooling transitives (`ws`,
-  `minimatch`, `brace-expansion`, `js-yaml`, `ajv`, `flatted`, `picomatch`,
-  `@babel/core`). `npm audit fix` clears several without a breaking change but
-  was left for its own verification pass.
+- **Transitive advisories.** `npm audit` reports 11 advisories (1 low, 3
+  moderate, 6 high, 1 critical). The only ones that reach production are the
+  `dompurify` moderate (XSS), pulled in twice — by `jspdf` and by
+  `monaco-editor`, which bundles it (npm flags `monaco-editor` itself as a
+  direct moderate for that reason); the rest — including the `handlebars`
+  critical — are dev-tooling transitives (`ws`, `minimatch`,
+  `brace-expansion`, `js-yaml`, `ajv`, `flatted`, `picomatch`,
+  `@babel/core`). The production CSP now shipped (no `unsafe-eval`) narrows
+  the blast radius but does not clear the advisory; watch item.
 - **The ROM handoff cannot carry files as large as advertised.**
-  `MAX_FILE_SIZE` is 16 MB, but the landing page transfers ROMs to the editor by
-  base64-encoding into `sessionStorage`, whose quota is roughly 5 MB. The
-  encoding crash is fixed and the error message is now accurate, but the real
-  ceiling (`SESSION_TRANSFER_LIMIT`, 3 MB) is below what the UI implies. Routing
-  the handoff through IndexedDB would lift it — that changes a contract four
-  end-to-end tests depend on (`e2e/binary-editor.spec.ts` seeds `sessionStorage`
-  directly at lines 96, 126, 148 and 179).
+  `MAX_FILE_SIZE` is 16 MB, but the landing page transfers ROMs to the editor
+  by base64-encoding into `sessionStorage`, whose quota is roughly 5 MB. The
+  real ceiling (`SESSION_TRANSFER_LIMIT`, 3 MB) is documented in
+  `binary-editor/lib/storage/keys.ts` and enforced with an accurate error,
+  but stays below what the UI implies. Routing the handoff through IndexedDB
+  would lift it — that changes a contract several end-to-end tests depend on
+  (`e2e/binary-editor.spec.ts` seeds `sessionStorage` directly).
 - **Undo entries still clone the whole editor state.**
-  `useCharacterEditor.updateState` deep-clones every character on every edit —
-  measured at roughly 37 ms per pointer-move and 2 MB retained per entry on the
-  largest built-in set. History is now bounded, so this no longer grows without
-  limit, but narrowing the clone means changing the updater contract every
-  caller depends on.
-- **`padShorter: false` does not do what the UI says.**
-  `multiModes.ts:334` substitutes `0x00` rather than the configured filler byte,
-  while `multiValidation.ts:200` tells the user "output may have gaps". The
-  output length cannot shrink either way. Needs a product decision on the
-  intended semantics before it is changed.
+  `useCharacterEditor.updateState` runs every update through
+  `deepClone(editorState)` — measured at roughly 37 ms per pointer-move and
+  2 MB retained per entry on the largest built-in set. History is bounded, so
+  this no longer grows without limit, but narrowing the clone means changing
+  the updater contract every caller depends on.
+- **`padShorter: false` warning text is wrong.** The substitution defect from
+  the previous revision is fixed — `multiModes.ts` now fills with the
+  configured filler byte when `padShorter` is on, and zero when it is off —
+  but `multiValidation.ts:217` still tells the user "Output may have gaps"
+  when the flat output is zero-filled and never gapped. Copy fix plus a
+  product decision on whether zero-fill is the intended off behaviour.
 - **PSF and BDF importers hardcode `padding: "left"`.**
-  `psfImport.ts:417` and `bdfImport.ts:279` set it unconditionally, and neither
-  options type exposes the field. This disagrees with `createDefaultConfig` and
-  the text importer, which both use `"right"`. Re-exporting an imported PSF of a
-  width that is not a multiple of 8 shifts the bits. No tests exist for either
-  importer.
+  `psfImport.ts:424` and `bdfImport.ts:279` set it unconditionally, and
+  neither options type exposes the field. This disagrees with
+  `createDefaultConfig` and the text importer, which both use `"right"`.
+  Re-exporting an imported PSF of a width that is not a multiple of 8 shifts
+  the bits.
 - **S-record addresses overflow for S3 records.**
   `binary-editor/lib/import/sRecord.ts:122` builds the address with
   `(address << 8) | ...`, which coerces to int32. Any S3 or S7 address at or
   above `0x80000000` comes out negative. The checksum still validates, so the
-  bad address propagates silently. No tests exist for this importer.
+  bad address propagates silently.
 - **Import allocations are driven by untrusted headers.**
-  `import/binary.ts:202` and `psfImport.ts:110/138/193` allocate directly from
+  `character-editor/lib/import/binary.ts` and `psfImport.ts` allocate from
   values read out of the file. The image importer caps file size but never
   decoded dimensions, so a small highly-compressible PNG can decode to an
   arbitrarily large bitmap.
 - **A leaked object URL in the image importer.**
-  `views/import/image/Page.tsx:220` calls `URL.createObjectURL` with no matching
-  `revokeObjectURL` anywhere in the file. Every re-selection leaks the previous
-  blob for the lifetime of the page. Every other object-URL site in the
-  repository revokes correctly.
+  `views/import/image/Page.tsx:221` calls `URL.createObjectURL` with no
+  matching `revokeObjectURL` anywhere in the file. Every re-selection leaks
+  the previous blob for the lifetime of the page. Every other object-URL site
+  in the repository revokes correctly.
 
 ---
 
@@ -184,8 +159,9 @@ or delete the shared modal.
 
 Two mutually incompatible export shapes exist and **neither has a reader**:
 
-- `lib/exports/jsonExport.ts:16` — `version: string` (`"1.0"`)
-- `views/export-all/Page.tsx:36` — `version: number` (`1`), plus `exportedAt`
+- `character-editor/lib/exports/jsonExport.ts:102` — `version: string` (`"1.0"`)
+- `character-editor/views/export-all/Page.tsx:37` — `version: number` (`1`),
+  plus `exportedAt`
 
 The second dumps the internal `SerializedCharacterSet` shape, so any change to
 that type silently invalidates existing backups. Adding an import route needs a
@@ -210,11 +186,12 @@ and what it recorded rather than changed:
 - **`@types/opentype.js` is a major version behind its runtime.** `opentype.js`
   is 2.0 but `@types/opentype.js` is still `^1.3.10` (2.0 ships no bundled
   types). The API the code uses is covered by a Node parse test and a chromium
-  e2e, so the skew is tolerated rather than papered over with `any`.
+  e2e, so the skew is tolerated rather than papered over with `any`. Still
+  true in this revision.
 - **The build depends on the network in CI too.** `next/font/google` fetches
-  the three display fonts at build time, so the new CI build step needs network
+  the three display fonts at build time, so the CI build step needs network
   access, exactly as the deploy job already did. Self-hosting via
-  `next/font/local` would remove the dependency; not done here.
+  `next/font/local` would remove the dependency; still not done.
 - **A pre-existing e2e test failed independent of this work — and the
   diagnosis first recorded here was wrong.** `e2e/binary-editor.spec.ts`
   "displays file size after loading" failed before the round-two changes
@@ -234,11 +211,9 @@ and what it recorded rather than changed:
   race `e2e/visual-binary-editor.spec.ts` was cured of by seeding through
   `addInitScript`. The spec passes today but is exposed under the full
   11-project matrix.
-- **Dead modal UI in the binary editor.** `SearchModal`, `ChecksumModal`,
-  `ExportModal` and `GoToOffsetModal` are defined under
-  `binary-editor/components/modals/` but rendered by no page; `GoToOffsetModal`
-  is wired to a toolbar button and Ctrl+G whose handler never opens it. Left in
-  place under the dead-code rule (item 1).
+- **Dead modal UI in the binary editor.** Outcome recorded in item 1: the
+  sweep wired `SearchModal` and `GoToOffsetModal` into the edit page, deleted
+  `ExportModal`, and left `ChecksumModal` as the one still-unrendered modal.
 
 ## 9. Opportunity sweep (August 2026) — deliberate non-actions
 
@@ -270,8 +245,8 @@ made along the way:
   superseded rather than unfinished.
 - **SE5 — CSP shipped, dompurify advisory unchanged.** The production
   meta-CSP carries no `unsafe-eval` (verified against the built export with
-  Monaco live). The `dompurify` moderate advisory is transitive via `jspdf`
-  and stays open in item 6.
+  Monaco live). The `dompurify` moderate advisory is transitive and stays
+  open in item 6.
 - **Catalog — seed text preserved, corrections ride `howItWorks`.** The
   generated fields (`description`, category, `partNumbers`) reproduce
   `research/WebGAL/lists/unified_ic_catalog.json` verbatim so regeneration
@@ -296,36 +271,37 @@ made along the way:
 The `Tool import` stack copied the WebGAL app (GAL assembler, logic simulator)
 and the Z80 app (assembly IDE suite) into `src/tools/{gal,logic,ide}` as
 reachable, lint-clean tools. Integration beyond "reachable and green" was
-deliberately deferred:
+deliberately deferred. Re-verified after the sweep:
 
 - **Visual integration.** The three tools keep their own hard-coded dark chrome
   (Tailwind grays, inline hex colours, no site Header/Footer, no `--retro-*`
   tokens, no `PageLayout`/`ToolLayout`) behind a `force-dark` root class. The
   IDE and the schematic editor are desktop-only FlexLayout/SVG surfaces with
-  no small-screen story; the Tools dropdown now lists nine entries.
+  no small-screen story.
 - **Storage.** The IDE keeps IndexedDB `retro-asm-ide` and `retro-asm-ide:*`
   localStorage keys instead of `createStorageKey("ide", …)` and
-  `SHARED_DB_CONFIG`; it also still carries a read-once migration shim for an
-  unprefixed `display-settings` key that never existed on this origin
-  (`src/tools/ide/store/display-store.ts`). No `ToolConfig`/`ToolPageWrapper`.
-- **Lint warnings.** `npm run lint` reports 0 errors and ~330 warnings, of
-  which ~280 are `no-unused-vars` in the imported code (the Z80 app's own
-  ratchet noted several as latent bugs, e.g. an unused `handleToggle` in a
-  panel and a computed-but-discarded `wasEiPending` in the 8080 core).
-- **Dead code carried over (mention, don't delete).** WebGAL:
-  `LogicSchematicEditor.tsx` (thin editor variant whose docblock
-  `LogicSchematic.tsx` still points at), `LogicSchematicViewer.tsx`,
-  `HeadlessRunnerPanel.tsx` — none referenced. The `rom-export` entry in
-  `eslint.config.mjs`'s `TOOLS` list has had no folder since the fold-in.
-- **Duplicated UI families** now in the tree: `ToggleSwitch` (core vs
-  `logic/components/property-panel`), `ZoomControls` (core, `logic`,
-  `gal/components/chip-internals`), `ToolbarSeparator` (core vs
-  `logic/components/shared`, with opposite default orientation),
-  `useDropdown` (core vs `ide/hooks`, incompatible APIs), two icon sets
+  `SHARED_DB_CONFIG`. No `ToolConfig`/`ToolPageWrapper`. (The read-once
+  migration shim for an unprefixed `display-settings` key is gone; the
+  display store now carries a plain zustand version guard.)
+- **Lint warnings.** `npm run lint` reports 0 errors and 246 warnings,
+  almost entirely `no-unused-vars` in the imported code plus the sweep-added
+  `retrostack/no-parent-imports` advisories on the imported trees' relative
+  imports (down from ~330 at import time).
+- **Dead code carried over — resolved.** The sweep deleted
+  `LogicSchematicEditor.tsx`, `LogicSchematicViewer.tsx` and
+  `HeadlessRunnerPanel.tsx`, and removed the folderless `rom-export` entry
+  from the ESLint `TOOLS` list.
+- **Duplicated UI families**, amended: zoom behaviour is now shared
+  (`core/hooks/useZoomPan` backs the logic schematic, the GAL chip-internals
+  viewer and the core `ZoomControls`), though `logic` and `gal` still render
+  their own `ZoomControls` components. Still duplicated: `ToggleSwitch`
+  (core vs `logic/components/property-panel`), `ToolbarSeparator` (core vs
+  `logic/components/shared`, opposite default orientation), `useDropdown`
+  (core vs `ide/hooks`, incompatible APIs), two icon sets
   (`ide/components/ui/icons`, `logic/components/shared/ToolbarIcons`).
-- **Monaco offline.** `/monaco/vs/*` is deliberately left to the browser's HTTP
-  cache by `public/sw.js`; the site's offline story does not cover the editors.
-  The bundle (16 MB) also ships in `out/` on every deploy.
+- **Monaco offline.** `/monaco/vs/*` is deliberately left to the browser's
+  HTTP cache by `public/sw.js`; the site's offline story does not cover the
+  editors. The bundle (16 MB) also ships in `out/` on every deploy.
 - **ROM-dependent tests.** `research/Z80/rom_a_L2_v13.bin` backs
   `src/tools/ide/__tests__/trs80-basic-tokens.test.ts` (a tokenizer regression
   guard Z80 committed on purpose) but `research/` is gitignored here, so the
@@ -340,12 +316,32 @@ deliberately deferred:
 - **Playwright** still runs only against `next dev` (item 5); the static export
   was verified by hand for the worker, Monaco and the schematic editor.
 - Dependabot (Z80 had it) was not adopted.
-- **Pre-existing e2e rot surfaced while adding the tools.** On the unchanged
-  tree `e2e/pages.spec.ts` and `e2e/home.spec.ts` already fail 11 tests on
-  Chromium: `toHaveURL('/systems')` and `/tools` predate `trailingSlash: true`;
-  "What We Offer" no longer exists on the home page; `Systems`/`Computers` are
-  `enabled: false` and never render; and `getByRole('link', { name: /Character
-  ROM Editor/ })`, `getByAltText(/RetroStack/)` and `getByRole('heading', { name:
-  /Tools/ })` hit strict-mode violations because the nav, the featured cards
-  and the footer all render the same link/heading. Only the hub's "coming soon"
-  test was rewritten in this stack; the rest need a pass of their own.
+- **The pre-existing e2e rot is resolved.** The `pages.spec.ts`/`home.spec.ts`
+  failures recorded here previously (stale URLs, removed headings,
+  strict-mode collisions) were rewritten in later rounds — assertions now
+  match the gated nav and current home page, and the full e2e suite runs
+  green (113 passed, 6 ROM-gated skips as of this stack).
+
+## 11. Component catalog — open work
+
+The sweep added the catalog (423 entries, six categories) with every section
+carrying provenance. What is deliberately still open:
+
+- **Nothing is confirmed yet.** Every section of every entry ships as
+  `unconfirmed` with a confidence level and source. The confirmation pass —
+  a human checking a section against the datasheet, then
+  `npm run confirm:component` — is manual by design and has not started.
+  The seed errors listed in item 9 are the highest-value confirmations.
+- **Datasheet links cannot be verified in CI.** `npm run check:datasheets` is
+  a manual tool; 406 of its flagged URLs are aggregator 403s that only a
+  browser can vet, so the link set will drift silently until someone re-runs
+  it.
+- **Pinouts are partial by design.** Entries carry either a complete
+  pin table for their package or none (`validate.ts` enforces
+  absent-or-exactly-pinCount); family-class entries and oddball packages
+  ship without one until someone authors it.
+- **The simulator deep links cover only devices the logic tool implements.**
+  `simulatorDeviceId` is cross-checked against the device registry from the
+  tool's side (`src/tools/logic/__tests__/catalog-deep-links.test.ts`), so a
+  device rename fails tests rather than 404ing — but new simulator devices do
+  not appear in the catalog until an entry references them.
