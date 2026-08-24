@@ -5,7 +5,7 @@
 
 import type { PinConfiguration } from "@/tools/logic/lib/types";
 
-// Use the same spacing constants as TwoInputGateBase for consistency
+// The same pin geometry the fixed-input gate devices use (see gates/aoi-gate.tsx)
 export const VARIABLE_GATE_PIN_SPACING = 16;
 export const VARIABLE_GATE_PIN_LENGTH = 20;
 export const VARIABLE_GATE_MIN_HEIGHT = 40;

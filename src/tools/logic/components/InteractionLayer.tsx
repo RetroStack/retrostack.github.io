@@ -160,7 +160,7 @@ function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
           />
         ))}
 
-      {/* Highlighted connection indicator (orange pins from DeviceListPanel) */}
+      {/* Highlighted connection indicator (orange pins from ItemListPanel) */}
       {highlightedConnection && (
         <HighlightedConnectionIndicator
           connection={highlightedConnection}
