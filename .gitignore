@@ -20,6 +20,7 @@
 /playwright-report/
 /test-results/
 /playwright/.cache/
+/.playwright-mcp/
 
 # next.js
 /.next/
