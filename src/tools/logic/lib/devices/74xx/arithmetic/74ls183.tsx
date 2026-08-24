@@ -21,14 +21,9 @@
  * C = Carry output (active-low)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -51,21 +46,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS183({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS183" sublabel="Dual CSA" />
-  );
-}
-
-export const IC_74LS183_DEFINITION: DeviceDefinition = {
+export const IC_74LS183_DEFINITION = defineDipDevice({
   displayName: "74LS183",
   description: "Dual Carry-Save Full Adder (14-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual CSA",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Adder 1
@@ -101,8 +87,6 @@ export const IC_74LS183_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS183,
-
   testCases: {
     truthTable: [
       { description: "Adder 1: 0+0+0=0,C=0", inputs: { "1X": false, "1Y": false, "1CN": true }, expectedOutputs: { "1S": false, "1C": true, "1P": false } },
@@ -136,4 +120,4 @@ export const IC_74LS183_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

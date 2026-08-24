@@ -22,14 +22,9 @@
  * P=Q = Output (active-low when P equals Q and G is low)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -58,21 +53,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS688({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS688" sublabel="8-bit Comp" />
-  );
-}
-
-export const IC_74LS688_DEFINITION: DeviceDefinition = {
+export const IC_74LS688_DEFINITION = defineDipDevice({
   displayName: "74LS688",
   description: "8-Bit Identity Comparator (20-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "8-bit Comp",
 
   compute: (context: DeviceContext): ComputeResults => {
     const g = getSingleInput(context.input, "G");
@@ -96,8 +82,6 @@ export const IC_74LS688_DEFINITION: DeviceDefinition = {
     // Output is active-low: LOW when equal
     return [{ ticks: 0, output: { "P=Q": !equal } }];
   },
-
-  Component: Component74LS688,
 
   testCases: {
     truthTable: [
@@ -136,4 +120,4 @@ export const IC_74LS688_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -20,14 +20,9 @@
  * C0 is carry in, C4 is carry out
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -52,21 +47,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS283({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS283" sublabel="4-bit Adder" />
-  );
-}
-
-export const IC_74LS283_DEFINITION: DeviceDefinition = {
+export const IC_74LS283_DEFINITION = defineDipDevice({
   displayName: "74LS283",
   description: "4-Bit Binary Full Adder with Fast Carry (16-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "4-bit Adder",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Get inputs
@@ -119,8 +105,6 @@ export const IC_74LS283_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS283,
-
   testCases: {
     truthTable: [
       { description: "0 + 0 + 0 = 0", inputs: { A1: false, A2: false, A3: false, A4: false, B1: false, B2: false, B3: false, B4: false, C0: false }, expectedOutputs: { S1: false, S2: false, S3: false, S4: false, C4: false } },
@@ -166,4 +150,4 @@ export const IC_74LS283_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -21,14 +21,9 @@
  * EOUT = Even output (complement of SOUT)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -51,21 +46,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS180({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS180" sublabel="Parity" />
-  );
-}
-
-export const IC_74LS180_DEFINITION: DeviceDefinition = {
+export const IC_74LS180_DEFINITION = defineDipDevice({
   displayName: "74LS180",
   description: "9-Bit Parity Generator/Checker (14-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Parity",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Count number of high data inputs
@@ -106,8 +92,6 @@ export const IC_74LS180_DEFINITION: DeviceDefinition = {
     return [{ ticks: 0, output: { SOUT: sout, EOUT: eout } }];
   },
 
-  Component: Component74LS180,
-
   testCases: {
     truthTable: [
       { description: "EVEN=L, ODD=L: Both outputs low", inputs: { EVEN: false, ODD: false, A: true, B: false }, expectedOutputs: { SOUT: false, EOUT: false } },
@@ -147,4 +131,4 @@ export const IC_74LS180_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -29,14 +29,9 @@
  * A=B = Comparator output (high when A equals B in subtract mode)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -70,21 +65,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS181({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS181" sublabel="4-Bit ALU" />
-  );
-}
-
-export const IC_74LS181_DEFINITION: DeviceDefinition = {
+export const IC_74LS181_DEFINITION = defineDipDevice({
   displayName: "74LS181",
   description: "4-Bit Arithmetic Logic Unit (ALU) (24-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "4-Bit ALU",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Read inputs
@@ -171,8 +157,6 @@ export const IC_74LS181_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS181,
-
   testCases: {
     truthTable: [
       { description: "Logic mode: S=0xF outputs A (A=5)", inputs: { M: true, S0: true, S1: true, S2: true, S3: true, A0: true, A1: false, A2: true, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: true, F3: false } },
@@ -223,4 +207,4 @@ export const IC_74LS181_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

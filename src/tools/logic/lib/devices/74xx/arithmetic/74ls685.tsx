@@ -9,14 +9,9 @@
  * P>Q output is open collector (pulls low when P is greater than Q)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -45,21 +40,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS685({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS685" sublabel="8-bit Comp OC" />
-  );
-}
-
-export const IC_74LS685_DEFINITION: DeviceDefinition = {
+export const IC_74LS685_DEFINITION = defineDipDevice({
   displayName: "74LS685",
   description: "8-Bit Magnitude Comparator Open Collector (20-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "8-bit Comp OC",
 
   compute: (context: DeviceContext): ComputeResults => {
     let pValue = 0;
@@ -83,8 +69,6 @@ export const IC_74LS685_DEFINITION: DeviceDefinition = {
       output: { PEQ: peq, PGT: pgt },
     }];
   },
-
-  Component: Component74LS685,
 
   testCases: {
     truthTable: [
@@ -123,4 +107,4 @@ export const IC_74LS685_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -23,14 +23,9 @@
  * G = Group generate output
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -55,21 +50,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS182({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS182" sublabel="CLA Gen" />
-  );
-}
-
-export const IC_74LS182_DEFINITION: DeviceDefinition = {
+export const IC_74LS182_DEFINITION = defineDipDevice({
   displayName: "74LS182",
   description: "Look-Ahead Carry Generator (16-pin DIP)",
-  isBasic: false,
   category: "74xx-arithmetic",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "CLA Gen",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Get inputs (active-low in 74LS182)
@@ -112,8 +98,6 @@ export const IC_74LS182_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS182,
-
   testCases: {
     truthTable: [
       { description: "CX carry when G0=L (generate)", inputs: { G0: false, P0: true, CN: true }, expectedOutputs: { CX: false } },
@@ -149,4 +133,4 @@ export const IC_74LS182_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
