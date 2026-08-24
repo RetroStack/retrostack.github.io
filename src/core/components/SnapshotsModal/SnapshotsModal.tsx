@@ -158,7 +158,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
   const defaultSubtitle = `Save and restore states (${snapshots.length}/${maxSnapshots})`;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size={size} maxHeight="90vh">
+    <Modal ariaLabel="Snapshots" isOpen={isOpen} onClose={onClose} size={size} maxHeight="90vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">{title}</h2>

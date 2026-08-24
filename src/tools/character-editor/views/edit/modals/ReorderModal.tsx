@@ -139,7 +139,7 @@ export function ReorderModal({ isOpen, onClose, characters, onReorder }: Reorder
   }, [localCharacters, characters]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="3xl" maxHeight="80vh">
+    <Modal ariaLabel="Reorder Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="3xl" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Reorder Characters</h2>
         <p className="text-xs text-gray-500 mt-1">Drag and drop characters to reorder them</p>

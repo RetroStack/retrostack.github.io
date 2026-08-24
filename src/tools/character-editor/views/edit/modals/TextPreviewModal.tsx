@@ -192,7 +192,7 @@ export function TextPreviewModal({
   }, [text, characters]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
+    <Modal ariaLabel="Text Preview" isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Text Preview</h2>
       </ModalHeader>

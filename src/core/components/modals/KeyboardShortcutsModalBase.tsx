@@ -179,7 +179,7 @@ export function KeyboardShortcutsModalBase<T extends DisplayableShortcut>({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size={size}>
+    <Modal isOpen={isOpen} onClose={onClose} size={size} ariaLabel={title}>
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">{title}</h2>
       </ModalHeader>

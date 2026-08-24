@@ -22,7 +22,7 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
   if (typeof document === "undefined" || !isOpen) return null;
 
   const modalContent = (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" maxHeight="70vh">
+    <Modal ariaLabel="Notes" isOpen={isOpen} onClose={onClose} size="md" maxHeight="70vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Notes</h2>

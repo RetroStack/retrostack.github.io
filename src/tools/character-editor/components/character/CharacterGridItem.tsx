@@ -132,7 +132,9 @@ export function CharacterGridItem({
       onTouchMove={longPressHandlers.onTouchMove}
       role="option"
       aria-selected={isSelected}
-      tabIndex={0}
+      // Roving tabindex: one tab stop for the whole grid (the selected cell,
+      // else the first); arrow keys move within it via the parent listbox.
+      tabIndex={index === (selectedIndex ?? 0) ? 0 : -1}
       data-grid-index={index}
       className="focus:outline-none focus-visible:ring-1 focus-visible:ring-retro-cyan rounded relative touch-manipulation"
       style={{ touchAction: "manipulation" }}

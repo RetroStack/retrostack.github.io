@@ -36,7 +36,7 @@ export function CopyCharacterModal({ isOpen, onClose, characters, currentIndex, 
   }, [selectedIndex, onCopy, onClose]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} onConfirm={handleCopy} confirmOnEnter size="lg" maxHeight="70vh">
+    <Modal ariaLabel="Copy Character" isOpen={isOpen} onClose={onClose} onConfirm={handleCopy} confirmOnEnter size="lg" maxHeight="70vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Copy Character</h2>
         <p className="text-xs text-gray-500 mt-1">

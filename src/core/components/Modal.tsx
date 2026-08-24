@@ -44,6 +44,8 @@ export interface ModalProps {
   className?: string;
   /** ARIA label for the modal */
   ariaLabel?: string;
+  /** Id of the element that titles the modal (preferred over ariaLabel) */
+  ariaLabelledBy?: string;
 }
 
 export interface ModalHeaderProps {
@@ -151,6 +153,7 @@ export function Modal({
   children,
   className = "",
   ariaLabel,
+  ariaLabelledBy,
 }: ModalProps) {
   // Focus trap: keeps Tab navigation within the modal
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
@@ -181,7 +184,8 @@ export function Modal({
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-label={ariaLabel}
+      aria-label={ariaLabelledBy ? undefined : ariaLabel}
+      aria-labelledby={ariaLabelledBy}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />

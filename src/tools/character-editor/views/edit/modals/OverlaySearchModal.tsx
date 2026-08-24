@@ -64,7 +64,7 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
   }, [onClose]);
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" className="bg-retro-dark rounded-xl">
+    <Modal ariaLabel="Select Overlay Character Set" isOpen={isOpen} onClose={handleClose} size="2xl" maxHeight="80vh" className="bg-retro-dark rounded-xl">
       <ModalHeader onClose={handleClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Select Overlay Character Set</h2>
         <p className="text-xs text-gray-400 mt-0.5">Choose a character set to overlay for tracing</p>

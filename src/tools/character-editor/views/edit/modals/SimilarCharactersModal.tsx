@@ -106,7 +106,7 @@ export function SimilarCharactersModal({
   const isLoading = loading || calculating;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
+    <Modal ariaLabel="Similar Character Sets" isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Similar Character Sets</h2>

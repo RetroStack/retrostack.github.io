@@ -111,7 +111,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   const canShowQR = shareUrl && shareUrl.length <= MAX_QR_URL_LENGTH;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal ariaLabel="Share Character Set" isOpen={isOpen} onClose={onClose} size="lg">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Share Character Set</h2>
         <p className="text-xs text-gray-500 mt-0.5">Share via URL - no account needed</p>

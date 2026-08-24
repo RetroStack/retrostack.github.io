@@ -66,7 +66,7 @@ export function ToolbarButton({
   previewContent,
   children,
   className = "",
-  active = false,
+  active,
   activeColor = "amber",
   tooltipPosition = "left",
   ariaLabel,
@@ -95,7 +95,9 @@ export function ToolbarButton({
         onClick={onClick}
         disabled={disabled}
         className={buttonClasses}
-        aria-pressed={active}
+        // Only a button whose caller tracks an active state is a toggle;
+        // one-shot actions must not be announced as "not pressed".
+        aria-pressed={active === undefined ? undefined : active}
         aria-label={ariaLabel || tooltip}
       >
         {children}

@@ -120,7 +120,7 @@ export function AsciiMapModal({
   const rows = Math.ceil(characters.length / gridCols);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="90vh">
+    <Modal ariaLabel="Character Map" isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="90vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Character Map</h2>
         <p className="text-xs text-gray-400">{characters.length} characters • Click to select • Hover for details</p>

@@ -93,7 +93,7 @@ export function NotesModal({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
+    <Modal ariaLabel="Notes" isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Notes</h2>

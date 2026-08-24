@@ -326,7 +326,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
   }, [selectedIndices, sourceCharacters, dimensionsDiffer, currentConfig, anchor, onImport, onClose]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="80vh">
+    <Modal ariaLabel="Import Characters" isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Import Characters</h2>
         <p className="text-xs text-gray-500 mt-1">

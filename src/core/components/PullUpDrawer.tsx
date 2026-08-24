@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, type ReactNode } from "react";
+import { useState, useCallback, useRef, useId, type ReactNode } from "react";
 
 export interface PullUpDrawerProps {
   /** Content to show in the drawer */
@@ -38,6 +38,7 @@ export function PullUpDrawer({
   const [dragOffset, setDragOffset] = useState(0);
   const startY = useRef(0);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const contentId = useId();
 
   const handleToggle = useCallback(() => {
     if (!isDragging) {
@@ -85,10 +86,21 @@ export function PullUpDrawer({
         maxHeight,
       }}
     >
-      {/* Handle bar */}
-      <div
-        className="flex flex-col items-center py-3 cursor-pointer touch-none"
+      {/* Handle bar - a real button: below the desktop breakpoint this is the
+          only way to reach the drawer's content, so it must open from the
+          keyboard too. Escape collapses it. */}
+      <button
+        type="button"
+        className="w-full flex flex-col items-center py-3 cursor-pointer touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-retro-cyan rounded-t-2xl"
+        aria-expanded={isExpanded}
+        aria-controls={contentId}
         onClick={handleToggle}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && isExpanded) {
+            e.preventDefault();
+            setIsExpanded(false);
+          }
+        }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -105,10 +117,11 @@ export function PullUpDrawer({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
           </svg>
         </div>
-      </div>
+      </button>
 
       {/* Content */}
       <div
+        id={contentId}
         className="overflow-y-auto px-4 pb-6"
         style={{ maxHeight: `calc(${maxHeight} - 60px)` }}
       >

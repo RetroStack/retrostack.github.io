@@ -37,7 +37,7 @@ export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onRe
   const hasChanges = width !== currentWidth || height !== currentHeight;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="sm">
+    <Modal ariaLabel="Resize Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="sm">
       <ModalContent>
         <h2 className="text-lg font-medium text-white mb-4">Resize Characters</h2>
 

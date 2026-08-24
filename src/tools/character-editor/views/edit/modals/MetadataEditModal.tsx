@@ -70,7 +70,7 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: Metadat
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md">
+    <Modal ariaLabel="Edit Metadata" isOpen={isOpen} onClose={onClose} size="md">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Edit Metadata</h2>
       </ModalHeader>

@@ -75,7 +75,7 @@ export function GoToCharacterModal({
   const controlCharInfo = parsedIndex !== null ? getControlCharInfo(parsedIndex) : null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} onConfirm={handleGoTo} confirmOnEnter size="xs">
+    <Modal ariaLabel="Go to Character" isOpen={isOpen} onClose={onClose} onConfirm={handleGoTo} confirmOnEnter size="xs">
       <ModalContent>
         <h2 className="text-lg font-medium text-white mb-4">Go to Character</h2>
 

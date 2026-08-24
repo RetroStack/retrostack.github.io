@@ -287,7 +287,7 @@ export function SnapshotsModal({
   }, [editingId, editingName, onRename]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
+    <Modal ariaLabel="Snapshots" isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
       <ModalHeader onClose={step === "list" ? onClose : handleBackToList} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">{step === "list" ? "Snapshots" : "Select Characters"}</h2>

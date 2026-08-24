@@ -80,7 +80,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
   const canImport = parseResult && parseResult.characters.length > 0 && !parseResult.error;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
+    <Modal ariaLabel="Paste Hex Data" isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Paste Hex Data</h2>
         <p className="text-xs text-gray-500 mt-1">Paste hex bytes to quickly import characters</p>
