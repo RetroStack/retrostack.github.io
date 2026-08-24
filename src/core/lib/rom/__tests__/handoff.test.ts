@@ -7,7 +7,19 @@
  * in that file.
  */
 
-import { parseHighlightParams, isFromBinaryEditor } from "@/core/lib/rom/handoff";
+import {
+  parseHighlightParams,
+  isFromBinaryEditor,
+  setPendingFile,
+  takePendingFile,
+  setCharacterEditorNavData,
+  getCharacterEditorNavData,
+  CHARACTER_EDITOR_HANDOFF_KEY,
+} from "@/core/lib/rom/handoff";
+import {
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
 
 describe("parseHighlightParams", () => {
   it("returns null for missing highlight param", () => {
@@ -90,5 +102,61 @@ describe("isFromBinaryEditor", () => {
   it("returns false for other source values", () => {
     const params = new URLSearchParams("source=other");
     expect(isFromBinaryEditor(params)).toBe(false);
+  });
+});
+
+describe("pending file hand-off", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it("stages a file for the edit page and consumes it on read", () => {
+    setPendingFile("AAEC", "rom.bin");
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE)).toBe("AAEC");
+
+    expect(takePendingFile()).toEqual({ data: "AAEC", fileName: "rom.bin" });
+
+    // Consumed: a refresh of the edit page must not re-import the same file.
+    expect(takePendingFile()).toBeNull();
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE)).toBeNull();
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME)).toBeNull();
+  });
+
+  it("reports nothing pending when only half the entry is present", () => {
+    sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE, "AAEC");
+    expect(takePendingFile()).toBeNull();
+  });
+
+  it("lets a refused write propagate so the caller can name the cause", () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    expect(() => setPendingFile("AAEC", "rom.bin")).toThrow(DOMException);
+    jest.restoreAllMocks();
+  });
+});
+
+describe("character editor region hand-off", () => {
+  const navData = { data: "AAEC", fileName: "rom.bin (region 0x0)", width: 8, height: 8, sourceOffset: 0, sourceEndOffset: 3 };
+
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it("writes the region under the shared key and consumes it on read", () => {
+    expect(setCharacterEditorNavData(navData)).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY) ?? "null")).toEqual(navData);
+
+    expect(getCharacterEditorNavData()).toEqual(navData);
+    expect(getCharacterEditorNavData()).toBeNull();
+  });
+
+  it("returns false instead of throwing when the write is refused", () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    expect(setCharacterEditorNavData(navData)).toBe(false);
+    jest.restoreAllMocks();
+    expect(getCharacterEditorNavData()).toBeNull();
   });
 });

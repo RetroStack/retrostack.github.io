@@ -28,11 +28,7 @@ import {
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
-import { parseHighlightParams } from "@/core/lib/rom/handoff";
-import {
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-} from "@/core/lib/storage/keys";
+import { parseHighlightParams, takePendingFile } from "@/core/lib/rom/handoff";
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
 import { SearchResultsPanel } from "@/tools/binary-editor/components/panels/SearchResultsPanel";
@@ -176,20 +172,16 @@ export function Page() {
       setIsInitialLoading(true);
 
       try {
-        // Check for pending file in sessionStorage (from landing page or library)
+        // A file staged by the landing page or library; consumed on read so a
+        // refresh does not re-import it.
         if (!pendingDocumentRef.current) {
-          const storedData = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
-          const storedName = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
-          if (storedData && storedName) {
-            // Consume it so a refresh does not re-import the same file.
-            sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
-            sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
-
-            const bytes = base64ToBytes(storedData);
+          const pending = takePendingFile();
+          if (pending) {
+            const bytes = base64ToBytes(pending.data);
             if (!bytes) {
               throw new Error("Failed to decode file data");
             }
-            pendingDocumentRef.current = createDocumentFromFile({ name: storedName } as File, bytes);
+            pendingDocumentRef.current = createDocumentFromFile({ name: pending.fileName } as File, bytes);
           }
         }
 

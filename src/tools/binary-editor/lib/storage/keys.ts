@@ -118,11 +118,9 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
 // sessionStorage Keys (page-to-page handoff within one tab)
 // =============================================================================
 
-// The pending-file keys live in @/core/lib/storage/keys so that the shared
-// ROM hand-off helper can read them without importing from a tool.
-
-/** Region handed from the editor to the character editor's binary import */
-export const BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF = "binary-editor-to-char-editor";
+// The hand-off keys live in core (@/core/lib/storage/keys and
+// @/core/lib/rom/handoff): both sides of each hand-off go through the shared
+// helpers, and the character editor cannot import from this tool.
 
 /**
  * Maximum number of recent files to store

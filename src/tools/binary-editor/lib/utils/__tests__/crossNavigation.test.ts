@@ -6,14 +6,12 @@
 
 import { navigateToCharacterEditor } from "../crossNavigation";
 import {
+  CHARACTER_EDITOR_HANDOFF_KEY,
   getCharacterEditorNavData,
   getNavDataBytes,
 } from "@/core/lib/rom/handoff";
 import type { CharacterRomRegion } from "../../analysis/characterRom";
-import {
-  BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF,
-  SESSION_TRANSFER_LIMIT,
-} from "@/tools/binary-editor/lib/storage/keys";
+import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 
 describe("navigateToCharacterEditor", () => {
   const region = (startOffset: number, endOffset: number): CharacterRomRegion => ({
@@ -41,13 +39,13 @@ describe("navigateToCharacterEditor", () => {
     expect(navigateToCharacterEditor(source, region(16, 32), "rom.bin", navigate)).toBe(true);
 
     expect(navigate).toHaveBeenCalledWith("/tools/character-rom-editor/import/binary/?source=binary-editor");
-    const stored = JSON.parse(sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF) ?? "null");
+    const stored = JSON.parse(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY) ?? "null");
     expect(stored).toMatchObject({ fileName: "rom.bin (region 0x10)", width: 8, height: 8, sourceOffset: 16, sourceEndOffset: 32 });
 
     const navData = getCharacterEditorNavData();
     expect(navData).not.toBeNull();
     expect(Array.from(getNavDataBytes(navData!) ?? [])).toEqual(Array.from(source.subarray(16, 32)));
-    expect(sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF)).toBeNull();
+    expect(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY)).toBeNull();
   });
 
   it("refuses a region over the session transfer limit without writing or navigating", () => {
@@ -55,7 +53,7 @@ describe("navigateToCharacterEditor", () => {
 
     expect(navigateToCharacterEditor(source, region(0, SESSION_TRANSFER_LIMIT + 8), "big.bin", navigate)).toBe(false);
 
-    expect(sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_CHARACTER_EDITOR_HANDOFF)).toBeNull();
+    expect(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 

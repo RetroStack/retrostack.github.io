@@ -1,24 +1,71 @@
 /**
- * Character ROM Handoff Protocol
+ * ROM Handoff Protocol
  *
- * The contract for sending a detected character-ROM region from one editor to
- * the other. The binary editor writes it after a user picks a region out of a
- * dump; the character editor reads it on its binary-import route and opens the
- * region as a new set.
+ * The contracts for passing ROM bytes between pages within one tab:
  *
- * It lives in core because it is genuinely shared - each tool owns one half.
- * While the whole thing sat in `binary-editor/lib/utils/crossNavigation.ts`, the
- * character editor had to import from the binary editor to read its own inbox,
- * which was the last static import between the two tools.
+ * - A file picked on the binary editor's landing page or library is staged for
+ *   its edit page (`setPendingFile` / `takePendingFile`).
+ * - A detected character-ROM region is sent from the binary editor to the
+ *   character editor's binary-import route (`setCharacterEditorNavData` /
+ *   `getCharacterEditorNavData`), which opens it as a new set.
  *
- * The payload travels through `sessionStorage` rather than the URL: a region can
- * be megabytes, and a URL cannot. The write side stays in the binary editor,
- * since it depends on that tool's region detection and its transfer-size limit.
+ * It lives in core because each side is owned by a different page or tool.
+ * While the region hand-off sat in `binary-editor/lib/utils/crossNavigation.ts`,
+ * the character editor had to import from the binary editor to read its own
+ * inbox, which was the last static import between the two tools.
+ *
+ * Payloads travel through `sessionStorage` rather than the URL: a ROM can be
+ * megabytes, and a URL cannot. Every read consumes its entry, so a refresh does
+ * not re-import the same bytes. The decision to write - region detection and
+ * the transfer-size limit - stays with the binary editor; only the storage
+ * protocol is here.
  *
  * @module core/lib/rom/handoff
  */
 
 import { base64ToBinary } from "@/core/lib/rom/codec";
+import {
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
+
+/**
+ * A ROM staged for the binary editor's edit page
+ */
+export interface PendingFile {
+  /** Base64 encoded bytes */
+  data: string;
+  /** Original filename */
+  fileName: string;
+}
+
+/**
+ * Stage a ROM for the binary editor's edit page.
+ *
+ * Lets a refused write (typically `QuotaExceededError`) propagate, so the
+ * caller can tell a too-large file apart from an unreadable one.
+ */
+export function setPendingFile(data: string, fileName: string): void {
+  sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE, data);
+  sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME, fileName);
+}
+
+/**
+ * Read and consume the staged ROM, or null when there is none (or only half of one).
+ */
+export function takePendingFile(): PendingFile | null {
+  try {
+    const data = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
+    const fileName = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
+    if (!data || !fileName) return null;
+
+    sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
+    sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
+    return { data, fileName };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * sessionStorage key the handoff travels under.
@@ -60,7 +107,22 @@ export interface HighlightParams {
 }
 
 /**
- * Read and consume the pending handoff.
+ * Send a region to the character editor's binary import.
+ *
+ * Returns false when the browser refuses the write, so the caller can tell the
+ * user instead of navigating to an empty import page.
+ */
+export function setCharacterEditorNavData(navData: CharacterEditorNavData): boolean {
+  try {
+    sessionStorage.setItem(CHARACTER_EDITOR_HANDOFF_KEY, JSON.stringify(navData));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Read and consume the pending region handoff.
  *
  * Clears the entry as it reads, so a refresh does not re-import the same region.
  */

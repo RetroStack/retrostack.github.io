@@ -2,9 +2,8 @@
  * Cross-Navigation - write side
  *
  * Sends a detected character-ROM region to the character editor. The payload
- * shape, the sessionStorage key and the read side live in
- * `@/core/lib/rom/handoff`, because the character editor needs them too and
- * cannot import from this tool.
+ * shape and the storage protocol live in `@/core/lib/rom/handoff`, because
+ * the character editor needs them too and cannot import from this tool.
  *
  * Hands a detected character ROM region from the Binary Editor to the
  * Character Editor's binary import through sessionStorage, and parses the
@@ -17,10 +16,7 @@ import type { CharacterRomRegion } from "../analysis/characterRom";
 import { toCharacterSetConfig } from "../analysis/characterRom";
 import { bytesToBase64 } from "./conversion";
 import { SESSION_TRANSFER_LIMIT } from "../storage/keys";
-import {
-  CHARACTER_EDITOR_HANDOFF_KEY,
-  type CharacterEditorNavData,
-} from "@/core/lib/rom/handoff";
+import { setCharacterEditorNavData, type CharacterEditorNavData } from "@/core/lib/rom/handoff";
 
 /**
  * Store navigation data and navigate to the Character Editor's binary import.
@@ -59,9 +55,7 @@ export function navigateToCharacterEditor(
     sourceEndOffset: region.endOffset,
   };
 
-  try {
-    sessionStorage.setItem(CHARACTER_EDITOR_HANDOFF_KEY, JSON.stringify(navData));
-  } catch {
+  if (!setCharacterEditorNavData(navData)) {
     return false;
   }
 
