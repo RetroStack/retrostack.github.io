@@ -27,6 +27,7 @@
 
 import { test, expect, Page } from "@playwright/test";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
+import { gotoSettled, settleForScreenshot } from "./support/settle";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
@@ -79,12 +80,6 @@ function rampBytes(length = 1024): Uint8Array {
   return data;
 }
 
-/** Wait for animations and lazy content to settle. */
-async function waitForStableState(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(500);
-}
-
 /**
  * Open the edit page with a document already loaded.
  *
@@ -130,7 +125,7 @@ async function openEditorWithDocument(page: Page): Promise<void> {
     { data: base64, keys: sessionKeys },
   );
 
-  await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
+  await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
   // A positive signal, not the absence of a negative one. The previous wait -
   // for "No file loaded" to have a count of 0 - was wrong in two ways: it is
@@ -151,27 +146,27 @@ async function openEditorWithDocument(page: Page): Promise<void> {
   await expect(page.getByText("Calculating...")).toHaveCount(0);
   await expect(page.getByText("Analyzing...")).toHaveCount(0);
 
-  await waitForStableState(page);
+  await settleForScreenshot(page);
 }
 
 test.describe("Binary Editor Visual Regression - Library", () => {
   test("library default state", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor", { waitUntil: "networkidle" });
-    await waitForStableState(page);
+    await gotoSettled(page, "/tools/binary-rom-editor");
+    await settleForScreenshot(page);
     await expect(page).toHaveScreenshot("binary-library-default.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
   });
 });
 
 test.describe("Binary Editor Visual Regression - Edit View", () => {
   test("edit page empty state", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/edit", { waitUntil: "networkidle" });
-    // `networkidle` is not hydration: under the full matrix this page has been
-    // caught still on its "Loading editor..." spinner half a second later, and
-    // the spinner's animation then stops the screenshot from ever stabilising.
+    await gotoSettled(page, "/tools/binary-rom-editor/edit");
+    // Hydration is not the state being photographed: the page shows its
+    // "Loading editor..." spinner until the document effect has run, and the
+    // spinner's animation then stops the screenshot from ever stabilising.
     // Wait for the state being photographed. (Two elements carry the text on
     // large screens - the empty state and the file-info panel.)
     await expect(page.getByText("No file loaded").first()).toBeVisible({ timeout: 30_000 });
-    await waitForStableState(page);
+    await settleForScreenshot(page);
     await expect(page).toHaveScreenshot("binary-edit-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
   });
 
@@ -284,8 +279,8 @@ test.describe("Binary Editor Visual Regression - Responsive", () => {
 
 test.describe("Binary Editor Visual Regression - Compare", () => {
   test("compare view empty state", async ({ page }) => {
-    await page.goto("/tools/binary-rom-editor/compare", { waitUntil: "networkidle" });
-    await waitForStableState(page);
+    await gotoSettled(page, "/tools/binary-rom-editor/compare");
+    await settleForScreenshot(page);
     await expect(page).toHaveScreenshot("binary-compare-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
   });
 });
