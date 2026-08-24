@@ -7,7 +7,7 @@
  * schematic using the full available space.
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
@@ -120,6 +120,15 @@ export function Page() {
   const [selectedDeviceType, setSelectedDeviceType] = useState<string>(
     deviceOptions[0]?.deviceType ?? ""
   );
+
+  // Deep link from the component catalog: ?device=74LS00 preselects a device.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("device");
+    if (requested && deviceOptions.some((d) => d.deviceType === requested)) {
+      setSelectedDeviceType(requested);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial load only
+  }, []);
 
   const selectedDevice = useMemo(
     () => deviceOptions.find((d) => d.deviceType === selectedDeviceType) ?? null,

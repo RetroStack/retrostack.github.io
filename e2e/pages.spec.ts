@@ -380,3 +380,25 @@ test.describe('Cross-Page Navigation Flow', () => {
     await expect(page).toHaveURL('/tools/character-rom-editor');
   });
 });
+
+test.describe('Component Catalog', () => {
+  test('lists parts and narrows by search', async ({ page }) => {
+    await gotoSettled(page, '/resources/components');
+    await expect(page.getByRole('heading', { name: /Component Catalog/i })).toBeVisible();
+    await expect(page.getByText(/401 of 401 components/)).toBeVisible();
+
+    await page.getByRole('searchbox', { name: 'Search components' }).fill('74LS138');
+    await expect(page.getByText(/1 of 401 components/)).toBeVisible();
+  });
+
+  test('opens a part detail page with pinout and provenance', async ({ page }) => {
+    await gotoSettled(page, '/resources/components');
+    await page.getByRole('searchbox', { name: 'Search components' }).fill('74LS138');
+    await page.getByRole('link', { name: /74LS138/ }).click();
+
+    await expect(page).toHaveURL(/\/resources\/components\/74ls138\/?$/);
+    await expect(page.getByRole('heading', { name: '74LS138' })).toBeVisible();
+    await expect(page.getByText(/DIP-16 Pinout/i)).toBeVisible();
+    await expect(page.getByText(/Unconfirmed/i).first()).toBeVisible();
+  });
+});
