@@ -214,7 +214,7 @@ function LibraryView() {
 }
 
 // After: Pure function in /lib/
-// /src/lib/character-editor/library/filters.ts
+// /src/tools/character-editor/lib/library/filters.ts
 export function filterCharacterSets(sets: SerializedCharacterSet[], filters: LibraryFilter): SerializedCharacterSet[] {
   return sets.filter((set) => matchesAllFilters(set, filters));
 }
@@ -326,7 +326,7 @@ These change behavior and should NOT be done:
 ```markdown
 ## Refactoring Summary
 
-**File:** `src/hooks/useDataFetcher.ts`
+**File:** `src/core/hooks/useDataFetcher.ts`
 **Scope:** Readability, Clean Design
 
 ## Changes Made

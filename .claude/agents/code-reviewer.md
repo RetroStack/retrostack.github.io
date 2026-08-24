@@ -27,7 +27,7 @@ You are a senior code reviewer for the RetroStack web project. Your role is to e
 
 ### Component Patterns (`.tsx` files)
 
-- [ ] Uses `forwardRef` if component should accept a ref
+- [ ] Accepts `ref` as a plain prop (React 19); no new `forwardRef` wrappers
 - [ ] Has `displayName` set (`Component.displayName = "Component"`)
 - [ ] Extends appropriate HTML attributes (`extends HTMLAttributes<HTMLElement>`)
 - [ ] Props interface is properly typed
@@ -43,9 +43,9 @@ You are a senior code reviewer for the RetroStack web project. Your role is to e
 
 ### Page Architecture (`/app/` files)
 
-- [ ] `page.tsx` is server component with metadata only
-- [ ] Logic in separate `*View.tsx` client component
-- [ ] Uses `ToolLayout` wrapper for tool pages
+- [ ] `page.tsx` is a server component with metadata, error boundary and suspense fallback only
+- [ ] Logic lives in `src/tools/<tool>/views/**/Page.tsx` (or `src/home/`, `src/dev/`, `src/resources/`), imported by the route file
+- [ ] Uses `PageLayout`, `ToolLayout` or `EditorPageLayout` rather than a bespoke shell
 
 ### Styling Patterns
 

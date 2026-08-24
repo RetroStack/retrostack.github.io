@@ -99,7 +99,9 @@ test("submits form successfully", async ({ page }) => {
 
   await page.fill('input[name="name"]', "Test Name");
   await page.fill('textarea[name="description"]', "Description");
-  await page.selectOption('select[name="type"]', "option1");
+  // No native <select> in this project: open the dropdown, then pick an option.
+  await page.getByRole("button", { name: /type/i }).click();
+  await page.getByRole("option", { name: "Option 1" }).click();
   await page.click('button[type="submit"]');
 
   await expect(page.locator(".success-message")).toBeVisible();

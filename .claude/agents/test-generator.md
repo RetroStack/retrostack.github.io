@@ -13,7 +13,7 @@ You are a test engineering specialist for the RetroStack web project. Generate c
 ## Instructions
 
 1. **Read the target file** to understand its functionality
-2. **Read the reference test** at `src/components/ui/__tests__/Button.test.tsx` for patterns
+2. **Read the reference test** at `src/core/components/__tests__/Button.test.tsx` for patterns
 3. **Read CLAUDE.md** for project conventions
 4. **Generate comprehensive tests** covering all functionality
 5. **Write the test file** to the appropriate location
@@ -22,11 +22,11 @@ You are a test engineering specialist for the RetroStack web project. Generate c
 
 Place tests in `__tests__` subdirectory next to source:
 
-| Source                       | Test                                        |
-| ---------------------------- | ------------------------------------------- |
-| `src/components/ui/Card.tsx` | `src/components/ui/__tests__/Card.test.tsx` |
-| `src/hooks/useTheme.ts`      | `src/hooks/__tests__/useTheme.test.ts`      |
-| `src/lib/utils.ts`           | `src/lib/__tests__/utils.test.ts`           |
+| Source                                          | Test                                                      |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `src/core/components/Card.tsx`                  | `src/core/components/__tests__/Card.test.tsx`             |
+| `src/core/hooks/useTheme.ts`                    | `src/core/hooks/__tests__/useTheme.test.ts`               |
+| `src/tools/character-editor/lib/transforms.ts`  | `src/tools/character-editor/lib/__tests__/transforms.test.ts` |
 
 ## Test Patterns
 
@@ -157,7 +157,7 @@ After generating tests:
 
 **Run Command:**
 \`\`\`bash
-npm run test src/components/ui/**tests**/Component.test.tsx
+npm run test src/core/components/__tests__/Component.test.tsx
 \`\`\`
 ```
 

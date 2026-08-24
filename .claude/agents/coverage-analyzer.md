@@ -63,56 +63,30 @@ Consider:
 
 ## Known Project State
 
-Based on initial analysis:
+The codebase is co-located: tool code lives in `src/tools/<tool>/{components,hooks,lib,views}`
+and shared code in `src/core/{components,editor,hooks,library,lib}`. Tests sit in a `__tests__/`
+folder beside their source. Do not assume coverage numbers - measure them with
+`npm run test:coverage` and read `coverage/coverage-summary.json`. Areas that have historically
+been thinnest, in priority order:
 
-| Area                               | Files | Current | Priority |
-| ---------------------------------- | ----- | ------- | -------- |
-| `src/hooks/character-editor/`      | 8     | ~0%     | Critical |
-| `src/lib/character-editor/`        | 15    | ~0%     | High     |
-| `src/components/ui/`               | 12    | ~8%     | High     |
-| `src/components/character-editor/` | 20+   | ~0%     | Medium   |
-| `src/hooks/` (general)             | 4     | ~0%     | Medium   |
+| Area                                              | Why it matters                                   |
+| ------------------------------------------------- | ------------------------------------------------ |
+| `src/tools/*/views/**`                            | Page composition; mostly covered by e2e only     |
+| `src/tools/ide/lib/core/emulator/**`              | Worker protocol, cassette/disk codecs            |
+| `src/tools/logic/lib/devices/**`                  | 300+ device definitions; allowlist-gated tests   |
+| `src/tools/gal/lib/compiler/**`                   | Parser/fuse-map pipeline                         |
+| `src/core/components/**`                          | Shared UI primitives; target >70%                |
 
 ## Recommended Testing Order
 
-### Phase 1: Quick Wins (Pure Functions)
-
-1. **`src/lib/character-editor/transforms.ts`**
-
-   - Pure functions, no dependencies
-   - Covers: rotate, flip, shift, invert
-   - Estimated: 10-15 test cases
-
-2. **`src/lib/character-editor/validation.ts`**
-   - Input validation logic
-   - Estimated: 8-10 test cases
-
-### Phase 2: Core Hooks
-
-3. **`src/hooks/character-editor/useUndoRedo.ts`**
-
-   - Core state management
-   - Test: init, undo, redo, batch, history
-   - Estimated: 15-20 test cases
-
-4. **`src/hooks/character-editor/useSelectionMode.ts`**
-   - Selection logic
-   - Test: enter/exit, toggle, range select
-   - Estimated: 10-12 test cases
-
-### Phase 3: UI Components
-
-5. **`src/components/ui/*.tsx`**
-   - Follow Button.test.tsx pattern
-   - Priority: Card, ToggleSwitch, ConfirmDialog
-   - Estimated: 5-8 tests per component
-
-### Phase 4: Storage Layer
-
-6. **`src/lib/character-editor/storage/storage.ts`**
-   - IndexedDB operations
-   - Mock with `fake-indexeddb`
-   - Test: CRUD, error handling, migration
+1. **Pure functions in `lib/`** (`src/tools/<tool>/lib/**`, `src/core/lib/**`) - no mocking,
+   target >90%. Start with anything that has no `__tests__/` sibling.
+2. **Hooks in `hooks/`** - inject storage (every hook with external dependencies accepts an
+   optional `storage`), use `fake-indexeddb` for IndexedDB, target >80%.
+3. **Components** - follow `src/core/components/__tests__/Button.test.tsx`; wrap tool pages in
+   `ToolProvider` where they call `useToolConfig`/`useToolTipsOverlay`; target >70%.
+4. **Storage layers** - `src/core/lib/storage/**` and each tool's `lib/storage/**` with
+   `fake-indexeddb`: CRUD, error handling, migrations.
 
 ## Output Format
 
@@ -123,11 +97,11 @@ Based on initial analysis:
 
 ### By Directory
 
-| Directory                  | Statements | Branches | Functions |
-| -------------------------- | ---------- | -------- | --------- |
-| src/hooks/character-editor | X%         | Y%       | Z%        |
-| src/lib/character-editor   | X%         | Y%       | Z%        |
-| src/components/ui          | X%         | Y%       | Z%        |
+| Directory                          | Statements | Branches | Functions |
+| ---------------------------------- | ---------- | -------- | --------- |
+| src/core/hooks                     | X%         | Y%       | Z%        |
+| src/tools/character-editor/lib     | X%         | Y%       | Z%        |
+| src/core/components                | X%         | Y%       | Z%        |
 
 ## Critical Gaps
 
@@ -175,11 +149,12 @@ Files that can boost coverage quickly:
 
 Recommended targets for this project:
 
-| Category             | Target          |
-| -------------------- | --------------- |
-| Critical hooks/utils | 80%+            |
-| UI components        | 70%+            |
-| Overall project      | 50%+ (from ~1%) |
+| Category             | Target (CLAUDE.md)                           |
+| -------------------- | -------------------------------------------- |
+| Pure functions       | 90%+                                         |
+| Hooks                | 80%+                                         |
+| UI components        | 70%+                                         |
+| Overall project      | measure and ratchet; no threshold is enforced yet |
 
 ## Notes
 
