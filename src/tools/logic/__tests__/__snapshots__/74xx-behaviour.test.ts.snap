@@ -1,0 +1,2723 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`74xx behaviour 74LS00 1`] = `
+[
+  "meta 74LS00|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-input NAND gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS00 Demo|400x300|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS01 1`] = `
+[
+  "meta 74LS01|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Gates Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS01 Demo|400x300|devices=4|connections=4 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS02 1`] = `
+[
+  "meta 74LS02|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-input NOR gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS02 Demo|400x300|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS03 1`] = `
+[
+  "meta 74LS03|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Gates Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS03 Demo|400x300|devices=4|connections=4 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS04 1`] = `
+[
+  "meta 74LS04|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Inverter (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS04 Demo|400x300|devices=5|connections=6 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1,5Y=1,6Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case0 {1A=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case1 {1A=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case2 {1A=1,2A=0,3A=1} -> 0:{1Y=0,2Y=1,3Y=0,4Y=U,5Y=U,6Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS05 1`] = `
+[
+  "meta 74LS05|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Inverters with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS05 Demo|400x300|devices=4|connections=3 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case0 {1A=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case1 {1A=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case2 {3A=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case3 {3A=1} -> 0:{1Y=Z,2Y=Z,3Y=0,4Y=Z,5Y=Z,6Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS06 1`] = `
+[
+  "meta 74LS06|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Inverter Buffers Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS06 Demo|400x300|devices=4|connections=3 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case0 {1A=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case1 {1A=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case2 {4A=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case3 {4A=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=0,5Y=Z,6Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS07 1`] = `
+[
+  "meta 74LS07|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Buffers with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS07 Demo|400x300|devices=4|connections=3 tests truthTable=2",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case0 {1A=0} -> 0:{1Y=Z,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case1 {1A=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS08 1`] = `
+[
+  "meta 74LS08|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-input AND gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS08 Demo|400x300|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS09 1`] = `
+[
+  "meta 74LS09|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input AND Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS09 Demo|400x300|devices=4|connections=4 tests truthTable=4",
+  "empty 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "null 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=Z,2Y=0,3Y=0,4Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS10 1`] = `
+[
+  "meta 74LS10|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-input NAND gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS10 Demo|400x300|devices=3|connections=4 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=1,2Y=U,3Y=U}|{}",
+  "case1 {1A=1,1B=1,1C=0} -> 0:{1Y=1,2Y=U,3Y=U}|{}",
+  "case2 {1A=1,1B=1,1C=1} -> 0:{1Y=0,2Y=U,3Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS11 1`] = `
+[
+  "meta 74LS11|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-input AND gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS11 Demo|400x300|devices=3|connections=4 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "true 0:{1Y=1,2Y=1,3Y=1}|{}",
+  "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=0,2Y=U,3Y=U}|{}",
+  "case1 {1A=1,1B=1,1C=0} -> 0:{1Y=0,2Y=U,3Y=U}|{}",
+  "case2 {1A=1,1B=1,1C=1} -> 0:{1Y=1,2Y=U,3Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS12 1`] = `
+[
+  "meta 74LS12|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-Input NAND Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS12 Demo|400x300|devices=4|connections=5 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "case1 {1A=1,1B=1,1C=0} -> 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "case2 {1A=1,1B=0,1C=1} -> 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "case3 {1A=1,1B=1,1C=1} -> 0:{1Y=0,2Y=Z,3Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS13 1`] = `
+[
+  "meta 74LS13|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 4-Input NAND Schmitt Trigger (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS13 Demo|400x320|devices=3|connections=5 tests truthTable=3",
+  "empty 0:{1Y=1,2Y=1}|{}",
+  "null 0:{1Y=1,2Y=1}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=1,2Y=1}|{}",
+  "case1 {1A=1,1B=1,1C=1,1D=0} -> 0:{1Y=1,2Y=1}|{}",
+  "case2 {1A=1,1B=1,1C=1,1D=1} -> 0:{1Y=0,2Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS14 1`] = `
+[
+  "meta 74LS14|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Schmitt-Trigger Inverters (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS14 Demo|400x320|devices=5|connections=6 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1,5Y=1,6Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case0 {1A=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case1 {1A=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case2 {1A=1,2A=0,3A=1} -> 0:{1Y=0,2Y=1,3Y=0,4Y=U,5Y=U,6Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS15 1`] = `
+[
+  "meta 74LS15|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-Input AND Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS15 Demo|400x300|devices=4|connections=5 tests truthTable=3",
+  "empty 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "null 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z}|{}",
+  "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "case1 {1A=1,1B=1,1C=0} -> 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "case2 {1A=1,1B=1,1C=1} -> 0:{1Y=Z,2Y=0,3Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS17 1`] = `
+[
+  "meta 74LS17|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Buffer/Driver Open Collector HV (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS17 Demo|400x320|devices=5|connections=6 tests truthTable=2",
+  "empty 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "null 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case0 {1A=0} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "case1 {1A=1} -> 0:{1Y=Z,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS20 1`] = `
+[
+  "meta 74LS20|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 4-input NAND gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS20 Demo|400x300|devices=3|connections=5 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U}|{}",
+  "null 0:{1Y=U,2Y=U}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case1 {1A=1,1B=1,1C=1,1D=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case2 {1A=1,1B=1,1C=1,1D=1} -> 0:{1Y=0,2Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS21 1`] = `
+[
+  "meta 74LS21|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 4-Input AND Gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS21 Demo|400x300|devices=3|connections=5 tests truthTable=3",
+  "empty 0:{1Y=0,2Y=0}|{}",
+  "null 0:{1Y=0,2Y=0}|{}",
+  "false 0:{1Y=0,2Y=0}|{}",
+  "true 0:{1Y=1,2Y=1}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=0,2Y=0}|{}",
+  "case1 {1A=1,1B=1,1C=1,1D=0} -> 0:{1Y=0,2Y=0}|{}",
+  "case2 {1A=1,1B=1,1C=1,1D=1} -> 0:{1Y=1,2Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS22 1`] = `
+[
+  "meta 74LS22|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 4-Input NAND Gates Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS22 Demo|400x320|devices=4|connections=6 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=Z,2Y=Z}|{}",
+  "case1 {1A=1,1B=1,1C=1,1D=0} -> 0:{1Y=Z,2Y=Z}|{}",
+  "case2 {1A=1,1B=1,1C=1,1D=1} -> 0:{1Y=0,2Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS26 1`] = `
+[
+  "meta 74LS26|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Gates High Voltage (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS26 Demo|400x300|devices=4|connections=4 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=1,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS27 1`] = `
+[
+  "meta 74LS27|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-input NOR gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS27 Demo|400x300|devices=3|connections=4 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=1,2Y=U,3Y=U}|{}",
+  "case1 {1A=1,1B=0,1C=0} -> 0:{1Y=0,2Y=U,3Y=U}|{}",
+  "case2 {1A=1,1B=1,1C=1} -> 0:{1Y=0,2Y=U,3Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS28 1`] = `
+[
+  "meta 74LS28|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NOR Buffers (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS28 Demo|400x300|devices=3|connections=3 tests truthTable=3",
+  "empty 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case1 {1A=1,1B=0} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case2 {1A=1,1B=1} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS30 1`] = `
+[
+  "meta 74LS30|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Single 8-input NAND gate (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS30 Demo|400x300|devices=3|connections=9 tests truthTable=3",
+  "empty 0:{Y=U}|{}",
+  "null 0:{Y=U}|{}",
+  "false 0:{Y=1}|{}",
+  "true 0:{Y=0}|{}",
+  "case0 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0} -> 0:{Y=1}|{}",
+  "case1 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,H=0} -> 0:{Y=1}|{}",
+  "case2 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,H=1} -> 0:{Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS32 1`] = `
+[
+  "meta 74LS32|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-input OR gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS32 Demo|400x300|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS33 1`] = `
+[
+  "meta 74LS33|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NOR Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS33 Demo|400x300|devices=4|connections=4 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=1,1B=0} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS37 1`] = `
+[
+  "meta 74LS37|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Buffers (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS37 Demo|400x300|devices=3|connections=3 tests truthTable=3",
+  "empty 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case1 {1A=1,1B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case2 {1A=1,1B=1} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS38 1`] = `
+[
+  "meta 74LS38|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS38 Demo|400x300|devices=4|connections=4 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=1,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS40 1`] = `
+[
+  "meta 74LS40|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 4-Input NAND Buffers (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS40 Demo|400x320|devices=3|connections=5 tests truthTable=3",
+  "empty 0:{1Y=1,2Y=1}|{}",
+  "null 0:{1Y=1,2Y=1}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=1,2Y=1}|{}",
+  "case1 {1A=1,1B=1,1C=1,1D=0} -> 0:{1Y=1,2Y=1}|{}",
+  "case2 {1A=1,1B=1,1C=1,1D=1} -> 0:{1Y=0,2Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS42 1`] = `
+[
+  "meta 74LS42|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to Decimal Decoder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS42 Demo|400x350|devices=7|connections=9 tests truthTable=4",
+  "empty 0:{0=0,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+  "null 0:{0=0,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+  "false 0:{0=0,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+  "true 0:{0=1,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0} -> 0:{0=0,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+  "case1 {A=1,B=0,C=1,D=0} -> 0:{0=1,1=1,2=1,3=1,4=1,5=0,6=1,7=1,8=1,9=1}|{}",
+  "case2 {A=1,B=0,C=0,D=1} -> 0:{0=1,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=0}|{}",
+  "case3 {A=0,B=1,C=0,D=1} -> 0:{0=1,1=1,2=1,3=1,4=1,5=1,6=1,7=1,8=1,9=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS43 1`] = `
+[
+  "meta 74LS43|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|Excess-3 to Decimal Decoder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS43 Demo|400x380|devices=5|connections=7 tests truthTable=4",
+  "empty 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "null 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "false 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case0 {A=1,B=1,BI=1,C=0,D=0} -> 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case1 {A=0,B=0,BI=1,C=1,D=0} -> 0:{Y0=1,Y1=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case2 {A=0,B=0,BI=1,C=1,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=0}|{}",
+  "case3 {A=1,B=1,BI=0,C=0,D=0} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS44 1`] = `
+[
+  "meta 74LS44|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|Excess-3-Gray to Decimal Decoder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS44 Demo|400x380|devices=5|connections=7 tests truthTable=4",
+  "empty 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "null 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "false 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=0,Y8=1,Y9=1}|{}",
+  "case0 {A=0,B=1,BI=1,C=0,D=0} -> 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case1 {A=0,B=1,BI=1,C=1,D=0} -> 0:{Y0=1,Y1=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case2 {A=0,B=1,BI=1,C=0,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=0}|{}",
+  "case3 {A=0,B=1,BI=0,C=0,D=0} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS45 1`] = `
+[
+  "meta 74LS45|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to Decimal Decoder/Driver (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS45 Demo|400x380|devices=5|connections=7 tests truthTable=4",
+  "empty 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "null 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "false 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0} -> 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case1 {A=1,B=0,C=0,D=0} -> 0:{Y0=1,Y1=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case2 {A=1,B=0,C=0,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=0}|{}",
+  "case3 {A=0,B=1,C=0,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS46 1`] = `
+[
+  "meta 74LS46|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder Open Collector (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS46 Demo|400x380|devices=4|connections=14 tests truthTable=4",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "false 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "true 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=Z,b=0,c=0,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case3 {A=0,B=0,BI=0,C=0,D=0,LT=1,RBI=1} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS47 1`] = `
+[
+  "meta 74LS47|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder/Driver (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS47 Demo|500x400|devices=4|connections=14 tests truthTable=4",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "false 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "true 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=0,c=0,d=1,e=1,f=1,g=1}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case3 {A=1,B=1,BI=0,C=1,D=1,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS48 1`] = `
+[
+  "meta 74LS48|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder (Active High, 16-pin DIP)",
+  "state U config U",
+  "showcase 74LS48 Demo|500x400|devices=7|connections=11 tests truthTable=4",
+  "empty 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "null 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "false 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "true 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=1,c=1,d=0,e=0,f=0,g=0}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case3 {A=1,B=1,BI=0,C=1,D=1,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS49 1`] = `
+[
+  "meta 74LS49|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS49 Demo|400x350|devices=4|connections=12 tests truthTable=3",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "false 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "true 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0} -> 0:{a=Z,b=0,c=0,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case2 {A=0,B=0,BI=0,C=0,D=0} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS51 1`] = `
+[
+  "meta 74LS51|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 2-Wide 2-Input AND-OR-INVERT (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS51 Demo|400x300|devices=3|connections=5 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U}|{}",
+  "null 0:{1Y=1,2Y=1}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case1 {1A=1,1B=1,1C=0,1D=0} -> 0:{1Y=0,2Y=U}|{}",
+  "case2 {1A=0,1B=0,1C=1,1D=1} -> 0:{1Y=0,2Y=U}|{}",
+  "case3 {2A=1,2B=0,2C=0,2D=1} -> 0:{1Y=U,2Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS54 1`] = `
+[
+  "meta 74LS54|74xx-gates|basic=0|ttl=1|fanout=10|role=-|4-Wide AND-OR-INVERT Gate (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS54 Demo|400x350|devices=3|connections=9 tests truthTable=4",
+  "empty 0:{Y=U}|{}",
+  "null 0:{Y=1}|{}",
+  "false 0:{Y=1}|{}",
+  "true 0:{Y=0}|{}",
+  "case0 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0} -> 0:{Y=1}|{}",
+  "case1 {A=1,B=1,C=0,D=0,E=0,F=0,G=0,H=0} -> 0:{Y=0}|{}",
+  "case2 {A=0,B=0,C=0,D=0,E=1,F=1,G=0,H=0} -> 0:{Y=0}|{}",
+  "case3 {A=0,B=0,C=0,D=0,E=0,F=0,G=1,H=1} -> 0:{Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS55 1`] = `
+[
+  "meta 74LS55|74xx-gates|basic=0|ttl=1|fanout=10|role=-|2-Wide 4-Input AND-OR-INVERT Gate (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS55 Demo|400x350|devices=3|connections=9 tests truthTable=4",
+  "empty 0:{Y=U}|{}",
+  "null 0:{Y=1}|{}",
+  "false 0:{Y=1}|{}",
+  "true 0:{Y=0}|{}",
+  "case0 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0} -> 0:{Y=1}|{}",
+  "case1 {A=1,B=1,C=1,D=1,E=0,F=0,G=0,H=0} -> 0:{Y=0}|{}",
+  "case2 {A=0,B=0,C=0,D=0,E=1,F=1,G=1,H=1} -> 0:{Y=0}|{}",
+  "case3 {A=1,B=1,C=1,D=0,E=0,F=0,G=0,H=0} -> 0:{Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS71 1`] = `
+[
+  "meta 74LS71|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|AND-Gated RS Master-Slave Flip-Flop (14-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS71 Demo|400x320|devices=5|connections=7 tests sequences=2",
+  "empty 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+  "null 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+  "false 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+  "true 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS72 1`] = `
+[
+  "meta 74LS72|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|AND-Gated JK Master-Slave Flip-Flop (14-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS72 Demo|400x320|devices=5|connections=7 tests sequences=2",
+  "empty 0:{Q=1,QN=0}|{prevClk=0,q=0}",
+  "null 0:{Q=1,QN=0}|{prevClk=0,q=0}",
+  "false 0:{Q=1,QN=0}|{prevClk=0,q=0}",
+  "true 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS73 1`] = `
+[
+  "meta 74LS73|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Clear (14-pin DIP)",
+  "state {prevClk1=1,prevClk2=1,q1=0,q2=0} config U",
+  "showcase 74LS73 Demo|400x320|devices=7|connections=6 tests sequences=2",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "false 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "true 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS74 1`] = `
+[
+  "meta 74LS74|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual D Flip-Flop with Preset and Clear (14-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
+  "showcase 74LS74 Demo|400x320|devices=7|connections=6 tests sequences=3",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "true 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS75 1`] = `
+[
+  "meta 74LS75|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad Bistable Latch (16-pin DIP)",
+  "state {q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS75 Demo|400x350|devices=5|connections=5 tests sequences=2",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1,3Q=0,3QB=1,4Q=0,4QB=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1,3Q=0,3QB=1,4Q=0,4QB=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=0,1QB=1,2Q=0,2QB=1,3Q=0,3QB=1,4Q=0,4QB=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=1,1QB=0,2Q=1,2QB=0,3Q=1,3QB=0,4Q=1,4QB=0}|{q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS76 1`] = `
+[
+  "meta 74LS76|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset and Clear (16-pin DIP)",
+  "state {prevClk1=1,prevClk2=1,q1=0,q2=0} config U",
+  "showcase 74LS76 Demo|400x380|devices=7|connections=7 tests sequences=4",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "true 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS77 1`] = `
+[
+  "meta 74LS77|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad Bistable Latch (14-pin DIP)",
+  "state {q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS77 Demo|400x300|devices=4|connections=4 tests sequences=2",
+  "empty 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=1,2Q=1,3Q=1,4Q=1}|{q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS78 1`] = `
+[
+  "meta 74LS78|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Common Clock/Clear (14-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0} config U",
+  "showcase 74LS78 Demo|400x320|devices=5|connections=6 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS82 1`] = `
+[
+  "meta 74LS82|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|2-Bit Binary Full Adder (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS82 Demo|400x320|devices=5|connections=5 tests truthTable=4",
+  "empty 0:{C3=0,S1=0,S2=0,S3=0}|{}",
+  "null 0:{C3=0,S1=0,S2=0,S3=0}|{}",
+  "false 0:{C3=0,S1=0,S2=0,S3=0}|{}",
+  "true 0:{C3=1,S1=1,S2=1,S3=1}|{}",
+  "case0 {A1=0,A2=0,A3=0,B1=0,B2=0,B3=0,C0=0} -> 0:{C3=0,S1=0,S2=0,S3=0}|{}",
+  "case1 {A1=1,A2=0,A3=0,B1=1,B2=0,B3=0,C0=0} -> 0:{C3=0,S1=0,S2=1,S3=0}|{}",
+  "case2 {A1=1,A2=1,A3=0,B1=1,B2=1,B3=0,C0=0} -> 0:{C3=0,S1=0,S2=1,S3=1}|{}",
+  "case3 {A1=1,A2=1,A3=1,B1=1,B2=1,B3=1,C0=1} -> 0:{C3=1,S1=1,S2=1,S3=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS83 1`] = `
+[
+  "meta 74LS83|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Binary Full Adder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS83 Demo|450x380|devices=8|connections=13 tests truthTable=4",
+  "empty 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "null 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "false 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "true 0:{C4=1,S1=1,S2=1,S3=1,S4=1}|{}",
+  "case0 {A1=0,A2=0,A3=0,A4=0,B1=0,B2=0,B3=0,B4=0,C0=0} -> 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "case1 {A1=1,A2=0,A3=0,A4=0,B1=1,B2=0,B3=0,B4=0,C0=0} -> 0:{C4=0,S1=0,S2=1,S3=0,S4=0}|{}",
+  "case2 {A1=1,A2=1,A3=1,A4=1,B1=1,B2=0,B3=0,B4=0,C0=0} -> 0:{C4=1,S1=0,S2=0,S3=0,S4=0}|{}",
+  "case3 {A1=1,A2=1,A3=1,A4=0,B1=0,B2=0,B3=0,B4=1,C0=1} -> 0:{C4=1,S1=0,S2=0,S3=0,S4=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS85 1`] = `
+[
+  "meta 74LS85|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Magnitude Comparator (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS85 Demo|450x400|devices=8|connections=14 tests truthTable=8",
+  "empty 0:{OA<B=U,OA=B=U,OA>B=U}|{}",
+  "null 0:{OA<B=U,OA=B=U,OA>B=U}|{}",
+  "false 0:{OA<B=1,OA=B=0,OA>B=1}|{}",
+  "true 0:{OA<B=0,OA=B=1,OA>B=0}|{}",
+  "case0 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,IA<B=0,IA=B=1,IA>B=0} -> 0:{OA<B=0,OA=B=0,OA>B=1}|{}",
+  "case1 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=1,B2=1,B3=0,IA<B=0,IA=B=1,IA>B=0} -> 0:{OA<B=1,OA=B=0,OA>B=0}|{}",
+  "case2 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=0,IA=B=1,IA>B=0} -> 0:{OA<B=0,OA=B=1,OA>B=0}|{}",
+  "case3 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=1,IA=B=1,IA>B=1} -> 0:{OA<B=0,OA=B=1,OA>B=0}|{}",
+  "case4 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=0,IA=B=0,IA>B=1} -> 0:{OA<B=0,OA=B=0,OA>B=1}|{}",
+  "case5 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=1,IA=B=0,IA>B=0} -> 0:{OA<B=1,OA=B=0,OA>B=0}|{}",
+  "case6 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=1,IA=B=0,IA>B=1} -> 0:{OA<B=0,OA=B=0,OA>B=0}|{}",
+  "case7 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=1,B2=0,B3=1,IA<B=0,IA=B=0,IA>B=0} -> 0:{OA<B=1,OA=B=0,OA>B=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS86 1`] = `
+[
+  "meta 74LS86|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-input XOR gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS86 Demo|400x300|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS90 1`] = `
+[
+  "meta 74LS90|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Decade Counter (Divide-by-2 and Divide-by-5) (14-pin DIP)",
+  "state {count=0,prevClkA=1,prevClkB=1} config U",
+  "showcase 74LS90 Demo|450x350|devices=7|connections=10 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "false 0:{QA=1,QB=1,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+]
+`;
+
+exports[`74xx behaviour 74LS91 1`] = `
+[
+  "meta 74LS91|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Shift Register (14-pin DIP)",
+  "state {prevClk=0,shift=0} config U",
+  "showcase 74LS91 Demo|400x300|devices=4|connections=4 tests sequences=2",
+  "empty 0:{QH=0}|{prevClk=0,shift=0}",
+  "null 0:{QH=0}|{prevClk=0,shift=0}",
+  "false 0:{QH=0}|{prevClk=0,shift=0}",
+  "true 0:{QH=0}|{prevClk=0,shift=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS92 1`] = `
+[
+  "meta 74LS92|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Divide-by-12 Counter (14-pin DIP)",
+  "state {countB=0,prevClkA=0,prevClkB=0,qa=0} config U",
+  "showcase 74LS92 Demo|400x320|devices=6|connections=7 tests sequences=2",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS93 1`] = `
+[
+  "meta 74LS93|74xx-counters|basic=0|ttl=1|fanout=10|role=-|4-Bit Binary Counter (14-pin DIP)",
+  "state {count=0,prevClkA=1,prevClkB=1} config U",
+  "showcase 74LS93 Demo|450x350|devices=7|connections=8 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "false 0:{QA=1,QB=1,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClkA=1,prevClkB=1}",
+]
+`;
+
+exports[`74xx behaviour 74LS95 1`] = `
+[
+  "meta 74LS95|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Parallel-Access Shift Register (14-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,qa=0,qb=0,qc=0,qd=0} config U",
+  "showcase 74LS95 Demo|400x350|devices=7|connections=6 tests sequences=2",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk1=0,prevClk2=0,qa=0,qb=0,qc=0,qd=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk1=0,prevClk2=0,qa=0,qb=0,qc=0,qd=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk1=0,prevClk2=0,qa=0,qb=0,qc=0,qd=0}",
+  "true 0:{QA=1,QB=1,QC=1,QD=1}|{prevClk1=0,prevClk2=0,qa=0,qb=0,qc=0,qd=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS96 1`] = `
+[
+  "meta 74LS96|74xx-registers|basic=0|ttl=1|fanout=10|role=-|5-Bit Shift Register (16-pin DIP)",
+  "state {prevClk=0,qa=0,qb=0,qc=0,qd=0,qe=0} config U",
+  "showcase 74LS96 Demo|400x380|devices=6|connections=6 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,QE=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0,qe=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,QE=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0,qe=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,QE=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0,qe=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,QE=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0,qe=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS97 1`] = `
+[
+  "meta 74LS97|74xx-registers|basic=0|ttl=1|fanout=10|role=-|6-Bit Binary Rate Multiplier (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS97 Demo|400x400|devices=6|connections=12 tests sequences=3",
+  "empty 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "null 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "false 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "true 0:{CAS=0,UNITY=0,Y=1,Z=1}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS100 1`] = `
+[
+  "meta 74LS100|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Dual 4-Bit Bistable Latches (24-pin DIP)",
+  "state {q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0} config U",
+  "showcase 74LS100 Demo|450x450|devices=7|connections=9 tests sequences=2",
+  "empty 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "null 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "false 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "true 0:{1Q1=1,1Q2=1,1Q3=1,1Q4=1,2Q1=1,2Q2=1,2Q3=1,2Q4=1}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS107 1`] = `
+[
+  "meta 74LS107|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Clear (14-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
+  "showcase 74LS107 Demo|400x350|devices=5|connections=6 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS109 1`] = `
+[
+  "meta 74LS109|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Positive-Edge Flip-Flop (16-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
+  "showcase 74LS109 Demo|400x350|devices=6|connections=7 tests sequences=5",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "true 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS112 1`] = `
+[
+  "meta 74LS112|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Negative-Edge Flip-Flop (16-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
+  "showcase 74LS112 Demo|400x350|devices=5|connections=7 tests sequences=3",
+  "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS113 1`] = `
+[
+  "meta 74LS113|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset (14-pin DIP)",
+  "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
+  "showcase 74LS113 Demo|400x350|devices=5|connections=6 tests sequences=4",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QN=0,2Q=1,2QN=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS114 1`] = `
+[
+  "meta 74LS114|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset/Clear/Common Clock (14-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0} config U",
+  "showcase 74LS114 Demo|400x350|devices=5|connections=7 tests sequences=4",
+  "empty 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "null 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QN=0,2QN=0}|{prevClk=0,q1=0,q2=0}",
+  "true 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS116 1`] = `
+[
+  "meta 74LS116|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Dual 4-Bit Latches with Clear (24-pin DIP)",
+  "state {q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0} config U",
+  "showcase 74LS116 Demo|450x500|devices=8|connections=10 tests sequences=3",
+  "empty 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "null 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "false 0:{1Q1=0,1Q2=0,1Q3=0,1Q4=0,2Q1=0,2Q2=0,2Q3=0,2Q4=0}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+  "true 0:{1Q1=1,1Q2=1,1Q3=1,1Q4=1,2Q1=1,2Q2=1,2Q3=1,2Q4=1}|{q1_1=0,q1_2=0,q1_3=0,q1_4=0,q2_1=0,q2_2=0,q2_3=0,q2_4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS121 1`] = `
+[
+  "meta 74LS121|74xx-special|basic=0|ttl=1|fanout=10|role=-|Monostable Multivibrator (14-pin DIP)",
+  "state {prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0} config U",
+  "showcase 74LS121 Demo|400x320|devices=5|connections=5 tests sequences=2",
+  "empty 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
+  "null 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
+  "false 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
+  "true 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS122 1`] = `
+[
+  "meta 74LS122|74xx-special|basic=0|ttl=1|fanout=10|role=-|Retriggerable Monostable Multivibrator (14-pin DIP)",
+  "state {prevB=0,pulseCount=0} config U",
+  "showcase 74LS122 Demo|400x320|devices=5|connections=5 tests sequences=2",
+  "empty 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
+  "null 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
+  "false 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
+  "true 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS123 1`] = `
+[
+  "meta 74LS123|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Retriggerable Monostable Multivibrator (16-pin DIP)",
+  "state {prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config U",
+  "showcase 74LS123 Demo|400x340|devices=5|connections=4 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS124 1`] = `
+[
+  "meta 74LS124|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Voltage-Controlled Oscillator (16-pin DIP)",
+  "state {counter1=0,counter2=0,out1=0,out2=0} config {period1=10,period2=10}",
+  "showcase 74LS124 Demo|400x350|devices=5|connections=7 tests sequences=2",
+  "empty 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "null 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "false 1:{1Z=1,1ZB=0,2Z=1,2ZB=0}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "true 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS125 1`] = `
+[
+  "meta 74LS125|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Quad Tri-State Buffers with Active-Low Enable (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS125 Demo|400x300|devices=5|connections=6 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case0 {1A=1,1OE=0} -> 0:{1Y=1,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=0,1OE=0} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1OE=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS126 1`] = `
+[
+  "meta 74LS126|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Quad Tri-State Buffers with Active-High Enable (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS126 Demo|400x300|devices=5|connections=6 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case0 {1A=1,1OE=1} -> 0:{1Y=1,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=0,1OE=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1OE=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS132 1`] = `
+[
+  "meta 74LS132|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input NAND Schmitt Trigger (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS132 Demo|400x300|devices=3|connections=3 tests truthTable=7",
+  "empty 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case4 {2A=1,2B=1} -> 0:{1Y=1,2Y=0,3Y=1,4Y=1}|{}",
+  "case5 {3A=0,3B=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case6 {4A=1,4B=1} -> 0:{1Y=1,2Y=1,3Y=1,4Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS133 1`] = `
+[
+  "meta 74LS133|74xx-gates|basic=0|ttl=1|fanout=10|role=-|13-Input NAND Gate (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS133 Demo|400x380|devices=3|connections=14 tests truthTable=4",
+  "empty 0:{Y=1}|{}",
+  "null 0:{Y=1}|{}",
+  "false 0:{Y=1}|{}",
+  "true 0:{Y=0}|{}",
+  "case0 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,I=1,J=1,K=1,L=1,M=1,N=1} -> 0:{Y=0}|{}",
+  "case1 {A=0,B=1,C=1,D=1,E=1,F=1,G=1,I=1,J=1,K=1,L=1,M=1,N=1} -> 0:{Y=1}|{}",
+  "case2 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,I=0,J=0,K=0,L=0,M=0,N=0} -> 0:{Y=1}|{}",
+  "case3 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,I=1,J=1,K=1,L=1,M=0,N=1} -> 0:{Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS134 1`] = `
+[
+  "meta 74LS134|74xx-gates|basic=0|ttl=1|fanout=10|role=-|12-Input NAND Gate with Tri-State (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS134 Demo|400x380|devices=4|connections=14 tests truthTable=4",
+  "empty 0:{Y=Z}|{}",
+  "null 0:{Y=Z}|{}",
+  "false 0:{Y=1}|{}",
+  "true 0:{Y=Z}|{}",
+  "case0 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,H=1,J=1,K=1,L=1,M=1,OE=1} -> 0:{Y=Z}|{}",
+  "case1 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,H=1,J=1,K=1,L=1,M=1,OE=0} -> 0:{Y=0}|{}",
+  "case2 {A=0,B=1,C=1,D=1,E=1,F=1,G=1,H=1,J=1,K=1,L=1,M=1,OE=0} -> 0:{Y=1}|{}",
+  "case3 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0,J=0,K=0,L=0,M=0,OE=0} -> 0:{Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS136 1`] = `
+[
+  "meta 74LS136|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input XOR Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS136 Demo|400x300|devices=4|connections=4 tests truthTable=7",
+  "empty 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "null 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=Z,2Y=0,3Y=0,4Y=0}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=Z,2Y=0,3Y=0,4Y=0}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case4 {2A=1,2B=0} -> 0:{1Y=0,2Y=Z,3Y=0,4Y=0}|{}",
+  "case5 {3A=0,3B=1} -> 0:{1Y=0,2Y=0,3Y=Z,4Y=0}|{}",
+  "case6 {4A=1,4B=1} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS137 1`] = `
+[
+  "meta 74LS137|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|3-to-8 Decoder with Address Latches (16-pin DIP)",
+  "state {latchedA0=0,latchedA1=0,latchedA2=0} config U",
+  "showcase 74LS137 Demo|450x350|devices=7|connections=9 tests sequences=4",
+  "empty 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
+  "null 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
+  "false 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
+  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS138 1`] = `
+[
+  "meta 74LS138|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|3-to-8 Decoder/Demultiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS138 Demo|450x350|devices=7|connections=9 tests truthTable=3",
+  "empty 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+  "null 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+  "false 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+  "case0 {A=0,B=0,C=0,G1=1,G2A=0,G2B=0} -> 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+  "case1 {A=1,B=0,C=1,G1=1,G2A=0,G2B=0} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=0,Y6=1,Y7=1}|{}",
+  "case2 {A=0,B=0,C=0,G1=0,G2A=0,G2B=0} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS139 1`] = `
+[
+  "meta 74LS139|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|Dual 2-to-4 Decoder/Demultiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS139 Demo|400x350|devices=7|connections=7 tests truthTable=3",
+  "empty 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "null 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "false 0:{1Y0=0,1Y1=1,1Y2=1,1Y3=1,2Y0=0,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "true 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case0 {1A=0,1B=0,1G=0} -> 0:{1Y0=0,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case1 {1A=1,1B=1,1G=0} -> 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=0,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case2 {1A=0,1B=0,1G=1} -> 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS145 1`] = `
+[
+  "meta 74LS145|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to Decimal Decoder Open Collector (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS145 Demo|400x380|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "null 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "false 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "true 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case0 {A=0,B=0,C=0,D=0} -> 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case1 {A=1,B=0,C=1,D=0} -> 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=0,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case2 {A=1,B=0,C=0,D=1} -> 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=0}|{}",
+  "case3 {A=1,B=1,C=1,D=1} -> 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS147 1`] = `
+[
+  "meta 74LS147|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|10-to-4 Line Priority Encoder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS147 Demo|400x380|devices=6|connections=8 tests truthTable=4",
+  "empty 0:{A=1,B=1,C=1,D=1}|{}",
+  "null 0:{A=1,B=1,C=1,D=1}|{}",
+  "false 0:{A=0,B=1,C=1,D=0}|{}",
+  "true 0:{A=1,B=1,C=1,D=1}|{}",
+  "case0 {I1=1,I2=1,I3=1,I4=1,I5=1,I6=1,I7=1,I8=1,I9=1} -> 0:{A=1,B=1,C=1,D=1}|{}",
+  "case1 {I1=0,I2=1,I3=1,I4=1,I5=1,I6=1,I7=1,I8=1,I9=1} -> 0:{A=0,B=1,C=1,D=1}|{}",
+  "case2 {I1=0,I2=0,I3=0,I4=0,I5=0,I6=0,I7=0,I8=0,I9=0} -> 0:{A=0,B=1,C=1,D=0}|{}",
+  "case3 {I1=1,I2=1,I3=1,I4=1,I5=0,I6=1,I7=1,I8=1,I9=1} -> 0:{A=0,B=1,C=0,D=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS148 1`] = `
+[
+  "meta 74LS148|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|8-to-3 Priority Encoder (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS148 Demo|400x380|devices=6|connections=8 tests truthTable=4",
+  "empty 0:{A0=1,A1=1,A2=1,EO=1,GS=1}|{}",
+  "null 0:{A0=1,A1=1,A2=1,EO=1,GS=1}|{}",
+  "false 0:{A0=0,A1=0,A2=0,EO=1,GS=0}|{}",
+  "true 0:{A0=1,A1=1,A2=1,EO=1,GS=1}|{}",
+  "case0 {EI=0,I0=1,I1=1,I2=1,I3=1,I4=1,I5=1,I6=1,I7=0} -> 0:{A0=0,A1=0,A2=0,EO=1,GS=0}|{}",
+  "case1 {EI=0,I0=1,I1=1,I2=1,I3=0,I4=1,I5=1,I6=1,I7=1} -> 0:{A0=0,A1=0,A2=1,EO=1,GS=0}|{}",
+  "case2 {EI=0,I0=1,I1=1,I2=1,I3=1,I4=1,I5=1,I6=1,I7=1} -> 0:{A0=1,A1=1,A2=1,EO=0,GS=1}|{}",
+  "case3 {EI=1,I0=0,I1=0,I2=0,I3=0,I4=0,I5=0,I6=0,I7=0} -> 0:{A0=1,A1=1,A2=1,EO=1,GS=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS150 1`] = `
+[
+  "meta 74LS150|74xx-mux|basic=0|ttl=1|fanout=10|role=-|16-to-1 Data Selector/Multiplexer (24-pin DIP)",
+  "state U config U",
+  "showcase 74LS150 Demo|500x450|devices=5|connections=10 tests truthTable=4",
+  "empty 0:{W=1}|{}",
+  "null 0:{W=1}|{}",
+  "false 0:{W=1}|{}",
+  "true 0:{W=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0,E0=1,G=0} -> 0:{W=0}|{}",
+  "case1 {A=0,B=0,C=0,D=0,E0=0,G=0} -> 0:{W=1}|{}",
+  "case2 {A=0,B=1,C=0,D=1,E10=1,G=0} -> 0:{W=0}|{}",
+  "case3 {A=0,B=0,C=0,D=0,E0=1,G=1} -> 0:{W=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS151 1`] = `
+[
+  "meta 74LS151|74xx-mux|basic=0|ttl=1|fanout=10|role=-|8-to-1 Data Selector/Multiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS151 Demo|450x380|devices=6|connections=14 tests truthTable=3",
+  "empty 0:{W=U,Y=U}|{}",
+  "null 0:{W=U,Y=U}|{}",
+  "false 0:{W=1,Y=0}|{}",
+  "true 0:{W=1,Y=0}|{}",
+  "case0 {A=0,B=0,C=0,D0=1,G=0} -> 0:{W=0,Y=1}|{}",
+  "case1 {A=1,B=0,C=1,D5=1,G=0} -> 0:{W=0,Y=1}|{}",
+  "case2 {A=0,B=0,C=0,D0=1,G=1} -> 0:{W=1,Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS152 1`] = `
+[
+  "meta 74LS152|74xx-mux|basic=0|ttl=1|fanout=10|role=-|8-to-1 Data Selector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS152 Demo|400x350|devices=4|connections=5 tests truthTable=6",
+  "empty 0:{W=1}|{}",
+  "null 0:{W=1}|{}",
+  "false 0:{W=1}|{}",
+  "true 0:{W=0}|{}",
+  "case0 {A=0,B=0,C=0,D0=1} -> 0:{W=0}|{}",
+  "case1 {A=0,B=0,C=0,D0=0} -> 0:{W=1}|{}",
+  "case2 {A=1,B=0,C=0,D1=1} -> 0:{W=0}|{}",
+  "case3 {A=1,B=1,C=0,D3=1} -> 0:{W=0}|{}",
+  "case4 {A=1,B=0,C=1,D5=0} -> 0:{W=1}|{}",
+  "case5 {A=1,B=1,C=1,D7=1} -> 0:{W=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS153 1`] = `
+[
+  "meta 74LS153|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 4-to-1 Data Selector/Multiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS153 Demo|450x400|devices=5|connections=8 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U}|{}",
+  "null 0:{1Y=U,2Y=U}|{}",
+  "false 0:{1Y=0,2Y=0}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1C0=1,1C1=0,1G=0,A=0,B=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case1 {1C0=0,1C3=1,1G=0,A=1,B=1} -> 0:{1Y=1,2Y=U}|{}",
+  "case2 {1C0=1,1G=1,A=0,B=0} -> 0:{1Y=0,2Y=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS154 1`] = `
+[
+  "meta 74LS154|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|4-to-16 Line Decoder/Demultiplexer (24-pin DIP)",
+  "state U config U",
+  "showcase 74LS154 Demo|450x500|devices=7|connections=10 tests truthTable=4",
+  "empty 0:{Y0=1,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "null 0:{Y0=1,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "false 0:{Y0=0,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "true 0:{Y0=1,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0,G1=0,G2=0} -> 0:{Y0=0,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case1 {A=0,B=1,C=0,D=1,G1=0,G2=0} -> 0:{Y0=1,Y1=1,Y10=0,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case2 {A=1,B=1,C=1,D=1,G1=0,G2=0} -> 0:{Y0=1,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "case3 {A=0,B=0,C=0,D=0,G1=1,G2=0} -> 0:{Y0=1,Y1=1,Y10=1,Y11=1,Y12=1,Y13=1,Y14=1,Y15=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS155 1`] = `
+[
+  "meta 74LS155|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 2-to-4 Decoder/Demultiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS155 Demo|400x350|devices=8|connections=8 tests truthTable=4",
+  "empty 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "null 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "false 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=0,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "true 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case0 {1C=1,1G=0,A=0,B=0} -> 0:{1Y0=0,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case1 {1C=1,1G=0,A=1,B=1} -> 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=0,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case2 {1C=0,1G=0,A=0,B=0} -> 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=1,2Y1=1,2Y2=1,2Y3=1}|{}",
+  "case3 {2C=0,2G=0,A=0,B=0} -> 0:{1Y0=1,1Y1=1,1Y2=1,1Y3=1,2Y0=0,2Y1=1,2Y2=1,2Y3=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS156 1`] = `
+[
+  "meta 74LS156|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 2-to-4 Decoder with Open Collector (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS156 Demo|400x380|devices=8|connections=8 tests truthTable=4",
+  "empty 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "null 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "false 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=0,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "true 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "case0 {1C=1,1G=0,A=0,B=0} -> 0:{1Y0=0,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "case1 {1C=1,1G=0,A=0,B=1} -> 0:{1Y0=Z,1Y1=Z,1Y2=0,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "case2 {1C=0,1G=0,A=0,B=0} -> 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=Z,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+  "case3 {2C=0,2G=0,A=0,B=0} -> 0:{1Y0=Z,1Y1=Z,1Y2=Z,1Y3=Z,2Y0=0,2Y1=Z,2Y2=Z,2Y3=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS157 1`] = `
+[
+  "meta 74LS157|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Quad 2-to-1 Data Selector/Multiplexer (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS157 Demo|450x380|devices=7|connections=8 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "case0 {1A=1,1B=0,G=0,S=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=0,1B=1,G=0,S=1} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,1B=1,G=1,S=0} -> 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS158 1`] = `
+[
+  "meta 74LS158|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Quad 2-to-1 Data Selector/Mux with Inverted Outputs (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS158 Demo|400x350|devices=4|connections=5 tests truthTable=4",
+  "empty 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case0 {1A=1,1B=0,G=0,S=0} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case1 {1A=0,1B=1,G=0,S=1} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case2 {1A=0,1B=1,G=0,S=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case3 {1A=1,1B=1,G=1,S=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS160 1`] = `
+[
+  "meta 74LS160|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous BCD Decade Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS160 Demo|450x380|devices=8|connections=10 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS161 1`] = `
+[
+  "meta 74LS161|74xx-counters|basic=0|ttl=1|fanout=10|role=-|4-Bit Binary Counter with Async Clear (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS161 Demo|400x350|devices=7|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS162 1`] = `
+[
+  "meta 74LS162|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous BCD Decade Counter (Sync Clear, 16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS162 Demo|450x380|devices=7|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS163 1`] = `
+[
+  "meta 74LS163|74xx-counters|basic=0|ttl=1|fanout=10|role=-|4-Bit Synchronous Binary Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS163 Demo|450x380|devices=8|connections=10 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS164 1`] = `
+[
+  "meta 74LS164|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Serial-In Parallel-Out Shift Register (14-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS164 Demo|450x350|devices=9|connections=8 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0}|{prevClk=0,register=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0}|{prevClk=0,register=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0}|{prevClk=0,register=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS165 1`] = `
+[
+  "meta 74LS165|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Parallel-In Serial-Out Shift Register (16-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS165 Demo|450x400|devices=6|connections=13 tests sequences=2",
+  "empty 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
+  "null 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
+  "false 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
+  "true 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS166 1`] = `
+[
+  "meta 74LS166|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Parallel-Load Shift Register (16-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS166 Demo|450x380|devices=6|connections=10 tests sequences=3",
+  "empty 0:{QH=0}|{prevClk=0,register=0}",
+  "null 0:{QH=0}|{prevClk=0,register=0}",
+  "false 0:{QH=0}|{prevClk=0,register=0}",
+  "true 0:{QH=0}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS167 1`] = `
+[
+  "meta 74LS167|74xx-special|basic=0|ttl=1|fanout=10|role=-|Synchronous Decade Rate Multiplier (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS167 Demo|400x350|devices=6|connections=10 tests sequences=3",
+  "empty 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "null 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "false 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
+  "true 0:{CAS=1,UNITY=1,Y=0,Z=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS168 1`] = `
+[
+  "meta 74LS168|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous Up/Down Decade Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS168 Demo|400x380|devices=6|connections=7 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS169 1`] = `
+[
+  "meta 74LS169|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous Up/Down 4-Bit Binary Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS169 Demo|450x380|devices=8|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS170 1`] = `
+[
+  "meta 74LS170|74xx-memory|basic=0|ttl=1|fanout=10|role=-|4x4 Register File Open Collector (16-pin DIP)",
+  "state {reg0=0,reg1=0,reg2=0,reg3=0} config U",
+  "showcase 74LS170 Demo|400x380|devices=5|connections=8 tests sequences=2",
+  "empty 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "null 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "true 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS173 1`] = `
+[
+  "meta 74LS173|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit D-Type Register with Tri-State (16-pin DIP)",
+  "state {latch=0,prevClk=0} config U",
+  "showcase 74LS173 Demo|400x350|devices=8|connections=14 tests sequences=3",
+  "empty 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{latch=0,prevClk=0}",
+  "null 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{latch=0,prevClk=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{latch=0,prevClk=0}",
+  "true 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{latch=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS174 1`] = `
+[
+  "meta 74LS174|74xx-registers|basic=0|ttl=1|fanout=10|role=-|Hex D Flip-Flops with Common Clear (16-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS174 Demo|450x400|devices=8|connections=10 tests sequences=2",
+  "empty 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0}|{prevClk=0,q=0}",
+  "null 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0}|{prevClk=0,q=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0}|{prevClk=0,q=0}",
+  "true 0:{Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS175 1`] = `
+[
+  "meta 74LS175|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad D-Type Flip-Flops with Clear (16-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS175 Demo|450x380|devices=6|connections=8 tests sequences=2",
+  "empty 0:{Q1=0,Q1B=1,Q2=0,Q2B=1,Q3=0,Q3B=1,Q4=0,Q4B=1}|{prevClk=0,q=0}",
+  "null 0:{Q1=0,Q1B=1,Q2=0,Q2B=1,Q3=0,Q3B=1,Q4=0,Q4B=1}|{prevClk=0,q=0}",
+  "false 0:{Q1=0,Q1B=1,Q2=0,Q2B=1,Q3=0,Q3B=1,Q4=0,Q4B=1}|{prevClk=0,q=0}",
+  "true 0:{Q1=1,Q1B=0,Q2=1,Q2B=0,Q3=1,Q3B=0,Q4=1,Q4B=0}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS176 1`] = `
+[
+  "meta 74LS176|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Decade Counter/Latch (14-pin DIP)",
+  "state {count=0,prevClk1=0,prevClk2=0} config U",
+  "showcase 74LS176 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS177 1`] = `
+[
+  "meta 74LS177|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Binary Counter/Latch (14-pin DIP)",
+  "state {count=0,prevClk1=0,prevClk2=0} config U",
+  "showcase 74LS177 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0}|{count=0,prevClk1=0,prevClk2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS178 1`] = `
+[
+  "meta 74LS178|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Parallel-Access Shift Register (14-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS178 Demo|400x320|devices=6|connections=6 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevClk=0,q=0}",
+  "true 0:{Q0=1,Q1=1,Q2=1,Q3=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS179 1`] = `
+[
+  "meta 74LS179|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Parallel-Access Shift Register with Q/QN (14-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS179 Demo|400x320|devices=6|connections=6 tests sequences=2",
+  "empty 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
+  "true 0:{Q0=1,Q0N=0,Q3=1,Q3N=0}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS180 1`] = `
+[
+  "meta 74LS180|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|9-Bit Parity Generator/Checker (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS180 Demo|400x350|devices=6|connections=8 tests truthTable=6",
+  "empty 0:{EOUT=1,SOUT=1}|{}",
+  "null 0:{EOUT=1,SOUT=1}|{}",
+  "false 0:{EOUT=0,SOUT=0}|{}",
+  "true 0:{EOUT=1,SOUT=1}|{}",
+  "case0 {A=1,B=0,EVEN=0,ODD=0} -> 0:{EOUT=0,SOUT=0}|{}",
+  "case1 {A=1,B=0,EVEN=1,ODD=1} -> 0:{EOUT=1,SOUT=1}|{}",
+  "case2 {A=1,B=0,C=0,D=0,EVEN=1,ODD=0} -> 0:{EOUT=0,SOUT=1}|{}",
+  "case3 {A=1,B=1,C=0,D=0,EVEN=1,ODD=0} -> 0:{EOUT=1,SOUT=0}|{}",
+  "case4 {A=1,B=0,C=0,D=0,EVEN=0,ODD=1} -> 0:{EOUT=1,SOUT=0}|{}",
+  "case5 {A=0,B=0,C=0,D=0,EVEN=0,ODD=1} -> 0:{EOUT=0,SOUT=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS181 1`] = `
+[
+  "meta 74LS181|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Arithmetic Logic Unit (ALU) (24-pin DIP)",
+  "state U config U",
+  "showcase 74LS181 Demo|500x500|devices=10|connections=18 tests truthTable=3",
+  "empty 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
+  "null 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
+  "false 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=0,F3=0,G=1,P=0}|{}",
+  "true 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case0 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=1,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=0,G=1,P=0}|{}",
+  "case1 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=1,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=0,G=1,P=1}|{}",
+  "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=0,S2=0,S3=1} -> 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=1,G=1,P=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS182 1`] = `
+[
+  "meta 74LS182|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|Look-Ahead Carry Generator (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS182 Demo|400x350|devices=6|connections=6 tests truthTable=4",
+  "empty 0:{CX=1,CY=1,CZ=1,G=1,P=1}|{}",
+  "null 0:{CX=1,CY=1,CZ=1,G=1,P=1}|{}",
+  "false 0:{CX=0,CY=0,CZ=0,G=0,P=0}|{}",
+  "true 0:{CX=1,CY=1,CZ=1,G=1,P=1}|{}",
+  "case0 {CN=1,G0=0,P0=1} -> 0:{CX=0,CY=1,CZ=1,G=1,P=1}|{}",
+  "case1 {CN=0,G0=1,P0=0} -> 0:{CX=0,CY=1,CZ=1,G=1,P=1}|{}",
+  "case2 {CN=1,G0=1,P0=1} -> 0:{CX=1,CY=1,CZ=1,G=1,P=1}|{}",
+  "case3 {G0=1,G1=1,G2=1,G3=1,P0=0,P1=0,P2=0,P3=0} -> 0:{CX=1,CY=1,CZ=1,G=1,P=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS183 1`] = `
+[
+  "meta 74LS183|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|Dual Carry-Save Full Adder (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS183 Demo|400x320|devices=5|connections=5 tests truthTable=4",
+  "empty 0:{1C=1,1P=0,1S=1,2C=1,2P=0,2S=1}|{}",
+  "null 0:{1C=1,1P=0,1S=1,2C=1,2P=0,2S=1}|{}",
+  "false 0:{1C=1,1P=0,1S=1,2C=1,2P=0,2S=1}|{}",
+  "true 0:{1C=0,1P=0,1S=0,2C=0,2P=0,2S=0}|{}",
+  "case0 {1CN=1,1X=0,1Y=0} -> 0:{1C=1,1P=0,1S=0,2C=1,2P=0,2S=1}|{}",
+  "case1 {1CN=1,1X=1,1Y=0} -> 0:{1C=1,1P=1,1S=1,2C=1,2P=0,2S=1}|{}",
+  "case2 {1CN=1,1X=1,1Y=1} -> 0:{1C=0,1P=0,1S=0,2C=1,2P=0,2S=1}|{}",
+  "case3 {1CN=0,1X=1,1Y=1} -> 0:{1C=0,1P=0,1S=1,2C=1,2P=0,2S=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS189 1`] = `
+[
+  "meta 74LS189|74xx-memory|basic=0|ttl=1|fanout=10|role=-|64-Bit RAM (16x4, Open Collector) (16-pin DIP)",
+  "state {mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0} config U",
+  "showcase 74LS189 Demo|400x340|devices=4|connections=4 tests sequences=2",
+  "empty 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "null 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "false 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "true 0:{O1=Z,O2=Z,O3=Z,O4=Z}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS190 1`] = `
+[
+  "meta 74LS190|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous Up/Down BCD Decade Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS190 Demo|450x380|devices=8|connections=7 tests sequences=3",
+  "empty 0:{MAX=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "null 0:{MAX=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "false 0:{MAX=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "true 0:{MAX=1,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS191 1`] = `
+[
+  "meta 74LS191|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Up/Down 4-Bit Binary Counter (16-pin DIP)",
+  "state {count=0,prevClk=0} config U",
+  "showcase 74LS191 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "empty 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "null 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "false 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "true 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS192 1`] = `
+[
+  "meta 74LS192|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Up/Down BCD Decade Counter (16-pin DIP)",
+  "state {count=0,prevDown=0,prevUp=0} config U",
+  "showcase 74LS192 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "empty 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+  "null 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+  "false 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+  "true 0:{BO=0,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS193 1`] = `
+[
+  "meta 74LS193|74xx-counters|basic=0|ttl=1|fanout=10|role=-|4-Bit Up/Down Binary Counter with Clear (16-pin DIP)",
+  "state {count=0,prevDown=1,prevUp=1} config U",
+  "showcase 74LS193 Demo|450x400|devices=9|connections=8 tests sequences=3",
+  "empty 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=1,prevUp=1}",
+  "null 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=1,prevUp=1}",
+  "false 0:{BO=0,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=1,prevUp=1}",
+  "true 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=1,prevUp=1}",
+]
+`;
+
+exports[`74xx behaviour 74LS194 1`] = `
+[
+  "meta 74LS194|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Bidirectional Universal Shift Register (16-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS194 Demo|450x400|devices=8|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,register=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,register=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,register=0}",
+  "true 0:{QA=1,QB=1,QC=1,QD=1}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS195 1`] = `
+[
+  "meta 74LS195|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Parallel-Access Shift Register (16-pin DIP)",
+  "state {prevClk=0,reg=0} config U",
+  "showcase 74LS195 Demo|400x350|devices=7|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,QDB=1}|{prevClk=0,reg=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,QDB=1}|{prevClk=0,reg=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,QDB=1}|{prevClk=0,reg=0}",
+  "true 0:{QA=1,QB=0,QC=0,QD=0,QDB=1}|{prevClk=0,reg=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS196 1`] = `
+[
+  "meta 74LS196|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Decade Counter/Latch (14-pin DIP)",
+  "state {countB=0,prevClk1=0,prevClk2=0,qa=0} config U",
+  "showcase 74LS196 Demo|400x320|devices=5|connections=6 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS197 1`] = `
+[
+  "meta 74LS197|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Binary Counter/Latch (14-pin DIP)",
+  "state {countB=0,prevClk1=0,prevClk2=0,qa=0} config U",
+  "showcase 74LS197 Demo|400x320|devices=5|connections=6 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS198 1`] = `
+[
+  "meta 74LS198|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Bidirectional Shift Register (24-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS198 Demo|400x420|devices=5|connections=6 tests sequences=4",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "true 0:{Q0=1,Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1,Q7=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS199 1`] = `
+[
+  "meta 74LS199|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Bidirectional Shift Register with JK (24-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS199 Demo|400x420|devices=5|connections=7 tests sequences=4",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "true 0:{Q0=1,Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1,Q7=1}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS219 1`] = `
+[
+  "meta 74LS219|74xx-memory|basic=0|ttl=1|fanout=10|role=-|64-Bit RAM (16x4, Tri-State) (16-pin DIP)",
+  "state {mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0} config U",
+  "showcase 74LS219 Demo|400x340|devices=4|connections=4 tests sequences=2",
+  "empty 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "null 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "false 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "true 0:{O1=Z,O2=Z,O3=Z,O4=Z}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS221 1`] = `
+[
+  "meta 74LS221|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Monostable Multivibrator with Schmitt Trigger (16-pin DIP)",
+  "state {locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config U",
+  "showcase 74LS221 Demo|400x340|devices=5|connections=4 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS240 1`] = `
+[
+  "meta 74LS240|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Inverting Buffer with Tri-State (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS240 Demo|450x450|devices=7|connections=9 tests truthTable=4",
+  "empty 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "null 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "false 0:{1Y1=1,1Y2=1,1Y3=1,1Y4=1,2Y1=1,2Y2=1,2Y3=1,2Y4=1}|{}",
+  "true 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case0 {1A1=1,1OE=0} -> 0:{1Y1=0,1Y2=U,1Y3=U,1Y4=U,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case1 {1A1=0,1OE=0} -> 0:{1Y1=1,1Y2=U,1Y3=U,1Y4=U,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case2 {1A1=1,1OE=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case3 {2A1=1,2OE=0} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=0,2Y2=U,2Y3=U,2Y4=U}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS241 1`] = `
+[
+  "meta 74LS241|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Buffer with Tri-State Outputs (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS241 Demo|450x450|devices=7|connections=9 tests truthTable=4",
+  "empty 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "null 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "false 0:{1Y1=0,1Y2=0,1Y3=0,1Y4=0,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "true 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=1,2Y2=1,2Y3=1,2Y4=1}|{}",
+  "case0 {1A1=1,1G=0} -> 0:{1Y1=1,1Y2=U,1Y3=U,1Y4=U,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case1 {1A1=1,1G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case2 {2A1=1,2G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=1,2Y2=U,2Y3=U,2Y4=U}|{}",
+  "case3 {2A1=1,2G=0} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS242 1`] = `
+[
+  "meta 74LS242|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Quad Bus Transceiver Inverting (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS242 Demo|400x350|devices=6|connections=6 tests truthTable=4",
+  "empty 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "null 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "false 0:{A1=U,A2=U,A3=U,A4=U,B1=U,B2=U,B3=U,B4=U}|{}",
+  "true 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "case0 {A1=1,GAB=0,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=0,B2=U,B3=U,B4=U}|{}",
+  "case1 {A1=0,GAB=0,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=1,B2=U,B3=U,B4=U}|{}",
+  "case2 {B1=1,GAB=1,GBA=0} -> 0:{A1=0,A2=U,A3=U,A4=U,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "case3 {A1=1,B1=1,GAB=1,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS243 1`] = `
+[
+  "meta 74LS243|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Quad Bus Transceiver Non-Inverting (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS243 Demo|400x350|devices=6|connections=6 tests truthTable=4",
+  "empty 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "null 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "false 0:{A1=U,A2=U,A3=U,A4=U,B1=U,B2=U,B3=U,B4=U}|{}",
+  "true 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "case0 {A1=1,GAB=0,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=1,B2=U,B3=U,B4=U}|{}",
+  "case1 {A1=0,GAB=0,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=0,B2=U,B3=U,B4=U}|{}",
+  "case2 {B1=1,GAB=1,GBA=0} -> 0:{A1=1,A2=U,A3=U,A4=U,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+  "case3 {A1=1,B1=1,GAB=1,GBA=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,B1=Z,B2=Z,B3=Z,B4=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS244 1`] = `
+[
+  "meta 74LS244|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Buffer with Tri-State Outputs (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS244 Demo|450x450|devices=7|connections=9 tests truthTable=4",
+  "empty 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "null 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "false 0:{1Y1=0,1Y2=0,1Y3=0,1Y4=0,2Y1=0,2Y2=0,2Y3=0,2Y4=0}|{}",
+  "true 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case0 {1A1=1,1A2=0,1A3=1,1A4=0,1G=0} -> 0:{1Y1=1,1Y2=0,1Y3=1,1Y4=0,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case1 {1A1=1,1A2=1,1G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+  "case2 {2A1=0,2A2=1,2A3=0,2A4=1,2G=0} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=0,2Y2=1,2Y3=0,2Y4=1}|{}",
+  "case3 {2A1=1,2G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z,2Y3=Z,2Y4=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS245 1`] = `
+[
+  "meta 74LS245|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Bus Transceiver with Tri-State (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS245 Demo|450x450|devices=8|connections=10 tests truthTable=3",
+  "empty 0:{A1=U,A2=U,A3=U,A4=U,A5=U,A6=U,A7=U,A8=U,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+  "null 0:{A1=Z,A2=Z,A3=Z,A4=Z,A5=Z,A6=Z,A7=Z,A8=Z,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+  "false 0:{A1=0,A2=0,A3=0,A4=0,A5=0,A6=0,A7=0,A8=0,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+  "true 0:{A1=Z,A2=Z,A3=Z,A4=Z,A5=Z,A6=Z,A7=Z,A8=Z,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+  "case0 {A1=1,A2=0,DIR=1,OE=0} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,A5=Z,A6=Z,A7=Z,A8=Z,B1=1,B2=0,B3=U,B4=U,B5=U,B6=U,B7=U,B8=U}|{}",
+  "case1 {B1=0,B2=1,DIR=0,OE=0} -> 0:{A1=0,A2=1,A3=U,A4=U,A5=U,A6=U,A7=U,A8=U,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+  "case2 {A1=1,B1=1,DIR=1,OE=1} -> 0:{A1=Z,A2=Z,A3=Z,A4=Z,A5=Z,A6=Z,A7=Z,A8=Z,B1=Z,B2=Z,B3=Z,B4=Z,B5=Z,B6=Z,B7=Z,B8=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS247 1`] = `
+[
+  "meta 74LS247|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder 15V OC (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS247 Demo|400x380|devices=4|connections=14 tests truthTable=5",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "false 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "true 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case0 {A=0,B=0,BI=0,C=0,D=0,LT=1,RBI=1} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case1 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "case3 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=Z,b=0,c=0,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case4 {A=0,B=0,BI=1,C=0,D=1,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS248 1`] = `
+[
+  "meta 74LS248|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder Internal Pull-Up (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS248 Demo|400x380|devices=4|connections=14 tests truthTable=5",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "false 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "true 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case0 {A=0,B=0,BI=0,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case1 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
+  "case3 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=0,c=0,d=1,e=1,f=1,g=1}|{}",
+  "case4 {A=0,B=0,BI=1,C=0,D=1,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS251 1`] = `
+[
+  "meta 74LS251|74xx-mux|basic=0|ttl=1|fanout=10|role=-|8-to-1 Data Selector with Tri-State (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS251 Demo|450x380|devices=6|connections=14 tests truthTable=3",
+  "empty 0:{W=U,Y=U}|{}",
+  "null 0:{W=U,Y=U}|{}",
+  "false 0:{W=1,Y=0}|{}",
+  "true 0:{W=Z,Y=Z}|{}",
+  "case0 {A=0,B=0,C=0,D0=1,G=0} -> 0:{W=0,Y=1}|{}",
+  "case1 {A=1,B=0,C=1,D5=0,G=0} -> 0:{W=1,Y=0}|{}",
+  "case2 {A=0,B=0,C=0,D0=1,G=1} -> 0:{W=Z,Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS253 1`] = `
+[
+  "meta 74LS253|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 4-to-1 Data Selector with Tri-State (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS253 Demo|400x350|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{1Y=U,2Y=U}|{}",
+  "null 0:{1Y=Z,2Y=Z}|{}",
+  "false 0:{1Y=0,2Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z}|{}",
+  "case0 {1C0=1,1G=0,A=0,B=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case1 {1C3=0,1G=0,A=1,B=1} -> 0:{1Y=0,2Y=U}|{}",
+  "case2 {1C0=1,1G=1,A=0,B=0} -> 0:{1Y=Z,2Y=U}|{}",
+  "case3 {2C2=1,2G=0,A=0,B=1} -> 0:{1Y=U,2Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS257 1`] = `
+[
+  "meta 74LS257|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Quad 2-to-1 Data Selector with Tri-State (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS257 Demo|400x350|devices=6|connections=8 tests truthTable=3",
+  "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case0 {1A=1,1B=0,G=0,S=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U}|{}",
+  "case1 {1A=1,1B=0,G=0,S=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U}|{}",
+  "case2 {1A=1,G=1,S=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS258 1`] = `
+[
+  "meta 74LS258|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Quad 2-to-1 Data Selector with Tri-State Inverted Outputs (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS258 Demo|400x350|devices=4|connections=5 tests truthTable=4",
+  "empty 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "null 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case0 {1A=1,1B=0,G=0,S=0} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case1 {1A=0,1B=1,G=0,S=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1}|{}",
+  "case2 {1A=0,1B=1,G=0,S=1} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1}|{}",
+  "case3 {1A=1,G=1,S=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS259 1`] = `
+[
+  "meta 74LS259|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Addressable Latch (16-pin DIP)",
+  "state {latch=0} config U",
+  "showcase 74LS259 Demo|450x380|devices=9|connections=10 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "true 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS260 1`] = `
+[
+  "meta 74LS260|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Dual 5-Input NOR Gates (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS260 Demo|400x300|devices=3|connections=6 tests truthTable=9",
+  "empty 0:{1Y=U,2Y=U}|{}",
+  "null 0:{1Y=1,2Y=1}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=0,2Y=0}|{}",
+  "case0 {1A=0,1B=0,1C=0,1D=0,1E=0} -> 0:{1Y=1,2Y=U}|{}",
+  "case1 {1A=1,1B=0,1C=0,1D=0,1E=0} -> 0:{1Y=0,2Y=U}|{}",
+  "case2 {1A=0,1B=0,1C=1,1D=0,1E=0} -> 0:{1Y=0,2Y=U}|{}",
+  "case3 {1A=0,1B=0,1C=0,1D=0,1E=1} -> 0:{1Y=0,2Y=U}|{}",
+  "case4 {1A=1,1B=1,1C=1,1D=1,1E=1} -> 0:{1Y=0,2Y=U}|{}",
+  "case5 {2A=0,2B=0,2C=0,2D=0,2E=0} -> 0:{1Y=U,2Y=1}|{}",
+  "case6 {2A=0,2B=1,2C=0,2D=0,2E=0} -> 0:{1Y=U,2Y=0}|{}",
+  "case7 {2A=0,2B=0,2C=0,2D=1,2E=0} -> 0:{1Y=U,2Y=0}|{}",
+  "case8 {2A=1,2B=1,2C=1,2D=1,2E=1} -> 0:{1Y=U,2Y=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS261 1`] = `
+[
+  "meta 74LS261|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|2x4 Bit Binary Multiplier (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS261 Demo|400x340|devices=5|connections=6 tests truthTable=4",
+  "empty 0:{MQ0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0}|{}",
+  "null 0:{MQ0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0}|{}",
+  "false 0:{MQ0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0}|{}",
+  "true 0:{MQ0=1,Q1=0,Q2=1,Q3=1,Q4=0,Q5=1}|{}",
+  "case0 {A0=1,A1=0,B0=1,B1=1,B2=0,B3=0} -> 0:{MQ0=1,Q1=1,Q2=0,Q3=0,Q4=0,Q5=0}|{}",
+  "case1 {A0=0,A1=1,B0=1,B1=0,B2=1,B3=0} -> 0:{MQ0=0,Q1=1,Q2=0,Q3=1,Q4=0,Q5=0}|{}",
+  "case2 {A0=1,A1=1,B0=1,B1=1,B2=0,B3=0} -> 0:{MQ0=1,Q1=0,Q2=0,Q3=1,Q4=0,Q5=0}|{}",
+  "case3 {A0=0,A1=0,B0=1,B1=1,B2=1,B3=1} -> 0:{MQ0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS266 1`] = `
+[
+  "meta 74LS266|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input XNOR Gates with Open Collector (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS266 Demo|400x300|devices=4|connections=4 tests truthTable=7",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case0 {1A=0,1B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case1 {1A=0,1B=1} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case2 {1A=1,1B=0} -> 0:{1Y=0,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case3 {1A=1,1B=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case4 {2A=0,2B=1} -> 0:{1Y=Z,2Y=0,3Y=Z,4Y=Z}|{}",
+  "case5 {3A=1,3B=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+  "case6 {4A=0,4B=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS273 1`] = `
+[
+  "meta 74LS273|74xx-registers|basic=0|ttl=1|fanout=10|role=-|Octal D-Type Flip-Flops with Clear (20-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS273 Demo|450x450|devices=8|connections=10 tests sequences=2",
+  "empty 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0,Q8=0}|{prevClk=0,register=0}",
+  "null 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0,Q8=0}|{prevClk=0,register=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0,Q8=0}|{prevClk=0,register=0}",
+  "true 0:{Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1,Q7=1,Q8=1}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS274 1`] = `
+[
+  "meta 74LS274|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4x4 Register File with Tri-State (20-pin DIP)",
+  "state {reg0=0,reg1=0,reg2=0,reg3=0} config U",
+  "showcase 74LS274 Demo|400x380|devices=4|connections=4 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS279 1`] = `
+[
+  "meta 74LS279|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad S-R Latch (16-pin DIP)",
+  "state {q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS279 Demo|400x350|devices=5|connections=4 tests sequences=4",
+  "empty 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=1,2Q=1,3Q=1,4Q=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS280 1`] = `
+[
+  "meta 74LS280|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|9-Bit Odd/Even Parity Generator/Checker (14-pin DIP)",
+  "state U config U",
+  "showcase 74LS280 Demo|400x350|devices=4|connections=6 tests truthTable=4",
+  "empty 0:{EVEN=1,ODD=0}|{}",
+  "null 0:{EVEN=1,ODD=0}|{}",
+  "false 0:{EVEN=1,ODD=0}|{}",
+  "true 0:{EVEN=0,ODD=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0} -> 0:{EVEN=1,ODD=0}|{}",
+  "case1 {A=1,B=0,C=0,D=0} -> 0:{EVEN=0,ODD=1}|{}",
+  "case2 {A=1,B=1,C=0,D=0} -> 0:{EVEN=1,ODD=0}|{}",
+  "case3 {A=1,B=1,C=1,D=0} -> 0:{EVEN=0,ODD=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS283 1`] = `
+[
+  "meta 74LS283|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Binary Full Adder with Fast Carry (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS283 Demo|450x400|devices=9|connections=14 tests truthTable=3",
+  "empty 0:{C4=U,S1=U,S2=U,S3=U,S4=U}|{}",
+  "null 0:{C4=U,S1=U,S2=U,S3=U,S4=U}|{}",
+  "false 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "true 0:{C4=1,S1=1,S2=1,S3=1,S4=1}|{}",
+  "case0 {A1=0,A2=0,A3=0,A4=0,B1=0,B2=0,B3=0,B4=0,C0=0} -> 0:{C4=0,S1=0,S2=0,S3=0,S4=0}|{}",
+  "case1 {A1=1,A2=0,A3=1,A4=0,B1=1,B2=1,B3=0,B4=0,C0=0} -> 0:{C4=0,S1=0,S2=0,S3=0,S4=1}|{}",
+  "case2 {A1=1,A2=1,A3=1,A4=1,B1=1,B2=1,B3=1,B4=1,C0=1} -> 0:{C4=1,S1=1,S2=1,S3=1,S4=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS284 1`] = `
+[
+  "meta 74LS284|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4x4 Bit Parallel Binary Multiplier - Low Order (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS284 Demo|400x340|devices=5|connections=6 tests truthTable=4",
+  "empty 0:{F0=0,F1=0,F2=0,F3=0,F4=0,Z=0}|{}",
+  "null 0:{F0=0,F1=0,F2=0,F3=0,F4=0,Z=0}|{}",
+  "false 0:{F0=0,F1=0,F2=0,F3=0,F4=0,Z=0}|{}",
+  "true 0:{F0=1,F1=0,F2=0,F3=0,F4=0,Z=1}|{}",
+  "case0 {A0=0,A1=0,A2=0,A3=0,B0=0,B1=0,B2=0,B3=0} -> 0:{F0=0,F1=0,F2=0,F3=0,F4=0,Z=0}|{}",
+  "case1 {A0=1,A1=1,A2=0,A3=0,B0=0,B1=1,B2=0,B3=0} -> 0:{F0=0,F1=1,F2=1,F3=0,F4=0,Z=0}|{}",
+  "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=0,B2=1,B3=0} -> 0:{F0=1,F1=0,F2=0,F3=1,F4=1,Z=0}|{}",
+  "case3 {A0=1,A1=1,A2=1,A3=1,B0=1,B1=1,B2=1,B3=1} -> 0:{F0=1,F1=0,F2=0,F3=0,F4=0,Z=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS285 1`] = `
+[
+  "meta 74LS285|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4x4 Bit Parallel Binary Multiplier - High Order (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS285 Demo|400x340|devices=5|connections=10 tests truthTable=4",
+  "empty 0:{F5=0,F6=0,F7=0}|{}",
+  "null 0:{F5=0,F6=0,F7=0}|{}",
+  "false 0:{F5=0,F6=0,F7=0}|{}",
+  "true 0:{F5=1,F6=1,F7=1}|{}",
+  "case0 {A0=0,A1=0,A2=0,A3=0,B0=0,B1=0,B2=0,B3=0} -> 0:{F5=0,F6=0,F7=0}|{}",
+  "case1 {A0=0,A1=0,A2=0,A3=1,B0=0,B1=0,B2=0,B3=1} -> 0:{F5=0,F6=1,F7=0}|{}",
+  "case2 {A0=1,A1=1,A2=1,A3=1,B0=1,B1=1,B2=1,B3=1} -> 0:{F5=1,F6=1,F7=1}|{}",
+  "case3 {A0=0,A1=0,A2=1,A3=1,B0=0,B1=0,B2=1,B3=1} -> 0:{F5=0,F6=0,F7=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS289 1`] = `
+[
+  "meta 74LS289|74xx-memory|basic=0|ttl=1|fanout=10|role=-|64-Bit RAM (16x4, Open Collector) (16-pin DIP)",
+  "state {mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0} config U",
+  "showcase 74LS289 Demo|400x340|devices=4|connections=4 tests sequences=2",
+  "empty 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "null 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "false 0:{O1=0,O2=0,O3=0,O4=0}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+  "true 0:{O1=Z,O2=Z,O3=Z,O4=Z}|{mem0=0,mem1=0,mem10=0,mem11=0,mem12=0,mem13=0,mem14=0,mem15=0,mem2=0,mem3=0,mem4=0,mem5=0,mem6=0,mem7=0,mem8=0,mem9=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS295 1`] = `
+[
+  "meta 74LS295|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Bidirectional Shift Register with Tri-State (14-pin DIP)",
+  "state {prevS0=0,q=0} config U",
+  "showcase 74LS295 Demo|400x320|devices=5|connections=4 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevS0=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevS0=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0}|{prevS0=0,q=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z}|{prevS0=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS298 1`] = `
+[
+  "meta 74LS298|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Quad 2-to-1 Multiplexer with Storage (16-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS298 Demo|400x380|devices=6|connections=6 tests sequences=3",
+  "empty 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{Q1=1,Q2=1,Q3=1,Q4=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS299 1`] = `
+[
+  "meta 74LS299|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Universal Shift/Storage Register (20-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS299 Demo|500x450|devices=7|connections=11 tests sequences=3",
+  "empty 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
+  "null 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
+  "false 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
+  "true 0:{Q0=1,Q7=1}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS322 1`] = `
+[
+  "meta 74LS322|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Shift Register with Sign Extend (20-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS322 Demo|400x380|devices=5|connections=5 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "true 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS323 1`] = `
+[
+  "meta 74LS323|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Universal Shift Register with Tri-State (20-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS323 Demo|400x380|devices=5|connections=6 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS352 1`] = `
+[
+  "meta 74LS352|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 4-to-1 Data Selector with Inverted Outputs (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS352 Demo|400x350|devices=5|connections=8 tests truthTable=3",
+  "empty 0:{1Y=1,2Y=1}|{}",
+  "null 0:{1Y=1,2Y=1}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=1,2Y=1}|{}",
+  "case0 {1C0=1,1G=0,A=0,B=0} -> 0:{1Y=0,2Y=1}|{}",
+  "case1 {1C3=0,1G=0,A=1,B=1} -> 0:{1Y=1,2Y=1}|{}",
+  "case2 {1C0=1,1G=1,A=0,B=0} -> 0:{1Y=1,2Y=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS353 1`] = `
+[
+  "meta 74LS353|74xx-mux|basic=0|ttl=1|fanout=10|role=-|Dual 4-to-1 Data Selector Tri-State Inverted (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS353 Demo|400x380|devices=5|connections=5 tests truthTable=3",
+  "empty 0:{1Y=Z,2Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z}|{}",
+  "false 0:{1Y=1,2Y=1}|{}",
+  "true 0:{1Y=Z,2Y=Z}|{}",
+  "case0 {1C0=1,1G=0,A=0,B=0} -> 0:{1Y=0,2Y=Z}|{}",
+  "case1 {1C2=0,1G=0,A=0,B=1} -> 0:{1Y=1,2Y=Z}|{}",
+  "case2 {1C0=1,1G=1,A=0,B=0} -> 0:{1Y=Z,2Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS365 1`] = `
+[
+  "meta 74LS365|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Hex Buffer with Tri-State Outputs (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS365 Demo|400x350|devices=5|connections=6 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case0 {1A=1,G1=0,G2=0} -> 0:{1Y=1,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case1 {1A=0,G1=0,G2=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case2 {1A=1,G1=1,G2=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case3 {1A=1,G1=0,G2=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS366 1`] = `
+[
+  "meta 74LS366|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Hex Inverting Buffer with Tri-State Outputs (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS366 Demo|400x350|devices=5|connections=6 tests truthTable=4",
+  "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "false 0:{1Y=1,2Y=1,3Y=1,4Y=1,5Y=1,6Y=1}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case0 {1A=1,G1=0,G2=0} -> 0:{1Y=0,2Y=1,3Y=1,4Y=1,5Y=1,6Y=1}|{}",
+  "case1 {1A=0,G1=0,G2=0} -> 0:{1Y=1,2Y=1,3Y=1,4Y=1,5Y=1,6Y=1}|{}",
+  "case2 {1A=1,G1=1,G2=0} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case3 {1A=1,G1=0,G2=1} -> 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS367 1`] = `
+[
+  "meta 74LS367|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Hex Buffer with Tri-State (4+2 Enables) (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS367 Demo|400x350|devices=5|connections=5 tests truthTable=4",
+  "empty 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "null 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "false 0:{1Y1=0,1Y2=0,1Y3=0,1Y4=0,2Y1=0,2Y2=0}|{}",
+  "true 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "case0 {1A1=1,1G=0} -> 0:{1Y1=1,1Y2=U,1Y3=U,1Y4=U,2Y1=Z,2Y2=Z}|{}",
+  "case1 {1A1=1,1G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "case2 {2A1=0,2G=0} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=0,2Y2=U}|{}",
+  "case3 {2A1=1,2G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS368 1`] = `
+[
+  "meta 74LS368|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Hex Inverting Buffer with Tri-State (4+2 Enables) (16-pin DIP)",
+  "state U config U",
+  "showcase 74LS368 Demo|400x350|devices=5|connections=5 tests truthTable=4",
+  "empty 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "null 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "false 0:{1Y1=1,1Y2=1,1Y3=1,1Y4=1,2Y1=1,2Y2=1}|{}",
+  "true 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "case0 {1A1=1,1G=0} -> 0:{1Y1=0,1Y2=1,1Y3=1,1Y4=1,2Y1=Z,2Y2=Z}|{}",
+  "case1 {1A1=0,1G=0} -> 0:{1Y1=1,1Y2=1,1Y3=1,1Y4=1,2Y1=Z,2Y2=Z}|{}",
+  "case2 {1A1=1,1G=1} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=Z,2Y2=Z}|{}",
+  "case3 {2A1=1,2G=0} -> 0:{1Y1=Z,1Y2=Z,1Y3=Z,1Y4=Z,2Y1=0,2Y2=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS373 1`] = `
+[
+  "meta 74LS373|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Octal Transparent Latch with Tri-State (20-pin DIP)",
+  "state {latch=0} config U",
+  "showcase 74LS373 Demo|450x450|devices=8|connections=10 tests sequences=3",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS374 1`] = `
+[
+  "meta 74LS374|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Octal D-Type Flip-Flop with Tri-State (20-pin DIP)",
+  "state {prevClk=0,register=0} config U",
+  "showcase 74LS374 Demo|450x450|devices=8|connections=10 tests sequences=2",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,register=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS375 1`] = `
+[
+  "meta 74LS375|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad Bistable Latch (16-pin DIP)",
+  "state {q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS375 Demo|400x380|devices=5|connections=5 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=1,1QN=0,2Q=1,2QN=0,3Q=1,3QN=0,4Q=1,4QN=0}|{q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS376 1`] = `
+[
+  "meta 74LS376|74xx-registers|basic=0|ttl=1|fanout=10|role=-|Quad J-K Flip-Flop with Common Clock/Clear (16-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS376 Demo|400x350|devices=7|connections=10 tests sequences=4",
+  "empty 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=1,2Q=1,3Q=1,4Q=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS377 1`] = `
+[
+  "meta 74LS377|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Octal D-Type Flip-Flop with Enable (20-pin DIP)",
+  "state {latch=0,prevClk=0} config U",
+  "showcase 74LS377 Demo|450x450|devices=8|connections=10 tests sequences=2",
+  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0,prevClk=0}",
+  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0,prevClk=0}",
+  "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0,prevClk=0}",
+  "true 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0,prevClk=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS378 1`] = `
+[
+  "meta 74LS378|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Hex D-Type Flip-Flops with Enable (16-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0} config U",
+  "showcase 74LS378 Demo|400x380|devices=6|connections=6 tests sequences=2",
+  "empty 0:{1Q=0,2Q=0,3Q=0,4Q=0,5Q=0,6Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0}",
+  "null 0:{1Q=0,2Q=0,3Q=0,4Q=0,5Q=0,6Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0}",
+  "false 0:{1Q=0,2Q=0,3Q=0,4Q=0,5Q=0,6Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0}",
+  "true 0:{1Q=0,2Q=0,3Q=0,4Q=0,5Q=0,6Q=0}|{prevClk=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS379 1`] = `
+[
+  "meta 74LS379|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad D-Type Flip-Flops with Enable (16-pin DIP)",
+  "state {prevClk=0,q1=0,q2=0,q3=0,q4=0} config U",
+  "showcase 74LS379 Demo|400x380|devices=6|connections=6 tests sequences=2",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{prevClk=0,q1=0,q2=0,q3=0,q4=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS381 1`] = `
+[
+  "meta 74LS381|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit ALU/Function Generator (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS381 Demo|400x400|devices=5|connections=7 tests truthTable=7",
+  "empty 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
+  "null 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
+  "false 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
+  "true 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=1}|{}",
+  "case0 {A0=1,A1=1,B0=1,B1=1,CN=0,S0=0,S1=0,S2=0} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
+  "case1 {A0=0,A1=0,B0=0,B1=0,CN=0,S0=1,S1=1,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=0}|{}",
+  "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,P=0}|{}",
+  "case3 {A0=1,A1=1,A2=1,A3=1,B0=1,B1=0,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=1,F0=0,F1=0,F2=0,F3=0,G=0,P=1}|{}",
+  "case4 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=1,S2=1} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,P=0}|{}",
+  "case5 {A0=0,A1=1,A2=0,A3=1,B0=1,B1=0,B2=1,B3=0,CN=0,S0=1,S1=0,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=1}|{}",
+  "case6 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=0,S2=1} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=0,G=0,P=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS382 1`] = `
+[
+  "meta 74LS382|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit ALU with Overflow (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS382 Demo|400x400|devices=5|connections=7 tests truthTable=7",
+  "empty 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,OVR=0}|{}",
+  "null 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,OVR=0}|{}",
+  "false 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,OVR=0}|{}",
+  "true 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,OVR=0}|{}",
+  "case0 {A0=1,A1=1,B0=1,B1=1,CN=0,S0=0,S1=0,S2=0} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,OVR=0}|{}",
+  "case1 {A0=0,A1=0,B0=0,B1=0,CN=0,S0=1,S1=1,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,OVR=0}|{}",
+  "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,OVR=1}|{}",
+  "case3 {A0=1,A1=1,A2=1,A3=1,B0=1,B1=0,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=1,F0=0,F1=0,F2=0,F3=0,G=0,OVR=0}|{}",
+  "case4 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=1,S2=1} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,OVR=0}|{}",
+  "case5 {A0=0,A1=1,A2=0,A3=1,B0=1,B1=0,B2=1,B3=0,CN=0,S0=1,S1=0,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,OVR=0}|{}",
+  "case6 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=0,S2=1} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=0,G=0,OVR=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS390 1`] = `
+[
+  "meta 74LS390|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Dual Decade Counter (16-pin DIP)",
+  "state {countB1=0,countB2=0,prevClkA1=0,prevClkA2=0,prevClkB1=0,prevClkB2=0,qa1=0,qa2=0} config U",
+  "showcase 74LS390 Demo|400x380|devices=7|connections=7 tests sequences=3",
+  "empty 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{countB1=0,countB2=0,prevClkA1=0,prevClkA2=0,prevClkB1=0,prevClkB2=0,qa1=0,qa2=0}",
+  "null 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{countB1=0,countB2=0,prevClkA1=0,prevClkA2=0,prevClkB1=0,prevClkB2=0,qa1=0,qa2=0}",
+  "false 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{countB1=0,countB2=0,prevClkA1=0,prevClkA2=0,prevClkB1=0,prevClkB2=0,qa1=0,qa2=0}",
+  "true 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{countB1=0,countB2=0,prevClkA1=0,prevClkA2=0,prevClkB1=0,prevClkB2=0,qa1=0,qa2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS393 1`] = `
+[
+  "meta 74LS393|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Dual 4-Bit Binary Counter (14-pin DIP)",
+  "state {count1=0,count2=0,prevA1=0,prevA2=0} config U",
+  "showcase 74LS393 Demo|400x350|devices=7|connections=6 tests sequences=3",
+  "empty 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevA1=0,prevA2=0}",
+  "null 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevA1=0,prevA2=0}",
+  "false 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevA1=0,prevA2=0}",
+  "true 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevA1=0,prevA2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS399 1`] = `
+[
+  "meta 74LS399|74xx-registers|basic=0|ttl=1|fanout=10|role=-|Quad 2-Input Multiplexer with Storage (16-pin DIP)",
+  "state {prevClk=0,qa=0,qb=0,qc=0,qd=0} config U",
+  "showcase 74LS399 Demo|400x380|devices=5|connections=5 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0}|{prevClk=0,qa=0,qb=0,qc=0,qd=0}",
+  "true 0:{QA=1,QB=1,QC=1,QD=1}|{prevClk=0,qa=0,qb=0,qc=0,qd=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS465 1`] = `
+[
+  "meta 74LS465|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Buffer with Tri-State (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS465 Demo|400x400|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "null 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "false 0:{Y1=0,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "true 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case0 {A1=1,G1=0,G2=0} -> 0:{Y1=1,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "case1 {A1=0,G1=0,G2=0} -> 0:{Y1=0,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "case2 {A1=1,G1=1,G2=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case3 {A1=1,G1=0,G2=1} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS466 1`] = `
+[
+  "meta 74LS466|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Inverting Buffer with Tri-State (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS466 Demo|400x400|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "null 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "false 0:{Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1}|{}",
+  "true 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case0 {A1=1,G1=0,G2=0} -> 0:{Y1=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1}|{}",
+  "case1 {A1=0,G1=0,G2=0} -> 0:{Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1}|{}",
+  "case2 {A1=1,G1=1,G2=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case3 {A1=1,G1=0,G2=1} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS467 1`] = `
+[
+  "meta 74LS467|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Buffer Tri-State Split Enable (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS467 Demo|400x400|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "null 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "false 0:{Y1=0,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "true 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case0 {A1=1,G1A=0,G2A=0} -> 0:{Y1=1,Y2=0,Y3=0,Y4=0,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case1 {A1=1,G1A=1,G2A=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case2 {A5=1,G1B=0,G2B=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=1,Y6=0,Y7=0,Y8=0}|{}",
+  "case3 {A5=1,G1B=1,G2B=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS468 1`] = `
+[
+  "meta 74LS468|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Inverting Buffer Tri-State Split Enable (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS468 Demo|400x400|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "null 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "false 0:{Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1}|{}",
+  "true 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case0 {A1=1,G1A=0,G2A=0} -> 0:{Y1=0,Y2=1,Y3=1,Y4=1,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case1 {A1=0,G1A=0,G2A=0} -> 0:{Y1=1,Y2=1,Y3=1,Y4=1,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case2 {A1=1,G1A=1,G2A=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case3 {A5=1,G1B=0,G2B=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=0,Y6=1,Y7=1,Y8=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS490 1`] = `
+[
+  "meta 74LS490|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Dual Decade Counter (16-pin DIP)",
+  "state {count1=0,count2=0,prevClk1=0,prevClk2=0} config U",
+  "showcase 74LS490 Demo|400x380|devices=5|connections=5 tests sequences=3",
+  "empty 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevClk1=0,prevClk2=0}",
+  "null 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevClk1=0,prevClk2=0}",
+  "false 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevClk1=0,prevClk2=0}",
+  "true 0:{1QA=0,1QB=0,1QC=0,1QD=0,2QA=0,2QB=0,2QC=0,2QD=0}|{count1=0,count2=0,prevClk1=0,prevClk2=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS533 1`] = `
+[
+  "meta 74LS533|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Transparent Latch Inverted Tri-State (20-pin DIP)",
+  "state {latch=0} config U",
+  "showcase 74LS533 Demo|400x400|devices=6|connections=8 tests sequences=3",
+  "empty 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
+  "null 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
+  "false 0:{Q0=1,Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1,Q7=1}|{latch=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS534 1`] = `
+[
+  "meta 74LS534|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal D Flip-Flop Inverted Tri-State (20-pin DIP)",
+  "state {prevClk=0,q=0} config U",
+  "showcase 74LS534 Demo|400x400|devices=6|connections=8 tests sequences=3",
+  "empty 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,q=0}",
+  "null 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,q=0}",
+  "false 0:{Q0=1,Q1=1,Q2=1,Q3=1,Q4=1,Q5=1,Q6=1,Q7=1}|{prevClk=0,q=0}",
+  "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,q=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS541 1`] = `
+[
+  "meta 74LS541|74xx-buffers|basic=0|ttl=1|fanout=10|role=-|Octal Buffer/Line Driver Tri-State (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS541 Demo|400x400|devices=5|connections=8 tests truthTable=4",
+  "empty 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "null 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "false 0:{Y1=0,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "true 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case0 {A1=1,G1=0,G2=0} -> 0:{Y1=1,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "case1 {A1=0,G1=0,G2=0} -> 0:{Y1=0,Y2=0,Y3=0,Y4=0,Y5=0,Y6=0,Y7=0,Y8=0}|{}",
+  "case2 {A1=1,G1=1,G2=0} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+  "case3 {A1=1,G1=0,G2=1} -> 0:{Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS595 1`] = `
+[
+  "meta 74LS595|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Shift Register with Output Latch (16-pin DIP)",
+  "state {prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0} config U",
+  "showcase 74LS595 Demo|450x400|devices=9|connections=9 tests sequences=3",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
+  "true 0:{QA=Z,QB=Z,QC=Z,QD=Z,QE=Z,QF=Z,QG=Z,QH=Z,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS630 1`] = `
+[
+  "meta 74LS630|74xx-special|basic=0|ttl=1|fanout=10|role=-|16-Bit Error Detection and Correction (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS630 Demo|400x380|devices=4|connections=3 tests truthTable=3",
+  "empty 0:{S=0,SER=0}|{}",
+  "null 0:{S=0,SER=0}|{}",
+  "false 0:{S=0,SER=0}|{}",
+  "true 0:{S=0,SER=0}|{}",
+  "case0 {D0=1,D1=1,D2=0,D3=0} -> 0:{S=0,SER=0}|{}",
+  "case1 {D0=1,D1=0,D2=0,D3=0} -> 0:{S=1,SER=1}|{}",
+  "case2 {D0=0,D1=0,D2=0,D3=0} -> 0:{S=0,SER=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS636 1`] = `
+[
+  "meta 74LS636|74xx-special|basic=0|ttl=1|fanout=10|role=-|8-Bit Error Detection and Correction (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS636 Demo|400x380|devices=4|connections=3 tests truthTable=3",
+  "empty 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
+  "null 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
+  "false 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
+  "true 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DEF=Z,SEF=Z}|{}",
+  "case0 {DB0=1,DB1=0,OE=0} -> 0:{CB0=1,CB1=1,CB2=0,CB3=0,CB4=1,DEF=0,SEF=0}|{}",
+  "case1 {DB0=0,DB1=0,OE=0} -> 0:{CB0=0,CB1=0,CB2=0,CB3=0,CB4=0,DEF=0,SEF=0}|{}",
+  "case2 {DB0=1,OE=1} -> 0:{CB0=Z,CB1=Z,CB2=Z,CB3=Z,CB4=Z,DEF=Z,SEF=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS670 1`] = `
+[
+  "meta 74LS670|74xx-memory|basic=0|ttl=1|fanout=10|role=-|4x4 Register File Tri-State (16-pin DIP)",
+  "state {reg0=0,reg1=0,reg2=0,reg3=0} config U",
+  "showcase 74LS670 Demo|400x380|devices=5|connections=8 tests sequences=3",
+  "empty 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "null 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "false 0:{Q1=0,Q2=0,Q3=0,Q4=0}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+  "true 0:{Q1=Z,Q2=Z,Q3=Z,Q4=Z}|{reg0=0,reg1=0,reg2=0,reg3=0}",
+]
+`;
+
+exports[`74xx behaviour 74LS682 1`] = `
+[
+  "meta 74LS682|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|8-Bit Magnitude Comparator (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS682 Demo|400x400|devices=5|connections=10 tests truthTable=3",
+  "empty 0:{PEQ=0,PGT=1}|{}",
+  "null 0:{PEQ=0,PGT=1}|{}",
+  "false 0:{PEQ=0,PGT=1}|{}",
+  "true 0:{PEQ=0,PGT=1}|{}",
+  "case0 {P0=1,P1=0,Q0=1,Q1=0} -> 0:{PEQ=0,PGT=1}|{}",
+  "case1 {P0=1,P1=0,Q0=0,Q1=0} -> 0:{PEQ=1,PGT=0}|{}",
+  "case2 {P0=0,P1=0,Q0=1,Q1=0} -> 0:{PEQ=1,PGT=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS684 1`] = `
+[
+  "meta 74LS684|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|8-Bit Magnitude Comparator (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS684 Demo|400x400|devices=5|connections=10 tests truthTable=3",
+  "empty 0:{PEQ=0,PGT=1}|{}",
+  "null 0:{PEQ=0,PGT=1}|{}",
+  "false 0:{PEQ=0,PGT=1}|{}",
+  "true 0:{PEQ=0,PGT=1}|{}",
+  "case0 {P0=1,P1=0,Q0=1,Q1=0} -> 0:{PEQ=0,PGT=1}|{}",
+  "case1 {P0=1,P1=0,Q0=0,Q1=0} -> 0:{PEQ=1,PGT=0}|{}",
+  "case2 {P0=0,P1=0,Q0=1,Q1=0} -> 0:{PEQ=1,PGT=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS685 1`] = `
+[
+  "meta 74LS685|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|8-Bit Magnitude Comparator Open Collector (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS685 Demo|400x400|devices=5|connections=10 tests truthTable=3",
+  "empty 0:{PEQ=0,PGT=Z}|{}",
+  "null 0:{PEQ=0,PGT=Z}|{}",
+  "false 0:{PEQ=0,PGT=Z}|{}",
+  "true 0:{PEQ=0,PGT=Z}|{}",
+  "case0 {P0=1,P1=0,Q0=1,Q1=0} -> 0:{PEQ=0,PGT=Z}|{}",
+  "case1 {P0=1,P1=0,Q0=0,Q1=0} -> 0:{PEQ=Z,PGT=0}|{}",
+  "case2 {P0=0,P1=0,Q0=1,Q1=0} -> 0:{PEQ=Z,PGT=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS688 1`] = `
+[
+  "meta 74LS688|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|8-Bit Identity Comparator (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS688 Demo|450x400|devices=5|connections=10 tests truthTable=3",
+  "empty 0:{P=Q=0}|{}",
+  "null 0:{P=Q=0}|{}",
+  "false 0:{P=Q=0}|{}",
+  "true 0:{P=Q=1}|{}",
+  "case0 {G=0,P0=1,P1=0,Q0=1,Q1=0} -> 0:{P=Q=0}|{}",
+  "case1 {G=0,P0=1,P1=0,Q0=0,Q1=0} -> 0:{P=Q=1}|{}",
+  "case2 {G=1,P0=1,Q0=1} -> 0:{P=Q=1}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS689 1`] = `
+[
+  "meta 74LS689|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|8-Bit Identity Comparator Open Collector (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS689 Demo|400x400|devices=5|connections=10 tests truthTable=3",
+  "empty 0:{PEQ=Z}|{}",
+  "null 0:{PEQ=Z}|{}",
+  "false 0:{PEQ=0}|{}",
+  "true 0:{PEQ=Z}|{}",
+  "case0 {G=0,P0=1,P1=0,Q0=1,Q1=0} -> 0:{PEQ=0}|{}",
+  "case1 {G=0,P0=1,P1=0,Q0=0,Q1=0} -> 0:{PEQ=Z}|{}",
+  "case2 {G=1,P0=1,Q0=1} -> 0:{PEQ=Z}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS871 1`] = `
+[
+  "meta 74LS871|74xx-memory|basic=0|ttl=1|fanout=10|role=-|4-Bit Identity Comparator with Enable (20-pin DIP)",
+  "state U config U",
+  "showcase 74LS871 Demo|400x380|devices=4|connections=4 tests truthTable=3",
+  "empty 0:{PEQ=1}|{}",
+  "null 0:{PEQ=1}|{}",
+  "false 0:{PEQ=1}|{}",
+  "true 0:{PEQ=0}|{}",
+  "case0 {EN=0,P0=1,P1=0,Q0=1,Q1=0} -> 0:{PEQ=1}|{}",
+  "case1 {EN=0,P0=1,P1=0,Q0=0,Q1=0} -> 0:{PEQ=0}|{}",
+  "case2 {EN=1,P0=1,Q0=1} -> 0:{PEQ=0}|{}",
+]
+`;
+
+exports[`74xx behaviour 74LS873 1`] = `
+[
+  "meta 74LS873|74xx-memory|basic=0|ttl=1|fanout=10|role=-|8-Bit Transparent Latch with Parity (24-pin DIP)",
+  "state {q0=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0,q7=0} config U",
+  "showcase 74LS873 Demo|400x440|devices=4|connections=4 tests sequences=3",
+  "empty 0:{PO=0,Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{q0=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0,q7=0}",
+  "null 0:{PO=0,Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{q0=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0,q7=0}",
+  "false 0:{PO=0,Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{q0=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0,q7=0}",
+  "true 0:{PO=Z,Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{q0=0,q1=0,q2=0,q3=0,q4=0,q5=0,q6=0,q7=0}",
+]
+`;
