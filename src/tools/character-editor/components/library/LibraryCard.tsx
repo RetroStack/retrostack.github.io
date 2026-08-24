@@ -21,10 +21,10 @@
 import { useMemo, useState } from "react";
 import { CharacterPreview } from "../character/CharacterPreview";
 import { NotesPreviewModal } from "./NotesPreviewModal";
-import { LibraryCardBase } from "@/core/components/library/LibraryCardBase";
-import { LibraryCardCompactBase } from "@/core/components/library/LibraryCardCompactBase";
-import { LibraryCardEmptyBase } from "@/core/components/library/LibraryCardEmptyBase";
-import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/components/library/types";
+import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
+import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";
+import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
+import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import { formatSize } from "@/tools/character-editor/lib/utils";

@@ -17,7 +17,7 @@
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { SadFaceIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
-import { LibraryGridSkeleton, LibraryListSkeleton } from "@/core/components/library/LibraryGridBase";
+import { LibraryGridSkeleton, LibraryListSkeleton } from "@/core/library/components/LibraryGridBase";
 
 /**
  * View mode options

@@ -20,7 +20,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { MultiSelectDropdown } from "@/core/components/MultiSelectDropdown";
-import { LibraryFiltersBase, LibraryFiltersCompactBase } from "@/core/components/library/LibraryFiltersBase";
+import { LibraryFiltersBase, LibraryFiltersCompactBase } from "@/core/library/components/LibraryFiltersBase";
 import {
   PAGE_SIZE_OPTIONS,
   type PageSize,

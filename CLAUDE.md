@@ -45,7 +45,7 @@ src/
 │           └── page.tsx    # Imports view from src/tools/
 │
 ├── core/                   # SHARED code (reusable across entire app)
-│   ├── components/         # Reusable UI primitives (Button, Modal, icons/, library/)
+│   ├── components/         # Reusable UI primitives (Button, Modal, icons/)
 │   ├── editor/             # Editor system (co-located layout, sections, components, hooks, lib)
 │   │   ├── layout/         # EditorPageLayout + large/small-screen compositions
 │   │   ├── sections/       # EditorDocumentHeader, EditorHistorySlider, EditorStatusBar

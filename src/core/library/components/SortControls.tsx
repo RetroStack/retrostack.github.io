@@ -4,7 +4,7 @@
  * Shared sort controls for library views.
  * Includes sort field dropdown and direction toggle.
  *
- * @module components/ui/library/SortControls
+ * @module core/library/components/SortControls
  */
 "use client";
 

@@ -4,7 +4,7 @@
  * Shared view mode toggle for library views.
  * Switches between grid and list view modes.
  *
- * @module components/ui/library/ViewModeToggle
+ * @module core/library/components/ViewModeToggle
  */
 "use client";
 

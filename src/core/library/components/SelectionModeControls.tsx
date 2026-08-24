@@ -5,7 +5,7 @@
  * Includes Select button for entering selection mode and
  * Select All, Cancel, Delete buttons when in selection mode.
  *
- * @module components/ui/library/SelectionModeControls
+ * @module core/library/components/SelectionModeControls
  */
 "use client";
 

@@ -4,13 +4,13 @@
  * Generic compact card component for displaying library items in list view or dialogs.
  * Used as a base for tool-specific compact library cards.
  *
- * @module components/ui/library/LibraryCardCompactBase
+ * @module core/library/components/LibraryCardCompactBase
  */
 "use client";
 
 import { CheckmarkIcon, PinIcon, PinOutlineIcon } from "@/core/components/icons/StatusIcons";
 import { DeleteIcon } from "@/core/components/icons/ActionIcons";
-import type { LibraryItemBase, LibraryCardCompactBaseProps } from "./types";
+import type { LibraryItemBase, LibraryCardCompactBaseProps } from "@/core/library/lib/types";
 
 /**
  * Base compact card component for list views and selection dialogs

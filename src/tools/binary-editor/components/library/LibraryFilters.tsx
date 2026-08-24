@@ -19,7 +19,7 @@
 
 import { useCallback, useMemo } from "react";
 import { MultiSelectDropdown } from "@/core/components/MultiSelectDropdown";
-import { LibraryFiltersBase } from "@/core/components/library/LibraryFiltersBase";
+import { LibraryFiltersBase } from "@/core/library/components/LibraryFiltersBase";
 import type { DocumentOrigin } from "@/tools/binary-editor/lib/types";
 import {
   type FileSizeRange,

@@ -8,16 +8,16 @@
  * - Collapsible filter grid section (render slot for tool-specific filters)
  * - Results row with count, pagination, sort, view mode, and selection controls
  *
- * @module components/ui/library/LibraryFiltersBase
+ * @module core/library/components/LibraryFiltersBase
  */
 "use client";
 
 import { type ReactNode, useCallback } from "react";
 import { SearchIcon, CloseIcon, FilterIcon } from "@/core/components/icons/UIIcons";
-import { PaginationControls } from "@/core/components/library/PaginationControls";
-import { SortControls } from "@/core/components/library/SortControls";
-import { SelectionModeControls } from "@/core/components/library/SelectionModeControls";
-import { ViewModeToggle } from "@/core/components/library/ViewModeToggle";
+import { PaginationControls } from "@/core/library/components/PaginationControls";
+import { SortControls } from "@/core/library/components/SortControls";
+import { SelectionModeControls } from "@/core/library/components/SelectionModeControls";
+import { ViewModeToggle } from "@/core/library/components/ViewModeToggle";
 import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
 
 /**

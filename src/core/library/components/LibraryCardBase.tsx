@@ -4,14 +4,14 @@
  * Generic card component for displaying library items.
  * Used as a base for tool-specific library cards (character sets, binary documents, etc.)
  *
- * @module components/ui/library/LibraryCardBase
+ * @module core/library/components/LibraryCardBase
  */
 "use client";
 
 import { OverflowMenu } from "@/core/components/OverflowMenu";
 import { CheckmarkIcon, PinIcon } from "@/core/components/icons/StatusIcons";
 import { formatRelativeTime, formatDateWithTime } from "@/core/lib/utils/formatting";
-import type { LibraryItemBase, LibraryCardBaseProps } from "./types";
+import type { LibraryItemBase, LibraryCardBaseProps } from "@/core/library/lib/types";
 
 /**
  * Base card component for displaying items in a library grid

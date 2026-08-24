@@ -4,7 +4,7 @@
  * Shared pagination controls for library views.
  * Includes page size selector and page navigation buttons.
  *
- * @module components/ui/library/PaginationControls
+ * @module core/library/components/PaginationControls
  */
 "use client";
 

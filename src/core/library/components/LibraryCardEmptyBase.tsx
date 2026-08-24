@@ -4,11 +4,11 @@
  * Generic empty state card for library views.
  * Displays a call to action when no items exist or to add new items.
  *
- * @module components/ui/library/LibraryCardEmptyBase
+ * @module core/library/components/LibraryCardEmptyBase
  */
 "use client";
 
-import type { LibraryCardEmptyBaseProps } from "./types";
+import type { LibraryCardEmptyBaseProps } from "@/core/library/lib/types";
 
 /**
  * Base empty state card component for libraries

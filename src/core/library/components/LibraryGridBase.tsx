@@ -10,7 +10,7 @@
  *
  * Uses render props pattern to allow tool-specific card rendering.
  *
- * @module components/ui/library/LibraryGridBase
+ * @module core/library/components/LibraryGridBase
  */
 "use client";
 

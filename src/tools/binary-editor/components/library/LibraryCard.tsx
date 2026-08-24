@@ -18,10 +18,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { LibraryCardBase } from "@/core/components/library/LibraryCardBase";
-import { LibraryCardCompactBase } from "@/core/components/library/LibraryCardCompactBase";
-import { LibraryCardEmptyBase } from "@/core/components/library/LibraryCardEmptyBase";
-import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/components/library/types";
+import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
+import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";
+import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
+import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
