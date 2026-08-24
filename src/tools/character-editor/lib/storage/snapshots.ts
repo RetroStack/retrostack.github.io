@@ -5,6 +5,7 @@
  * Snapshots allow users to save multiple versions of their work.
  */
 
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { Character, CharacterSetConfig, generateId } from "../types";
 import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "../import/binary";
 import { getSharedDatabase } from "./storage";
@@ -87,18 +88,9 @@ export async function saveSnapshot(snapshot: Snapshot): Promise<void> {
     );
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(SNAPSHOTS_STORE);
-    store.put(snapshot);
-
-    // Commit, not request success: a request that succeeds can still be rolled
-    // back when the transaction aborts.
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("Snapshot save aborted before it was committed"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to save snapshot"));
-  });
+  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(SNAPSHOTS_STORE).put(snapshot);
+  await promisifyTransaction(transaction, "Snapshot save");
 }
 
 /**
@@ -111,36 +103,22 @@ export async function getSnapshotsForCharacterSet(characterSetId: string): Promi
     return []; // Gracefully return empty if store not available
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([SNAPSHOTS_STORE], "readonly");
-    const store = transaction.objectStore(SNAPSHOTS_STORE);
+  const store = db.transaction([SNAPSHOTS_STORE], "readonly").objectStore(SNAPSHOTS_STORE);
 
-    // Check if the index exists - if not, fall back to manual filtering
-    let request: IDBRequest<Snapshot[]>;
-    if (store.indexNames.contains("by-character-set")) {
-      const index = store.index("by-character-set");
-      request = index.getAll(characterSetId);
-    } else {
-      // Fallback: get all and filter manually
-      console.warn("Snapshots index 'by-character-set' not found, using fallback query");
-      request = store.getAll() as IDBRequest<Snapshot[]>;
-    }
-
-    request.onsuccess = () => {
-      let snapshots = request.result as Snapshot[];
-      // Filter by characterSetId if we used the fallback
-      if (!store.indexNames.contains("by-character-set")) {
-        snapshots = snapshots.filter((s) => s.characterSetId === characterSetId);
-      }
-      // Sort by created date, newest first
-      snapshots.sort((a, b) => b.createdAt - a.createdAt);
-      resolve(snapshots);
-    };
-
-    request.onerror = () => {
-      reject(new Error("Failed to get snapshots"));
-    };
-  });
+  // Check if the index exists - if not, fall back to manual filtering
+  const hasIndex = store.indexNames.contains("by-character-set");
+  if (!hasIndex) {
+    console.warn("Snapshots index 'by-character-set' not found, using fallback query");
+  }
+  const request = (hasIndex ? store.index("by-character-set").getAll(characterSetId) : store.getAll()) as IDBRequest<Snapshot[]>;
+  let snapshots = await promisifyRequest(request);
+  // Filter by characterSetId if we used the fallback
+  if (!hasIndex) {
+    snapshots = snapshots.filter((s) => s.characterSetId === characterSetId);
+  }
+  // Sort by created date, newest first
+  snapshots.sort((a, b) => b.createdAt - a.createdAt);
+  return snapshots;
 }
 
 /**
@@ -152,19 +130,8 @@ export async function getSnapshotById(id: string): Promise<Snapshot | null> {
     return null;
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([SNAPSHOTS_STORE], "readonly");
-    const store = transaction.objectStore(SNAPSHOTS_STORE);
-    const request = store.get(id);
-
-    request.onsuccess = () => {
-      resolve(request.result || null);
-    };
-
-    request.onerror = () => {
-      reject(new Error("Failed to get snapshot"));
-    };
-  });
+  const store = db.transaction([SNAPSHOTS_STORE], "readonly").objectStore(SNAPSHOTS_STORE);
+  return (await promisifyRequest(store.get(id))) || null;
 }
 
 /**
@@ -176,18 +143,9 @@ export async function deleteSnapshot(id: string): Promise<void> {
     throw new Error("Snapshots not available. Please refresh the page.");
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(SNAPSHOTS_STORE);
-    store.delete(id);
-
-    // Commit, not request success: a request that succeeds can still be rolled
-    // back when the transaction aborts.
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("Snapshot delete aborted before it was committed"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to delete snapshot"));
-  });
+  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(SNAPSHOTS_STORE).delete(id);
+  await promisifyTransaction(transaction, "Snapshot delete");
 }
 
 /**
@@ -220,18 +178,9 @@ export async function renameSnapshot(id: string, newName: string): Promise<void>
     name: newName,
   };
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(SNAPSHOTS_STORE);
-    store.put(updatedSnapshot);
-
-    // Commit, not request success: a request that succeeds can still be rolled
-    // back when the transaction aborts.
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("Snapshot rename aborted before it was committed"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to rename snapshot"));
-  });
+  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(SNAPSHOTS_STORE).put(updatedSnapshot);
+  await promisifyTransaction(transaction, "Snapshot rename");
 }
 
 /**

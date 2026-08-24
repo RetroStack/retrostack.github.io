@@ -10,6 +10,7 @@
 import { BINARY_EDITOR_SNAPSHOTS_STORE, MAX_SNAPSHOTS_PER_DOCUMENT } from "./keys";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { openSharedDatabase } from "@/core/lib/storage/database";
 
 /**
@@ -137,34 +138,20 @@ export async function getSnapshotsForDocument(documentId: string): Promise<Binar
     return [];
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+  const store = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly").objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
 
-    // The only unguarded index read in the codebase. If the index is missing -
-    // which is exactly what a database left behind by an older schema looks
-    // like - store.index() throws NotFoundError synchronously, and
-    // NotFoundError is correctly not treated as corruption, so it surfaced as
-    // an unhandled rejection rather than anything the user could act on. The
-    // character editor's equivalent read has always had this guard.
-    const request = store.indexNames.contains("by-documentId")
-      ? store.index("by-documentId").getAll(documentId)
-      : store.getAll();
-
-    request.onsuccess = () => {
-      const all = request.result as BinarySnapshot[];
-      const snapshots = store.indexNames.contains("by-documentId")
-        ? all
-        : all.filter((snapshot) => snapshot.documentId === documentId);
-      // Sort by created date, newest first
-      snapshots.sort((a, b) => b.createdAt - a.createdAt);
-      resolve(snapshots);
-    };
-
-    request.onerror = () => {
-      reject(new Error("Failed to get snapshots"));
-    };
-  });
+  // The only unguarded index read in the codebase. If the index is missing -
+  // which is exactly what a database left behind by an older schema looks
+  // like - store.index() throws NotFoundError synchronously, and
+  // NotFoundError is correctly not treated as corruption, so it surfaced as
+  // an unhandled rejection rather than anything the user could act on. The
+  // character editor's equivalent read has always had this guard.
+  const hasIndex = store.indexNames.contains("by-documentId");
+  const all = (await promisifyRequest(hasIndex ? store.index("by-documentId").getAll(documentId) : store.getAll())) as BinarySnapshot[];
+  const snapshots = hasIndex ? all : all.filter((snapshot) => snapshot.documentId === documentId);
+  // Sort by created date, newest first
+  snapshots.sort((a, b) => b.createdAt - a.createdAt);
+  return snapshots;
 }
 
 /**
@@ -178,19 +165,8 @@ export async function getSnapshotById(id: string): Promise<BinarySnapshot | null
     return null;
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const request = store.get(id);
-
-    request.onsuccess = () => {
-      resolve(request.result || null);
-    };
-
-    request.onerror = () => {
-      reject(new Error("Failed to get snapshot"));
-    };
-  });
+  const store = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly").objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
+  return (await promisifyRequest(store.get(id))) || null;
 }
 
 /**
@@ -214,14 +190,9 @@ export async function saveSnapshot(snapshot: BinarySnapshot): Promise<void> {
     );
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const request = store.put(snapshot);
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to save snapshot"));
-  });
+  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).put(snapshot);
+  await promisifyTransaction(transaction, "Snapshot save");
 }
 
 /**
@@ -237,14 +208,9 @@ export async function deleteSnapshot(id: string): Promise<void> {
     throw new Error("Snapshots store not available. Please refresh the page.");
   }
 
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const request = store.delete(id);
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to delete snapshot"));
-  });
+  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).delete(id);
+  await promisifyTransaction(transaction, "Snapshot delete");
 }
 
 /**
@@ -281,14 +247,9 @@ export async function renameSnapshot(id: string, newName: string): Promise<void>
     name: newName,
   };
 
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-    const store = transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-    const request = store.put(updatedSnapshot);
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to rename snapshot"));
-  });
+  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
+  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).put(updatedSnapshot);
+  await promisifyTransaction(transaction, "Snapshot rename");
 }
 
 /**

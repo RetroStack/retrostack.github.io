@@ -7,6 +7,7 @@
  * @module lib/storage/database
  */
 
+import { promisifyTransaction } from "@/core/lib/storage/idb";
 import {
   SHARED_DB_CONFIG,
   CHARACTER_EDITOR_STORES,
@@ -457,16 +458,11 @@ export async function clearStores(names: readonly string[]): Promise<void> {
   const present = names.filter((name) => db.objectStoreNames.contains(name));
   if (present.length === 0) return;
 
-  await new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction(present, "readwrite");
-    for (const name of present) {
-      transaction.objectStore(name).clear();
-    }
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("Clear aborted before it was committed"));
-    transaction.onerror = () => reject(transaction.error ?? new Error("Failed to clear stores"));
-  });
+  const transaction = db.transaction(present, "readwrite");
+  for (const name of present) {
+    transaction.objectStore(name).clear();
+  }
+  await promisifyTransaction(transaction, "Clear");
 }
 
 /**

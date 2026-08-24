@@ -10,6 +10,7 @@
 
 import { STORAGE_OK, storageFailure, type StorageResult } from "./storage-result";
 import { triggerDownload } from "@/core/lib/download";
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 
 const STORAGE_PREFIX = "retro-asm-ide:";
 
@@ -220,46 +221,30 @@ export function closeRomDb(): void {
 /** Save ROM data to IndexedDB */
 export async function saveRom(key: string, data: Uint8Array): Promise<void> {
   const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(ROM_STORE, "readwrite");
-    tx.objectStore(ROM_STORE).put(data, key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  const tx = db.transaction(ROM_STORE, "readwrite");
+  tx.objectStore(ROM_STORE).put(data, key);
+  await promisifyTransaction(tx, "ROM save");
 }
 
 /** Delete ROM data from IndexedDB */
 export async function deleteRom(key: string): Promise<void> {
   const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(ROM_STORE, "readwrite");
-    tx.objectStore(ROM_STORE).delete(key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  const tx = db.transaction(ROM_STORE, "readwrite");
+  tx.objectStore(ROM_STORE).delete(key);
+  await promisifyTransaction(tx, "ROM delete");
 }
 
 /** Load ROM data from IndexedDB */
 export async function loadRom(key: string): Promise<Uint8Array | null> {
   const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(ROM_STORE, "readonly");
-    const req = tx.objectStore(ROM_STORE).get(key);
-    req.onsuccess = () => {
-      // Explicit undefined check: a legitimately-stored zero-length ROM is falsy.
-      resolve(req.result === undefined ? null : new Uint8Array(req.result));
-    };
-    req.onerror = () => reject(req.error);
-  });
+  const stored = await promisifyRequest(db.transaction(ROM_STORE, "readonly").objectStore(ROM_STORE).get(key));
+  // Explicit undefined check: a legitimately-stored zero-length ROM is falsy.
+  return stored === undefined ? null : new Uint8Array(stored);
 }
 
 /** List every key currently held in the ROM store. */
 export async function listRomKeys(): Promise<string[]> {
   const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(ROM_STORE, "readonly");
-    const req = tx.objectStore(ROM_STORE).getAllKeys();
-    req.onsuccess = () => resolve(req.result.map(String));
-    req.onerror = () => reject(req.error);
-  });
+  const keys = await promisifyRequest(db.transaction(ROM_STORE, "readonly").objectStore(ROM_STORE).getAllKeys());
+  return keys.map(String);
 }

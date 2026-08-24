@@ -5,6 +5,7 @@
  * Handles CRUD operations, search, and filtering.
  */
 
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { SerializedCharacterSet, generateId, CharacterSetNote } from "../types";
 import {
   DB_NAME,
@@ -319,53 +320,39 @@ class CharacterStorage implements ICharacterSetStorage {
       return this.fallbackGetAll();
     }
 
-    return new Promise((resolve, reject) => {
-      let transaction: IDBTransaction;
-      try {
-        transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readonly");
-      } catch (error) {
-        // Transaction creation failed - likely database corruption
-        if (isCorruptionError(error)) {
-          const message = error instanceof Error ? error.message : "Failed to create transaction";
-          sharedDatabaseCorruption.setCorrupted(message);
-        }
-        reject(new Error("Failed to access database"));
-        return;
+    let transaction: IDBTransaction;
+    try {
+      transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readonly");
+    } catch (error) {
+      // Transaction creation failed - likely database corruption
+      if (isCorruptionError(error)) {
+        const message = error instanceof Error ? error.message : "Failed to create transaction";
+        sharedDatabaseCorruption.setCorrupted(message);
       }
+      throw new Error("Failed to access database");
+    }
 
-      const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      const request = store.getAll();
+    let results: SerializedCharacterSet[];
+    try {
+      results = await promisifyRequest(transaction.objectStore(CHARACTER_EDITOR_STORE_NAME).getAll());
+    } catch (error) {
+      if (isCorruptionError(error)) {
+        const message = error instanceof Error ? error.message : "";
+        sharedDatabaseCorruption.setCorrupted(message || "Failed to read character sets - database may be corrupted.");
+      }
+      throw error;
+    }
 
-      // Handle transaction-level errors
-      transaction.onerror = (event) => {
-        const txError = (event.target as IDBTransaction).error;
-        if (txError && isCorruptionError(txError)) {
-          sharedDatabaseCorruption.setCorrupted(txError.message || "Database read failed - database may be corrupted.");
-        }
-      };
-
-      request.onsuccess = () => {
-        // Sort by pinned first, then by updated date (newest first)
-        const results = request.result as SerializedCharacterSet[];
-        results.sort((a, b) => {
-          // Pinned items come first
-          const aPinned = a.metadata.isPinned ? 1 : 0;
-          const bPinned = b.metadata.isPinned ? 1 : 0;
-          if (aPinned !== bPinned) return bPinned - aPinned;
-          // Then sort by updated date
-          return b.metadata.updatedAt - a.metadata.updatedAt;
-        });
-        resolve(results);
-      };
-
-      request.onerror = (event) => {
-        const error = (event.target as IDBRequest).error;
-        if (error && isCorruptionError(error)) {
-          sharedDatabaseCorruption.setCorrupted(error.message || "Failed to read character sets - database may be corrupted.");
-        }
-        reject(new Error("Failed to get character sets"));
-      };
+    // Sort by pinned first, then by updated date (newest first)
+    results.sort((a, b) => {
+      // Pinned items come first
+      const aPinned = a.metadata.isPinned ? 1 : 0;
+      const bPinned = b.metadata.isPinned ? 1 : 0;
+      if (aPinned !== bPinned) return bPinned - aPinned;
+      // Then sort by updated date
+      return b.metadata.updatedAt - a.metadata.updatedAt;
     });
+    return results;
   }
 
   /**
@@ -379,19 +366,8 @@ class CharacterStorage implements ICharacterSetStorage {
       return sets.find((s) => s.metadata.id === id) || null;
     }
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readonly");
-      const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      const request = store.get(id);
-
-      request.onsuccess = () => {
-        resolve(request.result || null);
-      };
-
-      request.onerror = () => {
-        reject(new Error("Failed to get character set"));
-      };
-    });
+    const store = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readonly").objectStore(CHARACTER_EDITOR_STORE_NAME);
+    return (await promisifyRequest(store.get(id))) || null;
   }
 
   /**
@@ -420,28 +396,16 @@ class CharacterStorage implements ICharacterSetStorage {
       return characterSet.metadata.id;
     }
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
-      const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      store.put(setWithSizeKey);
+    const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
+    transaction.objectStore(CHARACTER_EDITOR_STORE_NAME).put(setWithSizeKey);
 
-      // Resolve on commit, not on the request. A request succeeding only means
-      // it was accepted; the transaction can still abort afterwards - on quota,
-      // on disk error, or when the tab is torn down mid-write. Resolving early
-      // told the editor the save had landed, so it marked the document clean
-      // and cleared the auto-save before the data was durable.
-      transaction.oncomplete = () => {
-        resolve(characterSet.metadata.id);
-      };
-
-      transaction.onabort = () => {
-        reject(transaction.error ?? new Error("Save aborted before it was committed"));
-      };
-
-      transaction.onerror = () => {
-        reject(transaction.error ?? new Error("Failed to save character set"));
-      };
-    });
+    // Resolve on commit, not on the request. A request succeeding only means
+    // it was accepted; the transaction can still abort afterwards - on quota,
+    // on disk error, or when the tab is torn down mid-write. Resolving early
+    // told the editor the save had landed, so it marked the document clean
+    // and cleared the auto-save before the data was durable.
+    await promisifyTransaction(transaction, "Save");
+    return characterSet.metadata.id;
   }
 
   /**
@@ -613,23 +577,9 @@ class CharacterStorage implements ICharacterSetStorage {
       return;
     }
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
-      const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      store.delete(id);
-
-      transaction.oncomplete = () => {
-        resolve();
-      };
-
-      transaction.onabort = () => {
-        reject(transaction.error ?? new Error("Delete aborted before it was committed"));
-      };
-
-      transaction.onerror = () => {
-        reject(transaction.error ?? new Error("Failed to delete character set"));
-      };
-    });
+    const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
+    transaction.objectStore(CHARACTER_EDITOR_STORE_NAME).delete(id);
+    await promisifyTransaction(transaction, "Delete");
   }
 
   /**
@@ -773,23 +723,9 @@ class CharacterStorage implements ICharacterSetStorage {
       return;
     }
 
-    return new Promise((resolve, reject) => {
-      const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
-      const store = transaction.objectStore(CHARACTER_EDITOR_STORE_NAME);
-      store.clear();
-
-      transaction.oncomplete = () => {
-        resolve();
-      };
-
-      transaction.onabort = () => {
-        reject(transaction.error ?? new Error("Clear aborted before it was committed"));
-      };
-
-      transaction.onerror = () => {
-        reject(transaction.error ?? new Error("Failed to clear storage"));
-      };
-    });
+    const transaction = this.db!.transaction([CHARACTER_EDITOR_STORE_NAME], "readwrite");
+    transaction.objectStore(CHARACTER_EDITOR_STORE_NAME).clear();
+    await promisifyTransaction(transaction, "Clear");
   }
 }
 

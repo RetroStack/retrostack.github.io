@@ -10,6 +10,7 @@
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "../types";
 import { bytesToBase64, base64ToBytes } from "../utils/conversion";
 import { triggerDownload } from "@/core/lib/download";
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import {
   BINARY_EDITOR_STORE_NAME,
   BINARY_EDITOR_SNAPSHOTS_STORE,
@@ -122,24 +123,14 @@ async function migrateLegacyData(): Promise<void> {
 
   try {
     // Open legacy database
-    const legacyDb = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(LEGACY_DB_NAME);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    const legacyDb = await promisifyRequest(indexedDB.open(LEGACY_DB_NAME));
 
     // Get all documents from legacy database
-    const legacyDocs = await new Promise<unknown[]>((resolve, reject) => {
-      if (!legacyDb.objectStoreNames.contains("binary-editor-documents")) {
-        resolve([]);
-        return;
-      }
-      const transaction = legacyDb.transaction(["binary-editor-documents"], "readonly");
-      const store = transaction.objectStore("binary-editor-documents");
-      const request = store.getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    const legacyDocs: unknown[] = legacyDb.objectStoreNames.contains("binary-editor-documents")
+      ? await promisifyRequest(
+          legacyDb.transaction(["binary-editor-documents"], "readonly").objectStore("binary-editor-documents").getAll(),
+        )
+      : [];
 
     legacyDb.close();
 
@@ -164,17 +155,12 @@ async function migrateLegacyData(): Promise<void> {
     }
 
     // Copy documents to shared database
-    await new Promise<void>((resolve, reject) => {
-      const transaction = sharedDb.transaction([BINARY_EDITOR_STORE_NAME], "readwrite");
-      const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-
-      for (const doc of legacyDocs) {
-        store.put(doc);
-      }
-
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
+    const transaction = sharedDb.transaction([BINARY_EDITOR_STORE_NAME], "readwrite");
+    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
+    for (const doc of legacyDocs) {
+      store.put(doc);
+    }
+    await promisifyTransaction(transaction, "Legacy migration");
 
     // Delete legacy database after successful migration
     await deleteLegacyDatabase();
@@ -296,26 +282,21 @@ export async function saveDocument(doc: BinaryDocument): Promise<void> {
   }
 
   const db = await openDatabase();
+  const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readwrite");
+  const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readwrite");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
+  // Serialize document with Base64-encoded data
+  const serialized = {
+    ...doc,
+    data: bytesToBase64(doc.data),
+    metadata: {
+      ...doc.metadata,
+      updatedAt: new Date().toISOString(),
+    },
+  };
 
-    // Serialize document with Base64-encoded data
-    const serialized = {
-      ...doc,
-      data: bytesToBase64(doc.data),
-      metadata: {
-        ...doc.metadata,
-        updatedAt: new Date().toISOString(),
-      },
-    };
-
-    const request = store.put(serialized);
-
-    request.onerror = () => reject(request.error);
-    transaction.oncomplete = () => resolve();
-  });
+  store.put(serialized);
+  await promisifyTransaction(transaction, "Document save");
 }
 
 /**
@@ -326,29 +307,16 @@ export async function loadDocument(id: string): Promise<BinaryDocument | null> {
   if (fallback) return fallback.getById(id);
 
   const db = await openDatabase();
+  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
+  const result = await promisifyRequest(store.get(id));
+  if (!result) return null;
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-    const request = store.get(id);
-
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const result = request.result;
-      if (!result) {
-        resolve(null);
-        return;
-      }
-
-      // Deserialize Base64 data back to Uint8Array
-      const doc: BinaryDocument = {
-        ...result,
-        data: base64ToBytes(result.data) || new Uint8Array(0),
-      };
-
-      resolve(doc);
-    };
-  });
+  // Deserialize Base64 data back to Uint8Array
+  const doc: BinaryDocument = {
+    ...result,
+    data: base64ToBytes(result.data) || new Uint8Array(0),
+  };
+  return doc;
 }
 
 /**
@@ -359,15 +327,9 @@ export async function deleteDocument(id: string): Promise<void> {
   if (fallback) return fallback.delete(id);
 
   const db = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readwrite");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-    const request = store.delete(id);
-
-    request.onerror = () => reject(request.error);
-    transaction.oncomplete = () => resolve();
-  });
+  const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readwrite");
+  transaction.objectStore(BINARY_EDITOR_STORE_NAME).delete(id);
+  await promisifyTransaction(transaction, "Document delete");
 }
 
 /**
@@ -388,37 +350,30 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
   }
 
   const db = await openDatabase();
+  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
+  const stored = await promisifyRequest(store.getAll());
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-    const request = store.getAll();
-
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      interface StoredDoc {
-        id: string;
-        name: string;
-        metadata: {
-          fileSize: number;
-          updatedAt?: string;
-          createdAt: string;
-        };
-      }
-
-      const results: DocumentStorageResult[] = request.result.map((doc: StoredDoc) => ({
-        id: doc.id,
-        name: doc.name,
-        size: doc.metadata.fileSize,
-        updatedAt: doc.metadata.updatedAt || doc.metadata.createdAt,
-      }));
-
-      // Sort by updatedAt descending
-      results.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-
-      resolve(results);
+  interface StoredDoc {
+    id: string;
+    name: string;
+    metadata: {
+      fileSize: number;
+      updatedAt?: string;
+      createdAt: string;
     };
-  });
+  }
+
+  const results: DocumentStorageResult[] = stored.map((doc: StoredDoc) => ({
+    id: doc.id,
+    name: doc.name,
+    size: doc.metadata.fileSize,
+    updatedAt: doc.metadata.updatedAt || doc.metadata.createdAt,
+  }));
+
+  // Sort by updatedAt descending
+  results.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+  return results;
 }
 
 /**
@@ -434,52 +389,45 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
   }
 
   const db = await openDatabase();
+  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
+  const stored = await promisifyRequest(store.getAll());
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-    const request = store.getAll();
+  // Transform stored format to SerializedBinaryDocument
+  interface StoredDoc {
+    id: string;
+    name: string;
+    data: string; // Base64
+    metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
+    regions?: unknown[];
+    bookmarks?: unknown[];
+  }
 
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      // Transform stored format to SerializedBinaryDocument
-      interface StoredDoc {
-        id: string;
-        name: string;
-        data: string; // Base64
-        metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
-        regions?: unknown[];
-        bookmarks?: unknown[];
-      }
+  const results: SerializedBinaryDocument[] = stored.map((doc: StoredDoc) => {
+    // Normalize timestamps - handle both ISO strings and numbers
+    const updatedAt =
+      typeof doc.metadata.updatedAt === "string"
+        ? new Date(doc.metadata.updatedAt).getTime()
+        : (doc.metadata.updatedAt ?? Date.now());
+    const createdAt =
+      typeof doc.metadata.createdAt === "string"
+        ? new Date(doc.metadata.createdAt).getTime()
+        : (doc.metadata.createdAt ?? Date.now());
 
-      const results: SerializedBinaryDocument[] = request.result.map((doc: StoredDoc) => {
-        // Normalize timestamps - handle both ISO strings and numbers
-        const updatedAt =
-          typeof doc.metadata.updatedAt === "string"
-            ? new Date(doc.metadata.updatedAt).getTime()
-            : (doc.metadata.updatedAt ?? Date.now());
-        const createdAt =
-          typeof doc.metadata.createdAt === "string"
-            ? new Date(doc.metadata.createdAt).getTime()
-            : (doc.metadata.createdAt ?? Date.now());
-
-        return {
-          metadata: {
-            ...doc.metadata,
-            id: doc.id,
-            name: doc.name,
-            updatedAt,
-            createdAt,
-          },
-          binaryData: doc.data,
-          regions: (doc.regions ?? []) as SerializedBinaryDocument["regions"],
-          bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument["bookmarks"],
-        };
-      });
-
-      resolve(results);
+    return {
+      metadata: {
+        ...doc.metadata,
+        id: doc.id,
+        name: doc.name,
+        updatedAt,
+        createdAt,
+      },
+      binaryData: doc.data,
+      regions: (doc.regions ?? []) as SerializedBinaryDocument["regions"],
+      bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument["bookmarks"],
     };
   });
+
+  return results;
 }
 
 /**
@@ -490,43 +438,36 @@ export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]
   if (fallback) return fallback.getAllMetadata();
 
   const db = await openDatabase();
+  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
+  const stored = await promisifyRequest(store.getAll());
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly");
-    const store = transaction.objectStore(BINARY_EDITOR_STORE_NAME);
-    const request = store.getAll();
+  interface StoredDoc {
+    id: string;
+    name: string;
+    metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
+  }
 
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      interface StoredDoc {
-        id: string;
-        name: string;
-        metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
-      }
+  const results: BinaryDocumentMetadata[] = stored.map((doc: StoredDoc) => {
+    // Normalize timestamps
+    const updatedAt =
+      typeof doc.metadata.updatedAt === "string"
+        ? new Date(doc.metadata.updatedAt).getTime()
+        : (doc.metadata.updatedAt ?? Date.now());
+    const createdAt =
+      typeof doc.metadata.createdAt === "string"
+        ? new Date(doc.metadata.createdAt).getTime()
+        : (doc.metadata.createdAt ?? Date.now());
 
-      const results: BinaryDocumentMetadata[] = request.result.map((doc: StoredDoc) => {
-        // Normalize timestamps
-        const updatedAt =
-          typeof doc.metadata.updatedAt === "string"
-            ? new Date(doc.metadata.updatedAt).getTime()
-            : (doc.metadata.updatedAt ?? Date.now());
-        const createdAt =
-          typeof doc.metadata.createdAt === "string"
-            ? new Date(doc.metadata.createdAt).getTime()
-            : (doc.metadata.createdAt ?? Date.now());
-
-        return {
-          ...doc.metadata,
-          id: doc.id,
-          name: doc.name,
-          updatedAt,
-          createdAt,
-        };
-      });
-
-      resolve(results);
+    return {
+      ...doc.metadata,
+      id: doc.id,
+      name: doc.name,
+      updatedAt,
+      createdAt,
     };
   });
+
+  return results;
 }
 
 /**
