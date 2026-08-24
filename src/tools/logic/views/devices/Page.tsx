@@ -1,8 +1,308 @@
 "use client";
 
-import { DeviceShowcasePage } from "@/tools/logic/components/DeviceShowcasePage";
+/**
+ * Device showcase page - full-page showcase for device schematics
+ *
+ * Uses a dropdown selector to pick a device, then displays its showcase
+ * schematic using the full available space.
+ */
+
+import { useState, useMemo } from "react";
+import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
+import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
+import type { DeviceCategory } from "@/tools/logic/lib/types";
+
+/** Display names for device categories */
+const CATEGORY_DISPLAY_NAMES: Record<DeviceCategory, string> = {
+  buffers: "Buffers",
+  gates: "Logic Gates",
+  sources: "Power Sources",
+  generators: "Signal Generators",
+  indicators: "Indicators",
+  "flip-flops": "Flip-Flops & Latches",
+  mux: "Multiplexers",
+  passive: "Passive Components",
+  switches: "Switches",
+  sheet: "Sheet I/O",
+  bus: "Bus",
+  counters: "Counters",
+  registers: "Registers",
+  arithmetic: "Arithmetic",
+  encoders: "Encoders/Decoders",
+  memory: "Memory",
+  timing: "Timing",
+  displays: "Displays",
+  inputs: "Inputs",
+  debug: "Debug",
+  "74xx": "74xx Series",
+  "74xx-gates": "74xx Gates",
+  "74xx-buffers": "74xx Buffers & Drivers",
+  "74xx-flip-flops": "74xx Flip-Flops",
+  "74xx-latches": "74xx Latches",
+  "74xx-counters": "74xx Counters",
+  "74xx-registers": "74xx Registers",
+  "74xx-mux": "74xx Multiplexers",
+  "74xx-encoders": "74xx Encoders/Decoders",
+  "74xx-arithmetic": "74xx Arithmetic",
+  "74xx-memory": "74xx Memory",
+  "74xx-special": "74xx Special Functions",
+};
+
+/** Preferred order of categories in the dropdown */
+const CATEGORY_ORDER: DeviceCategory[] = [
+  "gates",
+  "buffers",
+  "sources",
+  "generators",
+  "indicators",
+  "flip-flops",
+  "mux",
+  "passive",
+  "switches",
+  "sheet",
+  "bus",
+  "counters",
+  "registers",
+  "arithmetic",
+  "encoders",
+  "memory",
+  "timing",
+  "displays",
+  "inputs",
+  "debug",
+  "74xx",
+  "74xx-gates",
+  "74xx-buffers",
+  "74xx-flip-flops",
+  "74xx-latches",
+  "74xx-counters",
+  "74xx-registers",
+  "74xx-mux",
+  "74xx-encoders",
+  "74xx-arithmetic",
+  "74xx-memory",
+  "74xx-special",
+];
+
+type DeviceOption = {
+  deviceType: string;
+  displayName: string;
+  category: DeviceCategory;
+  showcase: ShowcaseSchematic;
+};
 
 /** The device catalogue: every device with a runnable showcase schematic. */
 export function Page() {
-  return <DeviceShowcasePage />;
+  const showcasesByCategory = useMemo(() => getShowcaseSchematicsByCategory(), []);
+
+  // Build flat list of device options grouped by category
+  const deviceOptions = useMemo(() => {
+    const options: DeviceOption[] = [];
+
+    for (const category of CATEGORY_ORDER) {
+      const showcases = showcasesByCategory.get(category);
+      if (!showcases || showcases.length === 0) continue;
+
+      for (const { deviceType, definition, showcase } of showcases) {
+        options.push({
+          deviceType,
+          displayName: definition.displayName,
+          category,
+          showcase,
+        });
+      }
+    }
+
+    return options;
+  }, [showcasesByCategory]);
+
+  // Default to first device (AND gate)
+  const [selectedDeviceType, setSelectedDeviceType] = useState<string>(
+    deviceOptions[0]?.deviceType ?? ""
+  );
+
+  const selectedDevice = useMemo(
+    () => deviceOptions.find((d) => d.deviceType === selectedDeviceType) ?? null,
+    [deviceOptions, selectedDeviceType]
+  );
+
+  // Group options by category for the dropdown
+  const groupedOptions = useMemo(() => {
+    const groups: Map<DeviceCategory, DeviceOption[]> = new Map();
+
+    for (const option of deviceOptions) {
+      if (!groups.has(option.category)) {
+        groups.set(option.category, []);
+      }
+      groups.get(option.category)!.push(option);
+    }
+
+    return groups;
+  }, [deviceOptions]);
+
+  return (
+    <div
+      className="force-dark"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100vh",
+        backgroundColor: "#0a0a14",
+      }}
+    >
+      {/* Header with dropdown selector */}
+      <div
+        style={{
+          padding: "16px 24px",
+          borderBottom: "1px solid #333",
+          backgroundColor: "#1a1a2e",
+          display: "flex",
+          alignItems: "center",
+          gap: 16,
+          flexShrink: 0,
+        }}
+      >
+        <h1 style={{ color: "white", fontSize: 20, margin: 0, fontWeight: 600 }}>
+          Device Showcase
+        </h1>
+
+        <select
+          value={selectedDeviceType}
+          onChange={(e) => setSelectedDeviceType(e.target.value)}
+          style={{
+            padding: "8px 12px",
+            fontSize: 14,
+            backgroundColor: "#252530",
+            color: "#fff",
+            border: "1px solid #444",
+            borderRadius: 6,
+            cursor: "pointer",
+            minWidth: 200,
+          }}
+        >
+          {Array.from(groupedOptions.entries()).map(([category, options]) => (
+            <optgroup key={category} label={CATEGORY_DISPLAY_NAMES[category]}>
+              {options.map((option) => (
+                <option key={option.deviceType} value={option.deviceType}>
+                  {option.displayName}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+
+        {selectedDevice && (
+          <span style={{ color: "#888", fontSize: 14 }}>
+            {selectedDevice.showcase.description}
+          </span>
+        )}
+      </div>
+
+      {/* Full-page schematic viewer */}
+      <div
+        style={{
+          flex: 1,
+          padding: 24,
+          overflow: "auto",
+        }}
+      >
+        {selectedDevice ? (
+          <FullPageSchematicViewer
+            key={selectedDevice.deviceType}
+            deviceType={selectedDevice.deviceType}
+            showcase={selectedDevice.showcase}
+          />
+        ) : (
+          <div
+            style={{
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#666",
+            }}
+          >
+            No device selected
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Full-page schematic viewer that expands to use available space
+ */
+function FullPageSchematicViewer({
+  deviceType,
+  showcase,
+}: {
+  deviceType: string;
+  showcase: ShowcaseSchematic;
+}) {
+  return (
+    <div
+      style={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* Title */}
+      <div
+        style={{
+          marginBottom: 16,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <span
+          style={{
+            fontSize: 12,
+            color: "#666",
+            fontFamily: "monospace",
+            backgroundColor: "#252530",
+            padding: "4px 8px",
+            borderRadius: 4,
+          }}
+        >
+          {deviceType}
+        </span>
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 18,
+            fontWeight: 600,
+            color: "#fff",
+          }}
+        >
+          {showcase.title}
+        </h2>
+      </div>
+
+      {/* Schematic - uses remaining space */}
+      <div
+        style={{
+          flex: 1,
+          backgroundColor: "#1a1a2e",
+          borderRadius: 8,
+          border: "1px solid #333",
+          overflow: "hidden",
+          minHeight: 400,
+        }}
+      >
+        <ShowcaseSchematicViewer
+          deviceType={deviceType}
+          showcase={{
+            ...showcase,
+            // Use larger dimensions for full-page view
+            width: Math.max(showcase.width, 800),
+            height: Math.max(showcase.height, 500),
+          }}
+          hideHeader
+        />
+      </div>
+    </div>
+  );
 }

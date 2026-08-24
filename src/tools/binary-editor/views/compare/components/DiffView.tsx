@@ -4,7 +4,7 @@
  * Side-by-side binary comparison view with synchronized scrolling.
  * Shows two hex views with difference highlighting.
  *
- * @module components/binary-editor/diff/DiffView
+ * @module tools/binary-editor/views/compare/components/DiffView
  */
 "use client";
 

@@ -4,7 +4,7 @@
  * Displays detected character ROM regions in the current binary file.
  * Allows users to open regions in the Character Editor.
  *
- * @module components/binary-editor/panels/CharacterRomPanel
+ * @module tools/binary-editor/views/edit/components/CharacterRomPanel
  */
 "use client";
 

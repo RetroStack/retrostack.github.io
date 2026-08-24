@@ -15,7 +15,7 @@
 
 import { useState } from "react";
 import { render, fireEvent } from "@testing-library/react";
-import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
+import { HexDataGrid } from "@/tools/binary-editor/views/edit/components/HexDataGrid";
 import { DEFAULT_DISPLAY_SETTINGS } from "@/tools/binary-editor/lib/types";
 
 /** 256 rows of 16 bytes: 5120px of content against a 400px container. */

@@ -4,7 +4,7 @@
  * Provides navigation controls for moving between differences.
  * Shows current position and total count.
  *
- * @module components/binary-editor/diff/DiffNavigator
+ * @module tools/binary-editor/views/compare/components/DiffNavigator
  */
 "use client";
 

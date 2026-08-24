@@ -4,7 +4,7 @@
  * Provides visual highlighting for diff types (modified, added, removed).
  * Used to style bytes in the diff view.
  *
- * @module components/binary-editor/diff/DiffHighlight
+ * @module tools/binary-editor/views/compare/components/DiffHighlight
  */
 "use client";
 

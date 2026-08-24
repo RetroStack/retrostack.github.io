@@ -10,9 +10,9 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
-import { DiffView } from "@/tools/binary-editor/components/diff/DiffView";
-import { DiffNavigator, DiffStats } from "@/tools/binary-editor/components/diff/DiffNavigator";
-import { DiffLegend } from "@/tools/binary-editor/components/diff/DiffHighlight";
+import { DiffView } from "@/tools/binary-editor/views/compare/components/DiffView";
+import { DiffNavigator, DiffStats } from "@/tools/binary-editor/views/compare/components/DiffNavigator";
+import { DiffLegend } from "@/tools/binary-editor/views/compare/components/DiffHighlight";
 import {
   compareBinary,
   getDiffSummary,

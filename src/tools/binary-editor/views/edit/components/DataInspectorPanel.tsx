@@ -10,7 +10,7 @@
  * - Endianness toggle
  * - Collapsible sections
  *
- * @module components/binary-editor/panels/DataInspectorPanel
+ * @module tools/binary-editor/views/edit/components/DataInspectorPanel
  */
 "use client";
 

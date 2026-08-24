@@ -11,8 +11,8 @@ import {
   StatusRight,
 } from "@/tools/binary-editor/views/edit/components/EditorSlots";
 import { EmptyState } from "@/tools/binary-editor/views/edit/components/InlinePanels";
-import { FileInfoPanel } from "@/tools/binary-editor/components/panels/FileInfoPanel";
-import { DataInspectorPanel } from "@/tools/binary-editor/components/panels/DataInspectorPanel";
+import { FileInfoPanel } from "@/tools/binary-editor/views/edit/components/FileInfoPanel";
+import { DataInspectorPanel } from "@/tools/binary-editor/views/edit/components/DataInspectorPanel";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
@@ -29,10 +29,10 @@ import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { parseHighlightParams, takePendingFile } from "@/core/lib/rom/handoff";
-import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
-import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
-import { SearchResultsPanel } from "@/tools/binary-editor/components/panels/SearchResultsPanel";
-import { BookmarksPanel } from "@/tools/binary-editor/components/panels/BookmarksPanel";
+import { HexDataGrid } from "@/tools/binary-editor/views/edit/components/HexDataGrid";
+import { CharacterRomPanel } from "@/tools/binary-editor/views/edit/components/CharacterRomPanel";
+import { SearchResultsPanel } from "@/tools/binary-editor/views/edit/components/SearchResultsPanel";
+import { BookmarksPanel } from "@/tools/binary-editor/views/edit/components/BookmarksPanel";
 import { useBookmarks } from "@/tools/binary-editor/hooks/useBookmarks";
 import { useBinarySearch } from "@/tools/binary-editor/hooks/useBinarySearch";
 import { SearchModal } from "@/tools/binary-editor/components/modals/SearchModal";

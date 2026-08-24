@@ -4,7 +4,7 @@
  * Panel displaying file information including size, checksums,
  * and metadata about the loaded binary document.
  *
- * @module components/binary-editor/panels/FileInfoPanel
+ * @module tools/binary-editor/views/edit/components/FileInfoPanel
  */
 "use client";
 

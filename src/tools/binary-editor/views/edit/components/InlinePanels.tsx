@@ -3,7 +3,7 @@
  *
  * What is left of the components the edit page used to declare inline. The
  * file-info and data-inspector stubs that lived here have been replaced by the
- * real panels in `components/panels/`, which are wired to `useChecksum` and
+ * real panels beside this file, which are wired to `useChecksum` and
  * `useDataInspector`.
  *
  * @module tools/binary-editor/views/edit/components/InlinePanels

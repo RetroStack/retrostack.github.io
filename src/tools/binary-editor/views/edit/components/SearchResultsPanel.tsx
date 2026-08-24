@@ -4,7 +4,7 @@
  * Panel displaying search results with navigation controls.
  * Shows list of matches and allows jumping to specific matches.
  *
- * @module components/binary-editor/panels/SearchResultsPanel
+ * @module tools/binary-editor/views/edit/components/SearchResultsPanel
  */
 "use client";
 

@@ -8,7 +8,7 @@
  * - Sort by offset, name, or creation date
  * - Color coding
  *
- * @module components/binary-editor/panels/BookmarksPanel
+ * @module tools/binary-editor/views/edit/components/BookmarksPanel
  */
 "use client";
 
