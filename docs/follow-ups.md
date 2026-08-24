@@ -264,7 +264,10 @@ made along the way:
 - **Catalog — datasheet-link vetting keeps 403s.**
   `scripts/check-datasheet-links.mjs` flagged 472 URLs; 406 were HTTP 403
   from aggregators that block non-browser clients and resolve fine
-  interactively — kept. Only the 66 hard 404/400 responses were pruned.
+  interactively — kept. Only the 66 hard 404/400 responses were pruned,
+  and that set is recorded in `scripts/pruned-datasheet-urls.json`, which
+  the generator drops alongside the download-report failures so the prune
+  survives regeneration.
 
 ## 10. Imported tools (WebGAL and Z80, August 2026)
 

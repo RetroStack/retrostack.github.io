@@ -11,8 +11,10 @@
  * - ids become slugs; ids describing families ("2114 family (e.g. ...)",
  *   "A / B" alternations) become kind: "family" entries (R4)
  * - empty pinouts are emitted as absent sections, never as [] (R5)
- * - datasheet URLs whose last download attempt failed are dropped (R3);
- *   URLs the report never saw are kept for the vetting run to judge
+ * - datasheet URLs whose last download attempt failed are dropped (R3),
+ *   as are URLs the live vetting run found hard-dead (404/400), recorded
+ *   in scripts/pruned-datasheet-urls.json; URLs neither source has judged
+ *   are kept for the next vetting run
  * - nothing starts confirmed: every populated section is stamped
  *   unconfirmed with its source
  * - sections an operator already confirmed in the existing data files
@@ -36,6 +38,7 @@ import type {
 const ROOT = process.cwd();
 const CATALOG_JSON = path.join(ROOT, "research", "WebGAL", "lists", "unified_ic_catalog.json");
 const REPORT_JSON = path.join(ROOT, "research", "WebGAL", "datasheets", "download-report.json");
+const PRUNED_JSON = path.join(ROOT, "scripts", "pruned-datasheet-urls.json");
 const DEVICES_DIR = path.join(ROOT, "src", "tools", "logic", "lib", "devices", "74xx");
 
 interface SourceItem {
@@ -84,6 +87,10 @@ function loadFailedUrls(): Set<string> {
   for (const result of report.results ?? []) {
     if (result.status === "failed" && result.url) failed.add(result.url);
   }
+  // URLs the live vetting run (check-datasheet-links.mjs) found hard-dead.
+  // Without this the prune would resurrect on every regeneration.
+  const pruned = JSON.parse(fs.readFileSync(PRUNED_JSON, "utf8"));
+  for (const url of pruned.urls ?? []) failed.add(url);
   return failed;
 }
 
