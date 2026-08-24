@@ -17,7 +17,7 @@
 /**
  * ROM chip type
  */
-export type RomChipType =
+type RomChipType =
   | "mask-rom" // Factory-programmed, not erasable
   | "prom" // Programmable ROM (one-time programmable)
   | "eprom" // Erasable PROM (UV erasable)
@@ -28,7 +28,7 @@ export type RomChipType =
 /**
  * ROM chip package type
  */
-export type PackageType =
+type PackageType =
   | "dip" // Dual In-line Package
   | "soic" // Small Outline IC
   | "plcc" // Plastic Leaded Chip Carrier
@@ -87,7 +87,7 @@ export interface RomChipManufacturer {
 // ROM Chip Data
 // ============================================================================
 
-export const ROM_CHIP_MANUFACTURERS: RomChipManufacturer[] = [
+const ROM_CHIP_MANUFACTURERS: RomChipManufacturer[] = [
   // ============================================================================
   // Intel
   // ============================================================================
@@ -1134,75 +1134,6 @@ export const ROM_CHIP_MANUFACTURERS: RomChipManufacturer[] = [
 export const GENERAL_ROM_CHIPS: GeneralRomChip[] = ROM_CHIP_MANUFACTURERS.flatMap(
   (m) => m.chips
 );
-
-/** Map for fast chip lookup by ID */
-const chipById = new Map(GENERAL_ROM_CHIPS.map((c) => [c.id, c]));
-
-/**
- * Get chip by ID
- */
-export function getGeneralRomChipById(id: string): GeneralRomChip | undefined {
-  return chipById.get(id);
-}
-
-/**
- * Get all ROM chip manufacturer names
- */
-export function getAllGeneralRomChipManufacturers(): string[] {
-  return ROM_CHIP_MANUFACTURERS.map((m) => m.name).sort();
-}
-
-/**
- * Get chips grouped by manufacturer
- */
-export function getGeneralRomChipsByManufacturer(): Record<
-  string,
-  GeneralRomChip[]
-> {
-  const grouped: Record<string, GeneralRomChip[]> = {};
-  for (const manufacturer of ROM_CHIP_MANUFACTURERS) {
-    grouped[manufacturer.name] = manufacturer.chips;
-  }
-  return grouped;
-}
-
-/**
- * Get chips by type
- */
-export function getGeneralRomChipsByType(type: RomChipType): GeneralRomChip[] {
-  return GENERAL_ROM_CHIPS.filter((c) => c.type === type);
-}
-
-/**
- * Get chips by size (in bytes)
- */
-export function getGeneralRomChipsBySize(sizeBytes: number): GeneralRomChip[] {
-  return GENERAL_ROM_CHIPS.filter((c) => c.sizeBytes === sizeBytes);
-}
-
-/**
- * Get common chip sizes
- */
-export function getCommonChipSizes(): { bytes: number; label: string }[] {
-  return [
-    { bytes: 2048, label: "2KB (16Kbit)" },
-    { bytes: 4096, label: "4KB (32Kbit)" },
-    { bytes: 8192, label: "8KB (64Kbit)" },
-    { bytes: 16384, label: "16KB (128Kbit)" },
-    { bytes: 32768, label: "32KB (256Kbit)" },
-    { bytes: 65536, label: "64KB (512Kbit)" },
-    { bytes: 131072, label: "128KB (1Mbit)" },
-    { bytes: 262144, label: "256KB (2Mbit)" },
-    { bytes: 524288, label: "512KB (4Mbit)" },
-  ];
-}
-
-/**
- * Find chips that match a given file size
- */
-export function findChipsMatchingSize(fileSize: number): GeneralRomChip[] {
-  return GENERAL_ROM_CHIPS.filter((c) => c.sizeBytes === fileSize);
-}
 
 /**
  * Format chip size for display
