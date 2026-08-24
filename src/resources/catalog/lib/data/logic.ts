@@ -11744,7 +11744,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS90-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS390",
+        "kind": "functional",
+        "note": "two '90-style decade counters in one package"
+      },
+      {
+        "part": "74LS160",
+        "kind": "modern",
+        "note": "synchronous decade counter - use for decoded outputs"
+      },
+      {
+        "part": "74HCT390",
+        "kind": "modern",
+        "note": "CMOS dual decade"
+      }
+    ],
     "similarParts": "Similar: 74LS92 (divide‑by‑12), 74LS160/161 (synchronous counters)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; classic TTL counters",
@@ -11768,6 +11784,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11800,7 +11831,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS90"
+    "simulatorDeviceId": "74LS90",
+    "howItWorks": "The classic decade counter: a divide-by-2 stage (CKA→QA) and an independent divide-by-5 stage (CKB→QB,QC,QD) in one package. Cascade them - QA into CKB - and you get BCD 0-9; wire CKB first and feed QD back for a symmetrical divide-by-10 square wave. Two gated set-to-9 inputs (R9) and two gated reset-to-0 inputs (R0) force those states when both lines of a pair go high.\n\nIt is a ripple counter: each stage clocks the next, so outputs settle in sequence, not simultaneously - fine for frequency division and displays, hazardous for decode logic that looks at several bits at once. Clocks trigger on falling edges.",
+    "functionTable": {
+      "inputHeaders": [
+        "R0(1)·R0(2)",
+        "R9(1)·R9(2)",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QD QC QB QA"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "0 0 0 0"
+          ],
+          "note": "reset to 0"
+        },
+        {
+          "inputs": [
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "1 0 0 1"
+          ],
+          "note": "set to 9"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "count"
+          ],
+          "note": "BCD sequence with QA→CKB"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls91",
@@ -11909,7 +11986,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS91-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS164",
+        "kind": "functional",
+        "note": "8-bit shifter with all stages brought out"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -11932,6 +12015,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11964,7 +12057,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS91"
+    "simulatorDeviceId": "74LS91",
+    "howItWorks": "8-bit serial-in serial-out shift register: data enters through a gated pair of inputs (A·B ANDed - one can serve as an enable), shifts one place per rising clock, and emerges eight clocks later at Q and /Q.\n\nA pure delay line: bit streams are delayed by exactly eight clock periods, historically used in serial arithmetic and display refresh loops."
   },
   {
     "slug": "74ls92",
@@ -12079,7 +12173,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS92-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS93",
+        "kind": "functional",
+        "note": "binary divide-by-16 sibling"
+      },
+      {
+        "part": "74LS90",
+        "kind": "functional",
+        "note": "decade sibling"
+      }
+    ],
     "similarParts": "Similar: 74LS90 (decade), 74LS93 (4‑bit ripple)",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -12103,6 +12208,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12135,7 +12255,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS92"
+    "simulatorDeviceId": "74LS92",
+    "howItWorks": "Divide-by-12 ripple counter: a divide-by-2 stage plus a divide-by-6 stage (the '90's twin with different internal feedback). Cascaded QA→CKB it counts 0-11; the divide-by-6 section alone gives the 6:1 ratio clocks and timers want.\n\nIts natural habitat is timekeeping - 12s and 6s fall out of mains-derived and crystal-derived clock chains. Two gated reset inputs zero the counter; falling-edge clocks; ripple settling as with all '9x counters.",
+    "functionTable": {
+      "inputHeaders": [
+        "R0(1)·R0(2)",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QD QC QB QA"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "0 0 0 0"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "count 0-11"
+          ],
+          "note": "QA→CKB cascade"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls93",
@@ -12250,7 +12402,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS93-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS393",
+        "kind": "functional",
+        "note": "two 4-bit ripple counters, single-pin clocks"
+      },
+      {
+        "part": "74LS161",
+        "kind": "modern",
+        "note": "synchronous binary counter for decoded outputs"
+      },
+      {
+        "part": "74HCT393",
+        "kind": "modern",
+        "note": "CMOS dual 4-bit"
+      }
+    ],
     "similarParts": "Similar: 74LS161/163 (synchronous binary), 74HC93",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; kits",
@@ -12274,6 +12442,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12306,7 +12489,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS93"
+    "simulatorDeviceId": "74LS93",
+    "howItWorks": "4-bit binary ripple counter: one divide-by-2 stage and a divide-by-8 chain. With QA wired to CKB it counts 0-15 and divides by 16; tap intermediate outputs for ÷2/÷4/÷8. Two gated reset inputs force zero.\n\nThe cheapest way to divide a clock by a power of two. Being a ripple counter, the outputs shift at staggered times as carries propagate - decode glitches are normal, so latch or synchronise anything that consumes multiple bits.",
+    "functionTable": {
+      "inputHeaders": [
+        "R0(1)·R0(2)",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QD QC QB QA"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "0 0 0 0"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "count 0-15"
+          ],
+          "note": "QA→CKB cascade"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls95",
@@ -12418,7 +12633,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS95-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "universal shift register, single clock"
+      },
+      {
+        "part": "74LS195",
+        "kind": "functional",
+        "note": "parallel-access shift register"
+      }
+    ],
     "similarParts": "Similar: 74LS194 (universal), 74LS164 (8‑bit SIPO)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -12442,6 +12668,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12474,7 +12710,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS95"
+    "simulatorDeviceId": "74LS95",
+    "howItWorks": "4-bit shift register with parallel load and dual clocks: a mode input selects shift (serial in, right) or parallel load, each mode driven by its own clock input - so shift and load can come from different strobes.\n\nA first-generation universal-register precursor; the '194 and '195 superseded it with cleaner single-clock control."
   },
   {
     "slug": "74ls96",
@@ -12583,7 +12820,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS96-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS164",
+        "kind": "functional",
+        "note": "8-bit SIPO shifter"
+      },
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "4-bit universal register"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -12606,6 +12854,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12640,7 +12898,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS96"
+    "simulatorDeviceId": "74LS96",
+    "howItWorks": "5-bit shift register with parallel preset: serial input shifts on the clock, and individual preset inputs can force ones into any stage through a preset-enable strobe (presets only set - clearing is via the common clear line).\n\nAn oddball width from the early TTL years, mostly met in legacy instrument designs."
   },
   {
     "slug": "74ls107",
@@ -18511,7 +18770,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS160-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS162",
+        "kind": "functional",
+        "note": "same counter with synchronous clear"
+      },
+      {
+        "part": "74HCT160",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS161",
+        "kind": "functional",
+        "note": "binary version of the same architecture"
+      }
+    ],
     "similarParts": "Similar: 74LS161 (binary), 74LS90 (ripple decade)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -18535,6 +18810,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18569,7 +18859,68 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS160"
+    "simulatorDeviceId": "74LS160",
+    "howItWorks": "Synchronous BCD decade counter with asynchronous clear and synchronous parallel load. All four flip-flops clock together on the rising edge, so the outputs change simultaneously - decode-safe, unlike the ripple '90. Counting requires both enables (ENP, ENT) high; /LOAD low makes the next clock edge load the ABCD inputs; /CLR low zeroes immediately.\n\nThe ripple-carry output (RCO) pulses high at count 9 while ENT is high, which is the cascade hook: chain RCO→ENT and every digit steps exactly once per lower-digit rollover.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "/LOAD",
+        "ENP·ENT",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count 0-9"
+          ],
+          "note": "RCO=H at 9 when ENT=H"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls161",
@@ -18681,7 +19032,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS161-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT161",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS163",
+        "kind": "functional",
+        "note": "identical but the clear is synchronous - often the safer choice"
+      },
+      {
+        "part": "74LS169",
+        "kind": "functional",
+        "note": "up/down version"
+      }
+    ],
     "similarParts": "Similar: 74LS163 (sync clear), 74LS160 (BCD decade)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; common for timing/state machines",
@@ -18705,6 +19072,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18739,7 +19121,68 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS161"
+    "simulatorDeviceId": "74LS161",
+    "howItWorks": "The standard 4-bit synchronous binary counter: rising-edge clock, synchronous parallel load (/LOAD), two count enables (ENP, ENT), asynchronous clear (/CLR), and a ripple-carry output that goes high at 15 while ENT is high.\n\nBecause the load is synchronous, presetting is glitch-free: drop /LOAD, and the next edge installs the ABCD value. The async clear, by contrast, acts immediately - handy for power-on reset, hazardous mid-count. Cascading RCO→ENT builds wide counters that still change all bits on one edge. Address generators, timers, video counters - the '161 is the default.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "/LOAD",
+        "ENP·ENT",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count 0-15"
+          ],
+          "note": "RCO=H at 15 when ENT=H"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls162",
@@ -18851,7 +19294,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS162-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS160",
+        "kind": "functional",
+        "note": "async-clear version"
+      },
+      {
+        "part": "74HCT162",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -18874,6 +19328,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -18908,7 +19377,57 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS162"
+    "simulatorDeviceId": "74LS162",
+    "howItWorks": "The '160's decade counter with the clear made synchronous: /CLR low zeroes the counter on the next rising clock edge instead of immediately. Everything else matches - synchronous load, ENP/ENT enables, RCO at 9.\n\nSynchronous clear removes the classic truncated-count glitch: decoding a state into an async clear produces a runt pulse, while feeding the same decode into a sync clear gives clean modulo-N counting. For divide-by-N decade chains the '162 is the disciplined sibling.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "/LOAD",
+        "ENP·ENT",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "synchronous clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count 0-9"
+          ],
+          "note": "RCO=H at 9 when ENT=H"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls163",
@@ -19020,7 +19539,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS163-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT163",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS161",
+        "kind": "functional",
+        "note": "async-clear version"
+      }
+    ],
     "similarParts": "Similar: 74LS161 (async clear); sync clear avoids glitches in some designs",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -19044,6 +19574,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19078,7 +19623,57 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS163"
+    "simulatorDeviceId": "74LS163",
+    "howItWorks": "The fully synchronous 4-bit binary counter - the '161 with its clear made synchronous, so every state change (count, load, clear) happens on a rising clock edge and nowhere else.\n\nThat discipline makes the '163 the counter of choice for modulo-N division (decode the terminal state into /CLR or /LOAD without glitches) and for any design that treats the counter's outputs as a synchronous bus. RCO at 15 with ENT high cascades exactly like the '161.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "/LOAD",
+        "ENP·ENT",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "synchronous clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count 0-15"
+          ],
+          "note": "RCO=H at 15 when ENT=H"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls164",
@@ -19193,7 +19788,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS164-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT164",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC595",
+        "kind": "modern",
+        "note": "adds an output latch and 3-state - the usual modern choice"
+      }
+    ],
     "similarParts": "Similar: 74LS165 (parallel‑in/serial‑out), 74LS595 (later families add output latches/tri‑state)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -19217,6 +19823,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19249,7 +19870,52 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS164"
+    "simulatorDeviceId": "74LS164",
+    "howItWorks": "8-bit serial-in, parallel-out shift register: two ANDed serial inputs (use one as data, the other as enable), rising-edge clock, asynchronous active-low clear, and all eight stage outputs pinned out.\n\nThe classic output-expander: three MCU/CPU pins (data, clock, clear) become eight driven lines - LED arrays, keyboard scan drivers, printer solenoids. Because outputs ripple visibly as bits shift, either blank during shifting or add a latch stage ('595-style) when glitch-free updates matter.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "A·B"
+      ],
+      "outputHeaders": [
+        "QA..QH"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "all L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "shift in 1"
+          ],
+          "note": "QA←1, others shift right"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "shift in 0"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls165",
@@ -19361,7 +20027,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS165-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT165",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS166",
+        "kind": "functional",
+        "note": "synchronous-load variant"
+      }
+    ],
     "similarParts": "Similar: 74LS164 (SIPO), 74LS166 (PISO with different controls)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -19385,6 +20062,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19419,7 +20111,52 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS165"
+    "simulatorDeviceId": "74LS165",
+    "howItWorks": "8-bit parallel-in, serial-out shift register: an active-low load input (SH//LD) asynchronously captures the eight parallel inputs; with it high, each rising clock shifts the byte toward the QH output, refilling from the serial input. A clock-inhibit pin gates the clock.\n\nThe input-expander mirror of the '164: read eight switches, jumpers or sensor lines back over three wires. Chain QH into the next stage's serial input to read any multiple of eight.",
+    "functionTable": {
+      "inputHeaders": [
+        "SH//LD",
+        "CLK INH",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QH"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "load"
+          ],
+          "note": "async parallel capture"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "shift"
+          ],
+          "note": "toward QH; SER refills"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls166",
@@ -19531,7 +20268,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS166-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT166",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS165",
+        "kind": "functional",
+        "note": "async-load variant"
+      }
+    ],
     "similarParts": "Similar: 74LS165; check clock/load pin differences",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -19555,6 +20303,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19589,7 +20352,67 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS166"
+    "simulatorDeviceId": "74LS166",
+    "howItWorks": "8-bit parallel-load shift register with SYNCHRONOUS load: SH//LD low makes the next rising clock capture the parallel inputs (contrast the '165's immediate async grab), then shifting proceeds serially out of QH. Includes clock-inhibit and async clear.\n\nThe synchronous load makes the '166 the disciplined choice inside clocked systems - video shift registers loading a character-generator byte per dot-clock cycle are the canonical use in retro machines.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "SH//LD",
+        "CLK INH",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QH"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "clear"
+          ],
+          "note": "async"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "load"
+          ],
+          "note": "synchronous capture"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "shift"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls168",
@@ -19698,7 +20521,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS168-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS169",
+        "kind": "functional",
+        "note": "binary version"
+      },
+      {
+        "part": "74LS192",
+        "kind": "functional",
+        "note": "dual-clock up/down decade with async clear"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -19721,6 +20555,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19755,7 +20604,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS168"
+    "simulatorDeviceId": "74LS168",
+    "howItWorks": "Synchronous up/down decade counter with a direction input (U//D), synchronous load and dual enables - fully synchronous: there is no asynchronous clear at all. Counting up it rolls 9→0, down 0→9, with the ripple-carry (/RCO) pulsing low at the terminal count in the current direction for cascading.\n\nUp/down BCD is the natural fit for position and event counters that must both increment and decrement - elevator floors, tape counters, setpoint adjusters - with all outputs stepping on one edge.",
+    "functionTable": {
+      "inputHeaders": [
+        "/LOAD",
+        "/ENP·/ENT",
+        "U//D",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count up 0-9"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "count down 9-0"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls169",
@@ -19867,7 +20775,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS169-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT169",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS193",
+        "kind": "functional",
+        "note": "dual-clock up/down binary with async clear and preset"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -19890,6 +20809,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19924,7 +20858,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS169"
+    "simulatorDeviceId": "74LS169",
+    "howItWorks": "Synchronous 4-bit up/down binary counter - single clock, direction pin (U//D), synchronous parallel load, dual active-low enables, /RCO at the terminal count (15 up, 0 down). Like the '168 it has no asynchronous controls: every transition is clock-disciplined.\n\nThe cleanest TTL up/down counter for address stepping, FIFO pointers and delta accumulators; cascade by /RCO→/ENT with all stages sharing the clock and direction.",
+    "functionTable": {
+      "inputHeaders": [
+        "/LOAD",
+        "/ENP·/ENT",
+        "U//D",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "↑"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "sync load"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count up 0-15"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "count down 15-0"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls170",
@@ -20202,7 +21195,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS173-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT173",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "octal, single enables"
+      }
+    ],
     "similarParts": "Similar: 74LS174/175 (no tri‑state), 74LS373 (latch)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -20226,6 +21230,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -20260,7 +21279,69 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS173"
+    "simulatorDeviceId": "74LS173",
+    "howItWorks": "4-bit D register with 3-state outputs and gated everything: two active-low input enables must both be low for a rising edge to capture data (else the register holds), two active-low output enables must both be low to drive the bus, and an async master reset clears all four bits.\n\nEffectively a nibble-wide bus transceiver register: the double enables decode straight off address/control lines without external gates. A famous building block of hobby CPUs (it is the register of choice in many TTL-computer designs).",
+    "functionTable": {
+      "inputHeaders": [
+        "CLR",
+        "/IE1·/IE2",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0"
+          ],
+          "note": "async clear (active high)"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "↑",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold; /OE1·/OE2 gate the pins"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls174",
@@ -20375,7 +21456,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS174-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT174",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS273",
+        "kind": "functional",
+        "note": "octal version"
+      },
+      {
+        "part": "74LS378",
+        "kind": "functional",
+        "note": "hex with enable instead of clear"
+      }
+    ],
     "similarParts": "Similar: 74LS175 (quad), 74LS273 (octal)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -20399,6 +21496,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -20433,7 +21545,51 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS174"
+    "simulatorDeviceId": "74LS174",
+    "howItWorks": "Six D flip-flops with a common rising-edge clock and a common active-low clear; only the true outputs are pinned (the quad '175 spends its pins on /Q instead).\n\nThe standard six-bit synchronous register: state machines, pipeline stages, control latches. Clear gives a hardware-zero for reset.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear, all six"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls175",
@@ -20806,7 +21962,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS178-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS195",
+        "kind": "functional",
+        "note": "the common parallel-access shifter"
+      },
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "adds left-shift"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -20829,6 +21996,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -20861,7 +22038,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS178"
+    "simulatorDeviceId": "74LS178",
+    "howItWorks": "4-bit parallel-access shift register with shift and load both under synchronous control: a shift-enable and a load-enable steer each rising clock into shift-right, parallel-load or hold.\n\nAn early universal-register design; the '194/'195 generation replaced it in most sockets."
   },
   {
     "slug": "74ls179",
@@ -20970,7 +22148,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS179-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS195",
+        "kind": "functional",
+        "note": "parallel-access shifter with clear"
+      },
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "universal register"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -20993,6 +22182,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -21025,7 +22224,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS179"
+    "simulatorDeviceId": "74LS179",
+    "howItWorks": "The '178 with an added asynchronous clear (and /Q on the last stage): synchronous shift/load/hold steering plus a hardware zero.\n\nEqually rare; treat as the clearable variant of the same early design."
   },
   {
     "slug": "74ls180",
@@ -21979,7 +23179,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS190-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS191",
+        "kind": "functional",
+        "note": "binary sibling"
+      },
+      {
+        "part": "74LS192",
+        "kind": "functional",
+        "note": "dual-clock BCD up/down with clear"
+      }
+    ],
     "similarParts": "Similar: 74LS191 (binary up/down), 74LS192/193 (presettable)",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -22003,6 +23214,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22037,7 +23263,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS190"
+    "simulatorDeviceId": "74LS190",
+    "howItWorks": "Synchronous BCD up/down counter with a single clock, a direction input (/D//U: low counts up), an active-low count enable (/EN), and an ASYNCHRONOUS parallel load (/LOAD forces the DCBA inputs onto the outputs immediately). Max/Min goes high at the terminal count and /RCO pulses low for cascading.\n\nThe async load distinguishes it from the '168: presets take effect without a clock, which suits jam-loading a display counter but demands care near active edges.",
+    "functionTable": {
+      "inputHeaders": [
+        "/LOAD",
+        "/EN",
+        "/D//U",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "async load"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "count up 0-9"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count down 9-0"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls191",
@@ -22152,7 +23437,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS191-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT191",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS193",
+        "kind": "functional",
+        "note": "dual-clock architecture with async clear"
+      }
+    ],
     "similarParts": "Similar: 74LS190 (BCD), 74LS193 (async load)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -22176,6 +23472,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22210,7 +23521,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS191"
+    "simulatorDeviceId": "74LS191",
+    "howItWorks": "Synchronous 4-bit binary up/down counter - the '190's binary twin: single clock, /D//U direction, /EN enable, asynchronous load, Max/Min and /RCO for cascading (terminal counts 15 up, 0 down).\n\nUsed wherever a binary value must track something that moves both ways; the async load jam-sets a starting point at any time.",
+    "functionTable": {
+      "inputHeaders": [
+        "/LOAD",
+        "/EN",
+        "/D//U",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "async load"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "count up 0-15"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count down 15-0"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls192",
@@ -22322,7 +23692,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS192-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT192",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS193",
+        "kind": "functional",
+        "note": "binary sibling"
+      },
+      {
+        "part": "74LS168",
+        "kind": "functional",
+        "note": "single-clock, fully synchronous alternative"
+      }
+    ],
     "similarParts": "Similar: 74LS193 (binary), 74LS190 (non‑preset)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -22346,6 +23732,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22380,7 +23781,69 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS192"
+    "simulatorDeviceId": "74LS192",
+    "howItWorks": "Presettable BCD up/down counter with the dual-clock architecture: separate count-up (UP) and count-down (DOWN) clock inputs (the idle one held high), asynchronous load and asynchronous clear. Borrow (/BO) and carry (/CO) outputs pulse at the terminal counts and chain directly into the next stage's clocks - cascading needs no extra logic at all.\n\nIts natural role is up/down event counting from two distinct pulse sources (add pulses, subtract pulses) - inventory counters, position encoders with separate direction-decoded pulse trains.",
+    "functionTable": {
+      "inputHeaders": [
+        "CLR",
+        "/LOAD",
+        "UP",
+        "DOWN"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear (active high)"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "async load"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "count up 0-9"
+          ],
+          "note": "/CO pulses at 9→0"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count down 9-0"
+          ],
+          "note": "/BO pulses at 0→9"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls193",
@@ -22495,7 +23958,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS193-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT193",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS192",
+        "kind": "functional",
+        "note": "decade sibling"
+      },
+      {
+        "part": "74LS169",
+        "kind": "functional",
+        "note": "single-clock synchronous alternative"
+      }
+    ],
     "similarParts": "Similar: 74LS191 (up/down, no separate clocks on some variants), 74LS161 (up only)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -22519,6 +23998,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22553,7 +24047,69 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS193"
+    "simulatorDeviceId": "74LS193",
+    "howItWorks": "Presettable 4-bit binary up/down counter with separate UP and DOWN clocks, asynchronous load and asynchronous clear - the binary '192. /CO pulses low on 15→0 up-rollover, /BO on 0→15 down-rollover, chaining straight into the next stage's UP/DOWN pins.\n\nA favourite for bidirectional address pointers and add/subtract totalisers where the two directions arrive as separate pulse streams.",
+    "functionTable": {
+      "inputHeaders": [
+        "CLR",
+        "/LOAD",
+        "UP",
+        "DOWN"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear (active high)"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "D3..D0"
+          ],
+          "note": "async load"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "count up 0-15"
+          ],
+          "note": "/CO at rollover"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "count down 15-0"
+          ],
+          "note": "/BO at rollover"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls194",
@@ -22665,7 +24221,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS194-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT194",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS299",
+        "kind": "functional",
+        "note": "8-bit universal with 3-state I/O"
+      }
+    ],
     "similarParts": "Similar: 74LS299 (8‑bit universal), 74LS164 (SIPO)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; classic",
@@ -22689,6 +24256,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22723,7 +24305,73 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS194"
+    "simulatorDeviceId": "74LS194",
+    "howItWorks": "THE universal 4-bit shift register: two mode-select pins (S1 S0) choose hold (00), shift right (01), shift left (10) or parallel load (11), all synchronous to the rising clock, with separate left and right serial inputs and an async clear.\n\nEverything a nibble register can do in one part: SIPO, PISO, rotate (feed an output back to the opposite serial input), ring counters, and bidirectional data alignment. Two '194s make a byte-wide barrel-shift stage.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "S1 S0",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QA..QD"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L L",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L H",
+            "↑"
+          ],
+          "outputs": [
+            "shift right"
+          ],
+          "note": "SR serial in → QA"
+        },
+        {
+          "inputs": [
+            "H",
+            "H L",
+            "↑"
+          ],
+          "outputs": [
+            "shift left"
+          ],
+          "note": "SL serial in → QD"
+        },
+        {
+          "inputs": [
+            "H",
+            "H H",
+            "↑"
+          ],
+          "outputs": [
+            "load A..D"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls195",
@@ -22835,7 +24483,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS195-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT195",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "adds left shift"
+      }
+    ],
     "similarParts": "Similar: 74LS194; check mode control differences",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -22859,6 +24518,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22893,7 +24567,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS195"
+    "simulatorDeviceId": "74LS195",
+    "howItWorks": "4-bit parallel-access shift register: SH//LD selects synchronous parallel load (low) or shift right (high) on each rising clock; the first stage's serial input is the J-/K pair (tie together for D behaviour), and async clear zeroes the register. QD and /QD both pin out.\n\nSimpler than the '194 (no left shift) and slightly faster - the standard PISO/SIPO workhorse where one direction suffices.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "SH//LD",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QA..QD"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "load A..D"
+          ],
+          "note": "synchronous"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "shift right"
+          ],
+          "note": "J-/K feed QA"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls196",
@@ -23005,7 +24725,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS196-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS90",
+        "kind": "functional",
+        "note": "plain decade ripple counter, set/reset only"
+      },
+      {
+        "part": "74LS162",
+        "kind": "functional",
+        "note": "synchronous decade for decode-safe outputs"
+      }
+    ],
     "similarParts": "Similar: often replaced by 74LS160/190 depending on need",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -23029,6 +24760,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23061,7 +24802,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS196"
+    "simulatorDeviceId": "74LS196",
+    "howItWorks": "Presettable decade ripple counter: a ÷2 and a ÷5 section like the '90, but with a true asynchronous parallel load (/LOAD jams the data inputs into the counter) and an async clear - so it can start a division from any preset value.\n\nBuilt for high-speed prescaling and divide-by-N with jam presets; ripple caveats apply (staggered output settling)."
   },
   {
     "slug": "74ls197",
@@ -23173,7 +24915,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS197-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS93",
+        "kind": "functional",
+        "note": "plain binary ripple counter"
+      },
+      {
+        "part": "74LS163",
+        "kind": "functional",
+        "note": "synchronous binary counter"
+      }
+    ],
     "similarParts": "Similar: 74LS161/193; check pinout and load behavior",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -23197,6 +24950,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23229,7 +24992,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS197"
+    "simulatorDeviceId": "74LS197",
+    "howItWorks": "Presettable 4-bit binary ripple counter - the '196's binary twin (÷2 plus ÷8 sections, async parallel load, async clear).\n\nUsed as a prescaler and jam-loadable divider; cascade the internal sections for ÷16 and chain packages for wider ratios."
   },
   {
     "slug": "74ls198",
@@ -23338,7 +25102,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS198-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS194",
+        "kind": "functional",
+        "note": "two cascaded 4-bit universals"
+      },
+      {
+        "part": "74LS299",
+        "kind": "functional",
+        "note": "8-bit universal in 20 pins via 3-state shared I/O pins"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -23361,6 +25136,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23403,7 +25188,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS198"
+    "simulatorDeviceId": "74LS198",
+    "howItWorks": "8-bit universal shift register in a 24-pin package: the '194 scaled to a byte - S1/S0 mode control (hold, shift right, shift left, parallel load), separate serial inputs per direction, async clear, all eight parallel outputs.\n\nByte-wide bidirectional shifting without cascading; its size and cost kept it rarer than paired '194s."
   },
   {
     "slug": "74ls199",
@@ -23512,7 +25298,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS199-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS195",
+        "kind": "functional",
+        "note": "two cascaded 4-bit parts"
+      },
+      {
+        "part": "74LS323",
+        "kind": "functional",
+        "note": "8-bit universal, 3-state, with sync clear"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -23535,6 +25332,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23577,7 +25384,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS199"
+    "simulatorDeviceId": "74LS199",
+    "howItWorks": "8-bit parallel-access shift register (24 pins) with JK serial input and SH//LD control - the '195 scaled to a byte, with clock-inhibit gating.\n\nLike the '198 it lost out to cascaded 4-bit parts and the pin-efficient '299/'323."
   },
   {
     "slug": "74ls219",
@@ -26255,7 +28063,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS259-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT259",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS273",
+        "kind": "functional",
+        "note": "write all eight bits at once instead"
+      }
+    ],
     "similarParts": "Similar: 74LS273 (octal register), 74LS373 (octal latch)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -26279,6 +28098,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -26313,7 +28147,68 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS259"
+    "simulatorDeviceId": "74LS259",
+    "howItWorks": "8-bit addressable latch: three address lines select one of eight latches, and the enable (/E) writes the D input into the selected latch while leaving the other seven untouched. With /CLR it doubles as a demultiplexer (selected output follows D, others low) or a full clear.\n\nThe classic 'CPU writes one control bit at a time' part: a 3-bit address plus one data bit from the bus sets or clears any of eight relay/LED/enable lines individually - one OUT instruction per bit.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "/E",
+        "A2 A1 A0",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q0..Q7"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "all L"
+          ],
+          "note": "clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "n",
+            "D"
+          ],
+          "outputs": [
+            "Qn=D"
+          ],
+          "note": "addressed latch follows D"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "hold all"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "n",
+            "D"
+          ],
+          "outputs": [
+            "Qn=D, others L"
+          ],
+          "note": "demux mode"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls260",
@@ -27067,7 +28962,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS273-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT273",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS377",
+        "kind": "functional",
+        "note": "clock-enable instead of clear"
+      },
+      {
+        "part": "74LS574",
+        "kind": "functional",
+        "note": "3-state outputs for read-back ports"
+      }
+    ],
     "similarParts": "Similar: 74LS374 (adds 3‑state outputs), 74LS174 (hex)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -27091,6 +29002,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27129,7 +29055,51 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS273"
+    "simulatorDeviceId": "74LS273",
+    "howItWorks": "Eight D flip-flops with one rising-edge clock and one active-low master clear - a plain byte register, outputs always driven (no 3-state, no enable).\n\nThe standard CPU output port of the era: decode a write strobe into the clock and the bus byte lands in the register; clear ties to system reset so ports wake up zeroed.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear, all eight"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls274",
@@ -28498,7 +30468,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS295-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS195",
+        "kind": "functional",
+        "note": "always-driven outputs"
+      },
+      {
+        "part": "74LS323",
+        "kind": "functional",
+        "note": "byte-wide 3-state universal register"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -28521,6 +30502,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -28553,7 +30544,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS295"
+    "simulatorDeviceId": "74LS295",
+    "howItWorks": "4-bit right-shift/parallel-load register with 3-state outputs: load/shift select steers each rising clock, and an output-enable floats all four outputs for bus sharing.\n\nA bus-oriented nibble shifter used in disk and communication controllers of the era."
   },
   {
     "slug": "74ls298",
@@ -28837,7 +30829,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS299-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT299",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS323",
+        "kind": "functional",
+        "note": "same part with synchronous clear"
+      }
+    ],
     "similarParts": "Similar: 74LS194 (4‑bit universal), 74LS595 (serial‑in with latch in HC family)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -28861,6 +30864,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -28899,7 +30917,72 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS299"
+    "simulatorDeviceId": "74LS299",
+    "howItWorks": "8-bit universal shift/storage register in only 20 pins: the parallel I/O pins are bidirectional 3-state - the same eight pins are inputs during load and outputs during read-back, gated by two output enables. S1/S0 select hold/shift-right/shift-left/load; async clear; QA and QH also have dedicated pins for cascading.\n\nThe pin-sharing trick makes it the densest TTL byte shifter - common in bus-connected serialisers (floppy controllers, network interfaces). Mind the enables during load: driving the pins while the outputs are on is a bus fight.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "S1 S0",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "A/QA..H/QH"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X X",
+            "X"
+          ],
+          "outputs": [
+            "00000000"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "L L",
+            "X"
+          ],
+          "outputs": [
+            "hold"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L H",
+            "↑"
+          ],
+          "outputs": [
+            "shift right"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H L",
+            "↑"
+          ],
+          "outputs": [
+            "shift left"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H H",
+            "↑"
+          ],
+          "outputs": [
+            "load from pins"
+          ],
+          "note": "outputs must be disabled"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls322",
@@ -29008,7 +31091,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS322-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS299",
+        "kind": "functional",
+        "note": "universal shifter; add external sign feedback"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -29031,6 +31120,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29069,7 +31168,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS322"
+    "simulatorDeviceId": "74LS322",
+    "howItWorks": "8-bit shift register with sign extend: a serial/parallel register whose shift-in source can be the current MSB (arithmetic shift right - the sign bit replicates), plus 3-state outputs sharing the parallel pins.\n\nBuilt for serial arithmetic units: shifting a two's-complement value right while preserving its sign without external gating."
   },
   {
     "slug": "74ls323",
@@ -29178,7 +31278,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS323-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS299",
+        "kind": "functional",
+        "note": "async-clear sibling"
+      },
+      {
+        "part": "74HCT323",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -29201,6 +31312,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29239,7 +31360,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS323"
+    "simulatorDeviceId": "74LS323",
+    "howItWorks": "8-bit universal shift/storage register with bidirectional 3-state I/O pins - the '299 with its clear made SYNCHRONOUS: /CLR low zeroes the register on the next rising edge, keeping every state change clock-aligned.\n\nChoose it over the '299 exactly as the '163 over the '161: when the design treats the register as a fully synchronous element."
   },
   {
     "slug": "74ls352",
@@ -32213,7 +34335,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS390-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT390",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS90",
+        "kind": "functional",
+        "note": "single decade"
+      }
+    ],
     "similarParts": "Similar: 74LS90 + 74LS90; 74LS160 (synchronous decade)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -32237,6 +34370,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32271,7 +34419,39 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS390"
+    "simulatorDeviceId": "74LS390",
+    "howItWorks": "Two independent '90-style decade counters in one 16-pin package, each with its own ÷2 stage, ÷5 stage and gated clear pair - two BCD digits or a ÷100 chain in one chip.\n\nEach half cascades internally by wiring QA to CKB. The dual package makes multi-digit frequency dividers and event counters compact; ripple-timing caveats carry over from the '90.",
+    "functionTable": {
+      "inputHeaders": [
+        "CLR",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "QD QC QB QA"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "0 0 0 0"
+          ],
+          "note": "per half, active-high clear"
+        },
+        {
+          "inputs": [
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "BCD count"
+          ],
+          "note": "QA→CKB per half"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls393",
@@ -32386,7 +34566,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS393-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT393",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS93",
+        "kind": "functional",
+        "note": "single 4-bit counter"
+      }
+    ],
     "similarParts": "Similar: 74LS93 (single 4‑bit), 74LS161 (synchronous)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -32410,6 +34601,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32442,7 +34648,38 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS393"
+    "simulatorDeviceId": "74LS393",
+    "howItWorks": "Two independent 4-bit binary ripple counters, each with a single clock input (falling edge) and an active-high clear - a ÷256 chain in 14 pins with no external wiring.\n\nThe easiest TTL frequency divider: one package takes a clock down by any power of two to 2^8. All ripple-counter caveats apply to decoded outputs.",
+    "functionTable": {
+      "inputHeaders": [
+        "CLR",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q3..Q0"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "per half"
+        },
+        {
+          "inputs": [
+            "L",
+            "↓"
+          ],
+          "outputs": [
+            "count 0-15"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls399",
@@ -32554,7 +34791,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS399-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS298",
+        "kind": "functional",
+        "note": "quad 2-input mux with storage - the close sibling"
+      },
+      {
+        "part": "74LS157",
+        "kind": "functional",
+        "note": "mux into a '175 register, two packages"
+      }
+    ],
     "similarParts": "Similar: often replaced by 74LS174/175/273 in modern builds",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -32578,6 +34826,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32612,7 +34875,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS399"
+    "simulatorDeviceId": "74LS399",
+    "howItWorks": "Quad 2-port register: four flip-flops whose D inputs each come from a 2:1 multiplexer with a common word-select - every rising clock loads the nibble from input set A or input set B.\n\nA register and mux fused: double-buffered pointers, operand selection into a datapath, ping-pong parameter sets. (The '298 is the same idea as mux-then-register with Q feedback options; the '399 is its register-first sibling.)",
+    "functionTable": {
+      "inputHeaders": [
+        "WS",
+        "CLK"
+      ],
+      "outputHeaders": [
+        "Q1..Q4"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑"
+          ],
+          "outputs": [
+            "load A1..A4"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "↑"
+          ],
+          "outputs": [
+            "load B1..B4"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls465",
@@ -33234,7 +35527,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS490-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS390",
+        "kind": "functional",
+        "note": "dual decade with split ÷2/÷5 sections"
+      },
+      {
+        "part": "74LS90",
+        "kind": "functional",
+        "note": "single decade with set-to-9"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -33257,6 +35561,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -33291,7 +35605,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS490"
+    "simulatorDeviceId": "74LS490",
+    "howItWorks": "Two independent decade counters, each a complete ÷10 with its own clock, clear and set-to-9 input - unlike the '390, no external ÷2/÷5 cascading is needed.\n\nThe set-to-9 inputs suit nines-complement BCD arithmetic; otherwise it is the convenience version of the dual decade counter."
   },
   {
     "slug": "74ls521",
@@ -34779,7 +37094,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS595-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HC595",
+        "kind": "drop-in",
+        "note": "the ubiquitous CMOS version"
+      },
+      {
+        "part": "74HCT595",
+        "kind": "drop-in",
+        "note": "CMOS with TTL-compatible inputs"
+      },
+      {
+        "part": "74LS164",
+        "kind": "functional",
+        "note": "no output latch - outputs ripple during shifting"
+      }
+    ],
     "similarParts": "Similar: 74LS164 (no latch), 74HC595 is far more common today",
     "commonality": "N",
     "availability": "Mostly replaced by 74HC595; available via surplus/eBay",
@@ -34803,6 +37134,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -34837,7 +37183,69 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS595"
+    "simulatorDeviceId": "74LS595",
+    "howItWorks": "8-bit serial-in shift register with a separate output latch and 3-state outputs: bits shift on SRCLK, and a rising edge on RCLK copies the whole shift register into the output latch - so outputs update once, glitch-free, after all eight bits are in. /OE floats the outputs; /SRCLR clears the shifter.\n\nThe definitive output expander (ubiquitous as the CMOS 74HC595): daisy-chain via the serial-out pin, clock all stages together, then one RCLK pulse updates every output simultaneously - LED matrices, relay banks, display drivers.",
+    "functionTable": {
+      "inputHeaders": [
+        "/SRCLR",
+        "SRCLK",
+        "RCLK",
+        "/OE"
+      ],
+      "outputHeaders": [
+        "QA..QH"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "latch unchanged"
+          ],
+          "note": "clears shifter only"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "-",
+            "L"
+          ],
+          "outputs": [
+            "latch unchanged"
+          ],
+          "note": "shift one bit in"
+        },
+        {
+          "inputs": [
+            "H",
+            "-",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "latch ← shifter"
+          ],
+          "note": "outputs update together"
+        },
+        {
+          "inputs": [
+            "X",
+            "X",
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "outputs floating"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls630",
