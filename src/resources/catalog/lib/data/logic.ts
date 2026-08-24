@@ -11054,7 +11054,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS82-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS283",
+        "kind": "functional",
+        "note": "4-bit adder, the standard choice"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -11077,6 +11083,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11109,7 +11125,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS82"
+    "simulatorDeviceId": "74LS82",
+    "howItWorks": "2-bit binary full adder: adds two 2-bit operands plus carry-in, producing two sum bits and carry-out with internal look-ahead across the pair.\n\nAn early stepping stone to the 4-bit '83/'283; met mostly in vintage arithmetic boards."
   },
   {
     "slug": "74ls83",
@@ -11221,7 +11238,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS83-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS283",
+        "kind": "drop-in",
+        "note": "identical function, corner power pins - preferred"
+      },
+      {
+        "part": "74HCT283",
+        "kind": "modern",
+        "note": "CMOS version of the '283"
+      }
+    ],
     "similarParts": "Similar: 74LS283 (improved 4‑bit adder)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -11245,6 +11273,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11279,7 +11322,33 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS83"
+    "simulatorDeviceId": "74LS83",
+    "howItWorks": "4-bit binary full adder with fast internal carry: adds A3-A0, B3-B0 and carry-in to give a 4-bit sum and carry-out. Power pins sit mid-package (VCC 5, GND 12) - the classic '83 wiring trap; the '283 is the same adder re-pinned to the corners.\n\nCascade carry-out to carry-in for wider words. Subtraction is add-the-complement: invert B (four XOR gates) and set carry-in.",
+    "functionTable": {
+      "inputHeaders": [
+        "A3..A0",
+        "B3..B0",
+        "Cin"
+      ],
+      "outputHeaders": [
+        "S3..S0",
+        "Cout"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "a",
+            "b",
+            "c"
+          ],
+          "outputs": [
+            "(a+b+c) mod 16",
+            "carry"
+          ],
+          "note": "full 4-bit binary add"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls83a",
@@ -11388,7 +11457,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS83A-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS283",
+        "kind": "drop-in",
+        "note": "same adder with corner power pins"
+      },
+      {
+        "part": "74LS83",
+        "kind": "drop-in",
+        "note": "pre-A part"
+      }
+    ],
     "similarParts": "Similar: 74LS283; check carry‑in/out pinout and speed",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -11412,6 +11492,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11445,7 +11535,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-16"
       }
-    ]
+    ],
+    "howItWorks": "The 'A' revision of the 4-bit adder - the production version through the LS era, functionally identical to the '83 (same mid-package power pins, same add behaviour, tightened timing).\n\nInterchangeable with any 74LS83 socket; design timing against the A datasheet."
   },
   {
     "slug": "74ls85",
@@ -11560,7 +11651,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS85-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT85",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS684",
+        "kind": "functional",
+        "note": "8-bit magnitude comparison in one package"
+      }
+    ],
     "similarParts": "Similar: 74LS688 (8‑bit equality), cascade for wider compares",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -11584,6 +11686,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11618,7 +11735,55 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS85"
+    "simulatorDeviceId": "74LS85",
+    "howItWorks": "4-bit magnitude comparator: compares A against B and asserts exactly one of A>B, A=B, A<B. Three cascade inputs take the verdict from the next-lower nibble, so words of any width chain '85 to '85 - feed the lower stage's three outputs into the upper stage's cascade inputs (initialise the lowest stage with =H, >L, <L).\n\nThe hardware sort/branch primitive: address-range detection, threshold alarms, BCD digit ordering.",
+    "functionTable": {
+      "inputHeaders": [
+        "A vs B",
+        "cascade in"
+      ],
+      "outputHeaders": [
+        "A>B",
+        "A=B",
+        "A<B"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "A>B",
+            "X"
+          ],
+          "outputs": [
+            "H",
+            "L",
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "A<B",
+            "X"
+          ],
+          "outputs": [
+            "L",
+            "L",
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "A=B",
+            "= H"
+          ],
+          "outputs": [
+            "L",
+            "H",
+            "L"
+          ],
+          "note": "equal nibbles defer to cascade"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls86",
@@ -15158,7 +15323,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS125-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT125",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS126",
+        "kind": "functional",
+        "note": "active-high enables"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "octal with grouped enables"
+      }
+    ],
     "similarParts": "Similar: 74LS126 (non‑inverting, opposite enable polarity in some families), 74LS244 (octal)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; common for bus isolation",
@@ -15182,6 +15363,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -15214,7 +15410,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS125"
+    "simulatorDeviceId": "74LS125",
+    "howItWorks": "Four independent non-inverting buffers, each with its OWN active-LOW output enable: /OE low drives the output, high floats it.\n\nThe fine-grained bus part: single-signal bus taps, one-off level isolation, poor-man's open-collector (data high, drive the enable). The '126 is identical with active-high enables.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "floating"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls126",
@@ -15326,7 +15562,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS126-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT126",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS125",
+        "kind": "functional",
+        "note": "active-low enables"
+      }
+    ],
     "similarParts": "Similar: 74LS125; check enable polarity in your symbol/datasheet",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -15350,6 +15597,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -15382,7 +15644,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS126"
+    "simulatorDeviceId": "74LS126",
+    "howItWorks": "Four independent non-inverting buffers with active-HIGH per-buffer output enables - the '125 with the enable sense flipped: OE high drives, low floats.\n\nPick by which polarity your control logic already produces.",
+    "functionTable": {
+      "inputHeaders": [
+        "OE",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "floating"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls132",
@@ -23392,7 +23694,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS180-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS280",
+        "kind": "drop-in",
+        "note": "the standard 9-bit parity part; check pinout - not identical"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -23415,6 +23723,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23447,7 +23765,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS180"
+    "simulatorDeviceId": "74LS180",
+    "howItWorks": "9-bit (8 data + 1 expansion) parity generator/checker with control inputs that select odd or even sense: the even/odd outputs report the parity of the eight inputs combined with the cascade inputs.\n\nMemory-parity and serial-link duty: generate the ninth bit on write, check and flag on read. Superseded by the faster, simpler '280 in most sockets."
   },
   {
     "slug": "74ls181",
@@ -23562,7 +23881,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS181-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS381",
+        "kind": "functional",
+        "note": "cleaner 8-function ALU with G/P look-ahead"
+      },
+      {
+        "part": "74HCT181",
+        "kind": "modern",
+        "note": "CMOS version where found"
+      }
+    ],
     "similarParts": "Similar: 74LS381/182 companion lookahead, 74LS283 adder for simpler needs",
     "commonality": "N",
     "availability": "Mostly surplus/eBay; some specialty distributors",
@@ -23586,6 +23916,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23628,7 +23973,77 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "simulatorDeviceId": "74LS181"
+    "simulatorDeviceId": "74LS181",
+    "howItWorks": "The famous 4-bit ALU: sixteen logic functions or sixteen arithmetic operations on A and B, selected by S3-S0 and the mode input M (M=H logic, M=L arithmetic with carry). Outputs include F3-F0, carry-out, A=B (open-collector, wire-ANDable across slices), and carry-propagate/generate for look-ahead.\n\nFour '181s plus a '182 look-ahead unit made a 16-bit CPU datapath - the arithmetic heart of countless minicomputers (PDP-11s among them). The useful ops hide in the table: A minus B, A plus B, XOR, AND, OR, shift-left via A plus A. Active-high and active-low data conventions both appear in datasheets - stick to one.",
+    "functionTable": {
+      "inputHeaders": [
+        "M",
+        "S3..S0"
+      ],
+      "outputHeaders": [
+        "F"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "0110"
+          ],
+          "outputs": [
+            "A XOR B"
+          ],
+          "note": "logic mode examples"
+        },
+        {
+          "inputs": [
+            "H",
+            "1011"
+          ],
+          "outputs": [
+            "A AND B"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "1110"
+          ],
+          "outputs": [
+            "A OR B"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "1001"
+          ],
+          "outputs": [
+            "A plus B (+Cin)"
+          ],
+          "note": "arithmetic mode"
+        },
+        {
+          "inputs": [
+            "L",
+            "0110"
+          ],
+          "outputs": [
+            "A minus B minus 1 (+Cin)"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "1100"
+          ],
+          "outputs": [
+            "A plus A"
+          ],
+          "note": "left shift"
+        }
+      ],
+      "note": "Active-high data convention; 32 operations in total"
+    }
   },
   {
     "slug": "74ls182",
@@ -23737,7 +24152,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS182-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS283",
+        "kind": "functional",
+        "note": "for plain adders, internal look-ahead may suffice"
+      }
+    ],
     "similarParts": "Similar: pairs with 74LS181/283; improves speed vs ripple carry",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -23761,6 +24182,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23795,7 +24226,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS182"
+    "simulatorDeviceId": "74LS182",
+    "howItWorks": "Carry look-ahead generator: takes the propagate and generate outputs of up to four '181 (or '381) ALU slices and computes their carries in parallel, cutting a 16-bit add's carry chain from four ripple delays to one look-ahead delay. Produces group P and G for a second look-ahead level (64-bit datapaths).\n\nPure combinational carry algebra: Ci+1 = Gi + Pi·Ci expanded across four slices."
   },
   {
     "slug": "74ls183",
@@ -23904,7 +24336,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS183-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS283",
+        "kind": "functional",
+        "note": "when normal rippled addition is wanted"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -23927,6 +24365,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23959,7 +24407,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS183"
+    "simulatorDeviceId": "74LS183",
+    "howItWorks": "Two independent full adders (carry-save style): each adds three one-bit inputs (A, B, Cin) into sum and carry outputs, with no ripple between the two halves.\n\nThe building block of carry-save multiplier arrays and Wallace trees, where carries deliberately do not propagate within a stage."
   },
   {
     "slug": "74ls189",
@@ -27133,7 +27582,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS240-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT240",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74LS540",
+        "kind": "functional",
+        "note": "inverting with straight-through pinout"
+      }
+    ],
     "similarParts": "Similar: 74LS244 (non‑inverting), 74LS541 (inverting with different enables)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; common bus buffer",
@@ -27157,6 +27622,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27195,7 +27675,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS240"
+    "simulatorDeviceId": "74LS240",
+    "howItWorks": "Octal INVERTING buffer/line driver with 3-state outputs in two groups of four, each group under its own active-low enable. LS-series line drivers carry beefed output stages and input hysteresis for driving long traces and cables.\n\nThe inverting member of the '240/'241/'244 trio: address/clock distribution where the inversion is absorbed elsewhere, and driving active-low buses from active-high sources.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "inverting"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "per 4-bit group"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls241",
@@ -27310,7 +27831,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS241-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT241",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "both enables active-low"
+      },
+      {
+        "part": "74LS245",
+        "kind": "functional",
+        "note": "true byte transceiver"
+      }
+    ],
     "similarParts": "Similar: 74LS240; check enable grouping",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -27334,6 +27871,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27372,7 +27924,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS241"
+    "simulatorDeviceId": "74LS241",
+    "howItWorks": "Octal NON-inverting buffer/line driver, 3-state, with split enables of opposite polarity: one group's enable is active-low, the other's active-HIGH - so one control line can turn one nibble on while the other turns off (the catalog's short description says inverting; the '241 buffers non-inverting - the inverting split-enable part is the '240's family role).\n\nThat opposed-enable trick makes a 4-bit bidirectional transceiver from a single chip: the two groups face opposite directions and one direction signal flips between them.",
+    "functionTable": {
+      "inputHeaders": [
+        "/1G (grp1) / 2G (grp2)",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "enabled",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "non-inverting"
+        },
+        {
+          "inputs": [
+            "enabled",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "disabled",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls242",
@@ -27481,7 +28073,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS242-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS243",
+        "kind": "functional",
+        "note": "non-inverting quad transceiver"
+      },
+      {
+        "part": "74LS245",
+        "kind": "functional",
+        "note": "octal non-inverting transceiver"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27504,6 +28107,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27536,7 +28149,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS242"
+    "simulatorDeviceId": "74LS242",
+    "howItWorks": "Quad INVERTING bus transceiver: four bidirectional lines, direction set by two enables of opposite polarity driving the two facing buffer sets; data crosses inverted.\n\nNiche next to the '243/'245; used where the bus polarity flips anyway. Never enable both directions at once."
   },
   {
     "slug": "74ls243",
@@ -27651,7 +28265,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS243-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS245",
+        "kind": "functional",
+        "note": "octal version with clean DIR+/OE control"
+      },
+      {
+        "part": "74HCT243",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -27674,6 +28299,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27706,7 +28341,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS243"
+    "simulatorDeviceId": "74LS243",
+    "howItWorks": "Quad NON-inverting bus transceiver: four bidirectional lines with separate enable pins for each direction (assert exactly one).\n\nA nibble-wide '245; handy where only four bus bits cross a boundary. Enabling both directions simultaneously latches the lines - avoid."
   },
   {
     "slug": "74ls244",
@@ -27821,7 +28457,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS244-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT244",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS541",
+        "kind": "functional",
+        "note": "same function, straight-through pinout, single-side enables"
+      },
+      {
+        "part": "74LS240",
+        "kind": "functional",
+        "note": "inverting sibling"
+      }
+    ],
     "similarParts": "Similar: 74LS240 (inverting), 74LS245 (bidirectional transceiver)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; very common bus buffer",
@@ -27845,6 +28497,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -27883,7 +28550,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS244"
+    "simulatorDeviceId": "74LS244",
+    "howItWorks": "The standard octal non-inverting buffer/line driver: two 4-bit groups with active-low enables, 3-state outputs, line-driver output stages and input hysteresis.\n\nEverywhere in 8-bit systems: address bus buffering off the CPU, read-side data paths, joystick/keyboard port isolation, driving LED bars. Tie both enables together for a byte-wide switch, or use the halves independently.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "per 4-bit group"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls245",
@@ -27998,7 +28705,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS245-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT245",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs - the standard modern swap"
+      },
+      {
+        "part": "74LS645",
+        "kind": "drop-in",
+        "note": "same transceiver, slightly different drive spec"
+      }
+    ],
     "similarParts": "Similar: 74LS244 (one‑way), 74LS640/641 (inverting/transceiver variants)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; common on 8‑bit buses",
@@ -28022,6 +28740,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -28060,7 +28793,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS245"
+    "simulatorDeviceId": "74LS245",
+    "howItWorks": "THE octal bidirectional bus transceiver: eight lines pass either direction, chosen by the DIR pin, with a master active-low /OE floating both sides. Internally two facing 3-state buffers per bit with line-driver muscle.\n\nSits between a CPU's data bus and everything else in nearly every 8-bit machine: DIR from the read/write logic, /OE from the board select. Isolation plus drive in one 20-pin part.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "DIR"
+      ],
+      "outputHeaders": [
+        "transfer"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "A → B"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "B → A"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "both sides Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls247",
@@ -29964,7 +30736,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS261-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS284",
+        "kind": "functional",
+        "note": "with '285, a 4×4 multiplier pair"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -29987,6 +30765,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -30021,7 +30809,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS261"
+    "simulatorDeviceId": "74LS261",
+    "howItWorks": "2×4-bit binary multiplier building block implementing Booth-style partial products: multiplies a 4-bit operand by a 2-bit multiplier group, designed to stack into larger array multipliers with carry-save adders.\n\nA rare datapath part from the era before single-chip multipliers; mostly of historical interest."
   },
   {
     "slug": "74ls266",
@@ -30633,7 +31422,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS274-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS670",
+        "kind": "functional",
+        "note": "the common 4×4 register file with independent read/write addressing"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -30656,6 +31451,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -30694,7 +31499,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS274"
+    "simulatorDeviceId": "74LS274",
+    "howItWorks": "4×4 register file with 3-state outputs: four nibble-wide registers with addressed write and addressed read (data-sheet naming varies across vendors for this rare part).\n\nMet in bit-slice-adjacent datapaths; the '670 is the far more common 4×4 file."
   },
   {
     "slug": "74ls279",
@@ -31057,7 +31863,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS280-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT280",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS86",
+        "kind": "functional",
+        "note": "build the XOR tree discretely"
+      }
+    ],
     "similarParts": "Similar: XOR chains; 74LS86 + glue; dedicated reduces parts",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -31081,6 +31898,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31113,7 +31945,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS280"
+    "simulatorDeviceId": "74LS280",
+    "howItWorks": "9-bit odd/even parity generator/checker: two outputs report whether the count of high inputs across the nine inputs is even or odd. Generate: feed 8 data bits (ninth input low), take the ODD output as the parity bit for even-parity systems. Check: feed data plus stored parity; EVEN high flags a clean even-parity word.\n\nAn XOR tree in one package - the standard parity chip for memory boards and serial interfaces, and a cascadable one: feed one stage's output into the ninth input of the next.",
+    "functionTable": {
+      "inputHeaders": [
+        "number of H inputs (of 9)"
+      ],
+      "outputHeaders": [
+        "ΣEVEN",
+        "ΣODD"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "even"
+          ],
+          "outputs": [
+            "H",
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "odd"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls283",
@@ -31228,7 +32090,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS283-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT283",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS83",
+        "kind": "functional",
+        "note": "same adder, mid-package power pins"
+      },
+      {
+        "part": "74LS181",
+        "kind": "functional",
+        "note": "full ALU when more than addition is needed"
+      }
+    ],
     "similarParts": "Similar: 74LS83; 74HC283 CMOS; ripple‑carry vs look‑ahead options",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -31252,6 +32130,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31286,7 +32179,33 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS283"
+    "simulatorDeviceId": "74LS283",
+    "howItWorks": "The standard 4-bit binary full adder: A + B + Cin → sum and carry-out, with internal carry look-ahead and sane corner power pins (the '83 re-pinned).\n\nCascade Cout→Cin for 8/12/16-bit adds; pair with XOR gates on B and Cin=1 for two's-complement subtraction; add BCD correction logic for decimal machines. The arithmetic backbone of countless homebrew CPUs.",
+    "functionTable": {
+      "inputHeaders": [
+        "A3..A0",
+        "B3..B0",
+        "Cin"
+      ],
+      "outputHeaders": [
+        "S3..S0",
+        "Cout"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "a",
+            "b",
+            "c"
+          ],
+          "outputs": [
+            "(a+b+c) mod 16",
+            "carry"
+          ],
+          "note": "full 4-bit binary add"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls284",
@@ -31395,7 +32314,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS284-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS285",
+        "kind": "functional",
+        "note": "the mandatory high-order partner"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -31418,6 +32343,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31452,7 +32387,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS284"
+    "simulatorDeviceId": "74LS284",
+    "howItWorks": "With the '285, one half of a 4×4-bit parallel binary multiplier: the '284 produces the low-order four product bits, its partner the high-order four, from the same operand inputs (open-collector outputs combine the pair).\n\nBefore single-chip multipliers, stacking '284/'285 pairs with adders built NxN array multipliers for DSP-flavoured TTL designs."
   },
   {
     "slug": "74ls285",
@@ -31561,7 +32497,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS285-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS284",
+        "kind": "functional",
+        "note": "the mandatory low-order partner"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -31584,6 +32526,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -31618,7 +32570,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS285"
+    "simulatorDeviceId": "74LS285",
+    "howItWorks": "The high-order half of the 4×4 multiplier pair - produces product bits 7-4 alongside the '284's 3-0 from the same operands.\n\nAlways deployed as a pair; see the '284."
   },
   {
     "slug": "74ls289",
@@ -33410,7 +34363,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS365-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS367",
+        "kind": "functional",
+        "note": "4+2 split enables"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "octal, two 4-bit groups"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -33433,6 +34397,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -33467,7 +34446,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS365"
+    "simulatorDeviceId": "74LS365",
+    "howItWorks": "Hex non-inverting buffer with 3-state outputs under a shared two-input enable (both /G1 and /G2 low to drive).\n\nSix lines through one gate condition - address buffering on 6-bit fields, control-signal isolation. The '367 splits the six as 4+2 instead.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G1·/G2",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls366",
@@ -33576,7 +34594,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS366-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS368",
+        "kind": "functional",
+        "note": "4+2 split enables"
+      },
+      {
+        "part": "74LS240",
+        "kind": "functional",
+        "note": "octal inverting"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -33599,6 +34628,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -33633,7 +34677,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS366"
+    "simulatorDeviceId": "74LS366",
+    "howItWorks": "Hex INVERTING 3-state buffer with the '365's shared two-input enable.\n\nSame roles with a polarity flip included.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G1·/G2",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "inverting"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls367",
@@ -33745,7 +34829,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS367-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT367",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS365",
+        "kind": "functional",
+        "note": "single shared enable"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "octal 4+4"
+      }
+    ],
     "similarParts": "Similar: 74LS365 (inverting enables), 74LS244 (octal)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; common for control lines",
@@ -33769,6 +34869,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -33803,7 +34918,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS367"
+    "simulatorDeviceId": "74LS367",
+    "howItWorks": "Hex non-inverting 3-state buffer split 4+2: one enable controls four buffers, another the remaining two - a practical split for address (4) plus control (2) line groups.\n\nA 6502-era staple (the classic DMA/address isolation buffer in many home computers).",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "per group (4 or 2)"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls368",
@@ -33915,7 +35070,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS368-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT368",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS366",
+        "kind": "functional",
+        "note": "single shared enable"
+      }
+    ],
     "similarParts": "Similar: 74LS367 (non‑inverting), 74LS240 (octal inverting)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -33939,6 +35105,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -33973,7 +35154,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS368"
+    "simulatorDeviceId": "74LS368",
+    "howItWorks": "Hex INVERTING 3-state buffer with the '367's 4+2 enable split.\n\nThe inverting twin for active-low bus conventions.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "inverting, per group"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls373",
@@ -35593,7 +36814,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS381-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS382",
+        "kind": "functional",
+        "note": "same ops with overflow/carry instead of G/P"
+      },
+      {
+        "part": "74LS181",
+        "kind": "functional",
+        "note": "the 32-operation classic"
+      }
+    ],
     "similarParts": "Similar: 74LS181 is the famous ALU; 381 is less common—verify function before substituting",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -35617,6 +36849,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -35655,7 +36902,84 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS381"
+    "simulatorDeviceId": "74LS381",
+    "howItWorks": "4-bit ALU with a cleaner instruction set than the '181: three select bits choose eight operations (clear, B-A, A-B, A+B, XOR, OR, AND, preset), with carry-propagate/generate outputs for a '182 look-ahead tree.\n\nThe second-generation TTL datapath slice: fewer, saner ops, faster carries. The '382 swaps G/P for overflow and ripple carry-out.",
+    "functionTable": {
+      "inputHeaders": [
+        "S2 S1 S0"
+      ],
+      "outputHeaders": [
+        "F"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "0 0 0"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "clear"
+        },
+        {
+          "inputs": [
+            "0 0 1"
+          ],
+          "outputs": [
+            "B minus A"
+          ]
+        },
+        {
+          "inputs": [
+            "0 1 0"
+          ],
+          "outputs": [
+            "A minus B"
+          ]
+        },
+        {
+          "inputs": [
+            "0 1 1"
+          ],
+          "outputs": [
+            "A plus B"
+          ]
+        },
+        {
+          "inputs": [
+            "1 0 0"
+          ],
+          "outputs": [
+            "A XOR B"
+          ]
+        },
+        {
+          "inputs": [
+            "1 0 1"
+          ],
+          "outputs": [
+            "A OR B"
+          ]
+        },
+        {
+          "inputs": [
+            "1 1 0"
+          ],
+          "outputs": [
+            "A AND B"
+          ]
+        },
+        {
+          "inputs": [
+            "1 1 1"
+          ],
+          "outputs": [
+            "1111"
+          ],
+          "note": "preset"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls382",
@@ -35764,7 +37088,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS382-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS381",
+        "kind": "functional",
+        "note": "G/P outputs for look-ahead trees"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -35787,6 +37117,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -35825,7 +37170,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS382"
+    "simulatorDeviceId": "74LS382",
+    "howItWorks": "The '381's sibling ALU: identical eight operations, but bringing out ripple carry-out and two's-complement OVERFLOW instead of look-ahead G/P - the right slice for a standalone 4/8-bit datapath without a '182.\n\nOverflow detection built in makes signed arithmetic flags free.",
+    "functionTable": {
+      "inputHeaders": [
+        "S2 S1 S0"
+      ],
+      "outputHeaders": [
+        "F"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "0 0 0"
+          ],
+          "outputs": [
+            "0000"
+          ],
+          "note": "clear"
+        },
+        {
+          "inputs": [
+            "0 1 1"
+          ],
+          "outputs": [
+            "A plus B"
+          ],
+          "note": "with Cout and OVR"
+        },
+        {
+          "inputs": [
+            "0 1 0"
+          ],
+          "outputs": [
+            "A minus B"
+          ]
+        },
+        {
+          "inputs": [
+            "1 1 0"
+          ],
+          "outputs": [
+            "A AND B"
+          ]
+        }
+      ],
+      "note": "Same operation set as the '381"
+    }
   },
   {
     "slug": "74ls390",
@@ -36622,7 +38013,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS465-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "the common two-group octal buffer"
+      },
+      {
+        "part": "74LS541",
+        "kind": "functional",
+        "note": "straight-through pinout, dual enable"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -36645,6 +38047,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -36683,7 +38095,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS465"
+    "simulatorDeviceId": "74LS465",
+    "howItWorks": "Octal non-inverting 3-state buffer with a single two-input enable over all eight bits (both enables low to drive) - the whole byte gated as one unit, unlike the '244's split halves.\n\nMemory-array and backplane buffering where the byte always moves together."
   },
   {
     "slug": "74ls466",
@@ -36792,7 +38205,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS466-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS240",
+        "kind": "functional",
+        "note": "the common inverting octal buffer"
+      },
+      {
+        "part": "74LS540",
+        "kind": "functional",
+        "note": "straight-through inverting octal"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -36815,6 +38239,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -36853,7 +38287,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS466"
+    "simulatorDeviceId": "74LS466",
+    "howItWorks": "Octal INVERTING 3-state buffer, whole-byte enable - the '465's inverting twin.\n\nSame niche with polarity flip."
   },
   {
     "slug": "74ls467",
@@ -36962,7 +38397,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS467-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "the standard split-enable octal buffer"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -36985,6 +38426,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -37023,7 +38474,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS467"
+    "simulatorDeviceId": "74LS467",
+    "howItWorks": "Octal non-inverting 3-state buffer with two independent 4-bit groups (split enables) in the '465 family's pinout style.\n\nRare next to the ubiquitous '244, which does the same job."
   },
   {
     "slug": "74ls490",
@@ -37320,7 +38772,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS521-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS688",
+        "kind": "drop-in",
+        "note": "the common equivalent equality comparator"
+      },
+      {
+        "part": "74HCT688",
+        "kind": "modern",
+        "note": "CMOS version"
+      }
+    ],
     "similarParts": "Similar: 74LS688 (equality with cascades), 74LS85 (magnitude)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -37344,6 +38807,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -37381,7 +38859,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "8-bit identity comparator: /P=Q goes low exactly when the two 8-bit inputs match and the active-low enable is asserted - functionally the same job as the '688.\n\nThe address-match part: compare a bus byte against DIP-switch or strap settings for I/O port decoding; chain the output into the next stage's enable for wider matches.",
+    "functionTable": {
+      "inputHeaders": [
+        "/E",
+        "P vs Q"
+      ],
+      "outputHeaders": [
+        "/P=Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "disabled"
+        },
+        {
+          "inputs": [
+            "L",
+            "equal"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "differ"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls533",
@@ -37490,7 +39008,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS533-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS373",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74HCT533",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -37513,6 +39042,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -37551,7 +39095,62 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS533"
+    "simulatorDeviceId": "74LS533",
+    "howItWorks": "Octal transparent latch with INVERTED 3-state outputs - the '373 with complemented data: while LE is high the outputs follow /D; LE low freezes; /OE floats.\n\nFor buses that run active-low or latching into inverting downstream logic without an extra stage.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "/Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent, inverted"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "latched"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls534",
@@ -37660,7 +39259,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS534-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "non-inverting sibling"
+      },
+      {
+        "part": "74HCT534",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -37683,6 +39293,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -37721,7 +39346,52 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS534"
+    "simulatorDeviceId": "74LS534",
+    "howItWorks": "Octal positive-edge D flip-flop with INVERTED 3-state outputs - the '374 complemented: rising edge captures D, outputs present /Q, /OE floats them.\n\nBus registers into active-low conventions; otherwise identical discipline to the '374.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "/Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "inverted capture"
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "register still clocks"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls540",
@@ -37836,7 +39506,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS540-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT540",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS240",
+        "kind": "functional",
+        "note": "interleaved-pinout sibling"
+      },
+      {
+        "part": "74LS541",
+        "kind": "functional",
+        "note": "non-inverting twin"
+      }
+    ],
     "similarParts": "Similar: 74LS541 (non‑inverting), 74LS240 (octal inverting, different enables)",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -37860,6 +39546,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -37897,7 +39598,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Octal INVERTING buffer/line driver, 3-state, with the straight-through pinout (inputs one side, outputs the other) and a two-input AND'd enable - the layout-friendly '240.\n\nBus and address buffering with inversion, no crossed traces.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G1·/G2",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "inverting"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls541",
@@ -38012,7 +39753,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS541-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT541",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS244",
+        "kind": "functional",
+        "note": "interleaved-pinout sibling"
+      }
+    ],
     "similarParts": "Similar: 74LS244 (similar function, different enables), 74LS540 (inverting)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -38036,6 +39788,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -38074,7 +39841,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS541"
+    "simulatorDeviceId": "74LS541",
+    "howItWorks": "Octal NON-inverting buffer/line driver, 3-state, straight-through pinout, both enables ANDed over the whole byte - the modern-layout '244.\n\nThe cleanest way to buffer a byte across a board; the pin arrangement drops directly over a bus.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G1·/G2",
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls573",
@@ -39475,7 +41281,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS682-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS684",
+        "kind": "functional",
+        "note": "same comparison without input pull-ups"
+      },
+      {
+        "part": "74LS688",
+        "kind": "functional",
+        "note": "equality only, with enable"
+      }
+    ],
     "similarParts": "Similar: niche; often replaced by small SRAMs today",
     "commonality": "N",
     "availability": "Mostly surplus/eBay",
@@ -39499,6 +41316,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -39537,7 +41369,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS682"
+    "simulatorDeviceId": "74LS682",
+    "howItWorks": "8-bit magnitude comparator with both /P=Q and /P>Q outputs (P inputs carry internal pull-ups on the original part) - note the catalog's short description mislabels it as a register; the '682 is a comparator.\n\nOne package answers equal/greater on a byte: address windows (P>Q for range floors), threshold detectors, and switch-configured match logic. Combine the outputs for ≥/</≤ senses.",
+    "functionTable": {
+      "inputHeaders": [
+        "P vs Q"
+      ],
+      "outputHeaders": [
+        "/P=Q",
+        "/P>Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "P = Q"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "P > Q"
+          ],
+          "outputs": [
+            "H",
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "P < Q"
+          ],
+          "outputs": [
+            "H",
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls684",
@@ -39649,7 +41520,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS684-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS682",
+        "kind": "functional",
+        "note": "adds P-input pull-ups"
+      },
+      {
+        "part": "74LS85",
+        "kind": "functional",
+        "note": "two cascaded 4-bit comparators, all three verdicts"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -39672,6 +41554,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -39710,7 +41607,46 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS684"
+    "simulatorDeviceId": "74LS684",
+    "howItWorks": "8-bit magnitude comparator delivering /P=Q and /P>Q (no input pull-ups, no enable) - the plain member of the '682-'689 comparator family.\n\nByte-wide ordering in one gate delay chain: bounds checking, priority resolution, sorting networks.",
+    "functionTable": {
+      "inputHeaders": [
+        "P vs Q"
+      ],
+      "outputHeaders": [
+        "/P=Q",
+        "/P>Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "P = Q"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "P > Q"
+          ],
+          "outputs": [
+            "H",
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "P < Q"
+          ],
+          "outputs": [
+            "H",
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls688",
@@ -39825,7 +41761,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS688-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT688",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS521",
+        "kind": "drop-in",
+        "note": "equivalent identity comparator"
+      },
+      {
+        "part": "74LS85",
+        "kind": "functional",
+        "note": "cascaded 4-bit comparators when magnitude matters"
+      }
+    ],
     "similarParts": "Similar: 74LS85 (magnitude), 74LS521 (identity comparator)",
     "commonality": "N",
     "availability": "Surplus/eBay; sometimes stocked",
@@ -39849,6 +41801,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -39887,7 +41854,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS688"
+    "simulatorDeviceId": "74LS688",
+    "howItWorks": "8-bit equality comparator with enable: /P=Q asserts (low) only while the enable is low and every bit of P matches Q. Equality only - no magnitude - which keeps it fast and cheap.\n\nTHE I/O address decoder of the 8-bit era: P from the address bus, Q from a DIP switch, enable from the bus strobe - one chip, one configurable port match. Cascade via the enable for 16-bit addresses.",
+    "functionTable": {
+      "inputHeaders": [
+        "/G",
+        "P vs Q"
+      ],
+      "outputHeaders": [
+        "/P=Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "disabled"
+        },
+        {
+          "inputs": [
+            "L",
+            "equal"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "differ"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ]
+    }
   },
   {
     "slug": "74ls871",
