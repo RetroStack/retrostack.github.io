@@ -140,8 +140,8 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "rotate",
         title: "Rotate Characters",
         description:
-          "Press [ (left bracket) to rotate the character 90 degrees counter-clockwise, or ] (right bracket) to rotate clockwise. Multiple rotations let you orient characters in any direction. Works on selected characters in batch mode too.",
-        shortcut: "[ / ]",
+          "Press R to rotate the character 90 degrees clockwise, or Shift+R to rotate counter-clockwise. Multiple rotations let you orient characters in any direction. Works on selected characters in batch mode too.",
+        shortcut: "R / Shift+R",
         image: "/images/tips/transform/rotate.png",
         imageAlt: "Character A rotated 90 degrees",
       },
@@ -158,8 +158,8 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "shift-pixels",
         title: "Shift Pixels",
         description:
-          "Use Shift + Arrow keys to move all pixels in the character one position in that direction. Pixels that move off one edge wrap around to the opposite edge. Great for repositioning characters within their grid.",
-        shortcut: "Shift+Arrows",
+          "Press W, A, S or D to move all pixels in the character one position up, left, down or right. Pixels that move off one edge wrap around to the opposite edge. Great for repositioning characters within their grid.",
+        shortcut: "W / A / S / D",
         image: "/images/tips/transform/shift-pixels.png",
         imageAlt: "Character A shifted to the right",
       },

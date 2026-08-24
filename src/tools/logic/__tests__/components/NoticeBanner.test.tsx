@@ -11,10 +11,10 @@ describe("NoticeBanner", () => {
   });
 
   it("shows the title and detail as an alert", () => {
-    render(<NoticeBanner notice={{ kind: "error", title: "Could not open a.json", detail: "Not a WebGAL schematic file" }} onDismiss={() => {}} />);
+    render(<NoticeBanner notice={{ kind: "error", title: "Could not open a.json", detail: "Not a Logic Simulator schematic file" }} onDismiss={() => {}} />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("Could not open a.json");
-    expect(alert).toHaveTextContent("Not a WebGAL schematic file");
+    expect(alert).toHaveTextContent("Not a Logic Simulator schematic file");
   });
 
   it("dismisses through its button", () => {

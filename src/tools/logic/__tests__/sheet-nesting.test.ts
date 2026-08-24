@@ -158,7 +158,7 @@ describe("nested sheets", () => {
 
   it("reports text that holds no circuit as a parse error rather than an empty sheet", () => {
     const parsed = parseSchematicConfig(JSON.stringify({ format: "webgal-schematic", version: 2 }));
-    expect(parsed.parseError).toMatch(/Not a WebGAL schematic/);
+    expect(parsed.parseError).toMatch(/Not a Logic Simulator schematic/);
     expect(parsed.serializedRuntime).toBeNull();
   });
 

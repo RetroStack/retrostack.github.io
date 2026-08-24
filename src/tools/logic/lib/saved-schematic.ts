@@ -78,7 +78,7 @@ export const SAVED_SCHEMATIC_VERSION = 2;
  * What unwrapRuntime's callers report when handed JSON with no runtime in it.
  */
 export const NOT_A_SCHEMATIC_MESSAGE =
-  "Not a WebGAL schematic: expected a saved schematic document or a serialized runtime (devices, connections, nextDeviceId)";
+  "Not a Logic Simulator schematic: expected a saved schematic document or a serialized runtime (devices, connections, nextDeviceId)";
 
 export interface ParsedSavedSchematic {
   document: SavedSchematic;
@@ -117,33 +117,33 @@ export function parseSavedSchematic(json: string): ParseOutcome<ParsedSavedSchem
   }
 
   if (!isPlainObject(parsed)) {
-    return fail("Not a WebGAL schematic file: expected a JSON object");
+    return fail("Not a Logic Simulator schematic file: expected a JSON object");
   }
 
   if (parsed.format !== undefined && parsed.format !== SAVED_SCHEMATIC_FORMAT) {
-    return fail("Not a WebGAL schematic file");
+    return fail("Not a Logic Simulator schematic file");
   }
 
   if (parsed.format === undefined && Array.isArray(parsed.devices) && parsed.runtime === undefined) {
     return fail(
-      "Not a WebGAL schematic file: this looks like a showcase schematic (a bare device list), which cannot be opened as a document",
+      "Not a Logic Simulator schematic file: this looks like a showcase schematic (a bare device list), which cannot be opened as a document",
     );
   }
 
   const version = parsed.version;
   if (!isFiniteNumber(version) || !Number.isInteger(version) || version < 1) {
-    return fail("Not a WebGAL schematic file: missing format version");
+    return fail("Not a Logic Simulator schematic file: missing format version");
   }
   if (version > SAVED_SCHEMATIC_VERSION) {
     return fail(
-      `This file was saved by a newer version of WebGAL (format ${SAVED_SCHEMATIC_VERSION} is the newest this build reads)`,
+      `This file was saved by a newer version of the Logic Simulator (format ${SAVED_SCHEMATIC_VERSION} is the newest this build reads)`,
     );
   }
   if (version === SAVED_SCHEMATIC_VERSION && parsed.format === undefined) {
-    return fail("Not a WebGAL schematic file: missing format marker");
+    return fail("Not a Logic Simulator schematic file: missing format marker");
   }
   if (!isPlainObject(parsed.runtime)) {
-    return fail("Not a WebGAL schematic file: missing 'runtime' section");
+    return fail("Not a Logic Simulator schematic file: missing 'runtime' section");
   }
 
   const migratedFrom = version < SAVED_SCHEMATIC_VERSION ? version : undefined;

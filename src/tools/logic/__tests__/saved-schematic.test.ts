@@ -218,11 +218,11 @@ describe("older and foreign files", () => {
 
   it("refuses a file from a newer format rather than half-reading it", () => {
     const json = documentAround(buildCircuit().runtime.serialize(), { version: 99 });
-    expect(parseError(json)).toMatch(/newer version of WebGAL/);
+    expect(parseError(json)).toMatch(/newer version of the Logic Simulator/);
   });
 
   it("refuses a file in another format", () => {
-    expect(parseError(JSON.stringify({ format: "kicad-schematic", version: 2 }))).toMatch(/Not a WebGAL schematic/);
+    expect(parseError(JSON.stringify({ format: "kicad-schematic", version: 2 }))).toMatch(/Not a Logic Simulator schematic/);
   });
 
   it("refuses a showcase schematic with a hint about what it is", () => {
@@ -237,8 +237,8 @@ describe("older and foreign files", () => {
 
   it("refuses things that are not documents at all", () => {
     expect(parseError("not json")).toMatch(/Invalid JSON/);
-    expect(parseError("[]")).toMatch(/Not a WebGAL schematic/);
-    expect(parseError("{}")).toMatch(/Not a WebGAL schematic/);
+    expect(parseError("[]")).toMatch(/Not a Logic Simulator schematic/);
+    expect(parseError("{}")).toMatch(/Not a Logic Simulator schematic/);
     expect(parseError(JSON.stringify({ version: 2, runtime: {} }))).toMatch(/format marker/);
   });
 });

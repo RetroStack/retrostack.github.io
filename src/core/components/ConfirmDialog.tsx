@@ -31,6 +31,12 @@ export interface ConfirmDialogProps {
   confirmLabel?: string;
   /** Text for cancel button */
   cancelLabel?: string;
+  /**
+   * Omit the cancel button. For dialogs that offer no alternative to
+   * confirming (Escape and the backdrop still call onCancel, which such a
+   * dialog keeps as a no-op).
+   */
+  hideCancel?: boolean;
   /** Variant affects confirm button styling */
   variant?: "danger" | "warning" | "info";
   /** Called when user confirms */
@@ -56,6 +62,7 @@ export function ConfirmDialog({
   details,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
+  hideCancel = false,
   variant = "info",
   onConfirm,
   onCancel,
@@ -114,12 +121,14 @@ export function ConfirmDialog({
         </p>
         {details && <div className="text-xs text-gray-500 mb-6">{details}</div>}
         <div className={`flex gap-3 ${!details ? "mt-2" : ""}`}>
-          <button
-            onClick={onCancel}
-            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-          >
-            {cancelLabel}
-          </button>
+          {!hideCancel && (
+            <button
+              onClick={onCancel}
+              className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+            >
+              {cancelLabel}
+            </button>
+          )}
           <button
             ref={confirmButtonRef}
             onClick={onConfirm}

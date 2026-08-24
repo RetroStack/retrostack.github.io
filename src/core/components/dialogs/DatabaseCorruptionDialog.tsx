@@ -47,12 +47,9 @@ export function DatabaseCorruptionDialog({
     }
   };
 
-  // Note: We don't provide a meaningful cancel option because the database is corrupted
-  // and the user needs to reset it to continue using the app
-  const handleCancel = () => {
-    // Do nothing - user must reset to recover
-    // This is intentionally a no-op to prevent dismissing without action
-  };
+  // There is no alternative to resetting: the cancel button is hidden, and
+  // Escape / the backdrop keep the dialog up rather than pretending to retry.
+  const handleCancel = () => {};
 
   return (
     <ConfirmDialog
@@ -81,7 +78,7 @@ export function DatabaseCorruptionDialog({
         </div>
       }
       confirmLabel={isResetting ? "Resetting..." : "Reset Database"}
-      cancelLabel="Keep Trying"
+      hideCancel
       variant="danger"
       onConfirm={handleReset}
       onCancel={handleCancel}

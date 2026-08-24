@@ -117,7 +117,7 @@ describe("useSchematicState.loadSchematic", () => {
       outcome = await result.current.file.loadSchematic(fileWith('{"format":"kicad-schematic","version":2}', "board.json"));
     });
 
-    expect(outcome).toEqual({ ok: false, fileName: "board.json", error: "Not a WebGAL schematic file" });
+    expect(outcome).toEqual({ ok: false, fileName: "board.json", error: "Not a Logic Simulator schematic file" });
     expect(JSON.stringify(result.current.runtime.runtime.runtime.serialize())).toBe(before);
     expect(deviceTypes(result.current.runtime.runtime.runtime)).toEqual(["AND"]);
   });

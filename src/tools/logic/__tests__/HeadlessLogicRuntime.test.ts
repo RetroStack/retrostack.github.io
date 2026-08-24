@@ -62,7 +62,7 @@ describe("HeadlessLogicRuntime", () => {
     it("should throw on invalid JSON format", () => {
       expect(() => {
         HeadlessLogicRuntime.fromJSON("{}");
-      }).toThrow(/Not a WebGAL schematic/);
+      }).toThrow(/Not a Logic Simulator schematic/);
     });
   });
 

@@ -190,11 +190,9 @@ export function Page() {
             return;
           }
 
-          if (message.includes("opentype") || message.includes("Cannot find module")) {
-            setError("Font import requires the opentype.js library. Please install it with: npm install opentype.js");
-          } else {
-            setError(message);
-          }
+          // loadFontFile already phrases a failed library load for a visitor;
+          // matching on "opentype" here also swallowed genuine parse errors.
+          setError(message);
           setParseResult(null);
           setProgress(null);
           setLoading(false);

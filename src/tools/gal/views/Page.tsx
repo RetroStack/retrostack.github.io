@@ -2,7 +2,7 @@
 
 import '@/tools/gal/styles/gal.css';
 /**
- * WebGAL - GAL Compiler Web Application
+ * GAL Assembler - GAL compiler view
  * =====================================
  *
  * Main page component that combines:
@@ -56,8 +56,8 @@ export function Page() {
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-2 bg-gray-900 border-b border-gray-800">
         <div className="flex items-center gap-4">
-          <h1 className="text-lg font-bold text-blue-400">WebGAL</h1>
-          <span className="text-sm text-gray-500">GAL Assembler</span>
+          <h1 className="text-lg font-bold text-blue-400">GAL Assembler</h1>
+          <span className="text-sm text-gray-500">RetroStack</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -111,7 +111,7 @@ export function Page() {
       {/* Footer */}
       <footer className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500 flex items-center justify-between">
         <span>
-          WebGAL - TypeScript GAL Compiler based on{' '}
+          GAL Assembler - TypeScript GAL compiler based on{' '}
           <a
             href="https://github.com/daveho/GALasm"
             target="_blank"

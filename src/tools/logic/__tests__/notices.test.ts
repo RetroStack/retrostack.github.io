@@ -8,10 +8,10 @@ import { connectionFailureNotice, loadFailureNotice } from "@/tools/logic/lib/no
 
 describe("loadFailureNotice", () => {
   it("names the file and carries the reader's reason", () => {
-    expect(loadFailureNotice({ ok: false, fileName: "board.json", error: "Not a WebGAL schematic file" })).toEqual({
+    expect(loadFailureNotice({ ok: false, fileName: "board.json", error: "Not a Logic Simulator schematic file" })).toEqual({
       kind: "error",
       title: "Could not open board.json",
-      detail: "Not a WebGAL schematic file",
+      detail: "Not a Logic Simulator schematic file",
     });
   });
 

@@ -9,7 +9,7 @@
  * - Chunked main-thread fallback with requestIdleCallback
  * - Cancellation of in-flight operations
  *
- * Note: Requires opentype.js to be installed: npm install opentype.js
+ * Note: opentype.js is loaded lazily as its own chunk on first use.
  *
  * The browser-free helpers (options, ranges, file validation, debounce) live
  * in fontImportUtils.ts and the Worker construction in fontImportWorkerFactory.ts,
@@ -59,9 +59,8 @@ export async function loadFontFile(file: File): Promise<OpenTypeFont> {
   try {
     opentype = await import("opentype.js");
   } catch {
-    throw new Error(
-      "Font import requires the opentype.js library. Please install it with: npm install opentype.js"
-    );
+    // The parser is a lazily loaded chunk; a visitor can only retry the load.
+    throw new Error("Font support failed to load. Reload the page and try again.");
   }
 
   return new Promise((resolve, reject) => {
