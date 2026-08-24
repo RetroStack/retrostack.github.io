@@ -110,7 +110,8 @@ export interface ComponentEntry {
   era?: string;
   /** Memory organization, e.g. "2K×8" */
   organization?: string;
-  capacityBits?: number;
+  /** Bits; family entries may carry a range or description ("16 Kb–32 Kb") */
+  capacityBits?: number | string;
   pinCount?: number;
   /** e.g. ["DIP-14"] */
   packages?: string[];
