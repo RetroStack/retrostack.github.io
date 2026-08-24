@@ -1,8 +1,12 @@
-"use client";
-
+import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as AddView } from "@/tools/binary-editor/views/add/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
+
+export const metadata: Metadata = {
+  title: "Create Binary Document - RetroStack",
+  description: "Create a new binary document, empty or copied from one in your library.",
+};
 
 export default function AddPage() {
   return (

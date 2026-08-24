@@ -1,8 +1,12 @@
-"use client";
-
+import { Metadata } from "next";
 import { Suspense } from "react";
 import { Page as AddView } from "@/tools/character-editor/views/add/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
+
+export const metadata: Metadata = {
+  title: "Create Character Set - RetroStack",
+  description: "Create a new character set from scratch or by copying an existing one.",
+};
 
 export default function AddPage() {
   return (

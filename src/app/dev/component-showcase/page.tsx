@@ -6,7 +6,7 @@
  * @module app/dev/component-showcase/page
  */
 import { Metadata } from "next";
-import { ComponentShowcaseView } from "./ComponentShowcaseView";
+import { Page as ComponentShowcaseView } from "@/dev/component-showcase/Page";
 
 export const metadata: Metadata = {
   title: "Component Showcase | RetroStack Dev",

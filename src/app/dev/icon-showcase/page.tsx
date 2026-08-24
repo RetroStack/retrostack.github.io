@@ -6,7 +6,7 @@
  * @module app/dev/icon-showcase/page
  */
 import { Metadata } from "next";
-import { IconShowcaseView } from "./IconShowcaseView";
+import { Page as IconShowcaseView } from "@/dev/icon-showcase/Page";
 
 export const metadata: Metadata = {
   title: "Icon Showcase | RetroStack Dev",

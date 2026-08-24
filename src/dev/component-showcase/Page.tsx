@@ -3,7 +3,7 @@
  *
  * Client component displaying all reusable UI components with interactive examples.
  *
- * @module app/dev/component-showcase/ComponentShowcaseView
+ * @module dev/component-showcase/Page
  */
 "use client";
 
@@ -53,7 +53,7 @@ function ComponentSection({
 /**
  * Component Showcase View
  */
-export function ComponentShowcaseView() {
+export function Page() {
   // State for interactive demos
   const [toggleValue, setToggleValue] = useState(false);
   const [toggleDisabled, setToggleDisabled] = useState(true);

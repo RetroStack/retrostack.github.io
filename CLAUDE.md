@@ -65,6 +65,9 @@ src/
 ├── home/                   # Homepage-specific code
 │   └── components/         # Hero, SystemsPreview, ToolsPreview, etc.
 │
+├── dev/                    # Developer showcases (component & icon galleries)
+│   └── <name>/Page.tsx     # Routed from src/app/dev/<name>/page.tsx
+│
 ├── tools/                  # TOOL-SPECIFIC code (co-located)
 │   ├── character-editor/
 │   │   ├── components/     # Tool-specific reusable components

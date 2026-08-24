@@ -3,7 +3,7 @@
  *
  * Client component displaying all centralized icons organized by category.
  *
- * @module app/dev/icon-showcase/IconShowcaseView
+ * @module dev/icon-showcase/Page
  */
 "use client";
 
@@ -410,7 +410,7 @@ function CategorySection({
 /**
  * Icon Showcase View Component
  */
-export function IconShowcaseView() {
+export function Page() {
   const [iconSize, setIconSize] = useState<"sm" | "md" | "lg">("md");
   const [searchQuery, setSearchQuery] = useState("");
 
