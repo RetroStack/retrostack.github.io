@@ -18,14 +18,9 @@
  * G is enable (active-low), A and B are select inputs
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -50,21 +45,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS139({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS139" sublabel="Dual 2-to-4" />
-  );
-}
-
-export const IC_74LS139_DEFINITION: DeviceDefinition = {
+export const IC_74LS139_DEFINITION = defineDipDevice({
   displayName: "74LS139",
   description: "Dual 2-to-4 Decoder/Demultiplexer (16-pin DIP)",
-  isBasic: false,
   category: "74xx-encoders",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual 2-to-4",
 
   compute: (context: DeviceContext): ComputeResults => {
     const output: Record<string, LogicValue> = {};
@@ -118,8 +104,6 @@ export const IC_74LS139_DEFINITION: DeviceDefinition = {
     return [{ ticks: 0, output }];
   },
 
-  Component: Component74LS139,
-
   testCases: {
     truthTable: [
       {
@@ -168,4 +152,4 @@ export const IC_74LS139_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

@@ -19,14 +19,9 @@
  * No lamp test or ripple blanking (simplified version of 74LS46)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const SEGMENT_PATTERNS: boolean[][] = [
@@ -68,21 +63,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS49({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS49" sublabel="BCD-7seg OC" />
-  );
-}
-
-export const IC_74LS49_DEFINITION: DeviceDefinition = {
+export const IC_74LS49_DEFINITION = defineDipDevice({
   displayName: "74LS49",
   description: "BCD to 7-Segment Decoder Open Collector (14-pin DIP)",
-  isBasic: false,
   category: "74xx-encoders",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "BCD-7seg OC",
 
   compute: (context: DeviceContext): ComputeResults => {
     const bi = getSingleInput(context.input, "BI");
@@ -115,8 +101,6 @@ export const IC_74LS49_DEFINITION: DeviceDefinition = {
       },
     }];
   },
-
-  Component: Component74LS49,
 
   testCases: {
     truthTable: [
@@ -156,4 +140,4 @@ export const IC_74LS49_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

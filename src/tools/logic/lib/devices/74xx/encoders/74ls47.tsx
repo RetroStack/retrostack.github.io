@@ -20,14 +20,9 @@
  * BI/RBO = Blanking Input / Ripple Blanking Output
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const SEGMENTS: Record<number, boolean[]> = {
@@ -71,21 +66,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS47({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS47" sublabel="BCD-7Seg" />
-  );
-}
-
-export const IC_74LS47_DEFINITION: DeviceDefinition = {
+export const IC_74LS47_DEFINITION = defineDipDevice({
   displayName: "74LS47",
   description: "BCD to 7-Segment Decoder/Driver (16-pin DIP)",
-  isBasic: false,
   category: "74xx-encoders",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "BCD-7Seg",
 
   compute: (context: DeviceContext): ComputeResults => {
     const a = getSingleInput(context.input, "A");
@@ -130,8 +116,6 @@ export const IC_74LS47_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS47,
-
   testCases: {
     truthTable: [
       { description: "BCD 0 displays 0 (segments a-f on, g off)", inputs: { A: false, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: true } },
@@ -173,4 +157,4 @@ export const IC_74LS47_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

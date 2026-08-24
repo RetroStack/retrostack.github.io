@@ -20,14 +20,9 @@
  * 1010 -> 9
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const GRAY_TO_DECIMAL: Record<number, number> = {
@@ -66,21 +61,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS44({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS44" sublabel="XS3Gray-Dec" />
-  );
-}
-
-export const IC_74LS44_DEFINITION: DeviceDefinition = {
+export const IC_74LS44_DEFINITION = defineDipDevice({
   displayName: "74LS44",
   description: "Excess-3-Gray to Decimal Decoder (16-pin DIP)",
-  isBasic: false,
   category: "74xx-encoders",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "XS3Gray-Dec",
 
   compute: (context: DeviceContext): ComputeResults => {
     const bi = getSingleInput(context.input, "BI");
@@ -114,8 +100,6 @@ export const IC_74LS44_DEFINITION: DeviceDefinition = {
       output,
     }];
   },
-
-  Component: Component74LS44,
 
   testCases: {
     truthTable: [
@@ -153,4 +137,4 @@ export const IC_74LS44_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

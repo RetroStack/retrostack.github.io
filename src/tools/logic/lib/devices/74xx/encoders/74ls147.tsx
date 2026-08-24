@@ -20,14 +20,9 @@
  * I9 has highest priority, I1 has lowest
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -51,21 +46,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS147({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS147" sublabel="10-to-4 Enc" />
-  );
-}
-
-export const IC_74LS147_DEFINITION: DeviceDefinition = {
+export const IC_74LS147_DEFINITION = defineDipDevice({
   displayName: "74LS147",
   description: "10-to-4 Line Priority Encoder (16-pin DIP)",
-  isBasic: false,
   category: "74xx-encoders",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "10-to-4 Enc",
 
   compute: (context: DeviceContext): ComputeResults => {
     // Read all inputs (active-low)
@@ -104,8 +90,6 @@ export const IC_74LS147_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS147,
-
   testCases: {
     truthTable: [
       { description: "No input active: all outputs HIGH", inputs: { I1: true, I2: true, I3: true, I4: true, I5: true, I6: true, I7: true, I8: true, I9: true }, expectedOutputs: { A: true, B: true, C: true, D: true } },
@@ -143,4 +127,4 @@ export const IC_74LS147_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
