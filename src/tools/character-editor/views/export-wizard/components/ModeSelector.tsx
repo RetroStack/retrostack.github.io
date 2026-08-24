@@ -657,7 +657,7 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
                 <span className="text-[9px] px-1 py-0.5 bg-retro-pink/20 text-retro-pink rounded">Transform</span>
               )}
             </div>
-            <div className="text-[10px] text-gray-500 truncate">{selectedDesc.short}</div>
+            <div className="text-[10px] text-gray-400 truncate">{selectedDesc.short}</div>
           </div>
 
           {/* Dropdown arrow */}
@@ -710,7 +710,7 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
       </div>
 
       {/* Selected mode description */}
-      <p className="text-[10px] text-gray-500 mt-1.5">{selectedDesc.short}</p>
+      <p className="text-[10px] text-gray-400 mt-1.5">{selectedDesc.short}</p>
     </div>
   );
 }
@@ -762,13 +762,13 @@ function ModeOption({ mode, isSelected, isAvailable, unavailableReason, onSelect
         <div className="flex items-center gap-2">
           <span
             className={`font-medium ${
-              isSelected ? "text-retro-cyan" : isAvailable ? "text-gray-200" : "text-gray-500"
+              isSelected ? "text-retro-cyan" : isAvailable ? "text-gray-200" : "text-gray-400"
             }`}
           >
             {info.name}
           </span>
         </div>
-        <div className="text-[10px] text-gray-500">{isAvailable ? desc.short : unavailableReason}</div>
+        <div className="text-[10px] text-gray-400">{isAvailable ? desc.short : unavailableReason}</div>
       </div>
     </button>
   );

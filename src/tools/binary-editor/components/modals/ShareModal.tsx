@@ -109,7 +109,7 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
                 <ErrorIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-red-400">{error}</p>
-                  <p className="text-xs text-gray-500 mt-2">
+                  <p className="text-xs text-gray-400 mt-2">
                     For large files, use Export to download the file and share it directly.
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
                     <CopyIcon className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-gray-400 mt-1">
                   {shareUrl.length.toLocaleString()} characters
                   {urlStatus === "ok" && <span className="text-green-400 ml-2">(within limits)</span>}
                 </p>
@@ -167,7 +167,7 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
               </div>
 
               {/* URL length guide */}
-              <div className="text-xs text-gray-500 space-y-1">
+              <div className="text-xs text-gray-400 space-y-1">
                 <p>URL length limits:</p>
                 <ul className="ml-4 list-disc">
                   <li>
@@ -200,7 +200,7 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
 
       <ModalFooter>
         <div className="flex justify-between items-center w-full">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-400">
             {urlStatus === "ok" && "Ready to share"}
             {urlStatus === "warning" && "URL may not work on all platforms"}
             {urlStatus === "error" && "File too large to share"}

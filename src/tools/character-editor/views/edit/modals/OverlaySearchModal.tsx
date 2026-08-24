@@ -78,11 +78,11 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search character sets..."
-            className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+            className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             autoFocus
           />
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -103,7 +103,7 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
             <div className="w-6 h-6 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filteredSets.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-400">
             {searchQuery ? "No character sets match your search" : "No character sets available"}
           </div>
         ) : (
@@ -156,7 +156,7 @@ function CharacterSetListItem({
             <span className="px-1.5 py-0.5 text-[10px] bg-retro-purple/30 text-retro-pink rounded">Built-in</span>
           )}
         </div>
-        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
           <span>{charCount} chars</span>
           {meta.manufacturer && (
             <>

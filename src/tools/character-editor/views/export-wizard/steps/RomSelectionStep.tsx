@@ -81,7 +81,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
       <div
         {...attributes}
         {...listeners}
-        className="cursor-grab active:cursor-grabbing text-gray-500 hover:text-gray-300 p-2 -m-2 touch-none"
+        className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-300 p-2 -m-2 touch-none"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
@@ -101,11 +101,11 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
         title={rom.type === "character-set" ? "Character Set" : "Raw Binary"}
       >
         {rom.type === "character-set" ? (
-          <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
           </svg>
         ) : (
-          <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -119,7 +119,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
       {/* ROM info */}
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-gray-400">
           {rom.characterCount} chars &middot; {formatByteSize(rom.size)}
         </div>
       </div>
@@ -127,7 +127,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
       {/* Remove button */}
       <button
         onClick={() => onRemove(rom.id)}
-        className="p-1 text-gray-500 hover:text-red-400 transition-colors"
+        className="p-1 text-gray-400 hover:text-red-400 transition-colors"
         title="Remove from export"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +146,7 @@ function DragOverlayRomItem({ rom }: { rom: WizardRomEntry }) {
 
   return (
     <div className="flex items-center gap-3 p-3 rounded-lg border border-retro-cyan bg-retro-navy shadow-lg">
-      <div className="text-gray-500">
+      <div className="text-gray-400">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
         </svg>
@@ -154,7 +154,7 @@ function DragOverlayRomItem({ rom }: { rom: WizardRomEntry }) {
       <div className="w-3 h-8 rounded-sm shrink-0" style={{ backgroundColor: color.value }} />
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-gray-400">
           {rom.characterCount} chars &middot; {formatByteSize(rom.size)}
         </div>
       </div>
@@ -263,7 +263,7 @@ function AddRomsListItem({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500 overflow-hidden">
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400 overflow-hidden">
           <span className="flex-shrink-0">{characters.length} chars</span>
           <span className="flex-shrink-0">·</span>
           <span className="flex-shrink-0">{formatByteSize(size)}</span>
@@ -338,10 +338,10 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search ROMs..."
-            className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+            className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
           />
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -364,7 +364,7 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
               <div className="w-8 h-8 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
             </div>
           ) : availableSets.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-400">
               {searchQuery
                 ? "No ROMs match your search"
                 : excludeIds.length > 0
@@ -465,7 +465,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-medium text-gray-300">Selected ROMs</h3>
           {roms.length > 0 && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-400">
               {roms.length} ROM{roms.length !== 1 ? "s" : ""} · {formatByteSize(totalSize)}
             </span>
           )}
@@ -481,7 +481,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
                 d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
               />
             </svg>
-            <p className="text-sm text-gray-500 mb-4">No ROMs selected</p>
+            <p className="text-sm text-gray-400 mb-4">No ROMs selected</p>
             <Button variant="amber" onClick={() => setShowAddModal(true)}>
               <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -524,7 +524,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
       {/* Tips */}
       <div className="bg-retro-navy/30 rounded-lg p-4 border border-retro-grid/20">
         <h4 className="text-xs font-medium text-gray-400 mb-2">Tips</h4>
-        <ul className="text-xs text-gray-500 space-y-1">
+        <ul className="text-xs text-gray-400 space-y-1">
           <li>• Drag and drop to reorder ROMs</li>
           <li>• Different export formats support different features</li>
         </ul>

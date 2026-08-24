@@ -543,7 +543,7 @@ export function EditorCanvas({
   if (!character) {
     return (
       <div className={`flex items-center justify-center h-full ${className}`}>
-        <div className="text-center text-gray-500">
+        <div className="text-center text-gray-400">
           <NoCharacterIcon className="w-16 h-16 mx-auto mb-4 opacity-50" />
           <p>No character selected</p>
         </div>

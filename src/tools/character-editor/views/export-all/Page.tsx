@@ -246,7 +246,7 @@ export function Page() {
           <div className="flex-shrink-0">
             <Link
               href="/tools/character-rom-editor"
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -307,7 +307,7 @@ export function Page() {
               <span className="text-sm text-gray-400">
                 <span className="text-retro-cyan font-medium">{selectedIds.size}</span> selected
                 {selectedFromFiltered !== selectedIds.size && (
-                  <span className="text-gray-500"> ({selectedFromFiltered} shown)</span>
+                  <span className="text-gray-400"> ({selectedFromFiltered} shown)</span>
                 )}
               </span>
               <div className="flex gap-2">
@@ -333,7 +333,7 @@ export function Page() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {selectedIds.size > 0 && <span className="text-xs text-gray-500">Est. size: {totalSizeEstimate}</span>}
+              {selectedIds.size > 0 && <span className="text-xs text-gray-400">Est. size: {totalSizeEstimate}</span>}
               <button
                 onClick={handleExport}
                 disabled={selectedIds.size === 0 || exporting}
@@ -441,7 +441,7 @@ function SelectableCharacterSetRow({
             </svg>
           )}
         </div>
-        <div className="text-[10px] text-gray-500 mt-0.5">
+        <div className="text-[10px] text-gray-400 mt-0.5">
           {formatSize(config)} - {characters.length} chars
           {metadata.manufacturer && ` - ${metadata.manufacturer}`}
           {metadata.system && ` ${metadata.system}`}

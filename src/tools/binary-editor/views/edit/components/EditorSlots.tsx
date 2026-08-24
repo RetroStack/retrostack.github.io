@@ -34,7 +34,7 @@ export function HeaderFileSize({ fileSize }: { fileSize: number }) {
   return (
     <span className="whitespace-nowrap text-sm text-gray-400">
       <span className="text-retro-cyan">{formatFileSize(fileSize)}</span>
-      <span className="text-gray-500 ml-1">({fileSize.toLocaleString()} bytes)</span>
+      <span className="text-gray-400 ml-1">({fileSize.toLocaleString()} bytes)</span>
     </span>
   );
 }
@@ -96,7 +96,7 @@ export function StatusLeft({
   return (
     <div className="flex items-center gap-4 text-xs text-gray-400">
       <div className="flex items-center gap-1.5">
-        <span className="text-gray-500">Offset:</span>
+        <span className="text-gray-400">Offset:</span>
         <span className="text-retro-cyan font-mono">
           {formatOffset(cursorOffset, displaySettings.offsetBase, fileSize)}
         </span>
@@ -104,7 +104,7 @@ export function StatusLeft({
 
       {selection && (
         <div className="flex items-center gap-1.5">
-          <span className="text-gray-500">Selected:</span>
+          <span className="text-gray-400">Selected:</span>
           <span className="text-retro-pink font-mono">
             {selectionSize.toLocaleString()} byte{selectionSize !== 1 ? "s" : ""}
           </span>
@@ -115,7 +115,7 @@ export function StatusLeft({
       )}
 
       {(undoCount > 0 || redoCount > 0) && (
-        <div className="hidden md:flex items-center gap-2 text-gray-500">
+        <div className="hidden md:flex items-center gap-2 text-gray-400">
           <span title={`${undoCount} undo${undoCount !== 1 ? "s" : ""} available (Ctrl+Z)`}>
             <UndoIcon className="w-3 h-3 inline mr-0.5" />
             {undoCount}
@@ -164,7 +164,7 @@ export function StatusRight({ fileSize, isDirty, isInsertMode = false, onShowSho
       {onShowShortcuts && (
         <button
           onClick={onShowShortcuts}
-          className="text-gray-500 hover:text-gray-300 transition-colors hidden sm:inline"
+          className="text-gray-400 hover:text-gray-300 transition-colors hidden sm:inline"
           title="Show keyboard shortcuts"
         >
           Press <kbd className="px-1 py-0.5 bg-retro-grid/30 rounded text-xs">?</kbd> for help

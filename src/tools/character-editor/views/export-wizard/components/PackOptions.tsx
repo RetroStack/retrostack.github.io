@@ -114,7 +114,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
           <span className="flex items-center gap-1">
             Pad to power of 2
             <Tooltip content="Pad the output to the next power of 2 size (2KB, 4KB, 8KB, etc.)" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -134,7 +134,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Pad to Size
           <Tooltip content="Pad the output to a specific size (must be larger than raw size)" position="top">
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -154,7 +154,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
             ariaLabel="Pad to size"
           />
         ) : (
-          <div className="px-3 py-2 bg-retro-dark/50 border border-retro-grid/30 rounded text-sm text-gray-500">
+          <div className="px-3 py-2 bg-retro-dark/50 border border-retro-grid/30 rounded text-sm text-gray-400">
             Using power of 2 padding
           </div>
         )}
@@ -166,7 +166,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
             <Tooltip content="The byte value used to fill padding regions" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -190,7 +190,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
       {/* Visual Pack Preview */}
       {roms.length > 0 && (
         <div className="bg-black/30 rounded-lg p-3">
-          <div className="text-[10px] text-gray-500 mb-2">Pack Layout</div>
+          <div className="text-[10px] text-gray-400 mb-2">Pack Layout</div>
           <div className="flex gap-0.5">
             {roms.slice(0, 6).map((rom, i) => (
               <div
@@ -205,7 +205,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
                 {i + 1}
               </div>
             ))}
-            {roms.length > 6 && <div className="px-1 text-[9px] text-gray-500">+{roms.length - 6}</div>}
+            {roms.length > 6 && <div className="px-1 text-[9px] text-gray-400">+{roms.length - 6}</div>}
             {paddedSize > rawTotalSize && (
               <div
                 className="h-6 rounded text-[9px] flex items-center justify-center border border-amber-500/50 bg-amber-500/30"

@@ -163,7 +163,7 @@ function FormatCard({ format, isSelected, isMultiRom, isDisabled, disabledReason
 
           {/* Extensions and multi-ROM support */}
           <div className="flex items-center gap-3 mt-2 text-xs">
-            <span className={isDisabled ? "text-gray-600" : "text-gray-500"}>{format.extensions.join(", ")}</span>
+            <span className={isDisabled ? "text-gray-600" : "text-gray-400"}>{format.extensions.join(", ")}</span>
             {!isDisabled && isMultiRom && format.supportsMultiRom && (
               <span className="px-1.5 py-0.5 rounded bg-retro-cyan/20 text-retro-cyan">Multi-ROM</span>
             )}

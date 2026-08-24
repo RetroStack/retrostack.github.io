@@ -168,7 +168,7 @@ export function DiffLegend({ counts, compact = false, className = "" }: DiffLege
             <span className={`w-2 h-2 rounded-full ${item.dotClass}`} />
             <span className="text-gray-400">
               {item.label}
-              {item.count !== undefined && <span className="text-gray-500 ml-1">({item.count})</span>}
+              {item.count !== undefined && <span className="text-gray-400 ml-1">({item.count})</span>}
             </span>
           </div>
         ))}

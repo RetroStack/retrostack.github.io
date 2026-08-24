@@ -109,15 +109,15 @@ export function SearchResultsPanel({
           ) : (
             <>
               <span className="text-retro-cyan">{currentIndex + 1}</span>
-              <span className="text-gray-500"> / </span>
+              <span className="text-gray-400"> / </span>
               <span>{matches.length.toLocaleString()}</span>
-              {matches.length === 10000 && <span className="text-gray-500">+</span>}
+              {matches.length === 10000 && <span className="text-gray-400">+</span>}
             </>
           )}
         </span>
 
         {/* Pattern display */}
-        <span className="text-xs text-gray-500 font-mono truncate max-w-32" title={query.pattern}>
+        <span className="text-xs text-gray-400 font-mono truncate max-w-32" title={query.pattern}>
           &quot;{query.pattern}&quot;
         </span>
 
@@ -178,7 +178,7 @@ export function SearchResultsPanel({
           <span className="text-xs text-gray-400 font-mono truncate" title={query.pattern}>
             &quot;{query.pattern}&quot;
           </span>
-          <span className="text-xs text-gray-500 ml-2 flex-shrink-0">{searchTime.toFixed(1)}ms</span>
+          <span className="text-xs text-gray-400 ml-2 flex-shrink-0">{searchTime.toFixed(1)}ms</span>
         </div>
         <div className="text-xs text-gray-400 mt-1">
           {!hasMatches ? (
@@ -203,7 +203,7 @@ export function SearchResultsPanel({
           </button>
           <span className="flex-1 text-center text-sm text-gray-400">
             <span className="text-retro-cyan">{currentIndex + 1}</span>
-            <span className="text-gray-500"> / </span>
+            <span className="text-gray-400"> / </span>
             <span>{matches.length}</span>
           </span>
           <button
@@ -218,7 +218,7 @@ export function SearchResultsPanel({
       {/* Match list */}
       <div ref={listRef} className="flex-1 overflow-y-auto" onKeyDown={handleKeyDown} tabIndex={0}>
         {matches.length === 0 ? (
-          <div className="p-4 text-center text-gray-500 text-sm">No matches found</div>
+          <div className="p-4 text-center text-gray-400 text-sm">No matches found</div>
         ) : (
           <ul className="divide-y divide-retro-grid/20">
             {matches.map((match, index) => (
@@ -237,7 +237,7 @@ export function SearchResultsPanel({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm">{formatMatchOffset(match)}</span>
-                  <span className="text-xs text-gray-500">{match.length} bytes</span>
+                  <span className="text-xs text-gray-400">{match.length} bytes</span>
                 </div>
               </li>
             ))}

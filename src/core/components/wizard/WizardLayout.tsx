@@ -129,7 +129,7 @@ export function WizardLayout({
           <div className="mb-6">
             <Link
               href={backUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <ChevronLeftIcon className="w-3 h-3" />
               {backText}

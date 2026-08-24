@@ -58,7 +58,7 @@ export function TipsCategoryBase<TIcon extends string = string>({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium text-white">{category.title}</h3>
-            <span className="text-xs text-gray-500">({category.tips.length} tips)</span>
+            <span className="text-xs text-gray-400">({category.tips.length} tips)</span>
           </div>
           <p className="text-xs text-gray-400 mt-0.5 truncate">{category.description}</p>
         </div>

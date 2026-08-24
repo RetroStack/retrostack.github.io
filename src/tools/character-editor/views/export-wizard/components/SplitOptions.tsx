@@ -131,7 +131,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
             }
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -174,7 +174,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
             }
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -216,7 +216,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Odd Size Handling
             <Tooltip content="How to handle ROM sizes that don't divide evenly by word size" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -259,7 +259,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
             <Tooltip content="The byte value used to pad the last word when ROM size is not aligned" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -287,7 +287,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           <span className="flex items-center gap-1">
             Download as separate files (ZIP)
             <Tooltip content="Download each byte section as a separate file in a ZIP archive" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -329,11 +329,11 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
       {/* Visual Split Preview */}
       {splitInfo && (
         <div className="bg-black/30 rounded-lg p-3">
-          <div className="text-[10px] text-gray-500 mb-2">Split Layout</div>
+          <div className="text-[10px] text-gray-400 mb-2">Split Layout</div>
 
           {/* Input visualization */}
           <div className="mb-2">
-            <div className="text-[9px] text-gray-500 mb-1">Input (Words)</div>
+            <div className="text-[9px] text-gray-400 mb-1">Input (Words)</div>
             <div className="flex gap-0.5">
               {Array.from({ length: Math.min(4, splitInfo.wordCount) }).map((_, i) => (
                 <div
@@ -355,13 +355,13 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
                   )}
                 </div>
               ))}
-              {splitInfo.wordCount > 4 && <div className="px-1 text-[9px] text-gray-500">...</div>}
+              {splitInfo.wordCount > 4 && <div className="px-1 text-[9px] text-gray-400">...</div>}
             </div>
           </div>
 
           {/* Output visualization */}
           <div>
-            <div className="text-[9px] text-gray-500 mb-1">Output (Sections)</div>
+            <div className="text-[9px] text-gray-400 mb-1">Output (Sections)</div>
             <div className="flex gap-1">
               {sectionLabels.map((label, i) => {
                 const colors = [

@@ -250,7 +250,7 @@ export function SingleCharacterPreview({
         backgroundColor={backgroundColor}
         interactive={false}
       />
-      {label && <span className="text-[8px] text-gray-500 font-mono">{label}</span>}
+      {label && <span className="text-[8px] text-gray-400 font-mono">{label}</span>}
     </div>
   );
 }

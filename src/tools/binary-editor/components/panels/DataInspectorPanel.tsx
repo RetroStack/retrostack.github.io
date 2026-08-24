@@ -59,7 +59,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="p-0.5 text-gray-500 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
+      className="p-0.5 text-gray-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
       title={`Copy ${label}`}
     >
       {copied ? <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" /> : <CopyIcon className="w-3 h-3" />}
@@ -83,7 +83,7 @@ const ValueRow = memo(function ValueRow({ label, value, bytes, availableBytes, m
 
   return (
     <div className="group flex items-center justify-between py-0.5 px-1 hover:bg-retro-grid/10 rounded">
-      <span className="text-xs text-gray-500 truncate flex-shrink-0 w-28">{label}</span>
+      <span className="text-xs text-gray-400 truncate flex-shrink-0 w-28">{label}</span>
       <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
         <span
           className={`
@@ -121,7 +121,7 @@ function Section({ title, children, defaultExpanded = true }: SectionProps) {
       >
         <span className="text-xs text-gray-400 uppercase tracking-wider">{title}</span>
         <ChevronDownIcon
-          className={`w-3 h-3 text-gray-500 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
+          className={`w-3 h-3 text-gray-400 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
         />
       </button>
       {expanded && <div className="px-1 pb-2">{children}</div>}
@@ -155,7 +155,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
   const dataTypes = getDataTypesForEndian(displaySettings.endianMode);
 
   if (data.length === 0) {
-    return <div className="p-3 text-center text-gray-500 text-sm">No data loaded</div>;
+    return <div className="p-3 text-center text-gray-400 text-sm">No data loaded</div>;
   }
 
   if (collapsed) {
@@ -181,7 +181,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
       <div className="flex items-center justify-between px-3 py-2 border-b border-retro-grid/30">
         <div>
           <h3 className="text-sm font-medium text-white">Data Inspector</h3>
-          <div className="text-xs text-gray-500 font-mono">
+          <div className="text-xs text-gray-400 font-mono">
             {formatOffset(inspectOffset, displaySettings.offsetBase, data.length)}
             {availableBytes > 0 && <span className="text-gray-600 ml-1">({availableBytes} bytes)</span>}
           </div>
@@ -194,7 +194,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
               className={`px-2 py-0.5 text-xs transition-colors ${
                 displaySettings.endianMode === "little"
                   ? "bg-retro-cyan/20 text-retro-cyan"
-                  : "text-gray-500 hover:text-white"
+                  : "text-gray-400 hover:text-white"
               }`}
               title="Little Endian"
             >
@@ -205,7 +205,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
               className={`px-2 py-0.5 text-xs transition-colors ${
                 displaySettings.endianMode === "big"
                   ? "bg-retro-cyan/20 text-retro-cyan"
-                  : "text-gray-500 hover:text-white"
+                  : "text-gray-400 hover:text-white"
               }`}
               title="Big Endian"
             >
@@ -228,7 +228,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
       {/* Content */}
       <div className="overflow-y-auto max-h-80">
         {availableBytes === 0 ? (
-          <div className="p-4 text-center text-gray-500 text-sm">Select bytes to inspect</div>
+          <div className="p-4 text-center text-gray-400 text-sm">Select bytes to inspect</div>
         ) : (
           <>
             {/* Integers */}

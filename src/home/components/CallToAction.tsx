@@ -66,15 +66,15 @@ export function CallToAction() {
           <div className="grid grid-cols-3 gap-8 max-w-lg mx-auto">
             <div>
               <div className="font-display text-2xl text-retro-pink">10+</div>
-              <div className="text-gray-500 text-sm">Projects</div>
+              <div className="text-gray-400 text-sm">Projects</div>
             </div>
             <div>
               <div className="font-display text-2xl text-retro-cyan">100%</div>
-              <div className="text-gray-500 text-sm">Open Source</div>
+              <div className="text-gray-400 text-sm">Open Source</div>
             </div>
             <div>
               <div className="font-display text-2xl text-retro-violet">MIT</div>
-              <div className="text-gray-500 text-sm">Licensed</div>
+              <div className="text-gray-400 text-sm">Licensed</div>
             </div>
           </div>
         </div>

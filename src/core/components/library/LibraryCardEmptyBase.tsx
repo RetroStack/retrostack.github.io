@@ -47,7 +47,7 @@ export function LibraryCardEmptyBase({
 
       <div className="text-center">
         <p className="text-sm text-gray-300">{title}</p>
-        <p className="text-xs text-gray-500 mt-1">{subtitle}</p>
+        <p className="text-xs text-gray-400 mt-1">{subtitle}</p>
       </div>
 
       <div className="flex gap-2">

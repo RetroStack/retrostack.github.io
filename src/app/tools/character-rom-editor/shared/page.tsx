@@ -160,7 +160,7 @@ function SharedPageContent() {
                 </p>
               </div>
             </div>
-            {decodedSet.description && <p className="text-sm text-gray-500 mt-3">{decodedSet.description}</p>}
+            {decodedSet.description && <p className="text-sm text-gray-400 mt-3">{decodedSet.description}</p>}
           </div>
 
           {/* Character preview */}
@@ -176,7 +176,7 @@ function SharedPageContent() {
                 backgroundColor="#000000"
               />
               {decodedSet.characters.length > 128 && (
-                <p className="text-xs text-gray-500 mt-2 text-center">
+                <p className="text-xs text-gray-400 mt-2 text-center">
                   +{decodedSet.characters.length - 128} more characters
                 </p>
               )}
@@ -192,7 +192,7 @@ function SharedPageContent() {
                 value={importName}
                 onChange={(e) => setImportName(e.target.value)}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
             </div>
             <div className="flex gap-2">
@@ -209,7 +209,7 @@ function SharedPageContent() {
         {/* Info box */}
         <div className="mt-6 p-4 bg-retro-dark/30 rounded border border-retro-grid/20">
           <h3 className="text-xs font-medium text-gray-400 mb-2">About shared character sets</h3>
-          <ul className="text-xs text-gray-500 space-y-1">
+          <ul className="text-xs text-gray-400 space-y-1">
             <li>This character set was shared via URL and is not stored on any server.</li>
             <li>Importing will save a copy to your browser&apos;s local storage.</li>
             <li>The original sharer will not see your changes.</li>

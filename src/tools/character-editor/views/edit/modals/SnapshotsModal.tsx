@@ -291,7 +291,7 @@ export function SnapshotsModal({
       <ModalHeader onClose={step === "list" ? onClose : handleBackToList} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">{step === "list" ? "Snapshots" : "Select Characters"}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-400 mt-0.5">
             {step === "list"
               ? `Save and restore character set states (${snapshots.length}/${maxSnapshots})`
               : `Choose which characters to restore from "${snapshots.find((s) => s.id === selectedSnapshot)?.name || "snapshot"}"`}
@@ -313,7 +313,7 @@ export function SnapshotsModal({
                     value={newSnapshotName}
                     onChange={(e) => setNewSnapshotName(e.target.value)}
                     placeholder="Snapshot name"
-                    className="flex-1 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                    className="flex-1 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && newSnapshotName.trim() && !isAtCapacity) {
                         handleSave();
@@ -353,14 +353,14 @@ export function SnapshotsModal({
                     />
                   </svg>
                   <p className="text-sm text-red-400 mb-1">Failed to load snapshots</p>
-                  <p className="text-xs text-gray-500">{error}</p>
+                  <p className="text-xs text-gray-400">{error}</p>
                 </div>
               ) : loading ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="w-6 h-6 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : snapshots.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-gray-400">
                   <svg
                     className="w-12 h-12 mx-auto mb-2 opacity-50"
                     fill="none"
@@ -412,11 +412,11 @@ export function SnapshotsModal({
                             <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>
                           )}
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-gray-500">{formatTimestamp(snapshot.createdAt)}</span>
+                            <span className="text-xs text-gray-400">{formatTimestamp(snapshot.createdAt)}</span>
                             <span className="text-xs text-gray-600">|</span>
-                            <span className="text-xs text-gray-500">{snapshot.characterCount} chars</span>
+                            <span className="text-xs text-gray-400">{snapshot.characterCount} chars</span>
                             <span className="text-xs text-gray-600">|</span>
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-gray-400">
                               {snapshot.config.width}x{snapshot.config.height}
                             </span>
                           </div>
@@ -427,7 +427,7 @@ export function SnapshotsModal({
                               e.stopPropagation();
                               handleStartRename(snapshot);
                             }}
-                            className="p-1 text-gray-500 hover:text-white transition-colors"
+                            className="p-1 text-gray-400 hover:text-white transition-colors"
                             title="Rename"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -460,7 +460,7 @@ export function SnapshotsModal({
                                 e.stopPropagation();
                                 setConfirmDeleteId(snapshot.id);
                               }}
-                              className="p-1 text-gray-500 hover:text-red-400 transition-colors"
+                              className="p-1 text-gray-400 hover:text-red-400 transition-colors"
                               title="Delete"
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -496,7 +496,7 @@ export function SnapshotsModal({
                       maxCharacters={64}
                     />
                     {previewCharacters.length > 64 && (
-                      <p className="text-xs text-gray-500 mt-2 text-center">
+                      <p className="text-xs text-gray-400 mt-2 text-center">
                         +{previewCharacters.length - 64} more characters
                       </p>
                     )}
@@ -506,10 +506,10 @@ export function SnapshotsModal({
                       Restore This Snapshot
                     </Button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2 text-center">Click to select characters to restore</p>
+                  <p className="text-xs text-gray-400 mt-2 text-center">Click to select characters to restore</p>
                 </>
               ) : (
-                <div className="flex-1 flex items-center justify-center text-gray-500">
+                <div className="flex-1 flex items-center justify-center text-gray-400">
                   <div className="text-center">
                     <svg
                       className="w-12 h-12 mx-auto mb-2 opacity-50"
@@ -543,7 +543,7 @@ export function SnapshotsModal({
             <div className="p-4 border-b border-retro-grid/30 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-medium text-white">Select Characters to Restore</h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-gray-400 mt-0.5">
                   {selectedIndices.size} of {previewCharacters?.length || 0} selected
                   {changedIndices.size > 0 && (
                     <span className="ml-2 text-amber-500">({changedIndices.size} changed)</span>
@@ -640,7 +640,7 @@ export function SnapshotsModal({
                 maxCharacters={16}
               />
             </div>
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-gray-400">
               <p>{currentCharacters.length} characters</p>
               <p>
                 {currentConfig.width}x{currentConfig.height} px

@@ -95,7 +95,7 @@ export function ScaleModal({
           <div className="flex gap-4">
             {/* Before preview */}
             <div className="flex-1">
-              <label className="block text-xs text-gray-500 mb-2">Before</label>
+              <label className="block text-xs text-gray-400 mb-2">Before</label>
               <div className="bg-retro-dark rounded border border-retro-grid/30 p-2 min-h-[80px] flex items-center justify-center">
                 <div
                   className="grid gap-1"
@@ -117,13 +117,13 @@ export function ScaleModal({
                 </div>
               </div>
               {remainingCount > 0 && (
-                <p className="text-[10px] text-gray-500 mt-1 text-center">+{remainingCount} more</p>
+                <p className="text-[10px] text-gray-400 mt-1 text-center">+{remainingCount} more</p>
               )}
             </div>
 
             {/* After preview */}
             <div className="flex-1">
-              <label className="block text-xs text-gray-500 mb-2">After</label>
+              <label className="block text-xs text-gray-400 mb-2">After</label>
               <div className="bg-retro-dark rounded border border-retro-grid/30 p-2 min-h-[80px] flex items-center justify-center">
                 <div
                   className="grid gap-1"
@@ -145,7 +145,7 @@ export function ScaleModal({
                 </div>
               </div>
               {remainingCount > 0 && (
-                <p className="text-[10px] text-gray-500 mt-1 text-center">+{remainingCount} more</p>
+                <p className="text-[10px] text-gray-400 mt-1 text-center">+{remainingCount} more</p>
               )}
             </div>
           </div>
@@ -173,7 +173,7 @@ export function ScaleModal({
               </button>
             ))}
             <div className="flex items-center gap-1.5 ml-2">
-              <span className="text-xs text-gray-500">or</span>
+              <span className="text-xs text-gray-400">or</span>
               <input
                 type="number"
                 min={0.1}
@@ -188,7 +188,7 @@ export function ScaleModal({
                 }}
                 className="w-20 px-2 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white text-center focus:outline-none focus:border-retro-pink"
               />
-              <span className="text-xs text-gray-500">x</span>
+              <span className="text-xs text-gray-400">x</span>
             </div>
           </div>
         </div>
@@ -221,14 +221,14 @@ export function ScaleModal({
                 `}
               >
                 <div className="font-medium">{option.label}</div>
-                <div className="text-xs text-gray-500 mt-0.5">{option.description}</div>
+                <div className="text-xs text-gray-400 mt-0.5">{option.description}</div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Info text */}
-        <p className="text-xs text-gray-500 mb-4 text-center h-4">
+        <p className="text-xs text-gray-400 mb-4 text-center h-4">
           {scale > 1
             ? "Content will be enlarged and clipped to fit"
             : scale < 1

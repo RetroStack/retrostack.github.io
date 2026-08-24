@@ -62,8 +62,8 @@ describe("ConfirmDialog", () => {
 
     it("does not render details section when not provided", () => {
       const { container } = render(<ConfirmDialog {...defaultProps} />);
-      // Check that there's no details div (which has text-xs text-gray-500 classes)
-      const detailsDiv = container.querySelector(".text-xs.text-gray-500");
+      // Check that there's no details div (which has text-xs text-gray-400 classes)
+      const detailsDiv = container.querySelector(".text-xs.text-gray-400");
       expect(detailsDiv).not.toBeInTheDocument();
     });
   });

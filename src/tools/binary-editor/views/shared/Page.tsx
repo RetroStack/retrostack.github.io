@@ -97,7 +97,7 @@ function HexDump({
           </div>
         ))}
         {truncated && (
-          <div className="text-gray-500 mt-2 text-center">... {data.length - displayLength} more bytes ...</div>
+          <div className="text-gray-400 mt-2 text-center">... {data.length - displayLength} more bytes ...</div>
         )}
       </div>
     </div>
@@ -204,7 +204,7 @@ export function Page() {
           <div className="mb-8">
             <Link
               href="/tools/binary-rom-editor"
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <ChevronLeftIcon className="w-3 h-3" />
               Binary ROM Editor
@@ -275,19 +275,19 @@ export function Page() {
                 {/* Metadata */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-retro-grid/30">
                   <div>
-                    <p className="text-xs text-gray-500 uppercase">Size</p>
+                    <p className="text-xs text-gray-400 uppercase">Size</p>
                     <p className="text-sm text-white mt-1">{formatFileSize(sharedData.data.length)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 uppercase">Bytes</p>
+                    <p className="text-xs text-gray-400 uppercase">Bytes</p>
                     <p className="text-sm text-white mt-1 font-mono">{sharedData.data.length.toLocaleString()}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 uppercase">Checksum</p>
+                    <p className="text-xs text-gray-400 uppercase">Checksum</p>
                     <p className="text-sm text-white mt-1 font-mono">{checksum}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 uppercase">Format</p>
+                    <p className="text-xs text-gray-400 uppercase">Format</p>
                     <p className="text-sm text-white mt-1">Binary</p>
                   </div>
                 </div>
@@ -300,7 +300,7 @@ export function Page() {
               </div>
 
               {/* Action hint */}
-              <p className="text-center text-sm text-gray-500">
+              <p className="text-center text-sm text-gray-400">
                 Save to your library to edit this binary data in the full editor.
               </p>
             </div>

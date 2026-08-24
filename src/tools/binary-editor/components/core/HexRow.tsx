@@ -198,7 +198,7 @@ export const HexRow = memo(function HexRow({
     <div className="flex items-center gap-4 hover:bg-retro-navy/20 h-5">
       {/* Offset column */}
       {showOffsets && (
-        <div className="text-gray-500 font-mono text-sm w-20 flex-shrink-0 select-none text-right pr-2">
+        <div className="text-gray-400 font-mono text-sm w-20 flex-shrink-0 select-none text-right pr-2">
           {formatOffset(rowOffset, offsetBase, dataLength)}
         </div>
       )}

@@ -329,7 +329,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
     <Modal ariaLabel="Import Characters" isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Import Characters</h2>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           {step === "select-set" && "Select a character set to import from"}
           {step === "select-chars" && `Select characters to import (${selectedIndices.size} selected)`}
           {step === "resize" && "Configure resize settings"}
@@ -347,11 +347,11 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
-                className="w-full px-3 py-2 pl-9 bg-retro-dark border border-retro-grid/50 rounded text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-retro-cyan/50"
+                className="w-full px-3 py-2 pl-9 bg-retro-dark border border-retro-grid/50 rounded text-sm text-gray-200 placeholder-gray-400 focus:outline-none focus:border-retro-cyan/50"
                 autoFocus
               />
               <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -368,9 +368,9 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             {/* Set list */}
             <div className="space-y-2 flex-1 overflow-y-auto min-h-0">
               {loading ? (
-                <div className="text-center py-8 text-gray-500">Loading...</div>
+                <div className="text-center py-8 text-gray-400">Loading...</div>
               ) : filteredSets.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No character sets found</div>
+                <div className="text-center py-8 text-gray-400">No character sets found</div>
               ) : (
                 filteredSets.map((set) => (
                   <LibraryCardCompact
@@ -385,7 +385,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
 
             {/* Dimension info */}
             {selectedSet && (
-              <div className="flex-shrink-0 text-xs text-gray-500 text-center pt-2 border-t border-retro-grid/30">
+              <div className="flex-shrink-0 text-xs text-gray-400 text-center pt-2 border-t border-retro-grid/30">
                 Source: {formatSize(selectedSet.config)} ({sourceCharacters.length} chars)
                 {dimensionsDiffer && (
                   <span className="text-yellow-500 ml-2">(will be resized to {formatSize(currentConfig)})</span>
@@ -400,7 +400,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
           <div className="flex flex-col flex-1 min-h-0 gap-4 relative">
             {/* Selection controls */}
             <div className="flex items-center justify-between flex-shrink-0">
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-gray-400">
                 {isSelectionMode
                   ? "Tap to toggle selection"
                   : "Click to select, Shift+click for range, Ctrl+click to toggle"}
@@ -492,7 +492,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
           <div className="space-y-6">
             <div className="text-center">
               <p className="text-sm text-gray-300 mb-2">Source dimensions differ from target</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-400">
                 {formatSize(selectedSet.config)} → {formatSize(currentConfig)}
               </p>
             </div>
@@ -500,7 +500,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             {/* Anchor selection */}
             <div>
               <label className="block text-sm text-gray-300 mb-2 text-center">Anchor Position</label>
-              <p className="text-xs text-gray-500 mb-3 text-center">Select where to anchor content when resizing</p>
+              <p className="text-xs text-gray-400 mb-3 text-center">Select where to anchor content when resizing</p>
               <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
                 {ANCHOR_POSITIONS.map((pos) => {
                   const isSelected = anchor === pos;
@@ -532,7 +532,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
               </div>
             </div>
 
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-xs text-gray-400 text-center">
               {selectedIndices.size} character{selectedIndices.size !== 1 ? "s" : ""} will be imported and resized
             </p>
           </div>

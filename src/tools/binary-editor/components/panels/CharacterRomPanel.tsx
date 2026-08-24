@@ -221,7 +221,7 @@ function RegionCard({ region, index, isHighlighted, onSelect, onOpenInCharEditor
     >
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">#{index + 1}</span>
+          <span className="text-xs text-gray-400">#{index + 1}</span>
           <span
             className={`
               text-xs px-1.5 py-0.5 rounded border

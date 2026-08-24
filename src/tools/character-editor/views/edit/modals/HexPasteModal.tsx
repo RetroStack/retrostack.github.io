@@ -83,7 +83,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
     <Modal ariaLabel="Paste Hex Data" isOpen={isOpen} onClose={onClose} size="lg" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Paste Hex Data</h2>
-        <p className="text-xs text-gray-500 mt-1">Paste hex bytes to quickly import characters</p>
+        <p className="text-xs text-gray-400 mt-1">Paste hex bytes to quickly import characters</p>
       </ModalHeader>
 
       <ModalContent className="p-4 space-y-4">
@@ -103,7 +103,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
             value={hexInput}
             onChange={(e) => setHexInput(e.target.value)}
             placeholder="Paste hex data here...&#10;Supports: 0x00, $FF, 255, 0b00000000"
-            className="w-full h-32 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan font-mono resize-none"
+            className="w-full h-32 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan font-mono resize-none"
             autoFocus
             spellCheck={false}
           />
@@ -131,7 +131,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
                 }
                 className="w-14 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white text-center focus:outline-none focus:border-retro-cyan"
               />
-              <span className="text-gray-500">×</span>
+              <span className="text-gray-400">×</span>
               <input
                 type="number"
                 min={1}
@@ -262,7 +262,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
         )}
 
         {/* Format help */}
-        <div className="text-xs text-gray-500 space-y-1">
+        <div className="text-xs text-gray-400 space-y-1">
           <p className="font-medium text-gray-400">Supported formats:</p>
           <ul className="list-disc list-inside space-y-0.5 ml-2">
             <li>

@@ -39,7 +39,7 @@ export function CopyCharacterModal({ isOpen, onClose, characters, currentIndex, 
     <Modal ariaLabel="Copy Character" isOpen={isOpen} onClose={onClose} onConfirm={handleCopy} confirmOnEnter size="lg" maxHeight="70vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Copy Character</h2>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           Select a character to copy. It will replace the currently selected character(s).
         </p>
       </ModalHeader>
@@ -81,7 +81,7 @@ export function CopyCharacterModal({ isOpen, onClose, characters, currentIndex, 
         </div>
 
         {selectedIndex !== null && (
-          <div className="text-xs text-gray-500 text-center mt-3">Character {selectedIndex} selected</div>
+          <div className="text-xs text-gray-400 text-center mt-3">Character {selectedIndex} selected</div>
         )}
       </ModalContent>
 

@@ -46,7 +46,7 @@ export function ImportStepIndicator({ currentStep, totalSteps, labels }: ImportS
                     ? "bg-retro-cyan text-retro-dark"
                     : isComplete
                       ? "bg-retro-cyan/30 text-retro-cyan"
-                      : "bg-retro-grid/30 text-gray-500"
+                      : "bg-retro-grid/30 text-gray-400"
                 }
               `}
             >
@@ -57,7 +57,7 @@ export function ImportStepIndicator({ currentStep, totalSteps, labels }: ImportS
             <span
               className={`
                 ml-2 text-sm hidden sm:inline
-                ${isActive ? "text-retro-cyan" : isComplete ? "text-gray-400" : "text-gray-500"}
+                ${isActive ? "text-retro-cyan" : isComplete ? "text-gray-400" : "text-gray-400"}
               `}
             >
               {labels[i]}

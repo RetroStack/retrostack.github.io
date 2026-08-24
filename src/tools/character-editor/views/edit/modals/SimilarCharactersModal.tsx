@@ -110,7 +110,7 @@ export function SimilarCharactersModal({
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Similar Character Sets</h2>
-          <p className="text-xs text-gray-500 mt-0.5">Find character sets similar to your current work</p>
+          <p className="text-xs text-gray-400 mt-0.5">Find character sets similar to your current work</p>
         </div>
       </ModalHeader>
 
@@ -121,12 +121,12 @@ export function SimilarCharactersModal({
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-8 gap-3">
                 <div className="w-6 h-6 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-400">
                   {loading ? "Loading character sets..." : "Calculating similarities..."}
                 </p>
               </div>
             ) : similarities.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-gray-400">
                 <svg
                   className="w-12 h-12 mx-auto mb-2 opacity-50"
                   fill="none"
@@ -169,7 +169,7 @@ export function SimilarCharactersModal({
                 onUseAsOverlay={handleUseAsOverlay}
               />
             ) : (
-              <div className="flex-1 flex items-center justify-center text-gray-500">
+              <div className="flex-1 flex items-center justify-center text-gray-400">
                 <div className="text-center">
                   <svg
                     className="w-12 h-12 mx-auto mb-2 opacity-50"
@@ -241,7 +241,7 @@ function SimilarityListItem({
       {/* Match percentage badge */}
       <div className="w-14 h-14 bg-black/50 rounded flex-shrink-0 flex flex-col items-center justify-center">
         <span className={`text-lg font-bold ${matchColors[matchQuality]}`}>{similarity.matchPercentage}%</span>
-        <span className="text-[10px] text-gray-500">match</span>
+        <span className="text-[10px] text-gray-400">match</span>
       </div>
 
       {/* Info */}
@@ -252,7 +252,7 @@ function SimilarityListItem({
             <span className="px-1.5 py-0.5 text-[10px] bg-retro-purple/30 text-retro-pink rounded">Built-in</span>
           )}
         </div>
-        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
           <span>{similarity.totalCharacters} chars</span>
           <span>·</span>
           <span>
@@ -319,7 +319,7 @@ function SelectedSetPreview({
       {/* Header info */}
       <div className="mb-3">
         <h4 className="text-sm font-medium text-white truncate">{meta.name}</h4>
-        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 flex-wrap">
+        <div className="flex items-center gap-2 mt-1 text-xs text-gray-400 flex-wrap">
           <span>{similarity.totalCharacters} chars</span>
           <span>·</span>
           <span>
@@ -389,7 +389,7 @@ function SelectedSetPreview({
       </div>
 
       {/* Legend */}
-      <div className="mb-3 flex items-center gap-3 text-xs text-gray-500">
+      <div className="mb-3 flex items-center gap-3 text-xs text-gray-400">
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: DIFF_COLOR }} />
           <span>Different pixels</span>
@@ -400,7 +400,7 @@ function SelectedSetPreview({
       <Button onClick={onUseAsOverlay} variant="cyan" size="sm" className="w-full">
         Use as Overlay
       </Button>
-      <p className="text-xs text-gray-500 mt-2 text-center">Use this set as a tracing overlay in the editor</p>
+      <p className="text-xs text-gray-400 mt-2 text-center">Use this set as a tracing overlay in the editor</p>
     </div>
   );
 }

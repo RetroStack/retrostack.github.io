@@ -186,7 +186,7 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
           </div>
           <div>
             <div className="text-sm font-medium text-white">{formatInfo.label}</div>
-            {formatInfo.details && <div className="text-xs text-gray-500">{formatInfo.details}</div>}
+            {formatInfo.details && <div className="text-xs text-gray-400">{formatInfo.details}</div>}
           </div>
         </div>
       </div>
@@ -220,21 +220,21 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
                 bloomIntensity={pngPreview.pngOptions.bloom ? pngPreview.pngOptions.bloomIntensity : 0}
               />
               {pngPreview.pngOptions.columns > pngPreview.previewColumns && (
-                <div className="flex items-center justify-center text-gray-500 pl-2">
+                <div className="flex items-center justify-center text-gray-400 pl-2">
                   <span className="text-lg">...</span>
                 </div>
               )}
             </div>
             {pngPreview.isClipped && (
               <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-black/80 to-transparent rounded-b pointer-events-none flex items-end justify-center pb-1">
-                <span className="text-[10px] text-gray-500 bg-black/60 px-2 py-0.5 rounded">
+                <span className="text-[10px] text-gray-400 bg-black/60 px-2 py-0.5 rounded">
                   {pngPreview.totalRows} rows × {pngPreview.pngOptions.columns} cols ({pngPreview.totalChars} chars)
                 </span>
               </div>
             )}
           </div>
           {roms.length > 1 && (
-            <p className="text-xs text-gray-500 mt-2 text-center">Showing first of {roms.length} character sets</p>
+            <p className="text-xs text-gray-400 mt-2 text-center">Showing first of {roms.length} character sets</p>
           )}
         </div>
       )}
@@ -252,7 +252,7 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
             />
           </div>
           {roms.length > 1 && (
-            <p className="text-xs text-gray-500 mt-2 text-center">Showing first of {roms.length} character sets</p>
+            <p className="text-xs text-gray-400 mt-2 text-center">Showing first of {roms.length} character sets</p>
           )}
         </div>
       )}
@@ -269,7 +269,7 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
               <div key={rom.id} className="flex items-center gap-2 text-xs">
                 <div className="w-2 h-4 rounded-sm shrink-0" style={{ backgroundColor: color.value }} />
                 <span className="text-gray-300 truncate flex-1">{rom.name}</span>
-                <span className="text-gray-500">{rom.characterCount}</span>
+                <span className="text-gray-400">{rom.characterCount}</span>
               </div>
             );
           })}

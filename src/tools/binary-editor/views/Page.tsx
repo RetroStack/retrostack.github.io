@@ -358,7 +358,7 @@ export function Page() {
           </Button>
         </div>
 
-        <p className="text-xs text-gray-500 mt-6">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
+        <p className="text-xs text-gray-400 mt-6">Maximum file size: {formatFileSize(MAX_FILE_SIZE)}</p>
       </div>
     </div>
   );

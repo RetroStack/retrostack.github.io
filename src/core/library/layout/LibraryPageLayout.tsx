@@ -155,7 +155,7 @@ export function LibraryPageLayout({
         <Tooltip content={tourTooltip} position="bottom">
           <button
             onClick={onTourStart}
-            className="text-xs text-gray-500 hover:text-retro-cyan transition-colors flex items-center mr-2"
+            className="text-xs text-gray-400 hover:text-retro-cyan transition-colors flex items-center mr-2"
           >
             <HelpIcon className="w-4 h-4 min-[1120px]:mr-1" />
             <span className="hidden min-[1120px]:inline">Tour</span>

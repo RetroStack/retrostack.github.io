@@ -101,7 +101,7 @@ describe("ToolbarLabel", () => {
     it("applies text color class", () => {
       render(<ToolbarLabel>Label</ToolbarLabel>);
       const label = screen.getByText("Label");
-      expect(label).toHaveClass("text-gray-500");
+      expect(label).toHaveClass("text-gray-400");
     });
 
     it("applies uppercase class", () => {

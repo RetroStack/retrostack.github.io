@@ -165,7 +165,7 @@ export function ImportDropZone({
             {/* File info */}
             <div className="text-center">
               <p className="text-sm font-medium text-gray-200 truncate max-w-[200px]">{selectedFile.name}</p>
-              <p className="text-xs text-gray-500">{formatFileSize(selectedFile.size)}</p>
+              <p className="text-xs text-gray-400">{formatFileSize(selectedFile.size)}</p>
             </div>
 
             {/* Change file link */}
@@ -183,11 +183,11 @@ export function ImportDropZone({
             {/* Instructions */}
             <div className="text-center">
               <p className="text-sm text-gray-300">Drag and drop a ROM file here</p>
-              <p className="text-xs text-gray-500 mt-1">or click to browse</p>
+              <p className="text-xs text-gray-400 mt-1">or click to browse</p>
             </div>
 
             {/* Accepted formats */}
-            <div className="text-[10px] text-gray-500">Accepts: .bin, .rom, .chr, .fnt, .dat</div>
+            <div className="text-[10px] text-gray-400">Accepts: .bin, .rom, .chr, .fnt, .dat</div>
           </div>
         )}
       </div>

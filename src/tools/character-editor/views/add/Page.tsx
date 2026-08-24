@@ -309,7 +309,7 @@ export function Page() {
                   </svg>
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Create New</h3>
-                <p className="text-xs text-gray-500">Start with empty characters</p>
+                <p className="text-xs text-gray-400">Start with empty characters</p>
               </button>
 
               {/* Copy from Existing */}
@@ -335,7 +335,7 @@ export function Page() {
                   </svg>
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Copy from Existing</h3>
-                <p className="text-xs text-gray-500">Use another set as starting point</p>
+                <p className="text-xs text-gray-400">Use another set as starting point</p>
               </button>
             </div>
 
@@ -366,10 +366,10 @@ export function Page() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search character sets..."
-                className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
               <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -386,9 +386,9 @@ export function Page() {
             {/* Character set list */}
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {loading ? (
-                <div className="text-center py-8 text-gray-500">Loading...</div>
+                <div className="text-center py-8 text-gray-400">Loading...</div>
               ) : filteredSets.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No character sets found</div>
+                <div className="text-center py-8 text-gray-400">No character sets found</div>
               ) : (
                 filteredSets.map((set) => (
                   <LibraryCardCompact
@@ -403,7 +403,7 @@ export function Page() {
 
             {/* Selected info */}
             {selectedSource && (
-              <div className="text-xs text-gray-500 text-center">
+              <div className="text-xs text-gray-400 text-center">
                 Selected: {selectedSource.metadata.name} ({selectedSource.config.width}x{selectedSource.config.height})
               </div>
             )}
@@ -447,7 +447,7 @@ export function Page() {
                 <h3 className="text-sm font-medium text-gray-300 mb-3">Dimensions</h3>
                 <div className="grid grid-cols-2 gap-4 max-w-xs">
                   <div>
-                    <label htmlFor="width" className="block text-xs text-gray-500 mb-1">
+                    <label htmlFor="width" className="block text-xs text-gray-400 mb-1">
                       Width (pixels)
                     </label>
                     <input
@@ -461,7 +461,7 @@ export function Page() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="height" className="block text-xs text-gray-500 mb-1">
+                    <label htmlFor="height" className="block text-xs text-gray-400 mb-1">
                       Height (pixels)
                     </label>
                     <input
@@ -490,7 +490,7 @@ export function Page() {
               {sourceMode === "copy" && dimensionsDiffer && (
                 <div>
                   <h3 className="text-sm font-medium text-gray-300 mb-2">Anchor Position</h3>
-                  <p className="text-xs text-gray-500 mb-3">Select where to anchor content when resizing</p>
+                  <p className="text-xs text-gray-400 mb-3">Select where to anchor content when resizing</p>
                   <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
                     {ANCHOR_POSITIONS.map((pos) => {
                       const isSelected = anchor === pos;
@@ -520,7 +520,7 @@ export function Page() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-gray-500 mt-3 text-center">
+                  <p className="text-xs text-gray-400 mt-3 text-center">
                     Characters will be resized from {selectedSource?.config.width}x{selectedSource?.config.height} to{" "}
                     {config.width}x{config.height}
                   </p>

@@ -100,9 +100,9 @@ function FileDropZone({ onDrop, label = "Drop file here", className = "" }: File
       onDrop={handleDrop}
       onClick={handleClick}
     >
-      <UploadIcon className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-500"}`} />
+      <UploadIcon className={`w-10 h-10 mb-3 ${isDragging ? "text-retro-cyan" : "text-gray-400"}`} />
       <span className={`text-sm ${isDragging ? "text-retro-cyan" : "text-gray-400"}`}>{label}</span>
-      <span className="text-xs text-gray-500 mt-1">or click to browse</span>
+      <span className="text-xs text-gray-400 mt-1">or click to browse</span>
       <input
         ref={inputRef}
         type="file"
@@ -275,14 +275,14 @@ export function Page() {
         <h3 className="text-sm font-medium text-white mb-3">Files</h3>
         <div className="space-y-2 text-sm">
           <div>
-            <div className="text-gray-500 text-xs uppercase tracking-wider mb-1">Original</div>
+            <div className="text-gray-400 text-xs uppercase tracking-wider mb-1">Original</div>
             <div className="text-gray-300 font-mono truncate">{leftFile?.name ?? "-"}</div>
-            {leftFile && <div className="text-gray-500 text-xs">{formatFileSize(leftFile.size)}</div>}
+            {leftFile && <div className="text-gray-400 text-xs">{formatFileSize(leftFile.size)}</div>}
           </div>
           <div>
-            <div className="text-gray-500 text-xs uppercase tracking-wider mb-1">Modified</div>
+            <div className="text-gray-400 text-xs uppercase tracking-wider mb-1">Modified</div>
             <div className="text-gray-300 font-mono truncate">{rightFile?.name ?? "-"}</div>
-            {rightFile && <div className="text-gray-500 text-xs">{formatFileSize(rightFile.size)}</div>}
+            {rightFile && <div className="text-gray-400 text-xs">{formatFileSize(rightFile.size)}</div>}
           </div>
         </div>
       </div>
@@ -324,7 +324,7 @@ export function Page() {
 
       {/* Help */}
       <div className="p-3 mt-auto border-t border-retro-grid/30">
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-gray-400">
           <p className="mb-1">
             <span className="text-gray-400">F7</span> Next difference
           </p>
@@ -357,7 +357,7 @@ export function Page() {
                       <CloseIcon className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="text-sm text-gray-500">{formatFileSize(leftFile.size)}</div>
+                  <div className="text-sm text-gray-400">{formatFileSize(leftFile.size)}</div>
                 </div>
               ) : (
                 <FileDropZone onDrop={handleLeftDrop} label="Drop original file" className="flex-1" />
@@ -379,7 +379,7 @@ export function Page() {
                       <CloseIcon className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="text-sm text-gray-500">{formatFileSize(rightFile.size)}</div>
+                  <div className="text-sm text-gray-400">{formatFileSize(rightFile.size)}</div>
                 </div>
               ) : (
                 <FileDropZone onDrop={handleRightDrop} label="Drop modified file" className="flex-1" />

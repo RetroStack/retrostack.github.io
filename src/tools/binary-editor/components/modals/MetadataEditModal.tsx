@@ -106,7 +106,7 @@ function MetadataEditForm({
         <div className="flex items-center justify-between mt-4">
           <div>
             <label className="block text-sm text-gray-300">Pin to top</label>
-            <p className="text-xs text-gray-500">Pinned items appear first in the library</p>
+            <p className="text-xs text-gray-400">Pinned items appear first in the library</p>
           </div>
           <ToggleSwitch checked={isPinned} onChange={setIsPinned} />
         </div>

@@ -322,7 +322,7 @@ export function Page() {
             {fromBinaryEditor ? (
               <Link
                 href="/tools/binary-rom-editor/edit"
-                className="text-xs text-gray-500 hover:text-retro-pink transition-colors mb-2 inline-flex items-center gap-1"
+                className="text-xs text-gray-400 hover:text-retro-pink transition-colors mb-2 inline-flex items-center gap-1"
               >
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -332,7 +332,7 @@ export function Page() {
             ) : (
               <Link
                 href={importHubUrl}
-                className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+                className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
               >
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -419,7 +419,7 @@ export function Page() {
                             <div className="text-sm font-medium text-gray-200 group-hover:text-retro-cyan transition-colors">
                               {example.name}
                             </div>
-                            <div className="text-xs text-gray-500">{example.description}</div>
+                            <div className="text-xs text-gray-400">{example.description}</div>
                           </div>
                           <svg
                             className="w-5 h-5 text-gray-600 group-hover:text-retro-cyan transition-colors"
@@ -493,7 +493,7 @@ export function Page() {
                     <h3 className="text-sm font-medium text-gray-300 mb-3">Character Dimensions</h3>
                     <div className="grid grid-cols-2 gap-4 max-w-xs">
                       <div>
-                        <label htmlFor="width" className="block text-xs text-gray-500 mb-1">
+                        <label htmlFor="width" className="block text-xs text-gray-400 mb-1">
                           Width (pixels)
                         </label>
                         <input
@@ -507,7 +507,7 @@ export function Page() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="height" className="block text-xs text-gray-500 mb-1">
+                        <label htmlFor="height" className="block text-xs text-gray-400 mb-1">
                           Height (pixels)
                         </label>
                         <input
@@ -552,13 +552,13 @@ export function Page() {
                     <div>
                       <h3 className="text-sm font-medium text-gray-300 mb-2">Byte Order</h3>
                       <ByteOrderSelector value={config.byteOrder ?? "big"} onChange={handleByteOrderChange} />
-                      <p className="text-xs text-gray-500 mt-1">Controls byte arrangement in multi-byte rows</p>
+                      <p className="text-xs text-gray-400 mt-1">Controls byte arrangement in multi-byte rows</p>
                     </div>
                   )}
 
                   {/* Stats */}
                   {file && (
-                    <div className="text-xs text-gray-500 pt-2 border-t border-retro-grid/30">
+                    <div className="text-xs text-gray-400 pt-2 border-t border-retro-grid/30">
                       {bytesPerChar} bytes/char = {characterCount} characters
                     </div>
                   )}
@@ -568,7 +568,7 @@ export function Page() {
                 <div className="card-retro p-4">
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-sm font-medium text-gray-300">Preview</span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-400">
                       {config.width}x{config.height} - {characters.length} character
                       {characters.length !== 1 ? "s" : ""} detected
                     </span>
@@ -586,7 +586,7 @@ export function Page() {
                           scale={2}
                         />
                       </div>
-                      <p className="text-xs text-gray-500 mt-3">
+                      <p className="text-xs text-gray-400 mt-3">
                         If scrambled, try adjusting dimensions or bit settings above.
                       </p>
                     </div>
@@ -606,7 +606,7 @@ export function Page() {
                         />
                       </svg>
                       <p className="text-sm text-gray-400">No characters detected</p>
-                      <p className="text-xs text-gray-500 mt-1">Try adjusting the dimensions</p>
+                      <p className="text-xs text-gray-400 mt-1">Try adjusting the dimensions</p>
                     </div>
                   )}
                 </div>

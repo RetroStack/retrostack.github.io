@@ -124,7 +124,7 @@ export function KeyboardShortcutsHelp({ isOpen, onClose, shortcuts, formatShortc
 
         {/* Footer */}
         <div className="px-4 py-3 border-t border-retro-grid/30 text-center">
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-gray-400">
             Press <kbd className="px-1 py-0.5 bg-retro-dark border border-retro-grid/50 rounded text-gray-400">Esc</kbd>{" "}
             to close
           </span>

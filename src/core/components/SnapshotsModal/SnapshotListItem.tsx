@@ -168,7 +168,7 @@ export function SnapshotListItem<T extends SnapshotBase>({
               {onRename && (
                 <button
                   onClick={handleStartRename}
-                  className="p-1 text-gray-500 hover:text-white transition-colors"
+                  className="p-1 text-gray-400 hover:text-white transition-colors"
                   title="Rename"
                 >
                   <EditIcon />
@@ -195,7 +195,7 @@ export function SnapshotListItem<T extends SnapshotBase>({
                   ) : (
                     <button
                       onClick={handleDeleteClick}
-                      className="p-1 text-gray-500 hover:text-red-400 transition-colors"
+                      className="p-1 text-gray-400 hover:text-red-400 transition-colors"
                       title="Delete"
                     >
                       <DeleteIcon />

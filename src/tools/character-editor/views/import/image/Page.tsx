@@ -411,7 +411,7 @@ export function Page() {
           <div className="mb-6">
             <Link
               href={importHubUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -482,7 +482,7 @@ export function Page() {
                             </svg>
                           </div>
                           <p className="text-sm text-gray-300 mb-1">Drag and drop an image here</p>
-                          <p className="text-xs text-gray-500 mb-3">or click to browse</p>
+                          <p className="text-xs text-gray-400 mb-3">or click to browse</p>
                           <p className="text-[10px] text-gray-600">Supports: {getSupportedImageExtensions()}</p>
                         </>
                       )}
@@ -502,7 +502,7 @@ export function Page() {
                       </div>
                     )}
 
-                    <div className="text-xs text-gray-500 space-y-1">
+                    <div className="text-xs text-gray-400 space-y-1">
                       <p>
                         <strong>Tip:</strong> For best results, use a monochrome image with characters arranged in a
                         grid.
@@ -534,7 +534,7 @@ export function Page() {
                         {/* Reading order */}
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">Reading Order</label>
+                            <label className="text-xs text-gray-400">Reading Order</label>
                             {options.readingOrder !== "ltr-ttb" && (
                               <button
                                 onClick={() => updateOption("readingOrder", "ltr-ttb")}
@@ -565,7 +565,7 @@ export function Page() {
 
                         {/* Standard dimension presets */}
                         <div>
-                          <label className="block text-xs text-gray-500 mb-2">Character Size</label>
+                          <label className="block text-xs text-gray-400 mb-2">Character Size</label>
                           <DimensionPresetSelector
                             currentWidth={options.charWidth}
                             currentHeight={options.charHeight}
@@ -580,7 +580,7 @@ export function Page() {
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-500">Char Width</label>
+                              <label className="text-xs text-gray-400">Char Width</label>
                               {options.charWidth !== 8 && (
                                 <button
                                   onClick={() => updateOption("charWidth", 8)}
@@ -602,7 +602,7 @@ export function Page() {
                           </div>
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-500">Char Height</label>
+                              <label className="text-xs text-gray-400">Char Height</label>
                               {options.charHeight !== 8 && (
                                 <button
                                   onClick={() => updateOption("charHeight", 8)}
@@ -640,7 +640,7 @@ export function Page() {
                         ) : (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-500">Grid Line Offset</label>
+                              <label className="text-xs text-gray-400">Grid Line Offset</label>
                               <button
                                 onClick={() => startPicker("gridLineOffset")}
                                 className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -659,7 +659,7 @@ export function Page() {
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">X</label>
+                                  <label className="text-xs text-gray-400">X</label>
                                   {gridLineOffsetX !== 0 && (
                                     <button
                                       onClick={() => setGridLineOffsetX(0)}
@@ -679,7 +679,7 @@ export function Page() {
                               </div>
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">Y</label>
+                                  <label className="text-xs text-gray-400">Y</label>
                                   {gridLineOffsetY !== 0 && (
                                     <button
                                       onClick={() => setGridLineOffsetY(0)}
@@ -704,7 +704,7 @@ export function Page() {
                         {/* Rotation slider */}
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">Rotation</label>
+                            <label className="text-xs text-gray-400">Rotation</label>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-400">{options.rotation.toFixed(2)}°</span>
                               {options.rotation !== 0 && (
@@ -750,7 +750,7 @@ export function Page() {
                         ) : (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-500">Offset</label>
+                              <label className="text-xs text-gray-400">Offset</label>
                               <button
                                 onClick={() => startPicker("offset")}
                                 className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -769,7 +769,7 @@ export function Page() {
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">X</label>
+                                  <label className="text-xs text-gray-400">X</label>
                                   {options.offsetX !== 0 && (
                                     <button
                                       onClick={() => updateOption("offsetX", 0)}
@@ -790,7 +790,7 @@ export function Page() {
                               </div>
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">Y</label>
+                                  <label className="text-xs text-gray-400">Y</label>
                                   {options.offsetY !== 0 && (
                                     <button
                                       onClick={() => updateOption("offsetY", 0)}
@@ -836,7 +836,7 @@ export function Page() {
                         ) : (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-500">Pixel Size</label>
+                              <label className="text-xs text-gray-400">Pixel Size</label>
                               <button
                                 onClick={() => startPicker("pixelSize")}
                                 className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -855,7 +855,7 @@ export function Page() {
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">Width</label>
+                                  <label className="text-xs text-gray-400">Width</label>
                                   {options.pixelWidth !== 1 && (
                                     <button
                                       onClick={() => updateOption("pixelWidth", 1)}
@@ -882,7 +882,7 @@ export function Page() {
                               </div>
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">Height</label>
+                                  <label className="text-xs text-gray-400">Height</label>
                                   {options.pixelHeight !== 1 && (
                                     <button
                                       onClick={() => updateOption("pixelHeight", 1)}
@@ -932,7 +932,7 @@ export function Page() {
                         ) : (
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-500">Gap</label>
+                              <label className="text-xs text-gray-400">Gap</label>
                               <button
                                 onClick={() => startPicker("gap")}
                                 className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
@@ -951,7 +951,7 @@ export function Page() {
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">X</label>
+                                  <label className="text-xs text-gray-400">X</label>
                                   {options.gapX !== 0 && (
                                     <button
                                       onClick={() => updateOption("gapX", 0)}
@@ -972,7 +972,7 @@ export function Page() {
                               </div>
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-500">Y</label>
+                                  <label className="text-xs text-gray-400">Y</label>
                                   {options.gapY !== 0 && (
                                     <button
                                       onClick={() => updateOption("gapY", 0)}
@@ -1001,7 +1001,7 @@ export function Page() {
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-500">Columns</label>
+                              <label className="text-xs text-gray-400">Columns</label>
                               {options.forceColumns !== 0 && (
                                 <button
                                   onClick={() => updateOption("forceColumns", 0)}
@@ -1023,7 +1023,7 @@ export function Page() {
                           </div>
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-500">Rows</label>
+                              <label className="text-xs text-gray-400">Rows</label>
                               {options.forceRows !== 0 && (
                                 <button
                                   onClick={() => updateOption("forceRows", 0)}
@@ -1050,7 +1050,7 @@ export function Page() {
                         {/* Threshold slider */}
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">Threshold</label>
+                            <label className="text-xs text-gray-400">Threshold</label>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-400">{options.threshold}</span>
                               {options.threshold !== 128 && (
@@ -1110,12 +1110,12 @@ export function Page() {
                             </span>
                             <div className="flex items-center gap-3">
                               {parseResult && (
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-gray-400">
                                   {parseResult.columns} × {parseResult.rows}
                                 </span>
                               )}
                               {rotatedPreview.imageData && (
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-gray-400">
                                   {rotatedPreview.imageData.width} x {rotatedPreview.imageData.height} px
                                   {options.rotation !== 0 && ` (rotated ${options.rotation.toFixed(2)}°)`}
                                 </span>
@@ -1380,7 +1380,7 @@ export function Page() {
                             Preview ({parseResult?.characters.length || 0} characters)
                           </span>
                           {parseResult && (
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-gray-400">
                               {parseResult.columns} x {parseResult.rows} grid
                               {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
                             </span>
@@ -1407,7 +1407,7 @@ export function Page() {
                         ) : (
                           <div
                             ref={previewContainerRef}
-                            className="flex-1 flex items-center justify-center text-center text-gray-500"
+                            className="flex-1 flex items-center justify-center text-center text-gray-400"
                           >
                             <p className="text-sm">No characters detected</p>
                           </div>
@@ -1415,7 +1415,7 @@ export function Page() {
                       </div>
 
                       {parseResult && parseResult.characters.length > 0 && (
-                        <div className="text-xs text-gray-500 space-y-1 flex-shrink-0">
+                        <div className="text-xs text-gray-400 space-y-1 flex-shrink-0">
                           <p>
                             Characters will be imported at {options.charWidth}x{options.charHeight} pixels.
                           </p>
@@ -1481,22 +1481,22 @@ export function Page() {
                 <div className="card-retro p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="text-gray-500">Name:</span>
+                      <span className="text-gray-400">Name:</span>
                       <span className="ml-2 text-gray-200">{name}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Characters:</span>
+                      <span className="text-gray-400">Characters:</span>
                       <span className="ml-2 text-gray-200">{characters.length}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Dimensions:</span>
+                      <span className="text-gray-400">Dimensions:</span>
                       <span className="ml-2 text-gray-200">
                         {config.width}x{config.height}
                       </span>
                     </div>
                     {description && (
                       <div className="col-span-2">
-                        <span className="text-gray-500">Description:</span>
+                        <span className="text-gray-400">Description:</span>
                         <span className="ml-2 text-gray-200">{description}</span>
                       </div>
                     )}
@@ -1507,7 +1507,7 @@ export function Page() {
                 <div className="card-retro p-4">
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-sm font-medium text-gray-300">Preview</span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-400">
                       {config.width}x{config.height} - {characters.length} characters
                     </span>
                   </div>

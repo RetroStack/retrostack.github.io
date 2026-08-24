@@ -120,7 +120,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
         </div>
 
         {isMultiRom && sheetOptions.outputFormat === "pdf" && (
-          <p className="text-xs text-gray-500 mt-2">Multi-page PDF: one page per ROM</p>
+          <p className="text-xs text-gray-400 mt-2">Multi-page PDF: one page per ROM</p>
         )}
       </div>
 
@@ -139,7 +139,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                   referenceSheetOptions: { ...sheetOptions, title: e.target.value },
                 })
               }
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               placeholder="ROM Title"
             />
           </div>

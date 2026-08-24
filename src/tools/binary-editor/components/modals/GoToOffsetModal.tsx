@@ -234,7 +234,7 @@ function GoToOffsetForm({
               placeholder={placeholder}
               className={`
                 w-full px-3 py-2 bg-retro-dark border rounded text-sm text-white font-mono
-                placeholder-gray-500 focus:outline-none transition-colors
+                placeholder-gray-400 focus:outline-none transition-colors
                 ${error ? "border-red-500/50 focus:border-red-500" : "border-retro-grid/50 focus:border-retro-cyan"}
               `}
             />

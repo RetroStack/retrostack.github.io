@@ -74,7 +74,7 @@ export function IOSInstallModal({ isOpen, onClose }: IOSInstallModalProps) {
             </span>
           </li>
         </ol>
-        <p className="text-gray-500 text-sm mt-4">The app will be added to your home screen and can be used offline.</p>
+        <p className="text-gray-400 text-sm mt-4">The app will be added to your home screen and can be used offline.</p>
       </ModalContent>
     </Modal>
   );

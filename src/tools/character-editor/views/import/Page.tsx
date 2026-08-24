@@ -168,7 +168,7 @@ export function Page() {
               <h2 className="text-lg font-medium text-gray-200 mb-2 group-hover:text-white transition-colors">
                 {option.title}
               </h2>
-              <p className="text-sm text-gray-500 group-hover:text-gray-400 transition-colors">{option.description}</p>
+              <p className="text-sm text-gray-400 group-hover:text-gray-400 transition-colors">{option.description}</p>
               <div className="mt-4 flex items-center text-sm text-gray-600 group-hover:text-gray-400 transition-colors">
                 <span>Get started</span>
                 <svg

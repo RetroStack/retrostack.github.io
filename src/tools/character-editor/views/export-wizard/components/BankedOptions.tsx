@@ -121,7 +121,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
             }
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -158,7 +158,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
             }
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -213,7 +213,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
             {useCustomFiller && (
               <div className="w-20">
                 <div className="flex items-center">
-                  <span className="text-xs text-gray-500 mr-1">$</span>
+                  <span className="text-xs text-gray-400 mr-1">$</span>
                   <input
                     type="text"
                     value={customFillerInput}

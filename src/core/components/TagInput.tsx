@@ -132,7 +132,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={tags.length === 0 ? placeholder : ""}
-            className="flex-1 min-w-[100px] bg-transparent text-white placeholder-gray-500 focus:outline-none"
+            className="flex-1 min-w-[100px] bg-transparent text-white placeholder-gray-400 focus:outline-none"
             id={`${idPrefix}-input`}
             {...props}
           />

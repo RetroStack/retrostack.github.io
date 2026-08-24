@@ -26,7 +26,7 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Notes</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-400 mt-0.5">
             {notes.length} note{notes.length !== 1 ? "s" : ""} for {characterSetName}
           </p>
         </div>
@@ -34,7 +34,7 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
 
       <ModalContent className="p-4">
         {notes.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-400">
             <NotesIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
             <p className="text-sm">No notes</p>
           </div>
@@ -43,7 +43,7 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
             {notes.map((note) => (
               <div key={note.id} className="p-3 rounded border bg-retro-dark/30 border-retro-grid/30">
                 <p className="text-sm text-gray-200 whitespace-pre-wrap">{note.text}</p>
-                <div className="mt-2 pt-2 border-t border-retro-grid/20 text-xs text-gray-500">
+                <div className="mt-2 pt-2 border-t border-retro-grid/20 text-xs text-gray-400">
                   <span>Created {formatTimestamp(note.createdAt)}</span>
                   {note.updatedAt !== note.createdAt && (
                     <span className="ml-2">(edited {formatTimestamp(note.updatedAt)})</span>

@@ -66,7 +66,7 @@ function SortableCharacter({ id, character, index }: SortableCharacterProps) {
       title={`Character ${index}`}
     >
       <CharacterDisplay character={character} mode="small" smallScale={3} />
-      <div className="text-[8px] text-gray-500 text-center mt-0.5">{index}</div>
+      <div className="text-[8px] text-gray-400 text-center mt-0.5">{index}</div>
     </div>
   );
 }
@@ -142,7 +142,7 @@ export function ReorderModal({ isOpen, onClose, characters, onReorder }: Reorder
     <Modal ariaLabel="Reorder Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="3xl" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Reorder Characters</h2>
-        <p className="text-xs text-gray-500 mt-1">Drag and drop characters to reorder them</p>
+        <p className="text-xs text-gray-400 mt-1">Drag and drop characters to reorder them</p>
       </ModalHeader>
 
       <ModalContent scrollable className="p-4">

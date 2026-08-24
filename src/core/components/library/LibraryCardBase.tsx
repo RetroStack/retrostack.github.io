@@ -76,7 +76,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
             {renderHeaderExtra && renderHeaderExtra(item)}
             {item.name}
           </h3>
-          {renderMetadataLine && <div className="text-[10px] text-gray-500 mt-0.5">{renderMetadataLine(item)}</div>}
+          {renderMetadataLine && <div className="text-[10px] text-gray-400 mt-0.5">{renderMetadataLine(item)}</div>}
           {item.description && <p className="text-xs text-gray-400 line-clamp-2 mt-0.5">{item.description}</p>}
           {item.tags && item.tags.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1">
@@ -120,7 +120,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
         </div>
 
         {/* Dates */}
-        <div className="flex items-center justify-between text-gray-500">
+        <div className="flex items-center justify-between text-gray-400">
           <span title={`Created: ${formatDateWithTime(item.createdAt)}`}>
             <span className="text-[8px] text-gray-600">Created:</span> {formatRelativeTime(item.createdAt)}
           </span>

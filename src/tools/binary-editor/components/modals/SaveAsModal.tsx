@@ -106,9 +106,9 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter document name"
             autoFocus
-            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
           />
-          {checking && <p className="text-xs text-gray-500 mt-1">Checking name...</p>}
+          {checking && <p className="text-xs text-gray-400 mt-1">Checking name...</p>}
           {nameExists && !checking && (
             <p className="text-xs text-retro-amber mt-1">
               A document with this name already exists. It will be overwritten.
@@ -124,7 +124,7 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description"
             rows={2}
-            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+            className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
           />
         </div>
 

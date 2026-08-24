@@ -172,7 +172,7 @@ Examples:
 
                 {/* Dimension presets */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-2">Character Size</label>
+                  <label className="block text-xs text-gray-400 mb-2">Character Size</label>
                   <DimensionPresetSelector
                     currentWidth={options.charWidth}
                     currentHeight={options.charHeight}
@@ -186,7 +186,7 @@ Examples:
                 {/* Manual dimensions */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">Width</label>
+                    <label className="block text-xs text-gray-400 mb-1">Width</label>
                     <input
                       type="number"
                       min={1}
@@ -197,7 +197,7 @@ Examples:
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">Height</label>
+                    <label className="block text-xs text-gray-400 mb-1">Height</label>
                     <input
                       type="number"
                       min={1}
@@ -211,7 +211,7 @@ Examples:
 
                 {/* Padding direction */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-2">Padding Direction</label>
+                  <label className="block text-xs text-gray-400 mb-2">Padding Direction</label>
                   <PaddingDirectionSelector
                     value={options.padding}
                     onChange={(padding) => updateOption("padding", padding)}
@@ -220,7 +220,7 @@ Examples:
 
                 {/* Bit direction */}
                 <div>
-                  <label className="block text-xs text-gray-500 mb-2">Bit Direction</label>
+                  <label className="block text-xs text-gray-400 mb-2">Bit Direction</label>
                   <BitDirectionSelector
                     value={options.bitDirection}
                     onChange={(bitDirection) => updateOption("bitDirection", bitDirection)}
@@ -230,7 +230,7 @@ Examples:
                 {/* Byte order - only for multi-byte rows (width > 8) */}
                 {options.charWidth > 8 && (
                   <div>
-                    <label className="block text-xs text-gray-500 mb-2">Byte Order</label>
+                    <label className="block text-xs text-gray-400 mb-2">Byte Order</label>
                     <ByteOrderSelector
                       value={options.byteOrder ?? "big"}
                       onChange={(byteOrder) => updateOption("byteOrder", byteOrder)}
@@ -241,7 +241,7 @@ Examples:
               </div>
 
               {/* Tips */}
-              <div className="text-xs text-gray-500 space-y-1">
+              <div className="text-xs text-gray-400 space-y-1">
                 <p>
                   <strong>Supported formats:</strong>
                 </p>
@@ -268,7 +268,7 @@ Examples:
                     Preview ({parseResult?.characters.length || 0} characters)
                   </span>
                   {hasCharacters && (
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-400">
                       {options.charWidth}x{options.charHeight} pixels each
                       {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
                     </span>
@@ -294,7 +294,7 @@ Examples:
                 ) : (
                   <div
                     ref={previewContainerRef}
-                    className="flex-1 flex flex-col items-center justify-center text-center text-gray-500"
+                    className="flex-1 flex flex-col items-center justify-center text-center text-gray-400"
                   >
                     <svg className="w-12 h-12 mb-3 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -312,7 +312,7 @@ Examples:
               </div>
 
               {hasCharacters && (
-                <div className="text-xs text-gray-500 space-y-1 mt-4 flex-shrink-0">
+                <div className="text-xs text-gray-400 space-y-1 mt-4 flex-shrink-0">
                   <p>
                     Characters will be imported at {options.charWidth}x{options.charHeight} pixels.
                   </p>
@@ -377,22 +377,22 @@ Examples:
           <div className="card-retro p-4 space-y-4">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-gray-500">Name:</span>
+                <span className="text-gray-400">Name:</span>
                 <span className="ml-2 text-gray-200">{metadata.name}</span>
               </div>
               <div>
-                <span className="text-gray-500">Characters:</span>
+                <span className="text-gray-400">Characters:</span>
                 <span className="ml-2 text-gray-200">{characters.length}</span>
               </div>
               <div>
-                <span className="text-gray-500">Dimensions:</span>
+                <span className="text-gray-400">Dimensions:</span>
                 <span className="ml-2 text-gray-200">
                   {config.width}x{config.height}
                 </span>
               </div>
               {metadata.description && (
                 <div className="col-span-2">
-                  <span className="text-gray-500">Description:</span>
+                  <span className="text-gray-400">Description:</span>
                   <span className="ml-2 text-gray-200">{metadata.description}</span>
                 </div>
               )}
@@ -403,7 +403,7 @@ Examples:
           <div className="card-retro p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">Preview</span>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-gray-400">
                 {config.width}x{config.height} - {characters.length} characters
               </span>
             </div>

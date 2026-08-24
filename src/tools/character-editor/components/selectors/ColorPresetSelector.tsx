@@ -153,7 +153,7 @@ export function ColorPresetSelector({
                 <span className="text-sm text-gray-300">Custom Colors</span>
                 <button
                   onClick={() => setShowCustomPicker(false)}
-                  className="text-xs text-gray-500 hover:text-gray-300"
+                  className="text-xs text-gray-400 hover:text-gray-300"
                 >
                   Back
                 </button>
@@ -161,7 +161,7 @@ export function ColorPresetSelector({
 
               {/* Foreground color */}
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Foreground</label>
+                <label className="block text-xs text-gray-400 mb-1">Foreground</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -180,7 +180,7 @@ export function ColorPresetSelector({
 
               {/* Background color */}
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Background</label>
+                <label className="block text-xs text-gray-400 mb-1">Background</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -199,7 +199,7 @@ export function ColorPresetSelector({
 
               {/* Grid color */}
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Grid Lines</label>
+                <label className="block text-xs text-gray-400 mb-1">Grid Lines</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
@@ -248,7 +248,7 @@ export function ColorPresetSelector({
                     </div>
                   ) : (
                     <div className="w-[34px] h-4 flex items-center justify-center">
-                      <SettingsIcon className="w-4 h-4 text-gray-500" />
+                      <SettingsIcon className="w-4 h-4 text-gray-400" />
                     </div>
                   )}
 

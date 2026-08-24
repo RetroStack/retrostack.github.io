@@ -119,7 +119,7 @@ export function ConfirmDialog({
         <p id="confirm-dialog-message" className="text-sm text-gray-400 mb-4">
           {message}
         </p>
-        {details && <div className="text-xs text-gray-500 mb-6">{details}</div>}
+        {details && <div className="text-xs text-gray-400 mb-6">{details}</div>}
         <div className={`flex gap-3 ${!details ? "mt-2" : ""}`}>
           {!hideCancel && (
             <button

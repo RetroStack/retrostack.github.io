@@ -104,7 +104,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
             content="The final size of the mirrored output. The ROM will be repeated to fill this size."
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -139,7 +139,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
               content="The byte value used to fill partial mirror regions when the target size is not an exact multiple of ROM size"
               position="top"
             >
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -170,7 +170,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
               content="If the ROM is larger than target size, truncate it instead of showing an error"
               position="top"
             >
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -211,7 +211,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
       {/* Visual Mirror Preview */}
       {mirrorInfo && mirrorInfo.totalMirrors <= 8 && (
         <div className="bg-black/30 rounded-lg p-3">
-          <div className="text-[10px] text-gray-500 mb-2">Mirror Layout</div>
+          <div className="text-[10px] text-gray-400 mb-2">Mirror Layout</div>
           <div className="flex gap-1">
             {Array.from({ length: mirrorInfo.totalMirrors }).map((_, i) => {
               const isPartial = i === mirrorInfo.totalMirrors - 1 && mirrorInfo.hasPartial;

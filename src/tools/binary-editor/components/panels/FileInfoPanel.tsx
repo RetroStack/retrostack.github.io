@@ -62,11 +62,11 @@ function InfoRow({ label, value, mono = false, copyable = false, copyValue }: In
 
   return (
     <div className="flex items-center justify-between py-1">
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className="text-xs text-gray-400">{label}</span>
       <div className="flex items-center gap-1">
         <span className={`text-xs text-gray-300 ${mono ? "font-mono" : ""}`}>{value ?? "-"}</span>
         {copyable && value && (
-          <button onClick={handleCopy} className="p-0.5 text-gray-500 hover:text-white transition-colors" title="Copy">
+          <button onClick={handleCopy} className="p-0.5 text-gray-400 hover:text-white transition-colors" title="Copy">
             {copied ? <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" /> : <CopyIcon className="w-3 h-3" />}
           </button>
         )}
@@ -92,7 +92,7 @@ export function FileInfoPanel({
   });
 
   if (!document) {
-    return <div className="p-3 text-center text-gray-500 text-sm">No file loaded</div>;
+    return <div className="p-3 text-center text-gray-400 text-sm">No file loaded</div>;
   }
 
   const { metadata, data, regions, bookmarks } = document;
@@ -158,7 +158,7 @@ export function FileInfoPanel({
               <div>
                 <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">Checksums</div>
                 {checksum.isCalculating ? (
-                  <div className="text-xs text-gray-500 animate-pulse">Calculating...</div>
+                  <div className="text-xs text-gray-400 animate-pulse">Calculating...</div>
                 ) : (
                   <div className="space-y-1">
                     <InfoRow label="CRC32" value={checksum.crc32} mono copyable />
@@ -192,20 +192,20 @@ export function FileInfoPanel({
     <div className="flex items-center gap-4 px-3 py-2 bg-retro-navy border-b border-retro-grid/30 text-xs">
       <span className="text-gray-400">
         <span className="text-white">{metadata.name}</span>
-        <span className="text-gray-500 ml-2">{formatFileSize(data.length)}</span>
+        <span className="text-gray-400 ml-2">{formatFileSize(data.length)}</span>
       </span>
       {showChecksums && checksum.crc32 && (
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           CRC32: <span className="font-mono text-gray-400">{checksum.crc32}</span>
         </span>
       )}
       {regions.length > 0 && (
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           {regions.length} region{regions.length !== 1 ? "s" : ""}
         </span>
       )}
       {bookmarks.length > 0 && (
-        <span className="text-gray-500">
+        <span className="text-gray-400">
           {bookmarks.length} bookmark{bookmarks.length !== 1 ? "s" : ""}
         </span>
       )}

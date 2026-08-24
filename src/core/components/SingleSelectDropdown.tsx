@@ -119,7 +119,7 @@ export function SingleSelectDropdown<T extends string | number>({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search..."
               autoFocus
-              className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
           </div>
 
@@ -153,7 +153,7 @@ export function SingleSelectDropdown<T extends string | number>({
             })}
 
             {filteredOptions.length === 0 && (
-              <div className="px-3 py-2 text-sm text-gray-500 text-center">
+              <div className="px-3 py-2 text-sm text-gray-400 text-center">
                 {searchQuery ? "No matches found" : "No options available"}
               </div>
             )}

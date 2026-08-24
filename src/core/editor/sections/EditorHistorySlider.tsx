@@ -182,7 +182,7 @@ export function EditorHistorySlider({
       <div
         className={`h-10 flex-shrink-0 bg-retro-navy/50 border-t border-retro-grid/30 flex items-center justify-center ${className}`}
       >
-        <span className="text-[10px] text-gray-500">No history yet</span>
+        <span className="text-[10px] text-gray-400">No history yet</span>
       </div>
     );
   }
@@ -289,7 +289,7 @@ export function EditorHistorySlider({
         <button
           type="button"
           onClick={onClear}
-          className="flex-shrink-0 p-1 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
+          className="flex-shrink-0 p-1 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
           title="Clear history"
           aria-label="Clear history"
         >

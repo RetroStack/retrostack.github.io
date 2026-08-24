@@ -399,7 +399,7 @@ export function Page() {
                               <span className={`text-sm font-medium ${isSelected ? "text-white" : "text-gray-300"}`}>
                                 {f.name}
                               </span>
-                              <span className="text-xs text-gray-500">{f.extensions[0]}</span>
+                              <span className="text-xs text-gray-400">{f.extensions[0]}</span>
                             </div>
                             <p className="text-xs text-gray-400 mt-0.5 truncate">{f.description}</p>
                           </div>
@@ -423,7 +423,7 @@ export function Page() {
                     type="text"
                     value={filename}
                     onChange={(e) => setFilename(e.target.value)}
-                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
 
@@ -496,7 +496,7 @@ export function Page() {
                         </div>
                       ))}
                       {previewLines.hasMore && (
-                        <div className="font-mono text-xs text-gray-500 leading-[1.4]">
+                        <div className="font-mono text-xs text-gray-400 leading-[1.4]">
                           ... {previewLines.totalLines - 30} more lines
                         </div>
                       )}
@@ -504,7 +504,7 @@ export function Page() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-gray-500">
+                <div className="flex items-center justify-between text-xs text-gray-400">
                   <div>
                     <p>File size: {formatFileSize(document?.data.length || 0)}</p>
                     <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
@@ -548,7 +548,7 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
           type="text"
           value={options.arrayName || ""}
           onChange={(e) => onChange({ ...options, arrayName: e.target.value })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -585,7 +585,7 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -652,7 +652,7 @@ function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) 
           type="text"
           value={options.label || ""}
           onChange={(e) => onChange({ ...options, label: e.target.value })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -684,7 +684,7 @@ function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) 
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -699,7 +699,7 @@ function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) 
               onChange({ ...options, startAddress: val });
             }
           }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -749,7 +749,7 @@ function IntelHexOptionsPanel({ options, onChange }: IntelHexOptionsPanelProps) 
               onChange({ ...options, startAddress: val });
             }
           }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -761,11 +761,11 @@ function IntelHexOptionsPanel({ options, onChange }: IntelHexOptionsPanelProps) 
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-400 mt-2">
         Intel HEX is a text format for representing binary data. It&apos;s commonly used for programming EPROMs and
         microcontrollers.
       </p>
@@ -808,7 +808,7 @@ function SRecordOptionsPanel({ options, onChange }: SRecordOptionsPanelProps) {
               onChange({ ...options, startAddress: val });
             }
           }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -820,11 +820,11 @@ function SRecordOptionsPanel({ options, onChange }: SRecordOptionsPanelProps) {
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-400 mt-2">
         Motorola S-Record is a file format for storing binary data. Choose the format based on your target address
         space.
       </p>

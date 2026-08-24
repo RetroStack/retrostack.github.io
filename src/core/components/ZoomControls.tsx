@@ -71,7 +71,7 @@ export function ZoomControls({
         </button>
       </Tooltip>
       {showValue && (
-        <span className="text-s text-gray-500 w-10 text-center">
+        <span className="text-s text-gray-400 w-10 text-center">
           {zoom}{zoomUnit}
         </span>
       )}

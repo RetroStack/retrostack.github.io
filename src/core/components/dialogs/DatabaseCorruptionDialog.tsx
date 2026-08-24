@@ -72,7 +72,7 @@ export function DatabaseCorruptionDialog({
           <p className="text-retro-amber">
             Any custom {itemNoun} you created will be lost. Consider exporting important work before this happens.
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-400">
             If the database is too damaged to repair in place, all RetroStack data stored in this browser is removed instead.
           </p>
         </div>

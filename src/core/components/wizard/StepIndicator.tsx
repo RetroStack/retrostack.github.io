@@ -124,7 +124,7 @@ export function StepIndicator({
               className={`
                 flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium
                 transition-colors
-                ${isActive ? colors.active : isComplete ? colors.complete : "bg-retro-grid/30 text-gray-500"}
+                ${isActive ? colors.active : isComplete ? colors.complete : "bg-retro-grid/30 text-gray-400"}
                 ${isClickable ? "cursor-pointer" : "cursor-default"}
                 ${isClickable && isComplete ? colors.hoverComplete : ""}
                 ${isClickable && isActive ? colors.hoverActive : ""}
@@ -138,7 +138,7 @@ export function StepIndicator({
             <span
               className={`
                 ml-2 text-sm hidden sm:inline
-                ${isActive ? colors.activeText : isComplete ? "text-gray-400" : "text-gray-500"}
+                ${isActive ? colors.activeText : isComplete ? "text-gray-400" : "text-gray-400"}
                 ${isClickable ? "cursor-pointer" : ""}
               `}
               onClick={() => isClickable && handleStepClick(step)}

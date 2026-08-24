@@ -63,11 +63,11 @@ function ChecksumRow({ algorithm, value, isCalculating }: ChecksumRowProps) {
       <div className="w-20 text-sm text-gray-400 flex-shrink-0">{info.name}</div>
       <div className="flex-1 min-w-0">
         {isCalculating ? (
-          <span className="text-gray-500 text-sm animate-pulse">Calculating...</span>
+          <span className="text-gray-400 text-sm animate-pulse">Calculating...</span>
         ) : value ? (
           <code className="text-xs font-mono text-retro-cyan break-all select-all">{value}</code>
         ) : (
-          <span className="text-gray-500 text-sm">-</span>
+          <span className="text-gray-400 text-sm">-</span>
         )}
       </div>
       {value && (
@@ -217,17 +217,17 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
             {mode === "file" ? (
               <>
                 <span className="text-white">{fileName}</span>
-                <span className="text-gray-500 ml-2">({data.length.toLocaleString()} bytes)</span>
-                {fileTime > 0 && <span className="text-gray-500 ml-2">Calculated in {fileTime.toFixed(1)}ms</span>}
+                <span className="text-gray-400 ml-2">({data.length.toLocaleString()} bytes)</span>
+                {fileTime > 0 && <span className="text-gray-400 ml-2">Calculated in {fileTime.toFixed(1)}ms</span>}
               </>
             ) : (
               <>
                 <span className="text-white">Selection</span>
-                <span className="text-gray-500 ml-2">
+                <span className="text-gray-400 ml-2">
                   Offset 0x{selection!.start.toString(16).toUpperCase()} - 0x
                   {selection!.end.toString(16).toUpperCase()}
                 </span>
-                <span className="text-gray-500 ml-2">({selectionLength.toLocaleString()} bytes)</span>
+                <span className="text-gray-400 ml-2">({selectionLength.toLocaleString()} bytes)</span>
               </>
             )}
           </div>
@@ -286,7 +286,7 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
         </div>
 
         {/* Algorithm info */}
-        <div className="mt-4 text-xs text-gray-500">
+        <div className="mt-4 text-xs text-gray-400">
           <p>Available algorithms: {CHECKSUM_ALGORITHMS.map((a) => getAlgorithmInfo(a).name).join(", ")}</p>
         </div>
       </ModalContent>

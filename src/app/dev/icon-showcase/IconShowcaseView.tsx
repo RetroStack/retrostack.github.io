@@ -394,7 +394,7 @@ function CategorySection({
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{name}</h2>
         <p className="text-sm text-gray-400">{description}</p>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           Import from: <code className="text-retro-cyan">@/core/components/icons/{importPath}</code>
         </p>
       </div>
@@ -443,18 +443,18 @@ export function IconShowcaseView() {
         <div className="flex flex-col sm:flex-row gap-4 mb-8 p-4 rounded-lg bg-retro-navy/30 border border-retro-grid/30">
           {/* Search */}
           <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
               placeholder="Search icons..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 pl-9 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 pl-9 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300"
               >
                 <CloseIcon className="w-4 h-4" />
               </button>
@@ -530,7 +530,7 @@ import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";`}
             <div>
               <p className="text-gray-400 mb-2">Use icons in your components:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-                {`<SearchIcon className="w-4 h-4 text-gray-500" />
+                {`<SearchIcon className="w-4 h-4 text-gray-400" />
 <CheckmarkIcon className="w-6 h-6 text-green-500" />
 <SpinnerIcon className="w-8 h-8 text-retro-cyan animate-spin" />`}
               </pre>

@@ -41,7 +41,7 @@ function ComponentSection({
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-retro-pink mb-1">{title}</h2>
         <p className="text-sm text-gray-400">{description}</p>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           Import from: <code className="text-retro-cyan">@/core/components/{importPath}</code>
         </p>
       </div>
@@ -189,7 +189,7 @@ export function ComponentShowcaseView() {
               onChange={setSingleSelectValue}
               ariaLabel="Single select demo"
             />
-            <p className="mt-2 text-xs text-gray-500">Selected: {singleSelectValue}</p>
+            <p className="mt-2 text-xs text-gray-400">Selected: {singleSelectValue}</p>
           </div>
         </ComponentSection>
 
@@ -207,7 +207,7 @@ export function ComponentShowcaseView() {
               onChange={setMultiSelectValues}
               placeholder="Select options..."
             />
-            <p className="mt-2 text-xs text-gray-500">Selected: {multiSelectValues.join(", ") || "none"}</p>
+            <p className="mt-2 text-xs text-gray-400">Selected: {multiSelectValues.join(", ") || "none"}</p>
           </div>
         </ComponentSection>
 
@@ -219,7 +219,7 @@ export function ComponentShowcaseView() {
         >
           <div className="max-w-md">
             <TagInput tags={tags} onTagsChange={setTags} placeholder="Add tags..." maxTags={5} />
-            <p className="mt-2 text-xs text-gray-500">Press comma or Enter to add. Click tag to remove.</p>
+            <p className="mt-2 text-xs text-gray-400">Press comma or Enter to add. Click tag to remove.</p>
           </div>
         </ComponentSection>
 

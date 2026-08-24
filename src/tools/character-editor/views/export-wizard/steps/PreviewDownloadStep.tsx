@@ -77,7 +77,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                 />
               </svg>
-              <p className="text-sm text-gray-500">Preview will be available in a future update</p>
+              <p className="text-sm text-gray-400">Preview will be available in a future update</p>
               <p className="text-xs text-gray-600 mt-1">Format: {exportFormat.toUpperCase()}</p>
             </div>
           </div>
@@ -85,15 +85,15 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
           {/* File info */}
           <div className="mt-4 pt-4 border-t border-retro-grid/30 space-y-2">
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">ROMs:</span>
+              <span className="text-gray-400">ROMs:</span>
               <span className="text-gray-300">{roms.length}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Total Characters:</span>
+              <span className="text-gray-400">Total Characters:</span>
               <span className="text-gray-300">{roms.reduce((sum, rom) => sum + rom.characterCount, 0)}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Estimated Size:</span>
+              <span className="text-gray-400">Estimated Size:</span>
               <span className="text-gray-300">{formatByteSize(totalSize)}</span>
             </div>
           </div>
@@ -116,9 +116,9 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               value={filename}
               onChange={(e) => setFilename(e.target.value)}
               placeholder={`export${fileExtension}`}
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-400 mt-1">
               Will be saved as: <span className="text-retro-cyan">{displayFilename}</span>
             </p>
           </div>
@@ -133,7 +133,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
                   <div key={rom.id} className="flex items-center gap-2 p-2 rounded bg-retro-dark/50">
                     <div className="w-2 h-6 rounded-sm" style={{ backgroundColor: color.value }} />
                     <span className="text-xs text-gray-300 truncate flex-1">{rom.name}</span>
-                    <span className="text-xs text-gray-500">{rom.characterCount} chars</span>
+                    <span className="text-xs text-gray-400">{rom.characterCount} chars</span>
                   </div>
                 );
               })}
@@ -145,22 +145,22 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
             <h4 className="text-xs font-medium text-gray-400 mb-2">Export Settings</h4>
             <div className="space-y-1 text-xs">
               <div className="flex justify-between">
-                <span className="text-gray-500">Format:</span>
+                <span className="text-gray-400">Format:</span>
                 <span className="text-gray-300 capitalize">{exportFormat.replace("-", " ")}</span>
               </div>
               {formatOptions.format === "binary" && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Padding:</span>
+                    <span className="text-gray-400">Padding:</span>
                     <span className="text-gray-300 capitalize">{formatOptions.padding}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Bit Direction:</span>
+                    <span className="text-gray-400">Bit Direction:</span>
                     <span className="text-gray-300 uppercase">{formatOptions.bitDirection}</span>
                   </div>
                   {isMultiRom && (
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Layout Mode:</span>
+                      <span className="text-gray-400">Layout Mode:</span>
                       <span className="text-gray-300 capitalize">{formatOptions.layoutOptions.mode}</span>
                     </div>
                   )}
@@ -168,7 +168,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               )}
               {formatOptions.format === "source-code" && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Language:</span>
+                  <span className="text-gray-400">Language:</span>
                   <span className="text-gray-300">
                     {formatOptions.language === "c-header" ? "C/C++ Header" : "Assembly"}
                   </span>
@@ -177,11 +177,11 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               {formatOptions.format === "png" && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Scale:</span>
+                    <span className="text-gray-400">Scale:</span>
                     <span className="text-gray-300">{formatOptions.pngOptions.scale}x</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Columns:</span>
+                    <span className="text-gray-400">Columns:</span>
                     <span className="text-gray-300">{formatOptions.pngOptions.columns}</span>
                   </div>
                 </>
@@ -189,11 +189,11 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               {formatOptions.format === "reference-sheet" && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Layout:</span>
+                    <span className="text-gray-400">Layout:</span>
                     <span className="text-gray-300 capitalize">{formatOptions.referenceSheetOptions.layout}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Output:</span>
+                    <span className="text-gray-400">Output:</span>
                     <span className="text-gray-300 uppercase">{formatOptions.referenceSheetOptions.outputFormat}</span>
                   </div>
                 </>
@@ -201,11 +201,11 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               {formatOptions.format === "json" && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Pretty Print:</span>
+                    <span className="text-gray-400">Pretty Print:</span>
                     <span className="text-gray-300">{formatOptions.prettyPrint ? "Yes" : "No"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Include Pixels:</span>
+                    <span className="text-gray-400">Include Pixels:</span>
                     <span className="text-gray-300">{formatOptions.includePixelData ? "Yes" : "No"}</span>
                   </div>
                 </>

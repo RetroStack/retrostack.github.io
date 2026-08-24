@@ -97,7 +97,7 @@ export function NotesModal({
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">Notes</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-400 mt-0.5">
             {notes.length} note{notes.length !== 1 ? "s" : ""} for {characterSetName}
           </p>
         </div>
@@ -111,7 +111,7 @@ export function NotesModal({
             value={newNoteText}
             onChange={(e) => setNewNoteText(e.target.value)}
             placeholder="Type your note here..."
-            className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+            className="w-full px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
             rows={3}
             onKeyDown={(e) => {
               if (e.key === "Enter" && e.ctrlKey && newNoteText.trim()) {
@@ -120,7 +120,7 @@ export function NotesModal({
             }}
           />
           <div className="flex justify-between items-center mt-2">
-            <span className="text-xs text-gray-500">Ctrl+Enter to save</span>
+            <span className="text-xs text-gray-400">Ctrl+Enter to save</span>
             <Button onClick={handleAdd} disabled={!newNoteText.trim() || saving || !!error} variant="cyan" size="sm">
               {saving ? "Adding..." : "Add Note"}
             </Button>
@@ -139,14 +139,14 @@ export function NotesModal({
               />
             </svg>
             <p className="text-sm text-red-400 mb-1">Failed to load notes</p>
-            <p className="text-xs text-gray-500">{error}</p>
+            <p className="text-xs text-gray-400">{error}</p>
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center py-8">
             <div className="w-6 h-6 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
           </div>
         ) : notes.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-gray-400">
             <svg className="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -193,7 +193,7 @@ export function NotesModal({
                   <>
                     <p className="text-sm text-gray-200 whitespace-pre-wrap">{note.text}</p>
                     <div className="flex items-center justify-between mt-2 pt-2 border-t border-retro-grid/20">
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-400">
                         <span>Created {formatTimestamp(note.createdAt)}</span>
                         {note.updatedAt !== note.createdAt && (
                           <span className="ml-2">(edited {formatTimestamp(note.updatedAt)})</span>
@@ -202,7 +202,7 @@ export function NotesModal({
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleStartEdit(note)}
-                          className="p-1 text-gray-500 hover:text-white transition-colors"
+                          className="p-1 text-gray-400 hover:text-white transition-colors"
                           title="Edit"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -232,7 +232,7 @@ export function NotesModal({
                         ) : (
                           <button
                             onClick={() => setConfirmDeleteId(note.id)}
-                            className="p-1 text-gray-500 hover:text-red-400 transition-colors"
+                            className="p-1 text-gray-400 hover:text-red-400 transition-colors"
                             title="Delete"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

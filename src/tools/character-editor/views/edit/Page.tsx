@@ -1083,7 +1083,7 @@ export function Page() {
       statusBarProps={{
         centerSlot: <KeyboardShortcutsDisplay />,
         rightSlot: hoverCoords && (
-          <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-500 font-mono">
+          <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-400 font-mono">
             <span className="text-gray-400">Pixel:</span>
             <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
           </div>
@@ -1124,7 +1124,7 @@ export function Page() {
                           <span className="text-retro-amber truncate max-w-[150px]">
                             {overlayCharacterSet.metadata.name}
                           </span>
-                          <span className="text-gray-500 hidden sm:inline">|</span>
+                          <span className="text-gray-400 hidden sm:inline">|</span>
                           <button
                             onClick={() => setOverlayMode("pixel")}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
@@ -1280,7 +1280,7 @@ export function Page() {
                             />
                           </div>
                           {!overlayCharacterSet.characters[editor.selectedIndex] && (
-                            <div className="text-xs text-gray-500 mt-1">No character at this index</div>
+                            <div className="text-xs text-gray-400 mt-1">No character at this index</div>
                           )}
                         </div>
                       </div>
@@ -1575,7 +1575,7 @@ export function Page() {
                 value={saveAsName}
                 onChange={(e) => setSaveAsName(e.target.value)}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && saveAsName.trim()) {
@@ -1621,7 +1621,7 @@ export function Page() {
                 value={duplicateName}
                 onChange={(e) => setDuplicateName(e.target.value)}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && duplicateName.trim()) {

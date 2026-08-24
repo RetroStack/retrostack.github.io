@@ -180,7 +180,7 @@ const DiffRow = memo(function DiffRow({
     <div className="flex h-5 text-xs font-mono border-b border-retro-grid/10">
       {/* Offset column */}
       {showOffsets && (
-        <div className="w-20 flex-shrink-0 px-2 text-gray-500 bg-retro-dark/50 flex items-center">
+        <div className="w-20 flex-shrink-0 px-2 text-gray-400 bg-retro-dark/50 flex items-center">
           {formatOffsetHex(startOffset)}
         </div>
       )}
@@ -188,13 +188,13 @@ const DiffRow = memo(function DiffRow({
       {/* Left side */}
       <div className="flex-1 flex items-center px-1 border-r border-retro-grid/30">
         <div className="flex gap-0.5">{leftCells}</div>
-        {showAscii && <div className="ml-2 text-gray-500 border-l border-retro-grid/20 pl-2">{leftAscii}</div>}
+        {showAscii && <div className="ml-2 text-gray-400 border-l border-retro-grid/20 pl-2">{leftAscii}</div>}
       </div>
 
       {/* Right side */}
       <div className="flex-1 flex items-center px-1">
         <div className="flex gap-0.5">{rightCells}</div>
-        {showAscii && <div className="ml-2 text-gray-500 border-l border-retro-grid/20 pl-2">{rightAscii}</div>}
+        {showAscii && <div className="ml-2 text-gray-400 border-l border-retro-grid/20 pl-2">{rightAscii}</div>}
       </div>
     </div>
   );
@@ -280,7 +280,7 @@ export const DiffView = memo(function DiffView({
     <div className={`flex flex-col h-full bg-retro-navy ${className}`}>
       {/* Header */}
       <div className="flex h-6 text-xs font-mono border-b border-retro-grid/30 bg-retro-dark/50">
-        {showOffsets && <div className="w-20 flex-shrink-0 px-2 text-gray-500 flex items-center">Offset</div>}
+        {showOffsets && <div className="w-20 flex-shrink-0 px-2 text-gray-400 flex items-center">Offset</div>}
         <div className="flex-1 px-2 text-gray-400 flex items-center border-r border-retro-grid/30">Original</div>
         <div className="flex-1 px-2 text-gray-400 flex items-center">Modified</div>
       </div>

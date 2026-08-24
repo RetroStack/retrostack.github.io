@@ -223,7 +223,7 @@ export function Page() {
           <div className="mb-6">
             <Link
               href={importHubUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -296,7 +296,7 @@ export function Page() {
                     ) : (
                       <label htmlFor="psf-file-input" className="cursor-pointer block">
                         <svg
-                          className="w-12 h-12 mx-auto mb-3 text-gray-500"
+                          className="w-12 h-12 mx-auto mb-3 text-gray-400"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -309,7 +309,7 @@ export function Page() {
                           />
                         </svg>
                         <p className="text-gray-400">Drag and drop a PSF file here, or click to browse</p>
-                        <p className="text-xs text-gray-500 mt-2">Supports .psf and .psfu files</p>
+                        <p className="text-xs text-gray-400 mt-2">Supports .psf and .psfu files</p>
                       </label>
                     )}
                   </div>
@@ -363,7 +363,7 @@ export function Page() {
                     </div>
                   </div>
 
-                  {fontInfo && <p className="text-xs text-gray-500">Original dimensions: {fontInfo.dimensions}</p>}
+                  {fontInfo && <p className="text-xs text-gray-400">Original dimensions: {fontInfo.dimensions}</p>}
 
                   {/* Glyph range */}
                   <div className="grid grid-cols-2 gap-4">
@@ -405,7 +405,7 @@ export function Page() {
                   </div>
 
                   {font && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-400">
                       Font contains {font.header.glyphCount} glyphs (0-{font.header.glyphCount - 1})
                     </p>
                   )}
@@ -519,13 +519,13 @@ export function Page() {
                   />
                 </div>
               ) : (
-                <div className="h-64 flex items-center justify-center text-gray-500">
+                <div className="h-64 flex items-center justify-center text-gray-400">
                   {loading ? "Parsing font..." : "Upload a PSF file to preview characters"}
                 </div>
               )}
 
               {fontInfo && (
-                <div className="mt-4 text-xs text-gray-500 space-y-1">
+                <div className="mt-4 text-xs text-gray-400 space-y-1">
                   <p>PSF Version: {fontInfo.version}</p>
                   <p>Dimensions: {fontInfo.dimensions}</p>
                   <p>Glyphs: {fontInfo.glyphCount}</p>

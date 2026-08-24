@@ -78,7 +78,7 @@ export function ResizeModal({ isOpen, onClose, currentWidth, currentHeight, onRe
         </div>
 
         {/* Info text - always visible with consistent height */}
-        <p className="text-xs text-gray-500 mb-4 text-center h-4">
+        <p className="text-xs text-gray-400 mb-4 text-center h-4">
           {!hasChanges
             ? "No changes"
             : width > currentWidth || height > currentHeight

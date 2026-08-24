@@ -168,7 +168,7 @@ export function SearchModal({
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-500 mt-1">{searchTypes.find((t) => t.value === query.type)?.description}</p>
+            <p className="text-xs text-gray-400 mt-1">{searchTypes.find((t) => t.value === query.type)?.description}</p>
           </div>
 
           {/* Search Pattern Input */}
@@ -182,7 +182,7 @@ export function SearchModal({
               placeholder={getPlaceholder()}
               className={`
                 w-full px-3 py-2 bg-retro-dark border rounded text-sm text-white font-mono
-                placeholder-gray-500 focus:outline-none transition-colors
+                placeholder-gray-400 focus:outline-none transition-colors
                 ${
                   query.pattern && !isValidPattern
                     ? "border-red-500/50 focus:border-red-500"
@@ -228,7 +228,7 @@ export function SearchModal({
                   )}
                 </span>
                 {results.searchTime > 0 && (
-                  <span className="text-xs text-gray-500">{results.searchTime.toFixed(1)}ms</span>
+                  <span className="text-xs text-gray-400">{results.searchTime.toFixed(1)}ms</span>
                 )}
               </div>
             </div>

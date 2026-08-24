@@ -307,7 +307,7 @@ export function DrawingToolbar({
         <>
           <ToolbarSeparator orientation={orientation} />
           <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
-            {!isHorizontal && <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Size</div>}
+            {!isHorizontal && <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-1">Size</div>}
             <div className={`flex gap-0.5 ${isHorizontal ? "flex-row" : "flex-wrap justify-center max-w-[48px]"}`}>
               {brushSizes.map((size) => (
                 <Tooltip key={size} content={`${size}x${size} pixels`} position={tooltipPosition}>
@@ -340,7 +340,7 @@ export function DrawingToolbar({
         <>
           <ToolbarSeparator orientation={orientation} />
           <div className={`flex items-center gap-1 ${isHorizontal ? "flex-row" : "flex-col"}`}>
-            {!isHorizontal && <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">Fill</div>}
+            {!isHorizontal && <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-1">Fill</div>}
             <FillModeToggle
               fillMode={fillMode}
               onFillModeChange={onFillModeChange}

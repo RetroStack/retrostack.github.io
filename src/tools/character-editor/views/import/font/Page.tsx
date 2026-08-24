@@ -337,7 +337,7 @@ export function Page() {
           <div className="mb-6">
             <Link
               href={importHubUrl}
-              className="text-xs text-gray-500 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -385,7 +385,7 @@ export function Page() {
                         </svg>
                       </div>
                       <p className="text-sm text-gray-300 mb-1">Drag and drop a font file here</p>
-                      <p className="text-xs text-gray-500 mb-3">or click to browse</p>
+                      <p className="text-xs text-gray-400 mb-3">or click to browse</p>
                       <p className="text-[10px] text-gray-600">Supports: {getSupportedFontExtensions()}</p>
                     </div>
 
@@ -408,7 +408,7 @@ export function Page() {
                       </div>
                     )}
 
-                    <div className="text-xs text-gray-500 space-y-1">
+                    <div className="text-xs text-gray-400 space-y-1">
                       <p>
                         <strong>Tip:</strong> TrueType (.ttf), OpenType (.otf), and Web Open Font Format (.woff) files
                         are supported.
@@ -436,7 +436,7 @@ export function Page() {
                           </button>
                         </div>
                         <div className="text-sm text-gray-200 truncate">{file.name}</div>
-                        {parseResult && <div className="text-xs text-gray-500 mt-1">{parseResult.fontFamily}</div>}
+                        {parseResult && <div className="text-xs text-gray-400 mt-1">{parseResult.fontFamily}</div>}
                       </div>
 
                       {/* Character dimensions */}
@@ -444,7 +444,7 @@ export function Page() {
                         <h3 className="text-sm font-medium text-gray-300">Character Size</h3>
 
                         <div>
-                          <label className="block text-xs text-gray-500 mb-2">Character Size</label>
+                          <label className="block text-xs text-gray-400 mb-2">Character Size</label>
                           <DimensionPresetSelector
                             currentWidth={options.charWidth}
                             currentHeight={options.charHeight}
@@ -461,7 +461,7 @@ export function Page() {
 
                         <div className="grid grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">Width</label>
+                            <label className="block text-xs text-gray-400 mb-1">Width</label>
                             <input
                               type="number"
                               min={4}
@@ -472,7 +472,7 @@ export function Page() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">Height</label>
+                            <label className="block text-xs text-gray-400 mb-1">Height</label>
                             <input
                               type="number"
                               min={4}
@@ -483,7 +483,7 @@ export function Page() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">Font Size</label>
+                            <label className="block text-xs text-gray-400 mb-1">Font Size</label>
                             <input
                               type="number"
                               min={4}
@@ -522,7 +522,7 @@ export function Page() {
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">Start Code</label>
+                            <label className="block text-xs text-gray-400 mb-1">Start Code</label>
                             <input
                               type="number"
                               min={0}
@@ -533,7 +533,7 @@ export function Page() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">End Code</label>
+                            <label className="block text-xs text-gray-400 mb-1">End Code</label>
                             <input
                               type="number"
                               min={0}
@@ -545,7 +545,7 @@ export function Page() {
                           </div>
                         </div>
 
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-400">
                           <span className="text-gray-400">{characterCount} characters:</span>{" "}
                           <span className="font-mono">{rangePreview.join("")}</span>
                         </div>
@@ -557,7 +557,7 @@ export function Page() {
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">Threshold</label>
+                            <label className="text-xs text-gray-400">Threshold</label>
                             <span className="text-xs text-gray-400">{options.threshold}</span>
                           </div>
                           <input
@@ -572,7 +572,7 @@ export function Page() {
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-500">Baseline Offset</label>
+                            <label className="text-xs text-gray-400">Baseline Offset</label>
                             <span className="text-xs text-gray-400">{options.baselineOffset}</span>
                           </div>
                           <input
@@ -609,7 +609,7 @@ export function Page() {
                           <span className="text-xs font-medium text-gray-400">Preview</span>
                           {loading && <span className="text-xs text-retro-purple">Processing...</span>}
                           {parseResult && !loading && (
-                            <span className="text-xs text-gray-500">
+                            <span className="text-xs text-gray-400">
                               {parseResult.importedCount} glyphs, {parseResult.missingCount} missing
                               {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
                             </span>
@@ -669,7 +669,7 @@ export function Page() {
                         ) : (
                           <div
                             ref={previewContainerRef}
-                            className="flex-1 flex items-center justify-center text-center text-gray-500"
+                            className="flex-1 flex items-center justify-center text-center text-gray-400"
                           >
                             <p className="text-sm">Upload a font to see preview</p>
                           </div>
@@ -677,7 +677,7 @@ export function Page() {
                       </div>
 
                       {parseResult && !loading && (
-                        <div className="text-xs text-gray-500 space-y-1 mt-4 flex-shrink-0">
+                        <div className="text-xs text-gray-400 space-y-1 mt-4 flex-shrink-0">
                           <p>
                             Characters will be created at {options.charWidth}x{options.charHeight} pixels.
                           </p>
@@ -743,28 +743,28 @@ export function Page() {
                 <div className="card-retro p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="text-gray-500">Name:</span>
+                      <span className="text-gray-400">Name:</span>
                       <span className="ml-2 text-gray-200">{name}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Characters:</span>
+                      <span className="text-gray-400">Characters:</span>
                       <span className="ml-2 text-gray-200">{characters.length}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Dimensions:</span>
+                      <span className="text-gray-400">Dimensions:</span>
                       <span className="ml-2 text-gray-200">
                         {config.width}x{config.height}
                       </span>
                     </div>
                     {parseResult && (
                       <div>
-                        <span className="text-gray-500">Font:</span>
+                        <span className="text-gray-400">Font:</span>
                         <span className="ml-2 text-gray-200">{parseResult.fontFamily}</span>
                       </div>
                     )}
                     {description && (
                       <div className="col-span-2">
-                        <span className="text-gray-500">Description:</span>
+                        <span className="text-gray-400">Description:</span>
                         <span className="ml-2 text-gray-200">{description}</span>
                       </div>
                     )}
@@ -775,7 +775,7 @@ export function Page() {
                 <div className="card-retro p-4">
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-sm font-medium text-gray-300">Preview</span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-400">
                       {config.width}x{config.height} - {characters.length} characters
                     </span>
                   </div>

@@ -255,7 +255,7 @@ export function LibraryCard({
             <span className="px-1.5 py-0.5 bg-retro-purple/30 text-retro-pink rounded">{formatSize(config)}</span>
 
             {/* Character count */}
-            <span className="text-gray-500">
+            <span className="text-gray-400">
               {characterCount} char{characterCount !== 1 ? "s" : ""}
             </span>
 

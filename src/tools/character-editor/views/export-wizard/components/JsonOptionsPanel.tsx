@@ -58,7 +58,7 @@ export function JsonOptionsPanel({ wizard }: JsonOptionsPanelProps) {
               />
               <span>Pretty print (formatted)</span>
             </div>
-            <span className="text-gray-500">{formatOptions.prettyPrint ? "Human readable" : "Minified"}</span>
+            <span className="text-gray-400">{formatOptions.prettyPrint ? "Human readable" : "Minified"}</span>
           </label>
 
           <label className="flex items-center justify-between text-xs text-gray-400 cursor-pointer">
@@ -69,7 +69,7 @@ export function JsonOptionsPanel({ wizard }: JsonOptionsPanelProps) {
               />
               <span>Include pixel data</span>
             </div>
-            <span className="text-gray-500">{formatOptions.includePixelData ? "Full data" : "Metadata only"}</span>
+            <span className="text-gray-400">{formatOptions.includePixelData ? "Full data" : "Metadata only"}</span>
           </label>
 
           <label className="flex items-center justify-between text-xs text-gray-400 cursor-pointer">
@@ -80,7 +80,7 @@ export function JsonOptionsPanel({ wizard }: JsonOptionsPanelProps) {
               />
               <span>Include metadata</span>
             </div>
-            <span className="text-gray-500">Name, description, etc.</span>
+            <span className="text-gray-400">Name, description, etc.</span>
           </label>
 
           <label className="flex items-center justify-between text-xs text-gray-400 cursor-pointer">
@@ -91,7 +91,7 @@ export function JsonOptionsPanel({ wizard }: JsonOptionsPanelProps) {
               />
               <span>Include configuration</span>
             </div>
-            <span className="text-gray-500">Dimensions, padding, etc.</span>
+            <span className="text-gray-400">Dimensions, padding, etc.</span>
           </label>
         </div>
       </div>
@@ -138,7 +138,7 @@ ${
         </div>
 
         <div className="mt-3 flex justify-between items-center text-xs">
-          <span className="text-gray-500">Estimated size:</span>
+          <span className="text-gray-400">Estimated size:</span>
           <span className="text-gray-400">{formatSize(estimateSize())}</span>
         </div>
       </div>
@@ -146,7 +146,7 @@ ${
       {/* Info */}
       <div className="bg-retro-navy/30 rounded-lg p-4 border border-retro-grid/20">
         <h4 className="text-xs font-medium text-gray-400 mb-2">About JSON Export</h4>
-        <ul className="text-xs text-gray-500 space-y-1">
+        <ul className="text-xs text-gray-400 space-y-1">
           <li>• JSON format is ideal for web applications and data processing</li>
           <li>• Pixel data is stored as 2D arrays for each character</li>
           <li>• Multi-ROM exports include all character sets in a single array</li>

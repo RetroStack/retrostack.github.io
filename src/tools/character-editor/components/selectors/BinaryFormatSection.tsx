@@ -491,7 +491,7 @@ export function BinaryFormatSection({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search systems or chips..."
                     autoFocus
-                    className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                    className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
 
@@ -503,7 +503,7 @@ export function BinaryFormatSection({
                 {/* Content area */}
                 <div className="p-2">
                   {hasNoResults ? (
-                    <div className="text-center text-gray-500 text-sm py-4">No systems or chips found</div>
+                    <div className="text-center text-gray-400 text-sm py-4">No systems or chips found</div>
                   ) : (
                     <>
                       {/* Character Generators section */}
@@ -587,7 +587,7 @@ export function BinaryFormatSection({
               <div>
                 <label className="block text-xs text-gray-400 mb-1.5">Byte Order</label>
                 <ByteOrderSelector value={byteOrder} onChange={onByteOrderChange} disabled={disabled} />
-                <p className="text-xs text-gray-500 mt-1">Controls byte arrangement in multi-byte rows</p>
+                <p className="text-xs text-gray-400 mt-1">Controls byte arrangement in multi-byte rows</p>
               </div>
             )}
           </div>

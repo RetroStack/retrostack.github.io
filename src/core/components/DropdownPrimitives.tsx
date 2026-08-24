@@ -248,4 +248,4 @@ Picker3DButton.displayName = "Picker3DButton";
  * Standard text input classes for picker components
  */
 export const pickerInputClasses =
-  "flex-1 min-w-0 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan disabled:opacity-50 disabled:cursor-not-allowed";
+  "flex-1 min-w-0 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50 disabled:cursor-not-allowed";

@@ -104,7 +104,7 @@ export function BinaryMetadataFormFields({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder="My Binary ROM"
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
           autoFocus={autoFocusName}
         />
       </div>
@@ -120,7 +120,7 @@ export function BinaryMetadataFormFields({
           onChange={(e) => onDescriptionChange(e.target.value)}
           placeholder="Optional description..."
           rows={2}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
         />
       </div>
 
@@ -154,7 +154,7 @@ export function BinaryMetadataFormFields({
           value={locale}
           onChange={(e) => onLocaleChange(e.target.value)}
           placeholder="e.g., US, UK, German, Japanese"
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -169,7 +169,7 @@ export function BinaryMetadataFormFields({
           value={source}
           onChange={(e) => onSourceChange(e.target.value)}
           placeholder="Where did this ROM come from?"
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -185,7 +185,7 @@ export function BinaryMetadataFormFields({
             placeholder="Add tags (comma to add)"
             idPrefix={`${idPrefix}-tags`}
           />
-          <p className="mt-1 text-xs text-gray-500">Press comma or Enter to add a tag</p>
+          <p className="mt-1 text-xs text-gray-400">Press comma or Enter to add a tag</p>
         </div>
       )}
     </div>

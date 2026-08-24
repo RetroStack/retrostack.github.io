@@ -214,7 +214,7 @@ export function ChipSelectBase<TChip extends ChipInfoBase>({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={searchPlaceholder}
                 autoFocus
-                className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-1.5 text-sm bg-retro-dark border border-retro-grid/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
             </div>
 
@@ -222,7 +222,7 @@ export function ChipSelectBase<TChip extends ChipInfoBase>({
             {value && !searchQuery && <DropdownClearButton onClick={handleClear} />}
 
             {hasNoResults ? (
-              <div className="text-center text-gray-500 text-sm py-4">No chips found</div>
+              <div className="text-center text-gray-400 text-sm py-4">No chips found</div>
             ) : (
               <>
                 {/* Matching chips section (if criteria provided) */}

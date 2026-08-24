@@ -46,7 +46,7 @@ export function ToolbarLabel({
   className?: string;
 }) {
   return (
-    <div className={`text-[10px] text-gray-500 uppercase tracking-wider text-center mb-1 ${className}`}>
+    <div className={`text-[10px] text-gray-400 uppercase tracking-wider text-center mb-1 ${className}`}>
       {children}
     </div>
   );

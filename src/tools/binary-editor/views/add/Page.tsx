@@ -257,7 +257,7 @@ export function Page() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My Binary Document"
                   autoFocus
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 
@@ -272,7 +272,7 @@ export function Page() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Optional description..."
                   rows={2}
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
                 />
               </div>
 
@@ -304,7 +304,7 @@ export function Page() {
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
                   placeholder="e.g., US, UK, German, Japanese"
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 
@@ -319,7 +319,7 @@ export function Page() {
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                   placeholder="Where did this ROM come from?"
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 
@@ -334,7 +334,7 @@ export function Page() {
                   placeholder="Add tags (comma to add)"
                   idPrefix="add-tags"
                 />
-                <p className="mt-1 text-xs text-gray-500">Press comma or Enter to add a tag</p>
+                <p className="mt-1 text-xs text-gray-400">Press comma or Enter to add a tag</p>
               </div>
             </div>
 
@@ -372,7 +372,7 @@ export function Page() {
                   <PlusIcon className="w-5 h-5 text-retro-pink" />
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Create Empty</h3>
-                <p className="text-xs text-gray-500">Start with a blank document</p>
+                <p className="text-xs text-gray-400">Start with a blank document</p>
               </button>
 
               {/* Copy from Existing */}
@@ -391,7 +391,7 @@ export function Page() {
                   <CopyIcon className="w-5 h-5 text-retro-cyan" />
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Copy from Existing</h3>
-                <p className="text-xs text-gray-500">Use another document as base</p>
+                <p className="text-xs text-gray-400">Use another document as base</p>
               </button>
             </div>
 
@@ -428,7 +428,7 @@ export function Page() {
                   onChange={handleFileSizeChange}
                   className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan mb-3"
                 />
-                <p className="text-xs text-gray-500 mb-3">Enter any size up to 5 MB, or use the presets below</p>
+                <p className="text-xs text-gray-400 mb-3">Enter any size up to 5 MB, or use the presets below</p>
 
                 {/* Quick presets */}
                 <div className="flex flex-wrap gap-2">
@@ -467,7 +467,7 @@ export function Page() {
                         `}
                   >
                     <div className="text-sm font-mono text-gray-300">0x00</div>
-                    <div className="text-xs text-gray-500 mt-1">All zeros</div>
+                    <div className="text-xs text-gray-400 mt-1">All zeros</div>
                   </button>
                   <button
                     onClick={() => setFillPattern("ff")}
@@ -481,7 +481,7 @@ export function Page() {
                         `}
                   >
                     <div className="text-sm font-mono text-gray-300">0xFF</div>
-                    <div className="text-xs text-gray-500 mt-1">All ones</div>
+                    <div className="text-xs text-gray-400 mt-1">All ones</div>
                   </button>
                   <button
                     onClick={() => setFillPattern("aa")}
@@ -495,7 +495,7 @@ export function Page() {
                         `}
                   >
                     <div className="text-sm font-mono text-gray-300">0xAA</div>
-                    <div className="text-xs text-gray-500 mt-1">10101010</div>
+                    <div className="text-xs text-gray-400 mt-1">10101010</div>
                   </button>
                   <button
                     onClick={() => setFillPattern("55")}
@@ -509,7 +509,7 @@ export function Page() {
                         `}
                   >
                     <div className="text-sm font-mono text-gray-300">0x55</div>
-                    <div className="text-xs text-gray-500 mt-1">01010101</div>
+                    <div className="text-xs text-gray-400 mt-1">01010101</div>
                   </button>
                   <button
                     onClick={() => setFillPattern("random")}
@@ -523,7 +523,7 @@ export function Page() {
                         `}
                   >
                     <div className="text-sm font-mono text-gray-300">???</div>
-                    <div className="text-xs text-gray-500 mt-1">Random</div>
+                    <div className="text-xs text-gray-400 mt-1">Random</div>
                   </button>
                 </div>
               </div>
@@ -559,17 +559,17 @@ export function Page() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search documents..."
-                className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             </div>
 
             {/* Document list */}
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {library.loading ? (
-                <div className="text-center py-8 text-gray-500">Loading...</div>
+                <div className="text-center py-8 text-gray-400">Loading...</div>
               ) : filteredDocs.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No documents found</div>
+                <div className="text-center py-8 text-gray-400">No documents found</div>
               ) : (
                 filteredDocs.map((doc) => (
                   <LibraryCardCompact
@@ -584,7 +584,7 @@ export function Page() {
 
             {/* Selected info */}
             {selectedSource && (
-              <div className="text-xs text-gray-500 text-center">
+              <div className="text-xs text-gray-400 text-center">
                 Selected: {selectedSource.metadata.name} ({selectedSource.metadata.fileSize.toLocaleString()} bytes)
               </div>
             )}

@@ -81,7 +81,7 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
             {item.name}
             {renderTitleExtra && renderTitleExtra(item)}
           </div>
-          <div className="text-[10px] text-gray-500">{renderMetadataLine(item)}</div>
+          <div className="text-[10px] text-gray-400">{renderMetadataLine(item)}</div>
         </div>
 
         {/* Action buttons - only show when not in selection mode */}
@@ -94,7 +94,7 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
                   onTogglePinned();
                 }}
                 className={`p-1.5 rounded transition-colors ${
-                  item.isPinned ? "text-retro-amber hover:text-retro-amber/70" : "text-gray-500 hover:text-retro-amber"
+                  item.isPinned ? "text-retro-amber hover:text-retro-amber/70" : "text-gray-400 hover:text-retro-amber"
                 }`}
                 title={item.isPinned ? "Unpin" : "Pin to top"}
               >
@@ -107,7 +107,7 @@ export function LibraryCardCompactBase<T extends LibraryItemBase>({
                   e.stopPropagation();
                   onDelete();
                 }}
-                className="p-1.5 text-gray-500 hover:text-red-400 rounded transition-colors"
+                className="p-1.5 text-gray-400 hover:text-red-400 rounded transition-colors"
                 title="Delete"
               >
                 <DeleteIcon className="w-4 h-4" strokeWidth={1.5} />

@@ -131,7 +131,7 @@ export function AsciiMapModal({
         <div className="w-8" /> {/* Spacer for row labels */}
         <div className="flex gap-0.5">
           {Array.from({ length: gridCols }).map((_, col) => (
-            <div key={col} className="w-[18px] text-center text-[8px] font-mono text-gray-500">
+            <div key={col} className="w-[18px] text-center text-[8px] font-mono text-gray-400">
               {col.toString(16).toUpperCase()}
             </div>
           ))}
@@ -145,7 +145,7 @@ export function AsciiMapModal({
             return (
               <div key={row} className="flex gap-1">
                 {/* Row label */}
-                <div className="w-8 flex items-center justify-end pr-1 text-[9px] font-mono text-gray-500">
+                <div className="w-8 flex items-center justify-end pr-1 text-[9px] font-mono text-gray-400">
                   {(row * gridCols).toString(16).toUpperCase().padStart(2, "0")}
                 </div>
                 {/* Characters in row */}

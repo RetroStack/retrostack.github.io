@@ -308,7 +308,7 @@ export function LibraryCard({
                   {/* Address column */}
                   <span className="text-retro-cyan/60">{line.address}</span>
                   {/* Hex bytes */}
-                  <span className="text-gray-500">{line.hex}</span>
+                  <span className="text-gray-400">{line.hex}</span>
                   {/* ASCII interpretation */}
                   <span className="text-retro-amber/50">{line.ascii}</span>
                 </div>

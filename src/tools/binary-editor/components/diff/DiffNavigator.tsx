@@ -136,11 +136,11 @@ export function DiffNavigator({
           {hasRegions ? (
             <>
               <span className="font-mono">{currentRegionIndex >= 0 ? currentRegionIndex + 1 : "-"}</span>
-              <span className="text-gray-500"> / </span>
+              <span className="text-gray-400"> / </span>
               <span className="font-mono">{totalRegions}</span>
             </>
           ) : (
-            <span className="text-gray-500">No differences</span>
+            <span className="text-gray-400">No differences</span>
           )}
         </div>
       </div>
@@ -153,7 +153,7 @@ export function DiffNavigator({
       {/* Header */}
       <div className="flex items-center justify-between">
         <span className="text-sm text-gray-400">Differences</span>
-        <span className="text-sm font-mono text-gray-500">{totalRegions}</span>
+        <span className="text-sm font-mono text-gray-400">{totalRegions}</span>
       </div>
 
       {/* Navigation buttons */}
@@ -197,11 +197,11 @@ export function DiffNavigator({
         {hasRegions ? (
           <span className="text-gray-400">
             <span className="font-mono text-retro-cyan">{currentRegionIndex >= 0 ? currentRegionIndex + 1 : "-"}</span>
-            <span className="text-gray-500"> of </span>
+            <span className="text-gray-400"> of </span>
             <span className="font-mono">{totalRegions}</span>
           </span>
         ) : (
-          <span className="text-gray-500">No differences found</span>
+          <span className="text-gray-400">No differences found</span>
         )}
       </div>
 
@@ -274,7 +274,7 @@ export function DiffStats({ diffResult, compact = false, className = "" }: DiffS
         <span className="text-gray-400">
           <span className="text-red-400 font-mono">{stats.removedBytes}</span> del
         </span>
-        <span className="text-gray-500">{stats.changedPercent.toFixed(1)}% changed</span>
+        <span className="text-gray-400">{stats.changedPercent.toFixed(1)}% changed</span>
       </div>
     );
   }

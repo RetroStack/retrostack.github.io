@@ -107,7 +107,7 @@ export function MetadataFormFields({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder="My Character Set"
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
           autoFocus={autoFocusName}
         />
       </div>
@@ -123,7 +123,7 @@ export function MetadataFormFields({
           onChange={(e) => onDescriptionChange(e.target.value)}
           placeholder="Optional description..."
           rows={2}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan resize-none"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
         />
       </div>
 
@@ -157,7 +157,7 @@ export function MetadataFormFields({
           value={locale}
           onChange={(e) => onLocaleChange(e.target.value)}
           placeholder="e.g., English, German, Japanese"
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -172,7 +172,7 @@ export function MetadataFormFields({
           value={source}
           onChange={(e) => onSourceChange(e.target.value)}
           placeholder={compact ? "yourself" : "Where did this ROM come from?"}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -188,7 +188,7 @@ export function MetadataFormFields({
             placeholder="Add tags (comma to add)"
             idPrefix={`${idPrefix}-tags`}
           />
-          <p className="mt-1 text-xs text-gray-500">Press comma or Enter to add a tag</p>
+          <p className="mt-1 text-xs text-gray-400">Press comma or Enter to add a tag</p>
         </div>
       )}
     </div>

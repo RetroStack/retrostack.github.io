@@ -75,7 +75,7 @@ function CollapsibleSection({ id, label, isExpanded, onToggle, children }: Colla
     <div className="w-full">
       <button
         onClick={() => onToggle(id)}
-        className="w-full flex items-center justify-between px-1 py-0.5 text-[10px] font-medium text-gray-500 hover:text-gray-300 transition-colors"
+        className="w-full flex items-center justify-between px-1 py-0.5 text-[10px] font-medium text-gray-400 hover:text-gray-300 transition-colors"
         aria-expanded={isExpanded}
         aria-controls={`toolbar-section-${id}`}
       >
@@ -305,7 +305,7 @@ export function TransformToolbar({
         <div className="flex items-start justify-center gap-6">
           {/* Left: Modify */}
           <div className="flex flex-col items-center gap-1">
-            <div className="text-[10px] font-medium text-gray-500 mb-0.5">Modify</div>
+            <div className="text-[10px] font-medium text-gray-400 mb-0.5">Modify</div>
             <div className="flex items-center gap-1">
               <ToolbarButton
                 onClick={onInvert}
@@ -337,7 +337,7 @@ export function TransformToolbar({
 
           {/* Center: Shift cross */}
           <div className="flex flex-col items-center gap-0.5">
-            <div className="text-[10px] font-medium text-gray-500 mb-1">Shift</div>
+            <div className="text-[10px] font-medium text-gray-400 mb-1">Shift</div>
             <ToolbarButton
               onClick={handleShiftUp}
               disabled={disabled}
@@ -388,7 +388,7 @@ export function TransformToolbar({
 
           {/* Right: Transform */}
           <div className="flex flex-col items-center gap-1">
-            <div className="text-[10px] font-medium text-gray-500 mb-0.5">Transform</div>
+            <div className="text-[10px] font-medium text-gray-400 mb-0.5">Transform</div>
             <div className="flex items-center gap-1">
               <ToolbarButton
                 onClick={handleRotateLeft}
@@ -434,7 +434,7 @@ export function TransformToolbar({
 
         {/* Bottom row: Character group centered */}
         <div className="flex flex-col items-center gap-1">
-          <div className="text-[10px] font-medium text-gray-500 mb-0.5">Character</div>
+          <div className="text-[10px] font-medium text-gray-400 mb-0.5">Character</div>
           <div className="flex items-center gap-1">
             <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut="Ctrl+N">
               <AddIcon />

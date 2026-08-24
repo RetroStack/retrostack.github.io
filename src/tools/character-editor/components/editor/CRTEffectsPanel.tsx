@@ -79,7 +79,7 @@ export function CRTEffectsPanel({ settings, onChange, defaultCollapsed = true, c
             {settings.scanlines && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-500">Intensity</label>
+                  <label className="text-[10px] text-gray-400">Intensity</label>
                   {settings.scanlinesIntensity !== DEFAULT_CRT_SETTINGS.scanlinesIntensity && (
                     <button
                       onClick={() => updateSetting("scanlinesIntensity", DEFAULT_CRT_SETTINGS.scanlinesIntensity)}
@@ -110,7 +110,7 @@ export function CRTEffectsPanel({ settings, onChange, defaultCollapsed = true, c
             {settings.bloom && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-500">Intensity</label>
+                  <label className="text-[10px] text-gray-400">Intensity</label>
                   {settings.bloomIntensity !== DEFAULT_CRT_SETTINGS.bloomIntensity && (
                     <button
                       onClick={() => updateSetting("bloomIntensity", DEFAULT_CRT_SETTINGS.bloomIntensity)}

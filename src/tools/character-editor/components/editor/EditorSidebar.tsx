@@ -137,7 +137,7 @@ export function EditorSidebar({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-gray-300">Characters</span>
-            <span className="text-xs text-gray-500">({characters.length})</span>
+            <span className="text-xs text-gray-400">({characters.length})</span>
           </div>
           {/* Selection mode toggle button */}
           <button

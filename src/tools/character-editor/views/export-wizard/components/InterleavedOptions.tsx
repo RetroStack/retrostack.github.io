@@ -109,7 +109,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
             }
             position="top"
           >
-            <span className="cursor-help text-gray-500 hover:text-gray-300">
+            <span className="cursor-help text-gray-400 hover:text-gray-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -137,7 +137,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
 
       {/* Interleave Pattern Preview */}
       <div className="bg-retro-navy/50 rounded-lg p-3 border border-retro-grid/30">
-        <div className="text-[10px] text-gray-500 mb-1">Pattern</div>
+        <div className="text-[10px] text-gray-400 mb-1">Pattern</div>
         <div className="font-mono text-xs text-retro-cyan">
           {roms.length > 0 && generatePatternPreview(roms, options.unit)}
         </div>
@@ -157,7 +157,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
               }
               position="top"
             >
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -179,7 +179,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
           <span className="flex items-center gap-1">
             Pad shorter ROMs
             <Tooltip content="Fill shorter ROMs with filler byte to match the longest ROM" position="top">
-              <span className="cursor-help text-gray-500 hover:text-gray-300">
+              <span className="cursor-help text-gray-400 hover:text-gray-300">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
@@ -213,7 +213,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
             {useCustomFiller && (
               <div className="w-20">
                 <div className="flex items-center">
-                  <span className="text-xs text-gray-500 mr-1">$</span>
+                  <span className="text-xs text-gray-400 mr-1">$</span>
                   <input
                     type="text"
                     value={customFillerInput}

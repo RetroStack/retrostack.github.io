@@ -216,7 +216,7 @@ export const EmptyCharacterDisplay = memo(function EmptyCharacterDisplay({
       }}
       aria-label="Add new character"
     >
-      <PlusIcon className="w-6 h-6 text-gray-500" />
+      <PlusIcon className="w-6 h-6 text-gray-400" />
     </div>
   );
 });

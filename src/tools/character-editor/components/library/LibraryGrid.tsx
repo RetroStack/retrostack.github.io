@@ -168,11 +168,11 @@ export function LibraryGridEmptyResults({ onClearFilters }: { onClearFilters?: (
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="w-16 h-16 rounded-full bg-retro-navy/50 flex items-center justify-center mb-4">
-        <SadFaceIcon className="w-8 h-8 text-gray-500" />
+        <SadFaceIcon className="w-8 h-8 text-gray-400" />
       </div>
 
       <h3 className="text-lg font-medium text-gray-300 mb-2">No results found</h3>
-      <p className="text-sm text-gray-500 mb-4">Try adjusting your search or filters</p>
+      <p className="text-sm text-gray-400 mb-4">Try adjusting your search or filters</p>
 
       {onClearFilters && (
         <button
@@ -197,7 +197,7 @@ export function LibraryGridError({ error, onRetry }: { error: string; onRetry?: 
       </div>
 
       <h3 className="text-lg font-medium text-red-400 mb-2">Failed to load library</h3>
-      <p className="text-sm text-gray-500 mb-4">{error}</p>
+      <p className="text-sm text-gray-400 mb-4">{error}</p>
 
       {onRetry && (
         <button

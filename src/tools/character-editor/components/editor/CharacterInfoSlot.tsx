@@ -39,7 +39,7 @@ export function CharacterInfoSlot({
     <div className={`flex items-center gap-2 text-sm text-gray-400 ${className}`}>
       <span className="whitespace-nowrap">
         Char <span className="text-retro-cyan">{characterIndex}</span>
-        <span className="text-gray-500">/{totalCharacters}</span>
+        <span className="text-gray-400">/{totalCharacters}</span>
       </span>
       {isPrintable && (
         <span

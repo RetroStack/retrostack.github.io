@@ -71,7 +71,7 @@ export function NewSnapshotForm({
           onChange={(e) => setName(e.target.value)}
           placeholder={namePlaceholder}
           disabled={disabled || isAtCapacity}
-          className="flex-1 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
+          className="flex-1 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
           onKeyDown={handleKeyDown}
         />
         <Button
@@ -90,7 +90,7 @@ export function NewSnapshotForm({
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Description (optional)"
           disabled={disabled || isAtCapacity}
-          className="w-full mt-2 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
+          className="w-full mt-2 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
         />
       )}
       {isAtCapacity && (

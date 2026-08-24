@@ -30,7 +30,7 @@ export function AnchorPositionGrid({
   return (
     <div>
       <label className="block text-sm text-gray-300 mb-2">{label}</label>
-      {description && <p className="text-xs text-gray-500 mb-3">{description}</p>}
+      {description && <p className="text-xs text-gray-400 mb-3">{description}</p>}
       <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
         {ANCHOR_POSITIONS.map((pos) => {
           const isSelected = value === pos;

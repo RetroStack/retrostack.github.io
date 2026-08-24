@@ -279,7 +279,7 @@ export function Page() {
                     value={editableName}
                     onChange={(e) => setEditableName(e.target.value)}
                     placeholder="Enter document name"
-                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan"
+                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
 
@@ -298,7 +298,7 @@ export function Page() {
                     <span className="text-gray-400">Size:</span>
                     <span className="text-white">
                       {formatFileSize(importResult.data.length)}
-                      <span className="text-gray-500 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
+                      <span className="text-gray-400 ml-1">({importResult.data.length.toLocaleString()} bytes)</span>
                     </span>
                   </div>
                   {importResult.startAddress !== undefined && (
@@ -375,7 +375,7 @@ export function Page() {
                       <h2 className="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">
                         {option.title}
                       </h2>
-                      <p className="text-xs text-gray-500 group-hover:text-gray-400 transition-colors mt-0.5">
+                      <p className="text-xs text-gray-400 group-hover:text-gray-400 transition-colors mt-0.5">
                         {option.description}
                       </p>
                     </div>
@@ -405,9 +405,9 @@ export function Page() {
                 disabled={isImporting}
               />
               <label htmlFor="file-input" className="cursor-pointer flex flex-col items-center">
-                <UploadIcon className="w-12 h-12 text-gray-500 mb-4" />
+                <UploadIcon className="w-12 h-12 text-gray-400 mb-4" />
                 <span className="text-gray-300 mb-1">{isImporting ? "Processing..." : "Click to upload a file"}</span>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-400">
                   {selectedFormat === "auto"
                     ? "Format will be detected automatically"
                     : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`}

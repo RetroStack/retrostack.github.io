@@ -26,7 +26,7 @@ const CHARACTER_EDITOR_SHORTCUTS = [
  */
 export function KeyboardShortcutsDisplay() {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] text-gray-500">
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] text-gray-400">
       {CHARACTER_EDITOR_SHORTCUTS.map(({ keys, action }, index) => (
         <div key={index} className="flex items-center gap-1 whitespace-nowrap">
           <span className="text-gray-400">{keys}</span>

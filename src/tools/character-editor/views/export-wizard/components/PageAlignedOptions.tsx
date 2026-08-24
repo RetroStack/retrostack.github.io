@@ -103,7 +103,7 @@ export function PageAlignedOptions({ options, onOptionsChange, roms }: PageAlign
             {useCustomFiller && (
               <div className="w-20">
                 <div className="flex items-center">
-                  <span className="text-xs text-gray-500 mr-1">$</span>
+                  <span className="text-xs text-gray-400 mr-1">$</span>
                   <input
                     type="text"
                     value={customFillerInput}

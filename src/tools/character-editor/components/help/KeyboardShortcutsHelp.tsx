@@ -41,7 +41,7 @@ function getContextLabel(context: string): string {
 export function KeyboardShortcutsHelp({ isOpen, onClose, shortcuts }: KeyboardShortcutsHelpProps) {
   // Custom tip with Esc hint
   const tipText = (
-    <div className="text-center text-xs text-gray-500">
+    <div className="text-center text-xs text-gray-400">
       Press <kbd className="px-1 py-0.5 bg-retro-dark border border-retro-grid/50 rounded text-gray-400">Esc</kbd> or{" "}
       <kbd className="px-1 py-0.5 bg-retro-dark border border-retro-grid/50 rounded text-gray-400">?</kbd> to close
     </div>

@@ -181,7 +181,7 @@ export function AdaptivePresetSelector<T extends BasePreset>({
               {/* Overflow presets section */}
               {overflowPresets.length > 0 && (
                 <div className="p-2 border-b border-retro-grid/30">
-                  <div className="text-[10px] text-gray-500 uppercase mb-1">{overflowSectionLabel}</div>
+                  <div className="text-[10px] text-gray-400 uppercase mb-1">{overflowSectionLabel}</div>
                   <div className="flex flex-wrap gap-1">
                     {overflowPresets.map((preset) => (
                       <button

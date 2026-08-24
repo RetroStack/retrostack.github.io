@@ -90,7 +90,7 @@ export function GoToCharacterModal({
             className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan font-mono"
             autoFocus
           />
-          <p className="text-xs text-gray-500 mt-1">Enter decimal (65) or hex (0x41, $41)</p>
+          <p className="text-xs text-gray-400 mt-1">Enter decimal (65) or hex (0x41, $41)</p>
         </div>
 
         {/* Preview */}
@@ -130,7 +130,7 @@ export function GoToCharacterModal({
             </div>
           )}
           {!input && (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-400">
               Current: {currentIndex} (0x{currentIndex.toString(16).toUpperCase().padStart(2, "0")})
             </p>
           )}

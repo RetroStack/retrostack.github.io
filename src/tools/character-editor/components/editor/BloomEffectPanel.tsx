@@ -84,7 +84,7 @@ export function BloomEffectPanel({
             {settings.scanlines && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-500">Intensity</label>
+                  <label className="text-[10px] text-gray-400">Intensity</label>
                   {settings.scanlinesIntensity !== DEFAULT_SCANLINES_INTENSITY && (
                     <button
                       onClick={() => updateSetting("scanlinesIntensity", DEFAULT_SCANLINES_INTENSITY)}
@@ -115,7 +115,7 @@ export function BloomEffectPanel({
             {settings.bloom && (
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] text-gray-500">Intensity</label>
+                  <label className="text-[10px] text-gray-400">Intensity</label>
                   {settings.bloomIntensity !== DEFAULT_BLOOM_INTENSITY && (
                     <button
                       onClick={() => updateSetting("bloomIntensity", DEFAULT_BLOOM_INTENSITY)}

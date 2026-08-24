@@ -134,7 +134,7 @@ export function CharacterContextMenu({
           >
             <span>{item.label}</span>
             {item.shortcut && (
-              <span className="text-[10px] text-gray-500 font-mono">
+              <span className="text-[10px] text-gray-400 font-mono">
                 {item.shortcut}
               </span>
             )}

@@ -136,7 +136,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
           {process.env.NODE_ENV === "development" && (
             <details className="mt-6 text-left max-w-lg">
-              <summary className="text-gray-500 cursor-pointer hover:text-gray-400">
+              <summary className="text-gray-400 cursor-pointer hover:text-gray-400">
                 Error details
               </summary>
               <pre className="mt-2 p-4 bg-retro-navy rounded text-xs text-red-400 overflow-auto">

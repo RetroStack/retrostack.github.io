@@ -24,7 +24,7 @@ export default function RouteError({ error, retry }: { error: Error & { digest?:
           This page hit an error it could not recover from. Your saved data is not affected.
         </p>
         {error.message && (
-          <pre className="text-left text-xs text-gray-500 bg-retro-dark/60 rounded p-3 mb-4 overflow-x-auto whitespace-pre-wrap">
+          <pre className="text-left text-xs text-gray-400 bg-retro-dark/60 rounded p-3 mb-4 overflow-x-auto whitespace-pre-wrap">
             {error.message}
           </pre>
         )}

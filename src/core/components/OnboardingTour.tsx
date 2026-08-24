@@ -95,7 +95,7 @@ export function OnboardingTour({
             <span className="text-xs text-retro-cyan font-medium uppercase tracking-wide">
               Step {stepIndex + 1} of {totalSteps}
             </span>
-            <button onClick={onSkip} className="text-xs text-gray-500 hover:text-white transition-colors">
+            <button onClick={onSkip} className="text-xs text-gray-400 hover:text-white transition-colors">
               Skip tour
             </button>
           </div>

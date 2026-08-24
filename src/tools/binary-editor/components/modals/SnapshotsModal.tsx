@@ -127,7 +127,7 @@ function SnapshotItem({
               <span className="text-gray-600">|</span>
               <span>{formatRelativeTime(snapshot.createdAt)}</span>
             </div>
-            {snapshot.description && <p className="text-xs text-gray-500 mt-1 truncate">{snapshot.description}</p>}
+            {snapshot.description && <p className="text-xs text-gray-400 mt-1 truncate">{snapshot.description}</p>}
           </>
         )}
       </div>
@@ -198,7 +198,7 @@ function NewSnapshotForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="Snapshot name"
           disabled={disabled}
-          className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
+          className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
         />
       </div>
       <div>
@@ -208,7 +208,7 @@ function NewSnapshotForm({
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Description (optional)"
           disabled={disabled}
-          className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
+          className="w-full bg-retro-dark border border-retro-grid/50 rounded px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan disabled:opacity-50"
         />
       </div>
       <div className="flex gap-2">
@@ -312,7 +312,7 @@ export function SnapshotsModal({
                 {isAtCapacity ? "Maximum Snapshots Reached" : "Create New Snapshot"}
               </Button>
               {isAtCapacity && (
-                <p className="text-xs text-gray-500 mt-2 text-center">
+                <p className="text-xs text-gray-400 mt-2 text-center">
                   Delete an existing snapshot to create a new one.
                 </p>
               )}
@@ -333,7 +333,7 @@ export function SnapshotsModal({
             <div className="text-center py-8">
               <CameraIcon className="w-12 h-12 mx-auto text-gray-600 mb-3" />
               <p className="text-gray-400">No snapshots yet</p>
-              <p className="text-sm text-gray-500 mt-1">Create a snapshot to save a version of your work.</p>
+              <p className="text-sm text-gray-400 mt-1">Create a snapshot to save a version of your work.</p>
             </div>
           ) : (
             <div className="space-y-2">

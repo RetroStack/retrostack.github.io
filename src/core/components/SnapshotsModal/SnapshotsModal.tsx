@@ -162,7 +162,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
       <ModalHeader onClose={onClose} showCloseButton>
         <div>
           <h2 className="text-lg font-medium text-white">{title}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">{subtitle ?? defaultSubtitle}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{subtitle ?? defaultSubtitle}</p>
         </div>
       </ModalHeader>
 
@@ -190,14 +190,14 @@ export function SnapshotsModal<T extends SnapshotBase>({
                 <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
                   <ErrorIcon />
                   <p className="text-sm text-red-400 mb-1">Failed to load snapshots</p>
-                  <p className="text-xs text-gray-500">{error}</p>
+                  <p className="text-xs text-gray-400">{error}</p>
                 </div>
               ) : loading ? (
                 <div className="flex items-center justify-center py-8">
                   <SpinnerIcon />
                 </div>
               ) : snapshots.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-gray-400">
                   <ArchiveIcon />
                   <p className="text-sm">No snapshots yet</p>
                   <p className="text-xs mt-1">Create one to save your progress</p>
@@ -226,7 +226,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
                 {renderPreview ? (
                   renderPreview(selectedSnapshot)
                 ) : (
-                  <div className="flex-1 flex items-center justify-center text-gray-500">
+                  <div className="flex-1 flex items-center justify-center text-gray-400">
                     <div className="text-center">
                       <p className="text-sm">Select a snapshot to preview</p>
                     </div>

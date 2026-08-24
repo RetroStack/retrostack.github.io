@@ -114,7 +114,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
     <Modal ariaLabel="Share Character Set" isOpen={isOpen} onClose={onClose} size="lg">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Share Character Set</h2>
-        <p className="text-xs text-gray-500 mt-0.5">Share via URL - no account needed</p>
+        <p className="text-xs text-gray-400 mt-0.5">Share via URL - no account needed</p>
       </ModalHeader>
 
       <ModalContent className="p-4">
@@ -133,7 +133,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="text-sm text-white font-medium truncate">{name}</h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-400">
                 {characters.length} characters | {config.width}x{config.height} px
               </p>
             </div>
@@ -200,7 +200,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
                 />
                 {/* Gradient fade for URL text before character counter */}
                 <div className="absolute top-0 bottom-0 right-0 w-20 pointer-events-none bg-gradient-to-r from-transparent via-retro-dark/80 to-retro-dark" />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">
                   {shareUrl.length} chars
                 </span>
               </div>
@@ -242,7 +242,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
         {/* How it works */}
         <div className="mt-4 p-3 bg-retro-dark/30 rounded border border-retro-grid/20">
           <h4 className="text-xs font-medium text-gray-400 mb-2">How sharing works</h4>
-          <ul className="text-xs text-gray-500 space-y-1">
+          <ul className="text-xs text-gray-400 space-y-1">
             <li className="flex items-start gap-2">
               <span className="text-retro-cyan">1.</span>
               Your character set is encoded into the URL

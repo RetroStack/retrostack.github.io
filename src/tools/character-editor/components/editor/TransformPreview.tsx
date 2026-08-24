@@ -85,7 +85,7 @@ export function TransformPreviewContent({
       </div>
       <div className="flex items-center gap-2">
         <MiniPreview pixels={before} label="Before" />
-        <span className="text-gray-500">→</span>
+        <span className="text-gray-400">→</span>
         <MiniPreview pixels={after} label="After" />
       </div>
     </div>
