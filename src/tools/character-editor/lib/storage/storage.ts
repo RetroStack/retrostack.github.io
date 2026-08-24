@@ -15,6 +15,7 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import {
   openSharedDatabase,
   closeSharedDatabase,
@@ -105,53 +106,6 @@ function deleteSharedDatabase(): Promise<void> {
     request.onerror = () => reject(new Error("Failed to delete database"));
     request.onblocked = () => resolve();
   });
-}
-
-/**
- * Check if IndexedDB is available
- */
-function isIndexedDBAvailable(): boolean {
-  try {
-    if (typeof window === "undefined") return false;
-    return !!window.indexedDB;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Create a localStorage wrapper that implements IKeyValueStorage
- * Returns a safe wrapper that handles SSR (no window) gracefully
- */
-function createLocalStorageWrapper(): IKeyValueStorage {
-  return {
-    getItem(key: string): string | null {
-      if (typeof window === "undefined") return null;
-      try {
-        return localStorage.getItem(key);
-      } catch {
-        return null;
-      }
-    },
-    setItem(key: string, value: string): void {
-      if (typeof window === "undefined") return;
-      // Deliberately NOT wrapped in try/catch. Swallowing the failure here made
-      // every caller believe the write succeeded: save() resolved, the editor
-      // marked the document clean and cleared its autosave, and the UI reported
-      // "Saved successfully" over data that was never persisted - losing it from
-      // both places at once. Reads still fail soft below; a failed write must
-      // reach the caller.
-      localStorage.setItem(key, value);
-    },
-    removeItem(key: string): void {
-      if (typeof window === "undefined") return;
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        // Ignore errors
-      }
-    },
-  };
 }
 
 /** Why the storage could not be initialised; mirrors the opener's reasons. */
@@ -763,15 +717,12 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
 // Re-export types from interfaces for convenience
 export type { AutoSaveData, IKeyValueStorage, ICharacterSetStorage } from "./interfaces";
 
-// Export the localStorage wrapper factory for use in other modules
-export { createLocalStorageWrapper };
-
 // =============================================================================
 // Storage Factory with Automatic Fallback
 // =============================================================================
 
 import { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";
-import { isIndexedDBAvailable as checkIndexedDBAvailable } from "@/core/lib/storage/database";
+import { isIndexedDBAvailable } from "@/core/lib/storage/database";
 
 /** Result of storage creation */
 export interface CharacterStorageResult {
@@ -798,7 +749,7 @@ export interface CharacterStorageResult {
 export async function createCharacterSetStorage(kvStorage?: IKeyValueStorage): Promise<CharacterStorageResult> {
   // Try IndexedDB first if available. A blocked or failed open propagates as a
   // StorageInitError rather than being swallowed into the fallback.
-  if (checkIndexedDBAvailable()) {
+  if (isIndexedDBAvailable()) {
     const idbStorage = new CharacterStorage(kvStorage);
     await idbStorage.initialize();
     if (idbStorage.backend === "indexeddb") {
