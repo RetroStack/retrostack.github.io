@@ -15,15 +15,14 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-
-const STORAGE_KEY = "retrostack-owner-mode";
+import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
 
 /**
  * Get the current owner mode value from localStorage
  */
 function getSnapshot(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
+    return localStorage.getItem(CORE_STORAGE_KEY_OWNER_MODE) === "true";
   } catch {
     return false;
   }
@@ -41,7 +40,7 @@ function getServerSnapshot(): boolean {
  */
 function subscribe(callback: () => void): () => void {
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
+    if (event.key === CORE_STORAGE_KEY_OWNER_MODE) {
       callback();
     }
   };
@@ -72,15 +71,15 @@ export function useOwnerMode() {
   // Toggle owner mode
   const toggleOwnerMode = useCallback(() => {
     try {
-      const currentValue = localStorage.getItem(STORAGE_KEY) === "true";
+      const currentValue = localStorage.getItem(CORE_STORAGE_KEY_OWNER_MODE) === "true";
       const newValue = !currentValue;
       if (newValue) {
-        localStorage.setItem(STORAGE_KEY, "true");
+        localStorage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
       } else {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(CORE_STORAGE_KEY_OWNER_MODE);
       }
       // Dispatch storage event for same-tab reactivity
-      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
+      window.dispatchEvent(new StorageEvent("storage", { key: CORE_STORAGE_KEY_OWNER_MODE }));
     } catch {
       // localStorage might not be available
     }

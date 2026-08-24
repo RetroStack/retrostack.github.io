@@ -17,9 +17,9 @@ import { Page } from "../Page";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import {
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
-} from "@/tools/binary-editor/lib/storage/keys";
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 
 // One object for the life of a test, as the real hook's is for the life of a URL.
@@ -66,8 +66,8 @@ function ramp(length: number, start = 0): Uint8Array {
 
 /** The same one-shot handoff the landing page and the library use. */
 function seedPendingFile(bytes: Uint8Array, name: string): void {
-  sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE, Buffer.from(bytes).toString("base64"));
-  sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME, name);
+  sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE, Buffer.from(bytes).toString("base64"));
+  sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME, name);
 }
 
 /** The hex cell for an offset; the ASCII cell carries the same attribute but comes later in the row. */

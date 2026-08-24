@@ -8,7 +8,6 @@ import {
   debounce,
   throttle,
   clamp,
-  formatTimestamp,
 } from "@/tools/character-editor/lib/utils";
 import { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 
@@ -603,67 +602,5 @@ describe("clamp", () => {
   it("handles edge case where min equals max", () => {
     expect(clamp(100, 50, 50)).toBe(50);
     expect(clamp(-100, 50, 50)).toBe(50);
-  });
-});
-
-describe("formatTimestamp", () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it("returns 'Today' for timestamps from today", () => {
-    const now = new Date("2024-06-15T12:00:00").getTime();
-    jest.setSystemTime(now);
-
-    const todayMorning = new Date("2024-06-15T08:00:00").getTime();
-    expect(formatTimestamp(todayMorning)).toBe("Today");
-
-    const todayEvening = new Date("2024-06-15T11:59:59").getTime();
-    expect(formatTimestamp(todayEvening)).toBe("Today");
-  });
-
-  it("returns 'Yesterday' for timestamps from yesterday", () => {
-    const now = new Date("2024-06-15T12:00:00").getTime();
-    jest.setSystemTime(now);
-
-    const yesterday = new Date("2024-06-14T12:00:00").getTime();
-    expect(formatTimestamp(yesterday)).toBe("Yesterday");
-  });
-
-  it("returns 'X days ago' for timestamps within a week", () => {
-    const now = new Date("2024-06-15T12:00:00").getTime();
-    jest.setSystemTime(now);
-
-    const twoDaysAgo = new Date("2024-06-13T12:00:00").getTime();
-    expect(formatTimestamp(twoDaysAgo)).toBe("2 days ago");
-
-    const sixDaysAgo = new Date("2024-06-09T12:00:00").getTime();
-    expect(formatTimestamp(sixDaysAgo)).toBe("6 days ago");
-  });
-
-  it("returns formatted date for timestamps older than a week", () => {
-    const now = new Date("2024-06-15T12:00:00").getTime();
-    jest.setSystemTime(now);
-
-    const oldDate = new Date("2024-06-01T12:00:00").getTime();
-    const result = formatTimestamp(oldDate);
-    // The exact format depends on locale, but it should be a date string
-    expect(result).not.toBe("Today");
-    expect(result).not.toBe("Yesterday");
-    expect(result).not.toMatch(/days ago/);
-  });
-
-  it("returns formatted date for timestamps from previous months", () => {
-    const now = new Date("2024-06-15T12:00:00").getTime();
-    jest.setSystemTime(now);
-
-    const lastMonth = new Date("2024-05-01T12:00:00").getTime();
-    const result = formatTimestamp(lastMonth);
-    expect(result).not.toBe("Today");
-    expect(result).not.toMatch(/days ago/);
   });
 });

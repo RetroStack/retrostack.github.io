@@ -171,7 +171,7 @@ Show toast notification when a confirmation dialog is confirmed (not cancelled).
 
 - IndexedDB for large data (character sets, etc.)
 - localStorage for settings
-- Keys centralized in `/src/tools/<tool>/lib/storage/keys.ts`
+- Tool keys centralized in `/src/tools/<tool>/lib/storage/keys.ts`; shared keys (theme, owner mode, cross-tool hand-off) in `/src/core/lib/storage/keys.ts`
 - Naming: `retrostack-<tool>-<setting>`
 
 ## Color System

@@ -30,9 +30,9 @@ import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { parseHighlightParams } from "@/core/lib/rom/handoff";
 import {
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
-} from "@/tools/binary-editor/lib/storage/keys";
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
 import { HexDataGrid } from "@/tools/binary-editor/components/core/HexDataGrid";
 import { CharacterRomPanel } from "@/tools/binary-editor/components/panels/CharacterRomPanel";
 import { SearchResultsPanel } from "@/tools/binary-editor/components/panels/SearchResultsPanel";
@@ -178,12 +178,12 @@ export function Page() {
       try {
         // Check for pending file in sessionStorage (from landing page or library)
         if (!pendingDocumentRef.current) {
-          const storedData = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
-          const storedName = sessionStorage.getItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+          const storedData = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
+          const storedName = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
           if (storedData && storedName) {
             // Consume it so a refresh does not re-import the same file.
-            sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE);
-            sessionStorage.removeItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME);
+            sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
+            sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
 
             const bytes = base64ToBytes(storedData);
             if (!bytes) {

@@ -1,0 +1,32 @@
+/**
+ * Core storage keys
+ *
+ * Keys owned by shared code: site-wide preferences and the sessionStorage
+ * hand-off between tools. Each tool keeps its own keys in its
+ * `lib/storage/keys.ts`; these are the ones no single tool owns.
+ *
+ * @module core/lib/storage/keys
+ */
+
+// =============================================================================
+// localStorage
+// =============================================================================
+
+/** Theme choice ("dark" | "light") */
+export const CORE_STORAGE_KEY_THEME = "retrostack-theme";
+
+/** Owner mode flag (see useOwnerMode) */
+export const CORE_STORAGE_KEY_OWNER_MODE = "retrostack-owner-mode";
+
+/** The first-run storage notice has been shown */
+export const CORE_STORAGE_KEY_STORAGE_INFO_SHOWN = "retrostack-storage-info-shown";
+
+// =============================================================================
+// sessionStorage (page-to-page hand-off within one tab)
+// =============================================================================
+
+/** Base64 ROM handed to the binary editor, read once on arrival */
+export const ROM_HANDOFF_SESSION_KEY_PENDING_FILE = "binary-editor-pending-file";
+
+/** File name accompanying ROM_HANDOFF_SESSION_KEY_PENDING_FILE */
+export const ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME = "binary-editor-pending-filename";

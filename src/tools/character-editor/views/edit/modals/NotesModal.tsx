@@ -5,7 +5,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { CharacterSetNote } from "@/tools/character-editor/lib/types";
-import { formatTimestamp } from "@/tools/character-editor/lib/utils";
+import { formatRelativeTime } from "@/core/lib/utils/formatting";
 
 export interface NotesModalProps {
   isOpen: boolean;
@@ -194,9 +194,9 @@ export function NotesModal({
                     <p className="text-sm text-gray-200 whitespace-pre-wrap">{note.text}</p>
                     <div className="flex items-center justify-between mt-2 pt-2 border-t border-retro-grid/20">
                       <div className="text-xs text-gray-400">
-                        <span>Created {formatTimestamp(note.createdAt)}</span>
+                        <span>Created {formatRelativeTime(note.createdAt)}</span>
                         {note.updatedAt !== note.createdAt && (
-                          <span className="ml-2">(edited {formatTimestamp(note.updatedAt)})</span>
+                          <span className="ml-2">(edited {formatRelativeTime(note.updatedAt)})</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1">

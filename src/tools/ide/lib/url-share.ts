@@ -14,9 +14,23 @@ export interface ShareData {
   syntax: string;
 }
 
+/** UTF-8 text to base64: `btoa` only accepts Latin-1, so the text is encoded to bytes first. */
+function encodeBase64Utf8(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function decodeBase64Utf8(encoded: string): string {
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
 export function encodeShareUrl(data: ShareData): string {
-  const json = JSON.stringify(data);
-  const encoded = btoa(unescape(encodeURIComponent(json)));
+  const encoded = encodeBase64Utf8(JSON.stringify(data));
   return `${window.location.origin}${window.location.pathname}#share=${encoded}`;
 }
 
@@ -24,7 +38,7 @@ export function decodeShareUrl(hash: string): ShareData | null {
   if (!hash.startsWith("#share=")) return null;
   try {
     const encoded = hash.slice(7);
-    const json = decodeURIComponent(escape(atob(encoded)));
+    const json = decodeBase64Utf8(encoded);
     const data = JSON.parse(json);
     if (data && typeof data.source === "string") return data as ShareData;
   } catch {

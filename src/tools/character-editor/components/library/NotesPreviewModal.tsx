@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { CharacterSetNote } from "@/tools/character-editor/lib/types";
-import { formatTimestamp } from "@/tools/character-editor/lib/utils";
+import { formatRelativeTime } from "@/core/lib/utils/formatting";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 
 export interface NotesPreviewModalProps {
@@ -44,9 +44,9 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
               <div key={note.id} className="p-3 rounded border bg-retro-dark/30 border-retro-grid/30">
                 <p className="text-sm text-gray-200 whitespace-pre-wrap">{note.text}</p>
                 <div className="mt-2 pt-2 border-t border-retro-grid/20 text-xs text-gray-400">
-                  <span>Created {formatTimestamp(note.createdAt)}</span>
+                  <span>Created {formatRelativeTime(note.createdAt)}</span>
                   {note.updatedAt !== note.createdAt && (
-                    <span className="ml-2">(edited {formatTimestamp(note.updatedAt)})</span>
+                    <span className="ml-2">(edited {formatRelativeTime(note.updatedAt)})</span>
                   )}
                 </div>
               </div>

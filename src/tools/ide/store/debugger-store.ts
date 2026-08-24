@@ -138,7 +138,7 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
     set((s) => ({
       watchExpressions: [
         ...s.watchExpressions,
-        { id: `w${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label: label ?? expr, expr, value: "", prevValue: "" },
+        { id: crypto.randomUUID(), label: label ?? expr, expr, value: "", prevValue: "" },
       ],
     })),
   removeWatch: (id) =>

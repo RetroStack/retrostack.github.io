@@ -81,7 +81,7 @@ function saveProjects(projects: Project[]) {
   }
 }
 
-const newProjectId = () => `p${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+const newProjectId = () => crypto.randomUUID();
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   projects: loadProjects(),

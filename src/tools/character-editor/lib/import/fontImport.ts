@@ -305,7 +305,7 @@ class FontWorkerManager {
     options: FontImportOptions,
     onProgress?: (processed: number, total: number) => void
   ): { promise: Promise<FontParseResult>; cancel: () => void } {
-    const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const id = crypto.randomUUID();
 
     const promise = new Promise<FontParseResult>((resolve, reject) => {
       this.pendingRequests.set(id, { resolve, reject, onProgress });

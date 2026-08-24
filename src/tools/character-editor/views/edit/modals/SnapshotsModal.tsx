@@ -5,7 +5,8 @@ import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { formatTimestamp, findChangedCharacterIndices } from "@/tools/character-editor/lib/utils";
+import { findChangedCharacterIndices } from "@/tools/character-editor/lib/utils";
+import { formatRelativeTime } from "@/core/lib/utils/formatting";
 import { Snapshot } from "@/tools/character-editor/lib/storage/snapshots";
 import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
 import { CharacterDiffGridItem } from "@/tools/character-editor/components/character/CharacterDiffGridItem";
@@ -412,7 +413,7 @@ export function SnapshotsModal({
                             <h3 className="text-sm text-white font-medium truncate">{snapshot.name}</h3>
                           )}
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-gray-400">{formatTimestamp(snapshot.createdAt)}</span>
+                            <span className="text-xs text-gray-400">{formatRelativeTime(snapshot.createdAt)}</span>
                             <span className="text-xs text-gray-600">|</span>
                             <span className="text-xs text-gray-400">{snapshot.characterCount} chars</span>
                             <span className="text-xs text-gray-600">|</span>

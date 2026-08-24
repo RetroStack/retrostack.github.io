@@ -14,8 +14,8 @@
 import { useEffect } from "react";
 import { useToast } from "@/core/components/toast/useToast";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { CORE_STORAGE_KEY_STORAGE_INFO_SHOWN } from "@/core/lib/storage/keys";
 
-const STORAGE_INFO_SHOWN_KEY = "retrostack-storage-info-shown";
 const storage = createLocalStorageWrapper();
 
 /**
@@ -87,7 +87,7 @@ export function ServiceWorkerRegistration() {
     });
 
     // Show one-time info message about local storage
-    const hasShownInfo = storage.getItem(STORAGE_INFO_SHOWN_KEY);
+    const hasShownInfo = storage.getItem(CORE_STORAGE_KEY_STORAGE_INFO_SHOWN);
     if (!hasShownInfo) {
       // Delay slightly to not compete with initial page render
       const timeoutId = setTimeout(() => {
@@ -96,7 +96,7 @@ export function ServiceWorkerRegistration() {
           "info"
         );
         try {
-          storage.setItem(STORAGE_INFO_SHOWN_KEY, "true");
+          storage.setItem(CORE_STORAGE_KEY_STORAGE_INFO_SHOWN, "true");
         } catch {
           // Storage is denied: the notice simply shows again next time
         }

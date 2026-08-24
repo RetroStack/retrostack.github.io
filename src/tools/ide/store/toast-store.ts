@@ -22,7 +22,7 @@ const MAX_PER_TYPE = 3;
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = "info") => {
-    const id = `t${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const id = crypto.randomUUID();
     set((s) => {
       const sameType = s.toasts.filter((t) => t.type === type);
       const drop = Math.max(0, sameType.length + 1 - MAX_PER_TYPE);

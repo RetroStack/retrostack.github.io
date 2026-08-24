@@ -25,11 +25,10 @@ import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
 import {
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
-  MAX_FILE_SIZE,
-  SESSION_TRANSFER_LIMIT,
-} from "@/tools/binary-editor/lib/storage/keys";
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
+import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { bytesToBase64, readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -138,8 +137,8 @@ export function Page() {
         // limit and throws RangeError somewhere above ~120k bytes - so any ROM
         // of 128 KiB or larger failed to open at all.
         const base64 = bytesToBase64(bytes);
-        sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILE, base64);
-        sessionStorage.setItem(BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME, file.name);
+        sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE, base64);
+        sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME, file.name);
 
         // Navigate to editor
         router.push("/tools/binary-rom-editor/edit");

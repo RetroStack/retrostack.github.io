@@ -28,14 +28,14 @@
 import { test, expect, Page } from "@playwright/test";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import {
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
-  BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
-} from "@/tools/binary-editor/lib/storage/keys";
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
+} from "@/core/lib/storage/keys";
 
 // Browser-side code cannot see Node imports, so the keys are passed in.
 const sessionKeys = {
-  file: BINARY_EDITOR_SESSION_KEY_PENDING_FILE,
-  name: BINARY_EDITOR_SESSION_KEY_PENDING_FILENAME,
+  file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 };
 
 /**

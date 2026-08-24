@@ -19,10 +19,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { CORE_STORAGE_KEY_THEME } from "@/core/lib/storage/keys";
 
 export type Theme = "dark" | "light" | "system";
-
-const THEME_STORAGE_KEY = "retrostack-theme";
 
 /** Default localStorage wrapper for SSR-safe storage */
 const defaultStorage = createLocalStorageWrapper();
@@ -97,7 +96,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
 
   // Initialize theme from storage on mount
   useEffect(() => {
-    const stored = storage.getItem(THEME_STORAGE_KEY) as Theme | null;
+    const stored = storage.getItem(CORE_STORAGE_KEY_THEME) as Theme | null;
     const initialTheme = stored || "dark"; // Default to dark
     setThemeState(initialTheme);
     applyTheme(resolveTheme(initialTheme));
@@ -122,7 +121,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
   const setTheme = useCallback(
     (newTheme: Theme) => {
       setThemeState(newTheme);
-      storage.setItem(THEME_STORAGE_KEY, newTheme);
+      storage.setItem(CORE_STORAGE_KEY_THEME, newTheme);
       applyTheme(resolveTheme(newTheme));
     },
     [storage],
