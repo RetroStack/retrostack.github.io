@@ -3,17 +3,41 @@
 /**
  * EllipseDecorationComponent
  *
- * Renders an ellipse decoration with radiusX and radiusY resize handles.
- * Supports partial arcs via startAngle/endAngle properties.
+ * Renders an ellipse decoration with radiusX and radiusY resize handles, and
+ * supports partial arcs via startAngle/endAngle. The rendering itself is
+ * `RadialDecoration`, which the circle decoration shares: a circle is an
+ * ellipse with equal radii and a single radius handle, and it used to carry a
+ * 222-line copy of this file to say so.
  */
 
 import { memo } from "react";
-import type { EllipseDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
+import type { DecorationId, EllipseDecoration, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray, getFillValue } from "@/tools/logic/components/decorations/FillPatternDefs";
 
 export interface EllipseDecorationComponentProps {
   decoration: EllipseDecoration;
   isSelected: boolean;
+  onMouseDown?: (decorationId: DecorationId, e: React.MouseEvent) => void;
+  onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
+  onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
+}
+
+/** A resize handle drawn on a selected radial decoration */
+export interface RadialHandle {
+  handle: ResizeHandle;
+  /** Handle centre, in schematic coordinates */
+  x: number;
+  y: number;
+  cursor: "ew-resize" | "ns-resize";
+}
+
+export interface RadialDecorationProps
+  extends Pick<EllipseDecoration, "id" | "center" | "style" | "startAngle" | "endAngle" | "rotation" | "flipH" | "flipV"> {
+  radiusX: number;
+  radiusY: number;
+  isSelected: boolean;
+  /** Handles shown while selected; the ellipse offers two, the circle one. */
+  handles: readonly RadialHandle[];
   onMouseDown?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
@@ -72,15 +96,26 @@ function describeEllipseArc(
   }
 }
 
-function EllipseDecorationComponentImpl({
-  decoration,
+/**
+ * The shared rendering of ellipse and circle decorations
+ */
+export function RadialDecoration({
+  id,
+  center,
+  radiusX,
+  radiusY,
+  style,
+  startAngle,
+  endAngle,
+  rotation,
+  flipH,
+  flipV,
   isSelected,
+  handles,
   onMouseDown,
   onClick,
   onResizeStart,
-}: EllipseDecorationComponentProps) {
-  const { id, center, radiusX, radiusY, style, startAngle, endAngle, rotation, flipH, flipV } = decoration;
-
+}: RadialDecorationProps) {
   // Build transform string with flip and rotation
   const buildTransform = () => {
     const transforms: string[] = [];
@@ -165,7 +200,7 @@ function EllipseDecorationComponentImpl({
         </>
       ) : (
         <>
-          {/* Ellipse fill (if any) */}
+          {/* Fill (if any) */}
           {fillValue && (
             <ellipse
               cx={center.x}
@@ -177,7 +212,7 @@ function EllipseDecorationComponentImpl({
             />
           )}
 
-          {/* Ellipse stroke */}
+          {/* Stroke */}
           <ellipse
             cx={center.x}
             cy={center.y}
@@ -208,40 +243,57 @@ function EllipseDecorationComponentImpl({
         />
       )}
 
-      {/* RadiusX resize handle (on the right side of ellipse) */}
-      {isSelected && (
-        <rect
-          data-export-exclude
-          x={center.x + radiusX - HANDLE_SIZE / 2}
-          y={center.y - HANDLE_SIZE / 2}
-          width={HANDLE_SIZE}
-          height={HANDLE_SIZE}
-          fill="#3b82f6"
-          stroke="#fff"
-          strokeWidth={1}
-          rx={2}
-          onMouseDown={handleResizeMouseDown("radiusX")}
-          style={{ cursor: "ew-resize" }}
-        />
-      )}
-
-      {/* RadiusY resize handle (on the bottom side of ellipse) */}
-      {isSelected && (
-        <rect
-          data-export-exclude
-          x={center.x - HANDLE_SIZE / 2}
-          y={center.y + radiusY - HANDLE_SIZE / 2}
-          width={HANDLE_SIZE}
-          height={HANDLE_SIZE}
-          fill="#3b82f6"
-          stroke="#fff"
-          strokeWidth={1}
-          rx={2}
-          onMouseDown={handleResizeMouseDown("radiusY")}
-          style={{ cursor: "ns-resize" }}
-        />
-      )}
+      {/* Resize handles */}
+      {isSelected &&
+        handles.map(({ handle, x, y, cursor }) => (
+          <rect
+            key={handle}
+            data-export-exclude
+            x={x - HANDLE_SIZE / 2}
+            y={y - HANDLE_SIZE / 2}
+            width={HANDLE_SIZE}
+            height={HANDLE_SIZE}
+            fill="#3b82f6"
+            stroke="#fff"
+            strokeWidth={1}
+            rx={2}
+            onMouseDown={handleResizeMouseDown(handle)}
+            style={{ cursor }}
+          />
+        ))}
     </g>
+  );
+}
+
+function EllipseDecorationComponentImpl({
+  decoration,
+  isSelected,
+  onMouseDown,
+  onClick,
+  onResizeStart,
+}: EllipseDecorationComponentProps) {
+  const { id, center, radiusX, radiusY, style, startAngle, endAngle, rotation, flipH, flipV } = decoration;
+  return (
+    <RadialDecoration
+      id={id}
+      center={center}
+      radiusX={radiusX}
+      radiusY={radiusY}
+      style={style}
+      startAngle={startAngle}
+      endAngle={endAngle}
+      rotation={rotation}
+      flipH={flipH}
+      flipV={flipV}
+      isSelected={isSelected}
+      handles={[
+        { handle: "radiusX", x: center.x + radiusX, y: center.y, cursor: "ew-resize" },
+        { handle: "radiusY", x: center.x, y: center.y + radiusY, cursor: "ns-resize" },
+      ]}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      onResizeStart={onResizeStart}
+    />
   );
 }
 

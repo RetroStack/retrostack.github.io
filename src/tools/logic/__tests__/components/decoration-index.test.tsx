@@ -7,7 +7,7 @@
  * without either - bezier and image had no draw preview at all.
  */
 
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { DECORATION_DEFINITIONS, getDecorationDefinition } from "@/tools/logic/components/decorations/decoration-index";
 import { DECORATION_GEOMETRY } from "@/tools/logic/lib/decoration-geometry";
 import { DecorationDrawPreview } from "@/tools/logic/components/decorations/DecorationDrawPreview";
@@ -80,6 +80,27 @@ describe("decoration index", () => {
     // The selection blue must be gone with them; the decoration itself stays.
     expect(container.innerHTML).not.toContain("#3b82f6");
     expect(container.querySelector("svg")!.childElementCount).toBeGreaterThan(0);
+  });
+
+  it("gives a selected circle one radius handle and an ellipse two, reporting each by name", () => {
+    const onResizeStart = jest.fn();
+    for (const [decoration, expected] of [
+      [samples[2], ["radius"]],
+      [samples[3], ["radiusX", "radiusY"]],
+    ] as const) {
+      const { Component } = getDecorationDefinition(decoration);
+      const { container, unmount } = render(
+        <svg>
+          <Component decoration={decoration} isSelected={true} onResizeStart={onResizeStart} />
+        </svg>
+      );
+      const handles = container.querySelectorAll("rect[data-export-exclude]");
+      expect(handles).toHaveLength(expected.length);
+      handles.forEach((handle) => fireEvent.mouseDown(handle));
+      expect(onResizeStart.mock.calls.map((call) => call[1])).toEqual(expected);
+      onResizeStart.mockClear();
+      unmount();
+    }
   });
 
   it.each(types)("renders a %s draw preview", (type) => {
