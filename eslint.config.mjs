@@ -5,28 +5,32 @@ import nextTs from "eslint-config-next/typescript";
 /**
  * Layering rules.
  *
- * The repo is three tools (`src/tools/<tool>/`) over shared infrastructure
- * (`src/core/`). Two invariants keep that honest:
+ * The repo is five tool folders (`src/tools/<tool>/`) over shared
+ * infrastructure (`src/core/`), plus non-tool page code (`src/home/`,
+ * `src/dev/`, `src/resources/`). Two invariants keep that honest:
  *
- *   1. `src/core/` never imports from a tool. Shared code that knows about one
- *      tool is not shared code.
+ *   1. Nothing outside `src/tools/` imports from a tool - not core, not the
+ *      home, dev or resources pages. Shared code that knows about one tool
+ *      is not shared code.
  *   2. No tool imports another tool. Anything two tools need belongs in core.
  *
- * Both held only by convention until now, which is how `core/editor/` ended up
- * with a single consumer and `rom-export` ended up reaching into another
- * tool's view-private directory.
+ * Both held only by convention until the cleanup stacks, which is how
+ * `core/editor/` ended up with a single consumer and `rom-export` ended up
+ * reaching into another tool's view-private directory. The violation count
+ * is zero, so the rules are `error` and gate the commit hook and CI.
  *
- * These land as `warn` first so the violation count shrinks visibly across the
- * cleanup stack instead of failing the build on day one; they flip to `error`
- * once the count reaches zero. `eslint .` has no `--max-warnings`, so warnings
- * do not gate the commit hook or CI in the meantime.
+ * Two documented exceptions remain, each carrying an inline
+ * `eslint-disable-next-line no-restricted-syntax`: the binary editor's lazy
+ * `import()` of the character editor's storage in `hooks/useBinaryLibrary.ts`
+ * and `lib/integration/characterRomAdapter.ts`. They are load-bearing under
+ * `error` and are tracked in docs/follow-ups.md.
  *
  * Known blind spot: `no-restricted-imports` only visits ImportDeclaration,
  * ExportNamedDeclaration, ExportAllDeclaration and TSImportEqualsDeclaration.
  * It does NOT see dynamic `import()`. The `no-restricted-syntax` rule below
  * covers that; both are needed.
  */
-const TOOLS = ["character-editor", "binary-editor", "rom-export", "ide", "gal", "logic"];
+const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic"];
 
 const CORE_MSG =
   "src/core/ must not import from src/tools/. Core is shared infrastructure; " +
@@ -87,14 +91,31 @@ const workerGuard = () => {
 };
 
 
+const NON_TOOL_MSG =
+  "Page code outside src/tools/ must not import from src/tools/. " +
+  "Promote the shared piece into src/core/ instead.";
+
 const layering = [
   {
     files: ["src/core/**/*.ts", "src/core/**/*.tsx"],
     rules: {
-      "no-restricted-imports": ["warn", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: CORE_MSG }] }],
+      "no-restricted-imports": ["error", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: CORE_MSG }] }],
       "no-restricted-syntax": [
-        "warn",
+        "error",
         { selector: "ImportExpression[source.value=/^@\\u002Ftools\\u002F/]", message: CORE_MSG },
+      ],
+    },
+  },
+  {
+    // Non-tool page code: the home page, dev showcases and the resources
+    // section. Without this block a new top-level folder escapes the
+    // layering rules entirely.
+    files: ["src/home/**/*.ts", "src/home/**/*.tsx", "src/dev/**/*.ts", "src/dev/**/*.tsx", "src/resources/**/*.ts", "src/resources/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: NON_TOOL_MSG }] }],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ImportExpression[source.value=/^@\\u002Ftools\\u002F/]", message: NON_TOOL_MSG },
       ],
     },
   },
@@ -103,8 +124,8 @@ const layering = [
     return {
       files,
       rules: {
-        "no-restricted-imports": ["warn", { patterns: [{ group, message: toolMsg(tool) }] }],
-        "no-restricted-syntax": ["warn", { selector, message: toolMsg(tool) }],
+        "no-restricted-imports": ["error", { patterns: [{ group, message: toolMsg(tool) }] }],
+        "no-restricted-syntax": ["error", { selector, message: toolMsg(tool) }],
       },
     };
   }),
@@ -115,7 +136,7 @@ const layering = [
     files: ["src/app/**/*.ts", "src/app/**/*.tsx"],
     rules: {
       "no-restricted-imports": [
-        "warn",
+        "error",
         {
           patterns: [
             {

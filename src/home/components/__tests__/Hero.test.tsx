@@ -4,6 +4,7 @@
  * the CTA gating: Tools leads, and Systems appears only once it is enabled.
  */
 
+import { createElement } from "react";
 import { render, screen } from "@testing-library/react";
 import { Hero } from "@/home/components/Hero";
 
@@ -18,7 +19,9 @@ jest.mock("next/link", () => {
 });
 
 jest.mock("next/image", () => {
-  const Image = ({ alt }: { alt: string }) => <img alt={alt} />;
+  // createElement rather than JSX: the lint rule that steers product code
+  // toward next/image also flags a literal <img> inside its own mock.
+  const Image = ({ alt }: { alt: string }) => createElement("img", { alt });
   Image.displayName = "Image";
   return Image;
 });

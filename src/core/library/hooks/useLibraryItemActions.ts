@@ -200,7 +200,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
       state.setIsDeletingMultiple(false);
       state.clearDeleteMultiple();
     }
-  }, [deleteItem, deleteMultiple, toast, itemLabelPlural]);
+  }, [deleteItem, deleteMultiple, toast, itemLabel, itemLabelPlural]);
 
   // ============================================
   // Rename handlers
