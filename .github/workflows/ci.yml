@@ -53,6 +53,12 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # Fails when the devices that actually fail drift from the allowlist in
+      # src/tools/logic/__tests__/known-failing-devices.ts (regenerate with
+      # `npm run test:devices:allowlist`).
+      - name: Device allowlist drift
+        run: npm run test:devices:report
+
       # The static export is what actually ships, and export-only failures are
       # invisible to typecheck and jest. Building here catches them before a
       # change reaches main; the deploy job builds again because it needs the
