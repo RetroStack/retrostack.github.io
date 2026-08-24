@@ -8588,7 +8588,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS71-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS72",
+        "kind": "functional",
+        "note": "the JK version - no forbidden input combination"
+      },
+      {
+        "part": "74LS74",
+        "kind": "functional",
+        "note": "modern edge-triggered D practice"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -8611,6 +8622,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8643,7 +8664,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS71"
+    "simulatorDeviceId": "74LS71",
+    "howItWorks": "An R-S master-slave flip-flop whose set and reset inputs each pass through an input AND gate (three ANDed set inputs, three ANDed reset inputs), plus asynchronous preset. The master samples while the clock is high and transfers to the slave on the falling edge - classic master-slave pulse-triggered behaviour, not edge-triggering.\n\nA first-generation part: the gated inputs let simple decode terms set or clear a flag without external gates. In LS designs it survived mostly in legacy sockets; the S and R terms must not both be true when the clock falls."
   },
   {
     "slug": "74ls72",
@@ -8752,7 +8774,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS72-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS73",
+        "kind": "functional",
+        "note": "dual JK, single J/K inputs - add an external AND if needed"
+      },
+      {
+        "part": "74LS112",
+        "kind": "functional",
+        "note": "edge-triggered replacement practice"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -8775,6 +8808,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8807,7 +8850,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS72"
+    "simulatorDeviceId": "74LS72",
+    "howItWorks": "A single JK master-slave flip-flop with three ANDed J inputs, three ANDed K inputs, and asynchronous preset and clear. The effective J is the AND of J1·J2·J3 (likewise K), so decode terms feed the flop directly.\n\nMaster-slave pulse triggering means the master follows while the clock is high and the slave updates on the fall - so J and K must be stable for the whole clock-high period (the 'ones-catching' hazard). Edge-triggered successors made the '72 obsolete outside restorations."
   },
   {
     "slug": "74ls73",
@@ -8919,7 +8963,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS73-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS107",
+        "kind": "functional",
+        "note": "same function, conventional corner power pins"
+      },
+      {
+        "part": "74HCT73",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "similarParts": "Similar: 74LS76 (JK with preset+clear), 74LS74 (D‑FF)",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -8943,6 +8998,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8975,7 +9045,81 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS73"
+    "simulatorDeviceId": "74LS73",
+    "howItWorks": "Two JK flip-flops with individual clocks and active-low clears in the classic 14-pin '73 pinout (VCC on pin 4, GND on pin 11 - a common wiring trap). The LS version is negative-edge triggered.\n\nStandard JK behaviour per falling edge: hold, set, reset or toggle by J/K; clear forces Q low asynchronously. The toggle mode makes cascaded '73s the textbook asynchronous (ripple) counter.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls74",
@@ -9090,7 +9234,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS74-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT74",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC74",
+        "kind": "modern",
+        "note": "CMOS thresholds"
+      },
+      {
+        "part": "74LS175",
+        "kind": "functional",
+        "note": "four D flops with common clock/clear when independence is not needed"
+      }
+    ],
     "similarParts": "Similar: 74LS175 (quad D‑FF), 74HC74/74HCT74 CMOS; 'A' version typically improved specs",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; kits",
@@ -9114,6 +9274,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9146,7 +9321,79 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS74"
+    "simulatorDeviceId": "74LS74",
+    "howItWorks": "Two independent D-type flip-flops, each with its own clock, data, active-low preset and active-low clear - the fundamental storage element of TTL systems. On each rising clock edge, Q takes the value D held during the setup window (about 20 ns before the edge); between edges the output ignores D entirely.\n\nPreset and clear act asynchronously, overriding the clock (both low at once is the disallowed state - both outputs go high and the result on release is undefined). The '74 is everywhere in vintage hardware: synchronisers for async inputs, divide-by-two stages (tie /Q back to D), bus-request flags, and one half of nearly every handshake circuit.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls74a",
@@ -9258,7 +9505,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS74A-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS74",
+        "kind": "drop-in",
+        "note": "pre-A part, identical function, slightly looser timing"
+      },
+      {
+        "part": "74HCT74",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      }
+    ],
     "similarParts": "Same function as 74LS74; 'A' typically improved characteristics; pin‑compatible",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser",
@@ -9282,6 +9540,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9313,7 +9586,79 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-14"
       }
-    ]
+    ],
+    "howItWorks": "The 'A' revision of the dual D flip-flop - the version actually shipped for most of the LS era. Functionally identical to the 74LS74: positive-edge D capture, asynchronous active-low preset and clear per flop. The revision tightened timing (higher guaranteed clock rate, better setup/hold margins) without changing behaviour or pinout.\n\nTreat any 74LS74/74LS74A interchangeably in restoration work; datasheet timing for the A part is what most boards were designed against.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls75",
@@ -9428,7 +9773,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS75-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT75",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS375",
+        "kind": "functional",
+        "note": "same latches, corner power pins"
+      },
+      {
+        "part": "74LS373",
+        "kind": "functional",
+        "note": "octal, 3-state, single enable"
+      }
+    ],
     "similarParts": "Similar: 74LS373/374 (octal latches/FF with tri‑state), 74LS373 adds tri‑state outputs",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -9452,6 +9813,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9486,7 +9862,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS75"
+    "simulatorDeviceId": "74LS75",
+    "howItWorks": "Four transparent D latches in two pairs, each pair sharing an active-high enable; both Q and /Q are brought out (VCC on pin 5, GND on pin 12 - the classic mid-package power trap). While an enable is high, its latches follow their D inputs; on the falling enable they freeze.\n\nThe original TTL data latch: front-panel data capture, BCD digit holding ahead of 7-segment decoders ('47/'48 pair naturally), and bus-grab registers in pre-'373 designs.",
+    "functionTable": {
+      "inputHeaders": [
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "latched"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls76",
@@ -9598,7 +10016,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS76-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS112",
+        "kind": "functional",
+        "note": "same features, conventional 16-pin corner power pinout"
+      },
+      {
+        "part": "74HCT76",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "similarParts": "Similar: 74LS73 (clear only), 74LS74 (D‑FF)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -9622,6 +10051,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9656,7 +10100,100 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS76"
+    "simulatorDeviceId": "74LS76",
+    "howItWorks": "Two JK flip-flops, each with asynchronous active-low preset AND clear, in a 16-pin package (again with mid-package power pins: VCC 5, GND 13). LS parts trigger on the falling clock edge.\n\nThe full JK: initialise either direction, then hold/set/reset/toggle per edge. Its extra pins over the '73 buy the presets - handy for loading a known one into a control flag at power-up.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls77",
@@ -9765,7 +10302,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS77-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS75",
+        "kind": "functional",
+        "note": "adds /Q outputs, 16 pins"
+      },
+      {
+        "part": "74LS375",
+        "kind": "functional",
+        "note": "corner-power quad latch"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -9788,6 +10336,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9820,7 +10383,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS77"
+    "simulatorDeviceId": "74LS77",
+    "howItWorks": "Four transparent D latches in two enable-paired groups - electrically the '75 minus the /Q outputs, which lets it fit 14 pins. While an enable is high its latches are transparent; low, they hold.\n\nA space-saver where only true outputs matter; otherwise the '75 is the same latch with complements.",
+    "functionTable": {
+      "inputHeaders": [
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "latched"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls78",
@@ -9929,7 +10534,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS78-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS76",
+        "kind": "functional",
+        "note": "independent clocks and clears"
+      },
+      {
+        "part": "74LS114",
+        "kind": "functional",
+        "note": "very similar pooled-control dual JK"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -9952,6 +10568,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -9984,7 +10615,100 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS78"
+    "simulatorDeviceId": "74LS78",
+    "howItWorks": "Two JK flip-flops sharing a common clock and common active-low clear, with individual presets, in 14 pins - the pin-pooled sibling of the '76 (as the '114 is to the '112, in a different pinout lineage).\n\nBoth flops step on the same falling edge, so the '78 suits paired control bits and two-bit shift/toggle stages initialised together.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls82",
@@ -12028,7 +12752,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS107-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS73",
+        "kind": "functional",
+        "note": "same dual JK with clear, different pinout"
+      },
+      {
+        "part": "74HCT107",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS112",
+        "kind": "functional",
+        "note": "adds presets; different pinout"
+      }
+    ],
     "similarParts": "Similar: 74LS109 (with preset/clear), 74LS76",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -12052,6 +12792,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12084,7 +12839,81 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS107"
+    "simulatorDeviceId": "74LS107",
+    "howItWorks": "Two JK flip-flops with individual clocks and active-low clears (no presets - that is what distinguishes it from the '73's pinout family). LS versions are negative-edge triggered: on each falling clock edge the output holds (J=K=L), sets (J=H), resets (K=H) or toggles (J=K=H).\n\nJK flops are the building block of ripple counters and control sequencers: the toggle mode gives divide-by-two without external feedback. Clear overrides everything for power-on initialisation.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls109",
@@ -12196,7 +13025,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS109-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT109",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS74",
+        "kind": "functional",
+        "note": "true D flip-flop if the JK modes are unused"
+      }
+    ],
     "similarParts": "Similar: 74LS107 (clear only), edge polarity may differ across parts",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -12220,6 +13060,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12254,7 +13109,100 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS109"
+    "simulatorDeviceId": "74LS109",
+    "howItWorks": "Two positive-edge-triggered J-/K (J-K-bar) flip-flops with individual presets and clears. The K input is inverted relative to a classic JK: with J=H and /K=H the flop sets, J=L and /K=L resets, J=H //K=L toggles, and J=L //K=H holds - which makes tying J and /K together yield a D flip-flop directly.\n\nThat J-/K convention is the '109's charm: it converts between D-style and JK-style thinking without an external inverter. Rising-edge clocking pairs it naturally with '74-based designs.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "J",
+        "/K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↑",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls112",
@@ -12366,7 +13314,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS112-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT112",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS76",
+        "kind": "functional",
+        "note": "same feature set in a 16-pin pinout"
+      },
+      {
+        "part": "74LS73",
+        "kind": "functional",
+        "note": "drop the presets"
+      }
+    ],
     "similarParts": "Similar: 74LS76 (positive‑edge JK), 74LS109 (JK)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -12390,6 +13354,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12424,7 +13403,100 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS112"
+    "simulatorDeviceId": "74LS112",
+    "howItWorks": "Two negative-edge-triggered JK flip-flops, each with asynchronous active-low preset and clear - the fully-featured JK of the LS family and the usual choice for new synchronous designs of the era.\n\nOn each falling clock edge the standard JK truth table applies (hold, set, reset, toggle); preset and clear override the clock for initialisation. Negative-edge clocking lets the '112 read signals settled during the clock-high phase - a convenient property in mixed-edge control logic.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls113",
@@ -12533,7 +13605,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS113-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS112",
+        "kind": "functional",
+        "note": "adds clears in a 16-pin package"
+      },
+      {
+        "part": "74HCT113",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -12556,6 +13639,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12588,7 +13686,81 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS113"
+    "simulatorDeviceId": "74LS113",
+    "howItWorks": "Two negative-edge-triggered JK flip-flops with asynchronous presets but no clear inputs - the 14-pin sibling of the '112 that trades the clears for a smaller package.\n\nBehaviour on the falling clock edge is standard JK. Initialisation must go through preset (forcing Q high) or through the synchronous inputs, which shapes where the part fits: set-dominant control flags and toggling stages that never need a hardware zero.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls114",
@@ -12697,7 +13869,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS114-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS112",
+        "kind": "functional",
+        "note": "independent clocks and clears"
+      },
+      {
+        "part": "74LS73",
+        "kind": "functional",
+        "note": "independent clocks, no presets"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -12720,6 +13903,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12752,7 +13950,100 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS114"
+    "simulatorDeviceId": "74LS114",
+    "howItWorks": "Two negative-edge JK flip-flops sharing one clock and one active-low clear, with individual presets - a 14-pin package bought by pooling the control pins.\n\nThe shared clock makes the '114 a natural two-bit synchronous element (twisted-ring stages, two-bit sequencers) where both flops must step together; the common clear initialises both at once.",
+    "functionTable": {
+      "inputHeaders": [
+        "/PRE",
+        "/CLR",
+        "CLK",
+        "J",
+        "K"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "async preset"
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "async clear"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H",
+            "↓",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "/Qn"
+          ],
+          "note": "toggle"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls121",
@@ -19257,7 +20548,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS175-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT175",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS273",
+        "kind": "functional",
+        "note": "eight flops with clear, Q only"
+      },
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "eight flops with 3-state outputs, no clear"
+      }
+    ],
     "similarParts": "Similar: 74LS74 (dual), 74LS174 (hex)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -19281,6 +20588,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -19315,7 +20637,67 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS175"
+    "simulatorDeviceId": "74LS175",
+    "howItWorks": "Four D-type flip-flops with a common positive-edge clock and a common active-low clear; each flop brings out both Q and /Q. One rising edge captures all four D inputs simultaneously.\n\nThe '175 is the classic small synchronous register: pipeline stages, state-machine state storage (both polarities available saves inverters in next-state logic), and synchronising a nibble of async signals. Clear zeroes the whole register asynchronously.",
+    "functionTable": {
+      "inputHeaders": [
+        "/CLR",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q",
+        "/Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ],
+          "note": "async clear, all four"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H",
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn",
+            "/Qn"
+          ],
+          "note": "hold"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls178",
@@ -26029,7 +27411,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS279-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT279",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS00",
+        "kind": "functional",
+        "note": "two cross-coupled NANDs per latch"
+      }
+    ],
     "similarParts": "Similar: 74LS00/02 can form latches; dedicated device simplifies wiring",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -26053,6 +27446,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -26087,7 +27495,59 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS279"
+    "simulatorDeviceId": "74LS279",
+    "howItWorks": "Four set-reset latches with active-low inputs (two of them with double /S inputs). Pulling /S low sets Q high; pulling /R low resets it; both released, the latch holds; both low together drives Q high but the state after simultaneous release is undefined.\n\nThe canonical switch debouncer: an SPDT contact bouncing between /S and /R produces one clean edge per throw. Also used for simple request/acknowledge flags where clocking is unnecessary.",
+    "functionTable": {
+      "inputHeaders": [
+        "/S",
+        "/R"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "set"
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "reset"
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "both asserted - avoid releasing together"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls280",
@@ -28901,7 +30361,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS373-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT373",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS573",
+        "kind": "functional",
+        "note": "same latch with straight-through pinout (inputs one side, outputs the other)"
+      },
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "edge-triggered where transparency is unwanted"
+      }
+    ],
     "similarParts": "Similar: 74LS374 (edge‑triggered FF), 74LS573 (same function, different pinout)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; very common address/data latch",
@@ -28925,6 +30401,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -28963,7 +30454,64 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS373"
+    "simulatorDeviceId": "74LS373",
+    "howItWorks": "Eight transparent D latches with a common latch-enable (LE) and a common active-low output-enable (/OE) driving 3-state outputs. While LE is high the outputs follow the inputs; when LE falls, the byte freezes. /OE high floats all eight outputs without affecting the stored data.\n\nThe address-latch of the microprocessor era: multiplexed-bus CPUs (8085, 8088, Z80 peripherals) strobe the low address byte into a '373 with ALE. Transparency matters - the address flows through combinationally while ALE is high, then holds.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "latched"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "outputs floating; latch still follows LE"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls374",
@@ -29078,7 +30626,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS374-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT374",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS574",
+        "kind": "functional",
+        "note": "same register with straight-through pinout"
+      },
+      {
+        "part": "74LS377",
+        "kind": "functional",
+        "note": "clock-enable instead of 3-state outputs"
+      }
+    ],
     "similarParts": "Similar: 74LS273 (no 3‑state), 74LS373 (level‑sensitive latch)",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; common bus register",
@@ -29102,6 +30666,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29140,7 +30719,62 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS374"
+    "simulatorDeviceId": "74LS374",
+    "howItWorks": "Eight positive-edge-triggered D flip-flops with 3-state outputs behind a common active-low output-enable. One rising clock edge captures the whole byte; /OE high floats the outputs while the stored data stays put.\n\nThe standard bus-interface register: output ports latched from a data bus, pipeline registers, and readback registers that sit directly on the bus thanks to the 3-state drivers. Unlike the '373 there is no transparency - data appears only after the edge.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "outputs floating; register still clocks"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls375",
@@ -29255,7 +30889,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS375-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS75",
+        "kind": "functional",
+        "note": "same four latches, classic mid-package power pinout"
+      },
+      {
+        "part": "74HCT375",
+        "kind": "drop-in",
+        "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS373",
+        "kind": "functional",
+        "note": "eight latches with 3-state outputs"
+      }
+    ],
     "similarParts": "Similar: 74LS373 (octal), 74LS75 (4‑bit latch no 3‑state)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -29279,6 +30929,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29313,7 +30978,49 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS375"
+    "simulatorDeviceId": "74LS375",
+    "howItWorks": "Four transparent D latches arranged as two pairs, each pair sharing a latch-enable - functionally the '75 with a friendlier corner-power pinout. While an enable is high its pair of latches follows the D inputs; when it falls they hold. Q and /Q are both brought out.\n\nUsed for small holding registers on data nibbles and for grabbing settings from a bus under software strobe control.",
+    "functionTable": {
+      "inputHeaders": [
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "latched"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls377",
@@ -29428,7 +31135,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS377-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT377",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "3-state outputs instead of clock enable"
+      },
+      {
+        "part": "74LS273",
+        "kind": "functional",
+        "note": "clear instead of enable"
+      }
+    ],
     "similarParts": "Similar: 74LS273 (clear), 74LS374 (tri‑state outputs)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -29452,6 +31175,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29490,7 +31228,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "simulatorDeviceId": "74LS377"
+    "simulatorDeviceId": "74LS377",
+    "howItWorks": "Eight positive-edge D flip-flops with a common clock and a common active-low clock-enable (/E): the register captures a new byte on the rising edge only when /E is low, otherwise it holds - a synchronous load control with no asynchronous side effects.\n\nWhere the '374 gates its OUTPUTS, the '377 gates its INPUT clocking, keeping outputs always driven. That makes it the right register for CPU-writable control ports: decode the address into /E and every write updates the byte cleanly on the clock.",
+    "functionTable": {
+      "inputHeaders": [
+        "/E",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold - enable gates the capture"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls378",
@@ -29602,7 +31386,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS378-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS377",
+        "kind": "functional",
+        "note": "eight bits, same enable scheme"
+      },
+      {
+        "part": "74LS174",
+        "kind": "functional",
+        "note": "hex D register with clear instead of enable"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -29625,6 +31420,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29659,7 +31469,53 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS378"
+    "simulatorDeviceId": "74LS378",
+    "howItWorks": "Six positive-edge D flip-flops with a common clock and common active-low enable - the hex, Q-only version of the '377 idea in 16 pins. With /E low a rising edge loads all six bits; with /E high they hold.\n\nSuits six-bit control latches and pipeline slices where a synchronous hold beats an async clear.",
+    "functionTable": {
+      "inputHeaders": [
+        "/E",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls379",
@@ -29768,7 +31624,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS379-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS378",
+        "kind": "functional",
+        "note": "six bits, Q only"
+      },
+      {
+        "part": "74LS175",
+        "kind": "functional",
+        "note": "quad D with clear instead of enable"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -29791,6 +31658,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -29825,7 +31707,57 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS379"
+    "simulatorDeviceId": "74LS379",
+    "howItWorks": "Four positive-edge D flip-flops with common clock and common active-low enable, bringing out both Q and /Q per bit - the quad sibling of the '378 that spends its extra pins on complementary outputs.\n\nThe /Q outputs make next-state logic cheaper in small state machines; the synchronous enable holds state without touching the clock line.",
+    "functionTable": {
+      "inputHeaders": [
+        "/E",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q",
+        "/Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H",
+            "L"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L",
+            "H"
+          ],
+          "note": "load"
+        },
+        {
+          "inputs": [
+            "H",
+            "↑",
+            "X"
+          ],
+          "outputs": [
+            "Qn",
+            "/Qn"
+          ],
+          "note": "hold"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls381",
@@ -32334,7 +34266,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS573-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT573",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS373",
+        "kind": "functional",
+        "note": "same latch, interleaved pinout"
+      }
+    ],
     "similarParts": "Similar: 74LS373 (same function different pinout), 74LS374 (edge‑triggered)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -32358,6 +34301,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32395,7 +34353,64 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Eight transparent D latches with common latch-enable and 3-state outputs - exactly the '373's function re-pinned for PCB sanity: all inputs on one side of the package, all outputs on the other, so the part drops across a bus without crossing traces.\n\nWhile LE is high the outputs follow; LE low freezes the byte; /OE high floats the outputs. In new layouts the '573 pinout is almost always preferred over the '373.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "LE",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ],
+          "note": "transparent"
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "latched"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "outputs floating"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls574",
@@ -32507,7 +34522,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS574-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT574",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS374",
+        "kind": "functional",
+        "note": "same register, interleaved pinout"
+      }
+    ],
     "similarParts": "Similar: 74LS374 (same function different pinout), 74LS273 (no 3‑state)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -32531,6 +34557,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -32568,7 +34609,62 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-20"
       }
-    ]
+    ],
+    "howItWorks": "Eight positive-edge D flip-flops with 3-state outputs - the '374 re-pinned with inputs and outputs on opposite package sides, mirroring the '573/'373 relationship.\n\nOne rising edge captures the byte; /OE high floats the outputs while the register keeps its data and keeps clocking. The natural choice for bus-side registers in cleanly routed layouts.",
+    "functionTable": {
+      "inputHeaders": [
+        "/OE",
+        "CLK",
+        "D"
+      ],
+      "outputHeaders": [
+        "Q"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "↑",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "Qn"
+          ],
+          "note": "hold"
+        },
+        {
+          "inputs": [
+            "H",
+            "X",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "outputs floating; register still clocks"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls595",
