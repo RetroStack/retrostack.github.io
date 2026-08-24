@@ -23,14 +23,9 @@
  * G=L: Latch holds data
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -59,21 +54,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS100({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS100" sublabel="Dual 4-Latch" />
-  );
-}
-
-export const IC_74LS100_DEFINITION: DeviceDefinition = {
+export const IC_74LS100_DEFINITION = defineDipDevice({
   displayName: "74LS100",
   description: "Dual 4-Bit Bistable Latches (24-pin DIP)",
-  isBasic: false,
   category: "74xx-latches",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual 4-Latch",
 
   getInitialState: () => ({
     q1_1: false, q1_2: false, q1_3: false, q1_4: false,
@@ -128,8 +114,6 @@ export const IC_74LS100_DEFINITION: DeviceDefinition = {
     }];
   },
 
-  Component: Component74LS100,
-
   testCases: {
     sequences: [
       {
@@ -179,4 +163,4 @@ export const IC_74LS100_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});
