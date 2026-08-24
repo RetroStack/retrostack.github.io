@@ -8,12 +8,13 @@
  * Shows the chip package with pins connecting to the AND-OR array and OLMCs.
  */
 
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
 import { getChipConfig } from '@/tools/gal/lib/compiler/constants';
 import { useZoomPan } from '@/core/hooks/useZoomPan';
 import { useChipLayout } from '@/tools/gal/hooks/chip-internals/useChipLayout';
 import { getDetailLevel, type HoverTarget } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
+import { traceActivePaths, formatOLMCEquation } from '@/tools/gal/lib/chip-internals/fusePathTracer';
 import { ANDArray } from './ANDArray';
 import { OLMCBlock } from './OLMCBlock';
 import { ChipPackage } from './ChipPackage';
@@ -46,6 +47,23 @@ export function ChipInternalsViewer({
     pinInfo,
     olmcConfigs,
   });
+
+  // Trace the active signal paths once per programming: per-term Boolean
+  // expressions for the tooltips and per-OLMC equations.
+  const tracedOLMCs = useMemo(
+    () => traceActivePaths(galType, mode, jedec, inputColumns),
+    [galType, mode, jedec, inputColumns],
+  );
+
+  const termExpressions = useMemo(() => {
+    const byRow = new Map<number, string>();
+    for (const olmc of tracedOLMCs) {
+      for (const term of olmc.activeTerms) {
+        byRow.set(term.globalRow, term.booleanExpression);
+      }
+    }
+    return byRow;
+  }, [tracedOLMCs]);
 
   const { state: zoomPan, handlers, actions, isPanning } = useZoomPan({
     minScale: 0.1,
@@ -115,6 +133,7 @@ export function ChipInternalsViewer({
       }
       case 'olmc': {
         const { info } = hoverTarget;
+        const traced = tracedOLMCs.find((t) => t.index === info.index);
         return (
           <div>
             <div className="font-semibold">OLMC {info.index}</div>
@@ -130,6 +149,11 @@ export function ChipInternalsViewer({
             {info.config.triCon !== 'NONE' && (
               <div className="text-gray-400 text-xs">
                 Tristate: {info.config.triCon}
+              </div>
+            )}
+            {traced && traced.activeTerms.length > 0 && (
+              <div className="text-blue-400 text-xs font-mono mt-1 whitespace-pre-wrap">
+                {formatOLMCEquation(traced, info.pinName)}
               </div>
             )}
           </div>
@@ -257,6 +281,7 @@ export function ChipInternalsViewer({
               jedec={jedec}
               inputColumns={inputColumns}
               olmcDisplayInfos={olmcDisplayInfos}
+              termExpressions={termExpressions}
               onHover={handleFuseHover}
               detailLevel={detailLevel}
             />

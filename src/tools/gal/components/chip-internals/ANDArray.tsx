@@ -30,6 +30,8 @@ interface ANDArrayProps {
   jedec: JedecData;
   inputColumns: InputColumnInfo[];
   olmcDisplayInfos: OLMCDisplayInfo[];
+  /** Traced Boolean expression per active fuse-matrix row, for tooltips */
+  termExpressions?: Map<number, string>;
   onHover: (target: HoverTarget) => void;
   detailLevel: DetailLevel;
 }
@@ -39,6 +41,7 @@ export const ANDArray = memo(function ANDArray({
   jedec,
   inputColumns,
   olmcDisplayInfos,
+  termExpressions,
   onHover,
   detailLevel,
 }: ANDArrayProps) {
@@ -101,12 +104,13 @@ export const ANDArray = memo(function ANDArray({
           globalRow,
           numFuses: numColumns,
           isActive,
+          booleanExpression: termExpressions?.get(globalRow),
         });
       }
     }
 
     return terms;
-  }, [olmcDisplayInfos, numColumns, getFuseState]);
+  }, [olmcDisplayInfos, numColumns, getFuseState, termExpressions]);
 
   const createFuseHoverHandler = useCallback(
     (row: number, col: number) => {
