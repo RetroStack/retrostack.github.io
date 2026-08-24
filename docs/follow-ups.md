@@ -316,11 +316,22 @@ deliberately deferred. Re-verified after the sweep:
 - **Playwright** still runs only against `next dev` (item 5); the static export
   was verified by hand for the worker, Monaco and the schematic editor.
 - Dependabot (Z80 had it) was not adopted.
-- **The pre-existing e2e rot is resolved.** The `pages.spec.ts`/`home.spec.ts`
-  failures recorded here previously (stale URLs, removed headings,
-  strict-mode collisions) were rewritten in later rounds — assertions now
-  match the gated nav and current home page, and the full e2e suite runs
-  green (113 passed, 6 ROM-gated skips as of this stack).
+- **The pre-existing e2e rot is now actually resolved.** The failures
+  recorded here previously (stale URLs, removed headings, strict-mode
+  collisions) persisted through several rounds because every Playwright run
+  had been read as green off its trailing "N passed" line — the failed-test
+  list that prints above it scrolled past unnoticed. Measured on the
+  unchanged pre-sweep tree, 38 of 121 non-skipped chromium tests were
+  failing; the sweep's spec repairs cut that to 18, and the end-of-stack
+  verification finished the job across the full 11-project matrix: dead
+  assertions rewritten to the gated nav and current home page,
+  trailing-slash URL expectations, header/main scoping for strict mode,
+  lg-breakpoint gates for small-screen-only chrome (the iPad Pro 12.9
+  descriptor is mobile at a desktop width), editor tests re-aimed at the
+  editor canvas instead of the first sidebar thumbnail, and the library
+  visual shots given a deterministic 20-card wait instead of a fixed delay.
+  `npx playwright test` across all 11 projects now runs 1,386 passed /
+  208 project-conditional skips / 0 failed.
 
 ## 11. Component catalog — open work
 

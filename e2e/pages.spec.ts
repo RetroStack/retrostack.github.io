@@ -20,28 +20,17 @@ test.describe('Home Page', () => {
     await expect(page.getByRole('link', { name: /Explore Systems/i })).toHaveCount(0);
   });
 
-  test('features section is visible with all feature cards', async ({ page }) => {
-    // Section header
-    await expect(page.getByRole('heading', { name: /What We Offer/i })).toBeVisible();
-
-    // Feature cards should be visible
-    const featureTitles = [
-      'Hardware Replicas',
-      'ROM Adapters',
-      'KiCAD Libraries',
-      'Development Tools',
-      'Documentation',
-      'Open Source',
-    ];
-
-    for (const title of featureTitles) {
-      await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    }
+  test('tools preview and community sections are visible', async ({ page }) => {
+    // The home page leads with the tools preview and closes with the
+    // community call to action; the systems preview is gated off together
+    // with the Systems nav section (see NAV_ITEMS).
+    await expect(page.getByRole('heading', { name: /Development Tools/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Join the Community/i })).toBeVisible();
   });
 
   test('Try Our Tools CTA navigates to tools page', async ({ page }) => {
     await page.getByRole('link', { name: /Try Our Tools/i }).click();
-    await expect(page).toHaveURL('/tools');
+    await expect(page).toHaveURL(/\/tools\/?$/);
   });
 
   test('footer is visible', async ({ page }) => {
@@ -56,12 +45,13 @@ test.describe('Navigation', () => {
 
     await gotoSettled(page, '/');
 
-    // Main nav items should be visible
-    const nav = page.locator('nav');
+    // Enabled sections only: Systems is enabled: false in NAV_ITEMS and
+    // must not render at all.
+    const nav = page.locator('header').locator('nav');
     await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible();
-    await expect(nav.getByText('Systems')).toBeVisible();
     await expect(nav.getByText('Tools')).toBeVisible();
     await expect(nav.getByText('Resources')).toBeVisible();
+    await expect(nav.getByText('Systems')).toHaveCount(0);
   });
 
   test('desktop dropdown menus show on hover', async ({ page, isMobile }) => {
@@ -69,13 +59,17 @@ test.describe('Navigation', () => {
 
     await gotoSettled(page, '/');
 
-    // Hover over Systems to open dropdown
-    const systemsButton = page.locator('nav').getByText('Systems').first();
-    await systemsButton.hover();
+    // Hover over Tools to open its dropdown
+    const toolsButton = page.locator('header').getByText('Tools', { exact: true });
+    await toolsButton.hover();
 
     // Wait for dropdown content
-    await expect(page.getByRole('link', { name: /Computers/i })).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('link', { name: /Game Consoles/i })).toBeVisible();
+    await expect(
+      page.locator('header').getByRole('link', { name: /Character ROM Editor/i }),
+    ).toBeVisible({ timeout: 5000 });
+    // Anchored: the Device Showcase entry's description also mentions the
+    // Logic Simulator.
+    await expect(page.locator('header').getByRole('link', { name: /^Logic Simulator/i })).toBeVisible();
   });
 
   test('navigation from dropdown to subpage works', async ({ page, isMobile }) => {
@@ -84,17 +78,20 @@ test.describe('Navigation', () => {
     await gotoSettled(page, '/');
 
     // Open Tools dropdown
-    const toolsButton = page.locator('nav').getByText('Tools').first();
+    const toolsButton = page.locator('header').getByText('Tools', { exact: true });
     await toolsButton.hover();
 
-    // Click Character ROM Editor
-    await page.getByRole('link', { name: /Character ROM Editor/i }).click();
+    // Click Character ROM Editor (scoped to the header: the featured cards
+    // and the footer render links with the same name)
+    await page.locator('header').getByRole('link', { name: /Character ROM Editor/i }).click();
 
-    await expect(page).toHaveURL('/tools/character-rom-editor');
+    await expect(page).toHaveURL(/\/tools\/character-rom-editor\/?$/);
   });
 
-  test('mobile menu navigation works', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Mobile only');
+  test('mobile menu navigation works', async ({ page, isMobile, viewport }) => {
+    // The hamburger and menu panel are lg:hidden, so the mobile UI does not
+    // exist at 1024px and up regardless of the device descriptor.
+    test.skip(!isMobile || !viewport || viewport.width >= 1024, 'Mobile only');
 
     await gotoSettled(page, '/');
 
@@ -105,10 +102,11 @@ test.describe('Navigation', () => {
     const menu = page.getByRole('dialog', { name: /navigation menu/i });
     await expect(menu).toBeVisible();
 
-    // Navigate to Systems
-    await menu.getByRole('link', { name: /Systems/i }).first().click();
+    // Tools is an expandable group: open it, then navigate to a child
+    await menu.getByRole('button', { name: /Tools/ }).click();
+    await menu.getByRole('link', { name: /Character ROM Editor/i }).click();
 
-    await expect(page).toHaveURL('/systems');
+    await expect(page).toHaveURL(/\/tools\/character-rom-editor\/?$/);
   });
 
   test('clicking logo navigates to home', async ({ page }) => {
@@ -163,7 +161,8 @@ test.describe('Tools Page', () => {
   });
 
   test('page displays heading and description', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /Tools/i })).toBeVisible();
+    // Scoped to main: the footer renders a "Tools" column heading too.
+    await expect(page.locator('main').getByRole('heading', { name: /Tools/i })).toBeVisible();
     await expect(page.getByText(/browser-based development tools/i)).toBeVisible();
   });
 
@@ -199,12 +198,13 @@ test.describe('Character ROM Editor', () => {
 
     await gotoSettled(page, '/');
 
-    // Hover Tools menu and click Character ROM Editor
-    const toolsButton = page.locator('nav').getByText('Tools').first();
+    // Hover Tools menu and click Character ROM Editor (header-scoped: the
+    // featured cards and footer carry links with the same name)
+    const toolsButton = page.locator('header').getByText('Tools', { exact: true });
     await toolsButton.hover();
 
-    await page.getByRole('link', { name: /Character ROM Editor/i }).click();
-    await expect(page).toHaveURL('/tools/character-rom-editor');
+    await page.locator('header').getByRole('link', { name: /Character ROM Editor/i }).click();
+    await expect(page).toHaveURL(/\/tools\/character-rom-editor\/?$/);
   });
 });
 
@@ -218,8 +218,10 @@ test.describe('Resources Page', () => {
   });
 
   test('page displays heading and description', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /Resources/i })).toBeVisible();
-    await expect(page.getByText(/datasheets/i)).toBeVisible();
+    // Scoped to main: the footer renders a "Resources" column heading too,
+    // and the catalog card also mentions datasheets.
+    await expect(page.locator('main').getByRole('heading', { name: /Resources/i })).toBeVisible();
+    await expect(page.getByText(/reference materials/i)).toBeVisible();
   });
 
   test('lists the component catalog instead of a coming-soon badge', async ({ page }) => {
@@ -280,104 +282,52 @@ test.describe('404 Page', () => {
 });
 
 test.describe('Responsive Layout', () => {
-  test('header adapts to viewport size', async ({ page, viewport, isMobile }) => {
+  test('header adapts to viewport size', async ({ page, viewport }) => {
     await gotoSettled(page, '/');
 
     const header = page.locator('header');
     await expect(header).toBeVisible();
 
-    if (isMobile) {
-      // Mobile should show hamburger menu
+    // The lg (1024px) breakpoint decides which chrome renders, regardless
+    // of the device descriptor's isMobile flag.
+    if (viewport && viewport.width >= 1024) {
+      const nav = header.locator('nav');
+      await expect(nav.getByText('Tools')).toBeVisible();
+      await expect(nav.getByText('Resources')).toBeVisible();
+    } else {
       await expect(page.getByRole('button', { name: /open menu/i })).toBeVisible();
-    } else if (viewport && viewport.width >= 1024) {
-      // Desktop should show full nav
-      const nav = page.locator('nav');
-      await expect(nav.getByText('Systems')).toBeVisible();
     }
   });
 
-  test('hero CTA buttons stack on mobile', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Mobile only');
+  test('hero CTA is touch-friendly on small screens', async ({ page, viewport }) => {
+    test.skip(!viewport || viewport.width >= 1024, 'Small screens only');
 
     await gotoSettled(page, '/');
 
-    const exploreBtn = page.getByRole('link', { name: /Explore Systems/i });
-    const toolsBtn = page.getByRole('link', { name: /Try Our Tools/i });
-
-    const exploreBox = await exploreBtn.boundingBox();
-    const toolsBox = await toolsBtn.boundingBox();
-
-    // On mobile, buttons should be stacked (tools below explore)
-    expect(toolsBox?.y).toBeGreaterThan(exploreBox?.y ?? 0);
-  });
-
-  test('hero CTA buttons are side by side on desktop', async ({ page, isMobile, viewport }) => {
-    test.skip(isMobile, 'Desktop only');
-    test.skip(!viewport || viewport.width < 640, 'Needs wider viewport');
-
-    await gotoSettled(page, '/');
-
-    const exploreBtn = page.getByRole('link', { name: /Explore Systems/i });
-    const toolsBtn = page.getByRole('link', { name: /Try Our Tools/i });
-
-    const exploreBox = await exploreBtn.boundingBox();
-    const toolsBox = await toolsBtn.boundingBox();
-
-    // On desktop, buttons should be roughly on the same row
-    const yDiff = Math.abs((toolsBox?.y ?? 0) - (exploreBox?.y ?? 0));
-    expect(yDiff).toBeLessThan(50);
+    // With Systems gated off, the hero carries a single CTA; it must still
+    // meet the 44px minimum touch target.
+    const box = await page.getByRole('link', { name: /Try Our Tools/i }).boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 });
 
 test.describe('Cross-Page Navigation Flow', () => {
-  test('complete navigation flow: Home -> Systems -> Home -> Tools -> Character Editor', async ({
-    page,
-    isMobile,
-  }) => {
-    // Start at home
+  test('complete navigation flow: Home -> Tools -> Character Editor', async ({ page }) => {
+    // Start at home. Systems is gated off, so the flow runs through the
+    // enabled pages only, using elements that exist on every viewport. It
+    // ends on the editor: the editor's first-run onboarding overlay may
+    // cover the chrome, so no further clicks are reliable from there.
     await gotoSettled(page, '/');
-    await expect(page).toHaveURL('/');
-
-    // Navigate to Systems via CTA
-    await page.getByRole('link', { name: /Explore Systems/i }).click();
-    await expect(page).toHaveURL('/systems');
-    await expect(page.getByRole('heading', { name: /Systems/i })).toBeVisible();
-
-    // Go back home
-    await page.getByRole('link', { name: /Back to Home/i }).click();
     await expect(page).toHaveURL('/');
 
     // Navigate to Tools via CTA
     await page.getByRole('link', { name: /Try Our Tools/i }).click();
-    await expect(page).toHaveURL('/tools');
-    await expect(page.getByRole('heading', { name: /Tools/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\/?$/);
+    await expect(page.locator('main').getByRole('heading', { name: /Tools/i })).toBeVisible();
 
-    // Go back home
-    await page.getByRole('link', { name: /Back to Home/i }).click();
-    await expect(page).toHaveURL('/');
-
-    // Navigate to Character ROM Editor via nav (desktop) or menu (mobile)
-    if (isMobile) {
-      await page.getByRole('button', { name: /open menu/i }).click();
-      const menu = page.getByRole('dialog', { name: /navigation menu/i });
-      await expect(menu).toBeVisible();
-
-      // Expand Tools section if needed and click Character ROM Editor
-      const charEditorLink = menu.getByRole('link', { name: /Character ROM Editor/i });
-      if (await charEditorLink.isVisible()) {
-        await charEditorLink.click();
-      } else {
-        // May need to expand Tools section first
-        await menu.getByText(/Tools/i).first().click();
-        await menu.getByRole('link', { name: /Character ROM Editor/i }).click();
-      }
-    } else {
-      const toolsButton = page.locator('nav').getByText('Tools').first();
-      await toolsButton.hover();
-      await page.getByRole('link', { name: /Character ROM Editor/i }).click();
-    }
-
-    await expect(page).toHaveURL('/tools/character-rom-editor');
+    // Open the Character ROM Editor from its tool card
+    await page.locator('main').getByRole('link', { name: /Character ROM Editor/i }).first().click();
+    await expect(page).toHaveURL(/\/tools\/character-rom-editor\/?$/);
   });
 });
 
@@ -396,8 +346,10 @@ test.describe('Component Catalog', () => {
     await page.getByRole('searchbox', { name: 'Search components' }).fill('74LS138');
     await page.getByRole('link', { name: /74LS138/ }).click();
 
-    await expect(page).toHaveURL(/\/resources\/components\/74ls138\/?$/);
-    await expect(page.getByRole('heading', { name: '74LS138' })).toBeVisible();
+    // Generous timeout: under `next dev` the slug route compiles on first
+    // hit, which can exceed the default 5s when the suite runs in parallel.
+    await expect(page).toHaveURL(/\/resources\/components\/74ls138\/?$/, { timeout: 20000 });
+    await expect(page.getByRole('heading', { name: '74LS138' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText(/DIP-16 Pinout/i)).toBeVisible();
     await expect(page.getByText(/Unconfirmed/i).first()).toBeVisible();
   });

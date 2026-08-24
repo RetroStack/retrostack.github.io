@@ -85,7 +85,11 @@ test.describe("Binary ROM Editor - Edit View", () => {
     expect(hasEmptyState).toBe(true);
   });
 
-  test("edit page shows status bar with offset", async ({ page }) => {
+  test("edit page shows status bar with offset", async ({ page, viewport }) => {
+    // The status bar exists only in the large-screen editor layout; the
+    // small-screen composition (below lg, 1024px) does not render one.
+    test.skip(!viewport || viewport.width < 1024, "Status bar is large-screen only");
+
     await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Status bar should be present (shows offset)

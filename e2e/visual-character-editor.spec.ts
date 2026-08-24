@@ -28,6 +28,18 @@ import { gotoSettled, settleForScreenshot } from "./support/settle";
  */
 const FIXTURE_SET_ID = "apple-i-chargen";
 
+/**
+ * Wait until the library's first page is fully populated. Seeding the
+ * built-in sets is asynchronous, and a fixed delay races it - the full-page
+ * screenshot height then varies by however many card rows had rendered.
+ * Page one holds exactly 20 cards (the default page size) once settled.
+ */
+async function waitForFullLibraryPage(page: import("@playwright/test").Page): Promise<void> {
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(20, {
+    timeout: 30_000,
+  });
+}
+
 // The tips overlay and onboarding tour both auto-open on a first visit and
 // would otherwise appear in every baseline and block canvas clicks.
 test.beforeEach(async ({ page }) => {
@@ -39,12 +51,15 @@ test.describe("Character Editor Visual Regression - Library", () => {
     await gotoSettled(page, "/tools/character-rom-editor");
     await settleForScreenshot(page);
 
-    // Wait for character sets to load
-    await page.waitForTimeout(1500);
+    // Wait for every page-1 card so full-page height is deterministic
+    await waitForFullLibraryPage(page);
 
     await expect(page).toHaveScreenshot("library-default.png", {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
+      // Full-page capture of the heaviest page; webkit's font wait can
+      // exceed the default 5s under a full-matrix run.
+      timeout: 20_000,
     });
   });
 
@@ -53,12 +68,15 @@ test.describe("Character Editor Visual Regression - Library", () => {
     await gotoSettled(page, "/tools/character-rom-editor");
     await settleForScreenshot(page);
 
-    // Wait for character sets to load
-    await page.waitForTimeout(1500);
+    // Wait for every page-1 card so full-page height is deterministic
+    await waitForFullLibraryPage(page);
 
     await expect(page).toHaveScreenshot("library-mobile.png", {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
+      // Full-page capture of the heaviest page; webkit's font wait can
+      // exceed the default 5s under a full-matrix run.
+      timeout: 20_000,
     });
   });
 
@@ -67,12 +85,15 @@ test.describe("Character Editor Visual Regression - Library", () => {
     await gotoSettled(page, "/tools/character-rom-editor");
     await settleForScreenshot(page);
 
-    // Wait for character sets to load
-    await page.waitForTimeout(1500);
+    // Wait for every page-1 card so full-page height is deterministic
+    await waitForFullLibraryPage(page);
 
     await expect(page).toHaveScreenshot("library-tablet.png", {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
+      // Full-page capture of the heaviest page; webkit's font wait can
+      // exceed the default 5s under a full-matrix run.
+      timeout: 20_000,
     });
   });
 });

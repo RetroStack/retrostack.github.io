@@ -117,7 +117,7 @@ test.describe("Character Editor - Library Pagination", () => {
 
   test("page navigation buttons work correctly", async ({ page }) => {
     // Check if page navigation is visible (only when multiple pages exist)
-    const pageIndicator = page.locator("text=/\\d+\\s*\\/\\s*\\d+/");
+    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
 
     if (await pageIndicator.isVisible({ timeout: 3000 })) {
       // Get current page info
@@ -155,7 +155,7 @@ test.describe("Character Editor - Library Pagination", () => {
   });
 
   test("first and last page buttons work", async ({ page }) => {
-    const pageIndicator = page.locator("text=/\\d+\\s*\\/\\s*\\d+/");
+    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
 
     if (await pageIndicator.isVisible({ timeout: 3000 })) {
       const pageText = await pageIndicator.textContent();
@@ -198,8 +198,9 @@ test.describe("Character Editor - Library Pagination", () => {
   });
 
   test("filters still show correct total count with pagination", async ({ page }) => {
-    // The filter result count should show "Showing X of Y" based on total items
-    const resultCount = page.locator("text=/character set/i");
+    // The filter result count line ("117 character sets"); anchored so the
+    // card descriptions mentioning "character set" don't collide.
+    const resultCount = page.getByText(/^\d+ character sets?$/);
     await expect(resultCount).toBeVisible({ timeout: 5000 });
 
     // Apply a filter (e.g., search)
@@ -221,7 +222,7 @@ test.describe("Character Editor - Library Pagination", () => {
   });
 
   test("page resets to 1 when filters change", async ({ page }) => {
-    const pageIndicator = page.locator("text=/\\d+\\s*\\/\\s*\\d+/");
+    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
 
     if (await pageIndicator.isVisible({ timeout: 3000 })) {
       // Go to page 2 first (if possible)
@@ -267,7 +268,7 @@ test.describe("Character Editor - Library Pagination", () => {
       await page.waitForLoadState("domcontentloaded");
 
       // Page navigation should be hidden (no page indicator when showing all)
-      const pageIndicator = page.locator("text=/\\d+\\s*\\/\\s*\\d+/");
+      const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
       await expect(pageIndicator).not.toBeVisible();
 
       // But page size selector should still be visible
@@ -316,7 +317,7 @@ test.describe("Character Editor - Edit Page", () => {
     await expect(header).toBeVisible();
 
     // Editor canvas area should be visible
-    const canvasArea = page.locator("canvas").first();
+    const canvasArea = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvasArea).toBeVisible({ timeout: 5000 });
   });
 
@@ -357,8 +358,10 @@ test.describe("Character Editor - Edit Page", () => {
   });
 
   test("shows editor canvas with pixel grid", async ({ page }) => {
-    // The main editor canvas should be visible
-    const canvas = page.locator("canvas").first();
+    // The main editor canvas should be visible. Scope to the editor canvas
+    // container: the sidebar renders small thumbnail canvases first in the
+    // DOM, so a bare canvas locator picks up a 26px preview instead.
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
 
     // Canvas should have reasonable dimensions
@@ -370,7 +373,10 @@ test.describe("Character Editor - Edit Page", () => {
 });
 
 test.describe("Character Editor - Character Navigation", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, viewport }) => {
+    // The character grid sidebar moves into a bottom sheet below lg
+    // (1024px); driving it there is a small-screen pass of its own.
+    test.skip(!viewport || viewport.width < 1024, "Sidebar grid is large-screen only");
     await openFirstCharacterSet(page);
   });
 
@@ -400,7 +406,7 @@ test.describe("Character Editor - Character Navigation", () => {
 
   test("navigation updates character index display", async ({ page }) => {
     // Look for character index display in header/footer
-    const indexDisplay = page.locator("text=/\\d+\\s*(of|\\/)\\s*\\d+/i").first();
+    const indexDisplay = page.getByText(/^\d+\s*(of|\/)\s*\d+$/i).first();
 
     if (await indexDisplay.isVisible({ timeout: 2000 })) {
       // Click on a different character
@@ -417,37 +423,34 @@ test.describe("Character Editor - Character Navigation", () => {
 });
 
 test.describe("Character Editor - Keyboard Navigation", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, viewport }) => {
+    // Keyboard navigation drives the sidebar grid, which moves into a
+    // bottom sheet below lg (1024px).
+    test.skip(!viewport || viewport.width < 1024, "Sidebar grid is large-screen only");
     await openFirstCharacterSet(page);
   });
 
   test("arrow keys navigate between characters", async ({ page }) => {
-    // Focus on the sidebar/grid area
-    const sidebar = page.locator('[class*="sidebar"], [class*="Sidebar"]').first();
-    await sidebar.click();
+    // The sidebar's key handler is a React onKeyDown on its container, so
+    // focus must sit inside it. Click the first tile and focus it
+    // explicitly - WebKit does not focus buttons on click.
+    const firstTile = page.locator('[data-grid-index="0"]');
+    await firstTile.click();
+    await firstTile.focus();
+    await expect(firstTile).toHaveAttribute("aria-selected", "true");
 
-    // Get initial selected index
-    const initialSelected = page.locator('[aria-selected="true"]').first();
-    const initialIndex = await initialSelected.getAttribute("data-grid-index");
-
-    // Press arrow right/down to move to next character
+    // Arrow right moves the selection to the next character
     await page.keyboard.press("ArrowRight");
-    await page.waitForLoadState("domcontentloaded");
+    await expect(page.locator('[data-grid-index="1"]')).toHaveAttribute("aria-selected", "true");
 
-    // Check if selection moved (should now select next item)
-    const newSelected = page.locator('[aria-selected="true"]').first();
-    const newIndex = await newSelected.getAttribute("data-grid-index");
-
-    // The index should have changed (or wrapped around)
-    // This verifies keyboard navigation is working
-    if (initialIndex && newIndex) {
-      expect(parseInt(newIndex)).not.toBe(parseInt(initialIndex));
-    }
+    // Arrow left moves it back
+    await page.keyboard.press("ArrowLeft");
+    await expect(firstTile).toHaveAttribute("aria-selected", "true");
   });
 
   test("keyboard shortcuts for undo work", async ({ page }) => {
     // Make a change first by clicking on canvas pixel
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     // Get canvas position
@@ -483,7 +486,7 @@ test.describe("Character Editor - Pixel Editing", () => {
   });
 
   test("clicking on canvas pixel toggles it", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
 
     // Get canvas position
@@ -506,7 +509,7 @@ test.describe("Character Editor - Pixel Editing", () => {
   });
 
   test("drag painting works on canvas", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
 
     const box = await canvas.boundingBox();
@@ -528,7 +531,7 @@ test.describe("Character Editor - Pixel Editing", () => {
   });
 
   test("canvas shows crosshair cursor for interactive mode", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
 
     // Canvas should have crosshair cursor class
@@ -538,7 +541,10 @@ test.describe("Character Editor - Pixel Editing", () => {
 });
 
 test.describe("Character Editor - Transform Operations", () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, viewport }) => {
+    // The transform toolbar sits in the large-screen layout; below lg it
+    // lives behind a bottom-sheet panel.
+    test.skip(!viewport || viewport.width < 1024, "Transform toolbar is large-screen only");
     await openFirstCharacterSet(page);
   });
 
@@ -603,7 +609,7 @@ test.describe("Character Editor - Transform Operations", () => {
 
   test("keyboard shortcut R rotates character", async ({ page }) => {
     // Make sure we have a character with some pixels
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     // Draw something first
@@ -650,7 +656,7 @@ test.describe("Character Editor - Undo/Redo", () => {
 
   test("Ctrl+Z undoes last change", async ({ page }) => {
     // Make a change first
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     const box = await canvas.boundingBox();
@@ -669,7 +675,7 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 
   test("Ctrl+Y redoes undone change", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     const box = await canvas.boundingBox();
@@ -689,7 +695,7 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 
   test("Ctrl+Shift+Z also redoes (alternative)", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     const box = await canvas.boundingBox();
@@ -709,7 +715,7 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 
   test("multiple undo/redo operations work correctly", async ({ page }) => {
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     const box = await canvas.boundingBox();
@@ -738,8 +744,11 @@ test.describe("Character Editor - Undo/Redo", () => {
 });
 
 test.describe("Character Editor - Mobile/Touch Support", () => {
-  test("touch targets are adequately sized on mobile", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "Mobile only test");
+  test("touch targets are adequately sized on mobile", async ({ page, isMobile, viewport }) => {
+    // At 1024px and up the editor renders its large-screen layout with
+    // compact desktop toolbar buttons, so the touch minimum only applies
+    // to the small-screen layout.
+    test.skip(!isMobile || !viewport || viewport.width >= 1024, "Mobile only test");
 
     await openFirstCharacterSet(page);
 
@@ -765,7 +774,7 @@ test.describe("Character Editor - Mobile/Touch Support", () => {
 
     await openFirstCharacterSet(page);
 
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible();
 
     // Canvas should have touch-action set
@@ -778,22 +787,20 @@ test.describe("Character Editor - Responsive Layout", () => {
   test("layout adapts to viewport size", async ({ page, viewport }) => {
     await openFirstCharacterSet(page);
 
-    // On smaller viewports, sidebar might be collapsed or hidden
-    if (viewport && viewport.width < 768) {
-      // Mobile layout - might have different arrangement
-      const canvas = page.locator("canvas").first();
-      await expect(canvas).toBeVisible();
+    // The editor switches to its small-screen layout below lg (1024px),
+    // where the sidebar moves into a bottom sheet.
+    if (viewport && viewport.width >= 1024) {
+      await expect(page.getByTestId("editor-sidebar")).toBeVisible();
     } else {
-      // Desktop layout - sidebar should be visible
-      const sidebar = page.locator('[class*="sidebar"], [class*="Sidebar"]').first();
-      await expect(sidebar).toBeVisible();
+      const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
+      await expect(canvas).toBeVisible();
     }
   });
 
   test("canvas remains interactive at all sizes", async ({ page }) => {
     await openFirstCharacterSet(page);
 
-    const canvas = page.locator("canvas").first();
+    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 5000 });
 
     // Canvas should be clickable regardless of viewport

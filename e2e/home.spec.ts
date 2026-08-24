@@ -7,17 +7,19 @@ test.describe('Home Page', () => {
     await expect(page).toHaveTitle(/RetroStack/);
   });
 
-  test('should have navigation', async ({ page, isMobile }) => {
+  test('should have navigation', async ({ page, viewport }) => {
     await gotoSettled(page, '/');
 
-    if (isMobile) {
-      // On mobile, the hamburger button should be visible
+    // The lg (1024px) breakpoint decides which chrome renders, regardless
+    // of the device descriptor's isMobile flag.
+    if (viewport && viewport.width >= 1024) {
+      // At lg and up, the main navigation should be visible
+      const nav = page.locator('header').locator('nav');
+      await expect(nav.first()).toBeVisible();
+    } else {
+      // Below lg, the hamburger button should be visible
       const hamburger = page.getByRole('button', { name: /open menu/i });
       await expect(hamburger).toBeVisible();
-    } else {
-      // On desktop, the main navigation should be visible
-      const nav = page.locator('nav');
-      await expect(nav.first()).toBeVisible();
     }
   });
 
@@ -28,13 +30,14 @@ test.describe('Home Page', () => {
     const header = page.locator('header');
     await expect(header).toBeVisible();
 
-    // Logo should be visible
-    const logo = page.getByAltText(/RetroStack/i);
+    // Logo should be visible (header-scoped: the hero renders the same alt)
+    const logo = header.getByAltText(/RetroStack/i);
     await expect(logo).toBeVisible();
   });
 
-  test('should have touch-friendly targets on mobile', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Only run on mobile');
+  test('should have touch-friendly targets on mobile', async ({ page, isMobile, viewport }) => {
+    // The hamburger is lg:hidden, so it does not exist at 1024px and up.
+    test.skip(!isMobile || !viewport || viewport.width >= 1024, 'Only run on mobile');
 
     await gotoSettled(page, '/');
 
@@ -47,8 +50,9 @@ test.describe('Home Page', () => {
     expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('mobile menu should open and close', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Only run on mobile');
+  test('mobile menu should open and close', async ({ page, isMobile, viewport }) => {
+    // The hamburger is lg:hidden, so it does not exist at 1024px and up.
+    test.skip(!isMobile || !viewport || viewport.width >= 1024, 'Only run on mobile');
 
     await gotoSettled(page, '/');
 
