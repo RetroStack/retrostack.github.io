@@ -19,14 +19,9 @@
  * MR1, MR2 = Master Reset (both must be high to reset)
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isFallingEdge } from "@/tools/logic/lib/utils";
 
 const PIN_TABLE: DipPinTable = {
@@ -51,21 +46,12 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS490({ x, y, mode, context }: DeviceComponentProps) {
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS490" sublabel="Dual Dec Ctr" />
-  );
-}
-
-export const IC_74LS490_DEFINITION: DeviceDefinition = {
+export const IC_74LS490_DEFINITION = defineDipDevice({
   displayName: "74LS490",
   description: "Dual Decade Counter (16-pin DIP)",
-  isBasic: false,
   category: "74xx-counters",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
+  sublabel: "Dual Dec Ctr",
 
   getInitialState: () => ({
     count1: 0,
@@ -116,8 +102,6 @@ export const IC_74LS490_DEFINITION: DeviceDefinition = {
       state: { count1, count2, prevClk1: clk1, prevClk2: clk2 },
     }];
   },
-
-  Component: Component74LS490,
 
   testCases: {
     sequences: [
@@ -171,4 +155,4 @@ export const IC_74LS490_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+});

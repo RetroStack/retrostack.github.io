@@ -22,14 +22,9 @@
  * MAX/MIN = Terminal count output
  */
 
-import type {
-  DeviceContext,
-  LogicValue,
-  ComputeResults,
-} from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
-import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
 
 const BODY_WIDTH = 60;
@@ -56,29 +51,11 @@ const PIN_TABLE: DipPinTable = {
   ],
 };
 
-function Component74LS191({ x, y, mode, context }: DeviceComponentProps) {
-  const count = context.state.get("count") as number ?? 0;
-
-  return (
-    <DipPackage x={x} y={y} mode={mode} context={context} table={PIN_TABLE} label="74LS191">
-      {mode === "run" && (
-        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-          {count.toString(16).toUpperCase()}
-        </text>
-      )}
-    </DipPackage>
-  );
-}
-
-export const IC_74LS191_DEFINITION: DeviceDefinition = {
+export const IC_74LS191_DEFINITION = defineDipDevice({
   displayName: "74LS191",
   description: "Up/Down 4-Bit Binary Counter (16-pin DIP)",
-  isBasic: false,
   category: "74xx-counters",
-  ttl: true,
-  fanout: 10,
-
-  getLayout: () => dipLayout(PIN_TABLE),
+  table: PIN_TABLE,
 
   getInitialState: () => ({ count: 0, prevClk: false }),
 
@@ -129,8 +106,6 @@ export const IC_74LS191_DEFINITION: DeviceDefinition = {
       state: { count, prevClk: clk },
     }];
   },
-
-  Component: Component74LS191,
 
   testCases: {
     sequences: [
@@ -185,4 +160,15 @@ export const IC_74LS191_DEFINITION: DeviceDefinition = {
       ],
     },
   },
-};
+
+  renderBody: ({ mode, context }) => {
+    const count = context.state.get("count") as number ?? 0;
+    return (
+      mode === "run" && (
+        <text x={BODY_WIDTH / 2} y={8} fill="#22c55e" fontSize={10} fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+          {count.toString(16).toUpperCase()}
+        </text>
+      )
+    );
+  },
+});
