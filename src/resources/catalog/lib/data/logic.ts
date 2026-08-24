@@ -122,7 +122,28 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS00-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT00",
+        "kind": "drop-in",
+        "note": "CMOS with TTL-compatible input thresholds; far lower power"
+      },
+      {
+        "part": "74HC00",
+        "kind": "modern",
+        "note": "CMOS thresholds - fine in all-CMOS designs, marginal when driven by TTL-level highs"
+      },
+      {
+        "part": "74ALS00",
+        "kind": "functional",
+        "note": "faster and lower power than LS, same pinout"
+      },
+      {
+        "part": "7400",
+        "kind": "functional",
+        "note": "original standard-TTL version; more power, similar speed"
+      }
+    ],
     "similarParts": "Similar: 74LS10 (3‑input NAND), 74LS20 (dual 4‑input NAND), 74HC00/74HCT00 (CMOS, faster/lower power)",
     "commonality": "Y",
     "availability": "Digi‑Key, Mouser, Jameco; also very common in assorted logic kits",
@@ -146,6 +167,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -178,7 +214,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS00"
+    "simulatorDeviceId": "74LS00",
+    "howItWorks": "Four independent 2-input NAND gates in one package - the workhorse of TTL design, and the gate every other function can be built from. Each output goes low only when both of its inputs are high; any low input forces the output high.\n\nInside, each LS gate uses a diode-input stage feeding a Schottky-clamped phase splitter and totem-pole output, giving roughly 10 ns propagation delay at 2 mW per gate. Unused inputs should be tied high (directly or through a resistor) rather than left floating: a floating LS input reads high but picks up noise. Classic uses include gating clocks and chip-select decoding, and two cross-coupled gates make an SR latch for switch debouncing.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls01",
@@ -290,7 +366,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS01-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS03",
+        "kind": "functional",
+        "note": "same quad open-collector NAND with a different pinout"
+      },
+      {
+        "part": "74HCT03",
+        "kind": "functional",
+        "note": "open-drain CMOS equivalent ('03 pinout, not '01)"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -313,6 +400,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -345,7 +447,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS01"
+    "simulatorDeviceId": "74LS01",
+    "howItWorks": "The open-collector version of the quad 2-input NAND. Logic is identical to the 74LS00 - output low only when both inputs are high - but the totem-pole pull-up is omitted.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating. The '01 was often used for wired-AND bus lines and interrupt daisy-chains where several sources must be able to assert one line.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls02",
@@ -460,7 +602,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS02-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT02",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs, much lower power"
+      },
+      {
+        "part": "74HC02",
+        "kind": "modern",
+        "note": "CMOS thresholds; use in all-CMOS systems"
+      },
+      {
+        "part": "7402",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS04 (inverters), 74LS32 (OR); 74HC02/74HCT02 CMOS equivalents",
     "commonality": "Y",
     "availability": "Digi‑Key, Mouser; eBay/ali; logic assortments",
@@ -484,6 +642,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -516,7 +689,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS02"
+    "simulatorDeviceId": "74LS02",
+    "howItWorks": "Four independent 2-input NOR gates. Each output is high only when both inputs are low; either input high forces the output low. Note the reversed pin arrangement relative to the '00: outputs sit toward the package corners (1Y on pin 1).\n\nNOR is the natural gate for active-low control logic - combining two active-low enables into an active-high signal, or building SR latches from two cross-coupled gates. LS-family speed and loading match the rest of the series (about 10 ns, fan-out of 20 LS loads).",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A+B)"
+    }
   },
   {
     "slug": "74ls03",
@@ -631,7 +844,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS03-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT03",
+        "kind": "drop-in",
+        "note": "open-drain CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS01",
+        "kind": "functional",
+        "note": "same function, different pinout"
+      },
+      {
+        "part": "74LS00",
+        "kind": "functional",
+        "note": "totem-pole version when wired logic is not needed"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -654,6 +883,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -686,7 +930,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS03"
+    "simulatorDeviceId": "74LS03",
+    "howItWorks": "Quad 2-input NAND with open-collector outputs, pin-compatible with the 74LS00 (unlike the '01, which shuffles the pins). Logic is standard NAND.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls04",
@@ -801,7 +1085,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS04-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT04",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC04",
+        "kind": "modern",
+        "note": "CMOS thresholds; also better as an oscillator amplifier (74HCU04 for unbuffered)"
+      },
+      {
+        "part": "74LS14",
+        "kind": "functional",
+        "note": "Schmitt-trigger inputs - use for slow or noisy edges"
+      }
+    ],
     "similarParts": "Similar: 74LS14 (Schmitt‑trigger inverter for slow edges), 74LS06/07 (open‑collector drivers)",
     "commonality": "Y",
     "availability": "Digi‑Key, Mouser; ubiquitous in kits",
@@ -825,6 +1125,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -857,7 +1172,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS04"
+    "simulatorDeviceId": "74LS04",
+    "howItWorks": "Six independent inverters - the standard TTL NOT gate. Each output is the complement of its input, with about 10 ns delay per stage.\n\nBeyond simple logic inversion, hex inverters earned their keep as cheap analog-adjacent parts: a pair of inverters with a crystal and two resistors makes the classic TTL crystal oscillator, and chains of inverters were used as short delay lines. For clean oscillators and slow input edges prefer the Schmitt-trigger 74LS14, since a plain '04 held in its linear region can oscillate or overheat.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per inverter. Y = /A"
+    }
   },
   {
     "slug": "74ls05",
@@ -972,7 +1315,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS05-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS06",
+        "kind": "functional",
+        "note": "same inverting OC function rated to 30 V, higher sink current"
+      },
+      {
+        "part": "74HCT05",
+        "kind": "drop-in",
+        "note": "open-drain CMOS, TTL-compatible inputs"
+      }
+    ],
     "similarParts": "Similar: 74LS06 (higher‑voltage OC), 74LS04 (totem‑pole output)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; used for wired‑OR and level shifting with pull‑ups",
@@ -996,6 +1350,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1028,7 +1397,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS05"
+    "simulatorDeviceId": "74LS05",
+    "howItWorks": "Hex inverter with open-collector outputs - the '04's logic with the pull-up transistor omitted.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating. Rated to the normal 5.5 V; for driving loads above VCC (lamps, relays, 15 V logic) the higher-voltage 74LS06 is the right part.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per inverter. Y = /A"
+    }
   },
   {
     "slug": "74ls06",
@@ -1143,7 +1540,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS06-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS07",
+        "kind": "functional",
+        "note": "non-inverting version of the same driver"
+      },
+      {
+        "part": "7406",
+        "kind": "drop-in",
+        "note": "standard-TTL original, same ratings"
+      },
+      {
+        "part": "ULN2003",
+        "kind": "modern",
+        "note": "Darlington array when more drive (500 mA) is needed; inverting like the '06"
+      }
+    ],
     "similarParts": "Similar: 74LS07 (non‑inverting OC), 74LS05 (OC inverter)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; handy for relays/LED strings (with resistors)",
@@ -1167,6 +1580,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1199,7 +1627,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS06"
+    "simulatorDeviceId": "74LS06",
+    "howItWorks": "Hex inverting buffer/driver with open-collector outputs rated to 30 V and 40 mA sink - the classic TTL part for driving LEDs, small relays, lamps and higher-voltage logic from a 5 V system.\n\nEach output is a bare NPN collector: it pulls low hard when the input is high, and floats when the input is low. The load (or a pull-up) connects from the output to a supply that may be well above VCC, which is what makes the '06 a level shifter. Expect the low level to sit a few hundred millivolts above ground at high sink currents.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per inverter. Y = /A"
+    }
   },
   {
     "slug": "74ls07",
@@ -1314,7 +1770,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS07-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS06",
+        "kind": "functional",
+        "note": "inverting version of the same driver"
+      },
+      {
+        "part": "7407",
+        "kind": "drop-in",
+        "note": "standard-TTL original, same ratings"
+      },
+      {
+        "part": "74LS17",
+        "kind": "functional",
+        "note": "same function at standard (5.5 V) output rating"
+      }
+    ],
     "similarParts": "Similar: 74LS06 (inverting OC), 74LS125/126 (tri‑state buffers)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -1338,6 +1810,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1370,7 +1857,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS07"
+    "simulatorDeviceId": "74LS07",
+    "howItWorks": "Hex non-inverting buffer/driver with open-collector outputs rated to 30 V and 40 mA sink - the '06 without the inversion. The output transistor pulls low when the input is low, and floats when the input is high, so with a pull-up the output follows the input.\n\nA staple for interfacing: driving indicator LEDs, translating 5 V logic up to 12-15 V rails, and buffering bus lines where wired-AND behaviour is wanted. As with any open-collector part, the high level is only as good as the pull-up you provide.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Per buffer. Y = A"
+    }
   },
   {
     "slug": "74ls08",
@@ -1485,7 +2000,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS08-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT08",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC08",
+        "kind": "modern",
+        "note": "CMOS thresholds"
+      },
+      {
+        "part": "7408",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS11 (3‑input AND), 74LS21 (dual 4‑input AND), 74HC08/74HCT08",
     "commonality": "Y",
     "availability": "Digi‑Key, Mouser; kits",
@@ -1509,6 +2040,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1541,7 +2087,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS08"
+    "simulatorDeviceId": "74LS08",
+    "howItWorks": "Four independent 2-input AND gates. Each output is high only when both inputs are high - NAND followed by an internal inverter, which is why the '08 is a shade slower than the '00.\n\nTypical duty is enable gating: qualifying a clock or write strobe with a select signal without inverting it. In minimised logic ANDs are rarer than NANDs, but where signal polarity must be preserved the '08 keeps designs readable.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = A·B"
+    }
   },
   {
     "slug": "74ls09",
@@ -1656,7 +2242,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS09-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS08",
+        "kind": "functional",
+        "note": "totem-pole version"
+      },
+      {
+        "part": "74HCT09",
+        "kind": "drop-in",
+        "note": "open-drain CMOS, TTL-compatible inputs"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -1679,6 +2276,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1711,7 +2323,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS09"
+    "simulatorDeviceId": "74LS09",
+    "howItWorks": "Quad 2-input AND with open-collector outputs. Same truth table as the '08, but the output can only pull low; a pull-up resistor supplies the high level.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = A·B"
+    }
   },
   {
     "slug": "74ls10",
@@ -1826,7 +2478,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS10-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT10",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS20",
+        "kind": "functional",
+        "note": "dual 4-input NAND when wider terms are needed"
+      },
+      {
+        "part": "7410",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS00 (quad 2‑input NAND), 74LS20 (dual 4‑input NAND)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; kits",
@@ -1850,6 +2518,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -1882,7 +2565,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS10"
+    "simulatorDeviceId": "74LS10",
+    "howItWorks": "Three independent 3-input NAND gates. Output low only when all three inputs are high; any low input forces it high.\n\nThe 3-input NAND is the natural fit for address decoding and qualifying a signal with two enables at once. Unused inputs tie high to preserve the AND term.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A3"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A3)"
+    }
   },
   {
     "slug": "74ls11",
@@ -1997,7 +2708,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS11-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT11",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS10",
+        "kind": "functional",
+        "note": "inverting version; follow with an inverter if needed"
+      }
+    ],
     "similarParts": "Similar: 74LS08 (2‑input AND), 74LS21 (dual 4‑input AND)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; kits",
@@ -2021,6 +2743,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2053,7 +2790,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS11"
+    "simulatorDeviceId": "74LS11",
+    "howItWorks": "Three independent 3-input AND gates - the non-inverting counterpart of the '10. Output high only when all three inputs are high.\n\nUseful where a wide enable must keep its polarity, such as combining three active-high conditions into one strobe.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A3"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Y = A1·…·A3"
+    }
   },
   {
     "slug": "74ls12",
@@ -2162,7 +2927,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS12-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS10",
+        "kind": "functional",
+        "note": "totem-pole version"
+      },
+      {
+        "part": "74HCT12",
+        "kind": "drop-in",
+        "note": "open-drain CMOS where available"
+      }
+    ],
     "similarParts": "Similar: 74LS10 (totem‑pole), OC outputs allow wired‑OR/pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay; occasionally stocked",
@@ -2186,6 +2962,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2218,7 +3009,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS12"
+    "simulatorDeviceId": "74LS12",
+    "howItWorks": "Triple 3-input NAND with open-collector outputs - the '10 with the pull-up stage omitted.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A3"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A3)"
+    }
   },
   {
     "slug": "74ls13",
@@ -2327,7 +3146,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS13-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS132",
+        "kind": "functional",
+        "note": "quad 2-input Schmitt NAND - same conditioning, narrower gates"
+      },
+      {
+        "part": "74HCT13",
+        "kind": "drop-in",
+        "note": "CMOS Schmitt version where available"
+      }
+    ],
     "similarParts": "Similar: 74LS20 (no Schmitt), 74LS132 (Schmitt NAND 2‑input)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -2351,6 +3181,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2383,7 +3228,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS13"
+    "simulatorDeviceId": "74LS13",
+    "howItWorks": "Dual 4-input NAND whose inputs are Schmitt triggers: the switching threshold is higher on rising signals than on falling ones (about 800 mV of hysteresis), so slowly changing or noisy inputs produce one clean output edge instead of chatter.\n\nUse it to square up signals from RC timing networks, long cables or mechanical contacts before they reach edge-sensitive logic. Logic function is a standard 4-input NAND.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A4"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A4)"
+    }
   },
   {
     "slug": "74ls14",
@@ -2498,7 +3371,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS14-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT14",
+        "kind": "drop-in",
+        "note": "CMOS Schmitt inverter, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC14",
+        "kind": "modern",
+        "note": "CMOS thresholds; the standard modern choice"
+      },
+      {
+        "part": "74LS04",
+        "kind": "functional",
+        "note": "plain inverter where edges are already fast and clean"
+      }
+    ],
     "similarParts": "Similar: 74LS04 (plain inverter), 74HC14/74HCT14 CMOS Schmitt",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; very common for debouncing/oscillators",
@@ -2522,6 +3411,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2554,7 +3458,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS14"
+    "simulatorDeviceId": "74LS14",
+    "howItWorks": "Six inverters with Schmitt-trigger inputs. Each input has about 0.8 V of hysteresis: it must rise above roughly 1.6 V to switch low, and fall below roughly 0.8 V to switch back high, so one slow or noisy edge yields exactly one output transition.\n\nThe universal signal-conditioning part: debouncing switches, squaring RC ramps, receiving long-line signals, and building relaxation oscillators (one inverter, one resistor, one capacitor). Wherever an edge is slower than a few hundred nanoseconds, a '14 belongs between it and any clocked logic.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per inverter. Y = /A"
+    }
   },
   {
     "slug": "74ls15",
@@ -2663,7 +3595,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS15-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS11",
+        "kind": "functional",
+        "note": "totem-pole version"
+      }
+    ],
     "similarParts": "Similar: 74LS11 (totem‑pole), OC useful for wired‑AND with pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -2687,6 +3625,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2719,7 +3672,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS15"
+    "simulatorDeviceId": "74LS15",
+    "howItWorks": "Triple 3-input AND with open-collector outputs - the '11's logic minus the internal pull-up.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A3"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Y = A1·…·A3"
+    }
   },
   {
     "slug": "74ls17",
@@ -2828,7 +3809,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS17-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS07",
+        "kind": "drop-in",
+        "note": "same function with 30 V output rating - the more common part"
+      },
+      {
+        "part": "7417",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS07 (OC buffer), 74LS125 (tri‑state)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -2852,6 +3844,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -2884,7 +3891,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS17"
+    "simulatorDeviceId": "74LS17",
+    "howItWorks": "Hex non-inverting buffer with open-collector outputs at standard TTL ratings (5.5 V) - the low-voltage sibling of the 74LS07.\n\nWith a pull-up each output follows its input; without one it can only pull low. Used for wired-AND buses and modest LED/indicator drive where the '07's 30 V rating is unnecessary.",
+    "functionTable": {
+      "inputHeaders": [
+        "A"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Per buffer. Y = A"
+    }
   },
   {
     "slug": "74ls20",
@@ -2999,7 +4034,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS20-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT20",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS30",
+        "kind": "functional",
+        "note": "8-input NAND for wider terms"
+      },
+      {
+        "part": "7420",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS00/74LS10 NAND family; 74HC20/74HCT20",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -3023,6 +4074,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3055,7 +4121,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS20"
+    "simulatorDeviceId": "74LS20",
+    "howItWorks": "Two independent 4-input NAND gates. Output low only when all four inputs are high.\n\nA wide-decode staple: one gate matches a 4-bit pattern (with inverters on the zero bits), two gates and a NOR make compact address decoders. Tie unused inputs high.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A4"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A4)"
+    }
   },
   {
     "slug": "74ls21",
@@ -3170,7 +4264,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS21-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT21",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS20",
+        "kind": "functional",
+        "note": "inverting version"
+      }
+    ],
     "similarParts": "Similar: 74LS08/74LS11 AND family; 74HC21/74HCT21",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -3194,6 +4299,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3226,7 +4346,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS21"
+    "simulatorDeviceId": "74LS21",
+    "howItWorks": "Two independent 4-input AND gates - the non-inverting '20. Output high only when all four inputs are high.\n\nUseful for wide active-high enables and carry/valid trees where polarity must be preserved.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A4"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Y = A1·…·A4"
+    }
   },
   {
     "slug": "74ls22",
@@ -3335,7 +4483,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS22-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS20",
+        "kind": "functional",
+        "note": "totem-pole version"
+      },
+      {
+        "part": "74LS40",
+        "kind": "functional",
+        "note": "open-collector NAND buffer with higher drive"
+      }
+    ],
     "similarParts": "Similar: 74LS20 (totem‑pole outputs), OC outputs allow wired‑OR with pull‑ups",
     "commonality": "N",
     "availability": "Often eBay/surplus; some distributors",
@@ -3359,6 +4518,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3391,7 +4565,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS22"
+    "simulatorDeviceId": "74LS22",
+    "howItWorks": "Dual 4-input NAND with open-collector outputs - the '20 without the totem-pole pull-up.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A4"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A4)"
+    }
   },
   {
     "slug": "74ls24",
@@ -3500,7 +4702,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS24-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS13",
+        "kind": "functional",
+        "note": "the common dual 4-input Schmitt NAND"
+      },
+      {
+        "part": "74LS132",
+        "kind": "functional",
+        "note": "quad 2-input Schmitt NAND"
+      }
+    ],
     "similarParts": "Similar: 74LS20 (no Schmitt), 74LS132 (Schmitt NAND 2‑input)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -3524,6 +4737,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "low",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3555,7 +4778,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "label": "Packages",
         "value": "DIP-14"
       }
-    ]
+    ],
+    "howItWorks": "NAND with Schmitt-trigger inputs, catalogued as the line-receiver variant of the Schmitt NAND family: input hysteresis cleans up slow or noisy transitions before the NAND function is applied.\n\nAn uncommon part - designs almost always used the 74LS13 (dual 4-input) or 74LS132 (quad 2-input) instead, and those remain the practical substitutes."
   },
   {
     "slug": "74ls26",
@@ -3667,7 +4891,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS26-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS03",
+        "kind": "functional",
+        "note": "standard-rating open-collector NAND for 5 V-only systems"
+      },
+      {
+        "part": "74LS06",
+        "kind": "functional",
+        "note": "30 V inverting driver when only inversion is needed"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -3690,6 +4925,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3722,7 +4972,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS26"
+    "simulatorDeviceId": "74LS26",
+    "howItWorks": "Quad 2-input NAND with open-collector outputs rated for higher-voltage interfacing (15 V): NAND logic whose outputs can pull up to a rail above VCC.\n\nUsed to drive MOS logic of the era (which wanted 12-15 V swings) and other above-5 V loads from TTL. The pull-up resistor goes to the higher rail; the gate only ever sinks current.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls27",
@@ -3837,7 +5127,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS27-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT27",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS02",
+        "kind": "functional",
+        "note": "2-input NOR"
+      },
+      {
+        "part": "7427",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS02 (2‑input NOR), 74HC27/74HCT27",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; kits",
@@ -3861,6 +5167,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -3893,7 +5214,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS27"
+    "simulatorDeviceId": "74LS27",
+    "howItWorks": "Three independent 3-input NOR gates. Output high only when all three inputs are low.\n\nThe natural gate for combining active-low signals: three active-low selects NORed together give an active-high 'any asserted'. Also the classic way to detect a zero across three lines.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A3"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "any H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Y = /(A1+…+A3)"
+    }
   },
   {
     "slug": "74ls28",
@@ -4002,7 +5351,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS28-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS02",
+        "kind": "functional",
+        "note": "standard-drive quad NOR"
+      },
+      {
+        "part": "74LS33",
+        "kind": "functional",
+        "note": "open-collector NOR buffer variant"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -4025,6 +5385,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4057,7 +5432,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS28"
+    "simulatorDeviceId": "74LS28",
+    "howItWorks": "Quad 2-input NOR buffer: NOR logic with beefed-up output drive (roughly twice the fan-out of a plain '02), intended for driving long lines, clock trees and heavily loaded control signals.\n\nLogic behaviour is identical to the 74LS02; choose the '28 when the load, not the logic, is the problem.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A+B)"
+    }
   },
   {
     "slug": "74ls30",
@@ -4172,7 +5587,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS30-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT30",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS133",
+        "kind": "functional",
+        "note": "13-input NAND for wider terms"
+      },
+      {
+        "part": "74LS688",
+        "kind": "modern",
+        "note": "8-bit comparator for switch-selectable decode"
+      }
+    ],
     "similarParts": "Similar: 74LS00+glue logic; handy for decode; 74HC30/74HCT30",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -4196,6 +5627,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4228,7 +5674,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS30"
+    "simulatorDeviceId": "74LS30",
+    "howItWorks": "A single 8-input NAND gate. The output is low only when all eight inputs are high - one full byte matched in one gate delay.\n\nThe classic address decoder: run address lines (inverting the ones that should be zero) into the '30 and its output drops exactly on the target page. Tie unused inputs high.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A8"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A8)"
+    }
   },
   {
     "slug": "74ls32",
@@ -4343,7 +5817,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS32-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT32",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC32",
+        "kind": "modern",
+        "note": "CMOS thresholds"
+      },
+      {
+        "part": "7432",
+        "kind": "functional",
+        "note": "standard-TTL original"
+      }
+    ],
     "similarParts": "Similar: 74LS02 (NOR), 74LS08 (AND), 74HC32/74HCT32",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; kits",
@@ -4367,6 +5857,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4399,7 +5904,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS32"
+    "simulatorDeviceId": "74LS32",
+    "howItWorks": "Four independent 2-input OR gates. Each output is high when either (or both) of its inputs is high.\n\nThe everyday gate for combining active-high requests and, in active-low systems, for gating strobes: OR of two active-low signals asserts only when both assert. ",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = A+B"
+    }
   },
   {
     "slug": "74ls33",
@@ -4511,7 +6056,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS33-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS28",
+        "kind": "functional",
+        "note": "totem-pole NOR buffer"
+      },
+      {
+        "part": "74LS02",
+        "kind": "functional",
+        "note": "standard quad NOR"
+      }
+    ],
     "similarParts": "Similar: 74LS02 (totem‑pole), OC allows wired‑OR/pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay; some distributors",
@@ -4535,6 +6091,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4567,7 +6138,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS33"
+    "simulatorDeviceId": "74LS33",
+    "howItWorks": "Quad 2-input NOR buffer with open-collector outputs: the '28's drive strength with a bare-collector output stage.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A+B)"
+    }
   },
   {
     "slug": "74ls37",
@@ -4682,7 +6293,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS37-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS00",
+        "kind": "functional",
+        "note": "standard-drive NAND where the load is light"
+      },
+      {
+        "part": "74LS38",
+        "kind": "functional",
+        "note": "open-collector version of the same buffer"
+      },
+      {
+        "part": "74HCT37",
+        "kind": "drop-in",
+        "note": "CMOS buffer NAND, TTL-compatible inputs"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -4705,6 +6332,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4737,7 +6379,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS37"
+    "simulatorDeviceId": "74LS37",
+    "howItWorks": "Quad 2-input NAND buffer: identical logic to the 74LS00 with roughly double the output drive, for clock distribution, long PCB runs and heavily loaded strobes.\n\nWhen a plain gate's fan-out runs out, the '37 is the drop-in answer without rethinking the logic.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls38",
@@ -4852,7 +6534,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS38-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS37",
+        "kind": "functional",
+        "note": "totem-pole version"
+      },
+      {
+        "part": "74HCT38",
+        "kind": "drop-in",
+        "note": "open-drain CMOS, TTL-compatible inputs"
+      }
+    ],
     "similarParts": "Similar: 74LS00 (totem‑pole), 74LS10 (3‑input)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser; eBay",
@@ -4876,6 +6569,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -4908,7 +6616,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS38"
+    "simulatorDeviceId": "74LS38",
+    "howItWorks": "Quad 2-input NAND buffer with open-collector outputs - the '37's drive with a bare-collector stage, the standard part for driving shared bus lines wired-AND style.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls40",
@@ -5017,7 +6765,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS40-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS20",
+        "kind": "functional",
+        "note": "standard totem-pole dual 4-input NAND"
+      },
+      {
+        "part": "74LS22",
+        "kind": "functional",
+        "note": "standard-drive open-collector version"
+      }
+    ],
     "similarParts": "Similar: 74LS20 (totem‑pole), 74LS22 (OC)",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -5041,6 +6800,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -5073,7 +6847,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS40"
+    "simulatorDeviceId": "74LS40",
+    "howItWorks": "Dual 4-input NAND buffer with open-collector outputs: the '20's logic with buffer-grade drive and a bare-collector output.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A4"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A4)"
+    }
   },
   {
     "slug": "74ls42",
@@ -6365,7 +8167,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS51-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS54",
+        "kind": "functional",
+        "note": "4-wide AOI for bigger sum-of-products terms"
+      },
+      {
+        "part": "74LS00",
+        "kind": "functional",
+        "note": "build the same function from discrete NANDs (slower, more packages)"
+      }
+    ],
     "similarParts": "Similar: 74LS54 (larger AOI), can replace small glue networks",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -6389,6 +8202,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6421,7 +8249,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS51"
+    "simulatorDeviceId": "74LS51",
+    "howItWorks": "AND-OR-INVERT gates: two independent sections, each computing /(AB + CD) (one section takes 3-and-2 inputs on some versions). The AND-OR-INVERT structure is a single TTL stage, so it is as fast as one gate even though it implements two levels of logic.\n\nAOI gates shine at 2:1 multiplexing (Y = /(A·S + B·/S)) and sum-of-products terms straight from Karnaugh maps - one '51 section replaces three discrete gates with less delay.",
+    "functionTable": {
+      "inputHeaders": [
+        "A·B",
+        "C·D"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Per section. Y = /(A·B + C·D); a product term is H when all its inputs are H"
+    }
   },
   {
     "slug": "74ls54",
@@ -6533,7 +8401,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS54-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS51",
+        "kind": "functional",
+        "note": "2-wide AOI for smaller expressions"
+      },
+      {
+        "part": "GAL16V8",
+        "kind": "modern",
+        "note": "programmable logic absorbs arbitrary sum-of-products terms"
+      }
+    ],
     "similarParts": "Similar: 74LS51; reduces parts count in decode logic",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -6557,6 +8436,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -6589,7 +8478,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS54"
+    "simulatorDeviceId": "74LS54",
+    "howItWorks": "A 4-wide AND-OR-INVERT gate: four AND terms (2-3 inputs each) ORed together and inverted, all in one TTL stage - Y = /(AB + CDE + FG + HIJ) style sum-of-products with a single gate delay.\n\nThe direct hardware form of a minimised Boolean expression; one '54 replaces a small forest of NANDs. Unused AND terms must be disabled by tying at least one of their inputs low."
   },
   {
     "slug": "74ls71",
@@ -8879,7 +10769,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS86-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT86",
+        "kind": "drop-in",
+        "note": "CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74HC86",
+        "kind": "modern",
+        "note": "CMOS thresholds"
+      },
+      {
+        "part": "74LS280",
+        "kind": "functional",
+        "note": "9-bit parity generator when that is the actual job"
+      }
+    ],
     "similarParts": "Similar: 74LS266 (XNOR/OC variants), 74HC86/74HCT86",
     "commonality": "Y",
     "availability": "Digi‑Key/Mouser; kits",
@@ -8903,6 +10809,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -8935,7 +10856,56 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS86"
+    "simulatorDeviceId": "74LS86",
+    "howItWorks": "Four independent 2-input exclusive-OR gates: each output is high when its inputs differ.\n\nXOR is TTL's arithmetic gate - it is a one-bit adder without carry, a controllable inverter (one input as data, the other as an invert control), a comparator (output low means equal), and the heart of parity generators and CRC/LFSR chains. The '86 appears in nearly every vintage computer for exactly these jobs.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = A⊕B"
+    }
   },
   {
     "slug": "74ls90",
@@ -11740,7 +13710,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS132-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74HCT132",
+        "kind": "drop-in",
+        "note": "CMOS Schmitt NAND, TTL-compatible inputs"
+      },
+      {
+        "part": "74LS14",
+        "kind": "functional",
+        "note": "hex Schmitt inverter when only inversion is needed"
+      },
+      {
+        "part": "74LS00",
+        "kind": "functional",
+        "note": "plain NAND where inputs are already clean"
+      }
+    ],
     "similarParts": "Similar: 74LS00 (no Schmitt), 74LS14 (Schmitt inverter)",
     "commonality": "M",
     "availability": "Digi‑Key/Mouser",
@@ -11764,6 +13750,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11796,7 +13797,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS132"
+    "simulatorDeviceId": "74LS132",
+    "howItWorks": "Quad 2-input NAND with Schmitt-trigger inputs: NAND logic plus input hysteresis (typically 0.8 V), so slow or noisy edges switch the output exactly once.\n\nThe go-to gate for debouncing switches, receiving signals off ribbon cables, and building simple RC oscillators - one gate, one resistor and one capacitor make a serviceable square-wave source. Where no signal conditioning is needed the plain 74LS00 is cheaper and slightly faster.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "X"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "X",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A·B)"
+    }
   },
   {
     "slug": "74ls133",
@@ -11905,7 +13946,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS133-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS30",
+        "kind": "functional",
+        "note": "8-input NAND when the term fits"
+      },
+      {
+        "part": "74LS688",
+        "kind": "modern",
+        "note": "8-bit comparator decodes an exact address more flexibly"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -11928,6 +13980,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -11962,7 +14029,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS133"
+    "simulatorDeviceId": "74LS133",
+    "howItWorks": "A single 13-input NAND gate in a 16-pin package - the widest AND term in the LS family. The output is low only when all thirteen inputs are high.\n\nIts classic job is address decoding: detect one exact combination across a wide address bus with a single gate delay. Tie unused inputs high so they do not break the term.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A13"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Y = /(A1·…·A13)"
+    }
   },
   {
     "slug": "74ls134",
@@ -12071,7 +14166,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS134-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS133",
+        "kind": "functional",
+        "note": "13-input NAND without the three-state output"
+      }
+    ],
     "commonality": "N",
     "availability": "Check distributors",
     "provenance": {
@@ -12094,6 +14195,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12128,7 +14244,47 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "simulatorDeviceId": "74LS134"
+    "simulatorDeviceId": "74LS134",
+    "howItWorks": "A 12-input NAND gate with a three-state output: an active-low output-enable pin (OE) lets the gate drive a shared bus line, releasing it to high impedance when deasserted.\n\nWith OE low the output behaves as a normal NAND of the twelve inputs; with OE high the output floats regardless of the inputs. A niche part - wide decode straight onto a bus - and correspondingly rare.",
+    "functionTable": {
+      "inputHeaders": [
+        "OE",
+        "A1…A12"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "all H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "any L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "X"
+          ],
+          "outputs": [
+            "Z"
+          ],
+          "note": "high impedance"
+        }
+      ]
+    }
   },
   {
     "slug": "74ls136",
@@ -12243,7 +14399,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS136-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS86",
+        "kind": "functional",
+        "note": "totem-pole XOR - the usual choice"
+      },
+      {
+        "part": "74HCT86",
+        "kind": "modern",
+        "note": "CMOS totem-pole XOR"
+      }
+    ],
     "similarParts": "Similar: 74LS86 (totem‑pole XOR), OC for wired‑OR/pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -12267,6 +14434,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -12299,7 +14481,56 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS136"
+    "simulatorDeviceId": "74LS136",
+    "howItWorks": "Quad 2-input exclusive-OR with open-collector outputs. Each gate's output (through a pull-up) is high when its inputs differ.\n\nThe outputs are open-collector: the gate can only pull its output low, so a pull-up resistor to VCC (typically 1–10 kΩ) is required for a valid high level. Several open-collector outputs may be tied together to form a wired-AND, and the pull-up may go to a voltage other than 5 V for level translation within the output's rating. Open-collector XOR was handy for parity trees feeding a shared line, and for programmable inversion where the output bus is wired-AND.",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = A⊕B"
+    }
   },
   {
     "slug": "74ls137",
@@ -22812,7 +25043,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS260-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS27",
+        "kind": "functional",
+        "note": "triple 3-input NOR for narrower terms"
+      },
+      {
+        "part": "74LS02",
+        "kind": "functional",
+        "note": "quad 2-input NOR"
+      }
+    ],
     "similarParts": "Similar: 74LS02/27 NOR family; used for wide NOR decode",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -22836,6 +25078,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -22868,7 +25125,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS260"
+    "simulatorDeviceId": "74LS260",
+    "howItWorks": "Two independent 5-input NOR gates. Each output is high only when all five of its inputs are low.\n\nWide NOR is the tool for detecting the all-zero state of a bus nibble-and-a-bit, or for combining many active-high error flags into one active-low summary. Unused inputs tie low.",
+    "functionTable": {
+      "inputHeaders": [
+        "A1…A5"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "all L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "any H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        }
+      ],
+      "note": "Y = /(A1+…+A5)"
+    }
   },
   {
     "slug": "74ls261",
@@ -23149,7 +25434,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "url": "https://www.datasheetarchive.com/74LS266-datasheet.html"
       }
     ],
-    "replacements": [],
+    "replacements": [
+      {
+        "part": "74LS86",
+        "kind": "functional",
+        "note": "XOR plus inverter, or use XOR with wired logic inverted"
+      },
+      {
+        "part": "74LS85",
+        "kind": "functional",
+        "note": "magnitude comparator when ordering, not just equality, matters"
+      },
+      {
+        "part": "74LS688",
+        "kind": "modern",
+        "note": "8-bit equality comparator with enable"
+      }
+    ],
     "similarParts": "Similar: 74LS86 (XOR), OC allows wired‑OR with pull‑ups",
     "commonality": "N",
     "availability": "Surplus/eBay",
@@ -23173,6 +25474,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "download-report.json"
+      },
+      "howItWorks": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored TTL reference (verify against datasheet)"
+      },
+      "functionTable": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "hand-authored from standard TTL function tables"
+      },
+      "replacements": {
+        "status": "unconfirmed",
+        "confidence": "medium",
+        "source": "hand-authored replacement guidance"
       }
     },
     "pinout": [
@@ -23205,7 +25521,56 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-14"
       }
     ],
-    "simulatorDeviceId": "74LS266"
+    "simulatorDeviceId": "74LS266",
+    "howItWorks": "Quad 2-input exclusive-NOR (equivalence) with open-collector outputs: each output, through its pull-up, is high when the two inputs are equal.\n\nThe wired-AND trick is the point: tie four '266 outputs together with one pull-up and the line is high only when all four bit pairs match - a 4-bit equality comparator in one package. ",
+    "functionTable": {
+      "inputHeaders": [
+        "A",
+        "B"
+      ],
+      "outputHeaders": [
+        "Y"
+      ],
+      "rows": [
+        {
+          "inputs": [
+            "L",
+            "L"
+          ],
+          "outputs": [
+            "H"
+          ]
+        },
+        {
+          "inputs": [
+            "L",
+            "H"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "L"
+          ],
+          "outputs": [
+            "L"
+          ]
+        },
+        {
+          "inputs": [
+            "H",
+            "H"
+          ],
+          "outputs": [
+            "H"
+          ]
+        }
+      ],
+      "note": "Per gate. Y = /(A⊕B)"
+    }
   },
   {
     "slug": "74ls273",
