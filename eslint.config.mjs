@@ -96,7 +96,7 @@ const IDE_WORKER_MSG =
   "src/tools/ide/lib/core, lib/cpu and lib/types ship in the worker bundle — keep them React-free.";
 
 const CHIPTUNE_AUDIO_MSG =
-  "src/tools/chiptune/lib/audio and lib/model ship in the render worker — keep them React- and DOM-free. " +
+  "src/tools/chiptune/lib/audio, lib/model and worker/ ship in the render worker — keep them React- and DOM-free. " +
   "They must also stay deterministic: the same song has to render identically in playback and in export.";
 
 
@@ -146,7 +146,12 @@ const layering = [
   }),
   workerGuard({
     tool: "chiptune",
-    files: ["src/tools/chiptune/lib/audio/**/*.ts", "src/tools/chiptune/lib/model/**/*.ts", "src/tools/chiptune/lib/theory/**/*.ts"],
+    files: [
+      "src/tools/chiptune/lib/audio/**/*.ts",
+      "src/tools/chiptune/lib/model/**/*.ts",
+      "src/tools/chiptune/lib/theory/**/*.ts",
+      "src/tools/chiptune/worker/**/*.ts",
+    ],
     mainThreadGroups: [
       "@/tools/chiptune/components/*",
       "@/tools/chiptune/views/*",
