@@ -13,6 +13,8 @@ import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
 import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { StorageInitError } from "@/tools/chiptune/lib/storage/storage";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 
 function makeSerialized(name: string, chips: Array<"ay" | "sid"> = ["ay"]): SerializedSong {
   let song = createSong(name);
@@ -61,10 +63,27 @@ function memoryStorage(seed: SerializedSong[] = []): IChiptuneStorage & { record
   return storage;
 }
 
-async function renderLibrary(storage: IChiptuneStorage) {
-  const view = renderHook(() => useChiptuneLibrary({ storage }));
+/** Seeding is off by default here; the tests that care about it turn it on. */
+async function renderLibrary(storage: IChiptuneStorage, options: { seedBuiltins?: boolean } = {}) {
+  const kv = memoryKv();
+  const view = renderHook(() =>
+    useChiptuneLibrary({ storage, kvStorage: kv, seedBuiltins: options.seedBuiltins ?? false }),
+  );
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return view;
+}
+
+function memoryKv(): IKeyValueStorage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
 }
 
 describe("useChiptuneLibrary", () => {
@@ -233,3 +252,40 @@ describe("useChiptuneLibrary", () => {
     expect(result.current.songs).toHaveLength(1);
   });
 });
+
+describe("built-in seeding", () => {
+  it("fills an empty library with the examples, so play has something to press", async () => {
+    const storage = memoryStorage();
+    const { result } = await renderLibrary(storage, { seedBuiltins: true });
+
+    expect(result.current.songs.map((song) => song.name)).toEqual(
+      expect.arrayContaining(builtinSongs().map((song) => song.metadata.name)),
+    );
+    expect(result.current.songs.every((song) => song.isBuiltIn)).toBe(true);
+  });
+
+  it("leaves the user's own songs alone", async () => {
+    const mine = makeSerialized("My Song");
+    const storage = memoryStorage([mine]);
+    const { result } = await renderLibrary(storage, { seedBuiltins: true });
+
+    expect(result.current.songs.map((song) => song.name)).toContain("My Song");
+    expect(storage.records.get(mine.metadata.id)).toEqual(mine);
+  });
+
+  it("does not seed twice for the same version", async () => {
+    const storage = memoryStorage();
+    const kv = memoryKv();
+
+    const first = await seedTwice(storage, kv);
+    expect(first.second.skipped).toBe(true);
+    expect(first.first.written).toBeGreaterThan(0);
+  });
+});
+
+async function seedTwice(storage: IChiptuneStorage, kv: IKeyValueStorage) {
+  const { seedBuiltinSongs } = await import("@/tools/chiptune/lib/content/seed");
+  const first = await seedBuiltinSongs(storage, kv);
+  const second = await seedBuiltinSongs(storage, kv);
+  return { first, second };
+}

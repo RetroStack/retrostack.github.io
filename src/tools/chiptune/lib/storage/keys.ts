@@ -39,5 +39,8 @@ export const CHIPTUNE_STORAGE_KEY_QUALITY = createStorageKey(TOOL_NAME, "quality
 /** Which scope preset the oscilloscope view uses. */
 export const CHIPTUNE_STORAGE_KEY_SCOPE_PRESET = createStorageKey(TOOL_NAME, "scope-preset");
 
+/** Which version of the built-in songs has been seeded into the library. */
+export const CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION = createStorageKey(TOOL_NAME, "builtin-version");
+
 /** Last-used note length and snap division in the piano roll. */
 export const CHIPTUNE_STORAGE_KEY_EDITOR_PREFS = createStorageKey(TOOL_NAME, "editor-prefs");

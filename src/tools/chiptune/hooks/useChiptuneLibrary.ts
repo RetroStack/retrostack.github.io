@@ -7,10 +7,16 @@ import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/stor
 import { toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chiptuneStorage, StorageInitError } from "@/tools/chiptune/lib/storage/storage";
 import { toSongListItem, type SongListItem } from "@/tools/chiptune/lib/library/listItem";
+import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 export interface UseChiptuneLibraryOptions {
   /** Injected for tests; defaults to the shared IndexedDB store. */
   storage?: IChiptuneStorage;
+  /** Where the built-in seed version is remembered. */
+  kvStorage?: IKeyValueStorage;
+  /** Turn off seeding, for tests that want an empty library. */
+  seedBuiltins?: boolean;
 }
 
 export interface UseChiptuneLibraryResult {
@@ -39,6 +45,8 @@ export interface UseChiptuneLibraryResult {
  */
 export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): UseChiptuneLibraryResult {
   const storage = useMemo(() => options.storage ?? chiptuneStorage, [options.storage]);
+  const kvStorage = useMemo(() => options.kvStorage ?? createLocalStorageWrapper(), [options.kvStorage]);
+  const seedBuiltins = options.seedBuiltins !== false;
 
   const [songs, setSongs] = useState<SongListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +59,9 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
     try {
       await storage.initialize();
       setStorageBackend(storage.backend ?? "indexeddb");
+      // Seeding happens before the read, so a first visit shows the examples
+      // rather than an empty library that fills in a moment later.
+      if (seedBuiltins) await seedBuiltinSongs(storage, kvStorage);
       const all = await storage.getAll();
       setSongs(all.map(toSongListItem));
     } catch (caught) {
@@ -67,7 +78,7 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
     } finally {
       setLoading(false);
     }
-  }, [storage]);
+  }, [storage, kvStorage, seedBuiltins]);
 
   useEffect(() => {
     void refresh();
