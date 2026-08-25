@@ -39,6 +39,7 @@ import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
+import { HelpPanel } from "@/tools/chiptune/views/edit/components/HelpPanel";
 import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/components/IssuesPanel";
 import { Mixer } from "@/tools/chiptune/views/edit/components/Mixer";
 import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
@@ -115,6 +116,7 @@ export function Page() {
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Snap off still has to mean *something* to an arrow key, so the keyboard
   // layer falls back to one row — the finest move the model allows.
@@ -482,12 +484,22 @@ export function Page() {
   }, [isReadOnly, save, toast]);
 
   // Space is the transport key everywhere else in music software, and a beginner
-  // will reach for it before they find the toolbar.
+  // will reach for it before they find the toolbar. `?` opens the help, which is
+  // the shortcut the toolbar button already advertises.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+
+      if (event.key === "?") {
+        event.preventDefault();
+        setHelpOpen(true);
+        return;
+      }
+
+      if (event.code !== "Space") return;
       event.preventDefault();
       if (playback.isPlaying) playback.pause();
       else void playback.play();
@@ -524,6 +536,7 @@ export function Page() {
       export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
       saveAs: handleSaveFile,
       share: () => setShareOpen(true),
+      keyboardShortcuts: () => setHelpOpen(true),
     },
     labelOverrides: { saveAs: "Save as file", export: "Export audio" },
     tooltipOverrides: {
@@ -855,6 +868,8 @@ export function Page() {
       />
 
       <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} />
+
+      <HelpPanel isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <AudioDebugHud stats={playback.stats} quality={quality} />
     </>

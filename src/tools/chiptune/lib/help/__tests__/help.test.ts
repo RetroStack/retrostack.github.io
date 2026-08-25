@@ -1,0 +1,119 @@
+import { allTerms, findTerm, GLOSSARY, searchGlossary } from "../glossary";
+import { allShortcuts, forPlatform, MOD, SHORTCUT_GROUPS } from "../shortcuts";
+
+describe("glossary", () => {
+  it("defines every term exactly once", () => {
+    const terms = allTerms().map((entry) => entry.term);
+    expect(new Set(terms).size).toBe(terms.length);
+  });
+
+  it("says where each term lives in the tool", () => {
+    // A definition without a place to look at is half an explanation.
+    const missing = allTerms().filter((entry) => !entry.where.trim());
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps each definition to a couple of sentences", () => {
+    // The brief was one plain sentence each; two is the working limit before it
+    // stops being a glossary and becomes a manual.
+    const tooLong = allTerms().filter((entry) => entry.definition.split(". ").length > 3);
+    expect(tooLong.map((entry) => entry.term)).toEqual([]);
+  });
+
+  it("only cross-references terms it actually defines", () => {
+    // A dangling "see also" is worse than none: it tells a beginner there is
+    // more to read and then does not have it.
+    const dangling = allTerms().flatMap((entry) =>
+      (entry.see ?? []).filter((reference) => !findTerm(reference)).map((reference) => `${entry.term} → ${reference}`),
+    );
+    expect(dangling).toEqual([]);
+  });
+
+  it("never sends a term to itself", () => {
+    const selfReferences = allTerms().filter((entry) => (entry.see ?? []).includes(entry.term));
+    expect(selfReferences.map((entry) => entry.term)).toEqual([]);
+  });
+
+  it("covers every term the plan promised a beginner would need", () => {
+    for (const term of ["Pattern", "Clip", "Voice", "ADSR", "Arpeggio", "PWM", "LFSR", "Ring modulation", "Hard sync"]) {
+      expect(findTerm(term)).toBeDefined();
+    }
+  });
+
+  it("groups terms without leaving a section empty", () => {
+    for (const section of GLOSSARY) {
+      expect(section.entries.length).toBeGreaterThan(0);
+      expect(section.blurb).toBeTruthy();
+    }
+  });
+
+  it("finds a term by name, whatever the case", () => {
+    expect(findTerm("adsr")?.term).toBe("ADSR");
+    expect(findTerm("SID")?.term).toBe("SID");
+  });
+
+  it("searches definitions as well as names", () => {
+    const results = searchGlossary("commodore");
+    expect(results.map((entry) => entry.term)).toContain("SID");
+  });
+
+  it("returns everything for an empty search", () => {
+    expect(searchGlossary("  ")).toHaveLength(allTerms().length);
+  });
+
+  it("returns nothing rather than everything for a term it does not know", () => {
+    expect(searchGlossary("dodecaphony")).toEqual([]);
+  });
+});
+
+describe("shortcuts", () => {
+  it("binds each key combination to one action", () => {
+    // Two entries claiming the same keys means at least one of them is a lie.
+    const keys = allShortcuts().map((entry) => entry.keys);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("gives every entry an action", () => {
+    expect(allShortcuts().filter((entry) => !entry.action.trim())).toEqual([]);
+  });
+
+  it("names no empty group", () => {
+    for (const group of SHORTCUT_GROUPS) {
+      expect(group.shortcuts.length).toBeGreaterThan(0);
+      expect(group.title).toBeTruthy();
+    }
+  });
+
+  it("writes the modifier for the reader's own platform", () => {
+    // A Mac user who reads "Ctrl+Z", tries Ctrl, and gets nothing has been told
+    // something false by the help.
+    expect(forPlatform(`${MOD}+S`, true)).toBe("⌘+S");
+    expect(forPlatform(`${MOD}+S`, false)).toBe("Ctrl+S");
+  });
+
+  it("substitutes every occurrence, not only the first", () => {
+    expect(forPlatform(`${MOD}+C then ${MOD}+V`, false)).toBe("Ctrl+C then Ctrl+V");
+  });
+
+  it("leaves a plain key alone", () => {
+    expect(forPlatform("Space", true)).toBe("Space");
+  });
+
+  it("documents the two keys the editor binds globally", () => {
+    // Space and `?` are the only bindings on `window`; the rest belong to a
+    // focused element, so these two are the ones that must be written down.
+    const keys = allShortcuts().map((entry) => entry.keys);
+
+    expect(keys).toContain("Space");
+    expect(keys).toContain("?");
+  });
+
+  it("documents the piano roll's own key map", () => {
+    const rollKeys = SHORTCUT_GROUPS.find((group) => group.id === "roll-keyboard")!.shortcuts.map((s) => s.keys);
+
+    expect(rollKeys).toContain("↑ ↓");
+    expect(rollKeys).toContain("Shift+← →");
+    expect(rollKeys).toContain("Enter");
+    expect(rollKeys).toContain("Delete");
+  });
+});
