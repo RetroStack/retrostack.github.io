@@ -30,7 +30,7 @@ import nextTs from "eslint-config-next/typescript";
  * It does NOT see dynamic `import()`. The `no-restricted-syntax` rule below
  * covers that; both are needed.
  */
-const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic"];
+const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic", "chiptune"];
 
 const CORE_MSG =
   "src/core/ must not import from src/tools/. Core is shared infrastructure; " +
@@ -49,34 +49,36 @@ const toolPatterns = (tool) => {
 };
 
 /**
- * Worker-bundle guard for the assembly IDE.
+ * Worker-bundle guard.
  *
- * `src/tools/ide/lib/{core,cpu,types}` is imported by the emulator's Web
- * Worker, so a React import or a main-thread module there pulls the whole
- * render tree into the worker bundle. Flat config replaces a rule's options per
- * file rather than merging them, so this block restates the cross-tool patterns
- * from `toolPatterns("ide")` next to its own restrictions instead of relying on
- * the generic layering block above it.
+ * Some trees are imported by a Web Worker, so a React import or a main-thread
+ * module there pulls the whole render tree into the worker bundle. Flat config
+ * replaces a rule's options per file rather than merging them, so each block
+ * restates the cross-tool patterns from `toolPatterns(tool)` next to its own
+ * restrictions instead of relying on the generic layering block above it. Only
+ * `no-restricted-imports` needs restating — `no-restricted-syntax` and
+ * `retrostack/no-parent-imports` are different rules and still apply.
+ *
+ * @param tool - Tool id, used to restate the cross-tool import ban.
+ * @param files - Globs for the tree that ships in the worker.
+ * @param mainThreadGroups - Import groups that only exist on the main thread.
+ * @param message - What to tell someone who imports React into it.
  */
-const WORKER_MSG = "src/tools/ide/lib/core, lib/cpu and lib/types ship in the worker bundle — keep them React-free.";
-const workerGuard = () => {
-  const ide = toolPatterns("ide");
+const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
+  const patterns = toolPatterns(tool);
   return {
-    files: ["src/tools/ide/lib/core/**/*.ts", "src/tools/ide/lib/cpu/**/*.ts", "src/tools/ide/lib/types/**/*.ts"],
+    files,
     rules: {
       "no-restricted-imports": [
         "error",
         {
           paths: [
-            { name: "react", message: WORKER_MSG },
-            { name: "react-dom", message: WORKER_MSG },
+            { name: "react", message },
+            { name: "react-dom", message },
           ],
           patterns: [
-            { group: ide.group, message: toolMsg("ide") },
-            {
-              group: ["@/tools/ide/components/*", "@/tools/ide/store/*", "@/app/*"],
-              message: "src/tools/ide/lib/core must not depend on main-thread UI modules.",
-            },
+            { group: patterns.group, message: toolMsg(tool) },
+            { group: mainThreadGroups, message },
           ],
         },
       ],
@@ -89,6 +91,13 @@ const workerGuard = () => {
     },
   };
 };
+
+const IDE_WORKER_MSG =
+  "src/tools/ide/lib/core, lib/cpu and lib/types ship in the worker bundle — keep them React-free.";
+
+const CHIPTUNE_AUDIO_MSG =
+  "src/tools/chiptune/lib/audio and lib/model ship in the render worker — keep them React- and DOM-free. " +
+  "They must also stay deterministic: the same song has to render identically in playback and in export.";
 
 
 const NON_TOOL_MSG =
@@ -129,7 +138,23 @@ const layering = [
       },
     };
   }),
-  workerGuard(),
+  workerGuard({
+    tool: "ide",
+    files: ["src/tools/ide/lib/core/**/*.ts", "src/tools/ide/lib/cpu/**/*.ts", "src/tools/ide/lib/types/**/*.ts"],
+    mainThreadGroups: ["@/tools/ide/components/*", "@/tools/ide/store/*", "@/app/*"],
+    message: IDE_WORKER_MSG,
+  }),
+  workerGuard({
+    tool: "chiptune",
+    files: ["src/tools/chiptune/lib/audio/**/*.ts", "src/tools/chiptune/lib/model/**/*.ts", "src/tools/chiptune/lib/theory/**/*.ts"],
+    mainThreadGroups: [
+      "@/tools/chiptune/components/*",
+      "@/tools/chiptune/views/*",
+      "@/tools/chiptune/hooks/*",
+      "@/app/*",
+    ],
+    message: CHIPTUNE_AUDIO_MSG,
+  }),
   {
     // Cross-directory imports go through `@/`; same-directory `./name` is fine.
     // `../` is the form that silently breaks when a folder moves, so it warns.
