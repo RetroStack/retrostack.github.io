@@ -33,6 +33,13 @@ interface TrackSpec {
   patternRows?: number;
   /** Bar the track's first clip starts on, for a staggered intro. */
   startBar?: number;
+  /**
+   * Open this track's pattern as a step grid rather than a piano roll.
+   *
+   * A drum track that opens on a keyboard asks a beginner to know which pitch a
+   * kick "is" before they can place one, which is the wrong first question.
+   */
+  drums?: boolean;
 }
 
 const ROWS_PER_BAR = 16;
@@ -60,6 +67,7 @@ function fromSpecs(
     const pattern = createPattern({
       name: spec.name,
       lengthRows: spec.patternRows ?? DEFAULT_PATTERN_ROWS,
+      editorMode: spec.drums ? "drums" : "piano",
     });
     patterns[pattern.id] = pattern;
 
@@ -103,7 +111,7 @@ export const SONG_TEMPLATES: SongTemplate[] = [
     summary: "2 tracks · 16 bars",
     build: (name) =>
       fromSpecs(name, 16, [
-        { chip: "ay", name: "Drums" },
+        { chip: "ay", name: "Drums", drums: true },
         { chip: "ay", name: "Bass" },
       ]),
   },
@@ -118,7 +126,7 @@ export const SONG_TEMPLATES: SongTemplate[] = [
         name,
         32,
         [
-          { chip: "ay", name: "Drums", startBar: 4 },
+          { chip: "ay", name: "Drums", startBar: 4, drums: true },
           { chip: "ay", name: "Bass", startBar: 2 },
           { chip: "ay", name: "Lead", patternRows: 32, startBar: 8 },
           { chip: "sid", name: "Pad", patternRows: 64 },

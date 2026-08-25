@@ -31,6 +31,7 @@ import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
+import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
@@ -43,7 +44,8 @@ import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { triggerDownload } from "@/core/lib/download";
 import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
-import { upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
+import { updatePattern, upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
 import type { Instrument } from "@/tools/chiptune/lib/types";
 import { PianoRoll } from "@/tools/chiptune/views/edit/components/PianoRoll";
@@ -246,6 +248,47 @@ export function Page() {
       setDefaultNoteLength(lengthRows);
     },
     [edit, selectedPattern, defaultInstrumentId],
+  );
+
+  /**
+   * A drum hit names its own instrument.
+   *
+   * Unlike the roll, where a new note inherits whatever the pattern already
+   * uses, each drum lane is a specific sound — a kick placed with the snare's
+   * instrument would be a snare on the kick's row. The preset is copied into
+   * the song the first time it is used, for the same reason choosing one is:
+   * editing a shared constant in place would change every song that used it.
+   */
+  const handleAddDrumHit = useCallback(
+    (startRow: number, pitch: number, lengthRows: number, instrumentId: string) => {
+      if (!selectedPattern) return;
+      edit((current) => {
+        const existing = current.instruments[instrumentId];
+        const withInstrument = existing
+          ? { song: current }
+          : (() => {
+              const preset = findPreset(instrumentId);
+              return preset ? upsertInstrument(current, preset) : { song: current };
+            })();
+
+        return addNote(
+          withInstrument.song,
+          selectedPattern.id,
+          createNote({ startRow, pitch, lengthRows, instrumentId }),
+        );
+      });
+    },
+    [edit, selectedPattern],
+  );
+
+  const auditionDrum = useCallback(
+    (pitch: number, instrumentId: string) => {
+      if (!song || !selectedTrack) return;
+      const instrument = song.instruments[instrumentId] ?? findPreset(instrumentId);
+      if (!instrument) return;
+      playback.audition(pitch, instrument, selectedTrack.chipConfig);
+    },
+    [song, selectedTrack, playback],
   );
 
   const handleMoveNote = useCallback(
@@ -628,6 +671,16 @@ export function Page() {
               pattern={selectedPattern}
               tool={rollTool}
               onToolChange={setRollTool}
+              onEditorModeChange={(mode) =>
+                edit((current) =>
+                  updatePattern(
+                    current,
+                    selectedPattern.id,
+                    { editorMode: mode },
+                    mode === "drums" ? "Switched to drums" : "Switched to notes",
+                  ),
+                )
+              }
               noteLength={defaultNoteLength}
               onNoteLengthChange={setDefaultNoteLength}
               rowsPerBeat={song.tempo.rowsPerBeat}
@@ -638,6 +691,17 @@ export function Page() {
               onKeyHeightIndexChange={setKeyHeightIndex}
               readOnly={isReadOnly}
             />
+            {selectedPattern.editorMode === "drums" ? (
+              <DrumGrid
+                pattern={selectedPattern}
+                tempo={song.tempo}
+                chip={selectedTrack?.chip ?? "ay"}
+                readOnly={isReadOnly}
+                onAddNote={handleAddDrumHit}
+                onEraseNote={handleEraseNote}
+                onAudition={auditionDrum}
+              />
+            ) : (
             <PianoRoll
               pattern={selectedPattern}
               scale={rollScale}
@@ -668,6 +732,7 @@ export function Page() {
               onDragStart={editor.startBatch}
               onDragEnd={editor.endBatch}
             />
+            )}
           </div>
         )}
       </EditorPageLayout>

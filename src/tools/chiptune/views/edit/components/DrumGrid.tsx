@@ -1,0 +1,157 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+
+import {
+  cellKey,
+  DRUM_LANES,
+  DRUM_NOTE_ROWS,
+  drumGridCells,
+  isBarStep,
+  isBeatStep,
+  notesOutsideGrid,
+  stepCount,
+  stepToRow,
+  type DrumLane,
+} from "@/tools/chiptune/lib/drumGrid";
+import type { ChipKind, Note, Pattern, SongTempo } from "@/tools/chiptune/lib/types";
+
+export interface DrumGridProps {
+  pattern: Pattern;
+  tempo: SongTempo;
+  chip: ChipKind;
+  readOnly: boolean;
+  onAddNote: (startRow: number, pitch: number, lengthRows: number, instrumentId: string) => void;
+  onEraseNote: (noteId: string) => void;
+  onAudition: (pitch: number, instrumentId: string) => void;
+}
+
+/**
+ * A drum machine, in place of the piano roll.
+ *
+ * One row per drum, one column per sixteenth, click to toggle — the layout
+ * every drum machine has used since 1980, and the reason it is here is that a
+ * kick is not a pitch. Asking a beginner to know that a kick "is" C-1 before
+ * they can place one is the single most confusing thing in a music tool.
+ *
+ * Buttons rather than a canvas: sixty-four cells is nothing to the DOM, and it
+ * makes the grid keyboard-navigable and screen-reader-legible for free, which
+ * the roll needed a whole parallel layer to achieve.
+ */
+export function DrumGrid({ pattern, tempo, chip, readOnly, onAddNote, onEraseNote, onAudition }: DrumGridProps) {
+  const steps = stepCount(pattern, tempo.rowsPerBeat);
+  const cells = useMemo(() => drumGridCells(pattern, tempo.rowsPerBeat), [pattern, tempo.rowsPerBeat]);
+  const stranded = useMemo(() => notesOutsideGrid(pattern), [pattern]);
+
+  const toggle = useCallback(
+    (lane: DrumLane, step: number, existing: Note | undefined) => {
+      const instrumentId = lane.presets[chip];
+      if (existing) {
+        onEraseNote(existing.id);
+        return;
+      }
+      onAddNote(stepToRow(step, tempo.rowsPerBeat), lane.pitch, DRUM_NOTE_ROWS, instrumentId);
+      onAudition(lane.pitch, instrumentId);
+    },
+    [chip, tempo.rowsPerBeat, onAddNote, onEraseNote, onAudition],
+  );
+
+  return (
+    <div className="flex-1 min-h-0 overflow-auto bg-retro-dark p-3" data-testid="drum-grid">
+      <div className="inline-flex flex-col gap-1">
+        <StepNumbers steps={steps} beatsPerBar={tempo.beatsPerBar} />
+
+        {DRUM_LANES.map((lane) => (
+          <div key={lane.id} className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onAudition(lane.pitch, lane.presets[chip])}
+              className="w-20 flex-shrink-0 text-left text-[10px] text-gray-400 hover:text-retro-cyan transition-colors touch-target"
+              title={`Hear the ${lane.name.toLowerCase()}`}
+            >
+              {lane.name}
+            </button>
+
+            {Array.from({ length: steps }, (_, step) => {
+              const existing = cells.get(cellKey(lane.id, step));
+              return (
+                <StepCell
+                  key={step}
+                  lane={lane}
+                  step={step}
+                  beatsPerBar={tempo.beatsPerBar}
+                  isOn={Boolean(existing)}
+                  disabled={readOnly}
+                  onToggle={() => toggle(lane, step, existing)}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      {stranded.length > 0 && (
+        <p className="mt-4 max-w-md rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-xs text-retro-amber">
+          {stranded.length} note{stranded.length === 1 ? "" : "s"} in this pattern {stranded.length === 1 ? "is" : "are"}{" "}
+          not on a drum sound, so {stranded.length === 1 ? "it is" : "they are"} not shown here. Switch back to the
+          piano roll to see {stranded.length === 1 ? "it" : "them"} — nothing has been lost.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function StepNumbers({ steps, beatsPerBar }: { steps: number; beatsPerBar: number }) {
+  return (
+    <div className="flex items-center gap-1">
+      <span className="w-20 flex-shrink-0" />
+      {Array.from({ length: steps }, (_, step) => (
+        <span
+          key={step}
+          className={`w-7 text-center text-[8px] font-mono ${
+            isBarStep(step, beatsPerBar) ? "text-retro-cyan" : isBeatStep(step) ? "text-gray-400" : "text-gray-600"
+          }`}
+        >
+          {isBeatStep(step) ? step / 4 + 1 : "·"}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function StepCell({
+  lane,
+  step,
+  beatsPerBar,
+  isOn,
+  disabled,
+  onToggle,
+}: {
+  lane: DrumLane;
+  step: number;
+  beatsPerBar: number;
+  isOn: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  // Beats and bars are tinted rather than outlined: at sixteen cells across, a
+  // border per group turns the grid into a ladder.
+  const emphasis = isBarStep(step, beatsPerBar)
+    ? "bg-retro-navy/70"
+    : isBeatStep(step)
+      ? "bg-retro-navy/50"
+      : "bg-retro-navy/25";
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={isOn}
+      aria-label={`${lane.name}, step ${step + 1}`}
+      className={`w-7 h-7 rounded-sm transition-colors disabled:cursor-not-allowed ${
+        isOn ? "bg-retro-cyan hover:bg-retro-cyan/80" : `${emphasis} hover:bg-retro-purple/40`
+      }`}
+    />
+  );
+}

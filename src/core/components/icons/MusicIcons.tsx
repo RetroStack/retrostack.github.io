@@ -79,6 +79,17 @@ export function MetronomeIcon({ className, size, ...props }: IconProps) {
   );
 }
 
+/** A drum, for the step-sequencer mode. */
+export function DrumIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg className={getIconClass(size, className)} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+      <ellipse cx="12" cy="8" rx="8" ry="3.5" strokeWidth={1.5} />
+      <path strokeLinecap="round" strokeWidth={1.5} d="M4 8v8c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V8" />
+      <path strokeLinecap="round" strokeWidth={1.3} d="m6.5 10.5 11 5m0-5-11 5" />
+    </svg>
+  );
+}
+
 /**
  * Square wave — the shape both supported chips actually produce.
  */

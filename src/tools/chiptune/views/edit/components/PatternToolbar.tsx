@@ -2,16 +2,18 @@
 
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 import { PencilIcon, EraserIcon, SelectionIcon } from "@/core/components/icons/DrawingIcons";
+import { DrumIcon, MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ZoomControls } from "@/core/components/ZoomControls";
 import { KEY_HEIGHTS } from "@/tools/chiptune/lib/pianoRollGeometry";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
-import type { Pattern } from "@/tools/chiptune/lib/types";
+import type { Pattern, PatternEditorMode } from "@/tools/chiptune/lib/types";
 
 export interface PatternToolbarProps {
   pattern: Pattern;
   tool: RollTool;
   onToolChange: (tool: RollTool) => void;
+  onEditorModeChange: (mode: PatternEditorMode) => void;
   noteLength: number;
   onNoteLengthChange: (rows: number) => void;
   rowsPerBeat: number;
@@ -38,6 +40,7 @@ export function PatternToolbar({
   pattern,
   tool,
   onToolChange,
+  onEditorModeChange,
   noteLength,
   onNoteLengthChange,
   rowsPerBeat,
@@ -46,6 +49,8 @@ export function PatternToolbar({
   onKeyHeightIndexChange,
   readOnly,
 }: PatternToolbarProps) {
+  const isDrums = pattern.editorMode === "drums";
+
   return (
     <div className="flex items-center gap-2 px-2 py-1 bg-retro-navy/50 border-b border-retro-grid/30">
       <span className="text-[10px] text-gray-400 uppercase tracking-wider">Pattern</span>
@@ -53,6 +58,39 @@ export function PatternToolbar({
 
       <div className="h-8 w-px bg-retro-grid/30 mx-1" />
 
+      {/* Notes or drums, per pattern. Both are the same notes underneath, so
+          switching is free and nothing is converted. */}
+      <div className="flex items-center gap-0.5">
+        <ToolbarButton
+          onClick={() => onEditorModeChange("piano")}
+          tooltip="Notes — a piano roll"
+          ariaLabel="Edit as notes"
+          tooltipPosition="bottom"
+          active={!isDrums}
+          activeColor="cyan"
+          disabled={readOnly}
+        >
+          <MusicNoteIcon className="w-5 h-5" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => onEditorModeChange("drums")}
+          tooltip="Drums — a step grid"
+          ariaLabel="Edit as drums"
+          tooltipPosition="bottom"
+          active={isDrums}
+          activeColor="cyan"
+          disabled={readOnly}
+        >
+          <DrumIcon className="w-5 h-5" />
+        </ToolbarButton>
+      </div>
+
+      <div className="h-8 w-px bg-retro-grid/30 mx-1" />
+
+      {/* Drawing tools and note length belong to the roll; the grid toggles
+          cells and has no tool to choose. */}
+      {!isDrums && (
+        <>
       <div className="flex items-center gap-0.5">
         <ToolbarButton
           onClick={() => onToolChange("draw")}
@@ -105,6 +143,8 @@ export function PatternToolbar({
           className="min-w-[6rem]"
         />
       </label>
+        </>
+      )}
 
       <label className="flex items-center gap-1 text-[10px] text-gray-400">
         Length
@@ -118,7 +158,8 @@ export function PatternToolbar({
         />
       </label>
 
-      <div className="ml-auto">
+      {/* The grid's rows are fixed, so there is no key height to zoom. */}
+      <div className={`ml-auto ${isDrums ? "hidden" : ""}`}>
         <ZoomControls
           zoom={KEY_HEIGHTS[keyHeightIndex]}
           minZoom={KEY_HEIGHTS[0]}

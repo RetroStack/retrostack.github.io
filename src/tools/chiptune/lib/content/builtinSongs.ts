@@ -22,7 +22,7 @@ import { TRACK_COLORS } from "@/tools/chiptune/lib/model/defaults";
 import type { Clip, Instrument, Pattern, Song, Track } from "@/tools/chiptune/lib/types";
 
 /** Version stamp for the built-ins, so a later change can be re-seeded. */
-export const BUILTIN_SONGS_VERSION = 1;
+export const BUILTIN_SONGS_VERSION = 2;
 
 function preset(id: string): Instrument {
   const found = [...AY_PRESETS, ...SID_PRESETS].find((entry) => entry.id === id);
@@ -206,10 +206,15 @@ function neonArcade(): Song {
   const hat = preset("ay-hat-closed");
   const padInstrument = preset("sid-pulse-lead");
 
+  // Written on the drum grid's own pitches — 36 for a kick, 42 for a closed hat,
+  // the General MIDI percussion numbers — so opening this pattern shows the step
+  // sequencer with the beat already in it rather than an empty grid. The hat is
+  // pure noise, so moving it there changes nothing about how it sounds.
   const drums = pattern("Drums", 16, repeat("C-2 . . . . . . . C-2 . . . . . . .", 1), {
     instrumentId: kick.id,
     idPrefix: "na-kick",
-    layers: [{ spec: repeat(". . F#4 .", 4), instrumentId: hat.id, velocity: 0.5 }],
+    editorMode: "drums",
+    layers: [{ spec: repeat(". . F#2 .", 4), instrumentId: hat.id, velocity: 0.5 }],
   });
   drums.id = "neon-drums";
 

@@ -7,6 +7,7 @@
  */
 
 import { BUILTIN_SONGS_VERSION, builtinSongs } from "../builtinSongs";
+import { drumGridCells, notesOutsideGrid } from "@/tools/chiptune/lib/drumGrid";
 import { findSongIssues } from "@/tools/chiptune/lib/model/diagnostics";
 import { resolveSongEndRow, resolveSongTimeline, rowsPerBar } from "@/tools/chiptune/lib/model/arrangement";
 import { validateSong } from "@/tools/chiptune/lib/model/validate";
@@ -29,10 +30,36 @@ function probe(song: Song) {
 
 const songs = builtinSongs();
 
+/**
+ * A stable hash of the songs' musical content.
+ *
+ * Deliberately excludes timestamps, which move on every call and would make the
+ * fingerprint useless. FNV-1a, because this needs to be reproducible and short,
+ * not cryptographic.
+ */
+function fingerprint(all: readonly Song[]): string {
+  const text = JSON.stringify(all, (key, value) => (key === "createdAt" || key === "updatedAt" ? 0 : value));
+
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
 describe("built-in songs", () => {
   it("ships the three the plan calls for, smallest first", () => {
     expect(songs.map((song) => song.metadata.name)).toEqual(["Blip Test", "SID Lullaby", "Neon Arcade"]);
-    expect(BUILTIN_SONGS_VERSION).toBe(1);
+  });
+
+  it("bumps its version whenever the songs change", () => {
+    // The library re-seeds when this number goes up, so an edit that does not
+    // bump it leaves everyone who already visited on the old songs. Pinning the
+    // content's own fingerprint next to the version is what makes that
+    // impossible to forget: change the songs and this fails until you bump it.
+    expect(BUILTIN_SONGS_VERSION).toBe(2);
+    expect(fingerprint(songs)).toBe("87ab57bf");
   });
 
   it.each(songs.map((song) => [song.metadata.name, song] as const))("%s is schema-valid", (_name, song) => {
@@ -107,6 +134,16 @@ describe("Neon Arcade specifically", () => {
 
   it("is laid out in named sections", () => {
     expect(neon.sections.map((section) => section.name)).toEqual(["Intro", "Verse", "Chorus", "Outro"]);
+  });
+
+  it("opens its drum pattern on the step grid, with the beat already in it", () => {
+    // The flagship is where someone meets the drum grid, so an empty one would
+    // waste the introduction — every hit has to land on a lane the grid shows.
+    const drums = neon.patterns["neon-drums"];
+
+    expect(drums.editorMode).toBe("drums");
+    expect(notesOutsideGrid(drums)).toEqual([]);
+    expect(drumGridCells(drums, neon.tempo.rowsPerBeat).size).toBe(drums.notes.length);
   });
 });
 
