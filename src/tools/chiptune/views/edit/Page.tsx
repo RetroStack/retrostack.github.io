@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
@@ -9,14 +9,26 @@ import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { ZoomControls } from "@/core/components/ZoomControls";
 import { AudioDebugHud } from "@/tools/chiptune/components/AudioDebugHud";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
-import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
+import { addTrack, setTempo, updateTrack } from "@/tools/chiptune/lib/model/reducers";
 import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
+import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
+import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
+import {
+  DEFAULT_LANE_HEIGHT,
+  DEFAULT_ZOOM_INDEX,
+  stepZoomIndex,
+  ZOOM_LEVELS,
+  type ArrangementScale,
+} from "@/tools/chiptune/lib/arrangementGeometry";
+import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
+import type { ChipKind, TrackId } from "@/tools/chiptune/lib/types";
 
 /**
  * Chiptune Studio's editor.
@@ -36,6 +48,35 @@ export function Page() {
   const playback = usePlayback(editor.song, { quality });
 
   const { song, isDirty, isReadOnly, save, edit } = editor;
+
+  const [selectedTrackId, setSelectedTrackId] = useState<TrackId | null>(null);
+  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+
+  const scale: ArrangementScale = useMemo(
+    () => ({
+      pixelsPerRow: ZOOM_LEVELS[zoomIndex],
+      laneHeight: DEFAULT_LANE_HEIGHT,
+      rowsPerBar: song ? rowsPerBarOf(song.tempo) : 16,
+    }),
+    [zoomIndex, song],
+  );
+
+  const handleAddTrack = useCallback(
+    (chip: ChipKind) => {
+      edit((current) => {
+        const result = addTrack(current, chip);
+        setSelectedTrackId(result.song.tracks[result.song.tracks.length - 1].id);
+        return result;
+      });
+    },
+    [edit],
+  );
+
+  const handleSelectClip = useCallback((trackId: TrackId, clipId: string) => {
+    setSelectedTrackId(trackId);
+    setSelectedClipId(clipId);
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (isReadOnly) {
@@ -117,6 +158,31 @@ export function Page() {
         unsavedWarningTitle="Leave without saving?"
         unsavedWarningMessage="This song has changes that have not been saved."
         toolbarItems={toolbarItems}
+        leftSidebar={
+          <TrackRail
+            tracks={song.tracks}
+            selectedTrackId={selectedTrackId}
+            laneHeight={DEFAULT_LANE_HEIGHT}
+            onSelect={setSelectedTrackId}
+            onToggleMute={(trackId) =>
+              edit((current) => {
+                const track = current.tracks.find((entry) => entry.id === trackId);
+                return updateTrack(current, trackId, { muted: !track?.muted }, track?.muted ? "Unmuted track" : "Muted track");
+              })
+            }
+            onToggleSolo={(trackId) =>
+              edit((current) => {
+                const track = current.tracks.find((entry) => entry.id === trackId);
+                return updateTrack(current, trackId, { soloed: !track?.soloed }, track?.soloed ? "Unsoloed track" : "Soloed track");
+              })
+            }
+            onAddTrack={handleAddTrack}
+            disabled={isReadOnly}
+          />
+        }
+        leftSidebarWidth="240px"
+        leftSidebarTitle="Tracks"
+        leftSidebarCollapsible
         headerControlsSlot={
           <TransportControls
             isPlaying={playback.isPlaying}
@@ -150,17 +216,35 @@ export function Page() {
               {formatBarBeat(0, song.tempo)} · {song.tempo.bpm} BPM
             </span>
           ),
-          rightSlot: <span className="text-[10px] text-gray-400">{QUALITY_LABELS[quality]}</span>,
+          rightSlot: (
+            <span className="flex items-center gap-2 text-[10px] text-gray-400">
+              <ZoomControls
+                zoom={ZOOM_LEVELS[zoomIndex]}
+                minZoom={ZOOM_LEVELS[0]}
+                maxZoom={ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
+                zoomStep={1}
+                zoomUnit=""
+                onZoomChange={(requested) => setZoomIndex((index) => stepZoomIndex(index, requested))}
+                onZoomToFit={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
+              />
+              {QUALITY_LABELS[quality]}
+            </span>
+          ),
         }}
         responsiveConfig={responsiveConfig}
       >
         {song.tracks.length === 0 ? (
-          <EmptyArrangement
-            onAddAy={() => edit((current) => addTrack(current, "ay"))}
-            onAddSid={() => edit((current) => addTrack(current, "sid"))}
-          />
+          <EmptyArrangement onAddAy={() => handleAddTrack("ay")} onAddSid={() => handleAddTrack("sid")} />
         ) : (
-          <div className="flex-1 min-h-0 bg-retro-dark" />
+          <ArrangementGrid
+            song={song}
+            scale={scale}
+            selectedClipId={selectedClipId}
+            isPlaying={playback.isPlaying}
+            getPositionRow={getPositionRow}
+            onSelectClip={handleSelectClip}
+            onScrub={playback.seekRow}
+          />
         )}
       </EditorPageLayout>
 
