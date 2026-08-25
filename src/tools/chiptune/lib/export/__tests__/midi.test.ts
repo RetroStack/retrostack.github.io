@@ -1,0 +1,254 @@
+import { channelForTrack, encodeMidi, MIDI_PPQ, writeVarLength } from "../midi";
+import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
+import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { addTrack, setTempo, updateTrack } from "@/tools/chiptune/lib/model/reducers";
+
+const neon = builtinSongs().find((song) => song.metadata.name === "Neon Arcade")!;
+const blip = builtinSongs().find((song) => song.metadata.name === "Blip Test")!;
+
+// ---------------------------------------------------------------------------
+// A reader, so the tests assert on a parsed file rather than on byte offsets.
+// ---------------------------------------------------------------------------
+
+interface ParsedEvent {
+  tick: number;
+  status: number;
+  data: number[];
+  /** Present for meta events. */
+  meta?: number;
+  text?: string;
+}
+
+interface ParsedFile {
+  format: number;
+  trackCount: number;
+  division: number;
+  tracks: ParsedEvent[][];
+}
+
+function parseMidi(bytes: Uint8Array): ParsedFile {
+  let at = 0;
+
+  const string = (length: number) => {
+    const value = String.fromCharCode(...bytes.slice(at, at + length));
+    at += length;
+    return value;
+  };
+  const u16 = () => ((bytes[at++] << 8) | bytes[at++]) >>> 0;
+  const u32 = () => ((bytes[at++] << 24) | (bytes[at++] << 16) | (bytes[at++] << 8) | bytes[at++]) >>> 0;
+  const varLength = () => {
+    let value = 0;
+    for (;;) {
+      const byte = bytes[at++];
+      value = (value << 7) | (byte & 0x7f);
+      if ((byte & 0x80) === 0) return value;
+    }
+  };
+
+  expect(string(4)).toBe("MThd");
+  expect(u32()).toBe(6);
+  const format = u16();
+  const trackCount = u16();
+  const division = u16();
+
+  const tracks: ParsedEvent[][] = [];
+  while (at < bytes.length) {
+    expect(string(4)).toBe("MTrk");
+    const length = u32();
+    const end = at + length;
+
+    const events: ParsedEvent[] = [];
+    let tick = 0;
+    let runningStatus = 0;
+
+    while (at < end) {
+      tick += varLength();
+      let status = bytes[at];
+      if (status & 0x80) at++;
+      else status = runningStatus;
+
+      if (status === 0xff) {
+        const meta = bytes[at++];
+        const size = varLength();
+        const data = Array.from(bytes.slice(at, at + size));
+        at += size;
+        events.push({ tick, status, meta, data, text: String.fromCharCode(...data) });
+        continue;
+      }
+
+      runningStatus = status;
+      const size = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 1 : 2;
+      const data = Array.from(bytes.slice(at, at + size));
+      at += size;
+      events.push({ tick, status, data });
+    }
+
+    at = end;
+    tracks.push(events);
+  }
+
+  return { format, trackCount, division, tracks };
+}
+
+const notesOn = (events: ParsedEvent[]) => events.filter((event) => (event.status & 0xf0) === 0x90);
+const notesOff = (events: ParsedEvent[]) => events.filter((event) => (event.status & 0xf0) === 0x80);
+
+// ---------------------------------------------------------------------------
+
+describe("writeVarLength", () => {
+  it.each([
+    [0, [0x00]],
+    [0x40, [0x40]],
+    [0x7f, [0x7f]],
+    [0x80, [0x81, 0x00]],
+    [0x2000, [0xc0, 0x00]],
+    [0x100000, [0xc0, 0x80, 0x00]],
+    [0x0fffffff, [0xff, 0xff, 0xff, 0x7f]],
+  ])("encodes %i the way the spec's own table does", (value, expected) => {
+    expect(writeVarLength(value)).toEqual(expected);
+  });
+});
+
+describe("channelForTrack", () => {
+  it("never puts a melodic part on the drum channel", () => {
+    for (let index = 0; index < 40; index += 1) {
+      expect(channelForTrack(index)).not.toBe(9);
+      expect(channelForTrack(index)).toBeLessThan(16);
+    }
+  });
+
+  it("gives each of the first fifteen tracks its own channel", () => {
+    const channels = Array.from({ length: 15 }, (_, index) => channelForTrack(index));
+    expect(new Set(channels).size).toBe(15);
+  });
+});
+
+describe("encodeMidi", () => {
+  it("writes a format 1 file with a conductor track plus one track per part", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    expect(file.format).toBe(1);
+    expect(file.division).toBe(MIDI_PPQ);
+    expect(file.trackCount).toBe(1 + neon.tracks.length);
+    expect(file.tracks).toHaveLength(1 + neon.tracks.length);
+  });
+
+  it("states the song's tempo, so the file plays at the right speed", () => {
+    const file = parseMidi(encodeMidi(neon));
+    const tempo = file.tracks[0].find((event) => event.meta === 0x51)!;
+
+    const microseconds = (tempo.data[0] << 16) | (tempo.data[1] << 8) | tempo.data[2];
+    expect(Math.round(60_000_000 / microseconds)).toBe(neon.tempo.bpm);
+  });
+
+  it("names the song and each part", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    expect(file.tracks[0].find((event) => event.meta === 0x03)?.text).toBe("Neon Arcade");
+    neon.tracks.forEach((track, index) => {
+      expect(file.tracks[index + 1].find((event) => event.meta === 0x03)?.text).toBe(track.name);
+    });
+  });
+
+  it("ends every track chunk, or the file will not open", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    for (const events of file.tracks) {
+      expect(events[events.length - 1].meta).toBe(0x2f);
+    }
+  });
+
+  it("pairs every note on with a note off", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    for (const events of file.tracks.slice(1)) {
+      expect(notesOn(events)).toHaveLength(notesOff(events).length);
+    }
+  });
+
+  it("expands clip repeats, since that is the part worth exporting", () => {
+    // The arrangement's repeats are resolved onto one timeline, so the file has
+    // far more notes than the patterns contain.
+    const patternNotes = Object.values(neon.patterns).reduce((total, pattern) => total + pattern.notes.length, 0);
+    const file = parseMidi(encodeMidi(neon));
+    const exported = file.tracks.slice(1).reduce((total, events) => total + notesOn(events).length, 0);
+
+    expect(exported).toBeGreaterThan(patternNotes);
+  });
+
+  it("places a note where the song places it", () => {
+    const file = parseMidi(encodeMidi(blip));
+    const events = file.tracks[1];
+    const first = notesOn(events)[0];
+
+    const pattern = Object.values(blip.patterns)[0];
+    const earliest = Math.min(...pattern.notes.map((note) => note.startRow));
+    const ticksPerRow = MIDI_PPQ / blip.tempo.rowsPerBeat;
+
+    expect(first.tick).toBe(Math.round(earliest * ticksPerRow));
+    expect(first.data[0]).toBe(pattern.notes.find((note) => note.startRow === earliest)!.pitch);
+  });
+
+  it("never writes a zero-length note, which players drop", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    for (const events of file.tracks.slice(1)) {
+      const open = new Map<number, number>();
+      for (const event of events) {
+        if ((event.status & 0xf0) === 0x90) open.set(event.data[0], event.tick);
+        else if ((event.status & 0xf0) === 0x80) {
+          const started = open.get(event.data[0]);
+          if (started !== undefined) expect(event.tick).toBeGreaterThan(started);
+          open.delete(event.data[0]);
+        }
+      }
+    }
+  });
+
+  it("releases a note before retriggering it at the same tick", () => {
+    const file = parseMidi(encodeMidi(neon));
+
+    for (const events of file.tracks.slice(1)) {
+      const sameTick = events.filter((event) => event.tick === events[events.length - 2]?.tick);
+      const offIndex = sameTick.findIndex((event) => (event.status & 0xf0) === 0x80);
+      const onIndex = sameTick.findIndex((event) => (event.status & 0xf0) === 0x90);
+      if (offIndex >= 0 && onIndex >= 0) expect(offIndex).toBeLessThan(onIndex);
+    }
+  });
+
+  it("carries level and pan as controllers rather than baking them into velocity", () => {
+    let song = createSong("Mix");
+    song = addTrack(song, "ay").song;
+    const trackId = song.tracks[0].id;
+    song = updateTrack(song, trackId, { volume: 0.5, pan: -1 }).song;
+
+    const events = parseMidi(encodeMidi(song)).tracks[1];
+    const volume = events.find((event) => (event.status & 0xf0) === 0xb0 && event.data[0] === 7);
+    const pan = events.find((event) => (event.status & 0xf0) === 0xb0 && event.data[0] === 10);
+
+    expect(volume?.data[1]).toBe(64);
+    expect(pan?.data[1]).toBe(0);
+  });
+
+  it("keeps parts on separate channels", () => {
+    const file = parseMidi(encodeMidi(neon));
+    const channels = file.tracks.slice(1).map((events) => notesOn(events)[0]?.status & 0x0f);
+
+    expect(new Set(channels).size).toBe(channels.length);
+  });
+
+  it("tracks the tempo when it changes", () => {
+    const file = parseMidi(encodeMidi(setTempo(neon, 90).song));
+    const tempo = file.tracks[0].find((event) => event.meta === 0x51)!;
+    const microseconds = (tempo.data[0] << 16) | (tempo.data[1] << 8) | tempo.data[2];
+
+    expect(Math.round(60_000_000 / microseconds)).toBe(90);
+  });
+
+  it("writes a valid file for a song with no tracks at all", () => {
+    const file = parseMidi(encodeMidi(createSong("Empty")));
+
+    expect(file.trackCount).toBe(1);
+    expect(file.tracks).toHaveLength(1);
+  });
+});

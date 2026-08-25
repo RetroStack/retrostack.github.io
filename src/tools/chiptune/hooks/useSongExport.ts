@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { encodeWavPcm, type WavBitDepth } from "@/core/lib/audio/wav";
 import { triggerDownload } from "@/core/lib/download";
+import { encodeMidi, MIDI_FILE_EXTENSION, MIDI_MIME } from "@/tools/chiptune/lib/export/midi";
 import { RenderCancelled, renderSongInWorker, toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
@@ -40,6 +41,13 @@ export interface UseSongExportResult {
   progress: ExportProgress | null;
   error: string | null;
   exportWav: (song: Song, options?: WavExportOptions) => Promise<void>;
+  /**
+   * Write the arrangement as a Standard MIDI File.
+   *
+   * Synchronous — no audio is rendered — so it has no progress and cannot be
+   * cancelled. It lives here anyway so every export leaves through one door.
+   */
+  exportMidi: (song: Song) => void;
   cancel: () => void;
 }
 
@@ -116,5 +124,17 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
     [createWorker],
   );
 
-  return { isExporting, progress, error, exportWav, cancel };
+  const exportMidi = useCallback((song: Song) => {
+    setError(null);
+    try {
+      const bytes = encodeMidi(song);
+      const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: MIDI_MIME });
+      triggerDownload(blob, toFileName(song.metadata.name, MIDI_FILE_EXTENSION));
+    } catch (caught) {
+      console.error("MIDI export failed:", caught);
+      setError(caught instanceof Error ? caught.message : "MIDI export failed");
+    }
+  }, []);
+
+  return { isExporting, progress, error, exportWav, exportMidi, cancel };
 }

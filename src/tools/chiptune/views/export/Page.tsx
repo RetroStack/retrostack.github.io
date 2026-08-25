@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { estimateWavBytes, type WavBitDepth } from "@/core/lib/audio/wav";
 import { PageLayout } from "@/layout/PageLayout";
 import { EXPORT_SAMPLE_RATE, useSongExport } from "@/tools/chiptune/hooks/useSongExport";
@@ -23,6 +22,21 @@ const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 8, label: "8-bit (period-accurate, noisier)" },
   { value: 24, label: "24-bit (largest)" },
 ];
+
+type ExportFormat = "wav" | "stems" | "midi";
+
+const FORMAT_OPTIONS: { value: ExportFormat; label: string }[] = [
+  { value: "wav", label: "WAV — one audio file" },
+  { value: "stems", label: "WAV stems — one file per track" },
+  { value: "midi", label: "MIDI — the notes, not the sound" },
+];
+
+/** What each format is for, in the terms someone choosing between them needs. */
+const FORMAT_NOTES: Record<ExportFormat, string> = {
+  wav: "Plays anywhere. This is the file to send someone who just wants to hear the song.",
+  stems: "One file per track, for mixing elsewhere. Each is rendered and saved in turn.",
+  midi: "Notes and timing only — none of the chip sound survives. Open it in another program to re-voice the arrangement. The clip repeats are expanded, so the whole song arrives on one timeline.",
+};
 
 /** Rough file size, in a unit a person reads. */
 function formatBytes(bytes: number): string {
@@ -45,9 +59,11 @@ export function Page() {
   const [song, setSong] = useState<Song | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [bitDepth, setBitDepth] = useState<WavBitDepth>(16);
-  const [stems, setStems] = useState(false);
+  const [format, setFormat] = useState<ExportFormat>("wav");
 
-  const { isExporting, progress, error, exportWav, cancel } = useSongExport();
+  const { isExporting, progress, error, exportWav, exportMidi, cancel } = useSongExport();
+  const stems = format === "stems";
+  const isAudio = format === "wav" || format === "stems";
 
   useEffect(() => {
     if (!songId) return;
@@ -86,14 +102,16 @@ export function Page() {
   }, [song, bitDepth, stems]);
 
   const handleExport = useCallback(() => {
-    if (song) void exportWav(song, { bitDepth, stems });
-  }, [song, exportWav, bitDepth, stems]);
+    if (!song) return;
+    if (format === "midi") exportMidi(song);
+    else void exportWav(song, { bitDepth, stems });
+  }, [song, format, exportWav, exportMidi, bitDepth, stems]);
 
   return (
     <PageLayout
-      title="Export Audio"
+      title="Export Song"
       titleColor="amber"
-      description="Render this song to a WAV file, or to one file per track"
+      description="Render this song to audio, or write out the notes for another program"
       backUrl={songId ? `${CHIPTUNE_BASE_PATH}/edit/?id=${songId}` : `${CHIPTUNE_BASE_PATH}/`}
       backText="Back to the studio"
     >
@@ -120,43 +138,47 @@ export function Page() {
           </section>
 
           <section className="card-retro p-6 flex flex-col gap-4">
-            <SingleSelectDropdown
-              ariaLabel="Bit depth"
-              options={BIT_DEPTH_OPTIONS}
-              value={bitDepth}
-              onChange={(value) => setBitDepth(value as WavBitDepth)}
-              numericSort
-            />
-
-            <label className="flex items-center justify-between gap-3 text-sm text-gray-300">
-              <span>
-                One file per track
-                <span className="block text-xs text-gray-400">
-                  Stems, for mixing elsewhere. Each is rendered and saved in turn.
-                </span>
-              </span>
-              <ToggleSwitch
-                checked={stems}
-                onChange={setStems}
-                disabled={isExporting}
-                aria-label="One file per track"
+            <label className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 uppercase tracking-wider">Format</span>
+              <SingleSelectDropdown
+                ariaLabel="Export format"
+                options={FORMAT_OPTIONS}
+                value={format}
+                onChange={setFormat}
               />
             </label>
 
-            {estimate && (
-              <p className="text-xs text-gray-400">
-                About {formatBytes(estimate.total)}
-                {stems && song.tracks.length > 1
-                  ? ` across ${song.tracks.length} files (${formatBytes(estimate.perFile)} each)`
-                  : ""}
-                .
-              </p>
-            )}
+            <p className="text-xs text-gray-400">{FORMAT_NOTES[format]}</p>
 
-            <p className="text-[10px] text-gray-500">
-              Files always render from the start at the {QUALITY_LABELS[EXPORT_QUALITY].toLowerCase()} quality tier,
-              whatever playback is set to — so an export is never a machine&apos;s compromise.
-            </p>
+            {isAudio && (
+              <>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] text-gray-400 uppercase tracking-wider">Bit depth</span>
+                  <SingleSelectDropdown
+                    ariaLabel="Bit depth"
+                    options={BIT_DEPTH_OPTIONS}
+                    value={bitDepth}
+                    onChange={(value) => setBitDepth(value as WavBitDepth)}
+                    numericSort
+                  />
+                </label>
+
+                {estimate && (
+                  <p className="text-xs text-gray-400">
+                    About {formatBytes(estimate.total)}
+                    {stems && song.tracks.length > 1
+                      ? ` across ${song.tracks.length} files (${formatBytes(estimate.perFile)} each)`
+                      : ""}
+                    .
+                  </p>
+                )}
+
+                <p className="text-[10px] text-gray-500">
+                  Files always render from the start at the {QUALITY_LABELS[EXPORT_QUALITY].toLowerCase()} quality
+                  tier, whatever playback is set to — so an export is never a machine&apos;s compromise.
+                </p>
+              </>
+            )}
           </section>
 
           {error && (
@@ -182,7 +204,7 @@ export function Page() {
 
           <div className="flex gap-2">
             <Button onClick={handleExport} variant="amber" disabled={isExporting || song.tracks.length === 0}>
-              {isExporting ? "Rendering…" : stems ? "Export stems" : "Export WAV"}
+              {isExporting ? "Rendering…" : format === "midi" ? "Export MIDI" : stems ? "Export stems" : "Export WAV"}
             </Button>
             {isExporting && (
               <Button onClick={cancel} variant="cyan">
