@@ -1,6 +1,8 @@
 "use client";
 
 import { Tooltip } from "@/core/components/Tooltip";
+import { CHORD_LANE_HEIGHT } from "@/tools/chiptune/views/edit/components/ChordLane";
+import { RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
 import { VOICES_PER_CHIP, type ChipKind, type Track, type TrackId } from "@/tools/chiptune/lib/types";
 import { isAyConfig } from "@/tools/chiptune/lib/types";
 
@@ -16,6 +18,15 @@ export interface TrackRailProps {
   onAddTrack: (chip: ChipKind) => void;
   disabled?: boolean;
 }
+
+/**
+ * How far down the first lane starts, on both sides of the split.
+ *
+ * The chord lane and its border, then the ruler. Named here because the rail
+ * has to reserve exactly the same space, and a rail whose rows do not line up
+ * with the lanes they name is worse than no rail.
+ */
+export const RAIL_HEADER_HEIGHT = CHORD_LANE_HEIGHT + 1 + RULER_HEIGHT;
 
 /** The chip's short name, as it appears on the rail badge. */
 function chipLabel(track: Track): string {
@@ -53,7 +64,13 @@ export function TrackRail({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 border-b border-retro-grid/30 flex items-center justify-between">
+      {/* Sized to the chord lane plus the ruler, so the first row here starts
+          on the same pixel as the first lane of the arrangement. The rail is
+          only useful if its rows line up with the lanes they name. */}
+      <div
+        className="px-3 border-b border-retro-grid/30 flex items-center justify-between flex-shrink-0"
+        style={{ height: RAIL_HEADER_HEIGHT }}
+      >
         <span className="text-sm font-medium text-gray-300">Tracks</span>
         <span className="text-xs text-gray-400 font-mono">{tracks.length}</span>
       </div>

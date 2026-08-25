@@ -92,7 +92,29 @@ export async function selectFirstClip(page: Page): Promise<void> {
  * returns to the start and is in the same place in every shot.
  */
 export async function freezeForScreenshot(page: Page): Promise<void> {
-  const stop = page.getByRole("button", { name: /^Stop$/i });
-  if (await stop.isVisible().catch(() => false)) await stop.click();
+  // Only if it is actually playing. Clicking a transport button leaves the
+  // pointer on it and its tooltip in the shot, so the click is worth avoiding
+  // when there is nothing to stop — which, in a test that never pressed Play,
+  // is always.
+  const playing = page.getByRole("button", { name: "Pause", exact: true });
+  if (await playing.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  }
+
   await page.waitForTimeout(300);
+}
+
+/**
+ * Hide `next dev`'s build indicator.
+ *
+ * It renders a floating badge that says "Compiling…" while a route is being
+ * built, so whether it is in a screenshot depends on how warm the dev server is
+ * — which is exactly the kind of thing that makes a baseline fail at random.
+ */
+export async function hideDevIndicator(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content: "nextjs-portal, [data-nextjs-toast], #__next-build-watcher { display: none !important; }",
+  });
 }

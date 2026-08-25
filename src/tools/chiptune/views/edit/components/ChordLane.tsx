@@ -13,6 +13,8 @@ import type { ChordEvent, ChordQuality, Song } from "@/tools/chiptune/lib/types"
 export interface ChordLaneProps {
   song: Song;
   scale: ArrangementScale;
+  /** The timeline's full width, so the lane scrolls in step with the clips. */
+  width: number;
   readOnly: boolean;
   onAddChord: (startRow: number, lengthRows: number, root: number, quality: ChordQuality) => void;
   onChangeChord: (chordId: string, root: number, quality: ChordQuality) => void;
@@ -23,6 +25,9 @@ export interface ChordLaneProps {
 
 /** The octave a stamped or auditioned chord is voiced in. Middle of the roll. */
 const CHORD_OCTAVE = 4;
+
+/** Height of the lane, shared with the track rail's top spacer. */
+export const CHORD_LANE_HEIGHT = 36;
 
 /**
  * A lane of chords above the arrangement.
@@ -40,6 +45,7 @@ const CHORD_OCTAVE = 4;
 export function ChordLane({
   song,
   scale,
+  width,
   readOnly,
   onAddChord,
   onChangeChord,
@@ -70,43 +76,47 @@ export function ChordLane({
   );
 
   return (
-    <div className="relative border-b border-retro-grid/30 bg-retro-navy/30" data-testid="chord-lane">
-      <div className="flex items-stretch h-9">
-        <div className="w-[240px] flex-shrink-0 flex items-center gap-1 px-3 border-r border-retro-grid/30">
-          <span className="text-[10px] text-gray-400 uppercase tracking-wider flex-1">Chords</span>
-          <button
-            type="button"
-            onClick={() => setPickerFor(pickerFor === "new" ? null : "new")}
-            disabled={readOnly}
-            aria-expanded={pickerFor === "new"}
-            className="p-1 rounded text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors disabled:opacity-40 touch-target"
-            title="Add a chord"
-          >
-            <PlusIcon className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="relative flex-1 overflow-hidden">
-          {chords.length === 0 ? (
-            <p className="absolute inset-0 flex items-center px-3 text-[10px] text-gray-500">
-              Add chords here and the piano roll will show you which notes fit each one.
-            </p>
-          ) : (
-            chords.map((chord) => (
-              <ChordBlock
-                key={chord.id}
-                chord={chord}
-                scale={scale}
-                readOnly={readOnly}
-                isOpen={pickerFor === chord.id}
-                onOpen={() => setPickerFor(pickerFor === chord.id ? null : chord.id)}
-                onRemove={() => onRemoveChord(chord.id)}
-                onAudition={() => audition(chord.root, chord.quality)}
-              />
-            ))
-          )}
-        </div>
+    <div
+      className="relative border-b border-retro-grid/30 bg-retro-navy/30"
+      style={{ width, height: CHORD_LANE_HEIGHT }}
+      data-testid="chord-lane"
+    >
+      {/* The label is `sticky`, not absolute: this lane lives inside the
+          arrangement's own scroll container so the chords stay over the bars
+          they name, and an absolutely positioned label would scroll away with
+          them. */}
+      <div className="sticky left-0 top-0 z-10 inline-flex h-full items-center gap-1 px-2 bg-retro-navy/90 backdrop-blur-sm border-r border-retro-grid/30">
+        <span className="text-[10px] text-gray-400 uppercase tracking-wider">Chords</span>
+        <button
+          type="button"
+          onClick={() => setPickerFor(pickerFor === "new" ? null : "new")}
+          disabled={readOnly}
+          aria-expanded={pickerFor === "new"}
+          className="p-1 rounded text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
+          title="Add a chord"
+        >
+          <PlusIcon className="w-3.5 h-3.5" />
+        </button>
       </div>
+
+      {chords.length === 0 ? (
+        <span className="ml-2 text-[10px] text-gray-500 align-middle">
+          Add chords here and the piano roll will show you which notes fit each one.
+        </span>
+      ) : (
+        chords.map((chord) => (
+          <ChordBlock
+            key={chord.id}
+            chord={chord}
+            scale={scale}
+            readOnly={readOnly}
+            isOpen={pickerFor === chord.id}
+            onOpen={() => setPickerFor(pickerFor === chord.id ? null : chord.id)}
+            onRemove={() => onRemoveChord(chord.id)}
+            onAudition={() => audition(chord.root, chord.quality)}
+          />
+        ))
+      )}
 
       {pickerFor && (
         <ChordPicker song={song} onChoose={choose} onHover={audition} onClose={() => setPickerFor(null)} />
@@ -190,7 +200,7 @@ function ChordPicker({
   const suggested = useMemo(() => (song.key ? commonChords(song.key) : []), [song.key]);
 
   return (
-    <div className="absolute left-[240px] top-full z-30 mt-1 w-[22rem] rounded-lg border border-retro-grid/50 bg-retro-navy p-3 shadow-xl">
+    <div className="absolute left-2 top-full z-40 mt-1 w-[22rem] rounded-lg border border-retro-grid/50 bg-retro-navy p-3 shadow-xl">
       {suggested.length > 0 && !showAll && (
         <>
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-2">Fits this song</p>

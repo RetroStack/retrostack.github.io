@@ -9,7 +9,7 @@
  */
 "use client";
 
-import type { InputHTMLAttributes, ReactNode, Ref } from "react";
+import type { CSSProperties, InputHTMLAttributes, ReactNode, Ref } from "react";
 import { useId } from "react";
 
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> {
@@ -38,11 +38,38 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 }
 
 const ACCENTS: Record<NonNullable<SliderProps["accent"]>, string> = {
-  cyan: "accent-[var(--retro-cyan)]",
-  pink: "accent-[var(--retro-pink)]",
-  amber: "accent-[var(--retro-amber)]",
-  violet: "accent-[var(--retro-violet)]",
+  cyan: "var(--retro-cyan)",
+  pink: "var(--retro-pink)",
+  amber: "var(--retro-amber)",
+  violet: "var(--retro-violet)",
 };
+
+/**
+ * Track and thumb, styled through the pseudo-elements each engine exposes.
+ *
+ * The input's own box is the 44px touch target and is transparent; the visible
+ * 6px bar is the *track* pseudo-element. Styling the input's own background
+ * instead — the obvious first attempt — cannot have both, because `touch-target`
+ * makes the box 44px tall and the bar would be 44px tall with it.
+ */
+const RANGE_CLASSES = [
+  "appearance-none bg-transparent cursor-pointer",
+  "[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full",
+  "[&::-webkit-slider-runnable-track]:bg-[image:var(--slider-fill)]",
+  "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5",
+  "[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--slider-accent)]",
+  "[&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:shadow-[0_0_6px_var(--slider-accent)]",
+  "[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full",
+  "[&::-moz-range-track]:bg-[image:var(--slider-fill)]",
+  "[&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:border-0",
+  "[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[var(--slider-accent)]",
+  "focus-visible:outline-none focus-visible:[&::-webkit-slider-thumb]:ring-2",
+  "focus-visible:[&::-webkit-slider-thumb]:ring-white",
+  "disabled:opacity-40 disabled:cursor-not-allowed",
+].join(" ");
+
+/** Unfilled track colour, matching the app's hairline grid. */
+const TRACK = "rgba(42,42,94,0.5)";
 
 export function Slider({
   value,
@@ -61,6 +88,13 @@ export function Slider({
 }: SliderProps) {
   const id = useId();
   const readout = formatValue ? formatValue(value) : String(value);
+
+  // The filled portion is a hard-stop gradient rather than a second element:
+  // a range input has no child to size, and the track pseudo-element is the
+  // only thing that spans it.
+  const accentColor = ACCENTS[accent];
+  const filled = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  const fill = `linear-gradient(to right, ${accentColor} ${filled}%, ${TRACK} ${filled}%)`;
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
@@ -86,7 +120,8 @@ export function Slider({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className={`w-full h-1.5 rounded-full bg-retro-grid/50 appearance-none cursor-pointer touch-target ${ACCENTS[accent]} disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`w-full h-11 ${RANGE_CLASSES}`}
+        style={{ "--slider-accent": accentColor, "--slider-fill": fill } as CSSProperties}
         aria-valuetext={readout}
       />
     </div>

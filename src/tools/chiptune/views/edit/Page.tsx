@@ -71,12 +71,14 @@ import { addNote, removeNote, setPatternLength, updateNote } from "@/tools/chipt
 import { SNAP_DIVISIONS, snapLabel } from "@/tools/chiptune/lib/clipDrag";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import {
+  arrangementWidth,
   DEFAULT_LANE_HEIGHT,
   DEFAULT_ZOOM_INDEX,
   stepZoomIndex,
   ZOOM_LEVELS,
   type ArrangementScale,
 } from "@/tools/chiptune/lib/arrangementGeometry";
+import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
 import { chordAt, labelOf, snapToHarmony } from "@/tools/chiptune/lib/model/chordTrack";
 import { SCALE_LABELS } from "@/tools/chiptune/lib/theory/scales";
@@ -726,24 +728,16 @@ export function Page() {
           ),
         }}
         responsiveConfig={responsiveConfig}
+        // `ToolContent` centres its children in a row, which is right for a tool
+        // whose content is one canvas and wrong for this one: the chord lane,
+        // the arrangement and the pattern editor are a stack, and centred in a
+        // row they end up side by side and vertically floating.
+        // Tailwind v4 puts the important modifier *after* the utility.
+        contentClassName="flex-col! items-stretch! justify-start!"
       >
         {song.tracks.length === 0 ? (
           <EmptyArrangement onAddAy={() => handleAddTrack("ay")} onAddSid={() => handleAddTrack("sid")} />
         ) : (
-          <>
-          <ChordLane
-            song={song}
-            scale={scale}
-            readOnly={isReadOnly}
-            onAddChord={(startRow, lengthRows, root, quality) =>
-              edit((current) => addChord(current, { startRow, lengthRows, root, quality }))
-            }
-            onChangeChord={(chordId, root, quality) =>
-              edit((current) => updateChord(current, chordId, { root, quality }))
-            }
-            onRemoveChord={(chordId) => edit((current) => removeChord(current, chordId))}
-            onAuditionChord={auditionChord}
-          />
           <ArrangementGrid
             song={song}
             scale={scale}
@@ -758,8 +752,23 @@ export function Page() {
             onDragStart={editor.startBatch}
             onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}
+            chordLane={
+              <ChordLane
+                song={song}
+                scale={scale}
+                width={arrangementWidth(resolveSongEndRow(song), scale)}
+                readOnly={isReadOnly}
+                onAddChord={(startRow, lengthRows, root, quality) =>
+                  edit((current) => addChord(current, { startRow, lengthRows, root, quality }))
+                }
+                onChangeChord={(chordId, root, quality) =>
+                  edit((current) => updateChord(current, chordId, { root, quality }))
+                }
+                onRemoveChord={(chordId) => edit((current) => removeChord(current, chordId))}
+                onAuditionChord={auditionChord}
+              />
+            }
           />
-          </>
         )}
 
         {/* Split pane: arrangement above, the selected clip's notes below. On a
