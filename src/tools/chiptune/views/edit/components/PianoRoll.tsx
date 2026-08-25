@@ -10,18 +10,22 @@ import {
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { isInScale, scalePitchClasses } from "@/tools/chiptune/lib/theory/scales";
-import type { Note, Pattern, SongKey } from "@/tools/chiptune/lib/types";
+import type { Note, Pattern, SongKey, SongTempo } from "@/tools/chiptune/lib/types";
 import { PianoKeys, PIANO_KEYS_WIDTH } from "@/tools/chiptune/views/edit/components/PianoKeys";
 import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
+import { PianoRollNoteList } from "@/tools/chiptune/views/edit/components/PianoRollNoteList";
 import { PianoRollSurface, type RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 
 export interface PianoRollProps {
   pattern: Pattern;
   scale: PianoRollScale;
+  tempo: SongTempo;
   rowsPerBeat: number;
   rowsPerBar: number;
   tool: RollTool;
   snapDivision: number;
+  /** Rows per snap step, for the keyboard layer's arrow keys. */
+  snapRows: number;
   defaultLengthRows: number;
   readOnly: boolean;
   songKey: SongKey | null;
@@ -47,10 +51,12 @@ export interface PianoRollProps {
 export function PianoRoll({
   pattern,
   scale,
+  tempo,
   rowsPerBeat,
   rowsPerBar,
   tool,
   snapDivision,
+  snapRows,
   defaultLengthRows,
   readOnly,
   songKey,
@@ -120,6 +126,24 @@ export function PianoRoll({
           onScrollPitch={onScrollPitch}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
+        />
+
+        {/* Last, so it sits above the surface in the tab order as well as in
+            paint order — the surface is not focusable, so nothing competes. */}
+        <PianoRollNoteList
+          pattern={pattern}
+          scale={scale}
+          tempo={tempo}
+          snapRows={snapRows}
+          defaultLengthRows={defaultLengthRows}
+          readOnly={readOnly}
+          selectedNoteIds={selectedNoteIds}
+          onSelectNotes={onSelectNotes}
+          onAddNote={onAddNote}
+          onMoveNote={onMoveNote}
+          onResizeNote={onResizeNote}
+          onEraseNote={onEraseNote}
+          onAudition={onAudition}
         />
       </div>
     </div>

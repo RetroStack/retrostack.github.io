@@ -106,6 +106,10 @@ export function Page() {
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
+  // Snap off still has to mean *something* to an arrow key, so the keyboard
+  // layer falls back to one row — the finest move the model allows.
+  const snapRows = Math.max(1, snapDivision);
+
   const scale: ArrangementScale = useMemo(
     () => ({
       pixelsPerRow: ZOOM_LEVELS[zoomIndex],
@@ -637,10 +641,12 @@ export function Page() {
             <PianoRoll
               pattern={selectedPattern}
               scale={rollScale}
+              tempo={song.tempo}
               rowsPerBeat={song.tempo.rowsPerBeat}
               rowsPerBar={rowsPerBarOf(song.tempo)}
               tool={rollTool}
               snapDivision={snapDivision}
+              snapRows={snapRows}
               defaultLengthRows={defaultNoteLength}
               readOnly={isReadOnly}
               songKey={song.key}
