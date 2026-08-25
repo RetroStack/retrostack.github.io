@@ -1,0 +1,218 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+import type { HistoryEntry } from "@/core/editor/lib/types";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { useSongAutoSave, type SongAutoSaveData } from "@/tools/chiptune/hooks/useSongAutoSave";
+import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
+import { renameSong } from "@/tools/chiptune/lib/model/reducers";
+import type { IChiptuneStorage } from "@/tools/chiptune/lib/storage/interfaces";
+import { fromSerializedSong, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
+import type { Song } from "@/tools/chiptune/lib/types";
+import type { UseAutoSaveBaseResult } from "@/core/hooks/useAutoSaveBase";
+
+/**
+ * How many undo steps to keep.
+ *
+ * `useHistoryBase` is unlimited by default and stores a full snapshot per entry.
+ * A song is small, but an editing session is thousands of note edits, and an
+ * unbounded stack of whole songs is a leak with a long fuse.
+ */
+export const MAX_HISTORY = 100;
+
+export interface UseSongEditorOptions {
+  songId: string | null;
+  storage?: IChiptuneStorage;
+  kvStorage?: IKeyValueStorage;
+  autoSaveEnabled?: boolean;
+}
+
+export interface UseSongEditorResult {
+  song: Song | null;
+  loading: boolean;
+  error: string | null;
+  isDirty: boolean;
+  isReadOnly: boolean;
+  isSaving: boolean;
+
+  /** Apply a reducer's result, recording its label in the history. */
+  apply: (edit: SongEdit) => void;
+  /** Apply a reducer against the current song without threading it through. */
+  edit: (produce: (song: Song) => SongEdit) => void;
+
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  history: HistoryEntry<Song | null>[];
+  historyIndex: number;
+  jumpToHistory: (index: number) => void;
+  clearHistory: () => void;
+  /** Group a drag into one undo step. */
+  startBatch: () => void;
+  endBatch: (label?: string) => void;
+
+  save: () => Promise<void>;
+  rename: (name: string) => void;
+  autoSave: UseAutoSaveBaseResult<SongAutoSaveData>;
+  /** Adopt a recovered song, replacing what was loaded. */
+  recoverSong: (song: Song) => void;
+}
+
+/**
+ * Editing state for one song.
+ *
+ * Every mutation goes through a labelled reducer, so the shared history slider
+ * reads as a list of things that happened ("Added note C-4", "Moved clip to bar
+ * 9") rather than an opaque row of ticks.
+ */
+export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResult {
+  const storage = useMemo(() => options.storage ?? chiptuneStorage, [options.storage]);
+  const { songId } = options;
+
+  const [loading, setLoading] = useState(songId !== null);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isReadOnly, setIsReadOnly] = useState(false);
+
+  const history = useHistoryBase<Song | null>(null, MAX_HISTORY);
+  const { resetState, setState } = history;
+  const song = history.state;
+
+  /**
+   * The song as it exists in storage.
+   *
+   * Reducers always return a new object, so an identity comparison against this
+   * is an accurate dirty check with no deep compare per keystroke.
+   */
+  const savedRef = useRef<Song | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+
+  useEffect(() => {
+    if (!songId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    void (async () => {
+      try {
+        await storage.initialize();
+        const stored = await storage.getById(songId);
+        if (cancelled) return;
+
+        if (!stored) {
+          setError("That song is no longer in your library.");
+          setLoading(false);
+          return;
+        }
+
+        // `chipsKey` is a storage index, not part of the domain model; dropping
+        // it here keeps the editor from carrying a stale copy around.
+        const loaded = fromSerializedSong(stored);
+        savedRef.current = loaded;
+        resetState(loaded);
+        setIsReadOnly(loaded.metadata.isBuiltIn === true);
+        setIsDirty(false);
+      } catch (caught) {
+        if (!cancelled) setError(caught instanceof Error ? caught.message : "Could not open that song.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [songId, storage, resetState]);
+
+  const apply = useCallback(
+    (edit: SongEdit) => {
+      setState(edit.song, edit.label);
+      setIsDirty(edit.song !== savedRef.current);
+    },
+    [setState],
+  );
+
+  const edit = useCallback(
+    (produce: (song: Song) => SongEdit) => {
+      if (!song) return;
+      apply(produce(song));
+    },
+    [song, apply],
+  );
+
+  const rename = useCallback((name: string) => edit((current) => renameSong(current, name)), [edit]);
+
+  const autoSave = useSongAutoSave({
+    songId,
+    song,
+    isDirty,
+    enabled: options.autoSaveEnabled !== false && !isReadOnly,
+    kvStorage: options.kvStorage,
+  });
+
+  const { clearAutoSave } = autoSave;
+
+  const save = useCallback(async () => {
+    if (!song || isReadOnly) return;
+    setIsSaving(true);
+    try {
+      const stamped: Song = { ...song, metadata: { ...song.metadata, updatedAt: Date.now() } };
+      await storage.save(toSerializedSong(stamped));
+      savedRef.current = stamped;
+      // Replace the present entry rather than adding one: saving is not an edit,
+      // and an undo past it should still reach the edit before the save.
+      setState(stamped, "Saved");
+      setIsDirty(false);
+      clearAutoSave();
+    } finally {
+      setIsSaving(false);
+    }
+  }, [song, isReadOnly, storage, setState, clearAutoSave]);
+
+  const recoverSong = useCallback(
+    (recovered: Song) => {
+      resetState(recovered);
+      setIsDirty(true);
+    },
+    [resetState],
+  );
+
+  // Undo and redo move the song back to a different object, so the dirty flag
+  // has to follow them rather than being set only where edits are applied.
+  useEffect(() => {
+    setIsDirty(song !== null && song !== savedRef.current);
+  }, [song]);
+
+  return {
+    song,
+    loading,
+    error,
+    isDirty,
+    isReadOnly,
+    isSaving,
+    apply,
+    edit,
+    undo: history.undo,
+    redo: history.redo,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    history: history.history,
+    historyIndex: history.historyIndex,
+    jumpToHistory: history.jumpToHistory,
+    clearHistory: history.clearHistory,
+    startBatch: history.startBatch,
+    endBatch: history.endBatch,
+    save,
+    rename,
+    autoSave,
+    recoverSong,
+  };
+}

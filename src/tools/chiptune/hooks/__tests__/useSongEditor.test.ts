@@ -1,0 +1,231 @@
+/**
+ * The song editor's state.
+ *
+ * What matters here is that every edit is labelled for the history slider, that
+ * the dirty flag follows undo and redo rather than only edits, and that a
+ * built-in cannot be written over.
+ */
+
+import { act, renderHook, waitFor } from "@testing-library/react";
+
+import { useSongEditor, MAX_HISTORY } from "@/tools/chiptune/hooks/useSongEditor";
+import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
+import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+
+function memoryKv(): IKeyValueStorage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+function memoryStorage(seed: SerializedSong[] = []) {
+  const records = new Map(seed.map((song) => [song.metadata.id, song]));
+  const storage = {
+    records,
+    initialize: async () => {},
+    getAll: async () => [...records.values()],
+    getById: async (id: string) => records.get(id) ?? null,
+    save: async (song: SerializedSong) => {
+      records.set(song.metadata.id, song);
+      return song.metadata.id;
+    },
+    saveAs: async (song: SerializedSong, name: string) => {
+      const id = `${song.metadata.id}-copy`;
+      records.set(id, { ...song, metadata: { ...song.metadata, id, name } });
+      return id;
+    },
+    delete: async (id: string) => {
+      records.delete(id);
+    },
+    clear: async () => records.clear(),
+    togglePinned: async () => false,
+    nameExists: async () => false,
+    count: async () => records.size,
+    isEmpty: async () => records.size === 0,
+    search: async () => [],
+    getAvailableChipKeys: async () => [],
+  };
+  return storage as IChiptuneStorage & { records: Map<string, SerializedSong> };
+}
+
+async function openEditor(seedSong = toSerializedSong(createSong("Neon Arcade"))) {
+  const storage = memoryStorage([seedSong]);
+  const view = renderHook(() =>
+    useSongEditor({ songId: seedSong.metadata.id, storage, kvStorage: memoryKv() }),
+  );
+  await waitFor(() => expect(view.result.current.loading).toBe(false));
+  return { ...view, storage, seedSong };
+}
+
+describe("loading", () => {
+  it("opens the stored song without its storage index", async () => {
+    const { result } = await openEditor();
+
+    expect(result.current.song?.metadata.name).toBe("Neon Arcade");
+    expect(result.current.song).not.toHaveProperty("chipsKey");
+    expect(result.current.isDirty).toBe(false);
+    expect(result.current.error).toBeNull();
+  });
+
+  it("says so when the song has been deleted from another tab", async () => {
+    const storage = memoryStorage();
+    const { result } = renderHook(() => useSongEditor({ songId: "gone", storage, kvStorage: memoryKv() }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe("That song is no longer in your library.");
+    expect(result.current.song).toBeNull();
+  });
+
+  it("marks a built-in read-only", async () => {
+    const builtIn = toSerializedSong(createSong("Blip Test"));
+    builtIn.metadata.isBuiltIn = true;
+    const { result } = await openEditor(builtIn);
+
+    expect(result.current.isReadOnly).toBe(true);
+  });
+
+  it("waits for no song at all when opened without an id", async () => {
+    const storage = memoryStorage();
+    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage: memoryKv() }));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.song).toBeNull();
+  });
+});
+
+describe("editing", () => {
+  it("records the reducer's label so the history slider reads as events", async () => {
+    const { result } = await openEditor();
+
+    act(() => result.current.edit((song) => addTrack(song, "ay")));
+
+    expect(result.current.history[result.current.historyIndex].label).toContain("track");
+    expect(result.current.song?.tracks).toHaveLength(1);
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it("undoes and redoes an edit", async () => {
+    const { result } = await openEditor();
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    expect(result.current.song?.tempo.bpm).toBe(90);
+
+    act(() => result.current.undo());
+    expect(result.current.song?.tempo.bpm).toBe(120);
+    expect(result.current.canRedo).toBe(true);
+
+    act(() => result.current.redo());
+    expect(result.current.song?.tempo.bpm).toBe(90);
+  });
+
+  it("clears the dirty flag when undo lands back on the saved song", async () => {
+    const { result } = await openEditor();
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    await waitFor(() => expect(result.current.isDirty).toBe(true));
+
+    act(() => result.current.undo());
+    await waitFor(() => expect(result.current.isDirty).toBe(false));
+  });
+
+  it("groups a drag into one undo step", async () => {
+    const { result } = await openEditor();
+    const before = result.current.historyIndex;
+
+    act(() => {
+      result.current.startBatch();
+      result.current.edit((song) => setTempo(song, 100));
+    });
+    act(() => {
+      result.current.edit((song) => setTempo(song, 110));
+      result.current.endBatch("Dragged tempo");
+    });
+
+    expect(result.current.song?.tempo.bpm).toBe(110);
+    expect(result.current.historyIndex).toBe(before + 1);
+  });
+
+  it("does nothing when asked to edit before a song has loaded", () => {
+    const storage = memoryStorage();
+    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage: memoryKv() }));
+
+    expect(() => act(() => result.current.edit((song) => setTempo(song, 90)))).not.toThrow();
+  });
+
+  it("caps the undo stack, since each entry is a whole song", () => {
+    expect(MAX_HISTORY).toBe(100);
+  });
+});
+
+describe("saving", () => {
+  it("writes the song back and stamps it modified", async () => {
+    const { result, storage, seedSong } = await openEditor();
+    const before = seedSong.metadata.updatedAt;
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    const stored = storage.records.get(seedSong.metadata.id);
+    expect(stored?.tempo.bpm).toBe(90);
+    expect(stored?.metadata.updatedAt).toBeGreaterThanOrEqual(before);
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("re-derives the chip index on save, so the library filter stays true", async () => {
+    const { result, storage, seedSong } = await openEditor();
+
+    act(() => result.current.edit((song) => addTrack(song, "sid")));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(storage.records.get(seedSong.metadata.id)?.chipsKey).toBe("sid");
+  });
+
+  it("refuses to overwrite a built-in", async () => {
+    const builtIn = toSerializedSong(createSong("Blip Test"));
+    builtIn.metadata.isBuiltIn = true;
+    const { result, storage } = await openEditor(builtIn);
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(storage.records.get(builtIn.metadata.id)?.tempo.bpm).toBe(120);
+  });
+
+  it("renames through the same labelled path as any other edit", async () => {
+    const { result } = await openEditor();
+
+    act(() => result.current.rename("SID Lullaby"));
+
+    expect(result.current.song?.metadata.name).toBe("SID Lullaby");
+    expect(result.current.isDirty).toBe(true);
+  });
+});
+
+describe("recovery", () => {
+  it("adopts a recovered song and treats it as unsaved work", async () => {
+    const { result } = await openEditor();
+    const recovered = setTempo(createSong("Neon Arcade"), 200).song;
+
+    act(() => result.current.recoverSong(recovered));
+
+    expect(result.current.song?.tempo.bpm).toBe(200);
+    expect(result.current.isDirty).toBe(true);
+    // Recovery is a fresh start, not a step to undo past.
+    expect(result.current.canUndo).toBe(false);
+  });
+});

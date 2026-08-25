@@ -31,6 +31,29 @@ export function toSerializedSong(song: Song): SerializedSong {
   return { ...song, chipsKey: chipsKeyFor(song) };
 }
 
+/**
+ * Strip the derived index fields, leaving the domain model.
+ *
+ * Written out field by field rather than by rest-destructuring the index away,
+ * so adding something to `Song` forces a decision here instead of silently
+ * riding along.
+ */
+export function fromSerializedSong(stored: SerializedSong): Song {
+  return {
+    schemaVersion: stored.schemaVersion,
+    metadata: stored.metadata,
+    tempo: stored.tempo,
+    lengthBars: stored.lengthBars,
+    key: stored.key,
+    chords: stored.chords,
+    sections: stored.sections,
+    tracks: stored.tracks,
+    patterns: stored.patterns,
+    instruments: stored.instruments,
+    master: stored.master,
+  };
+}
+
 export interface IChiptuneStorage extends IEntityStorageExtended<SerializedSong> {
   /** Which backend actually served this session, for the storage warning banner. */
   readonly backend?: "indexeddb" | "localstorage";
