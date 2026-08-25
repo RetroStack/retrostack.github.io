@@ -37,6 +37,14 @@ export interface UsePlaybackResult {
    * likely source of jank in this tool.
    */
   getPositionFrame: () => number;
+  /**
+   * Peak level per track for the chunk currently sounding, read on demand.
+   *
+   * Same reasoning as `getPositionFrame`: the mixer's meters are written into
+   * the DOM from a `rAF` loop, so they need a live read rather than a value that
+   * re-renders the editor five times a second.
+   */
+  getTrackPeaks: () => number[];
   /** Frames converted to song rows, for the playhead and the bar:beat readout. */
   frameToRow: (frame: number) => number;
   rowToFrame: (row: number) => number;
@@ -152,6 +160,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   const setMasterVolume = useCallback((volume: number) => engineRef.current?.setMasterVolume(volume), []);
 
   const getPositionFrame = useCallback(() => engineRef.current?.positionFrame ?? 0, []);
+  const getTrackPeaks = useCallback(() => engineRef.current?.snapshot().trackPeaks ?? [], []);
 
   const audition = useCallback(
     (pitch: number, instrument: Instrument, chipConfig?: ChipConfig) => {
@@ -195,6 +204,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     warnings,
     analyser,
     getPositionFrame,
+    getTrackPeaks,
     frameToRow,
     rowToFrame,
     play,

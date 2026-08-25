@@ -22,6 +22,7 @@ import {
   moveClip,
   setClipLoopMode,
   setClipRepeats,
+  setMasterVolume,
   setTempo,
   updateClip,
   updateTrack,
@@ -34,6 +35,8 @@ import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
 import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/components/IssuesPanel";
+import { Mixer } from "@/tools/chiptune/views/edit/components/Mixer";
+import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
 import { ShareModal } from "@/tools/chiptune/views/edit/components/ShareModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
@@ -100,6 +103,7 @@ export function Page() {
   const [defaultNoteLength, setDefaultNoteLength] = useState(4);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
   const [issuesOpen, setIssuesOpen] = useState(false);
+  const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
   const scale: ArrangementScale = useMemo(
@@ -126,6 +130,31 @@ export function Page() {
     setSelectedTrackId(trackId);
     setSelectedClipId(clipId);
   }, []);
+
+  // Mute and solo are reachable from both the track rail and the mixer, so the
+  // two share one handler rather than each toggling the flag its own way.
+  const handleToggleMute = useCallback(
+    (trackId: TrackId) =>
+      edit((current) => {
+        const track = current.tracks.find((entry) => entry.id === trackId);
+        return updateTrack(current, trackId, { muted: !track?.muted }, track?.muted ? "Unmuted track" : "Muted track");
+      }),
+    [edit],
+  );
+
+  const handleToggleSolo = useCallback(
+    (trackId: TrackId) =>
+      edit((current) => {
+        const track = current.tracks.find((entry) => entry.id === trackId);
+        return updateTrack(
+          current,
+          trackId,
+          { soloed: !track?.soloed },
+          track?.soloed ? "Unsoloed track" : "Soloed track",
+        );
+      }),
+    [edit],
+  );
 
   /**
    * A new clip gets a new pattern rather than reusing the last one.
@@ -421,18 +450,8 @@ export function Page() {
             selectedTrackId={selectedTrackId}
             laneHeight={DEFAULT_LANE_HEIGHT}
             onSelect={setSelectedTrackId}
-            onToggleMute={(trackId) =>
-              edit((current) => {
-                const track = current.tracks.find((entry) => entry.id === trackId);
-                return updateTrack(current, trackId, { muted: !track?.muted }, track?.muted ? "Unmuted track" : "Muted track");
-              })
-            }
-            onToggleSolo={(trackId) =>
-              edit((current) => {
-                const track = current.tracks.find((entry) => entry.id === trackId);
-                return updateTrack(current, trackId, { soloed: !track?.soloed }, track?.soloed ? "Unsoloed track" : "Soloed track");
-              })
-            }
+            onToggleMute={handleToggleMute}
+            onToggleSolo={handleToggleSolo}
             onAddTrack={handleAddTrack}
             disabled={isReadOnly}
           />
@@ -488,6 +507,11 @@ export function Page() {
                     }
                   />
                 ),
+              },
+              {
+                id: "scope",
+                label: "Scope",
+                content: <Scope analyser={playback.analyser} isPlaying={playback.isPlaying} className="h-64" />,
               },
             ]}
             defaultTab="clip"
@@ -549,6 +573,13 @@ export function Page() {
           rightSlot: (
             <span className="flex items-center gap-2 text-[10px] text-gray-400">
               <IssuesButton song={song} onClick={() => setIssuesOpen(true)} />
+              <button
+                type="button"
+                onClick={() => setMixerOpen(true)}
+                className="px-1.5 py-0.5 rounded hover:bg-retro-purple/30 hover:text-gray-300 transition-colors touch-target"
+              >
+                Mixer
+              </button>
               <span className="h-4 w-px bg-retro-grid/30" />
               <ZoomControls
                 zoom={ZOOM_LEVELS[zoomIndex]}
@@ -642,6 +673,22 @@ export function Page() {
         selectedTrackId={selectedTrackId}
         selectedClipId={selectedClipId}
         onGoTo={handleGoToIssue}
+      />
+
+      <Mixer
+        song={song}
+        isOpen={mixerOpen}
+        onClose={() => setMixerOpen(false)}
+        readOnly={isReadOnly}
+        isPlaying={playback.isPlaying}
+        getTrackPeaks={playback.getTrackPeaks}
+        onTrackVolume={(trackId, volume) =>
+          edit((current) => updateTrack(current, trackId, { volume }, "Changed track level"))
+        }
+        onTrackPan={(trackId, pan) => edit((current) => updateTrack(current, trackId, { pan }, "Changed track pan"))}
+        onToggleMute={handleToggleMute}
+        onToggleSolo={handleToggleSolo}
+        onMasterVolume={(volume) => edit((current) => setMasterVolume(current, volume))}
       />
 
       <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} />
