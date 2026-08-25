@@ -359,3 +359,90 @@ carrying provenance. What is deliberately still open:
   tool's side (`src/tools/logic/__tests__/catalog-deep-links.test.ts`), so a
   device rename fails tests rather than 404ing — but new simulator devices do
   not appear in the catalog until an entry references them.
+
+---
+
+## 12. Chiptune Studio (August 2026) — deferred by the build plan
+
+Every item here was found while building the tool and deliberately left. Nothing
+is speculative: each was verified against the code as the `Chiptune Studio` stack
+left it.
+
+### Sound
+
+- **Combined waveforms are a model, not measurements.** The 6581's waveform
+  output bus is emulated as a parametric bit-bleed model, generating our own
+  tables, because reSID's sampled tables are GPL-2.0 and copying them would
+  relicense this repository. The mechanism and its two parameters are documented
+  in `lib/audio/chips/sidOscillator.ts`; it reproduces the character — a large
+  drop in level and a gapped spectrum — but not a real chip's exact sample
+  values. Sampling a physical 6581 under a compatible licence would. The plan
+  also called for an `experimental` toggle exposing the plain wire-AND for
+  comparison; that was not built, so there is no way to A/B the model from the
+  UI.
+- **Swing is stored and not implemented.** `SongTempo.swing` is in the schema,
+  is validated, has a reducer (`setSwing`) and is round-tripped by every
+  exporter — and `SongRenderer` ignores it. A song with swing set plays
+  straight. MIDI export deliberately ignores it too, since a MIDI file that
+  swung when the preview did not would be worse than one that matches. Either
+  implement it in the tick loop or take the field out; leaving it is the one
+  thing that should not persist.
+- **Seeking is not sample-faithful.** By design — see the README — but it means
+  a mid-song scrub and a from-zero render differ in noise and filter state. Making
+  it exact would mean a 1–2 s stall on every scrub.
+- **The AudioWorklet upgrade path.** The buffer queue was chosen so that
+  playback and export run one build of one source. If `?debug=audio` ever shows
+  underruns in the field, the levers in order are: raise `CHUNK_SECONDS`, drop
+  a quality tier, then bundle the DSP to `public/audio/` at `prebuild` and move
+  it into a worklet — which costs the single-build invariant.
+
+### Formats
+
+- **VGM cannot carry SID, and that is permanent.** The VGM 1.71 chip list has no
+  6581 or 8580. The SID register dump exists so those tracks are not silently
+  missing; a real C64 format would be PSID/RSID, which embeds a 6502 player
+  program this tool has no way to produce.
+- **`validateSong` repairs an out-of-range field silently.** A missing *section*
+  is reported as a `ValidationIssue`; a bad *value* inside a present section is
+  corrected without a word. The import page therefore shows "nothing needed
+  repairing" for a file whose tempo was `"fast"`. Two tests in
+  `lib/export/__tests__/songFile.test.ts` pin the current behaviour and say so.
+  Tightening it means threading a path through every `numberOr`/`oneOf` helper.
+
+### UI
+
+- **Not built from the plan's §4 list:** the pattern bin (patterns are reusable,
+  but reuse has to be asked for and there is no palette to drag from), section
+  marker *editing* (they render and seed from templates; nothing adds one), the
+  overview mini-map, an arrangement-level loop region, copy/paste/duplicate, the
+  velocity lane toggle, metronome/count-in/tap tempo, and the snapshots UI —
+  `lib/storage/snapshots.ts` and the `chiptune-snapshots` store both exist and
+  are tested, but no hook and no button reach them.
+- **The tracker hex grid was dropped on purpose.** The plan's blend is DAW
+  outside, tracker instruments inside; the hex effect column is the part that
+  makes trackers unapproachable and it is not coming back.
+- **The scope restates the Character ROM Editor's phosphor presets.** Six of
+  them, by value, in `lib/scopePalette.ts` — the cross-tool import ban is an
+  ESLint error and lifting the list into `src/core/` would be a refactor of
+  another tool. One shared phosphor module would remove the duplication.
+- **`<label>` wrapping a `SingleSelectDropdown` breaks it.** The dropdown is a
+  button; a label forwards every click inside — including a click on an option —
+  back to the trigger, so the list reopens the instant it closes. Four instances
+  in this tool were changed to spans or divs. **Other tools still have the
+  pattern** and are untouched: check `character-editor`, `binary-editor` and the
+  import wizards before assuming a dropdown there closes.
+- **`Slider` is used only by this tool.** The primitive now styles its own track
+  and thumb, and the 15 raw `<input type="range">` instances across 7 files that
+  the plan catalogued are still raw. Migrating them is mechanical and was out of
+  scope.
+- **`ring-retro-yellow`** on pinned cards (`LibraryCardBase.tsx`) is still not a
+  defined theme token and still renders as nothing. The chiptune cards use
+  `text-retro-amber`, which is what the compact card already did correctly.
+
+### Deployment
+
+- **The next deploy runs a 6 → 15 database upgrade.** The live `gh-pages` build
+  ships `DB_VERSION = 6`; versions 7–15 are unreleased. A user with the live site
+  open in a second tab holds a connection that hits the `blocked` path. This
+  predates the tool — it is surfaced by it, not caused by it — and is worth
+  deciding on before deploying.

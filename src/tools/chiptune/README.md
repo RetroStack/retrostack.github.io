@@ -1,0 +1,116 @@
+# Chiptune Studio
+
+Compose 8-bit music in the browser. Tracks as lanes, reusable clips along each lane, a
+piano roll or a drum grid inside each clip, and playback through re-implementations of the
+**AY-3-8910 / YM2149** and the **MOS 6581 / 8580 (SID)**. Served at
+`/tools/chiptune-studio`.
+
+Vocabulary, outside in: **Song** → **Track** (one lane, one chip, three voices) → **Clip**
+(a placement of a pattern on a lane) → **Pattern** (the notes, and the thing that loops) →
+**Note**.
+
+## Layout
+
+- `lib/audio/` — the DSP. `renderer.ts` is the one place a song becomes audio;
+  `chips/` holds the two chip emulations, `instruments/` the replayer and the presets,
+  `sequencer.ts` the arrangement flattener
+- `lib/model/` — types, validator, labelled reducers, arrangement resolution, voice
+  allocation, diagnostics, the chord track
+- `lib/export/` — WAV via `core/lib/audio/wav`, MIDI, VGM, the SID register dump, the
+  `.rsong.json` file format and the share-link codec
+- `lib/playback/` — the `AudioEngine`: chunk queue, scheduling, audition
+- `lib/content/` — the authoring DSL, the three built-in songs, the new-song templates
+- `lib/help/` — the glossary and the shortcut list
+- `worker/` — the render worker and its message protocol
+- `views/` — `Page.tsx` (library), `edit/`, `export/`, `import/`, `new/`, `shared/`
+
+## Audio architecture
+
+**One renderer, two consumers.** Playback and export both drive `SongRenderer`. There is
+no second signal path, so an exported file cannot drift from what the preview sounded
+like. Export forces the `maximum` quality tier and always renders from frame zero,
+whatever playback is set to.
+
+**Render and queue, not AudioWorklet.** The worker renders 200 ms chunks ahead of the
+`AudioContext` clock; each becomes an `AudioBuffer` played by
+`AudioBufferSourceNode.start(exactTime)`, chained from `source.onended` rather than a timer
+so a background tab does not stall it. A worklet would need a blob URL, which the
+production CSP blocks (`script-src 'self' 'unsafe-inline'`), or a second build step — and
+that would mean playback and export running different builds of one source.
+
+**Chunk invariance is asserted.** Fifty 200 ms chunks must be bit-identical to one 10 s
+pass, which is what forces phase accumulators, LFSRs, envelope counters, filter state and
+the decimator's FIR history to survive a call boundary.
+
+**Generations.** Every worker command carries one and every event echoes it, so a chunk
+rendered against a song that has since been edited is dropped rather than played.
+
+**Quality tiers.** `fast` (4× output rate, half-band cascade), `accurate` (chip rate,
+two-stage polyphase FIR — the playback default) and `maximum` (longer taps, always used
+for export). `?debug=audio` reports per-chunk render time, queue depth and underruns on
+the machine actually running it.
+
+**Seeking is not sample-faithful.** Chips are reset and the event layer replayed, so
+envelopes and macros land correctly, but the noise LFSR and filter state do not match a
+from-zero render. Files are the canonical rendition; mid-bar playback is a preview.
+
+## Chips
+
+Both are driven by **register writes at a 50 Hz engine tick**, the way the hardware was,
+and run at their own clock between ticks. Nothing is copied from reSID, which is GPL-2.0 —
+everything is derived from published documentation, with sources in each module header.
+
+| | AY-3-8910 / YM2149 | MOS 6581 / 8580 |
+|---|---|---|
+| Voices | 3 tone | 3, each with its own ADSR |
+| Shared | one noise generator, one envelope generator | one filter |
+| Modelled | both volume tables, nonlinear channel summing, all 16 envelope shapes | combined waveforms via a bit-bleed model, the real 15-bit LFSR rate counter (so the ADSR delay bug reproduces), fitted cutoff curves, the nonlinear volume DAC |
+
+A driver reports what the hardware cannot do rather than picking a winner silently: two
+voices asking the AY's single noise generator for different periods, or a pitch past the
+SID's frequency register, both raise a warning that reaches the Issues panel.
+
+## Exports
+
+| Format | Carries | Does not |
+|---|---|---|
+| WAV, and per-track stems | Exactly what you heard | Anything editable |
+| MIDI (SMF format 1) | The arrangement, clip repeats expanded | Any of the chip sound |
+| VGM 1.51 | AY register writes, exactly | **SID** — the format has no 6581 or 8580, and holds at most two chips |
+| SID register dump (CSV) | Every SID register at every frame | Playability; it is a dump, not a format |
+| `.rsong.json` | Everything | — |
+| Share link | Everything, inside the URL | Songs past the URL length limit |
+
+`vgmCoverage` works out which tracks a VGM can hold *before* the download starts, and the
+export page names each one it must leave out and why.
+
+## Conventions
+
+- **`triggerDownload` is the only download site.** `download-sites.test.ts` greps all of
+  `src/` and fails the build if anything else sets `.download`.
+- **The worker's dependency tree is React-free.** `lib/audio`, `lib/model` and `worker/`
+  must not import components, stores or `@/app`, nor touch `window`/`document` (ESLint
+  `error`).
+- **Reducers carry a human label.** The history slider shows them, so "Moved clip to bar 9"
+  reads as a history you can navigate.
+- **The playhead and the level meters are written into the DOM from `rAF`**, never React
+  state: sixty re-renders a second across a grid of clips is the most likely source of
+  jank here.
+- **Standard theme, not `force-dark`.** That flag is a deferral for the imported tools.
+
+## Testing
+
+`npm run test` covers the DSP and model layers in Node with no mocking — they are DOM-free
+and Web-Audio-free by construction. The fidelity tests assert acoustics rather than
+regression: an aliasing floor below −60 dB, spectral shape per waveform, filter stability
+across a cutoff × resonance sweep, ADSR timings against published hardware figures, and
+the AY volume tables' monotonicity and ≈1.5 dB step.
+
+`e2e/chiptune-studio.spec.ts` drives the tool through the DOM. It deliberately never
+asserts on sound: headless Chromium launches with `--mute-audio`, Firefox ignores
+`--autoplay-policy` and WebKit has no equivalent. What it asserts is that the transport
+state flips and the playhead advances.
+
+`e2e/visual-chiptune-studio.spec.ts` holds the baselines. Everything animated is stopped
+first, and `next dev`'s build indicator is hidden — either in a shot makes it fail at
+random.

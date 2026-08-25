@@ -21,6 +21,14 @@ Live at [retrostack.github.io](https://retrostack.github.io).
   - Import/export Intel HEX, Motorola S-record, C arrays and assembly
   - Snapshots, undo/redo history and character-ROM region detection
 
+- **Chiptune Studio** - Compose 8-bit music in the browser. Features include:
+  - Tracks as lanes, reusable clips along each lane, a piano roll or a 16-step drum grid inside each clip
+  - Faithful AY-3-8910 / YM2149 and MOS 6581 / 8580 (SID) emulation, driven by register writes at a 50 Hz tick
+  - A chord track that makes "in key" mean "correct right here", plus scale-aware note snapping
+  - Mixer with level meters, a CRT oscilloscope and spectrum view, and an Issues panel that says why something is silent
+  - Export to WAV, per-track stems, MIDI, VGM and SID register dumps; save, import or share a whole song in a link
+  - Three example songs, seeded on the first visit
+
 - **ROM Export** - Guided wizard that turns character sets from the library into ROM binaries, source code, images or PDF sheets — single-ROM and multi-ROM layouts, padding and interleave options included
 
 - **Assembly IDE** - Write, assemble and debug assembly for Z80, 8080, 8085, 6502/6510 and 6800 machines. Features include:

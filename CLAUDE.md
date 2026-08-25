@@ -80,6 +80,14 @@ src/
 │   │           ├── components/ # Page-specific components
 │   │           └── modals/ # Page-specific modals
 │   ├── binary-editor/
+│   ├── chiptune/           # Chiptune Studio — 8-bit music (AY-3-8910 · MOS 6581 SID)
+│   │   ├── lib/audio/      # The DSP: renderer.ts, chips/, instruments/, sequencer.ts — React-free (ESLint-enforced)
+│   │   ├── lib/model/      # Types, validator, labelled reducers, arrangement, voices, chord track
+│   │   ├── lib/export/     # WAV · MIDI · VGM · SID register dump · .rsong.json · share links
+│   │   ├── lib/playback/   # AudioEngine: chunk queue, scheduling, audition
+│   │   ├── lib/content/    # Authoring DSL, the three built-in songs, new-song templates
+│   │   ├── worker/         # Render worker + message protocol
+│   │   └── views/          # Page.tsx (library), edit/, export/, import/, new/, shared/
 │   ├── ide/                # Assembly IDE suite (imported from the Z80 app)
 │   │   ├── lib/core/       # Headless emulator core — ships in the Web Worker, React-free (ESLint-enforced)
 │   │   ├── lib/cpu/        # Six CPU cores · lib/machines/ configs · lib/types/
@@ -91,6 +99,27 @@ src/
 
 Playwright tests live in `e2e/` at the **repository root**, not under `src/`.
 
+### Audio architecture (chiptune)
+
+Two invariants govern the whole tool; changing either needs a reason.
+
+1. **One renderer, two consumers.** Playback and export both drive `SongRenderer`. There
+   is no second signal path, so an exported file cannot drift from the preview. Export
+   forces the `maximum` quality tier and always renders from frame zero.
+2. **Chunk invariance.** Fifty 200 ms chunks must be bit-identical to one 10 s pass — which
+   is what forces every piece of state that survives a call boundary (phase accumulators,
+   LFSRs, envelope counters, filter state, the decimator's FIR history) to be carried
+   correctly.
+
+Playback renders ahead in a Web Worker and queues `AudioBuffer`s against the
+`AudioContext` clock, chained from `source.onended` rather than a timer. **Not an
+AudioWorklet**: a blob-URL worklet is CSP-blocked in production, and a build-step worklet
+would mean playback and export running different builds of one source. Quality tiers are
+`fast` / `accurate` (playback default) / `maximum` (export); `?debug=audio` reports the
+truth on the machine running it.
+
+`src/tools/chiptune/README.md` covers the chips, the exports and the conventions.
+
 ### Imported tools (ide, gal, logic)
 
 These arrived as copies of standalone apps and keep their internal structure. Notes that differ from the rest of the repo:
@@ -101,7 +130,7 @@ These arrived as copies of standalone apps and keep their internal structure. No
 - **`force-dark`**: the imported views render hard-coded dark panels, so their root elements carry `force-dark`, which the light theme's Tailwind-utility overrides and the global colour transition exclude (see `globals.css`).
 - **Worker bundle guard**: `src/tools/ide/lib/{core,cpu,types}` must not import React, components, stores or `@/app`, nor touch `window`/`document`/`localStorage` (ESLint `error`).
 - **Device allowlist**: `npm run test:devices:report` fails on drift between `src/tools/logic/__tests__/known-failing-devices.ts` and the devices that actually fail; `npm run test:devices:allowlist` regenerates it.
-- Each tool has a README: `src/tools/ide/README.md`, `src/tools/logic/README.md` (and `lib/devices/README.md` for device authoring).
+- Each tool has a README: `src/tools/ide/README.md`, `src/tools/logic/README.md` (and `lib/devices/README.md` for device authoring). `src/tools/chiptune/README.md` covers Chiptune Studio, which is not an imported tool.
 
 ### Key Principles
 
@@ -203,7 +232,7 @@ Use via Tailwind: `bg-retro-dark`, `text-retro-pink`, etc.
 | Level              | Color | Examples                                |
 | ------------------ | ----- | --------------------------------------- |
 | Root pages         | Pink  | Tools, Systems, Resources               |
-| Tool library pages | Cyan  | Character ROM Editor, Binary ROM Editor |
+| Tool library pages | Cyan  | Character ROM Editor, Binary ROM Editor, Chiptune Studio |
 | Imported tools     | —     | Assembly IDE, GAL Assembler, Logic Simulator keep their own dark chrome until restyled |
 | Sub-pages          | Amber | Create, Import, Export, Shared views    |
 
