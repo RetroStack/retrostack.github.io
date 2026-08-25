@@ -1,0 +1,157 @@
+import {
+  asImportedSong,
+  decodeShareUrl,
+  decodeSongFile,
+  encodeShareUrl,
+  encodeSongFile,
+  fitsInShareLink,
+  SONG_FILE_EXTENSION,
+} from "../songFile";
+import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
+import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
+
+const lullaby = builtinSongs().find((song) => song.metadata.name === "SID Lullaby")!;
+const neon = builtinSongs().find((song) => song.metadata.name === "Neon Arcade")!;
+
+describe("song files", () => {
+  it("round-trips a song through the file format", () => {
+    const { song, issues } = decodeSongFile(encodeSongFile(neon));
+
+    expect(issues).toEqual([]);
+    expect(song.metadata.name).toBe(neon.metadata.name);
+    expect(song.tracks).toHaveLength(neon.tracks.length);
+    expect(Object.keys(song.patterns)).toHaveLength(Object.keys(neon.patterns).length);
+  });
+
+  it("keeps the notes exactly, since that is the whole document", () => {
+    const { song } = decodeSongFile(encodeSongFile(neon));
+    const originalNotes = Object.values(neon.patterns).flatMap((pattern) => pattern.notes);
+    const roundTripped = Object.values(song.patterns).flatMap((pattern) => pattern.notes);
+
+    expect(roundTripped).toEqual(originalNotes);
+  });
+
+  it("names the file format so a stray JSON file gets a real message", () => {
+    expect(SONG_FILE_EXTENSION).toBe("rsong.json");
+    expect(() => decodeSongFile('{"hello":"world"}')).toThrow(/Chiptune Studio song/);
+  });
+
+  it("says when a file is not JSON at all", () => {
+    expect(() => decodeSongFile("<html>")).toThrow(/not valid JSON/);
+  });
+
+  it("accepts a bare song object, not only the envelope", () => {
+    const { song } = decodeSongFile(JSON.stringify(neon));
+    expect(song.metadata.name).toBe("Neon Arcade");
+  });
+
+  it("repairs a damaged file and reports what it changed", () => {
+    const damaged = JSON.parse(encodeSongFile(neon));
+    delete damaged.song.tempo;
+
+    const { song, issues } = decodeSongFile(JSON.stringify(damaged));
+    expect(issues.map((issue) => issue.path)).toContain("tempo");
+    expect(issues.every((issue) => issue.repaired)).toBe(true);
+    expect(Number.isFinite(song.tempo.bpm)).toBe(true);
+  });
+
+  it("repairs an out-of-range field rather than importing nonsense", () => {
+    // Note that a bad *field* is corrected silently today; only a missing
+    // section is reported. Tightened reporting is on the follow-ups ledger.
+    const damaged = JSON.parse(encodeSongFile(neon));
+    damaged.song.tempo.bpm = "fast";
+
+    const { song } = decodeSongFile(JSON.stringify(damaged));
+    expect(Number.isFinite(song.tempo.bpm)).toBe(true);
+    expect(song.tempo.bpm).toBeGreaterThan(0);
+  });
+});
+
+describe("asImportedSong", () => {
+  it("gives the copy its own identity", () => {
+    const imported = asImportedSong(neon);
+
+    expect(imported.metadata.id).not.toBe(neon.metadata.id);
+    expect(imported.metadata.createdAt).toBeGreaterThan(0);
+  });
+
+  it("never arrives read-only, because it is the recipient's document now", () => {
+    expect(asImportedSong(neon).metadata.isBuiltIn).toBeUndefined();
+  });
+
+  it("keeps the credit and the description", () => {
+    const imported = asImportedSong(neon);
+
+    expect(imported.metadata.author).toBe(neon.metadata.author);
+    expect(imported.metadata.description).toBe(neon.metadata.description);
+  });
+
+  it("can add a suffix, for importing a second copy", () => {
+    expect(asImportedSong(neon, " (Imported)").metadata.name).toBe("Neon Arcade (Imported)");
+  });
+});
+
+describe("share links", () => {
+  const ORIGIN = "https://retrostack.org";
+  const PATH = "/tools/chiptune-studio/shared/";
+
+  it("round-trips a song through a link", () => {
+    const { url } = encodeShareUrl(lullaby, ORIGIN, PATH);
+    const { song } = decodeShareUrl(url);
+
+    expect(song.metadata.name).toBe("SID Lullaby");
+    expect(song.tracks).toHaveLength(lullaby.tracks.length);
+    expect(song.tempo.bpm).toBe(lullaby.tempo.bpm);
+  });
+
+  it("strips what says nothing to the recipient", () => {
+    const { song } = decodeShareUrl(encodeShareUrl(lullaby, ORIGIN, PATH).url);
+
+    // The local id and timestamps cost characters in a link with a hard ceiling.
+    expect(song.metadata.id).toBe("");
+    expect(song.metadata.createdAt).toBe(0);
+  });
+
+  it("keeps the name and credit, which are the parts worth sharing", () => {
+    const { song } = decodeShareUrl(encodeShareUrl(lullaby, ORIGIN, PATH).url);
+    expect(song.metadata.author).toBe(lullaby.metadata.author);
+  });
+
+  it("fits the small demo comfortably", () => {
+    const encoded = encodeShareUrl(lullaby, ORIGIN, PATH);
+
+    expect(fitsInShareLink(encoded.byteLength)).toBe(true);
+    expect(encoded.status).not.toBe("error");
+  });
+
+  it("reports the length so the UI can warn before someone sends it", () => {
+    const small = encodeShareUrl(createSong("Tiny"), ORIGIN, PATH);
+    const large = encodeShareUrl(neon, ORIGIN, PATH);
+
+    expect(large.byteLength).toBeGreaterThan(small.byteLength);
+    expect(["ok", "warning", "error"]).toContain(large.status);
+  });
+
+  it("accepts a bare fragment as well as a whole URL", () => {
+    const { payload } = encodeShareUrl(lullaby, ORIGIN, PATH);
+
+    expect(decodeShareUrl(payload).song.metadata.name).toBe("SID Lullaby");
+    expect(decodeShareUrl(`#${payload}`).song.metadata.name).toBe("SID Lullaby");
+  });
+
+  it("explains a damaged link rather than throwing a parser error", () => {
+    expect(() => decodeShareUrl("https://retrostack.org/x#not-a-real-payload")).toThrow(/damaged or incomplete/);
+    expect(() => decodeShareUrl("https://retrostack.org/x")).toThrow(/no song in it/);
+  });
+
+  it("carries an edit made just before sharing", () => {
+    let song = createSong("Quick");
+    song = addTrack(song, "ay").song;
+    song = setTempo(song, 90).song;
+
+    const { song: received } = decodeShareUrl(encodeShareUrl(song, ORIGIN, PATH).url);
+    expect(received.tempo.bpm).toBe(90);
+    expect(received.tracks).toHaveLength(1);
+  });
+});

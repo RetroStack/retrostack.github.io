@@ -34,6 +34,10 @@ import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
 import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/components/IssuesPanel";
+import { ShareModal } from "@/tools/chiptune/views/edit/components/ShareModal";
+import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
+import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
+import { triggerDownload } from "@/core/lib/download";
 import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
@@ -96,6 +100,7 @@ export function Page() {
   const [defaultNoteLength, setDefaultNoteLength] = useState(4);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
   const [issuesOpen, setIssuesOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const scale: ArrangementScale = useMemo(
     () => ({
@@ -348,6 +353,14 @@ export function Page() {
     [playback],
   );
 
+  /** Save the song as a file, which is the form that survives a cleared browser. */
+  const handleSaveFile = useCallback(() => {
+    if (!song) return;
+    const blob = new Blob([encodeSongFile(song)], { type: SONG_FILE_MIME });
+    triggerDownload(blob, toFileName(song.metadata.name, SONG_FILE_EXTENSION));
+    toast.success("Song file saved");
+  }, [song, toast]);
+
   const { toolbarItems } = useEditorDocumentActions({
     documentName: song?.metadata.name ?? "",
     isDirty,
@@ -359,6 +372,15 @@ export function Page() {
       save: () => void handleSave(),
       undo: editor.undo,
       redo: editor.redo,
+      export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
+      saveAs: handleSaveFile,
+      share: () => setShareOpen(true),
+    },
+    labelOverrides: { saveAs: "Save as file", export: "Export audio" },
+    tooltipOverrides: {
+      saveAs: `Save a .${SONG_FILE_EXTENSION} file you can keep or send`,
+      export: "Render this song to WAV",
+      share: "Copy a link that contains the whole song",
     },
   });
 
@@ -621,6 +643,8 @@ export function Page() {
         selectedClipId={selectedClipId}
         onGoTo={handleGoToIssue}
       />
+
+      <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} />
 
       <AudioDebugHud stats={playback.stats} quality={quality} />
     </>
