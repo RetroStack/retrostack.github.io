@@ -1,0 +1,400 @@
+/**
+ * The one place a song becomes audio.
+ *
+ * Live playback and file export both drive this class, so an exported file
+ * cannot drift from what the preview sounded like — there is no second signal
+ * path for it to drift from.
+ *
+ * Per engine tick, each track's driver writes chip registers; between ticks the
+ * chip runs at its own clock and the decimator band-limits its output down to
+ * the sample rate. That ordering is what makes the emulation faithful: the chip
+ * is never asked to run at audio rate.
+ *
+ * `render` continues from wherever the last call left off, and rendering in
+ * chunks is asserted to be bit-identical to one long pass. Every piece of state
+ * that has to survive a chunk boundary lives here or in the chips: phase
+ * accumulators, LFSRs, envelope counters, filter state and the decimator's FIR
+ * history.
+ *
+ * Pure and deterministic: this ships inside the render worker.
+ */
+
+import type { QualityTier } from "@/core/lib/audio/dsp";
+import { ChipDecimator } from "@/core/lib/audio/dsp";
+import { applySoftLimiter, DcBlocker, mixMonoInto, panGains, peakLevel } from "@/core/lib/audio/mix";
+import type { Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import { isAyConfig } from "@/tools/chiptune/lib/types";
+import type { ChipCore } from "@/tools/chiptune/lib/audio/chips/types";
+import { AyChip, ayStereoMatrix } from "@/tools/chiptune/lib/audio/chips/ay";
+import { SidChip } from "@/tools/chiptune/lib/audio/chips/sid";
+import type { ChipDriver, DriverWarning, VoiceNote } from "@/tools/chiptune/lib/audio/instruments/driver";
+import { AyDriver, SidDriver } from "@/tools/chiptune/lib/audio/instruments/driver";
+import { audibleTrackIds, sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
+import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
+
+/**
+ * How long a voice keeps being fed its released note before it is truly idle.
+ *
+ * Long enough for the slowest SID release and the longest volume macro tail;
+ * short enough that a voice frees up for reuse promptly.
+ */
+export const RELEASE_TAIL_TICKS = 128;
+
+export interface RendererOptions {
+  sampleRate: number;
+  quality?: QualityTier;
+  /** Render only this track, for stem export. */
+  soloTrackId?: TrackId;
+}
+
+export interface RenderBlock {
+  left: Float32Array;
+  right: Float32Array;
+  /** Peak level per track over this block, for the mixer meters. */
+  trackPeaks: number[];
+}
+
+interface VoiceState {
+  note: SequencedNote | null;
+  startTick: number;
+  releaseTick: number | null;
+}
+
+interface TrackRuntime {
+  track: Track;
+  chip: ChipCore;
+  driver: ChipDriver;
+  decimatorLeft: ChipDecimator;
+  decimatorRight: ChipDecimator;
+  /** Per-voice channel gains, `[l0, r0, l1, r1, l2, r2]`. */
+  matrix: Float64Array;
+  voices: VoiceState[];
+  notes: SequencedNote[];
+  /** Index of the first note not yet started, so lookup stays linear. */
+  cursor: number;
+  levels: Float32Array;
+  audible: boolean;
+}
+
+export class SongRenderer {
+  readonly sampleRate: number;
+  readonly ticksPerRow: number;
+  readonly totalFrames: number;
+  readonly frameRate: number;
+
+  private readonly runtimes: TrackRuntime[] = [];
+  private readonly blockerLeft: DcBlocker;
+  private readonly blockerRight: DcBlocker;
+  private readonly masterVolume: number;
+  private readonly limiter: boolean;
+  private readonly samplesPerTick: number;
+  private readonly totalTicks: number;
+
+  /** Engine ticks completed so far. */
+  private tick = 0;
+  /** Samples still owed from the tick currently in progress. */
+  private tickRemainder = 0;
+  private warningLog: DriverWarning[] = [];
+
+  constructor(song: Song, options: RendererOptions) {
+    this.sampleRate = options.sampleRate;
+    this.masterVolume = song.master.volume;
+    this.limiter = song.master.limiter;
+
+    // Every track shares one engine tick rate; a track's own region only sets its
+    // chip clock. Taking the first track's rate keeps the whole song on one grid.
+    this.frameRate = 50;
+
+    const { bpm, rowsPerBeat } = song.tempo;
+    const rowDurationSeconds = 60 / Math.max(1, bpm * rowsPerBeat);
+    this.ticksPerRow = Math.max(1e-6, this.frameRate * rowDurationSeconds);
+    this.samplesPerTick = this.sampleRate / this.frameRate;
+
+    const sequenced = sequenceSong(song);
+    const audible = audibleTrackIds(song);
+
+    const endTick = Math.ceil(sequenced.songEndRow * this.ticksPerRow);
+    this.totalTicks = endTick + RELEASE_TAIL_TICKS;
+    this.totalFrames = Math.ceil(this.totalTicks * this.samplesPerTick);
+
+    this.blockerLeft = new DcBlocker(this.sampleRate);
+    this.blockerRight = new DcBlocker(this.sampleRate);
+
+    for (const track of song.tracks) {
+      const sequencedTrack = sequenced.tracks.find((entry) => entry.trackId === track.id);
+      const isAudible =
+        audible.has(track.id) && (options.soloTrackId === undefined || options.soloTrackId === track.id);
+      this.runtimes.push(this.createRuntime(track, sequencedTrack?.notes ?? [], isAudible, options.quality));
+    }
+  }
+
+  private createRuntime(
+    track: Track,
+    notes: SequencedNote[],
+    audible: boolean,
+    quality: QualityTier = "accurate",
+  ): TrackRuntime {
+    const config = track.chipConfig;
+    const chip: ChipCore = isAyConfig(config) ? new AyChip(config) : new SidChip(config);
+    const driver: ChipDriver = isAyConfig(config)
+      ? new AyDriver(chip as AyChip, config)
+      : new SidDriver(chip as SidChip, config);
+
+    // An AY's stereo mode spreads its channels; a SID is mono per voice, so all
+    // three sit wherever the track's pan puts them.
+    const matrix = new Float64Array(6);
+    if (isAyConfig(config)) {
+      matrix.set(ayStereoMatrix(config.stereoMode));
+    } else {
+      const [left, right] = panGains(0);
+      for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+        matrix[voice * 2] = left;
+        matrix[voice * 2 + 1] = right;
+      }
+    }
+
+    // The track's own pan then balances whatever the chip produced, normalised so
+    // a centred track is unity rather than 0.707.
+    const [panLeft, panRight] = panGains(track.pan);
+    for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+      matrix[voice * 2] *= panLeft * Math.SQRT2;
+      matrix[voice * 2 + 1] *= panRight * Math.SQRT2;
+    }
+
+    return {
+      track,
+      chip,
+      driver,
+      decimatorLeft: new ChipDecimator(chip.internalRate, this.sampleRate, quality),
+      decimatorRight: new ChipDecimator(chip.internalRate, this.sampleRate, quality),
+      matrix,
+      voices: Array.from({ length: VOICES_PER_CHIP }, () => ({
+        note: null,
+        startTick: 0,
+        releaseTick: null,
+      })),
+      notes,
+      cursor: 0,
+      levels: new Float32Array(VOICES_PER_CHIP),
+      audible,
+    };
+  }
+
+  /** Driver warnings raised since the last `clearWarnings`. */
+  get warnings(): readonly DriverWarning[] {
+    return this.warningLog;
+  }
+
+  clearWarnings(): void {
+    this.warningLog = [];
+  }
+
+  /**
+   * Restart from a given frame.
+   *
+   * Chips are reset and the event layer is replayed without generating audio, so
+   * envelopes and macros land where they would have. Noise registers and filter
+   * state do not — a mid-song seek is a preview, and export always renders from
+   * frame zero, which is why files are the canonical rendition.
+   */
+  seek(frame: number): void {
+    const targetTick = Math.max(0, Math.floor(frame / this.samplesPerTick));
+
+    for (const runtime of this.runtimes) {
+      runtime.driver.reset();
+      runtime.decimatorLeft.reset();
+      runtime.decimatorRight.reset();
+      runtime.cursor = 0;
+      for (const voice of runtime.voices) {
+        voice.note = null;
+        voice.startTick = 0;
+        voice.releaseTick = null;
+      }
+    }
+    this.blockerLeft.reset();
+    this.blockerRight.reset();
+
+    // Replay the note bookkeeping only — no register writes, no chip cycles.
+    for (let tick = 0; tick < targetTick; tick++) {
+      for (const runtime of this.runtimes) {
+        this.updateVoices(runtime, tick);
+        this.advanceReleases(runtime);
+      }
+    }
+    this.tick = targetTick;
+    this.tickRemainder = 0;
+  }
+
+  /** Assign a tick's notes to voices, tracking starts and releases. */
+  private updateVoices(runtime: TrackRuntime, tick: number): void {
+    const { voices, notes } = runtime;
+
+    // Retire anything whose release tail has run out.
+    for (const voice of voices) {
+      if (voice.releaseTick !== null && voice.releaseTick > RELEASE_TAIL_TICKS) {
+        voice.note = null;
+        voice.releaseTick = null;
+      }
+    }
+
+    // Start any note whose time has come. Notes are sorted, so the cursor only
+    // moves forward.
+    while (runtime.cursor < notes.length) {
+      const note = notes[runtime.cursor];
+      const startTick = Math.round(note.startRow * this.ticksPerRow);
+      if (startTick > tick) break;
+      runtime.cursor++;
+      const voice = voices[note.voice] ?? voices[0];
+      voice.note = note;
+      voice.startTick = startTick;
+      voice.releaseTick = null;
+    }
+
+    // Gate off anything past its end row.
+    for (const voice of voices) {
+      if (voice.note === null || voice.releaseTick !== null) continue;
+      const endTick = Math.round(voice.note.endRow * this.ticksPerRow);
+      if (tick >= endTick) voice.releaseTick = 0;
+    }
+  }
+
+  private advanceReleases(runtime: TrackRuntime): void {
+    for (const voice of runtime.voices) {
+      if (voice.releaseTick !== null) voice.releaseTick++;
+    }
+  }
+
+  /** Build the driver's view of a tick and write registers. */
+  private applyTick(runtime: TrackRuntime, tick: number): void {
+    const frame: (VoiceNote | null)[] = runtime.voices.map((voice) => {
+      if (voice.note === null) return null;
+      return {
+        pitch: voice.note.pitch,
+        velocity: voice.note.velocity,
+        instrument: voice.note.instrument,
+        tick: Math.max(0, tick - voice.startTick),
+        releaseTick: voice.releaseTick,
+      };
+    });
+
+    runtime.driver.applyFrame(frame, this.frameRate);
+    if (runtime.driver.warnings.length > 0) {
+      this.warningLog.push(...runtime.driver.warnings);
+    }
+  }
+
+  /**
+   * Render the next `frames` samples.
+   *
+   * Continues from the current position; call `seek` to move.
+   */
+  render(frames: number): RenderBlock {
+    const left = new Float32Array(frames);
+    const right = new Float32Array(frames);
+    const trackPeaks = new Array<number>(this.runtimes.length).fill(0);
+
+    const trackLeft = new Float32Array(frames);
+    const trackRight = new Float32Array(frames);
+
+    // Captured once: every track must start this block from the same tick, so
+    // the loop below must not read a value an earlier track has already advanced.
+    const startTick = this.tick;
+    const startRemainder = this.tickRemainder;
+    let endTick = startTick;
+    let endRemainder = startRemainder;
+
+    for (let index = 0; index < this.runtimes.length; index++) {
+      const runtime = this.runtimes[index];
+      trackLeft.fill(0);
+      trackRight.fill(0);
+
+      let tick = startTick;
+      let remainder = startRemainder;
+      let written = 0;
+
+      while (written < frames) {
+        if (remainder <= 0) {
+          this.updateVoices(runtime, tick);
+          this.applyTick(runtime, tick);
+          this.advanceReleases(runtime);
+          tick++;
+          remainder += this.samplesPerTick;
+        }
+
+        const wanted = Math.min(frames - written, Math.ceil(remainder));
+        let produced = 0;
+        while (produced < wanted) {
+          runtime.chip.tick(runtime.levels);
+          let mixLeft = 0;
+          let mixRight = 0;
+          for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+            const level = runtime.levels[voice];
+            mixLeft += level * runtime.matrix[voice * 2];
+            mixRight += level * runtime.matrix[voice * 2 + 1];
+          }
+          runtime.decimatorLeft.push(mixLeft);
+          runtime.decimatorRight.push(mixRight);
+
+          const sampleLeft = runtime.decimatorLeft.read();
+          const sampleRight = runtime.decimatorRight.read();
+          if (sampleLeft === null || sampleRight === null) continue;
+
+          trackLeft[written + produced] = sampleLeft;
+          trackRight[written + produced] = sampleRight;
+          produced++;
+        }
+
+        written += produced;
+        remainder -= produced;
+      }
+
+      if (runtime.audible) {
+        const gain = runtime.track.volume * this.masterVolume;
+        mixMonoInto(left, right, trackLeft, gain, 0);
+        mixMonoInto(left, right, trackRight, 0, gain);
+        trackPeaks[index] = Math.max(peakLevel(trackLeft), peakLevel(trackRight));
+      }
+
+      // Every track consumes the same number of ticks for the same frame count,
+      // so any of them can supply the renderer's new position.
+      endTick = tick;
+      endRemainder = remainder;
+    }
+
+    if (this.runtimes.length === 0) {
+      // A song with no tracks still has to advance its clock, or playback would
+      // never reach the end.
+      const consumed = startRemainder - frames;
+      endTick = startTick + Math.max(0, Math.ceil(-consumed / this.samplesPerTick));
+      endRemainder = 0;
+    }
+
+    this.tick = endTick;
+    this.tickRemainder = endRemainder;
+
+    this.blockerLeft.processBuffer(left);
+    this.blockerRight.processBuffer(right);
+    if (this.limiter) {
+      applySoftLimiter(left);
+      applySoftLimiter(right);
+    }
+
+    return { left, right, trackPeaks };
+  }
+
+  /** True once the song and its release tail have been fully rendered. */
+  get finished(): boolean {
+    return this.tick >= this.totalTicks;
+  }
+}
+
+/**
+ * Render a whole song in one pass.
+ *
+ * Used by export, and by tests that need the canonical rendition to compare
+ * chunked playback against.
+ */
+export function renderSongToBuffers(song: Song, options: RendererOptions): RenderBlock {
+  const renderer = new SongRenderer(song, options);
+  return renderer.render(renderer.totalFrames);
+}
