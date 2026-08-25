@@ -1,0 +1,154 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
+import { ErrorIcon, InfoIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
+import { explainSilence, findSongIssues, type IssueSeverity, type IssueTarget, type SongIssue } from "@/tools/chiptune/lib/model/diagnostics";
+import type { Song, TrackId } from "@/tools/chiptune/lib/types";
+
+export interface IssuesPanelProps {
+  song: Song;
+  isOpen: boolean;
+  onClose: () => void;
+  /** Selected track and clip, so "why can't I hear this?" has a subject. */
+  selectedTrackId: TrackId | null;
+  selectedClipId: string | null;
+  onGoTo: (target: IssueTarget) => void;
+}
+
+const SEVERITY_STYLE: Record<IssueSeverity, { text: string; icon: React.ReactNode; label: string }> = {
+  error: { text: "text-red-400", icon: <ErrorIcon className="w-4 h-4" />, label: "Error" },
+  warning: { text: "text-retro-amber", icon: <WarningIcon className="w-4 h-4" />, label: "Warning" },
+  info: { text: "text-retro-cyan", icon: <InfoIcon className="w-4 h-4" />, label: "Note" },
+};
+
+/**
+ * Everything wrong with the song, and a way to reach each of it.
+ *
+ * Every row clicks through to the thing it is about. That is the difference
+ * between a beginner fixing a problem and a beginner giving up: a list that only
+ * describes a fault leaves you hunting for it.
+ */
+export function IssuesPanel({
+  song,
+  isOpen,
+  onClose,
+  selectedTrackId,
+  selectedClipId,
+  onGoTo,
+}: IssuesPanelProps) {
+  const issues = useMemo(() => (isOpen ? findSongIssues(song) : []), [song, isOpen]);
+  const [explanation, setExplanation] = useState<string | null>(null);
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+      <ModalHeader onClose={onClose} showCloseButton>
+        Issues
+      </ModalHeader>
+      <ModalContent className="flex flex-col gap-3">
+        {selectedTrackId && (
+          <div className="rounded border border-retro-grid/40 bg-retro-navy/40 p-3">
+            <button
+              type="button"
+              onClick={() => setExplanation(explainSilence(song, selectedTrackId, selectedClipId ?? undefined))}
+              className="px-3 py-1.5 text-xs rounded bg-retro-cyan/20 text-retro-cyan hover:bg-retro-cyan/30 transition-colors touch-target"
+            >
+              Why can&apos;t I hear this?
+            </button>
+            {explanation && <p className="mt-2 text-xs text-gray-300">{explanation}</p>}
+          </div>
+        )}
+
+        {issues.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="w-16 h-16 rounded-full bg-retro-cyan/10 flex items-center justify-center mb-4">
+              <InfoIcon className="w-8 h-8 text-retro-cyan" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-300 mb-2">Nothing to fix</h3>
+            <p className="text-sm text-gray-400">Every clip resolves, every note fits, and nothing is silenced.</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-1 max-h-[26rem] overflow-y-auto">
+            {issues.map((issue) => (
+              <IssueRow key={issue.id} issue={issue} onGoTo={onGoTo} onClose={onClose} />
+            ))}
+          </ul>
+        )}
+      </ModalContent>
+    </Modal>
+  );
+}
+
+function IssueRow({
+  issue,
+  onGoTo,
+  onClose,
+}: {
+  issue: SongIssue;
+  onGoTo: (target: IssueTarget) => void;
+  onClose: () => void;
+}) {
+  const style = SEVERITY_STYLE[issue.severity];
+  const reachable = Boolean(issue.target.trackId || issue.target.clipId || issue.target.patternId);
+
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={!reachable}
+        onClick={() => {
+          onGoTo(issue.target);
+          onClose();
+        }}
+        className={`w-full text-left p-2.5 rounded border border-retro-grid/30 bg-retro-navy/30 transition-colors ${
+          reachable ? "hover:border-retro-grid/60 hover:bg-retro-purple/30 cursor-pointer" : "cursor-default"
+        }`}
+      >
+        <span className="flex items-start gap-2">
+          <span className={`${style.text} flex-shrink-0 mt-0.5`} aria-label={style.label}>
+            {style.icon}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs text-gray-200">{issue.message}</span>
+            <span className="block text-[10px] text-gray-400 mt-0.5">{issue.fix}</span>
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** The status-bar button, badged with the count of things that need attention. */
+export function IssuesButton({ song, onClick }: { song: Song; onClick: () => void }) {
+  const counts = useMemo(() => {
+    const issues = findSongIssues(song);
+    return {
+      total: issues.length,
+      errors: issues.filter((issue) => issue.severity === "error").length,
+      warnings: issues.filter((issue) => issue.severity === "warning").length,
+    };
+  }, [song]);
+
+  const tone =
+    counts.errors > 0 ? "text-red-400" : counts.warnings > 0 ? "text-retro-amber" : "text-gray-400";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] transition-colors hover:bg-retro-purple/30 ${tone}`}
+      aria-label={`Issues: ${counts.errors} errors, ${counts.warnings} warnings`}
+    >
+      {counts.errors > 0 ? (
+        <ErrorIcon className="w-3.5 h-3.5" />
+      ) : counts.warnings > 0 ? (
+        <WarningIcon className="w-3.5 h-3.5" />
+      ) : (
+        <InfoIcon className="w-3.5 h-3.5" />
+      )}
+      Issues
+      {counts.total > 0 && <span className="font-mono">{counts.total}</span>}
+    </button>
+  );
+}

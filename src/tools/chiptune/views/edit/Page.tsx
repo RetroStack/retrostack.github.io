@@ -33,6 +33,8 @@ import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/Arrangem
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
 import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
+import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/components/IssuesPanel";
+import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
@@ -93,6 +95,7 @@ export function Page() {
   const [topPitch, setTopPitch] = useState(DEFAULT_TOP_PITCH);
   const [defaultNoteLength, setDefaultNoteLength] = useState(4);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
+  const [issuesOpen, setIssuesOpen] = useState(false);
 
   const scale: ArrangementScale = useMemo(
     () => ({
@@ -230,6 +233,28 @@ export function Page() {
       edit((current) => removeNote(current, selectedPattern.id, noteId));
     },
     [edit, selectedPattern],
+  );
+
+  /** An issue row clicks through to whatever it is about. */
+  const handleGoToIssue = useCallback(
+    (target: IssueTarget) => {
+      if (target.trackId) setSelectedTrackId(target.trackId);
+      if (target.clipId) {
+        setSelectedClipId(target.clipId);
+      } else if (target.patternId && song) {
+        // A pattern-level issue has no clip of its own; land on the first clip
+        // that plays it, so the roll opens on the notes the issue is about.
+        for (const track of song.tracks) {
+          const clip = track.clips.find((entry) => entry.patternId === target.patternId);
+          if (!clip) continue;
+          setSelectedTrackId(track.id);
+          setSelectedClipId(clip.id);
+          break;
+        }
+      }
+      if (target.noteId) setSelectedNoteIds(new Set([target.noteId]));
+    },
+    [song],
   );
 
   const handleSelectNotes = useCallback((ids: string[], additive: boolean) => {
@@ -501,6 +526,8 @@ export function Page() {
           ),
           rightSlot: (
             <span className="flex items-center gap-2 text-[10px] text-gray-400">
+              <IssuesButton song={song} onClick={() => setIssuesOpen(true)} />
+              <span className="h-4 w-px bg-retro-grid/30" />
               <ZoomControls
                 zoom={ZOOM_LEVELS[zoomIndex]}
                 minZoom={ZOOM_LEVELS[0]}
@@ -585,6 +612,15 @@ export function Page() {
           </div>
         )}
       </EditorPageLayout>
+
+      <IssuesPanel
+        song={song}
+        isOpen={issuesOpen}
+        onClose={() => setIssuesOpen(false)}
+        selectedTrackId={selectedTrackId}
+        selectedClipId={selectedClipId}
+        onGoTo={handleGoToIssue}
+      />
 
       <AudioDebugHud stats={playback.stats} quality={quality} />
     </>
