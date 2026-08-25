@@ -16,7 +16,8 @@
  * by this site's CSP (`script-src` has no `blob:`), so it would need a build
  * step emitting a second bundle — and playback and export would then run
  * different builds of the same DSP. The queue keeps one bundle and one testable
- * invariant, at the cost of a queue's worth of latency when the song changes.
+ * invariant. Its cost is latency when the song changes, bounded here by
+ * `patch` invalidating every queued chunk beyond the one currently sounding.
  */
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
@@ -100,6 +101,7 @@ export class AudioEngine {
   private totalFrames = 0;
   private ticksPerRow = 0;
   private trackIds: TrackId[] = [];
+  private loopEnabled = false;
 
   private readonly listeners = new Set<(snapshot: PlaybackSnapshot) => void>();
   private readonly warningListeners = new Set<(warnings: DriverWarning[]) => void>();
@@ -184,6 +186,25 @@ export class AudioEngine {
     await this.context?.resume();
   }
 
+  /**
+   * Take an edited song mid-playback.
+   *
+   * Everything queued beyond the chunk currently sounding is dropped and
+   * re-rendered from the new song, so an edit is heard within about one chunk
+   * rather than at the end of the queue. The sounding chunk is left alone —
+   * cutting it would click.
+   */
+  patch(song: Song): void {
+    this.song = song;
+    if (!this.context || this.state === "idle") return;
+
+    const resumeFrom = this.positionFrame;
+    const wasPlaying = this.state === "playing";
+    this.dropQueuedChunks({ keepCurrent: true });
+    this.reload(resumeFrom);
+    if (wasPlaying) this.fill();
+  }
+
   async play(): Promise<void> {
     if (!this.song) return;
     this.ensureGraph();
@@ -224,6 +245,13 @@ export class AudioEngine {
     this.nextStartTime = (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
     if (wasPlaying) this.fill();
     else this.emit();
+  }
+
+  setLoop(enabled: boolean): void {
+    this.loopEnabled = enabled;
+    // Turning the loop on after a song has already run out should start it
+    // again, rather than needing a stop and a play.
+    if (enabled && this.state === "playing" && this.exhausted) this.restartForLoop();
   }
 
   setMasterVolume(volume: number): void {
@@ -395,12 +423,34 @@ export class AudioEngine {
     }
 
     // Nothing left to render and nothing left sounding.
-    this.stop();
+    if (this.loopEnabled) this.restartForLoop();
+    else this.stop();
   }
 
-  /** Cancel every scheduled chunk and forget what was queued. */
-  private dropQueuedChunks(): void {
+  /**
+   * Start the song again without going through stop.
+   *
+   * The worker's renderer is reused rather than reloaded — a seek to zero is
+   * all a loop needs, and reloading would drop the queue it is about to refill.
+   */
+  private restartForLoop(): void {
+    this.exhausted = false;
+    this.cursorFrame = 0;
+    this.post({ type: "seek", generation: this.generation, frame: 0 });
+    this.nextStartTime = Math.max(this.nextStartTime, (this.context?.currentTime ?? 0) + START_LEAD_SECONDS);
+    this.fill();
+  }
+
+  /**
+   * Cancel scheduled chunks.
+   *
+   * `keepCurrent` spares the one already sounding, which is what an edit wants.
+   */
+  private dropQueuedChunks({ keepCurrent = false }: { keepCurrent?: boolean } = {}): void {
+    const current = keepCurrent ? this.currentChunk() : null;
+
     for (const chunk of this.scheduled) {
+      if (chunk === current) continue;
       chunk.source.onended = null;
       try {
         chunk.source.stop();
@@ -409,9 +459,9 @@ export class AudioEngine {
       }
     }
 
-    this.scheduled = [];
+    this.scheduled = current ? [current] : [];
     this.pending = 0;
-    this.nextStartTime = (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
+    this.nextStartTime = current ? current.endTime : (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
   }
 
   /** The chunk covering the context clock right now. */
