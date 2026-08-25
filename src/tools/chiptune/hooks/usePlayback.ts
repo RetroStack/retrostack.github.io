@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AudioEngine, type PlaybackSnapshot } from "@/tools/chiptune/lib/playback/engine";
+import { AuditionPlayer } from "@/tools/chiptune/lib/playback/audition";
 import { readQualityPreference } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineAudioContext, EngineWorker, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
-import type { Song } from "@/tools/chiptune/lib/types";
+import type { ChipConfig, Instrument, Song } from "@/tools/chiptune/lib/types";
 import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory";
 
 export interface UsePlaybackOptions {
@@ -47,6 +48,14 @@ export interface UsePlaybackResult {
   seekRow: (row: number) => void;
   setLoop: (enabled: boolean) => void;
   setMasterVolume: (volume: number) => void;
+
+  /**
+   * Play a single note now.
+   *
+   * Builds the audio graph on demand, so clicking a piano key works before the
+   * transport has ever been started — which is the order a beginner will do it in.
+   */
+  audition: (pitch: number, instrument: Instrument, chipConfig?: ChipConfig) => void;
 }
 
 const EMPTY_STATS: PlaybackStats = {
@@ -67,6 +76,7 @@ const EMPTY_STATS: PlaybackStats = {
  */
 export function usePlayback(song: Song | null, options: UsePlaybackOptions = {}): UsePlaybackResult {
   const engineRef = useRef<AudioEngine | null>(null);
+  const auditionRef = useRef<AuditionPlayer | null>(null);
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot | null>(null);
   const [warnings, setWarnings] = useState<DriverWarning[]>([]);
   const [loop, setLoopState] = useState(false);
@@ -91,6 +101,10 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     engine.subscribe(setSnapshot);
     engine.onWarnings(setWarnings);
     engineRef.current = engine;
+    auditionRef.current = new AuditionPlayer({
+      getContext: () => engine.audioContext,
+      getDestination: () => engine.masterNode,
+    });
     return engine;
   }, [createEngine, quality]);
 
@@ -98,6 +112,8 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   // context keeps an audio device open.
   useEffect(() => {
     return () => {
+      auditionRef.current?.stop();
+      auditionRef.current = null;
       engineRef.current?.dispose();
       engineRef.current = null;
     };
@@ -137,6 +153,22 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
   const getPositionFrame = useCallback(() => engineRef.current?.positionFrame ?? 0, []);
 
+  const audition = useCallback(
+    (pitch: number, instrument: Instrument, chipConfig?: ChipConfig) => {
+      const engine = ensureEngine();
+      const player = auditionRef.current;
+      if (!player) return;
+
+      // The context may still be suspended on the very first click; resuming is
+      // async, so the note is played once it is running rather than dropped.
+      void engine.prepare().then(() => {
+        setAnalyser(engine.analyser);
+        player.play(pitch, instrument, chipConfig);
+      });
+    },
+    [ensureEngine],
+  );
+
   /**
    * Frames per row, from the numbers the worker reported.
    *
@@ -172,5 +204,6 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     seekRow,
     setLoop,
     setMasterVolume,
+    audition,
   };
 }

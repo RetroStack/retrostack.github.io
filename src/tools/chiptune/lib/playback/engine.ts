@@ -133,9 +133,22 @@ export class AudioEngine {
     return () => this.warningListeners.delete(listener);
   }
 
-  /** For the scope and the master level meter. Null until the first `load`. */
+  /** For the scope and the master level meter. Null until the graph exists. */
   get analyser(): AnalyserNode | null {
     return this.analyserNode;
+  }
+
+  /**
+   * The output context, shared with auditions so a preview and playback use one
+   * device. Null until the graph exists.
+   */
+  get audioContext(): EngineAudioContext | null {
+    return this.context;
+  }
+
+  /** The node auditions should route into, so master volume applies to them too. */
+  get masterNode(): AudioNode | null {
+    return this.master;
   }
 
   snapshot(): PlaybackSnapshot {
@@ -182,6 +195,18 @@ export class AudioEngine {
    * Must be called from a user gesture the first time: browsers start an
    * AudioContext suspended until one happens.
    */
+  /**
+   * Build the audio graph without attaching a song.
+   *
+   * Auditioning a note is a user gesture in its own right, and someone will
+   * click a piano key long before they press play — this is what lets that make
+   * a sound without pretending a song is loaded.
+   */
+  async prepare(): Promise<void> {
+    this.ensureGraph();
+    await this.context?.resume();
+  }
+
   async load(song: Song): Promise<void> {
     this.song = song;
     this.ensureGraph();
