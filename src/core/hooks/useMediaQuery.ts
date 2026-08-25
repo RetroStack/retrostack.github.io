@@ -72,3 +72,15 @@ export function useIsLargeScreen(): boolean {
 export function useIsTouchScreen(): boolean {
   return useMediaQuery("(pointer: coarse)");
 }
+
+/**
+ * Whether the viewer has asked for reduced motion.
+ *
+ * `globals.css` handles `prefers-reduced-motion` as a hand-maintained class
+ * allowlist plus a transitions-only `*` rule, which cannot reach animation
+ * driven from JavaScript — a `requestAnimationFrame` loop moving a playhead is
+ * invisible to it. Anything animated in script has to ask here instead.
+ */
+export function usePrefersReducedMotion(): boolean {
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
+}
