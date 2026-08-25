@@ -48,8 +48,13 @@ export interface RendererOptions {
 }
 
 export interface RenderBlock {
-  left: Float32Array;
-  right: Float32Array;
+  /**
+   * Backed by a plain `ArrayBuffer` rather than `ArrayBufferLike`, because these
+   * are transferred to the main thread and handed straight to `copyToChannel` —
+   * both of which reject a `SharedArrayBuffer`.
+   */
+  left: Float32Array<ArrayBuffer>;
+  right: Float32Array<ArrayBuffer>;
   /** Peak level per track over this block, for the mixer meters. */
   trackPeaks: number[];
 }

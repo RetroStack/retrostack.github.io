@@ -55,8 +55,9 @@ export type WorkerEvent =
       chunkId: number;
       /** Where this chunk starts in the song, for the playhead. */
       startFrame: number;
-      left: Float32Array;
-      right: Float32Array;
+      /** Transferred, not copied — hence the concrete `ArrayBuffer`. */
+      left: Float32Array<ArrayBuffer>;
+      right: Float32Array<ArrayBuffer>;
       trackPeaks: number[];
       /** True when the song and its release tail are fully rendered. */
       finished: boolean;
