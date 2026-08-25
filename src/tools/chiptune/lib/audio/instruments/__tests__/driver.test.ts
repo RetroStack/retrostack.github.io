@@ -1,0 +1,405 @@
+import type { AyConfig, AyInstrument, SidConfig, SidInstrument } from "@/tools/chiptune/lib/types";
+import { AyChip, AY_CLOCKS } from "@/tools/chiptune/lib/audio/chips/ay";
+import { SidChip, SID_CLOCKS } from "@/tools/chiptune/lib/audio/chips/sid";
+import { CONTROL_GATE, CONTROL_PULSE, CONTROL_RING, CONTROL_SYNC } from "@/tools/chiptune/lib/audio/chips/sidOscillator";
+import { midiToFrequency, nameToMidi } from "@/tools/chiptune/lib/theory/pitch";
+import { AY_PRESETS, findPreset, SID_PRESETS } from "../presets";
+import { AyDriver, SidDriver, sidHighestPitch, type VoiceNote } from "../driver";
+import { constantMacro, macro } from "../macro";
+
+const FRAME_RATE = 50;
+
+const AY_CONFIG: AyConfig = {
+  kind: "ay",
+  variant: "ay-3-8910",
+  clockHz: AY_CLOCKS.zxSpectrum,
+  stereoMode: "abc",
+};
+
+const SID_CONFIG: SidConfig = {
+  kind: "sid",
+  model: "6581",
+  clockHz: SID_CLOCKS.pal,
+  filterCharacter: "6581-average",
+  filter: { cutoff: 1024, resonance: 8, lowpass: true, bandpass: false, highpass: false },
+  volume: 15,
+};
+
+function ayInstrument(overrides: Partial<AyInstrument> = {}): AyInstrument {
+  return { ...(AY_PRESETS[0] as AyInstrument), ...overrides };
+}
+
+function sidInstrument(overrides: Partial<SidInstrument> = {}): SidInstrument {
+  return { ...(SID_PRESETS[0] as SidInstrument), ...overrides };
+}
+
+function note(instrument: VoiceNote["instrument"], overrides: Partial<VoiceNote> = {}): VoiceNote {
+  return { pitch: 60, velocity: 1, instrument, tick: 0, releaseTick: null, ...overrides };
+}
+
+function makeAy(): { chip: AyChip; driver: AyDriver } {
+  const chip = new AyChip(AY_CONFIG);
+  return { chip, driver: new AyDriver(chip, AY_CONFIG) };
+}
+
+function makeSid(): { chip: SidChip; driver: SidDriver } {
+  const chip = new SidChip(SID_CONFIG);
+  return { chip, driver: new SidDriver(chip, SID_CONFIG) };
+}
+
+describe("AyDriver — pitch", () => {
+  it("writes the tone period the datasheet relationship implies", () => {
+    const { chip, driver } = makeAy();
+    const pitch = nameToMidi("A-4")!;
+
+    driver.applyFrame([note(ayInstrument(), { pitch })], FRAME_RATE);
+
+    const expected = Math.round(AY_CONFIG.clockHz / (16 * midiToFrequency(pitch)));
+    expect(chip.read(0) | (chip.read(1) << 8)).toBe(expected);
+  });
+
+  it("writes a shorter period for a higher note", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(ayInstrument(), { pitch: 48 })], FRAME_RATE);
+    const low = chip.read(0) | (chip.read(1) << 8);
+    driver.applyFrame([note(ayInstrument(), { pitch: 60 })], FRAME_RATE);
+    const high = chip.read(0) | (chip.read(1) << 8);
+
+    // An octave up halves the period.
+    expect(high).toBeCloseTo(low / 2, -1);
+  });
+
+  it("clamps the period into the 12-bit field rather than wrapping", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(ayInstrument(), { pitch: 0 })], FRAME_RATE);
+
+    expect(chip.read(0) | (chip.read(1) << 8)).toBeLessThanOrEqual(0xfff);
+  });
+
+  it("applies the arpeggio macro as semitone offsets", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({ arpeggio: macro([0, 12], 0, null) });
+
+    driver.applyFrame([note(instrument, { pitch: 60, tick: 0 })], FRAME_RATE);
+    const root = chip.read(0) | (chip.read(1) << 8);
+    driver.applyFrame([note(instrument, { pitch: 60, tick: 1 })], FRAME_RATE);
+    const octave = chip.read(0) | (chip.read(1) << 8);
+
+    expect(octave).toBeCloseTo(root / 2, -1);
+  });
+
+  it("applies the pitch macro in cents", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({ pitch: macro([0, 1200], null, null) });
+
+    driver.applyFrame([note(instrument, { tick: 0 })], FRAME_RATE);
+    const root = chip.read(0) | (chip.read(1) << 8);
+    driver.applyFrame([note(instrument, { tick: 1 })], FRAME_RATE);
+
+    expect(chip.read(0) | (chip.read(1) << 8)).toBeCloseTo(root / 2, -1);
+  });
+
+  it("holds vibrato off until its delay has passed", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({
+      pitch: constantMacro(0),
+      vibrato: { depthCents: 100, rateHz: 5, delayTicks: 10 },
+    });
+
+    const periodAt = (tick: number) => {
+      driver.applyFrame([note(instrument, { tick })], FRAME_RATE);
+      return chip.read(0) | (chip.read(1) << 8);
+    };
+
+    // Nothing moves during the delay.
+    const resting = periodAt(0);
+    expect(periodAt(9)).toBe(resting);
+
+    // At 5 Hz on a 50 Hz clock the sine peaks 2.5 ticks after the delay ends,
+    // and returns to zero five ticks after it.
+    expect(periodAt(12)).not.toBe(resting);
+    expect(periodAt(15)).toBe(resting);
+    expect(periodAt(17)).not.toBe(resting);
+  });
+});
+
+describe("AyDriver — mixer and volume", () => {
+  it("enables tone only for a tone instrument", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(ayInstrument({ toneEnabled: true, noiseEnabled: false }))], FRAME_RATE);
+
+    // R7 bits are active-low.
+    expect(chip.read(7) & 0x01).toBe(0);
+    expect(chip.read(7) & 0x08).not.toBe(0);
+  });
+
+  it("enables noise for a percussion instrument", () => {
+    const { chip, driver } = makeAy();
+    const snare = findPreset("ay-snare") as AyInstrument;
+
+    driver.applyFrame([note(snare)], FRAME_RATE);
+
+    expect(chip.read(7) & 0x08).toBe(0);
+    expect(chip.read(7) & 0x01).not.toBe(0);
+  });
+
+  it("silences an idle voice", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([null, null, null], FRAME_RATE);
+
+    for (let voice = 0; voice < 3; voice++) expect(chip.read(8 + voice)).toBe(0);
+    expect(chip.read(7)).toBe(0xff);
+  });
+
+  it("scales the volume macro by velocity", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({ volume: constantMacro(15) });
+
+    driver.applyFrame([note(instrument, { velocity: 1 })], FRAME_RATE);
+    expect(chip.read(8)).toBe(15);
+
+    driver.applyFrame([note(instrument, { velocity: 0.5 })], FRAME_RATE);
+    expect(chip.read(8)).toBe(8);
+  });
+
+  it("follows the volume macro over a note's life", () => {
+    const { chip, driver } = makeAy();
+    const instrument = ayInstrument({ volume: macro([15, 10, 5, 0]) });
+
+    const levels = [0, 1, 2, 3].map((tick) => {
+      driver.applyFrame([note(instrument, { tick })], FRAME_RATE);
+      return chip.read(8);
+    });
+
+    expect(levels).toEqual([15, 10, 5, 0]);
+  });
+});
+
+describe("AyDriver — shared hardware", () => {
+  it("hands the envelope generator to the first voice that asks", () => {
+    const { chip, driver } = makeAy();
+    const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+
+    driver.applyFrame([note(buzz)], FRAME_RATE);
+
+    // Bit 4 set means this channel's level comes from the envelope generator.
+    expect(chip.read(8) & 0x10).not.toBe(0);
+    expect(driver.warnings).toHaveLength(0);
+  });
+
+  it("warns when a second voice also wants the envelope generator", () => {
+    const { driver } = makeAy();
+    const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+
+    driver.applyFrame([note(buzz), note(buzz)], FRAME_RATE);
+
+    expect(driver.warnings).toHaveLength(1);
+    expect(driver.warnings[0].kind).toBe("shared-envelope");
+    expect(driver.warnings[0].voice).toBe(1);
+  });
+
+  it("tracks the envelope period to the note when the preset asks it to", () => {
+    const { chip, driver } = makeAy();
+    const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+
+    driver.applyFrame([note(buzz, { pitch: 36 })], FRAME_RATE);
+    const low = chip.read(11) | (chip.read(12) << 8);
+    driver.applyFrame([note(buzz, { pitch: 48 })], FRAME_RATE);
+    const high = chip.read(11) | (chip.read(12) << 8);
+
+    expect(high).toBeCloseTo(low / 2, -1);
+  });
+
+  it("warns when two voices want different noise periods", () => {
+    const { driver } = makeAy();
+    const hat = findPreset("ay-hat-closed") as AyInstrument;
+    const snare = findPreset("ay-snare") as AyInstrument;
+
+    driver.applyFrame([note(hat), note(snare)], FRAME_RATE);
+
+    expect(driver.warnings.map((warning) => warning.kind)).toEqual(["shared-noise"]);
+  });
+
+  it("stays quiet when two voices agree on the noise period", () => {
+    const { driver } = makeAy();
+    const hat = findPreset("ay-hat-closed") as AyInstrument;
+
+    driver.applyFrame([note(hat), note(hat)], FRAME_RATE);
+
+    expect(driver.warnings).toHaveLength(0);
+  });
+
+  it("clears warnings between frames", () => {
+    const { driver } = makeAy();
+    const hat = findPreset("ay-hat-closed") as AyInstrument;
+    const snare = findPreset("ay-snare") as AyInstrument;
+
+    driver.applyFrame([note(hat), note(snare)], FRAME_RATE);
+    expect(driver.warnings).toHaveLength(1);
+
+    driver.applyFrame([note(hat)], FRAME_RATE);
+    expect(driver.warnings).toHaveLength(0);
+  });
+});
+
+describe("SidDriver — pitch and waveform", () => {
+  it("writes the frequency register the documented relationship implies", () => {
+    const { chip, driver } = makeSid();
+    const pitch = nameToMidi("A-4")!;
+
+    driver.applyFrame([note(sidInstrument(), { pitch })], FRAME_RATE);
+
+    const expected = Math.round((midiToFrequency(pitch) * 2 ** 24) / SID_CONFIG.clockHz);
+    expect(chip.read(0) | (chip.read(1) << 8)).toBe(expected);
+  });
+
+  it("sets the waveform bits the instrument selects", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(sidInstrument({ waveform: { triangle: false, sawtooth: false, pulse: true, noise: false } }))], FRAME_RATE);
+
+    expect(chip.read(4) & CONTROL_PULSE).not.toBe(0);
+    expect(chip.read(4) & CONTROL_GATE).not.toBe(0);
+  });
+
+  it("sets ring modulation and hard sync when the instrument asks", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(sidInstrument({ ringMod: true, hardSync: true }))], FRAME_RATE);
+
+    expect(chip.read(4) & CONTROL_RING).not.toBe(0);
+    expect(chip.read(4) & CONTROL_SYNC).not.toBe(0);
+  });
+
+  it("warns when a note is above the chip's frequency ceiling", () => {
+    const { driver } = makeSid();
+    // Well above the ~3.85 kHz ceiling at PAL clock.
+    driver.applyFrame([note(sidInstrument(), { pitch: 110 })], FRAME_RATE);
+
+    expect(driver.warnings.map((warning) => warning.kind)).toEqual(["pitch-out-of-range"]);
+  });
+
+  it("clamps rather than wrapping an out-of-range note", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(sidInstrument(), { pitch: 120 })], FRAME_RATE);
+
+    expect(chip.read(0) | (chip.read(1) << 8)).toBe(0xffff);
+  });
+
+  it("reports the ceiling in Hz for the Issues panel", () => {
+    expect(sidHighestPitch(SID_CLOCKS.pal)).toBeGreaterThan(3800);
+    expect(sidHighestPitch(SID_CLOCKS.pal)).toBeLessThan(3900);
+  });
+});
+
+describe("SidDriver — envelope and gating", () => {
+  it("writes the instrument's ADSR registers", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument({ adsr: { attack: 3, decay: 5, sustain: 9, release: 7 } });
+
+    driver.applyFrame([note(instrument)], FRAME_RATE);
+
+    expect(chip.read(5)).toBe(0x35);
+    expect(chip.read(6)).toBe(0x97);
+  });
+
+  it("scales sustain by velocity, the only level control a voice has", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument({ adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } });
+
+    driver.applyFrame([note(instrument, { velocity: 0.5 })], FRAME_RATE);
+
+    expect((chip.read(6) >> 4) & 0x0f).toBe(8);
+  });
+
+  it("clears the gate when a note is released, leaving the waveform intact", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument();
+
+    driver.applyFrame([note(instrument, { releaseTick: null })], FRAME_RATE);
+    const held = chip.read(4);
+    driver.applyFrame([note(instrument, { releaseTick: 0 })], FRAME_RATE);
+
+    expect(held & CONTROL_GATE).not.toBe(0);
+    expect(chip.read(4) & CONTROL_GATE).toBe(0);
+    expect(chip.read(4) & CONTROL_PULSE).toBe(held & CONTROL_PULSE);
+  });
+
+  it("keeps the waveform bits after a voice falls idle, so the release runs", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(sidInstrument())], FRAME_RATE);
+    const waveform = chip.read(4) & ~CONTROL_GATE;
+    driver.applyFrame([null], FRAME_RATE);
+
+    expect(chip.read(4)).toBe(waveform);
+    expect(chip.read(4) & CONTROL_GATE).toBe(0);
+  });
+});
+
+describe("SidDriver — chip-wide settings", () => {
+  it("writes the track's cutoff, resonance and mode", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(sidInstrument())], FRAME_RATE);
+
+    expect(((chip.read(0x16) << 3) | (chip.read(0x15) & 0x07)) & 0x7ff).toBe(SID_CONFIG.filter.cutoff);
+    expect((chip.read(0x17) >> 4) & 0x0f).toBe(SID_CONFIG.filter.resonance);
+    expect(chip.read(0x18) & 0x10).not.toBe(0); // lowpass
+    expect(chip.read(0x18) & 0x0f).toBe(SID_CONFIG.volume);
+  });
+
+  it("collects filter routing across every voice into the one routing register", () => {
+    const { chip, driver } = makeSid();
+    const routed = sidInstrument({ routeThroughFilter: true });
+    const dry = sidInstrument({ routeThroughFilter: false });
+
+    driver.applyFrame([note(routed), note(dry), note(routed)], FRAME_RATE);
+
+    expect(chip.read(0x17) & 0x07).toBe(0b101);
+  });
+
+  it("applies the pulse width macro over a note's life", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument({ pulseWidthMacro: macro([100, 3000]) });
+
+    driver.applyFrame([note(instrument, { tick: 0 })], FRAME_RATE);
+    expect(chip.read(2) | ((chip.read(3) & 0x0f) << 8)).toBe(100);
+
+    driver.applyFrame([note(instrument, { tick: 1 })], FRAME_RATE);
+    expect(chip.read(2) | ((chip.read(3) & 0x0f) << 8)).toBe(3000);
+  });
+});
+
+describe("drivers — cross-chip safety", () => {
+  it("ignores a SID instrument handed to the AY driver", () => {
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(sidInstrument())], FRAME_RATE);
+
+    expect(chip.read(8)).toBe(0);
+  });
+
+  it("ignores an AY instrument handed to the SID driver", () => {
+    const { chip, driver } = makeSid();
+
+    driver.applyFrame([note(ayInstrument())], FRAME_RATE);
+
+    expect(chip.read(4) & CONTROL_GATE).toBe(0);
+  });
+
+  it("resets cleanly", () => {
+    const { chip, driver } = makeAy();
+    driver.applyFrame([note(ayInstrument())], FRAME_RATE);
+
+    driver.reset();
+
+    expect(chip.read(8)).toBe(0);
+    expect(driver.warnings).toHaveLength(0);
+  });
+});

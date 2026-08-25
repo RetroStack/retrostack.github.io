@@ -1,0 +1,300 @@
+/**
+ * The replayer: notes in, chip register writes out.
+ *
+ * Runs once per **engine tick** — the video frame rate, 50 Hz on a PAL machine —
+ * which is exactly how chip music has always been driven. Macros step one entry
+ * per tick, vibrato is evaluated per tick, and pitch slides accumulate per tick.
+ * Everything between ticks is the chip running on its own.
+ *
+ * The drivers also report what the hardware cannot do. Both chips have shared
+ * resources — one noise generator and one envelope generator on an AY, one
+ * filter on a SID — so two voices can ask for contradictory settings, and the
+ * SID's 16-bit frequency register tops out below the top of a piano keyboard.
+ * Rather than silently picking a winner, each frame collects warnings for the
+ * Issues panel.
+ */
+
+import type { AyConfig, AyInstrument, Instrument, SidConfig, SidInstrument } from "@/tools/chiptune/lib/types";
+import { isAyInstrument } from "@/tools/chiptune/lib/types";
+import { midiToFrequency } from "@/tools/chiptune/lib/theory/pitch";
+import { macroValueAt } from "@/tools/chiptune/lib/audio/instruments/macro";
+import type { AyChip } from "@/tools/chiptune/lib/audio/chips/ay";
+import type { SidChip } from "@/tools/chiptune/lib/audio/chips/sid";
+import {
+  CONTROL_GATE,
+  CONTROL_NOISE,
+  CONTROL_PULSE,
+  CONTROL_RING,
+  CONTROL_SAWTOOTH,
+  CONTROL_SYNC,
+  CONTROL_TRIANGLE,
+} from "@/tools/chiptune/lib/audio/chips/sidOscillator";
+
+/** A note as the sequencer hands it to a driver, once per engine tick. */
+export interface VoiceNote {
+  /** MIDI note number. Fractional values are allowed for glides. */
+  pitch: number;
+  /** 0..1, scaled into the chip's own volume range. */
+  velocity: number;
+  instrument: Instrument;
+  /** Engine ticks since the note started. Zero on its first frame. */
+  tick: number;
+  /** Ticks since the note was gated off, or null while it is still held. */
+  releaseTick: number | null;
+}
+
+/** Something the song asked for that the hardware cannot deliver. */
+export interface DriverWarning {
+  kind: "shared-noise" | "shared-envelope" | "pitch-out-of-range";
+  voice: number;
+  detail: string;
+}
+
+export interface ChipDriver {
+  /** Write one engine tick's worth of registers. */
+  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number): void;
+  /** Warnings raised by the most recent frame. */
+  readonly warnings: readonly DriverWarning[];
+  reset(): void;
+}
+
+/** Vibrato depth in cents at a point in a note, respecting its delay. */
+function vibratoCents(instrument: Instrument, tick: number, frameRate: number): number {
+  const { depthCents, rateHz, delayTicks } = instrument.vibrato;
+  if (depthCents === 0 || rateHz === 0) return 0;
+  if (tick < delayTicks) return 0;
+  const seconds = (tick - delayTicks) / frameRate;
+  return depthCents * Math.sin(2 * Math.PI * rateHz * seconds);
+}
+
+/** Effective pitch after arpeggio, the pitch macro and vibrato. */
+function effectivePitch(note: VoiceNote, frameRate: number): number {
+  const arpeggio = macroValueAt(note.instrument.arpeggio, note.tick, note.releaseTick);
+  const bendCents = macroValueAt(note.instrument.pitch, note.tick, note.releaseTick);
+  const vibrato = vibratoCents(note.instrument, note.tick, frameRate);
+  return note.pitch + arpeggio + (bendCents + vibrato) / 100;
+}
+
+/**
+ * Driver for the AY-3-8910 and YM2149.
+ *
+ * Volume comes from the instrument's macro because the chip's single envelope
+ * generator is shared and cannot shape three voices independently. The one
+ * preset that does use it — the buzz bass — claims it, and any second voice
+ * asking for the envelope raises a warning.
+ */
+export class AyDriver implements ChipDriver {
+  private frameWarnings: DriverWarning[] = [];
+
+  constructor(
+    private readonly chip: AyChip,
+    private readonly config: AyConfig,
+  ) {}
+
+  get warnings(): readonly DriverWarning[] {
+    return this.frameWarnings;
+  }
+
+  reset(): void {
+    this.frameWarnings = [];
+    this.chip.reset();
+  }
+
+  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number): void {
+    this.frameWarnings = [];
+
+    let mixer = 0xff;
+    let noiseOwner: number | null = null;
+    let noisePeriod = 0;
+    let envelopeOwner: number | null = null;
+
+    for (let voice = 0; voice < 3; voice++) {
+      const note = voices[voice] ?? null;
+      if (note === null || !isAyInstrument(note.instrument)) {
+        this.chip.write(8 + voice, 0);
+        continue;
+      }
+
+      const instrument = note.instrument;
+      const pitch = effectivePitch(note, frameRate);
+      const frequency = midiToFrequency(pitch);
+
+      // Tone period from the datasheet relationship, clamped to the 12-bit field.
+      const period = Math.max(1, Math.min(0xfff, Math.round(this.config.clockHz / (16 * frequency))));
+      this.chip.write(voice * 2, period & 0xff);
+      this.chip.write(voice * 2 + 1, (period >> 8) & 0x0f);
+
+      if (instrument.toneEnabled) mixer &= ~(1 << voice);
+      if (instrument.noiseEnabled) mixer &= ~(1 << (voice + 3));
+
+      if (instrument.noiseEnabled) {
+        const wanted = Math.max(0, Math.min(31, this.noisePeriodFor(instrument, note)));
+        if (noiseOwner === null) {
+          noiseOwner = voice;
+          noisePeriod = wanted;
+        } else if (wanted !== noisePeriod) {
+          this.frameWarnings.push({
+            kind: "shared-noise",
+            voice,
+            detail: `The AY has one noise generator; voice ${noiseOwner + 1} already set period ${noisePeriod}.`,
+          });
+        }
+      }
+
+      const macroVolume = macroValueAt(instrument.volume, note.tick, note.releaseTick);
+      const level = Math.max(0, Math.min(15, Math.round(macroVolume * note.velocity)));
+
+      if (instrument.hardwareEnvelope.enabled) {
+        if (envelopeOwner === null) {
+          envelopeOwner = voice;
+          this.applyHardwareEnvelope(instrument, note, frequency);
+          // Bit 4 hands this channel's level to the envelope generator.
+          this.chip.write(8 + voice, 0x10);
+        } else {
+          this.frameWarnings.push({
+            kind: "shared-envelope",
+            voice,
+            detail: `The AY has one envelope generator; voice ${envelopeOwner + 1} already claimed it.`,
+          });
+          this.chip.write(8 + voice, level);
+        }
+      } else {
+        this.chip.write(8 + voice, level);
+      }
+    }
+
+    if (noiseOwner !== null) this.chip.write(6, noisePeriod);
+    this.chip.write(7, mixer);
+  }
+
+  private noisePeriodFor(instrument: AyInstrument, note: VoiceNote): number {
+    if (instrument.noiseMacro && instrument.noiseMacro.steps.length > 0) {
+      return macroValueAt(instrument.noiseMacro, note.tick, note.releaseTick);
+    }
+    return instrument.noisePeriod;
+  }
+
+  private applyHardwareEnvelope(instrument: AyInstrument, note: VoiceNote, frequency: number): void {
+    const envelope = instrument.hardwareEnvelope;
+    let period = envelope.period;
+    if (envelope.syncToNote) {
+      // Tracking the note pitch is what turns the envelope into an oscillator —
+      // the buzz that gives an AY bass its growl. A full cycle is 256 * period
+      // clocks, and the envelope should run one cycle per waveform period.
+      period = Math.max(1, Math.min(0xffff, Math.round(this.config.clockHz / (256 * frequency))));
+    }
+    this.chip.write(11, period & 0xff);
+    this.chip.write(12, (period >> 8) & 0xff);
+    // Rewriting the shape register restarts the envelope, which is how it is
+    // retriggered per note.
+    if (note.tick === 0) this.chip.write(13, envelope.shape & 0x0f);
+  }
+}
+
+/** Highest MIDI note a SID can reach at a given clock, before the register wraps. */
+export function sidHighestPitch(clockHz: number): number {
+  const highestHz = (0xffff * clockHz) / 2 ** 24;
+  return highestHz;
+}
+
+/**
+ * Driver for the 6581/8580.
+ *
+ * Uses the chip's per-voice hardware ADSR rather than a volume macro, and gates
+ * notes off so the release stage runs. Filter routing is collected across all
+ * three voices into the single routing register, since there is only one filter.
+ */
+export class SidDriver implements ChipDriver {
+  private frameWarnings: DriverWarning[] = [];
+  private readonly previousControl = new Uint8Array(3);
+
+  constructor(
+    private readonly chip: SidChip,
+    private readonly config: SidConfig,
+  ) {}
+
+  get warnings(): readonly DriverWarning[] {
+    return this.frameWarnings;
+  }
+
+  reset(): void {
+    this.frameWarnings = [];
+    this.previousControl.fill(0);
+    this.chip.reset();
+  }
+
+  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number): void {
+    this.frameWarnings = [];
+
+    let routing = (this.config.filter.resonance & 0x0f) << 4;
+    const maxFrequency = 0xffff;
+
+    for (let voice = 0; voice < 3; voice++) {
+      const base = voice * 7;
+      const note = voices[voice] ?? null;
+
+      if (note === null || isAyInstrument(note.instrument)) {
+        // Clearing the gate leaves the rest of the control byte intact so the
+        // release stage runs to completion.
+        const held = this.previousControl[voice] & ~CONTROL_GATE;
+        this.chip.write(base + 4, held);
+        this.previousControl[voice] = held;
+        continue;
+      }
+
+      const instrument = note.instrument as SidInstrument;
+      const pitch = effectivePitch(note, frameRate);
+      const hertz = midiToFrequency(pitch);
+      const raw = Math.round((hertz * 2 ** 24) / this.config.clockHz);
+
+      if (raw > maxFrequency) {
+        this.frameWarnings.push({
+          kind: "pitch-out-of-range",
+          voice,
+          detail: `A SID tops out near ${Math.round(sidHighestPitch(this.config.clockHz))} Hz; this note is ${Math.round(hertz)} Hz.`,
+        });
+      }
+      const frequency = Math.max(0, Math.min(maxFrequency, raw));
+      this.chip.write(base, frequency & 0xff);
+      this.chip.write(base + 1, (frequency >> 8) & 0xff);
+
+      const pulseWidth = instrument.pulseWidthMacro
+        ? macroValueAt(instrument.pulseWidthMacro, note.tick, note.releaseTick)
+        : instrument.pulseWidth;
+      const clampedWidth = Math.max(0, Math.min(0xfff, Math.round(pulseWidth)));
+      this.chip.write(base + 2, clampedWidth & 0xff);
+      this.chip.write(base + 3, (clampedWidth >> 8) & 0x0f);
+
+      const { attack, decay, sustain, release } = instrument.adsr;
+      // Velocity scales sustain, which is the only level control a SID voice has
+      // short of the chip-wide master volume.
+      const scaledSustain = Math.max(0, Math.min(15, Math.round(sustain * note.velocity)));
+      this.chip.write(base + 5, ((attack & 0x0f) << 4) | (decay & 0x0f));
+      this.chip.write(base + 6, (scaledSustain << 4) | (release & 0x0f));
+
+      let control = 0;
+      if (instrument.waveform.triangle) control |= CONTROL_TRIANGLE;
+      if (instrument.waveform.sawtooth) control |= CONTROL_SAWTOOTH;
+      if (instrument.waveform.pulse) control |= CONTROL_PULSE;
+      if (instrument.waveform.noise) control |= CONTROL_NOISE;
+      if (instrument.ringMod) control |= CONTROL_RING;
+      if (instrument.hardSync) control |= CONTROL_SYNC;
+      if (note.releaseTick === null) control |= CONTROL_GATE;
+
+      this.chip.write(base + 4, control);
+      this.previousControl[voice] = control;
+
+      if (instrument.routeThroughFilter) routing |= 1 << voice;
+    }
+
+    this.chip.write(0x15, this.config.filter.cutoff & 0x07);
+    this.chip.write(0x16, (this.config.filter.cutoff >> 3) & 0xff);
+    this.chip.write(0x17, routing);
+
+    let mode = this.config.volume & 0x0f;
+    if (this.config.filter.lowpass) mode |= 0x10;
+    if (this.config.filter.bandpass) mode |= 0x20;
+    if (this.config.filter.highpass) mode |= 0x40;
+    this.chip.write(0x18, mode);
+  }
+}
