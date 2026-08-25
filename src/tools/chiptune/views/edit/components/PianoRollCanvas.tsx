@@ -13,6 +13,7 @@ import {
   rowToX,
   type PianoRollScale,
 } from "@/tools/chiptune/lib/pianoRollGeometry";
+import type { HarmonySpan } from "@/tools/chiptune/lib/model/chordTrack";
 import type { Note, Pattern } from "@/tools/chiptune/lib/types";
 
 export interface PianoRollCanvasProps {
@@ -23,8 +24,13 @@ export interface PianoRollCanvasProps {
   /** Voice each note was allocated, for colouring; -1 means it was dropped. */
   voiceOf: (note: Note) => number;
   selectedNoteIds: ReadonlySet<string>;
-  /** Pitch classes that are in key; empty means no scale highlighting. */
-  inScalePitchClasses: ReadonlySet<number>;
+  /**
+   * Harmony across the pattern, in pattern-local rows.
+   *
+   * Spans rather than one set, because the chord track means "in key" can change
+   * partway along a pattern — which is the whole point of having one.
+   */
+  harmonySpans: readonly HarmonySpan[];
 }
 
 /** One colour per chip voice, so a line stays the same colour as it plays. */
@@ -54,7 +60,7 @@ export function PianoRollCanvas({
   rowsPerBar,
   voiceOf,
   selectedNoteIds,
-  inScalePitchClasses,
+  harmonySpans,
 }: PianoRollCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const width = rollWidth(pattern.lengthRows, scale);
@@ -69,15 +75,29 @@ export function PianoRollCanvas({
     ctx.fillStyle = BACKGROUND;
     ctx.fillRect(0, 0, width, height);
 
-    // Key rows. Out-of-scale rows are darkened rather than blocked: the plan's
-    // scale lock is an aid, and a beginner should still be able to see that the
-    // notes between the highlighted ones exist.
+    // Key rows, one horizontal band per pitch, split into columns wherever the
+    // harmony changes. Rows the harmony leaves out are darkened rather than
+    // blocked: this is an aid, and a beginner should still see that the notes
+    // between the highlighted ones exist.
     const lowest = bottomPitch(scale);
     for (let pitch = lowest; pitch <= scale.topPitch; pitch++) {
       const y = pitchToY(pitch, scale);
-      const outOfScale = inScalePitchClasses.size > 0 && !inScalePitchClasses.has(((pitch % 12) + 12) % 12);
-      ctx.fillStyle = outOfScale ? OUT_OF_SCALE_ROW : isBlackKey(pitch) ? BLACK_ROW : WHITE_ROW;
-      ctx.fillRect(0, y, width, scale.keyHeight);
+      const pitchClass = ((pitch % 12) + 12) % 12;
+      const inKeyColor = isBlackKey(pitch) ? BLACK_ROW : WHITE_ROW;
+
+      for (const span of harmonySpans) {
+        const x = rowToX(span.startRow, scale);
+        const spanWidth = rowToX(span.endRow, scale) - x;
+        const outside = span.classes !== null && !span.classes.has(pitchClass);
+        ctx.fillStyle = outside ? OUT_OF_SCALE_ROW : inKeyColor;
+        ctx.fillRect(x, y, spanWidth, scale.keyHeight);
+      }
+
+      // A pattern with no harmony at all still needs its row painted.
+      if (harmonySpans.length === 0) {
+        ctx.fillStyle = inKeyColor;
+        ctx.fillRect(0, y, width, scale.keyHeight);
+      }
     }
 
     // Notes, coloured by the voice they were allocated. A dropped note is red —
@@ -132,7 +152,7 @@ export function PianoRollCanvas({
       ctx.fillStyle = OCTAVE_LINE;
       ctx.fillRect(0, pitchToY(pitch, scale) + scale.keyHeight, width, 1);
     }
-  }, [pattern, scale, rowsPerBeat, rowsPerBar, voiceOf, selectedNoteIds, inScalePitchClasses, width, height]);
+  }, [pattern, scale, rowsPerBeat, rowsPerBar, voiceOf, selectedNoteIds, harmonySpans, width, height]);
 
   return (
     <canvas

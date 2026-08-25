@@ -16,6 +16,8 @@
 
 import type {
   ChipKind,
+  ChordEvent,
+  ChordId,
   Clip,
   ClipLoopMode,
   Instrument,
@@ -28,7 +30,8 @@ import type {
   TrackId,
 } from "@/tools/chiptune/lib/types";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
-import { createClip, createPattern, createTrack, songRowsPerBar } from "@/tools/chiptune/lib/model/defaults";
+import { chordLabel } from "@/tools/chiptune/lib/theory/chords";
+import { createClip, createPattern, createTrack, generateId, songRowsPerBar } from "@/tools/chiptune/lib/model/defaults";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 
@@ -316,6 +319,56 @@ export function setLengthBars(song: Song, bars: number): SongEdit {
 
 export function setKey(song: Song, key: SongKey | null): SongEdit {
   return edit({ ...song, key }, key ? "Changed key" : "Turned scale lock off");
+}
+
+// ---------------------------------------------------------------------------
+// Chord track
+// ---------------------------------------------------------------------------
+
+/**
+ * Place a chord, pushing aside anything it lands on.
+ *
+ * Overlapping chords have no meaning — a row has one harmony — so a new chord
+ * replaces whatever it covers rather than being refused. Refusing would mean
+ * having to clear a bar before you could change your mind about it.
+ */
+export function addChord(song: Song, chord: Omit<ChordEvent, "id">): SongEdit & { chordId: ChordId } {
+  const placed: ChordEvent = { ...chord, id: generateId() };
+  const kept = song.chords.filter(
+    (existing) =>
+      existing.startRow + existing.lengthRows <= placed.startRow ||
+      existing.startRow >= placed.startRow + placed.lengthRows,
+  );
+
+  return {
+    ...edit(
+      { ...song, chords: [...kept, placed].sort((a, b) => a.startRow - b.startRow) },
+      `Added ${chordLabel(placed.root, placed.quality)} at bar ${barOf(song, placed.startRow)}`,
+    ),
+    chordId: placed.id,
+  };
+}
+
+export function updateChord(song: Song, chordId: ChordId, changes: Partial<Omit<ChordEvent, "id">>): SongEdit {
+  const chords = song.chords.map((chord) => (chord.id === chordId ? { ...chord, ...changes } : chord));
+  const changed = chords.find((chord) => chord.id === chordId);
+
+  return edit(
+    { ...song, chords: chords.sort((a, b) => a.startRow - b.startRow) },
+    changed ? `Changed chord to ${chordLabel(changed.root, changed.quality)}` : "Changed chord",
+  );
+}
+
+export function removeChord(song: Song, chordId: ChordId): SongEdit {
+  const removed = song.chords.find((chord) => chord.id === chordId);
+  return edit(
+    { ...song, chords: song.chords.filter((chord) => chord.id !== chordId) },
+    removed ? `Removed ${chordLabel(removed.root, removed.quality)}` : "Removed chord",
+  );
+}
+
+export function clearChords(song: Song): SongEdit {
+  return edit({ ...song, chords: [] }, "Cleared the chord track");
 }
 
 export function setMasterVolume(song: Song, volume: number): SongEdit {

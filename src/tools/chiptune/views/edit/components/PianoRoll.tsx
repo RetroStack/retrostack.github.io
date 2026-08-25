@@ -9,14 +9,23 @@ import {
   type PianoRollScale,
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
-import { isInScale, scalePitchClasses } from "@/tools/chiptune/lib/theory/scales";
-import type { Note, Pattern, SongKey, SongTempo } from "@/tools/chiptune/lib/types";
+import { harmonySpans as computeHarmonySpans } from "@/tools/chiptune/lib/model/chordTrack";
+import { isInScale } from "@/tools/chiptune/lib/theory/scales";
+import type { Note, Pattern, Song, SongKey, SongTempo } from "@/tools/chiptune/lib/types";
 import { PianoKeys, PIANO_KEYS_WIDTH } from "@/tools/chiptune/views/edit/components/PianoKeys";
 import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
 import { PianoRollNoteList } from "@/tools/chiptune/views/edit/components/PianoRollNoteList";
 import { PianoRollSurface, type RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 
 export interface PianoRollProps {
+  song: Song;
+  /**
+   * Where the pattern's row zero sits on the song timeline.
+   *
+   * A pattern is edited through one clip, and that placement is what makes "the
+   * chord under this column" answerable at all.
+   */
+  clipStartRow: number;
   pattern: Pattern;
   scale: PianoRollScale;
   tempo: SongTempo;
@@ -28,7 +37,6 @@ export interface PianoRollProps {
   snapRows: number;
   defaultLengthRows: number;
   readOnly: boolean;
-  songKey: SongKey | null;
   selectedNoteIds: ReadonlySet<string>;
   onSelectNotes: (ids: string[], additive: boolean) => void;
   onAddNote: (startRow: number, pitch: number, lengthRows: number) => void;
@@ -49,6 +57,8 @@ export interface PianoRollProps {
  * middle layer re-renders when the song changes; the top one never does.
  */
 export function PianoRoll({
+  song,
+  clipStartRow,
   pattern,
   scale,
   tempo,
@@ -59,7 +69,6 @@ export function PianoRoll({
   snapRows,
   defaultLengthRows,
   readOnly,
-  songKey,
   selectedNoteIds,
   onSelectNotes,
   onAddNote,
@@ -85,10 +94,17 @@ export function PianoRoll({
 
   const voiceOf = useCallback((note: Note) => voiceByNote.get(note.id) ?? -1, [voiceByNote]);
 
-  const inScalePitchClasses = useMemo(() => {
-    if (!songKey) return new Set<number>();
-    return scalePitchClasses(songKey);
-  }, [songKey]);
+  /**
+   * Which pitches the harmony suggests, column by column.
+   *
+   * The chord track's answer changes partway along a pattern, which is exactly
+   * what a single global scale cannot express and the reason the roll takes
+   * spans rather than one set.
+   */
+  const spans = useMemo(
+    () => computeHarmonySpans(song, clipStartRow, pattern.lengthRows),
+    [song, clipStartRow, pattern.lengthRows],
+  );
 
   return (
     <div className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
@@ -107,7 +123,7 @@ export function PianoRoll({
           rowsPerBar={rowsPerBar}
           voiceOf={voiceOf}
           selectedNoteIds={selectedNoteIds}
-          inScalePitchClasses={inScalePitchClasses}
+          harmonySpans={spans}
         />
 
         <PianoRollSurface

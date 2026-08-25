@@ -15,15 +15,18 @@ import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import {
+  addChord,
   addClip,
   addPattern,
   addTrack,
+  removeChord,
   removeClip,
   moveClip,
   setClipLoopMode,
   setClipRepeats,
   setMasterVolume,
   setTempo,
+  updateChord,
   updateClip,
   updateTrack,
 } from "@/tools/chiptune/lib/model/reducers";
@@ -31,6 +34,7 @@ import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
+import { ChordLane } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
@@ -45,7 +49,7 @@ import { triggerDownload } from "@/core/lib/download";
 import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { updatePattern, upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
-import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { defaultInstrumentFor, findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
 import type { Instrument } from "@/tools/chiptune/lib/types";
 import { PianoRoll } from "@/tools/chiptune/views/edit/components/PianoRoll";
@@ -72,6 +76,9 @@ import {
   type ArrangementScale,
 } from "@/tools/chiptune/lib/arrangementGeometry";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
+import { chordAt, labelOf, snapToHarmony } from "@/tools/chiptune/lib/model/chordTrack";
+import { SCALE_LABELS } from "@/tools/chiptune/lib/theory/scales";
+import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { PREVIEW_PITCH } from "@/tools/chiptune/lib/instrumentPreview";
 import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
@@ -103,6 +110,7 @@ export function Page() {
   const [keyHeightIndex, setKeyHeightIndex] = useState(DEFAULT_KEY_HEIGHT_INDEX);
   const [topPitch, setTopPitch] = useState(DEFAULT_TOP_PITCH);
   const [defaultNoteLength, setDefaultNoteLength] = useState(4);
+  const [snapToKey, setSnapToKey] = useState(false);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
   const [issuesOpen, setIssuesOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
@@ -195,10 +203,37 @@ export function Page() {
     [song, selectedTrackId],
   );
 
-  const selectedPattern = useMemo(() => {
-    const clip = selectedTrack?.clips.find((entry) => entry.id === selectedClipId);
-    return clip ? (song?.patterns[clip.patternId] ?? null) : null;
-  }, [song, selectedTrack, selectedClipId]);
+  const selectedClip = useMemo(
+    () => selectedTrack?.clips.find((entry) => entry.id === selectedClipId) ?? null,
+    [selectedTrack, selectedClipId],
+  );
+
+  const selectedPattern = useMemo(
+    () => (selectedClip ? (song?.patterns[selectedClip.patternId] ?? null) : null),
+    [song, selectedClip],
+  );
+
+  /**
+   * Where the open pattern sits on the song timeline.
+   *
+   * The roll needs it to know which chord is under each column — a pattern has
+   * no position of its own, only the clip that plays it does.
+   */
+  const selectedClipStartRow = selectedClip?.startRow ?? 0;
+
+  /**
+   * What "in key" currently means, for the toolbar's toggle.
+   *
+   * The chord if one covers the clip's start, otherwise the song's key — the
+   * same order `snapToHarmony` resolves in, so the label never claims something
+   * different from what the button would do.
+   */
+  const harmonyLabel = useMemo(() => {
+    if (!song) return null;
+    const chord = chordAt(song, selectedClipStartRow);
+    if (chord) return labelOf(chord);
+    return song.key ? `${midiToName(song.key.root + 60).slice(0, -2)} ${SCALE_LABELS[song.key.scale]}` : null;
+  }, [song, selectedClipStartRow]);
 
   const rollScale: PianoRollScale = useMemo(
     () => ({
@@ -235,19 +270,35 @@ export function Page() {
     [song, selectedTrack, defaultInstrumentId, playback],
   );
 
+  /**
+   * Round a pitch to what the harmony under it suggests.
+   *
+   * Off by default and never applied to a note that already fits, so this is a
+   * guide rather than a cage — someone who meant the note they drew still gets
+   * it, because the correction only ever moves a pitch that was outside.
+   */
+  const applyHarmony = useCallback(
+    (localRow: number, pitch: number) => {
+      if (!snapToKey || !song) return pitch;
+      return snapToHarmony(song, selectedClipStartRow + localRow, pitch);
+    },
+    [snapToKey, song, selectedClipStartRow],
+  );
+
   const handleAddNote = useCallback(
     (startRow: number, pitch: number, lengthRows: number) => {
       if (!selectedPattern || !defaultInstrumentId) return;
+      const corrected = applyHarmony(startRow, pitch);
       edit((current) =>
         addNote(
           current,
           selectedPattern.id,
-          createNote({ startRow, pitch, lengthRows, instrumentId: defaultInstrumentId }),
+          createNote({ startRow, pitch: corrected, lengthRows, instrumentId: defaultInstrumentId }),
         ),
       );
       setDefaultNoteLength(lengthRows);
     },
-    [edit, selectedPattern, defaultInstrumentId],
+    [edit, selectedPattern, defaultInstrumentId, applyHarmony],
   );
 
   /**
@@ -291,12 +342,34 @@ export function Page() {
     [song, selectedTrack, playback],
   );
 
+  /**
+   * Hear a chord rather than only reading its name.
+   *
+   * Three notes at once, which is exactly what one chip holds — and the whole
+   * point for someone who does not know what "F minor" sounds like.
+   */
+  const auditionChord = useCallback(
+    (pitches: number[]) => {
+      if (!song) return;
+      const track = selectedTrack ?? song.tracks[0];
+      if (!track) return;
+      const instrument =
+        Object.values(song.instruments).find((entry) => entry.chip === track.chip) ??
+        defaultInstrumentFor(track.chip);
+      for (const pitch of pitches) playback.audition(pitch, instrument, track.chipConfig);
+    },
+    [song, selectedTrack, playback],
+  );
+
   const handleMoveNote = useCallback(
     (noteId: string, startRow: number, pitch: number) => {
       if (!selectedPattern) return;
-      edit((current) => updateNote(current, selectedPattern.id, noteId, { startRow, pitch }, "Moved note"));
+      const corrected = applyHarmony(startRow, pitch);
+      edit((current) =>
+        updateNote(current, selectedPattern.id, noteId, { startRow, pitch: corrected }, "Moved note"),
+      );
     },
-    [edit, selectedPattern],
+    [edit, selectedPattern, applyHarmony],
   );
 
   const handleResizeNote = useCallback(
@@ -646,6 +719,20 @@ export function Page() {
         {song.tracks.length === 0 ? (
           <EmptyArrangement onAddAy={() => handleAddTrack("ay")} onAddSid={() => handleAddTrack("sid")} />
         ) : (
+          <>
+          <ChordLane
+            song={song}
+            scale={scale}
+            readOnly={isReadOnly}
+            onAddChord={(startRow, lengthRows, root, quality) =>
+              edit((current) => addChord(current, { startRow, lengthRows, root, quality }))
+            }
+            onChangeChord={(chordId, root, quality) =>
+              edit((current) => updateChord(current, chordId, { root, quality }))
+            }
+            onRemoveChord={(chordId) => edit((current) => removeChord(current, chordId))}
+            onAuditionChord={auditionChord}
+          />
           <ArrangementGrid
             song={song}
             scale={scale}
@@ -661,6 +748,7 @@ export function Page() {
             onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}
           />
+          </>
         )}
 
         {/* Split pane: arrangement above, the selected clip's notes below. On a
@@ -689,6 +777,9 @@ export function Page() {
               }
               keyHeightIndex={keyHeightIndex}
               onKeyHeightIndexChange={setKeyHeightIndex}
+              snapToKey={snapToKey}
+              onSnapToKeyChange={setSnapToKey}
+              harmonyLabel={harmonyLabel}
               readOnly={isReadOnly}
             />
             {selectedPattern.editorMode === "drums" ? (
@@ -703,6 +794,8 @@ export function Page() {
               />
             ) : (
             <PianoRoll
+              song={song}
+              clipStartRow={selectedClipStartRow}
               pattern={selectedPattern}
               scale={rollScale}
               tempo={song.tempo}
@@ -713,7 +806,6 @@ export function Page() {
               snapRows={snapRows}
               defaultLengthRows={defaultNoteLength}
               readOnly={isReadOnly}
-              songKey={song.key}
               selectedNoteIds={selectedNoteIds}
               onSelectNotes={handleSelectNotes}
               onAddNote={handleAddNote}

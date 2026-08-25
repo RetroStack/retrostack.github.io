@@ -20,6 +20,11 @@ export interface PatternToolbarProps {
   onLengthRowsChange: (rows: number) => void;
   keyHeightIndex: number;
   onKeyHeightIndexChange: (index: number) => void;
+  /** Round a drawn or moved note to what the harmony under it suggests. */
+  snapToKey: boolean;
+  onSnapToKeyChange: (enabled: boolean) => void;
+  /** What "in key" currently means — a chord name, or the song's key. */
+  harmonyLabel: string | null;
   readOnly: boolean;
 }
 
@@ -47,6 +52,9 @@ export function PatternToolbar({
   onLengthRowsChange,
   keyHeightIndex,
   onKeyHeightIndexChange,
+  snapToKey,
+  onSnapToKeyChange,
+  harmonyLabel,
   readOnly,
 }: PatternToolbarProps) {
   const isDrums = pattern.editorMode === "drums";
@@ -143,6 +151,25 @@ export function PatternToolbar({
           className="min-w-[6rem]"
         />
       </label>
+
+      {/* Off by default: it never moves a note that already fits, so it is a
+          guide, but a beginner should still choose to be guided. */}
+      <button
+        type="button"
+        onClick={() => onSnapToKeyChange(!snapToKey)}
+        disabled={readOnly || harmonyLabel === null}
+        aria-pressed={snapToKey}
+        title={
+          harmonyLabel === null
+            ? "Set a key or add a chord first"
+            : `Round notes to what fits ${harmonyLabel}`
+        }
+        className={`px-2 py-1 rounded text-[10px] transition-colors disabled:opacity-40 touch-target ${
+          snapToKey ? "bg-retro-amber/20 text-retro-amber" : "text-gray-400 hover:bg-retro-purple/30"
+        }`}
+      >
+        In key{harmonyLabel ? ` · ${harmonyLabel}` : ""}
+      </button>
         </>
       )}
 
