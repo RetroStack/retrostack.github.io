@@ -32,6 +32,11 @@ import { TransportControls } from "@/tools/chiptune/views/edit/components/Transp
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
+import { InstrumentInspector } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
+import { TabbedPanel } from "@/core/components/TabbedPanel";
+import { upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
+import { generateId } from "@/tools/chiptune/lib/model/defaults";
+import type { Instrument } from "@/tools/chiptune/lib/types";
 import { PianoRoll } from "@/tools/chiptune/views/edit/components/PianoRoll";
 import { PatternToolbar } from "@/tools/chiptune/views/edit/components/PatternToolbar";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
@@ -56,6 +61,7 @@ import {
   type ArrangementScale,
 } from "@/tools/chiptune/lib/arrangementGeometry";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
+import { PREVIEW_PITCH } from "@/tools/chiptune/lib/instrumentPreview";
 import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
 
@@ -230,6 +236,49 @@ export function Page() {
     setSelectedNoteIds((previous) => (additive ? new Set([...previous, ...ids]) : new Set(ids)));
   }, []);
 
+  const selectedInstrument = useMemo(
+    () => (defaultInstrumentId ? (song?.instruments[defaultInstrumentId] ?? null) : null),
+    [song, defaultInstrumentId],
+  );
+
+  const handleInstrumentChange = useCallback(
+    (instrument: Instrument) => edit((current) => upsertInstrument(current, instrument)),
+    [edit],
+  );
+
+  /**
+   * Choosing a preset copies it into the song under a new id.
+   *
+   * Presets are shared constants; editing one in place would change every song
+   * that ever used it, and the copy is what makes "start from this and tweak it"
+   * safe. Notes already pointing at the old instrument are repointed.
+   */
+  const handleSelectPreset = useCallback(
+    (preset: Instrument) => {
+      if (!selectedPattern) return;
+      const copy = { ...preset, id: generateId() } as Instrument;
+      edit((current) => {
+        const withInstrument = upsertInstrument(current, copy);
+        const pattern = withInstrument.song.patterns[selectedPattern.id];
+        if (!pattern) return withInstrument;
+        return {
+          song: {
+            ...withInstrument.song,
+            patterns: {
+              ...withInstrument.song.patterns,
+              [pattern.id]: {
+                ...pattern,
+                notes: pattern.notes.map((note) => ({ ...note, instrumentId: copy.id })),
+              },
+            },
+          },
+          label: `Chose ${preset.name}`,
+        };
+      });
+    },
+    [edit, selectedPattern],
+  );
+
   /** Every clip control acts on the current selection, so they share this guard. */
   const onSelectedClip = useCallback(
     (produce: (song: Song, trackId: TrackId, clipId: string) => SongEdit) => {
@@ -345,7 +394,13 @@ export function Page() {
         leftSidebarTitle="Tracks"
         leftSidebarCollapsible
         rightSidebar={
-          <ClipInspector
+          <TabbedPanel
+            tabs={[
+              {
+                id: "clip",
+                label: "Clip",
+                content: (
+                  <ClipInspector
             song={song}
             track={selectedTrack}
             clipId={selectedClipId}
@@ -367,11 +422,32 @@ export function Page() {
               )
             }
             onRemove={() => onSelectedClip((current, trackId, clipId) => removeClip(current, trackId, clipId))}
-            onOpenPattern={() => setRollTool("draw")}
+                    onOpenPattern={() => setRollTool("draw")}
+                  />
+                ),
+              },
+              {
+                id: "instrument",
+                label: "Sound",
+                content: (
+                  <InstrumentInspector
+                    track={selectedTrack}
+                    instrument={selectedInstrument}
+                    readOnly={isReadOnly}
+                    onChange={handleInstrumentChange}
+                    onSelectPreset={handleSelectPreset}
+                    onAudition={(instrument) =>
+                      selectedTrack && playback.audition(PREVIEW_PITCH, instrument, selectedTrack.chipConfig)
+                    }
+                  />
+                ),
+              },
+            ]}
+            defaultTab="clip"
           />
         }
-        rightSidebarWidth="240px"
-        rightSidebarTitle="Clip"
+        rightSidebarWidth="260px"
+        rightSidebarTitle="Inspector"
         rightSidebarCollapsible
         headerControlsSlot={
           <TransportControls
