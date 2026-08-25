@@ -1,0 +1,146 @@
+"use client";
+
+import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { PencilIcon, EraserIcon, SelectionIcon } from "@/core/components/icons/DrawingIcons";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { ZoomControls } from "@/core/components/ZoomControls";
+import { KEY_HEIGHTS } from "@/tools/chiptune/lib/pianoRollGeometry";
+import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
+import type { Pattern } from "@/tools/chiptune/lib/types";
+
+export interface PatternToolbarProps {
+  pattern: Pattern;
+  tool: RollTool;
+  onToolChange: (tool: RollTool) => void;
+  noteLength: number;
+  onNoteLengthChange: (rows: number) => void;
+  rowsPerBeat: number;
+  onLengthRowsChange: (rows: number) => void;
+  keyHeightIndex: number;
+  onKeyHeightIndexChange: (index: number) => void;
+  readOnly: boolean;
+}
+
+/** Note lengths offered, as fractions of a beat and multiples of a bar. */
+const NOTE_LENGTH_STEPS = [1, 2, 4, 8, 16, 32];
+
+/** Pattern lengths worth offering: one to eight bars at the usual subdivision. */
+const PATTERN_LENGTHS = [4, 8, 16, 32, 48, 64, 96, 128];
+
+/**
+ * The strip above the piano roll.
+ *
+ * Tool state is amber, matching the character editor's drawing toolbar, where
+ * amber means "this is the mode you are in" as opposed to cyan's "this is
+ * selected".
+ */
+export function PatternToolbar({
+  pattern,
+  tool,
+  onToolChange,
+  noteLength,
+  onNoteLengthChange,
+  rowsPerBeat,
+  onLengthRowsChange,
+  keyHeightIndex,
+  onKeyHeightIndexChange,
+  readOnly,
+}: PatternToolbarProps) {
+  return (
+    <div className="flex items-center gap-2 px-2 py-1 bg-retro-navy/50 border-b border-retro-grid/30">
+      <span className="text-[10px] text-gray-400 uppercase tracking-wider">Pattern</span>
+      <span className="text-xs text-retro-cyan truncate max-w-[10rem]">{pattern.name}</span>
+
+      <div className="h-8 w-px bg-retro-grid/30 mx-1" />
+
+      <div className="flex items-center gap-0.5">
+        <ToolbarButton
+          onClick={() => onToolChange("draw")}
+          tooltip="Draw notes"
+          shortcut="D"
+          ariaLabel="Draw notes"
+          tooltipPosition="bottom"
+          active={tool === "draw"}
+          activeColor="amber"
+          disabled={readOnly}
+        >
+          <PencilIcon className="w-5 h-5" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => onToolChange("select")}
+          tooltip="Select notes"
+          shortcut="S"
+          ariaLabel="Select notes"
+          tooltipPosition="bottom"
+          active={tool === "select"}
+          activeColor="amber"
+          disabled={readOnly}
+        >
+          <SelectionIcon className="w-5 h-5" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => onToolChange("erase")}
+          tooltip="Erase notes"
+          shortcut="E"
+          ariaLabel="Erase notes"
+          tooltipPosition="bottom"
+          active={tool === "erase"}
+          activeColor="amber"
+          disabled={readOnly}
+        >
+          <EraserIcon className="w-5 h-5" />
+        </ToolbarButton>
+      </div>
+
+      <div className="h-8 w-px bg-retro-grid/30 mx-1" />
+
+      <label className="flex items-center gap-1 text-[10px] text-gray-400">
+        Note
+        <SingleSelectDropdown
+          ariaLabel="Note length"
+          options={NOTE_LENGTH_STEPS.map((rows) => ({ value: rows, label: noteLengthLabel(rows, rowsPerBeat) }))}
+          value={noteLength}
+          onChange={onNoteLengthChange}
+          numericSort
+          className="min-w-[6rem]"
+        />
+      </label>
+
+      <label className="flex items-center gap-1 text-[10px] text-gray-400">
+        Length
+        <SingleSelectDropdown
+          ariaLabel="Pattern length in rows"
+          options={PATTERN_LENGTHS.map((rows) => ({ value: rows, label: `${rows} rows` }))}
+          value={pattern.lengthRows}
+          onChange={onLengthRowsChange}
+          numericSort
+          className="min-w-[6.5rem]"
+        />
+      </label>
+
+      <div className="ml-auto">
+        <ZoomControls
+          zoom={KEY_HEIGHTS[keyHeightIndex]}
+          minZoom={KEY_HEIGHTS[0]}
+          maxZoom={KEY_HEIGHTS[KEY_HEIGHTS.length - 1]}
+          zoomStep={1}
+          zoomUnit=""
+          onZoomChange={(requested) =>
+            onKeyHeightIndexChange(
+              requested > KEY_HEIGHTS[keyHeightIndex]
+                ? Math.min(KEY_HEIGHTS.length - 1, keyHeightIndex + 1)
+                : Math.max(0, keyHeightIndex - 1),
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+/** "1/4 beat", "1 beat", "2 beats" — musical, not raw rows. */
+function noteLengthLabel(rows: number, rowsPerBeat: number): string {
+  const beats = rows / Math.max(1, rowsPerBeat);
+  if (beats < 1) return `1/${Math.round(1 / beats)} beat`;
+  return `${beats} beat${beats === 1 ? "" : "s"}`;
+}

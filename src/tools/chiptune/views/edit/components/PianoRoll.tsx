@@ -1,0 +1,135 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+
+import {
+  rollHeight,
+  rollWidth,
+  rowToX,
+  type PianoRollScale,
+} from "@/tools/chiptune/lib/pianoRollGeometry";
+import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
+import { isInScale, scalePitchClasses } from "@/tools/chiptune/lib/theory/scales";
+import type { Note, Pattern, SongKey } from "@/tools/chiptune/lib/types";
+import { PianoKeys, PIANO_KEYS_WIDTH } from "@/tools/chiptune/views/edit/components/PianoKeys";
+import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
+import { PianoRollSurface, type RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
+
+export interface PianoRollProps {
+  pattern: Pattern;
+  scale: PianoRollScale;
+  rowsPerBeat: number;
+  rowsPerBar: number;
+  tool: RollTool;
+  snapDivision: number;
+  defaultLengthRows: number;
+  readOnly: boolean;
+  songKey: SongKey | null;
+  selectedNoteIds: ReadonlySet<string>;
+  onSelectNotes: (ids: string[], additive: boolean) => void;
+  onAddNote: (startRow: number, pitch: number, lengthRows: number) => void;
+  onMoveNote: (noteId: string, startRow: number, pitch: number) => void;
+  onResizeNote: (noteId: string, lengthRows: number) => void;
+  onEraseNote: (noteId: string) => void;
+  onAudition: (pitch: number) => void;
+  onScrollPitch: (semitones: number) => void;
+  onDragStart: () => void;
+  onDragEnd: (label: string) => void;
+}
+
+/**
+ * The pattern editor.
+ *
+ * Three layers: the keyboard, the drawn grid and notes, and a transparent
+ * surface on top that handles pointers and paints the drag preview. Only the
+ * middle layer re-renders when the song changes; the top one never does.
+ */
+export function PianoRoll({
+  pattern,
+  scale,
+  rowsPerBeat,
+  rowsPerBar,
+  tool,
+  snapDivision,
+  defaultLengthRows,
+  readOnly,
+  songKey,
+  selectedNoteIds,
+  onSelectNotes,
+  onAddNote,
+  onMoveNote,
+  onResizeNote,
+  onEraseNote,
+  onAudition,
+  onScrollPitch,
+  onDragStart,
+  onDragEnd,
+}: PianoRollProps) {
+  /**
+   * Which voice each note landed on.
+   *
+   * The colouring is the honest picture of what the chip will do: three voices,
+   * and anything that did not fit is drawn as dropped rather than quietly not
+   * playing.
+   */
+  const voiceByNote = useMemo(() => {
+    const { assignment } = allocateVoices(pattern.notes);
+    return assignment;
+  }, [pattern.notes]);
+
+  const voiceOf = useCallback((note: Note) => voiceByNote.get(note.id) ?? -1, [voiceByNote]);
+
+  const inScalePitchClasses = useMemo(() => {
+    if (!songKey) return new Set<number>();
+    return scalePitchClasses(songKey);
+  }, [songKey]);
+
+  return (
+    <div className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
+      <div className="sticky left-0 z-20">
+        <PianoKeys scale={scale} onAudition={readOnly ? undefined : onAudition} />
+      </div>
+
+      <div
+        className="relative"
+        style={{ width: rollWidth(pattern.lengthRows, scale), height: rollHeight(scale), minWidth: rowToX(1, scale) }}
+      >
+        <PianoRollCanvas
+          pattern={pattern}
+          scale={scale}
+          rowsPerBeat={rowsPerBeat}
+          rowsPerBar={rowsPerBar}
+          voiceOf={voiceOf}
+          selectedNoteIds={selectedNoteIds}
+          inScalePitchClasses={inScalePitchClasses}
+        />
+
+        <PianoRollSurface
+          pattern={pattern}
+          scale={scale}
+          tool={tool}
+          snapDivision={snapDivision}
+          defaultLengthRows={defaultLengthRows}
+          readOnly={readOnly}
+          onSelectNotes={onSelectNotes}
+          onAddNote={onAddNote}
+          onMoveNote={onMoveNote}
+          onResizeNote={onResizeNote}
+          onEraseNote={onEraseNote}
+          onAudition={onAudition}
+          onScrollPitch={onScrollPitch}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Exported for the status bar's in-key readout. */
+export function isNoteInKey(pitch: number, songKey: SongKey | null): boolean {
+  return songKey ? isInScale(pitch, songKey) : true;
+}
+
+/** The width the keyboard gutter takes, so callers can align a ruler over it. */
+export { PIANO_KEYS_WIDTH };

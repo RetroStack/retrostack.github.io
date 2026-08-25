@@ -32,6 +32,20 @@ import { TransportControls } from "@/tools/chiptune/views/edit/components/Transp
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
+import { PianoRoll } from "@/tools/chiptune/views/edit/components/PianoRoll";
+import { PatternToolbar } from "@/tools/chiptune/views/edit/components/PatternToolbar";
+import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
+import {
+  DEFAULT_KEY_HEIGHT_INDEX,
+  DEFAULT_TOP_PITCH,
+  DEFAULT_VISIBLE_PITCHES,
+  HIGHEST_PITCH,
+  KEY_HEIGHTS,
+  LOWEST_PITCH,
+  type PianoRollScale,
+} from "@/tools/chiptune/lib/pianoRollGeometry";
+import { createNote } from "@/tools/chiptune/lib/model/defaults";
+import { addNote, removeNote, setPatternLength, updateNote } from "@/tools/chiptune/lib/model/reducers";
 import { SNAP_DIVISIONS, snapLabel } from "@/tools/chiptune/lib/clipDrag";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import {
@@ -68,6 +82,11 @@ export function Page() {
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
   const [snapDivision, setSnapDivision] = useState(4);
+  const [rollTool, setRollTool] = useState<RollTool>("draw");
+  const [keyHeightIndex, setKeyHeightIndex] = useState(DEFAULT_KEY_HEIGHT_INDEX);
+  const [topPitch, setTopPitch] = useState(DEFAULT_TOP_PITCH);
+  const [defaultNoteLength, setDefaultNoteLength] = useState(4);
+  const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
 
   const scale: ArrangementScale = useMemo(
     () => ({
@@ -126,6 +145,90 @@ export function Page() {
     () => song?.tracks.find((track) => track.id === selectedTrackId) ?? null,
     [song, selectedTrackId],
   );
+
+  const selectedPattern = useMemo(() => {
+    const clip = selectedTrack?.clips.find((entry) => entry.id === selectedClipId);
+    return clip ? (song?.patterns[clip.patternId] ?? null) : null;
+  }, [song, selectedTrack, selectedClipId]);
+
+  const rollScale: PianoRollScale = useMemo(
+    () => ({
+      pixelsPerRow: ZOOM_LEVELS[Math.min(ZOOM_LEVELS.length - 1, zoomIndex + 2)],
+      keyHeight: KEY_HEIGHTS[keyHeightIndex],
+      topPitch,
+      visiblePitches: DEFAULT_VISIBLE_PITCHES,
+    }),
+    [zoomIndex, keyHeightIndex, topPitch],
+  );
+
+  /**
+   * The instrument a newly drawn note gets.
+   *
+   * Whatever the pattern already uses, so a second note matches the first; the
+   * track's chip decides the fallback, since an AY instrument on a SID voice
+   * would simply be ignored by the driver.
+   */
+  const defaultInstrumentId = useMemo(() => {
+    const existing = selectedPattern?.notes[0]?.instrumentId;
+    if (existing && song?.instruments[existing]) return existing;
+    if (!song || !selectedTrack) return null;
+    const match = Object.values(song.instruments).find((instrument) => instrument.chip === selectedTrack.chip);
+    return match?.id ?? null;
+  }, [selectedPattern, song, selectedTrack]);
+
+  const auditionNote = useCallback(
+    (pitch: number) => {
+      if (!song || !selectedTrack) return;
+      const instrument = defaultInstrumentId ? song.instruments[defaultInstrumentId] : null;
+      if (!instrument) return;
+      playback.audition(pitch, instrument, selectedTrack.chipConfig);
+    },
+    [song, selectedTrack, defaultInstrumentId, playback],
+  );
+
+  const handleAddNote = useCallback(
+    (startRow: number, pitch: number, lengthRows: number) => {
+      if (!selectedPattern || !defaultInstrumentId) return;
+      edit((current) =>
+        addNote(
+          current,
+          selectedPattern.id,
+          createNote({ startRow, pitch, lengthRows, instrumentId: defaultInstrumentId }),
+        ),
+      );
+      setDefaultNoteLength(lengthRows);
+    },
+    [edit, selectedPattern, defaultInstrumentId],
+  );
+
+  const handleMoveNote = useCallback(
+    (noteId: string, startRow: number, pitch: number) => {
+      if (!selectedPattern) return;
+      edit((current) => updateNote(current, selectedPattern.id, noteId, { startRow, pitch }, "Moved note"));
+    },
+    [edit, selectedPattern],
+  );
+
+  const handleResizeNote = useCallback(
+    (noteId: string, lengthRows: number) => {
+      if (!selectedPattern) return;
+      edit((current) => updateNote(current, selectedPattern.id, noteId, { lengthRows }, "Resized note"));
+      setDefaultNoteLength(lengthRows);
+    },
+    [edit, selectedPattern],
+  );
+
+  const handleEraseNote = useCallback(
+    (noteId: string) => {
+      if (!selectedPattern) return;
+      edit((current) => removeNote(current, selectedPattern.id, noteId));
+    },
+    [edit, selectedPattern],
+  );
+
+  const handleSelectNotes = useCallback((ids: string[], additive: boolean) => {
+    setSelectedNoteIds((previous) => (additive ? new Set([...previous, ...ids]) : new Set(ids)));
+  }, []);
 
   /** Every clip control acts on the current selection, so they share this guard. */
   const onSelectedClip = useCallback(
@@ -264,7 +367,7 @@ export function Page() {
               )
             }
             onRemove={() => onSelectedClip((current, trackId, clipId) => removeClip(current, trackId, clipId))}
-            onOpenPattern={() => undefined}
+            onOpenPattern={() => setRollTool("draw")}
           />
         }
         rightSidebarWidth="240px"
@@ -355,6 +458,55 @@ export function Page() {
             onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}
           />
+        )}
+
+        {/* Split pane: arrangement above, the selected clip's notes below. On a
+            small screen the layout stacks these, which is the same result. */}
+        {selectedPattern && song.tracks.length > 0 && (
+          <div className="flex flex-col border-t border-retro-grid/30 h-1/2 min-h-0">
+            <PatternToolbar
+              pattern={selectedPattern}
+              tool={rollTool}
+              onToolChange={setRollTool}
+              noteLength={defaultNoteLength}
+              onNoteLengthChange={setDefaultNoteLength}
+              rowsPerBeat={song.tempo.rowsPerBeat}
+              onLengthRowsChange={(rows) =>
+                edit((current) => setPatternLength(current, selectedPattern.id, rows))
+              }
+              keyHeightIndex={keyHeightIndex}
+              onKeyHeightIndexChange={setKeyHeightIndex}
+              readOnly={isReadOnly}
+            />
+            <PianoRoll
+              pattern={selectedPattern}
+              scale={rollScale}
+              rowsPerBeat={song.tempo.rowsPerBeat}
+              rowsPerBar={rowsPerBarOf(song.tempo)}
+              tool={rollTool}
+              snapDivision={snapDivision}
+              defaultLengthRows={defaultNoteLength}
+              readOnly={isReadOnly}
+              songKey={song.key}
+              selectedNoteIds={selectedNoteIds}
+              onSelectNotes={handleSelectNotes}
+              onAddNote={handleAddNote}
+              onMoveNote={handleMoveNote}
+              onResizeNote={handleResizeNote}
+              onEraseNote={handleEraseNote}
+              onAudition={auditionNote}
+              onScrollPitch={(semitones) =>
+                setTopPitch((current) =>
+                  Math.max(
+                    LOWEST_PITCH + DEFAULT_VISIBLE_PITCHES - 1,
+                    Math.min(HIGHEST_PITCH, current + semitones),
+                  ),
+                )
+              }
+              onDragStart={editor.startBatch}
+              onDragEnd={editor.endBatch}
+            />
+          </div>
         )}
       </EditorPageLayout>
 
