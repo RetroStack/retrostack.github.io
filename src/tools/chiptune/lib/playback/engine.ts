@@ -1,0 +1,440 @@
+/**
+ * Playback: rendered chunks queued against the AudioContext clock.
+ *
+ * The renderer runs in a worker and hands back short blocks of samples. Each
+ * becomes an `AudioBuffer` played by an `AudioBufferSourceNode` started at an
+ * exact time on the context clock, so consecutive chunks butt up against each
+ * other sample-accurately — the browser's audio thread does the timing, not a
+ * JavaScript timer.
+ *
+ * Chunk requests chain from `source.onended` rather than from `setInterval`,
+ * because a background tab throttles timers but keeps the audio clock running.
+ *
+ * ## Why not an AudioWorklet
+ *
+ * A worklet would remove the queue entirely, but a blob-URL worklet is blocked
+ * by this site's CSP (`script-src` has no `blob:`), so it would need a build
+ * step emitting a second bundle — and playback and export would then run
+ * different builds of the same DSP. The queue keeps one bundle and one testable
+ * invariant, at the cost of a queue's worth of latency when the song changes.
+ */
+
+import type { QualityTier } from "@/core/lib/audio/dsp";
+import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
+import type { Song, TrackId } from "@/tools/chiptune/lib/types";
+import type { EngineAudioContext, EngineWorker, PlaybackState, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
+import type { WorkerCommand, WorkerEvent } from "@/tools/chiptune/worker/protocol";
+
+/** Chunk length. Long enough to survive a slow render, short enough to edit against. */
+export const DEFAULT_CHUNK_SECONDS = 0.2;
+
+/** How many chunks to keep in flight or scheduled ahead of the clock. */
+export const DEFAULT_QUEUE_DEPTH = 3;
+
+/**
+ * How far ahead of "now" the first chunk of a run is scheduled.
+ *
+ * Starting at `currentTime` exactly would be in the past by the time the buffer
+ * is connected, which some browsers render as a click.
+ */
+const START_LEAD_SECONDS = 0.06;
+
+export interface AudioEngineOptions {
+  createContext: () => EngineAudioContext;
+  createWorker: () => EngineWorker;
+  chunkSeconds?: number;
+  queueDepth?: number;
+  quality?: QualityTier;
+}
+
+export interface PlaybackSnapshot {
+  state: PlaybackState;
+  /** Song position in frames, derived from the context clock. */
+  positionFrame: number;
+  totalFrames: number;
+  sampleRate: number;
+  ticksPerRow: number;
+  trackIds: TrackId[];
+  /** Peak level per track over the chunk currently sounding. */
+  trackPeaks: number[];
+  stats: PlaybackStats;
+}
+
+interface ScheduledChunk {
+  source: AudioBufferSourceNode;
+  /** Context time this chunk starts at. */
+  when: number;
+  endTime: number;
+  startFrame: number;
+  frames: number;
+  trackPeaks: number[];
+}
+
+export class AudioEngine {
+  private readonly options: Required<Omit<AudioEngineOptions, "createContext" | "createWorker">> &
+    Pick<AudioEngineOptions, "createContext" | "createWorker">;
+
+  private context: EngineAudioContext | null = null;
+  private worker: EngineWorker | null = null;
+  private master: GainNode | null = null;
+  private analyserNode: AnalyserNode | null = null;
+
+  private song: Song | null = null;
+  private generation = 0;
+  private nextChunkId = 0;
+
+  private state: PlaybackState = "idle";
+  private scheduled: ScheduledChunk[] = [];
+  private pending = 0;
+  private underruns = 0;
+  private lastRenderMs = 0;
+  private realtimeRatio = 0;
+
+  /** Where the next chunk should start on the context clock. */
+  private nextStartTime = 0;
+  /** Where the next chunk starts in the song, used before any chunk is playing. */
+  private cursorFrame = 0;
+  /** Set once the worker reports there is nothing left to render. */
+  private exhausted = false;
+
+  private totalFrames = 0;
+  private ticksPerRow = 0;
+  private trackIds: TrackId[] = [];
+
+  private readonly listeners = new Set<(snapshot: PlaybackSnapshot) => void>();
+  private readonly warningListeners = new Set<(warnings: DriverWarning[]) => void>();
+
+  constructor(options: AudioEngineOptions) {
+    this.options = {
+      chunkSeconds: DEFAULT_CHUNK_SECONDS,
+      queueDepth: DEFAULT_QUEUE_DEPTH,
+      quality: "accurate",
+      ...options,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Subscriptions
+  // -------------------------------------------------------------------------
+
+  subscribe(listener: (snapshot: PlaybackSnapshot) => void): () => void {
+    this.listeners.add(listener);
+    listener(this.snapshot());
+    return () => this.listeners.delete(listener);
+  }
+
+  onWarnings(listener: (warnings: DriverWarning[]) => void): () => void {
+    this.warningListeners.add(listener);
+    return () => this.warningListeners.delete(listener);
+  }
+
+  /** For the scope and the master level meter. Null until the first `load`. */
+  get analyser(): AnalyserNode | null {
+    return this.analyserNode;
+  }
+
+  snapshot(): PlaybackSnapshot {
+    return {
+      state: this.state,
+      positionFrame: this.positionFrame,
+      totalFrames: this.totalFrames,
+      sampleRate: this.context?.sampleRate ?? 0,
+      ticksPerRow: this.ticksPerRow,
+      trackIds: this.trackIds,
+      trackPeaks: this.currentChunk()?.trackPeaks ?? [],
+      stats: {
+        queueDepth: this.scheduled.length,
+        pending: this.pending,
+        underruns: this.underruns,
+        lastRenderMs: this.lastRenderMs,
+        realtimeRatio: this.realtimeRatio,
+      },
+    };
+  }
+
+  /**
+   * Song position in frames.
+   *
+   * Read from the context clock via the chunk currently sounding, so it stays
+   * true even if the main thread has been busy — a position counted in
+   * JavaScript would drift exactly when a UI stutter makes it most visible.
+   */
+  get positionFrame(): number {
+    const chunk = this.currentChunk();
+    if (!chunk || !this.context) return this.cursorFrame;
+    const elapsed = Math.max(0, this.context.currentTime - chunk.when);
+    return Math.min(chunk.startFrame + Math.round(elapsed * this.context.sampleRate), this.totalFrames);
+  }
+
+  // -------------------------------------------------------------------------
+  // Lifecycle
+  // -------------------------------------------------------------------------
+
+  /**
+   * Attach a song, creating the audio graph and worker on first use.
+   *
+   * Must be called from a user gesture the first time: browsers start an
+   * AudioContext suspended until one happens.
+   */
+  async load(song: Song): Promise<void> {
+    this.song = song;
+    this.ensureGraph();
+    this.setState("loading");
+    this.reload(0);
+    await this.context?.resume();
+  }
+
+  async play(): Promise<void> {
+    if (!this.song) return;
+    this.ensureGraph();
+    await this.context?.resume();
+
+    if (this.state === "playing") return;
+    if (this.exhausted && this.scheduled.length === 0) this.seek(0);
+
+    this.setState("playing");
+    this.nextStartTime = Math.max(this.nextStartTime, (this.context?.currentTime ?? 0) + START_LEAD_SECONDS);
+    this.fill();
+  }
+
+  stop(): void {
+    if (this.state === "idle") return;
+    this.cursorFrame = 0;
+    this.dropQueuedChunks();
+    this.reload(0);
+    this.setState("stopped");
+  }
+
+  /** Stop where it stands, keeping the position. */
+  pause(): void {
+    if (this.state !== "playing") return;
+    const resumeFrom = this.positionFrame;
+    this.dropQueuedChunks();
+    this.reload(resumeFrom);
+    this.setState("stopped");
+  }
+
+  seek(frame: number): void {
+    const target = Math.max(0, Math.min(Math.round(frame), this.totalFrames));
+    const wasPlaying = this.state === "playing";
+    this.dropQueuedChunks();
+    this.cursorFrame = target;
+    this.exhausted = false;
+    this.post({ type: "seek", generation: this.generation, frame: target });
+    this.nextStartTime = (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
+    if (wasPlaying) this.fill();
+    else this.emit();
+  }
+
+  setMasterVolume(volume: number): void {
+    if (this.master) this.master.gain.value = Math.max(0, Math.min(1, volume));
+  }
+
+  dispose(): void {
+    this.dropQueuedChunks();
+    this.post({ type: "dispose" });
+    this.worker?.terminate();
+    this.worker = null;
+    void this.context?.close();
+    this.context = null;
+    this.master = null;
+    this.analyserNode = null;
+    this.listeners.clear();
+    this.warningListeners.clear();
+    this.state = "idle";
+  }
+
+  // -------------------------------------------------------------------------
+  // Internals
+  // -------------------------------------------------------------------------
+
+  private ensureGraph(): void {
+    if (this.context) return;
+
+    const context = this.options.createContext();
+    const master = context.createGain();
+    const analyser = context.createAnalyser();
+    master.connect(analyser);
+    analyser.connect(context.destination);
+
+    const worker = this.options.createWorker();
+    worker.onmessage = (event: MessageEvent) => this.receive(event.data as WorkerEvent);
+
+    this.context = context;
+    this.master = master;
+    this.analyserNode = analyser;
+    this.worker = worker;
+  }
+
+  /** Send the current song to the worker under a fresh generation. */
+  private reload(frame: number): void {
+    if (!this.song || !this.context) return;
+
+    this.generation += 1;
+    this.exhausted = false;
+    this.pending = 0;
+    this.cursorFrame = frame;
+
+    this.post({
+      type: "load",
+      generation: this.generation,
+      song: this.song,
+      sampleRate: this.context.sampleRate,
+      quality: this.options.quality,
+    });
+    if (frame > 0) this.post({ type: "seek", generation: this.generation, frame });
+  }
+
+  /** Request chunks until the queue is as deep as configured. */
+  private fill(): void {
+    if (this.state !== "playing" || this.exhausted || !this.context) return;
+
+    const frames = Math.max(1, Math.round(this.options.chunkSeconds * this.context.sampleRate));
+    while (this.scheduled.length + this.pending < this.options.queueDepth) {
+      this.pending += 1;
+      this.post({ type: "render", generation: this.generation, chunkId: this.nextChunkId++, frames });
+    }
+    this.emit();
+  }
+
+  private receive(event: WorkerEvent): void {
+    if (event.type === "ready") return;
+    // Late arrivals from a superseded song are exactly what the generation is for.
+    if (event.generation !== this.generation) return;
+
+    switch (event.type) {
+      case "loaded":
+        this.totalFrames = event.totalFrames;
+        this.ticksPerRow = event.ticksPerRow;
+        this.trackIds = event.trackIds;
+        if (this.state === "loading") this.setState("stopped");
+        else this.emit();
+        return;
+
+      case "chunk":
+        this.pending = Math.max(0, this.pending - 1);
+        this.scheduleChunk(event);
+        return;
+
+      case "warnings":
+        for (const listener of this.warningListeners) listener(event.warnings);
+        return;
+
+      case "error":
+        this.pending = Math.max(0, this.pending - 1);
+        console.error("Chiptune render failed:", event.message);
+        this.exhausted = true;
+        this.emit();
+        return;
+    }
+  }
+
+  private scheduleChunk(event: Extract<WorkerEvent, { type: "chunk" }>): void {
+    const context = this.context;
+    if (!context || !this.master || this.state !== "playing") return;
+
+    this.lastRenderMs = event.renderMs;
+    const audioSeconds = event.left.length / context.sampleRate;
+    this.realtimeRatio = event.renderMs > 0 ? (audioSeconds * 1000) / event.renderMs : Infinity;
+
+    const buffer = context.createBuffer(2, event.left.length, context.sampleRate);
+    buffer.copyToChannel(event.left, 0);
+    buffer.copyToChannel(event.right, 1);
+
+    // Falling behind the clock is the failure mode this whole design has to
+    // survive. Count it, then start from now rather than in the past.
+    if (this.nextStartTime < context.currentTime) {
+      this.underruns += 1;
+      this.nextStartTime = context.currentTime;
+    }
+
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.master);
+
+    const when = this.nextStartTime;
+    const chunk: ScheduledChunk = {
+      source,
+      when,
+      endTime: when + audioSeconds,
+      startFrame: event.startFrame,
+      frames: event.left.length,
+      trackPeaks: event.trackPeaks,
+    };
+    source.onended = () => this.chunkEnded(chunk);
+    source.start(when);
+
+    this.scheduled.push(chunk);
+    this.nextStartTime = chunk.endTime;
+    this.cursorFrame = event.startFrame + event.left.length;
+
+    if (event.finished) this.exhausted = true;
+    else this.fill();
+
+    this.emit();
+  }
+
+  private chunkEnded(chunk: ScheduledChunk): void {
+    const index = this.scheduled.indexOf(chunk);
+    if (index === -1) return;
+    this.scheduled.splice(index, 1);
+
+    if (this.state !== "playing") {
+      this.emit();
+      return;
+    }
+
+    if (!this.exhausted) {
+      this.fill();
+      return;
+    }
+
+    if (this.scheduled.length > 0) {
+      this.emit();
+      return;
+    }
+
+    // Nothing left to render and nothing left sounding.
+    this.stop();
+  }
+
+  /** Cancel every scheduled chunk and forget what was queued. */
+  private dropQueuedChunks(): void {
+    for (const chunk of this.scheduled) {
+      chunk.source.onended = null;
+      try {
+        chunk.source.stop();
+      } catch {
+        // A source that never started throws; nothing to undo either way.
+      }
+    }
+
+    this.scheduled = [];
+    this.pending = 0;
+    this.nextStartTime = (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
+  }
+
+  /** The chunk covering the context clock right now. */
+  private currentChunk(): ScheduledChunk | null {
+    if (!this.context) return null;
+    const now = this.context.currentTime;
+    for (const chunk of this.scheduled) {
+      if (now >= chunk.when && now < chunk.endTime) return chunk;
+    }
+    return this.scheduled[0] ?? null;
+  }
+
+  private post(command: WorkerCommand): void {
+    this.worker?.postMessage(command);
+  }
+
+  private setState(state: PlaybackState): void {
+    this.state = state;
+    this.emit();
+  }
+
+  private emit(): void {
+    const snapshot = this.snapshot();
+    for (const listener of this.listeners) listener(snapshot);
+  }
+}

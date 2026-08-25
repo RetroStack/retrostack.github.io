@@ -1,0 +1,304 @@
+/**
+ * The transport, driven against a hand-moved audio clock.
+ *
+ * These assert the things that make chunked playback work at all: chunks butt
+ * up against each other exactly, the queue stays as deep as configured, and
+ * falling behind the clock is counted rather than silently producing a gap.
+ */
+
+import { AudioEngine, type PlaybackSnapshot } from "../engine";
+import { CHUNK_SECONDS, SAMPLE_RATE, loadAndPlay, setup } from "./harness";
+import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { setTempo } from "@/tools/chiptune/lib/model/reducers";
+
+beforeEach(resetTestIds);
+
+const framesPerChunk = CHUNK_SECONDS * SAMPLE_RATE;
+
+describe("load", () => {
+  it("creates the graph and reports the song's length", async () => {
+    const harness = setup();
+    await harness.engine.load(audibleSong());
+    harness.worker.flush();
+
+    const snapshot = harness.engine.snapshot();
+    expect(snapshot.state).toBe("stopped");
+    expect(snapshot.totalFrames).toBeGreaterThan(0);
+    expect(snapshot.sampleRate).toBe(SAMPLE_RATE);
+    expect(harness.engine.analyser).not.toBeNull();
+  });
+
+  it("renders at the context's rate, not at a rate of its own choosing", async () => {
+    const harness = setup();
+    harness.context.sampleRate = 44100;
+    await harness.engine.load(audibleSong());
+
+    const load = harness.worker.commands.find((command) => command.type === "load");
+    expect(load).toMatchObject({ sampleRate: 44100 });
+  });
+
+  it("resumes the context, which a browser leaves suspended until a gesture", async () => {
+    const harness = setup();
+    await harness.engine.load(audibleSong());
+
+    expect(harness.context.state).toBe("running");
+  });
+});
+
+describe("play", () => {
+  it("fills the queue to the configured depth and no further", async () => {
+    const harness = setup({ queueDepth: 3 });
+    await loadAndPlay(harness);
+
+    expect(harness.engine.snapshot().stats.queueDepth).toBe(3);
+    expect(harness.context.liveSources()).toHaveLength(3);
+  });
+
+  it("schedules the first chunk slightly ahead, never in the past", async () => {
+    const harness = setup();
+    harness.context.currentTime = 5;
+    await loadAndPlay(harness);
+
+    expect(harness.context.sources[0].startedAt).toBeGreaterThan(5);
+  });
+
+  it("butts chunks up against each other with no gap", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    const [first, second, third] = harness.context.sources;
+    expect(second.startedAt).toBeCloseTo((first.startedAt ?? 0) + CHUNK_SECONDS, 9);
+    expect(third.startedAt).toBeCloseTo((second.startedAt ?? 0) + CHUNK_SECONDS, 9);
+  });
+
+  it("keeps the queue topped up as chunks finish", async () => {
+    const harness = setup({ queueDepth: 3 });
+    await loadAndPlay(harness);
+    const scheduledFirst = harness.context.sources.length;
+
+    harness.context.advanceTo((harness.context.sources[0].startedAt ?? 0) + CHUNK_SECONDS);
+    harness.worker.flush();
+
+    expect(harness.context.sources.length).toBeGreaterThan(scheduledFirst);
+    expect(harness.engine.snapshot().stats.queueDepth).toBe(3);
+  });
+
+  it("does nothing on a second play while already playing", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    const before = harness.context.sources.length;
+
+    await harness.engine.play();
+    harness.worker.flush();
+
+    expect(harness.context.sources).toHaveLength(before);
+  });
+});
+
+describe("position", () => {
+  it("reads the clock rather than counting in JavaScript", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    const start = harness.context.sources[0].startedAt ?? 0;
+    harness.context.currentTime = start + 0.05;
+
+    expect(harness.engine.positionFrame).toBe(Math.round(0.05 * SAMPLE_RATE));
+  });
+
+  it("stays at zero before the first chunk begins", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    expect(harness.engine.positionFrame).toBe(0);
+  });
+
+  it("never runs past the end of the song", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    harness.context.currentTime = 10_000;
+
+    expect(harness.engine.positionFrame).toBe(harness.engine.snapshot().totalFrames);
+  });
+});
+
+describe("seek", () => {
+  it("tells the worker where to restart and reports the new position", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.engine.seek(4000);
+    harness.worker.flush();
+
+    expect(harness.worker.commands.filter((command) => command.type === "seek")).toContainEqual(
+      expect.objectContaining({ type: "seek", frame: 4000 }),
+    );
+    const chunk = harness.context.sources[harness.context.sources.length - 1];
+    expect(chunk.startedAt).toBeGreaterThanOrEqual(harness.context.currentTime);
+  });
+
+  it("clamps to the song rather than accepting nonsense", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    const { totalFrames } = harness.engine.snapshot();
+
+    harness.engine.seek(-500);
+    harness.worker.flush();
+    expect(harness.engine.snapshot().positionFrame).toBe(0);
+
+    harness.engine.seek(totalFrames * 4);
+    harness.worker.flush();
+    expect(harness.engine.snapshot().positionFrame).toBeLessThanOrEqual(totalFrames);
+  });
+
+  it("does not start playing a stopped transport", async () => {
+    const harness = setup();
+    await harness.engine.load(audibleSong());
+    harness.worker.flush();
+
+    harness.engine.seek(2000);
+    harness.worker.flush();
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+    expect(harness.context.sources).toHaveLength(0);
+  });
+});
+
+describe("stop and pause", () => {
+  it("stop silences everything and returns to the start", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.engine.stop();
+    harness.worker.flush();
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+    expect(harness.engine.positionFrame).toBe(0);
+    for (const source of harness.context.sources) expect(source.stopped).toBe(true);
+  });
+
+  it("pause keeps the position so play resumes from there", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    harness.context.currentTime = (harness.context.sources[0].startedAt ?? 0) + 0.05;
+    const paused = harness.engine.positionFrame;
+
+    harness.engine.pause();
+    harness.worker.flush();
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+    expect(harness.engine.snapshot().positionFrame).toBe(paused);
+    expect(paused).toBeGreaterThan(0);
+  });
+});
+
+describe("end of song", () => {
+  /** A song short enough to run out inside a handful of chunks. */
+  function shortSong() {
+    return setTempo(audibleSong({ loopMode: "once" }), 960).song;
+  }
+
+  it("stops on its own once the last chunk has played", async () => {
+    const harness = setup();
+    await loadAndPlay(harness, shortSong());
+
+    // Run the clock well past the end; every scheduled source finishes.
+    for (let step = 0; step < 200; step++) {
+      harness.context.advanceTo(harness.context.currentTime + CHUNK_SECONDS);
+      harness.worker.flush();
+      if (harness.engine.snapshot().state === "stopped") break;
+    }
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+  });
+});
+
+describe("underruns", () => {
+  it("counts a chunk that arrives after its slot and starts it now rather than in the past", async () => {
+    const harness = setup({ queueDepth: 1 });
+    await loadAndPlay(harness);
+    expect(harness.engine.snapshot().stats.underruns).toBe(0);
+
+    // The main thread stalls: the clock runs past the whole queue before the
+    // next chunk is delivered.
+    harness.context.advanceTo(harness.context.currentTime + 10);
+    harness.worker.flush();
+
+    expect(harness.engine.snapshot().stats.underruns).toBeGreaterThan(0);
+    const last = harness.context.sources[harness.context.sources.length - 1];
+    expect(last.startedAt).toBeGreaterThanOrEqual(harness.context.currentTime);
+  });
+
+  it("reports the realtime ratio the quality tier is judged on", async () => {
+    const harness = setup({ renderMs: 5 });
+    await loadAndPlay(harness);
+
+    const { stats } = harness.engine.snapshot();
+    expect(stats.lastRenderMs).toBe(5);
+    // A 0.1 s chunk rendered in 5 ms is 20× realtime.
+    expect(stats.realtimeRatio).toBeCloseTo(((framesPerChunk / SAMPLE_RATE) * 1000) / 5, 6);
+  });
+});
+
+describe("subscription and disposal", () => {
+  it("hands a new subscriber the current state immediately", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    let seen: PlaybackSnapshot | null = null;
+    engineSubscribeOnce(harness.engine, (snapshot) => (seen = snapshot));
+
+    expect(seen).not.toBeNull();
+    expect(seen!.state).toBe("playing");
+  });
+
+  it("stops notifying after unsubscribe", async () => {
+    const harness = setup();
+    await harness.engine.load(audibleSong());
+    harness.worker.flush();
+
+    let calls = 0;
+    const unsubscribe = harness.engine.subscribe(() => calls++);
+    const afterSubscribe = calls;
+    unsubscribe();
+
+    harness.engine.seek(100);
+    harness.worker.flush();
+
+    expect(calls).toBe(afterSubscribe);
+  });
+
+  it("forwards render warnings to their own listeners", async () => {
+    const harness = setup();
+    const warnings: unknown[] = [];
+    harness.engine.onWarnings((batch) => warnings.push(...batch));
+
+    // A SID's frequency register is 16 bits, so it tops out below 4 kHz — a
+    // note up at 12 kHz raises a range warning while it renders.
+    const song = twoChipSong();
+    for (const pattern of Object.values(song.patterns)) {
+      pattern.notes = pattern.notes.map((note) => ({ ...note, pitch: 127 }));
+    }
+    await loadAndPlay(harness, song);
+
+    expect(warnings.length).toBeGreaterThan(0);
+  });
+
+  it("tears down the worker and the context", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.engine.dispose();
+
+    expect(harness.worker.terminated).toBe(true);
+    expect(harness.context.state).toBe("closed");
+    expect(harness.engine.snapshot().state).toBe("idle");
+  });
+});
+
+/** Subscribe, capture the immediate snapshot, and unsubscribe again. */
+function engineSubscribeOnce(engine: AudioEngine, listener: (snapshot: PlaybackSnapshot) => void): void {
+  const unsubscribe = engine.subscribe(listener);
+  unsubscribe();
+}
