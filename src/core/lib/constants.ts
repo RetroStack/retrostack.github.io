@@ -129,6 +129,12 @@ export const NAV_ITEMS: NavItem[] = [
         enabled: true,
       },
       {
+        label: "Chiptune Studio",
+        href: "/tools/chiptune-studio",
+        description: "Compose 8-bit music for AY and SID chips",
+        enabled: true,
+      },
+      {
         label: "Device Showcase",
         href: "/tools/logic/devices",
         description: "Every Logic Simulator device with a runnable showcase schematic",
@@ -239,5 +245,11 @@ export const FEATURED_TOOLS: FeaturedTool[] = [
     description: "Draw digital logic schematics and simulate them with gates, flip-flops and 74xx parts.",
     href: "/tools/logic",
     enabled: false,
+  },
+  {
+    name: "Chiptune Studio",
+    description: "Compose 8-bit music with faithful AY-3-8910 and SID emulation. Export WAV, MIDI and VGM.",
+    href: "/tools/chiptune-studio",
+    enabled: true,
   },
 ];

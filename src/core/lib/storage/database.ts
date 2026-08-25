@@ -12,6 +12,7 @@ import {
   SHARED_DB_CONFIG,
   CHARACTER_EDITOR_STORES,
   BINARY_EDITOR_STORES,
+  CHIPTUNE_STORES,
 } from "./keyGenerator";
 import {
   isCorruptionError,
@@ -130,11 +131,37 @@ const BINARY_EDITOR_STORE_CONFIGS: StoreConfig[] = [
 ];
 
 /**
+ * Chiptune Studio store configurations
+ */
+const CHIPTUNE_STORE_CONFIGS: StoreConfig[] = [
+  {
+    name: CHIPTUNE_STORES.main,
+    keyPath: "metadata.id",
+    indexes: [
+      { name: "by-name", keyPath: "metadata.name" },
+      { name: "by-updated", keyPath: "metadata.updatedAt" },
+      // Songs are filtered by which chips they use, so the library can offer an
+      // "AY only" or "SID only" view without reading every song.
+      { name: "by-chips", keyPath: "chipsKey" },
+    ],
+  },
+  {
+    name: CHIPTUNE_STORES.snapshots,
+    keyPath: "id",
+    indexes: [
+      { name: "by-song", keyPath: "songId" },
+      { name: "by-created", keyPath: "createdAt" },
+    ],
+  },
+];
+
+/**
  * All store configurations for the shared database
  */
 const ALL_STORE_CONFIGS: StoreConfig[] = [
   ...CHARACTER_EDITOR_STORE_CONFIGS,
   ...BINARY_EDITOR_STORE_CONFIGS,
+  ...CHIPTUNE_STORE_CONFIGS,
 ];
 
 // =============================================================================
@@ -520,6 +547,6 @@ export function getSharedDatabaseInstance(): IDBDatabase | null {
 // Re-exports for convenience
 // =============================================================================
 
-export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES };
+export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES, CHIPTUNE_STORES };
 export { sharedDatabaseCorruption, isCorruptionError };
 export type { CorruptionState, CorruptionCallback, ICorruptionManager } from "./corruption";

@@ -1,0 +1,43 @@
+/**
+ * Storage keys and store names for Chiptune Studio.
+ *
+ * Everything derives from the shared generators so the tool cannot drift from
+ * the `retrostack-<tool>-<setting>` convention, and the store names and database
+ * version come from the single schema authority rather than being restated here.
+ */
+
+import {
+  CHIPTUNE_STORES,
+  createCommonStorageKeys,
+  createStorageKey,
+  SHARED_DB_CONFIG,
+} from "@/core/lib/storage/keyGenerator";
+
+const TOOL_NAME = "chiptune";
+const commonKeys = createCommonStorageKeys(TOOL_NAME);
+
+export const DB_NAME = SHARED_DB_CONFIG.name;
+export const DB_VERSION = SHARED_DB_CONFIG.version;
+
+export const CHIPTUNE_STORE_NAME = CHIPTUNE_STORES.main;
+export const CHIPTUNE_SNAPSHOTS_STORE = CHIPTUNE_STORES.snapshots;
+
+/** Where songs go when IndexedDB is unavailable. */
+export const CHIPTUNE_STORAGE_KEY_FALLBACK = createStorageKey(TOOL_NAME, "songs");
+
+export const CHIPTUNE_STORAGE_KEY_AUTOSAVE = commonKeys.autosave;
+export const CHIPTUNE_STORAGE_KEY_ONBOARDING = commonKeys.onboarding;
+export const CHIPTUNE_STORAGE_KEY_TIPS_OVERLAY = commonKeys.tipsOverlay;
+export const CHIPTUNE_STORAGE_KEY_SORT_FIELD = commonKeys.sortField;
+export const CHIPTUNE_STORAGE_KEY_SORT_DIRECTION = commonKeys.sortDirection;
+export const CHIPTUNE_STORAGE_KEY_PAGE_SIZE = commonKeys.pageSize;
+export const CHIPTUNE_STORAGE_KEY_VIEW_MODE = commonKeys.viewMode;
+
+/** Playback quality tier, remembered per browser rather than per song. */
+export const CHIPTUNE_STORAGE_KEY_QUALITY = createStorageKey(TOOL_NAME, "quality");
+
+/** Which scope preset the oscilloscope view uses. */
+export const CHIPTUNE_STORAGE_KEY_SCOPE_PRESET = createStorageKey(TOOL_NAME, "scope-preset");
+
+/** Last-used note length and snap division in the piano roll. */
+export const CHIPTUNE_STORAGE_KEY_EDITOR_PREFS = createStorageKey(TOOL_NAME, "editor-prefs");

@@ -155,16 +155,22 @@ export const CHARACTER_EDITOR_STORES = createCommonStoreNames("character-editor"
 /** Binary Editor IndexedDB store names */
 export const BINARY_EDITOR_STORES = createCommonStoreNames("binary-editor", "documents");
 
+/** Chiptune Studio IndexedDB store names */
+export const CHIPTUNE_STORES = createCommonStoreNames("chiptune", "songs");
+
 /** All store names used in the shared database */
-// Deliberately omits CHARACTER_EDITOR_STORES.autosave: no upgrade handler
-// creates it and nothing reads or writes it. The character editor's autosave
-// lives in localStorage under CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE.
+// Deliberately omits CHARACTER_EDITOR_STORES.autosave and
+// CHIPTUNE_STORES.autosave: no upgrade handler creates them and nothing reads
+// or writes them. Both tools keep their autosave in localStorage, under their
+// own *_STORAGE_KEY_AUTOSAVE key.
 export const ALL_STORE_NAMES = [
   CHARACTER_EDITOR_STORES.main,
   CHARACTER_EDITOR_STORES.snapshots,
   BINARY_EDITOR_STORES.main,
   BINARY_EDITOR_STORES.snapshots,
   BINARY_EDITOR_STORES.autosave,
+  CHIPTUNE_STORES.main,
+  CHIPTUNE_STORES.snapshots,
 ] as const;
 
 /**
@@ -187,6 +193,7 @@ export const SHARED_DB_CONFIG = {
    *       character editor's former private upgrade handler, which left the
    *       binary editor's stores absent at version 13 with no upgrade left
    *       to create them.
+   * - 15: Add Chiptune Studio's song and snapshot stores.
    */
-  version: 14,
+  version: 15,
 } as const;

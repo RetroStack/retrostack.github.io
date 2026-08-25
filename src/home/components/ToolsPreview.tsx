@@ -21,6 +21,17 @@ import { ReactNode } from "react";
 
 // Icons mapped by tool name (icons are JSX so they stay in the component)
 const TOOL_ICONS: Record<string, ReactNode> = {
+  "Chiptune Studio": (
+    <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      {/* A note joined to a chip's pin row: music from silicon. */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M9 18V6l10-2v12M9 18a2 2 0 11-4 0 2 2 0 014 0zm10-2a2 2 0 11-4 0 2 2 0 014 0zM3 9h2M3 12h2M3 15h2"
+      />
+    </svg>
+  ),
   "Character ROM Editor": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path

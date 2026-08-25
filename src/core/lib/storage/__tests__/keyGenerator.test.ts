@@ -9,6 +9,7 @@ import {
   createCommonStoreNames,
   CHARACTER_EDITOR_STORES,
   BINARY_EDITOR_STORES,
+  CHIPTUNE_STORES,
   ALL_STORE_NAMES,
   SHARED_DB_CONFIG,
   type CommonStorageKeys,
@@ -324,12 +325,18 @@ describe("ALL_STORE_NAMES", () => {
     expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.snapshots);
   });
 
-  it("omits the character editor autosave store, which does not exist", () => {
-    // No upgrade handler creates this store and nothing reads or writes it -
-    // the character editor's autosave lives in localStorage. Listing it here
-    // implied a store that was never there, which is a trap for any consumer
-    // that iterates this list to open a transaction.
+  it("omits the autosave stores that do not exist", () => {
+    // No upgrade handler creates these and nothing reads or writes them - the
+    // character editor and Chiptune Studio both keep autosave in localStorage.
+    // Listing one here implies a store that was never there, which is a trap
+    // for any consumer that iterates this list to open a transaction.
     expect(ALL_STORE_NAMES).not.toContain(CHARACTER_EDITOR_STORES.autosave);
+    expect(ALL_STORE_NAMES).not.toContain(CHIPTUNE_STORES.autosave);
+  });
+
+  it("contains the Chiptune Studio stores", () => {
+    expect(ALL_STORE_NAMES).toContain(CHIPTUNE_STORES.main);
+    expect(ALL_STORE_NAMES).toContain(CHIPTUNE_STORES.snapshots);
   });
 
   it("contains all binary editor stores", () => {
@@ -339,7 +346,7 @@ describe("ALL_STORE_NAMES", () => {
   });
 
   it("lists every store and nothing more", () => {
-    expect(ALL_STORE_NAMES).toHaveLength(5);
+    expect(ALL_STORE_NAMES).toHaveLength(7);
   });
 
   it("is a readonly array", () => {
@@ -352,6 +359,8 @@ describe("ALL_STORE_NAMES", () => {
       "binary-editor-documents",
       "binary-editor-snapshots",
       "binary-editor-autosave",
+      "chiptune-songs",
+      "chiptune-snapshots",
     ]);
   });
 
@@ -386,7 +395,7 @@ describe("SHARED_DB_CONFIG", () => {
     // leaves existing databases un-upgraded, and bumping it without meaning to
     // forces an upgrade on every user. Either way this test should be updated
     // deliberately, in the same commit as the schema change.
-    expect(SHARED_DB_CONFIG.version).toBe(14);
+    expect(SHARED_DB_CONFIG.version).toBe(15);
   });
 
   it("is a readonly object", () => {
