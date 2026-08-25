@@ -19,6 +19,10 @@ export interface ClipBlockProps {
  * An HTML div rather than a canvas draw: clips number in the tens, and divs are
  * focusable, keyboard-navigable and assertable with Testing Library, none of
  * which a canvas rectangle is.
+ *
+ * Pointer selection is handled by the surface underneath, which hit-tests
+ * against the resolved spans; this keeps only the keyboard path, so a clip is
+ * reachable by tab and activated by Enter.
  */
 export function ClipBlock({ scheduled, trackIndex, color, scale, isSelected, onSelect }: ClipBlockProps) {
   const rect = clipRect(scheduled.startRow, scheduled.endRow, trackIndex, scale);
@@ -32,7 +36,6 @@ export function ClipBlock({ scheduled, trackIndex, color, scale, isSelected, onS
       aria-pressed={isSelected}
       aria-label={clipLabel(scheduled)}
       data-clip-id={scheduled.clipId}
-      onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();

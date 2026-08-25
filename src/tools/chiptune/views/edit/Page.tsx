@@ -14,12 +14,26 @@ import { AudioDebugHud } from "@/tools/chiptune/components/AudioDebugHud";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
-import { addTrack, setTempo, updateTrack } from "@/tools/chiptune/lib/model/reducers";
+import {
+  addClip,
+  addPattern,
+  addTrack,
+  removeClip,
+  moveClip,
+  setClipLoopMode,
+  setClipRepeats,
+  setTempo,
+  updateClip,
+  updateTrack,
+} from "@/tools/chiptune/lib/model/reducers";
 import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
+import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
+import { SNAP_DIVISIONS, snapLabel } from "@/tools/chiptune/lib/clipDrag";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import {
   DEFAULT_LANE_HEIGHT,
   DEFAULT_ZOOM_INDEX,
@@ -28,7 +42,8 @@ import {
   type ArrangementScale,
 } from "@/tools/chiptune/lib/arrangementGeometry";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
-import type { ChipKind, TrackId } from "@/tools/chiptune/lib/types";
+import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
+import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
 
 /**
  * Chiptune Studio's editor.
@@ -52,6 +67,7 @@ export function Page() {
   const [selectedTrackId, setSelectedTrackId] = useState<TrackId | null>(null);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const [snapDivision, setSnapDivision] = useState(4);
 
   const scale: ArrangementScale = useMemo(
     () => ({
@@ -77,6 +93,48 @@ export function Page() {
     setSelectedTrackId(trackId);
     setSelectedClipId(clipId);
   }, []);
+
+  /**
+   * A new clip gets a new pattern rather than reusing the last one.
+   *
+   * Reuse is the point of patterns, but it has to be asked for: silently
+   * pointing a second clip at the first one's notes would mean editing one part
+   * of the song changed another, with nothing on screen saying so. The pattern
+   * bin is where deliberate reuse lives.
+   */
+  const handleCreateClip = useCallback(
+    (trackId: TrackId, startRow: number) => {
+      edit((current) => {
+        const created = addPattern(current);
+        const placed = addClip(created.song, trackId, created.patternId, startRow);
+        setSelectedTrackId(trackId);
+        setSelectedClipId(placed.song.tracks.find((entry) => entry.id === trackId)?.clips.find((clip) => clip.startRow === startRow)?.id ?? null);
+        return { song: placed.song, label: "Added clip" };
+      });
+    },
+    [edit],
+  );
+
+  const handleMoveClip = useCallback(
+    (trackId: TrackId, clipId: string, startRow: number) => {
+      edit((current) => moveClip(current, trackId, clipId, startRow));
+    },
+    [edit],
+  );
+
+  const selectedTrack = useMemo(
+    () => song?.tracks.find((track) => track.id === selectedTrackId) ?? null,
+    [song, selectedTrackId],
+  );
+
+  /** Every clip control acts on the current selection, so they share this guard. */
+  const onSelectedClip = useCallback(
+    (produce: (song: Song, trackId: TrackId, clipId: string) => SongEdit) => {
+      if (!selectedTrackId || !selectedClipId) return;
+      edit((current) => produce(current, selectedTrackId, selectedClipId));
+    },
+    [edit, selectedTrackId, selectedClipId],
+  );
 
   const handleSave = useCallback(async () => {
     if (isReadOnly) {
@@ -183,6 +241,35 @@ export function Page() {
         leftSidebarWidth="240px"
         leftSidebarTitle="Tracks"
         leftSidebarCollapsible
+        rightSidebar={
+          <ClipInspector
+            song={song}
+            track={selectedTrack}
+            clipId={selectedClipId}
+            readOnly={isReadOnly}
+            onLoopModeChange={(mode: ClipLoopMode) =>
+              onSelectedClip((current, trackId, clipId) => setClipLoopMode(current, trackId, clipId, mode))
+            }
+            onRepeatsChange={(repeats) =>
+              onSelectedClip((current, trackId, clipId) => setClipRepeats(current, trackId, clipId, repeats))
+            }
+            onTransposeChange={(semitones) =>
+              onSelectedClip((current, trackId, clipId) =>
+                updateClip(current, trackId, clipId, { transposeSemitones: semitones }, "Transposed clip"),
+              )
+            }
+            onPatternChange={(patternId) =>
+              onSelectedClip((current, trackId, clipId) =>
+                updateClip(current, trackId, clipId, { patternId }, "Changed clip pattern"),
+              )
+            }
+            onRemove={() => onSelectedClip((current, trackId, clipId) => removeClip(current, trackId, clipId))}
+            onOpenPattern={() => undefined}
+          />
+        }
+        rightSidebarWidth="240px"
+        rightSidebarTitle="Clip"
+        rightSidebarCollapsible
         headerControlsSlot={
           <TransportControls
             isPlaying={playback.isPlaying}
@@ -207,8 +294,25 @@ export function Page() {
         statusBarProps={{
           layout: "spread",
           leftSlot: (
-            <span className="font-mono text-[10px] text-gray-400">
-              {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"}
+            <span className="flex items-center gap-2 font-mono text-[10px] text-gray-400">
+              <span>
+                {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"}
+              </span>
+              <span className="h-4 w-px bg-retro-grid/30" />
+              <label className="flex items-center gap-1">
+                Snap
+                <SingleSelectDropdown
+                  ariaLabel="Snap division"
+                  options={SNAP_DIVISIONS.map((division) => ({
+                    value: division,
+                    label: snapLabel(division, rowsPerBarOf(song.tempo)),
+                  }))}
+                  value={snapDivision}
+                  onChange={setSnapDivision}
+                  numericSort
+                  className="min-w-[6rem]"
+                />
+              </label>
             </span>
           ),
           centerSlot: (
@@ -239,10 +343,16 @@ export function Page() {
           <ArrangementGrid
             song={song}
             scale={scale}
+            snapDivision={snapDivision}
             selectedClipId={selectedClipId}
             isPlaying={playback.isPlaying}
+            readOnly={isReadOnly}
             getPositionRow={getPositionRow}
             onSelectClip={handleSelectClip}
+            onCreateClip={handleCreateClip}
+            onMoveClip={handleMoveClip}
+            onDragStart={editor.startBatch}
+            onDragEnd={() => editor.endBatch("Moved clip")}
             onScrub={playback.seekRow}
           />
         )}

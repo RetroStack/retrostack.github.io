@@ -1,22 +1,29 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { arrangementWidth, laneTop, rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
-import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
+import { resolveSongEndRow, resolveSongTimeline, scheduledClipAt } from "@/tools/chiptune/lib/model/arrangement";
 import type { Song, TrackId } from "@/tools/chiptune/lib/types";
 import { ArrangementPlayhead } from "@/tools/chiptune/views/edit/components/ArrangementPlayhead";
 import { ArrangementRuler, RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
+import { ArrangementSurface } from "@/tools/chiptune/views/edit/components/ArrangementSurface";
 import { ClipBlock } from "@/tools/chiptune/views/edit/components/ClipBlock";
 
 export interface ArrangementGridProps {
   song: Song;
   scale: ArrangementScale;
+  snapDivision: number;
   selectedClipId: string | null;
   isPlaying: boolean;
+  readOnly: boolean;
   getPositionRow: () => number;
   onSelectClip: (trackId: TrackId, clipId: string) => void;
+  onCreateClip: (trackId: TrackId, startRow: number) => void;
+  onMoveClip: (trackId: TrackId, clipId: string, startRow: number) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
   onScrub: (row: number) => void;
 }
 
@@ -29,10 +36,16 @@ export interface ArrangementGridProps {
 export function ArrangementGrid({
   song,
   scale,
+  snapDivision,
   selectedClipId,
   isPlaying,
+  readOnly,
   getPositionRow,
   onSelectClip,
+  onCreateClip,
+  onMoveClip,
+  onDragStart,
+  onDragEnd,
   onScrub,
 }: ArrangementGridProps) {
   const endRow = useMemo(() => resolveSongEndRow(song), [song]);
@@ -40,21 +53,20 @@ export function ArrangementGrid({
   const width = arrangementWidth(endRow, scale);
   const lanesHeight = song.tracks.length * scale.laneHeight;
 
-  const gridLines = useMemo(
-    () => rulerMarks(0, endRow + scale.rowsPerBar, scale, 12),
-    [endRow, scale],
+  const gridLines = useMemo(() => rulerMarks(0, endRow + scale.rowsPerBar, scale, 12), [endRow, scale]);
+
+  const findClipAt = useCallback(
+    (trackId: TrackId, row: number) => {
+      const hit = scheduledClipAt(timeline.get(trackId) ?? [], row);
+      return hit ? { clipId: hit.clipId, startRow: hit.startRow } : null;
+    },
+    [timeline],
   );
 
   return (
     <div className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
       <div style={{ width }} className="relative">
-        <ArrangementRuler
-          endRow={endRow}
-          scale={scale}
-          width={width}
-          sections={song.sections}
-          onScrub={onScrub}
-        />
+        <ArrangementRuler endRow={endRow} scale={scale} width={width} sections={song.sections} onScrub={onScrub} />
 
         <div style={{ height: lanesHeight }} className="relative">
           {/* Grid lines under everything, bars brighter than beats. */}
@@ -76,19 +88,32 @@ export function ArrangementGrid({
             />
           ))}
 
-          {song.tracks.map((track, index) =>
-            (timeline.get(track.id) ?? []).map((scheduled) => (
-              <ClipBlock
-                key={scheduled.clipId}
-                scheduled={scheduled}
-                trackIndex={index}
-                color={track.color}
-                scale={scale}
-                isSelected={scheduled.clipId === selectedClipId}
-                onSelect={() => onSelectClip(track.id, scheduled.clipId)}
-              />
-            )),
-          )}
+          <ArrangementSurface
+            tracks={song.tracks}
+            scale={scale}
+            snapDivision={snapDivision}
+            readOnly={readOnly}
+            findClipAt={findClipAt}
+            onSelectClip={onSelectClip}
+            onCreateClip={onCreateClip}
+            onMoveClip={onMoveClip}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+          >
+            {song.tracks.map((track, index) =>
+              (timeline.get(track.id) ?? []).map((scheduled) => (
+                <ClipBlock
+                  key={scheduled.clipId}
+                  scheduled={scheduled}
+                  trackIndex={index}
+                  color={track.color}
+                  scale={scale}
+                  isSelected={scheduled.clipId === selectedClipId}
+                  onSelect={() => onSelectClip(track.id, scheduled.clipId)}
+                />
+              )),
+            )}
+          </ArrangementSurface>
         </div>
 
         <ArrangementPlayhead
