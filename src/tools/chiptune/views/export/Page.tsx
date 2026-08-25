@@ -8,6 +8,8 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { estimateWavBytes, type WavBitDepth } from "@/core/lib/audio/wav";
 import { PageLayout } from "@/layout/PageLayout";
 import { EXPORT_SAMPLE_RATE, useSongExport } from "@/tools/chiptune/hooks/useSongExport";
+import { logSongRegisters, type LoggedTrack } from "@/tools/chiptune/lib/export/registerLog";
+import { vgmCoverage, type ExcludedTrack } from "@/tools/chiptune/lib/export/vgm";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import { formatDuration } from "@/tools/chiptune/lib/library/listItem";
@@ -23,12 +25,13 @@ const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 24, label: "24-bit (largest)" },
 ];
 
-type ExportFormat = "wav" | "stems" | "midi";
+type ExportFormat = "wav" | "stems" | "midi" | "vgm";
 
 const FORMAT_OPTIONS: { value: ExportFormat; label: string }[] = [
   { value: "wav", label: "WAV — one audio file" },
   { value: "stems", label: "WAV stems — one file per track" },
   { value: "midi", label: "MIDI — the notes, not the sound" },
+  { value: "vgm", label: "VGM — the chip register log" },
 ];
 
 /** What each format is for, in the terms someone choosing between them needs. */
@@ -36,7 +39,16 @@ const FORMAT_NOTES: Record<ExportFormat, string> = {
   wav: "Plays anywhere. This is the file to send someone who just wants to hear the song.",
   stems: "One file per track, for mixing elsewhere. Each is rendered and saved in turn.",
   midi: "Notes and timing only — none of the chip sound survives. Open it in another program to re-voice the arrangement. The clip repeats are expanded, so the whole song arrives on one timeline.",
+  vgm: "What the chips were sent, register by register. A VGM player re-emulates the chip, so it stays exact instead of becoming a recording — the format chiptune archives use.",
 };
+
+/** VGM coverage, plus the one case where working it out is what fails. */
+interface VgmCoverageState {
+  included: LoggedTrack[];
+  excluded: ExcludedTrack[];
+  /** Set when the song is too long to log at all. */
+  failure?: string;
+}
 
 /** Rough file size, in a unit a person reads. */
 function formatBytes(bytes: number): string {
@@ -61,9 +73,26 @@ export function Page() {
   const [bitDepth, setBitDepth] = useState<WavBitDepth>(16);
   const [format, setFormat] = useState<ExportFormat>("wav");
 
-  const { isExporting, progress, error, exportWav, exportMidi, cancel } = useSongExport();
+  const { isExporting, progress, error, exportWav, exportMidi, exportVgm, cancel } = useSongExport();
   const stems = format === "stems";
   const isAudio = format === "wav" || format === "stems";
+
+  /**
+   * What a VGM would and would not contain.
+   *
+   * Worked out before anyone presses the button, not after: a file whose
+   * bassline is missing is a bad way to learn that VGM has no SID in it. The
+   * register log is cheap — no audio is rendered — but it is still only built
+   * when the format is actually selected.
+   */
+  const coverage = useMemo((): VgmCoverageState | null => {
+    if (format !== "vgm" || !song || song.tracks.length === 0) return null;
+    try {
+      return vgmCoverage(logSongRegisters(song));
+    } catch (caught) {
+      return { included: [], excluded: [], failure: caught instanceof Error ? caught.message : "Too long to log." };
+    }
+  }, [format, song]);
 
   useEffect(() => {
     if (!songId) return;
@@ -104,8 +133,9 @@ export function Page() {
   const handleExport = useCallback(() => {
     if (!song) return;
     if (format === "midi") exportMidi(song);
+    else if (format === "vgm") exportVgm(song);
     else void exportWav(song, { bitDepth, stems });
-  }, [song, format, exportWav, exportMidi, bitDepth, stems]);
+  }, [song, format, exportWav, exportMidi, exportVgm, bitDepth, stems]);
 
   return (
     <PageLayout
@@ -179,6 +209,8 @@ export function Page() {
                 </p>
               </>
             )}
+
+            {coverage && <VgmCoverageNotice coverage={coverage} />}
           </section>
 
           {error && (
@@ -203,8 +235,20 @@ export function Page() {
           )}
 
           <div className="flex gap-2">
-            <Button onClick={handleExport} variant="amber" disabled={isExporting || song.tracks.length === 0}>
-              {isExporting ? "Rendering…" : format === "midi" ? "Export MIDI" : stems ? "Export stems" : "Export WAV"}
+            <Button
+              onClick={handleExport}
+              variant="amber"
+              disabled={isExporting || song.tracks.length === 0 || Boolean(coverage?.failure)}
+            >
+              {isExporting
+                ? "Rendering…"
+                : format === "midi"
+                  ? "Export MIDI"
+                  : format === "vgm"
+                    ? "Export VGM"
+                    : stems
+                      ? "Export stems"
+                      : "Export WAV"}
             </Button>
             {isExporting && (
               <Button onClick={cancel} variant="cyan">
@@ -219,5 +263,54 @@ export function Page() {
         </div>
       )}
     </PageLayout>
+  );
+}
+
+/**
+ * What a VGM will and will not carry, before the download starts.
+ *
+ * The format has no SID and holds at most two AY chips, so a mixed song cannot
+ * go into one file. Naming the tracks that will be left out — and where they go
+ * instead — is the difference between a documented limitation and a file that
+ * turns out to be missing the bassline.
+ */
+function VgmCoverageNotice({ coverage }: { coverage: VgmCoverageState }) {
+  if (coverage.failure) {
+    return (
+      <p className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+        {coverage.failure}
+      </p>
+    );
+  }
+
+  const sidCount = coverage.excluded.filter((entry) => entry.track.chip === "sid").length;
+
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <p className="text-gray-400">
+        {coverage.included.length === 0
+          ? "No track in this song can go into a VGM."
+          : `The VGM will contain ${coverage.included.map((track) => track.name).join(" and ")}.`}
+      </p>
+
+      {coverage.excluded.length > 0 && (
+        <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-retro-amber">
+          <p className="mb-1">Not in the VGM:</p>
+          <ul className="list-disc list-inside">
+            {coverage.excluded.map((entry) => (
+              <li key={entry.track.trackId}>
+                <span className="text-gray-300">{entry.track.name}</span> — {entry.reason}
+              </li>
+            ))}
+          </ul>
+          {sidCount > 0 && (
+            <p className="mt-2 text-gray-300">
+              {sidCount === 1 ? "That track leaves" : `Those ${sidCount} tracks leave`} as SID register dumps
+              alongside the VGM — one CSV each, holding every register at every frame.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

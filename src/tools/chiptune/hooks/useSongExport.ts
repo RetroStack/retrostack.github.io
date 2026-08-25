@@ -5,7 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeWavPcm, type WavBitDepth } from "@/core/lib/audio/wav";
 import { triggerDownload } from "@/core/lib/download";
 import { encodeMidi, MIDI_FILE_EXTENSION, MIDI_MIME } from "@/tools/chiptune/lib/export/midi";
+import { logSongRegisters } from "@/tools/chiptune/lib/export/registerLog";
 import { RenderCancelled, renderSongInWorker, toFileName } from "@/tools/chiptune/lib/export/renderJob";
+import { encodeSidDump, SID_DUMP_EXTENSION, SID_DUMP_MIME, sidTracks } from "@/tools/chiptune/lib/export/sidDump";
+import { encodeVgm, VGM_FILE_EXTENSION, VGM_MIME } from "@/tools/chiptune/lib/export/vgm";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory";
@@ -48,6 +51,14 @@ export interface UseSongExportResult {
    * cancelled. It lives here anyway so every export leaves through one door.
    */
   exportMidi: (song: Song) => void;
+  /**
+   * Write the song as a VGM register log, plus a CSV dump per SID track.
+   *
+   * VGM has no SID in its chip list, so the dumps are how those tracks leave at
+   * all — several files rather than one, because the alternative is an export
+   * that is quietly missing half the song.
+   */
+  exportVgm: (song: Song) => void;
   cancel: () => void;
 }
 
@@ -136,5 +147,28 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
     }
   }, []);
 
-  return { isExporting, progress, error, exportWav, exportMidi, cancel };
+  const exportVgm = useCallback((song: Song) => {
+    setError(null);
+    try {
+      const log = logSongRegisters(song);
+      const { bytes } = encodeVgm(log, { title: song.metadata.name, author: song.metadata.author ?? "" });
+      const vgm = new Blob([bytes.slice().buffer as ArrayBuffer], { type: VGM_MIME });
+      triggerDownload(vgm, toFileName(song.metadata.name, VGM_FILE_EXTENSION));
+
+      // The SID tracks a VGM cannot hold leave alongside it as register dumps,
+      // one per track, rather than being silently missing from the export.
+      for (const track of sidTracks(log)) {
+        const { csv } = encodeSidDump(log, track.trackId);
+        triggerDownload(
+          new Blob([csv], { type: SID_DUMP_MIME }),
+          toFileName(`${song.metadata.name}-${track.name}-sid`, SID_DUMP_EXTENSION),
+        );
+      }
+    } catch (caught) {
+      console.error("VGM export failed:", caught);
+      setError(caught instanceof Error ? caught.message : "VGM export failed");
+    }
+  }, []);
+
+  return { isExporting, progress, error, exportWav, exportMidi, exportVgm, cancel };
 }
