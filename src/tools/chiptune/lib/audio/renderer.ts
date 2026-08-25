@@ -27,7 +27,7 @@ import { isAyConfig } from "@/tools/chiptune/lib/types";
 import type { ChipCore } from "@/tools/chiptune/lib/audio/chips/types";
 import { AyChip, ayStereoMatrix } from "@/tools/chiptune/lib/audio/chips/ay";
 import { SidChip } from "@/tools/chiptune/lib/audio/chips/sid";
-import type { ChipDriver, DriverWarning, VoiceNote } from "@/tools/chiptune/lib/audio/instruments/driver";
+import type { ChipDriver, DriverWarning, RegisterSink, VoiceNote } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AyDriver, SidDriver } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { audibleTrackIds, sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
 import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
@@ -45,6 +45,16 @@ export interface RendererOptions {
   quality?: QualityTier;
   /** Render only this track, for stem export. */
   soloTrackId?: TrackId;
+  /**
+   * Called for every register write, in the order the drivers make them.
+   *
+   * A VGM file is a log of register writes with waits between them, so an
+   * exporter taps the stream that already drives the emulation rather than
+   * re-deriving one — which is what stops an exported VGM from disagreeing with
+   * what plays. Pair it with `tickRegisters`, which produces the stream without
+   * paying for the audio.
+   */
+  onRegisterWrite?: (trackIndex: number, register: number, value: number) => void;
 }
 
 export interface RenderBlock {
@@ -93,7 +103,8 @@ export class SongRenderer {
   private readonly masterVolume: number;
   private readonly limiter: boolean;
   private readonly samplesPerTick: number;
-  private readonly totalTicks: number;
+  /** Engine ticks in the whole song, including the release tail. */
+  readonly totalTicks: number;
 
   /** Engine ticks completed so far. */
   private tick = 0;
@@ -125,25 +136,40 @@ export class SongRenderer {
     this.blockerLeft = new DcBlocker(this.sampleRate);
     this.blockerRight = new DcBlocker(this.sampleRate);
 
-    for (const track of song.tracks) {
+    song.tracks.forEach((track, index) => {
       const sequencedTrack = sequenced.tracks.find((entry) => entry.trackId === track.id);
       const isAudible =
         audible.has(track.id) && (options.soloTrackId === undefined || options.soloTrackId === track.id);
-      this.runtimes.push(this.createRuntime(track, sequencedTrack?.notes ?? [], isAudible, options.quality));
-    }
+      this.runtimes.push(
+        this.createRuntime(track, index, sequencedTrack?.notes ?? [], isAudible, options.quality, options.onRegisterWrite),
+      );
+    });
   }
 
   private createRuntime(
     track: Track,
+    index: number,
     notes: SequencedNote[],
     audible: boolean,
     quality: QualityTier = "accurate",
+    onRegisterWrite?: RendererOptions["onRegisterWrite"],
   ): TrackRuntime {
     const config = track.chipConfig;
     const chip: ChipCore = isAyConfig(config) ? new AyChip(config) : new SidChip(config);
-    const driver: ChipDriver = isAyConfig(config)
-      ? new AyDriver(chip as AyChip, config)
-      : new SidDriver(chip as SidChip, config);
+
+    // The tap tees rather than replaces: the chip still receives every write, so
+    // turning logging on cannot change what the render sounds like.
+    const sink: RegisterSink = onRegisterWrite
+      ? {
+          write: (register, value) => {
+            onRegisterWrite(index, register, value);
+            chip.write(register, value);
+          },
+          reset: () => chip.reset(),
+        }
+      : chip;
+
+    const driver: ChipDriver = isAyConfig(config) ? new AyDriver(sink, config) : new SidDriver(sink, config);
 
     // An AY's stereo mode spreads its channels; a SID is mono per voice, so all
     // three sit wherever the track's pan puts them.
@@ -385,6 +411,27 @@ export class SongRenderer {
     }
 
     return { left, right, trackPeaks };
+  }
+
+  /**
+   * Advance one engine tick's register writes without generating any audio.
+   *
+   * The chips still receive the writes but are never clocked, so a whole song's
+   * register stream costs a few thousand iterations rather than a few hundred
+   * million. Pair it with `onRegisterWrite` to capture that stream.
+   *
+   * This shares `updateVoices`/`applyTick` with `render`, deliberately: a
+   * logger that re-derived voice allocation would drift from playback the first
+   * time either changed, and a VGM file that disagrees with the preview is
+   * worse than no VGM file.
+   */
+  tickRegisters(): void {
+    for (const runtime of this.runtimes) {
+      this.updateVoices(runtime, this.tick);
+      this.applyTick(runtime, this.tick);
+      this.advanceReleases(runtime);
+    }
+    this.tick++;
   }
 
   /** True once the song and its release tail have been fully rendered. */

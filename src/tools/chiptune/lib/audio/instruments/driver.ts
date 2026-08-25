@@ -18,8 +18,6 @@ import type { AyConfig, AyInstrument, Instrument, SidConfig, SidInstrument } fro
 import { isAyInstrument } from "@/tools/chiptune/lib/types";
 import { midiToFrequency } from "@/tools/chiptune/lib/theory/pitch";
 import { macroValueAt } from "@/tools/chiptune/lib/audio/instruments/macro";
-import type { AyChip } from "@/tools/chiptune/lib/audio/chips/ay";
-import type { SidChip } from "@/tools/chiptune/lib/audio/chips/sid";
 import {
   CONTROL_GATE,
   CONTROL_NOISE,
@@ -41,6 +39,19 @@ export interface VoiceNote {
   tick: number;
   /** Ticks since the note was gated off, or null while it is still held. */
   releaseTick: number | null;
+}
+
+/**
+ * What a driver needs from a chip: registers, and a way back to power-on.
+ *
+ * Narrower than `ChipCore` on purpose. A driver never reads a register back and
+ * never advances the chip's clock, so writing the dependency out this way lets
+ * a register logger stand in for a chip without pretending to be one — which is
+ * how a VGM export gets exactly the stream that drives the emulation.
+ */
+export interface RegisterSink {
+  write(register: number, value: number): void;
+  reset(): void;
 }
 
 /** Something the song asked for that the hardware cannot deliver. */
@@ -87,7 +98,7 @@ export class AyDriver implements ChipDriver {
   private frameWarnings: DriverWarning[] = [];
 
   constructor(
-    private readonly chip: AyChip,
+    private readonly chip: RegisterSink,
     private readonly config: AyConfig,
   ) {}
 
@@ -209,7 +220,7 @@ export class SidDriver implements ChipDriver {
   private readonly previousControl = new Uint8Array(3);
 
   constructor(
-    private readonly chip: SidChip,
+    private readonly chip: RegisterSink,
     private readonly config: SidConfig,
   ) {}
 
