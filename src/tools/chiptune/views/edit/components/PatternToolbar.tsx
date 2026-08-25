@@ -140,7 +140,10 @@ export function PatternToolbar({
 
       <div className="h-8 w-px bg-retro-grid/30 mx-1" />
 
-      <label className="flex items-center gap-1 text-[10px] text-gray-400">
+      {/* A span, not a label: a label wrapping the dropdown's trigger button
+          forwards clicks on its own options back to the trigger, so the list
+          reopens the instant it closes. */}
+      <span className="flex items-center gap-1 text-[10px] text-gray-400">
         Note
         <SingleSelectDropdown
           ariaLabel="Note length"
@@ -150,7 +153,7 @@ export function PatternToolbar({
           numericSort
           className="min-w-[6rem]"
         />
-      </label>
+      </span>
 
       {/* Off by default: it never moves a note that already fits, so it is a
           guide, but a beginner should still choose to be guided. */}
@@ -173,7 +176,7 @@ export function PatternToolbar({
         </>
       )}
 
-      <label className="flex items-center gap-1 text-[10px] text-gray-400">
+      <span className="flex items-center gap-1 text-[10px] text-gray-400">
         Length
         <SingleSelectDropdown
           ariaLabel="Pattern length in rows"
@@ -183,7 +186,7 @@ export function PatternToolbar({
           numericSort
           className="min-w-[6.5rem]"
         />
-      </label>
+      </span>
 
       {/* The grid's rows are fixed, so there is no key height to zoom. */}
       <div className={`ml-auto ${isDrums ? "hidden" : ""}`}>

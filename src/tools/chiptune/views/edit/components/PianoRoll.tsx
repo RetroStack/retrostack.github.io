@@ -39,7 +39,7 @@ export interface PianoRollProps {
   readOnly: boolean;
   selectedNoteIds: ReadonlySet<string>;
   onSelectNotes: (ids: string[], additive: boolean) => void;
-  onAddNote: (startRow: number, pitch: number, lengthRows: number) => void;
+  onAddNote: (startRow: number, pitch: number, lengthRows: number) => string | undefined;
   onMoveNote: (noteId: string, startRow: number, pitch: number) => void;
   onResizeNote: (noteId: string, lengthRows: number) => void;
   onEraseNote: (noteId: string) => void;

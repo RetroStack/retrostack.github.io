@@ -21,7 +21,8 @@ export interface PianoRollNoteListProps {
   readOnly: boolean;
   selectedNoteIds: ReadonlySet<string>;
   onSelectNotes: (ids: string[], additive: boolean) => void;
-  onAddNote: (startRow: number, pitch: number, lengthRows: number) => void;
+  /** Returns the new note's id, which is what the focus then moves to. */
+  onAddNote: (startRow: number, pitch: number, lengthRows: number) => string | undefined;
   onMoveNote: (noteId: string, startRow: number, pitch: number) => void;
   onResizeNote: (noteId: string, lengthRows: number) => void;
   onEraseNote: (noteId: string) => void;
@@ -80,9 +81,13 @@ export function PianoRollNoteList({
         case "resize":
           onResizeNote(action.noteId, action.lengthRows);
           break;
-        case "add":
-          onAddNote(action.startRow, action.pitch, action.lengthRows);
+        case "add": {
+          // Focus follows the new note. Without this, Enter adds notes forever
+          // and every other key has nothing to act on.
+          const added = onAddNote(action.startRow, action.pitch, action.lengthRows);
+          if (added) setFocusedId(added);
           break;
+        }
         case "remove":
           onEraseNote(action.noteId);
           setFocusedId(null);
@@ -139,7 +144,7 @@ export function PianoRollNoteList({
         }}
         // `inset-0` over the canvas, but transparent to pointers: the surface
         // above owns the mouse, and this layer owns the keyboard.
-        className="absolute inset-0 pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-retro-cyan focus-visible:ring-inset"
+        className="absolute inset-0 z-20 pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-retro-cyan focus-visible:ring-inset"
       >
         {pattern.notes.map((note) => (
           <NoteOption

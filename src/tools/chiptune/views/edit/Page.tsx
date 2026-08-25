@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
@@ -11,6 +11,7 @@ import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { ZoomControls } from "@/core/components/ZoomControls";
 import { AudioDebugHud } from "@/tools/chiptune/components/AudioDebugHud";
+import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
@@ -287,18 +288,27 @@ export function Page() {
     [snapToKey, song, selectedClipStartRow],
   );
 
+  /**
+   * Add a note, and say which note it is.
+   *
+   * The id is returned because the keyboard layer has to focus what it just
+   * created — otherwise Enter adds notes forever and no other key has anything
+   * to act on. The note is built here rather than inside the reducer, which is
+   * what makes the id knowable before the edit is applied.
+   */
   const handleAddNote = useCallback(
-    (startRow: number, pitch: number, lengthRows: number) => {
-      if (!selectedPattern || !defaultInstrumentId) return;
-      const corrected = applyHarmony(startRow, pitch);
-      edit((current) =>
-        addNote(
-          current,
-          selectedPattern.id,
-          createNote({ startRow, pitch: corrected, lengthRows, instrumentId: defaultInstrumentId }),
-        ),
-      );
+    (startRow: number, pitch: number, lengthRows: number): string | undefined => {
+      if (!selectedPattern || !defaultInstrumentId) return undefined;
+      const note = createNote({
+        startRow,
+        pitch: applyHarmony(startRow, pitch),
+        lengthRows,
+        instrumentId: defaultInstrumentId,
+      });
+
+      edit((current) => addNote(current, selectedPattern.id, note));
       setDefaultNoteLength(lengthRows);
+      return note.id;
     },
     [edit, selectedPattern, defaultInstrumentId, applyHarmony],
   );
@@ -483,31 +493,18 @@ export function Page() {
     }
   }, [isReadOnly, save, toast]);
 
-  // Space is the transport key everywhere else in music software, and a beginner
-  // will reach for it before they find the toolbar. `?` opens the help, which is
-  // the shortcut the toolbar button already advertises.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-
-      const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-
-      if (event.key === "?") {
-        event.preventDefault();
-        setHelpOpen(true);
-        return;
-      }
-
-      if (event.code !== "Space") return;
-      event.preventDefault();
-      if (playback.isPlaying) playback.pause();
-      else void playback.play();
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [playback]);
+  useChiptuneShortcuts({
+    handlers: {
+      playPause: () => (playback.isPlaying ? playback.pause() : void playback.play()),
+      stop: playback.stop,
+      save: () => void handleSave(),
+      undo: editor.undo,
+      redo: editor.redo,
+      help: () => setHelpOpen(true),
+      setTool: setRollTool,
+    },
+    readOnly: isReadOnly,
+  });
 
   const getPositionRow = useCallback(
     () => playback.frameToRow(playback.getPositionFrame()),
@@ -682,7 +679,8 @@ export function Page() {
                 {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"}
               </span>
               <span className="h-4 w-px bg-retro-grid/30" />
-              <label className="flex items-center gap-1">
+              {/* A span, not a label — see the note in the export page. */}
+              <span className="flex items-center gap-1">
                 Snap
                 <SingleSelectDropdown
                   ariaLabel="Snap division"
@@ -695,7 +693,7 @@ export function Page() {
                   numericSort
                   className="min-w-[6rem]"
                 />
-              </label>
+              </span>
             </span>
           ),
           centerSlot: (

@@ -168,7 +168,11 @@ export function Page() {
           </section>
 
           <section className="card-retro p-6 flex flex-col gap-4">
-            <label className="flex flex-col gap-1">
+            {/* A div, not a label. `SingleSelectDropdown` is a button, and a
+                label wrapping it forwards every click inside — including a click
+                on an option — back to the trigger, which reopens the list the
+                moment it closes. The dropdown carries its own `ariaLabel`. */}
+            <div className="flex flex-col gap-1">
               <span className="text-[10px] text-gray-400 uppercase tracking-wider">Format</span>
               <SingleSelectDropdown
                 ariaLabel="Export format"
@@ -176,13 +180,13 @@ export function Page() {
                 value={format}
                 onChange={setFormat}
               />
-            </label>
+            </div>
 
             <p className="text-xs text-gray-400">{FORMAT_NOTES[format]}</p>
 
             {isAudio && (
               <>
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="text-[10px] text-gray-400 uppercase tracking-wider">Bit depth</span>
                   <SingleSelectDropdown
                     ariaLabel="Bit depth"
@@ -191,7 +195,7 @@ export function Page() {
                     onChange={(value) => setBitDepth(value as WavBitDepth)}
                     numericSort
                   />
-                </label>
+                </div>
 
                 {estimate && (
                   <p className="text-xs text-gray-400">

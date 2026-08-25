@@ -22,7 +22,7 @@ import type { Page } from "@playwright/test";
  * would make the baselines unstable.
  */
 
-const TOOLS = ["character-editor", "binary-editor"] as const;
+const TOOLS = ["character-editor", "binary-editor", "chiptune"] as const;
 
 export async function suppressFirstRunOverlays(page: Page): Promise<void> {
   await page.addInitScript((tools: readonly string[]) => {
