@@ -1,0 +1,150 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import type { Song, SongMetadata } from "@/tools/chiptune/lib/types";
+import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { chiptuneStorage, StorageInitError } from "@/tools/chiptune/lib/storage/storage";
+import { toSongListItem, type SongListItem } from "@/tools/chiptune/lib/library/listItem";
+
+export interface UseChiptuneLibraryOptions {
+  /** Injected for tests; defaults to the shared IndexedDB store. */
+  storage?: IChiptuneStorage;
+}
+
+export interface UseChiptuneLibraryResult {
+  songs: SongListItem[];
+  loading: boolean;
+  error: string | null;
+  /** Which backend actually served this session, for the fallback banner. */
+  storageBackend: "indexeddb" | "localstorage" | null;
+  refresh: () => Promise<void>;
+  getById: (id: string) => Promise<SerializedSong | null>;
+  save: (song: Song) => Promise<string>;
+  saveAs: (song: SerializedSong, name: string) => Promise<string>;
+  deleteSong: (id: string) => Promise<void>;
+  deleteMany: (ids: string[]) => Promise<void>;
+  rename: (id: string, name: string) => Promise<void>;
+  updateMetadata: (id: string, metadata: Partial<SongMetadata>) => Promise<void>;
+  togglePinned: (id: string) => Promise<void>;
+}
+
+/**
+ * The song library.
+ *
+ * Storage is injected rather than imported directly so tests can drive the whole
+ * hook against an in-memory double — the repo's rule for any hook with an
+ * external dependency.
+ */
+export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): UseChiptuneLibraryResult {
+  const storage = useMemo(() => options.storage ?? chiptuneStorage, [options.storage]);
+
+  const [songs, setSongs] = useState<SongListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [storageBackend, setStorageBackend] = useState<"indexeddb" | "localstorage" | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await storage.initialize();
+      setStorageBackend(storage.backend ?? "indexeddb");
+      const all = await storage.getAll();
+      setSongs(all.map(toSongListItem));
+    } catch (caught) {
+      // A blocked open is worth naming separately: it clears on its own once the
+      // other tab closes, so "try again" is real advice rather than a shrug.
+      const message =
+        caught instanceof StorageInitError && caught.reason === "blocked"
+          ? "Another tab is using an older version of the database. Close it and try again."
+          : caught instanceof Error
+            ? caught.message
+            : "Could not load your songs.";
+      setError(message);
+      setSongs([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [storage]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const getById = useCallback((id: string) => storage.getById(id), [storage]);
+
+  const save = useCallback(
+    async (song: Song) => {
+      const id = await storage.save(toSerializedSong(song));
+      await refresh();
+      return id;
+    },
+    [storage, refresh],
+  );
+
+  const saveAs = useCallback(
+    async (song: SerializedSong, name: string) => {
+      const id = await storage.saveAs(song, name);
+      await refresh();
+      return id;
+    },
+    [storage, refresh],
+  );
+
+  const deleteSong = useCallback(
+    async (id: string) => {
+      await storage.delete(id);
+      await refresh();
+    },
+    [storage, refresh],
+  );
+
+  const deleteMany = useCallback(
+    async (ids: string[]) => {
+      for (const id of ids) await storage.delete(id);
+      await refresh();
+    },
+    [storage, refresh],
+  );
+
+  const updateMetadata = useCallback(
+    async (id: string, metadata: Partial<SongMetadata>) => {
+      const song = await storage.getById(id);
+      if (!song) return;
+      await storage.save({ ...song, metadata: { ...song.metadata, ...metadata, updatedAt: Date.now() } });
+      await refresh();
+    },
+    [storage, refresh],
+  );
+
+  const rename = useCallback(
+    (id: string, name: string) => updateMetadata(id, { name }),
+    [updateMetadata],
+  );
+
+  const togglePinned = useCallback(
+    async (id: string) => {
+      await storage.togglePinned(id);
+      await refresh();
+    },
+    [storage, refresh],
+  );
+
+  return {
+    songs,
+    loading,
+    error,
+    storageBackend,
+    refresh,
+    getById,
+    save,
+    saveAs,
+    deleteSong,
+    deleteMany,
+    rename,
+    updateMetadata,
+    togglePinned,
+  };
+}

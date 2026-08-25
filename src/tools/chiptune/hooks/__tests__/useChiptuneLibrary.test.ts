@@ -1,0 +1,235 @@
+/**
+ * The library hook, driven against an in-memory storage double.
+ *
+ * jsdom has no IndexedDB worth relying on here, and the point of the injection
+ * seam is that the hook's behaviour — refresh after every mutation, the blocked
+ * database message, the projection into list items — is testable without one.
+ */
+
+import { act, renderHook, waitFor } from "@testing-library/react";
+
+import { useChiptuneLibrary } from "@/tools/chiptune/hooks/useChiptuneLibrary";
+import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { addTrack } from "@/tools/chiptune/lib/model/reducers";
+import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { StorageInitError } from "@/tools/chiptune/lib/storage/storage";
+
+function makeSerialized(name: string, chips: Array<"ay" | "sid"> = ["ay"]): SerializedSong {
+  let song = createSong(name);
+  for (const chip of chips) song = addTrack(song, chip).song;
+  return toSerializedSong(song);
+}
+
+/** The minimum of `IChiptuneStorage` the hook actually calls, backed by a Map. */
+function memoryStorage(seed: SerializedSong[] = []): IChiptuneStorage & { records: Map<string, SerializedSong> } {
+  const records = new Map(seed.map((song) => [song.metadata.id, song]));
+
+  const storage: IChiptuneStorage & { records: Map<string, SerializedSong> } = {
+    records,
+    backend: "indexeddb",
+    initialize: async () => {},
+    getAll: async () => [...records.values()],
+    getById: async (id) => records.get(id) ?? null,
+    save: async (song) => {
+      records.set(song.metadata.id, song);
+      return song.metadata.id;
+    },
+    saveAs: async (song, newName) => {
+      const id = `${song.metadata.id}-copy`;
+      records.set(id, { ...song, metadata: { ...song.metadata, id, name: newName } });
+      return id;
+    },
+    delete: async (id) => {
+      records.delete(id);
+    },
+    clear: async () => records.clear(),
+    togglePinned: async (id) => {
+      const song = records.get(id);
+      if (!song) return false;
+      const isPinned = !song.metadata.isPinned;
+      records.set(id, { ...song, metadata: { ...song.metadata, isPinned } });
+      return isPinned;
+    },
+    nameExists: async (name) => [...records.values()].some((song) => song.metadata.name === name),
+    count: async () => records.size,
+    isEmpty: async () => records.size === 0,
+    search: async (query) =>
+      [...records.values()].filter((song) => song.metadata.name.toLowerCase().includes(query.toLowerCase())),
+    getAvailableChipKeys: async () => [...new Set([...records.values()].map((song) => song.chipsKey))],
+  };
+
+  return storage;
+}
+
+async function renderLibrary(storage: IChiptuneStorage) {
+  const view = renderHook(() => useChiptuneLibrary({ storage }));
+  await waitFor(() => expect(view.result.current.loading).toBe(false));
+  return view;
+}
+
+describe("useChiptuneLibrary", () => {
+  it("projects stored songs into list items", async () => {
+    const { result } = await renderLibrary(memoryStorage([makeSerialized("Neon Arcade", ["ay", "sid"])]));
+
+    expect(result.current.songs).toHaveLength(1);
+    expect(result.current.songs[0].name).toBe("Neon Arcade");
+    expect(result.current.songs[0].chipsKey).toBe("ay+sid");
+    expect(result.current.error).toBeNull();
+    expect(result.current.storageBackend).toBe("indexeddb");
+  });
+
+  it("reports the backend that actually served the session", async () => {
+    const storage = memoryStorage();
+    const { result } = await renderLibrary({ ...storage, backend: "localstorage" });
+
+    expect(result.current.storageBackend).toBe("localstorage");
+  });
+
+  it("shows the list again after a save without a manual refresh", async () => {
+    const storage = memoryStorage();
+    const { result } = await renderLibrary(storage);
+
+    await act(async () => {
+      await result.current.save(createSong("Blip Test"));
+    });
+
+    expect(result.current.songs.map((song) => song.name)).toEqual(["Blip Test"]);
+  });
+
+  it("duplicates under a new name and leaves the original alone", async () => {
+    const original = makeSerialized("SID Lullaby", ["sid"]);
+    const storage = memoryStorage([original]);
+    const { result } = await renderLibrary(storage);
+
+    let newId = "";
+    await act(async () => {
+      newId = await result.current.saveAs(original, "SID Lullaby (Copy)");
+    });
+
+    expect(newId).not.toBe(original.metadata.id);
+    expect(result.current.songs.map((song) => song.name).sort()).toEqual(["SID Lullaby", "SID Lullaby (Copy)"]);
+  });
+
+  it("removes a deleted song from the list", async () => {
+    const song = makeSerialized("Blip Test");
+    const { result } = await renderLibrary(memoryStorage([song]));
+
+    await act(async () => {
+      await result.current.deleteSong(song.metadata.id);
+    });
+
+    expect(result.current.songs).toEqual([]);
+  });
+
+  it("deletes several songs in one pass", async () => {
+    const a = makeSerialized("A");
+    const b = makeSerialized("B");
+    const c = makeSerialized("C");
+    const { result } = await renderLibrary(memoryStorage([a, b, c]));
+
+    await act(async () => {
+      await result.current.deleteMany([a.metadata.id, c.metadata.id]);
+    });
+
+    expect(result.current.songs.map((song) => song.name)).toEqual(["B"]);
+  });
+
+  it("renames without touching anything else in the metadata", async () => {
+    const song = makeSerialized("Working Title");
+    const storage = memoryStorage([song]);
+    const { result } = await renderLibrary(storage);
+
+    await act(async () => {
+      await result.current.rename(song.metadata.id, "Neon Arcade");
+    });
+
+    const stored = storage.records.get(song.metadata.id);
+    expect(stored?.metadata.name).toBe("Neon Arcade");
+    expect(stored?.metadata.id).toBe(song.metadata.id);
+    expect(stored?.metadata.createdAt).toBe(song.metadata.createdAt);
+  });
+
+  it("stamps updatedAt when metadata changes, so 'Date Modified' means something", async () => {
+    const song = makeSerialized("Neon Arcade");
+    song.metadata.updatedAt = 0;
+    const storage = memoryStorage([song]);
+    const { result } = await renderLibrary(storage);
+
+    await act(async () => {
+      await result.current.updateMetadata(song.metadata.id, { author: "Marcel" });
+    });
+
+    const stored = storage.records.get(song.metadata.id);
+    expect(stored?.metadata.author).toBe("Marcel");
+    expect(stored?.metadata.updatedAt).toBeGreaterThan(0);
+  });
+
+  it("ignores a metadata update for a song that is no longer there", async () => {
+    const storage = memoryStorage();
+    const { result } = await renderLibrary(storage);
+
+    await act(async () => {
+      await result.current.updateMetadata("missing", { author: "Nobody" });
+    });
+
+    expect(storage.records.size).toBe(0);
+  });
+
+  it("toggles pinning through to storage", async () => {
+    const song = makeSerialized("Blip Test");
+    const storage = memoryStorage([song]);
+    const { result } = await renderLibrary(storage);
+
+    await act(async () => {
+      await result.current.togglePinned(song.metadata.id);
+    });
+
+    expect(result.current.songs[0].isPinned).toBe(true);
+  });
+
+  it("explains a blocked database instead of showing a raw error", async () => {
+    const storage = memoryStorage();
+    storage.initialize = async () => {
+      throw new StorageInitError("blocked", "blocked by another connection");
+    };
+
+    const { result } = await renderLibrary(storage);
+
+    expect(result.current.error).toBe(
+      "Another tab is using an older version of the database. Close it and try again.",
+    );
+    expect(result.current.songs).toEqual([]);
+  });
+
+  it("surfaces any other failure's own message", async () => {
+    const storage = memoryStorage();
+    storage.getAll = async () => {
+      throw new Error("quota exceeded");
+    };
+
+    const { result } = await renderLibrary(storage);
+
+    expect(result.current.error).toBe("quota exceeded");
+  });
+
+  it("clears a previous error once a refresh succeeds", async () => {
+    const storage = memoryStorage([makeSerialized("Blip Test")]);
+    let fail = true;
+    const realGetAll = storage.getAll.bind(storage);
+    storage.getAll = async () => {
+      if (fail) throw new Error("transient");
+      return realGetAll();
+    };
+
+    const { result } = await renderLibrary(storage);
+    expect(result.current.error).toBe("transient");
+
+    fail = false;
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.songs).toHaveLength(1);
+  });
+});
