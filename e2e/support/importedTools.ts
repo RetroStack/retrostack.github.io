@@ -243,8 +243,14 @@ export const logic = {
     return page.locator("svg[data-schematic-canvas]");
   },
 
+  /**
+   * Switch between Edit, Run and Debug.
+   *
+   * Run and Debug carry a glyph prefix ("▶", "⏸") that lands in the accessible
+   * name, so an anchored `^Run$` never matches them — the name is "▶ Run".
+   */
   async setMode(page: Page, mode: "Edit" | "Run" | "Debug"): Promise<void> {
-    await page.getByRole("button", { name: new RegExp(`^${mode}$`) }).click();
+    await page.getByRole("button", { name: new RegExp(`(^|\\s)${mode}$`) }).click();
     await settle(page);
   },
 

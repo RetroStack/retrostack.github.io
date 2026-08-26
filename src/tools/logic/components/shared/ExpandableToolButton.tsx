@@ -233,6 +233,14 @@ export function ExpandableToolButton({
       <button
         onClick={handleMainClick}
         disabled={isButtonDisabled}
+        // The tooltip is a hover-only div, so without these the button has no
+        // name at all — nothing for a screen reader to announce and nothing to
+        // address it by. The five menus it renders (Alignment, Distribution,
+        // Layer Order and the rest) were unreachable except by pixel position.
+        title={tooltip}
+        aria-label={tooltip}
+        aria-expanded={isExpanded}
+        aria-haspopup="menu"
         onMouseEnter={() => !isExpanded && setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         style={{

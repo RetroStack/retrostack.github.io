@@ -92,7 +92,9 @@ test.describe("Logic device showcase layout", () => {
     await page.setViewportSize(PHONE);
     await logic.gotoDevices(page);
 
-    const box = await page.locator("select").first().boundingBox();
+    // The picker was a native `<select>` until it was migrated to the shared
+    // dropdown; what is measured is the control, whichever it is.
+    const box = await page.getByRole("button", { name: "Device" }).boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width + 1);
