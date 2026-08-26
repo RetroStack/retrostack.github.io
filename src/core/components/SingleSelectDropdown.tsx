@@ -16,11 +16,11 @@
 
 import { useCallback, useState } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
-import { useDropdownFiltering } from "@/core/hooks/useDropdownFiltering";
+import { useDropdownFiltering, type DropdownOption } from "@/core/hooks/useDropdownFiltering";
 
 export interface SingleSelectDropdownProps<T extends string | number> {
-  /** Available options */
-  options: { value: T; label: string }[];
+  /** Available options. An option may set `disabled` to be shown but not chosen. */
+  options: DropdownOption<T>[];
   /** Currently selected value */
   value: T;
   /** Callback when selection changes */
@@ -33,6 +33,8 @@ export interface SingleSelectDropdownProps<T extends string | number> {
   ariaLabel?: string;
   /** Sort options numerically instead of alphabetically */
   numericSort?: boolean;
+  /** Disable the whole control - it renders its current value but will not open */
+  disabled?: boolean;
 }
 
 /**
@@ -46,20 +48,26 @@ export function SingleSelectDropdown<T extends string | number>({
   className = "",
   ariaLabel,
   numericSort = false,
+  disabled = false,
 }: SingleSelectDropdownProps<T>) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
   const [searchQuery, setSearchQuery] = useState("");
 
   // Wrapper for toggle that clears search when opening
   const handleToggle = useCallback(() => {
+    if (disabled) return;
     if (!isOpen) {
       setSearchQuery("");
     }
     toggle();
-  }, [isOpen, toggle]);
+  }, [disabled, isOpen, toggle]);
 
   const handleSelect = useCallback(
-    (selectedValue: T) => {
+    (selectedValue: T, optionDisabled?: boolean) => {
+      // Guarded here as well as on the button: a disabled option must not be
+      // selectable by any route, including a keyboard activation that skips the
+      // button's own disabled handling.
+      if (optionDisabled) return;
       onChange(selectedValue);
       close();
       setSearchQuery("");
@@ -83,12 +91,14 @@ export function SingleSelectDropdown<T extends string | number>({
       <button
         type="button"
         onClick={handleToggle}
+        disabled={disabled}
         className={`
           flex items-center justify-between gap-2 w-full px-3 py-1.5
           bg-retro-navy/50 border rounded text-sm text-left
           transition-colors
           ${isOpen ? "border-retro-cyan" : "border-retro-grid/50 hover:border-retro-grid"}
           ${selectedOption ? "text-gray-200" : "text-gray-400"}
+          ${disabled ? "opacity-50 cursor-not-allowed" : ""}
         `}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
@@ -126,18 +136,27 @@ export function SingleSelectDropdown<T extends string | number>({
           <div className="max-h-60 overflow-y-auto py-1">
             {filteredOptions.map((option) => {
               const isSelected = option.value === value;
+              const isDisabled = option.disabled === true;
               return (
                 <button
                   key={String(option.value)}
                   type="button"
-                  onClick={() => handleSelect(option.value)}
+                  onClick={() => handleSelect(option.value, option.disabled)}
+                  disabled={isDisabled}
                   className={`
                     w-full flex items-center gap-2 px-3 py-2 text-sm text-left
                     transition-colors
-                    ${isSelected ? "bg-retro-cyan/10 text-retro-cyan" : "text-gray-300 hover:bg-retro-purple/20"}
+                    ${
+                      isDisabled
+                        ? "text-gray-500 opacity-60 cursor-not-allowed"
+                        : isSelected
+                          ? "bg-retro-cyan/10 text-retro-cyan"
+                          : "text-gray-300 hover:bg-retro-purple/20"
+                    }
                   `}
                   role="option"
                   aria-selected={isSelected}
+                  aria-disabled={isDisabled || undefined}
                 >
                   {/* Checkmark for selected item */}
                   <span className="w-4 h-4 flex items-center justify-center">

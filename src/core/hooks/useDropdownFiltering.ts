@@ -11,6 +11,15 @@ import { useMemo } from "react";
 export interface DropdownOption<T extends string | number> {
   value: T;
   label: string;
+  /**
+   * Render the option but refuse selection.
+   *
+   * A native `<option disabled>` does this, so anything migrating off a native
+   * `<select>` needs it - the assembly converter, for one, lists every target
+   * CPU and disables the ones that cannot be converted to, which is more useful
+   * than hiding them because it tells the user the CPU exists.
+   */
+  disabled?: boolean;
 }
 
 export interface UseDropdownFilteringOptions<T extends string | number> {

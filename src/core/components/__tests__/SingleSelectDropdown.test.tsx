@@ -326,4 +326,78 @@ describe("SingleSelectDropdown", () => {
 
     expect(chevron).toHaveClass("rotate-180");
   });
+
+  /**
+   * A native `<option disabled>` shows the choice and refuses it. Anything
+   * migrating off a native `<select>` needs the same, or the migration quietly
+   * turns "you cannot pick this" into "you can".
+   */
+  describe("disabled options", () => {
+    const withDisabled = [
+      { value: "z80", label: "Zilog Z80" },
+      { value: "6502", label: "MOS 6502", disabled: true },
+      { value: "8080", label: "Intel 8080" },
+    ];
+
+    it("renders a disabled option but does not select it", async () => {
+      const user = userEvent.setup();
+      const onChange = jest.fn();
+
+      render(<SingleSelectDropdown options={withDisabled} value="z80" onChange={onChange} />);
+
+      await user.click(screen.getByRole("button"));
+      const option = screen.getByRole("option", { name: "MOS 6502" });
+
+      expect(option).toBeInTheDocument();
+      expect(option).toBeDisabled();
+      expect(option).toHaveAttribute("aria-disabled", "true");
+
+      await user.click(option);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("leaves the dropdown open when a disabled option is clicked", async () => {
+      const user = userEvent.setup();
+
+      render(<SingleSelectDropdown options={withDisabled} value="z80" onChange={jest.fn()} />);
+
+      await user.click(screen.getByRole("button"));
+      await user.click(screen.getByRole("option", { name: "MOS 6502" }));
+
+      // Closing would read as "your choice was taken" when it was not.
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("still selects the options that are not disabled", async () => {
+      const user = userEvent.setup();
+      const onChange = jest.fn();
+
+      render(<SingleSelectDropdown options={withDisabled} value="z80" onChange={onChange} />);
+
+      await user.click(screen.getByRole("button"));
+      await user.click(screen.getByRole("option", { name: "Intel 8080" }));
+
+      expect(onChange).toHaveBeenCalledWith("8080");
+    });
+  });
+
+  describe("disabled control", () => {
+    it("does not open", async () => {
+      const user = userEvent.setup();
+
+      render(<SingleSelectDropdown options={mockOptions} value="option1" onChange={jest.fn()} disabled />);
+
+      const trigger = screen.getByRole("button");
+      expect(trigger).toBeDisabled();
+
+      await user.click(trigger);
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+
+    it("still shows its current value", () => {
+      render(<SingleSelectDropdown options={mockOptions} value="option2" onChange={jest.fn()} disabled />);
+
+      expect(screen.getByRole("button")).toHaveTextContent("Option 2");
+    });
+  });
 });
