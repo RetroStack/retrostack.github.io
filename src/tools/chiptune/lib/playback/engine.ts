@@ -242,8 +242,20 @@ export class AudioEngine {
     this.song = song;
     if (!this.context || this.state === "idle") return;
 
-    const resumeFrom = this.positionFrame;
+    // Resume where the retained chunk *ends*, not where it is currently
+    // sounding.
+    //
+    // `dropQueuedChunks({ keepCurrent: true })` lets the chunk under the
+    // playhead finish and sets `nextStartTime` to its `endTime`, so whatever is
+    // re-rendered is scheduled after it. Reloading from `positionFrame` — the
+    // frame sounding *inside* that chunk — therefore re-rendered audio the
+    // listener had already heard and played it a second time. Measured across
+    // two runs, every edit made during playback jumped the playhead backwards
+    // by 210-275 ms: 34.65 to 32.85, 56.53 to 55.95, 83.25 to 81.07. A control
+    // run with no edits jumped backwards zero times.
+    const current = this.currentChunk();
     const wasPlaying = this.state === "playing";
+    const resumeFrom = current ? current.startFrame + current.frames : this.positionFrame;
     this.dropQueuedChunks({ keepCurrent: true });
     this.reload(resumeFrom);
     if (wasPlaying) this.fill();

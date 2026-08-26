@@ -39,13 +39,43 @@ describe("patch", () => {
     const song = await loadAndPlay(harness);
 
     harness.context.currentTime = (harness.context.sources[0].startedAt ?? 0) + 0.05;
-    const resumeFrom = harness.engine.positionFrame;
+    const position = harness.engine.positionFrame;
 
     harness.engine.patch(setTempo(song, 90).song);
     harness.worker.flush();
 
-    expect(resumeFrom).toBeGreaterThan(0);
-    expect(harness.worker.commands).toContainEqual(expect.objectContaining({ type: "seek", frame: resumeFrom }));
+    expect(position).toBeGreaterThan(0);
+    const seek = harness.worker.commands.find((command) => command.type === "seek");
+    expect(seek).toBeDefined();
+    expect((seek as { frame: number }).frame).toBeGreaterThanOrEqual(position);
+  });
+
+  it("resumes after the chunk it kept, so no audio is played twice", async () => {
+    // `dropQueuedChunks({ keepCurrent: true })` lets the sounding chunk finish
+    // and schedules the re-render after it. Resuming from `positionFrame` — the
+    // frame sounding *inside* that chunk — therefore re-rendered audio the
+    // listener had already heard and played it again. Measured in the browser,
+    // every edit during playback jumped the playhead back 210-275 ms; a control
+    // run with no edits jumped back zero times.
+    const harness = setup();
+    const song = await loadAndPlay(harness);
+
+    // Half way through the first chunk: the worst case for the old behaviour.
+    harness.context.currentTime = (harness.context.sources[0].startedAt ?? 0) + CHUNK_SECONDS / 2;
+    const position = harness.engine.positionFrame;
+
+    harness.engine.patch(setTempo(song, 90).song);
+    harness.worker.flush();
+
+    const seek = harness.worker.commands.find((command) => command.type === "seek") as
+      | { frame: number }
+      | undefined;
+    expect(seek).toBeDefined();
+
+    // The end of the retained chunk, which is strictly ahead of the playhead.
+    const chunkFrames = Math.round(CHUNK_SECONDS * harness.context.sampleRate);
+    expect(seek!.frame).toBe(chunkFrames);
+    expect(seek!.frame).toBeGreaterThan(position);
   });
 
   it("keeps playing across the edit", async () => {

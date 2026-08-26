@@ -32,6 +32,7 @@ import {
   updateClip,
   updateTrack,
 } from "@/tools/chiptune/lib/model/reducers";
+import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
 import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
@@ -115,6 +116,25 @@ export function Page() {
   const [keyHeightIndex, setKeyHeightIndex] = useState(DEFAULT_KEY_HEIGHT_INDEX);
   const [topPitch, setTopPitch] = useState(DEFAULT_TOP_PITCH);
   const [defaultNoteLength, setDefaultNoteLength] = useState(4);
+  /**
+   * The instrument the user picked in the Sound panel, and the pattern they
+   * picked it for.
+   *
+   * Choosing a preset used to repoint the pattern's existing notes and nothing
+   * else, while the "which instrument am I drawing with" question was answered
+   * by reading `notes[0].instrumentId`. On an empty pattern that is a no-op on
+   * both counts: history recorded "Chose Bell", the document went dirty, the
+   * header still read "Square Lead", the next note was saved with the old
+   * instrument, and Bell was written into the file as an orphan nothing
+   * referenced.
+   *
+   * The pattern id is carried alongside so the choice does not follow the user
+   * to a different clip, whose own notes should decide what it is made of.
+   */
+  const [chosenInstrument, setChosenInstrument] = useState<{
+    patternId: string | null;
+    instrumentId: string;
+  } | null>(null);
   const [snapToKey, setSnapToKey] = useState(false);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
   const [issuesOpen, setIssuesOpen] = useState(false);
@@ -261,13 +281,16 @@ export function Page() {
    * track's chip decides the fallback, since an AY instrument on a SID voice
    * would simply be ignored by the driver.
    */
-  const defaultInstrumentId = useMemo(() => {
-    const existing = selectedPattern?.notes[0]?.instrumentId;
-    if (existing && song?.instruments[existing]) return existing;
-    if (!song || !selectedTrack) return null;
-    const match = Object.values(song.instruments).find((instrument) => instrument.chip === selectedTrack.chip);
-    return match?.id ?? null;
-  }, [selectedPattern, song, selectedTrack]);
+  const defaultInstrumentId = useMemo(
+    () =>
+      resolveDefaultInstrument({
+        song,
+        pattern: selectedPattern,
+        track: selectedTrack,
+        choice: chosenInstrument,
+      }),
+    [chosenInstrument, selectedPattern, song, selectedTrack],
+  );
 
   const auditionNote = useCallback(
     (pitch: number) => {
@@ -469,14 +492,23 @@ export function Page() {
    * that ever used it, and the copy is what makes "start from this and tweak it"
    * safe. Notes already pointing at the old instrument are repointed.
    */
+  /**
+   * Take a preset from the Sound panel.
+   *
+   * No `!selectedPattern` guard. It used to bail there, so with a track
+   * selected but no clip open a preset click did nothing at all — no history
+   * entry, no dirty flag, no feedback — while dragging a parameter slider in the
+   * same panel and the same state worked, because `handleInstrumentChange` never
+   * had that guard. Two controls side by side, one of them silently inert.
+   */
   const handleSelectPreset = useCallback(
     (preset: Instrument) => {
-      if (!selectedPattern) return;
       const copy = { ...preset, id: generateId() } as Instrument;
+
       edit((current) => {
         const withInstrument = upsertInstrument(current, copy);
-        const pattern = withInstrument.song.patterns[selectedPattern.id];
-        if (!pattern) return withInstrument;
+        const pattern = selectedPattern ? withInstrument.song.patterns[selectedPattern.id] : undefined;
+        if (!pattern) return { ...withInstrument, label: `Chose ${preset.name}` };
         return {
           song: {
             ...withInstrument.song,
@@ -491,6 +523,11 @@ export function Page() {
           label: `Chose ${preset.name}`,
         };
       });
+
+      // Remember it, or an empty pattern forgets the choice the instant it is
+      // made: nothing references the copy, so reading it back off `notes[0]`
+      // returns whatever the track used before.
+      setChosenInstrument({ patternId: selectedPattern?.id ?? null, instrumentId: copy.id });
     },
     [edit, selectedPattern],
   );
