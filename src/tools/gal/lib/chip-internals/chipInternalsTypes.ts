@@ -9,8 +9,11 @@ import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/t
 
 /**
  * Fuse state in the AND array.
- * - intact: Fuse exists (connection active, value 1)
- * - blown: Fuse removed (connection broken, value 0)
+ *
+ * JEDEC polarity: 0 is an intact link, 1 is blown. Reading it the other way is
+ * what made the Internals tab report the complement of every term.
+ * - intact: connection active, fuse value 0
+ * - blown: connection broken, fuse value 1
  */
 export type FuseState = 'intact' | 'blown';
 

@@ -64,7 +64,8 @@ export const ANDArray = memo(function ANDArray({
     (row: number, col: number): 'intact' | 'blown' => {
       const fuseIndex = row * numColumns + col;
       if (fuseIndex >= 0 && fuseIndex < jedec.fuseMatrix.length) {
-        return jedec.fuseMatrix[fuseIndex] === 1 ? 'intact' : 'blown';
+        // 0 is intact, 1 is blown. See fusePathTracer.ts.
+        return jedec.fuseMatrix[fuseIndex] === 0 ? 'intact' : 'blown';
       }
       return 'blown';
     },

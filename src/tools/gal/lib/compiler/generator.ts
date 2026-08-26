@@ -125,7 +125,7 @@ class Generator {
     this.pinToFuse = getPinToFuseMapping(ir.galType, mode);
 
     // Initialize arrays
-    this.fuseMatrix = new Array(this.config.logicSize).fill(1); // Start with all fuses intact
+    this.fuseMatrix = new Array(this.config.logicSize).fill(1); // Start with every fuse blown
     this.xorBits = new Array(10).fill(0);
     this.signature = new Array(SIG_SIZE).fill(0);
     this.ac1Bits = new Array(AC1_SIZE).fill(0);
@@ -409,7 +409,8 @@ class Generator {
     const fuseColumn = column + (factor.isNegated ? 1 : 0);
     const fuseIndex = row * this.config.numColumns + fuseColumn;
 
-    // Blow the fuse (0 = blown, connection removed)
+    // Keep this link intact: 0 is an intact fuse in JEDEC, so a literal that
+    // takes part in the term is written as 0 and everything else stays 1.
     this.fuseMatrix[fuseIndex] = 0;
   }
 

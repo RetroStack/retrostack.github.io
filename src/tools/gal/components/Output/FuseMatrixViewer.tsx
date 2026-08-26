@@ -5,8 +5,12 @@
  * ============================
  *
  * Displays the fuse matrix in a visual grid format:
- * - '-' for intact fuse (connection exists)
- * - 'x' for blown fuse (no connection)
+ * - 'x' for an intact fuse (fuse value 0, connection exists)
+ * - '-' for a blown fuse (fuse value 1, no connection)
+ *
+ * The rendering below has always been right; this comment had the two the wrong
+ * way round, which is part of how the inverted read in fusePathTracer.ts and
+ * ANDArray.tsx went unnoticed.
  *
  * The matrix is grouped by OLMC for easier reading.
  */

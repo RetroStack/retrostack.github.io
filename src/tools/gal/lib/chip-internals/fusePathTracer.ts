@@ -73,7 +73,19 @@ export function traceActivePaths(
     }
 
     // Build sum of products expression
-    const isActiveHigh = olmcIdx < jedec.xorBits.length ? jedec.xorBits[olmcIdx] === 1 : true;
+    //
+    // The XOR bits are stored back to front. `generator.ts` writes OLMC `i` at
+    // `numOLMCs - 1 - i`, because that is the order the JEDEC file lists them
+    // in, while everything else here — the row mapping, `olmcConfigs`, and
+    // `pinInfo.olmcIndex` — counts OLMCs the other way. Reading `xorBits`
+    // straight mixed the two conventions and reported the polarity of a
+    // different pin: `W = A * B * C` came out as `/(C * B * A)`.
+    //
+    // Indexed against `numOLMCs`, not `xorBits.length` — the array is allocated
+    // with ten slots regardless of how many OLMCs the device actually has.
+    const xorIndex = config.numOLMCs - 1 - olmcIdx;
+    const isActiveHigh =
+      xorIndex >= 0 && xorIndex < jedec.xorBits.length ? jedec.xorBits[xorIndex] === 1 : true;
     const sumOfProducts = activeTerms
       .map((t) => t.booleanExpression)
       .join(' + ') || '0';
@@ -109,7 +121,12 @@ function traceProductTerm(
 
   for (let col = 0; col < numColumns; col++) {
     const fuseIndex = globalRow * numColumns + col;
-    const isIntact = fuseMatrix[fuseIndex] === 1;
+    // 0 is intact, 1 is blown — the JEDEC convention, and what the generator
+    // writes. This read it the other way round, which made every OLMC equation
+    // and every fuse tooltip in the Internals tab describe the complement of the
+    // real term: `W = A * B * C` was reported as a 29-literal expression listing
+    // every signal that is NOT in it, including NC pins and W itself.
+    const isIntact = fuseMatrix[fuseIndex] === 0;
 
     if (isIntact) {
       allFusesBlown = false;
