@@ -67,7 +67,7 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
 
   if (!crtEffects) {
     return (
-      <div className="crt-display" style={{ position: "relative" }}>
+      <div className="crt-display" style={{ position: "relative", maxWidth: "100%", maxHeight: "100%" }}>
         {content}
       </div>
     );
@@ -82,7 +82,19 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
   const scanlineBg = `repeating-linear-gradient(to bottom, rgba(0,0,0,0.3) 0px, rgba(0,0,0,0.3) ${scanlineSize}px, transparent ${scanlineSize}px, transparent ${scanlinePitch}px)`;
 
   return (
-    <div className="crt-display" style={{ position: "relative", overflow: "hidden" }}>
+    /*
+      `maxWidth`/`maxHeight` alongside `overflow: hidden`.
+
+      The hidden overflow is here to clip the scanline overlay to the screen, and
+      it also hid the fact that the canvas inside was wider than the panel — the
+      scroll container outside never saw anything to scroll to, so the cut-off
+      part of the display was simply gone. The canvas now fits itself; these keep
+      this wrapper from exceeding the panel either.
+    */
+    <div
+      className="crt-display"
+      style={{ position: "relative", overflow: "hidden", maxWidth: "100%", maxHeight: "100%" }}
+    >
       <div style={{ filter: bloomFilter }}>
         {content}
       </div>

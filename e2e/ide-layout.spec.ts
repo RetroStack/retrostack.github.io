@@ -56,3 +56,62 @@ test.describe("IDE toolbar reachability", () => {
     }
   });
 });
+
+/**
+ * The emulator screen was cut in half at default settings.
+ *
+ * The default screen scale is 2, which makes the TRS-80 canvas 1024 CSS px, and
+ * the emulator panel is narrower than that at any ordinary window size. The CRT
+ * wrapper's `overflow: hidden` — there to clip the scanline overlay — also hid
+ * the fact that the canvas was too wide, so the scroll container outside never
+ * saw anything to scroll to and the rest of the screen was simply gone.
+ *
+ * Measured before: 579px cut off at 1280, 467 at 1600, 355 at 1920. At 1600x1000
+ * that showed only up to "AB" of the character-set demo, which reads as the
+ * emulator rendering half a screen rather than as a layout fault.
+ */
+test.describe("IDE emulator screen", () => {
+  test("fits its panel instead of being clipped", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "sets its own widths; one project is enough");
+
+    for (const width of [1920, 1600, 1280] as const) {
+      await page.setViewportSize({ width, height: 1000 });
+      await ide.goto(page);
+
+      const screen = page.locator("canvas[data-emulator-display]");
+      await expect(screen).toBeVisible();
+
+      const measured = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("canvas[data-emulator-display]");
+        if (!canvas) return null;
+        let host = canvas.parentElement;
+        while (host && !/overflow-auto/.test(host.className || "")) host = host.parentElement;
+        if (!host) return null;
+        const c = canvas.getBoundingClientRect();
+        const h = host.getBoundingClientRect();
+        return {
+          canvasWidth: Math.round(c.width),
+          canvasHeight: Math.round(c.height),
+          panelWidth: Math.round(h.width),
+          intrinsicRatio: canvas.width / canvas.height,
+        };
+      });
+
+      expect(measured, `the emulator canvas should render at ${width}px`).not.toBeNull();
+
+      // The premise: the panel is narrower than the canvas wants to be at the
+      // default 2x scale, so fitting is actually being exercised.
+      expect(measured!.panelWidth).toBeLessThan(1024);
+
+      expect(
+        measured!.canvasWidth,
+        `emulator canvas is ${measured!.canvasWidth}px in a ${measured!.panelWidth}px panel at ${width}px`,
+      ).toBeLessThanOrEqual(measured!.panelWidth);
+
+      // Fitted, not squashed.
+      const shown = measured!.canvasWidth / measured!.canvasHeight;
+      expect(Math.abs(shown - measured!.intrinsicRatio)).toBeLessThan(0.05);
+    }
+  });
+});
+

@@ -249,7 +249,25 @@ export default function Trs80Screen({ displayBuffer, lowercaseMod = false, chara
           display: "block",
           imageRendering: "pixelated",
           width: CANVAS_W * scale,
-          height: CANVAS_H * scale,
+          /*
+            Shrink to fit rather than being cut off.
+
+            At the default 2x scale the canvas is 1024 CSS px, and the emulator
+            panel is narrower than that at any ordinary window size — at 1600x1000
+            the container ended 483px short, so the screen showed only up to "AB"
+            of its character set. It looked like the emulator was rendering half a
+            screen. The max sizes bring it inside the panel and the aspect ratio
+            below keeps its shape, so the whole display is visible at any size
+            and still exact when there is room for it.
+          */
+          maxWidth: "100%",
+          maxHeight: "100%",
+          // `aspectRatio` with an automatic height, not `object-fit`: object-fit
+          // letterboxes the picture inside a box that keeps its own height, so
+          // the element stayed 384px tall with bars above and below. Driving the
+          // box's ratio shrinks it in both directions together.
+          aspectRatio: `${CANVAS_W * scale} / ${CANVAS_H * scale}`,
+          height: "auto",
         }}
       />
     </div>
