@@ -51,6 +51,7 @@ import { useSchematicFileOps, type UseSchematicFileOpsReturn } from "@/tools/log
 import { useSchematicHistory, type UseSchematicHistoryReturn } from "@/tools/logic/hooks/useSchematicHistory";
 import { useSchematicClipboard, type UseSchematicClipboardReturn } from "@/tools/logic/hooks/useSchematicClipboard";
 import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
+import { wiresFromConnections } from "@/tools/logic/lib/connection-wires";
 import {
   generateWireId,
   createOrthogonalPath,
@@ -241,7 +242,20 @@ export function useSchematicState(
   );
 
   // Wires state (visual representation)
-  const [wires, setWires] = useState<Map<WireId, WireSegment>>(() => new Map());
+  //
+  // Seeded from the runtime's connections, because the showcase format that
+  // every device demo uses declares only which pins are joined — it has no wire
+  // list, and this map is what `WiresLayer` renders. Starting it empty is why
+  // the whole device catalogue drew no wires at all while its captions
+  // described connected circuits. A saved schematic carries its own drawn
+  // wires and replaces these wholesale on load.
+  const [wires, setWires] = useState<Map<WireId, WireSegment>>(() =>
+    wiresFromConnections(
+      runtime.runtime.getConnections(),
+      schematicData.positions,
+      runtime.runtime,
+    ),
+  );
   const [nextWireId, setNextWireId] = useState(0);
   // Ref to track wire ID synchronously (for operations that generate multiple wires in same event)
   const nextWireIdRef = useRef(0);
