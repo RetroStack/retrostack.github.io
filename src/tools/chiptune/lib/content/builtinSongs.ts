@@ -21,8 +21,15 @@ import { pattern, repeat } from "@/tools/chiptune/lib/content/dsl";
 import { TRACK_COLORS } from "@/tools/chiptune/lib/model/defaults";
 import type { Clip, Instrument, Pattern, Song, Track } from "@/tools/chiptune/lib/types";
 
-/** Version stamp for the built-ins, so a later change can be re-seeded. */
-export const BUILTIN_SONGS_VERSION = 2;
+/**
+ * Version stamp for the built-ins, so a later change can be re-seeded.
+ *
+ * Bump this whenever the shape of a song changes, not only when the music does:
+ * version 2 was seeded before the chord track existed, so those records have no
+ * `chords` field and `seedBuiltinSongs` had no reason to replace them. Version 3
+ * rewrites them.
+ */
+export const BUILTIN_SONGS_VERSION = 3;
 
 function preset(id: string): Instrument {
   const found = [...AY_PRESETS, ...SID_PRESETS].find((entry) => entry.id === id);

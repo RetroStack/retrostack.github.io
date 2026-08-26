@@ -1,9 +1,9 @@
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { closeSharedDatabase, resetSharedDatabase } from "@/core/lib/storage/database";
-import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { createSong, DEFAULT_MASTER } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
 import { ChiptuneStorage } from "../storage";
-import { chipsKeyFor, toSerializedSong, type SerializedSong } from "../interfaces";
+import { chipsKeyFor, fromSerializedSong, toSerializedSong, type SerializedSong } from "../interfaces";
 import { createMemorySnapshotStorage, createSongSnapshot, restoreSongSnapshot } from "../snapshots";
 import {
   CHIPTUNE_SNAPSHOTS_STORE,
@@ -59,6 +59,72 @@ describe("chipsKeyFor", () => {
 
   it("is empty for a song with no tracks", () => {
     expect(chipsKeyFor(createSong("Empty"))).toBe("");
+  });
+});
+
+describe("fromSerializedSong — records older than the fields they lack", () => {
+  /**
+   * A song stored before a field existed comes back without it. This is not
+   * hypothetical: the built-ins seeded at `BUILTIN_SONGS_VERSION` 2 predate the
+   * chord track, and the seeder had no reason to replace them, so `chords` was
+   * `undefined` on every library that had opened the tool before that release.
+   * Spreading it threw during render and the error boundary swallowed the
+   * editor.
+   */
+  function stored(missing: string[]): SerializedSong {
+    const value = toSerializedSong(createSong("Old")) as unknown as Record<string, unknown>;
+    for (const field of missing) delete value[field];
+    return value as unknown as SerializedSong;
+  }
+
+  it("gives an absent chord track an empty list rather than undefined", () => {
+    const loaded = fromSerializedSong(stored(["chords"]));
+
+    expect(loaded.chords).toEqual([]);
+    // The operation that used to throw.
+    expect(() => [...loaded.chords]).not.toThrow();
+  });
+
+  it("defaults every collection a caller iterates", () => {
+    const loaded = fromSerializedSong(stored(["chords", "sections", "tracks", "patterns", "instruments"]));
+
+    expect(loaded.sections).toEqual([]);
+    expect(loaded.tracks).toEqual([]);
+    expect(loaded.patterns).toEqual({});
+    expect(loaded.instruments).toEqual({});
+  });
+
+  it("gives the renderer a master bus to read a volume off", () => {
+    expect(fromSerializedSong(stored(["master"])).master).toEqual(DEFAULT_MASTER);
+  });
+
+  it("reads an absent key as no key rather than inventing one", () => {
+    expect(fromSerializedSong(stored(["key"])).key).toBeNull();
+  });
+
+  it("keeps a deliberate null key null", () => {
+    const value = toSerializedSong(createSong("No key"));
+    value.key = null;
+
+    expect(fromSerializedSong(value).key).toBeNull();
+  });
+
+  it("leaves a complete song exactly as stored", () => {
+    const value = toSerializedSong(addTrack(createSong("Whole"), "ay").song);
+
+    expect(fromSerializedSong(value)).toEqual({
+      schemaVersion: value.schemaVersion,
+      metadata: value.metadata,
+      tempo: value.tempo,
+      lengthBars: value.lengthBars,
+      key: value.key,
+      chords: value.chords,
+      sections: value.sections,
+      tracks: value.tracks,
+      patterns: value.patterns,
+      instruments: value.instruments,
+      master: value.master,
+    });
   });
 });
 

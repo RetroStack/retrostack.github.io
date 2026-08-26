@@ -8,6 +8,7 @@
 
 import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInterface";
 import type { ISnapshotStorageBase, SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
+import { DEFAULT_LENGTH_BARS, DEFAULT_MASTER, DEFAULT_TEMPO } from "@/tools/chiptune/lib/model/defaults";
 import type { ChipKind, Song } from "@/tools/chiptune/lib/types";
 
 /** A song as stored, with its index fields. */
@@ -37,20 +38,30 @@ export function toSerializedSong(song: Song): SerializedSong {
  * Written out field by field rather than by rest-destructuring the index away,
  * so adding something to `Song` forces a decision here instead of silently
  * riding along.
+ *
+ * Every field is defaulted rather than trusted, because a record can outlive the
+ * release that added the field it is missing: `seedBuiltinSongs` only rewrites
+ * the built-ins when `BUILTIN_SONGS_VERSION` changes, so a library seeded before
+ * the chord track landed kept songs with no `chords` — and spreading that
+ * `undefined` threw during render and took the whole editor down behind the
+ * error boundary. Defaulting here covers both readers of stored songs, the
+ * editor and the export page.
  */
 export function fromSerializedSong(stored: SerializedSong): Song {
   return {
-    schemaVersion: stored.schemaVersion,
+    schemaVersion: stored.schemaVersion ?? 1,
     metadata: stored.metadata,
-    tempo: stored.tempo,
-    lengthBars: stored.lengthBars,
-    key: stored.key,
-    chords: stored.chords,
-    sections: stored.sections,
-    tracks: stored.tracks,
-    patterns: stored.patterns,
-    instruments: stored.instruments,
-    master: stored.master,
+    tempo: stored.tempo ?? { ...DEFAULT_TEMPO },
+    lengthBars: stored.lengthBars ?? DEFAULT_LENGTH_BARS,
+    // `null` is a real value here — "no key set" — so only an absent field falls
+    // back, and it falls back to no key rather than inventing C major.
+    key: stored.key === undefined ? null : stored.key,
+    chords: stored.chords ?? [],
+    sections: stored.sections ?? [],
+    tracks: stored.tracks ?? [],
+    patterns: stored.patterns ?? {},
+    instruments: stored.instruments ?? {},
+    master: stored.master ?? { ...DEFAULT_MASTER },
   };
 }
 

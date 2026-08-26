@@ -35,6 +35,9 @@ export const DEFAULT_PATTERN_ROWS = DEFAULT_TEMPO.rowsPerBeat * DEFAULT_TEMPO.be
 /** A new song is eight bars, which is long enough to be a phrase. */
 export const DEFAULT_LENGTH_BARS = 8;
 
+/** Master bus defaults. Named so a song stored before the field existed can borrow them. */
+export const DEFAULT_MASTER = { volume: 0.9, limiter: true } as const;
+
 /** Ids are UUIDs so a song can be merged or shared without collisions. */
 export function generateId(): string {
   return crypto.randomUUID();
@@ -150,7 +153,7 @@ export function createSong(name = "Untitled Song", overrides: Partial<Song> = {}
     tracks: [],
     patterns: {},
     instruments: {},
-    master: { volume: 0.9, limiter: true },
+    master: { ...DEFAULT_MASTER },
     ...overrides,
   };
 }
