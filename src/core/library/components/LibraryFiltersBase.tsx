@@ -145,7 +145,10 @@ export function LibraryFiltersBase<TSortField extends string = string>({
 
   // Filter grid
   renderFilters,
-  filterGridClassName = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pt-1",
+  // One column on a phone. Two columns of a 200px-minimum dropdown need 400px+
+  // before padding, which is wider than the screen — the character library
+  // scrolled 108px sideways on the expanded filters alone.
+  filterGridClassName = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 pt-1",
 
   // Results
   totalCount,
@@ -193,8 +196,17 @@ export function LibraryFiltersBase<TSortField extends string = string>({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Search input and sort controls */}
-      <div className="flex gap-2">
+      {/*
+        Wraps on a narrow screen.
+
+        Without `flex-wrap` the search box and the sort row were pinned side by
+        side at any width, and the sort row cannot shrink below its dropdown's
+        minimum — so all three library pages scrolled sideways on a phone
+        (character-rom-editor +108px, chiptune-studio +29, binary-rom-editor +29
+        with a document). Every one of them measured 0 at 820px and above, so
+        this is a phone-only defect and one fix covers all three.
+      */}
+      <div className="flex flex-wrap gap-2">
         {/* Search input */}
         <div className="relative flex-1">
           <input
@@ -262,8 +274,15 @@ export function LibraryFiltersBase<TSortField extends string = string>({
         <div className={filterGridClassName}>{renderFilters()}</div>
       </div>
 
-      {/* Results and pagination row */}
-      <div className="flex items-center justify-between text-xs text-gray-400">
+      {/*
+        Results and pagination row.
+
+        Wraps and gaps for the same reason as the search row: count, pagination
+        and the view-mode/Select cluster do not fit side by side on a phone, and
+        without this the cluster ran 27px past the right edge and took the whole
+        page with it.
+      */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-gray-400">
         {/* Left: Item count */}
         <div className="flex items-center gap-3">
           <span>

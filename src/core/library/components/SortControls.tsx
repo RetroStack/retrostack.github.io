@@ -54,10 +54,13 @@ export function SortControls<T extends string>({
   sortOptions,
   onSortFieldChange,
   onSortDirectionToggle,
-  dropdownClassName = "min-w-[180px]",
+  // `min-w` rather than a hard width, and the row below may shrink: on a phone
+  // the dropdown gets whatever is left after the label and the direction
+  // button rather than forcing the bar wider than the screen.
+  dropdownClassName = "min-w-0 sm:min-w-[180px] flex-1",
 }: SortControlsProps<T>) {
   return (
-    <div className="flex gap-1 items-center">
+    <div className="flex gap-1 items-center min-w-0 flex-1 sm:flex-none">
       <span className="text-xs text-gray-400 mr-1">Sort:</span>
       {/* Sort field dropdown */}
       <SingleSelectDropdown
