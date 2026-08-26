@@ -45,6 +45,13 @@ export class RenderSession {
       return [];
     }
 
+    // Nothing loaded is a real fault, not a stale command, and it has to be
+    // answered before the generation check below — the session starts at
+    // generation -1, so an engine that renders without loading first mismatches
+    // and would be dismissed as superseded. That is silence with no diagnostic:
+    // the transport sits in `playing` and no event ever comes back.
+    if (command.type !== "load" && !this.renderer) return this.notLoaded(command.generation);
+
     // A command from a superseded generation is the normal case after an edit,
     // not an error — the engine has already moved on.
     if (command.type !== "load" && command.generation !== this.generation) return [];

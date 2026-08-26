@@ -297,6 +297,65 @@ describe("subscription and disposal", () => {
   });
 });
 
+/**
+ * A worker that fails is the one failure mode with no other symptom: it answers
+ * nothing, so the queue never fills, the playhead never moves, and the only
+ * thing the user sees is a Pause button over silence. These pin that the
+ * transport gives up instead of sitting there.
+ */
+describe("when the worker fails", () => {
+  let logged: jest.SpyInstance;
+
+  beforeEach(() => {
+    logged = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    logged.mockRestore();
+  });
+
+  it("stops the transport when the worker script never loads", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    expect(harness.engine.snapshot().state).toBe("playing");
+
+    harness.worker.onerror?.({ message: "Failed to load", filename: "audio.worker.ts" });
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+  });
+
+  it("says what failed, rather than logging nothing", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.worker.onerror?.({ message: "Failed to load", filename: "audio.worker.ts" });
+
+    expect(logged).toHaveBeenCalledWith(
+      "Chiptune playback failed:",
+      expect.stringContaining("Failed to load"),
+    );
+  });
+
+  it("still reports a failure when the event carries no message", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.worker.onerror?.({});
+
+    expect(logged).toHaveBeenCalledWith("Chiptune playback failed:", expect.stringContaining("failed to start"));
+    expect(harness.engine.snapshot().state).toBe("stopped");
+  });
+
+  it("treats an unreadable message the same way", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.worker.onmessageerror?.({});
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+  });
+});
+
 /** Subscribe, capture the immediate snapshot, and unsubscribe again. */
 function engineSubscribeOnce(engine: AudioEngine, listener: (snapshot: PlaybackSnapshot) => void): void {
   const unsubscribe = engine.subscribe(listener);

@@ -25,7 +25,9 @@ export interface EngineWorker {
   postMessage(message: unknown, transfer?: Transferable[]): void;
   terminate(): void;
   onmessage: ((event: MessageEvent) => void) | null;
+  /** A worker that never loads reports here and nowhere else. */
   onerror: ((event: unknown) => void) | null;
+  onmessageerror: ((event: unknown) => void) | null;
 }
 
 /** What the transport is doing, as the UI needs to show it. */

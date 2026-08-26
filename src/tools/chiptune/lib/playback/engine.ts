@@ -40,6 +40,21 @@ export const DEFAULT_QUEUE_DEPTH = 3;
  */
 const START_LEAD_SECONDS = 0.06;
 
+/**
+ * Read what a worker `error` event is willing to say.
+ *
+ * A worker whose script fails to load reports an `ErrorEvent` with an empty
+ * `message` in most browsers, so the filename is often the only clue and a bare
+ * `String(event)` would print `[object Event]`.
+ */
+export function describeWorkerFailure(event: unknown): string {
+  const error = event as Partial<ErrorEvent> | null;
+  const parts = [error?.message, error?.filename].filter(
+    (part): part is string => typeof part === "string" && part.length > 0,
+  );
+  return parts.length > 0 ? `render worker error: ${parts.join(" at ")}` : "the render worker failed to start";
+}
+
 export interface AudioEngineOptions {
   createContext: () => EngineAudioContext;
   createWorker: () => EngineWorker;
@@ -316,6 +331,10 @@ export class AudioEngine {
 
     const worker = this.options.createWorker();
     worker.onmessage = (event: MessageEvent) => this.receive(event.data as WorkerEvent);
+    // A worker that fails to load answers nothing at all, and without these the
+    // transport shows Pause over silence for ever with nothing in the console.
+    worker.onerror = (event: unknown) => this.fail(describeWorkerFailure(event));
+    worker.onmessageerror = () => this.fail("a message from the render worker could not be read");
 
     this.context = context;
     this.master = master;
@@ -380,11 +399,26 @@ export class AudioEngine {
 
       case "error":
         this.pending = Math.max(0, this.pending - 1);
-        console.error("Chiptune render failed:", event.message);
-        this.exhausted = true;
-        this.emit();
+        this.fail(event.message);
         return;
     }
+  }
+
+  /**
+   * Give up on the current run, loudly.
+   *
+   * Every way rendering can fail used to leave the transport in `playing` with
+   * an empty queue: the button read Pause, the playhead never moved, and there
+   * was nothing to press but reload. Dropping back to `stopped` is what makes
+   * the button tell the truth, and it lets the next Play try again from a clean
+   * queue rather than resuming a run that is not happening.
+   */
+  private fail(message: string): void {
+    console.error("Chiptune playback failed:", message);
+    this.exhausted = true;
+    this.dropQueuedChunks();
+    if (this.state === "playing" || this.state === "loading") this.setState("stopped");
+    else this.emit();
   }
 
   private scheduleChunk(event: Extract<WorkerEvent, { type: "chunk" }>): void {

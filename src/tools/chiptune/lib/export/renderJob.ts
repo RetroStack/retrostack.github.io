@@ -8,6 +8,7 @@
  * never a machine's compromise.
  */
 
+import { describeWorkerFailure } from "@/tools/chiptune/lib/playback/engine";
 import { EXPORT_QUALITY } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { WorkerEvent } from "@/tools/chiptune/worker/protocol";
@@ -65,6 +66,8 @@ export function renderSongInWorker(worker: EngineWorker, options: RenderJobOptio
       if (settled) return;
       settled = true;
       worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
       signal?.removeEventListener("abort", onAbort);
       run();
     };
@@ -85,6 +88,12 @@ export function renderSongInWorker(worker: EngineWorker, options: RenderJobOptio
         frames: Math.min(chunkFrames, totalFrames - written),
       });
     };
+
+    // Without these a worker that never loads leaves the promise unsettled, and
+    // the export screen shows a progress bar that can only ever be abandoned.
+    worker.onerror = (event: unknown) => finish(() => reject(new Error(describeWorkerFailure(event))));
+    worker.onmessageerror = () =>
+      finish(() => reject(new Error("a message from the render worker could not be read")));
 
     worker.onmessage = (event: MessageEvent) => {
       const message = event.data as WorkerEvent;

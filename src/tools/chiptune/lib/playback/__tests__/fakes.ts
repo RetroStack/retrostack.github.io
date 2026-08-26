@@ -107,6 +107,7 @@ export class FakeAudioContext implements EngineAudioContext {
 export class FakeWorker implements EngineWorker {
   onmessage: ((event: MessageEvent) => void) | null = null;
   onerror: ((event: unknown) => void) | null = null;
+  onmessageerror: ((event: unknown) => void) | null = null;
   terminated = false;
 
   readonly commands: WorkerCommand[] = [];

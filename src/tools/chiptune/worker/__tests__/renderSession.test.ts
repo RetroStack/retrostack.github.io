@@ -175,6 +175,34 @@ describe("failure and lifecycle", () => {
     ]);
   });
 
+  /**
+   * The engine's first generation is 0 and an unloaded session sits at -1, so
+   * "render without loading" and "stale command" used to be the same case to
+   * the generation check — and stale wins by returning nothing. An engine that
+   * skipped its `load` therefore rendered into total silence: no chunk, no
+   * error, no log, and a transport stuck on Pause. Only a session with nothing
+   * loaded is a fault; the generation is not what decides it.
+   */
+  it("reports rendering before loading whatever generation the command carries", () => {
+    const session = new RenderSession();
+
+    expect(session.handle({ type: "render", generation: 0, chunkId: 0, frames: 64 })).toEqual([
+      { type: "error", generation: 0, message: "No song is loaded" },
+    ]);
+    expect(session.handle({ type: "seek", generation: 4, frame: 0 })).toEqual([
+      { type: "error", generation: 4, message: "No song is loaded" },
+    ]);
+  });
+
+  it("still drops a stale command once a song is loaded", () => {
+    const session = new RenderSession();
+    session.handle(loadCommand({ generation: 2 }));
+
+    // A renderer exists, so this really is the after-an-edit case and silence
+    // is the right answer.
+    expect(session.handle({ type: "render", generation: 1, chunkId: 0, frames: 64 })).toEqual([]);
+  });
+
   it("turns a render failure into an error event, not an unhandled throw", () => {
     const session = new RenderSession();
     session.handle(loadCommand());

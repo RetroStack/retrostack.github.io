@@ -234,3 +234,82 @@ describe("teardown", () => {
     expect(fakes.context.state).toBe("closed");
   });
 });
+
+/**
+ * Anything that makes a sound builds the engine, and the engine emits a snapshot
+ * the moment it is subscribed to. When "has a song been loaded" was inferred from
+ * "has a snapshot arrived", auditioning first meant the first Play skipped the
+ * load for the rest of the session: the worker was never sent the song, so it
+ * discarded the render commands and the transport sat over silence.
+ *
+ * Clicking a piano key, dragging a note, the drum grid, the preset picker and
+ * hovering a chord chip all reach `audition`, so this is the ordinary way to use
+ * the tool rather than a corner case.
+ */
+describe("auditioning before the first play", () => {
+  const PITCH = 60;
+  const instrumentOf = (song: Song) => Object.values(song.instruments)[0];
+
+  it("still loads the song when play follows an audition", async () => {
+    const fakes = harness();
+    const song = audibleSong();
+    const { result } = render(song, fakes);
+
+    await act(async () => {
+      result.current.audition(PITCH, instrumentOf(song));
+    });
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+
+    expect(fakes.worker.commands.some((command) => command.type === "load")).toBe(true);
+    expect(result.current.totalFrames).toBeGreaterThan(0);
+  });
+
+  it("advances the position rather than reporting playing over silence", async () => {
+    const fakes = harness();
+    const song = audibleSong();
+    const { result } = render(song, fakes);
+
+    await act(async () => {
+      result.current.audition(PITCH, instrumentOf(song));
+    });
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+
+    await act(async () => {
+      fakes.context.advanceTo(fakes.context.currentTime + 0.1);
+    });
+
+    expect(result.current.getPositionFrame()).toBeGreaterThan(0);
+  });
+
+  it("loads once, so resuming after a pause is not a restart", async () => {
+    const fakes = harness();
+    const song = audibleSong();
+    const { result } = render(song, fakes);
+
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+
+    await act(async () => {
+      result.current.pause();
+    });
+    // `pause` reloads the worker at the resume point itself, so the count to
+    // watch is what the *second play* adds on top of that.
+    const loadsAfterPause = fakes.worker.commands.filter((command) => command.type === "load").length;
+
+    await act(async () => {
+      await result.current.play();
+    });
+
+    // A load here would bump the generation and drop the queue, which is heard
+    // as the song starting over instead of carrying on.
+    expect(fakes.worker.commands.filter((command) => command.type === "load")).toHaveLength(loadsAfterPause);
+  });
+});

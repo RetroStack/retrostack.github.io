@@ -85,6 +85,17 @@ const EMPTY_STATS: PlaybackStats = {
 export function usePlayback(song: Song | null, options: UsePlaybackOptions = {}): UsePlaybackResult {
   const engineRef = useRef<AudioEngine | null>(null);
   const auditionRef = useRef<AuditionPlayer | null>(null);
+  /**
+   * Whether a song has been handed to the engine.
+   *
+   * A ref rather than a read of `snapshot`, because `snapshot` answers "has the
+   * engine emitted anything", which is a different question: `subscribe` emits
+   * immediately, so merely auditioning a note made it non-null and the first
+   * Play then skipped `load` for the rest of the session. It also cannot be
+   * dropped in favour of loading on every press — `load` bumps the generation
+   * and drops the queue, which would turn resume-from-pause into a restart.
+   */
+  const loadedRef = useRef(false);
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot | null>(null);
   const [warnings, setWarnings] = useState<DriverWarning[]>([]);
   const [loop, setLoopState] = useState(false);
@@ -124,6 +135,8 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
       auditionRef.current = null;
       engineRef.current?.dispose();
       engineRef.current = null;
+      // The next engine is a new one and has been handed nothing.
+      loadedRef.current = false;
     };
   }, []);
 
@@ -140,13 +153,14 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     // The first play is also the load; after that the song is already attached
     // and `patch` has been keeping it current. The analyser only exists once the
     // graph does, which is why it is picked up here rather than at construction.
-    if (snapshot === null) {
+    if (!loadedRef.current) {
+      loadedRef.current = true;
       await engine.load(song);
       setAnalyser(engine.analyser);
     }
     engine.setLoop(loop);
     await engine.play();
-  }, [song, ensureEngine, snapshot, loop]);
+  }, [song, ensureEngine, loop]);
 
   const pause = useCallback(() => engineRef.current?.pause(), []);
   const stop = useCallback(() => engineRef.current?.stop(), []);
