@@ -299,9 +299,27 @@ export function Page() {
   return (
     <ToolLayout title="Compare ROMs">
       <ToolContent rightSidebar={sidebarContent} rightSidebarWidth="280px" rightSidebarTitle="Info">
+        {/*
+          Both branches below are `w-full`, because the shared content area
+          centres its child.
+
+          `ToolContent`'s desktop main area is `flex items-center
+          justify-center`, which makes its child a shrink-to-fit flex item — and
+          `DiffView`'s rows are absolutely positioned, so they contribute nothing
+          to its intrinsic width. The result collapsed to 476px at 1440, 1920 and
+          2560 alike: on a 2560px screen roughly 1800px sat empty while a
+          two-pane diff scrolled sideways inside its 476.
+
+          The fix belongs here rather than in the shared centring, which is
+          deliberate — two other consumers opt out of it in writing and a third
+          relies on it for an error state. Changing the default was measured and
+          does not work anyway: `align-items` governs the cross axis of a row, so
+          it cannot widen a child.
+        */}
+
         {/* No files loaded - show drop zones */}
         {!leftFile || !rightFile ? (
-          <div className="flex flex-col lg:flex-row gap-4 h-full">
+          <div className="flex flex-col lg:flex-row gap-4 h-full w-full">
             {/* Left file drop zone */}
             <div className="flex-1 flex flex-col">
               <div className="text-sm text-gray-400 mb-2 px-1">Original File</div>
@@ -348,7 +366,7 @@ export function Page() {
           </div>
         ) : (
           /* Files loaded - show diff view */
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full w-full">
             {/* Toolbar */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-retro-grid/30 bg-retro-dark/30">
               <div className="flex items-center gap-4">
