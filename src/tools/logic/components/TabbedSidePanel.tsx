@@ -57,7 +57,12 @@ function getTabsForMode(mode: ComponentMode): Tab[] {
 /**
  * TabbedSidePanel component
  */
-function TabbedSidePanelComponent() {
+/**
+ * @param floating - lay the panel over the canvas rather than beside it. Used
+ *   below `lg`, where its fixed 280px plus the two rails exceeded the whole
+ *   viewport and left the canvas with no width at all.
+ */
+function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) {
   const { mode } = useSchematicMode();
   const { selection } = useSchematicSelection();
   const [activeTab, setActiveTab] = useState<string>("properties");
@@ -78,7 +83,23 @@ function TabbedSidePanelComponent() {
   const validActiveTab = tabs.find((t) => t.id === activeTab) ? activeTab : tabs[0]?.id;
 
   return (
-    <div style={styles.container}>
+    <div
+      style={
+        floating
+          ? {
+              ...styles.container,
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              zIndex: 20,
+              // Never wider than the viewport it is floating over.
+              width: "min(280px, 85vw)",
+              boxShadow: "2px 0 12px rgba(0,0,0,0.5)",
+            }
+          : styles.container
+      }
+    >
       {/* Tab bar */}
       <div style={styles.tabBar}>
         {tabs.map((tab) => (

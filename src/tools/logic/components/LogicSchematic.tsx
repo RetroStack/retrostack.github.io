@@ -29,6 +29,7 @@ import { DebugToolbar } from "@/tools/logic/components/DebugToolbar";
 import { TabbedBottomPanel } from "@/tools/logic/components/TabbedBottomPanel";
 import { WarningsPanel } from "@/tools/logic/components/WarningsPanel";
 import { ExportModal } from "@/tools/logic/components/ExportModal";
+import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 
 export interface LogicSchematicProps {
   /** Schematic data for initialization */
@@ -112,6 +113,10 @@ function LogicSchematicContent({
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<"png" | "svg" | "pdf">("png");
+  const isSmallScreen = useIsSmallScreen();
+  // Closed by default on a small screen: the canvas is what the user came for,
+  // and the panel is one tap away.
+  const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -292,8 +297,60 @@ function LogicSchematicContent({
           position: "relative",
         }}
       >
-        {/* Tabbed Side Panel (optional, LEFT side) */}
-        {showPropertyPanel && <TabbedSidePanel />}
+        {/*
+          Tabbed Side Panel (optional, LEFT side).
+
+          Below `lg` it floats over the canvas instead of taking a column of its
+          own. Its 280px, plus roughly 56px for each of the two rails, came to
+          392px of fixed chrome — more than a 390px viewport — and since every
+          child here except the canvas is `flexShrink: 0`, the canvas was the one
+          that absorbed the deficit and measured 0px wide. There was no drawing
+          surface at all on a phone.
+        */}
+        {showPropertyPanel && (
+          <>
+            {isSmallScreen && sidePanelOpen && (
+              <button
+                type="button"
+                aria-label="Close panel"
+                onClick={() => setSidePanelOpen(false)}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 19,
+                  background: "rgba(0,0,0,0.4)",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              />
+            )}
+            {(!isSmallScreen || sidePanelOpen) && <TabbedSidePanel floating={isSmallScreen} />}
+            {isSmallScreen && !sidePanelOpen && (
+              <button
+                type="button"
+                aria-label="Open panel"
+                title="Properties and Items"
+                onClick={() => setSidePanelOpen(true)}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 8,
+                  zIndex: 18,
+                  padding: "8px 6px",
+                  minHeight: 44,
+                  background: "#1e293b",
+                  color: "#94a3b8",
+                  border: "1px solid #334155",
+                  borderLeft: "none",
+                  borderRadius: "0 6px 6px 0",
+                  cursor: "pointer",
+                }}
+              >
+                ›
+              </button>
+            )}
+          </>
+        )}
 
         {/* Left Toolbar (decoration tools) */}
         <LeftToolbar />
