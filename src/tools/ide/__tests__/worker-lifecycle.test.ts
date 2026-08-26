@@ -92,6 +92,124 @@ describe("breakpoints do not survive a machine load", () => {
   });
 });
 
+/**
+ * Continuing from a breakpoint.
+ *
+ * The run loop tests the breakpoint set against the PC at the top of every
+ * iteration, and stopping at a breakpoint leaves the PC sitting *on* it. So
+ * resuming re-triggered the same breakpoint before executing a single
+ * instruction: F5 and the Continue button were permanent no-ops once stopped,
+ * and the only ways forward were to single-step off the address or delete the
+ * breakpoint.
+ */
+describe("resuming from a breakpoint", () => {
+  /** Z80 `NOP; NOP; JR -2`: two instructions, then a self-loop that touches nothing. */
+  const NOPS_THEN_LOOP = [0x00, 0x00, 0x18, 0xfe];
+
+  function stopAtBreakpoint() {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: NOPS_THEN_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM }] });
+    events = [];
+    runOneFrame();
+
+    const hits = of("paused").filter((p) => p.reason === "breakpoint");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].address).toBe(RAM);
+  }
+
+  it("gets past the breakpoint it stopped on", () => {
+    stopAtBreakpoint();
+    events = [];
+
+    // Continue. Before the fix this re-broke at the same address, having run
+    // nothing, and did so again on every subsequent attempt.
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(0);
+    const stoppedAt = of("paused").filter((p) => p.reason === "user");
+    expect(stoppedAt).toHaveLength(1);
+    expect(stoppedAt[0].address).toBeGreaterThan(RAM);
+  });
+
+  it("still stops on that breakpoint the next time it is reached", () => {
+    // Stepping over it once must not disarm it. Otherwise the fix trades a
+    // breakpoint that fires forever for one that fires once.
+    stopAtBreakpoint();
+    runOneFrame();
+
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(1);
+  });
+
+  it("stops on a different breakpoint met on the way", () => {
+    // The skip is for the resume address alone, not "the next breakpoint".
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: NOPS_THEN_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({
+      type: "setBreakpoints",
+      breakpoints: [{ address: RAM }, { address: RAM + 1 }],
+    });
+    events = [];
+    runOneFrame();
+    expect(of("paused").filter((p) => p.reason === "breakpoint")[0].address).toBe(RAM);
+
+    events = [];
+    runOneFrame();
+
+    const hits = of("paused").filter((p) => p.reason === "breakpoint");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].address).toBe(RAM + 1);
+  });
+});
+
+/**
+ * Who decides the UI is "running".
+ *
+ * `start()` used to set the run state on the main thread the moment it posted
+ * the command, which lost a race whenever a `reset` had been posted just before
+ * it — which is exactly what Build & Run does. The reset's `stopped` reply
+ * landed after the optimistic "running" and overwrote it, so the status bar read
+ * "Ready" for the whole run, the power icon stayed "Power On", Machine Reset
+ * stayed disabled and F5 restarted instead of pausing. Meanwhile the machine was
+ * executing: the clock display ticked along at 1.5 MHz.
+ */
+describe("the worker reports when it is running", () => {
+  it("posts running once the loop is going", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    runOneFrame();
+
+    expect(of("running")).toHaveLength(1);
+  });
+
+  it("posts running after the stopped that a preceding reset produces", () => {
+    // Build & Run's exact order. The UI takes the last of the two, so `running`
+    // has to be the one that arrives second.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    events = [];
+
+    send({ type: "reset" });
+    send({ type: "start" });
+    send({ type: "pause" });
+
+    const order = events
+      .map((e) => e.type)
+      .filter((t) => t === "running" || t === "stopped");
+    expect(order).toEqual(["stopped", "running"]);
+  });
+});
+
 describe("watchpoints do not survive a machine load", () => {
   it("pauses on a watched write for the machine that is loaded", () => {
     send({ type: "loadMachine", configJson: trs80 });

@@ -30,6 +30,8 @@ interface EmulatorState {
   setMissingRoms: (roms: string[]) => void;
   setEffectiveClockHz: (hz: number) => void;
   batchUpdate: (partial: Partial<Pick<EmulatorState, "cpuState" | "pc" | "totalCycles" | "displayBuffer">>) => void;
+  /** Drop everything read out of the machine that is being replaced. */
+  clearMachineState: () => void;
 }
 
 export const useEmulatorStore = create<EmulatorState>((set) => ({
@@ -53,6 +55,15 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setDisplayBuffer: (displayBuffer) => set({ displayBuffer }),
   setMissingRoms: (missingRoms) => set({ missingRoms }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
+  clearMachineState: () =>
+    set({
+      cpuState: {},
+      prevCpuState: {},
+      pc: null,
+      totalCycles: 0,
+      displayBuffer: null,
+      effectiveClockHz: 0,
+    }),
   batchUpdate: (partial) => {
     if (partial.cpuState && typeof partial.cpuState.pc === "number") {
       partial.pc = partial.cpuState.pc;

@@ -84,6 +84,18 @@ export type WorkerEvent =
     }
   | { type: "paused"; reason: "breakpoint" | "step" | "user" | "halt"; address: number }
   | { type: "stopped" }
+  /**
+   * The emulation loop is running.
+   *
+   * The worker says so rather than the UI assuming it. `start()` used to set
+   * "running" on the main thread the instant it posted the command, which lost a
+   * race against the `stopped` that a just-posted `reset` was about to produce:
+   * Build & Run reset, then started, and the reset's reply landed after the
+   * optimistic "running" and overwrote it. The status bar then read "Ready" for
+   * the whole run, Machine Reset stayed disabled and F5 restarted instead of
+   * pausing, while the machine was in fact executing.
+   */
+  | { type: "running" }
   /** `fatal` means the emulation loop has stopped; the UI must drop to "stopped". */
   | { type: "error"; message: string; fatal?: boolean }
   | { type: "machineLoaded"; missingRoms: string[] }

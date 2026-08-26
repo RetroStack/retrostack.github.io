@@ -102,6 +102,9 @@ export function useEmulatorWorker() {
             }
           }
           break;
+        case "running":
+          emuStore.setRunState("running");
+          break;
         case "stopped":
           lastFrameRef.current = null;
           clockSamplesRef.current = [];
@@ -117,6 +120,15 @@ export function useEmulatorWorker() {
         case "machineLoaded": {
           emuStore.setMissingRoms(msg.missingRoms);
           emuStore.setRunState("stopped");
+          // Everything on screen was read out of the machine that has just been
+          // replaced, and none of it is true any more. Without this, switching
+          // Apple I to Altair 8800 left CPU State showing the 6502's registers
+          // relabelled as 8080 ones, and the Disassembly panel showing WozMon
+          // decoded with the 6502 table under an 8080 machine.
+          emuStore.clearMachineState();
+          dbgStore.clearMachineState();
+          lastFrameRef.current = null;
+          clockSamplesRef.current = [];
           // Re-add the peripherals the user enabled for this machine. The worker rebuilds
           // its component list from the machine config, which knows nothing about them, so
           // without this a machine switch — or a reload — silently dropped every one while
@@ -331,7 +343,10 @@ export function useEmulatorWorker() {
   );
 
   const start = useCallback(() => {
-    useEmulatorStore.getState().setRunState("running");
+    // No optimistic "running" here: the worker reports it once the loop is
+    // actually going. Setting it from this side lost a race against the
+    // `stopped` reply to a `reset` posted moments earlier — which is exactly
+    // what Build & Run does — and left the UI claiming "Ready" throughout a run.
     send({ type: "start" });
   }, [send]);
 

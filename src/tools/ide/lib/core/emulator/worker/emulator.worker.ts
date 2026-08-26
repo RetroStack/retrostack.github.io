@@ -24,6 +24,24 @@ registerAllPlugins();
 
 let machine: Machine | null = null;
 let running = false;
+
+/**
+ * The breakpoint address the run is currently stopped on, if it stopped on one.
+ *
+ * The run loop tests the breakpoint set against the PC at the top of every
+ * iteration, and stopping at a breakpoint leaves the PC *on* it. So resuming
+ * re-triggered the same breakpoint before executing anything: Continue and F5
+ * were permanent no-ops, and the only ways forward were to single-step off the
+ * address or delete the breakpoint.
+ *
+ * Only a breakpoint pause sets this, which is what separates "continue from
+ * where you stopped" from "start running, and the entry point happens to have a
+ * breakpoint on it". The second must still stop.
+ */
+let pausedAtBreakpoint: number | null = null;
+
+/** The address `handleStart` agreed to let through once. Consumed by the loop. */
+let resumeSkipAddress: number | null = null;
 let breakpointAddresses = new Set<number>();
 let breakpointConditions = new Map<number, string | undefined>();
 let breakpointActions = new Map<number, "pause" | "log">();
@@ -112,6 +130,10 @@ function resetWorkerStateForMachine(): void {
   breakpointLogExprs.clear();
   breakpointHitCounts.clear();
   hasBreakpoints = false;
+  // The breakpoints are gone, so being "stopped on one" means nothing. Left
+  // behind, it would arm the resume skip against an address on the new machine.
+  pausedAtBreakpoint = null;
+  resumeSkipAddress = null;
 
   watchpointAddresses.clear();
   hasWatchpoints = false;
@@ -306,11 +328,24 @@ function handleLoadRom(cmd: Cmd<"loadRom">) {
 
 function handleStart(cmd: Cmd<"start">) {
   if (!machine) { post({ type: "error", message: "No machine loaded" }); return; }
+  // Continuing from a breakpoint stop means the PC is sitting on it. Step over
+  // it once. Starting a run that merely begins at a breakpoint address is a
+  // different thing and still stops.
+  const pc = machine.getCpu().pc;
+  resumeSkipAddress = pausedAtBreakpoint === pc ? pc : null;
+  pausedAtBreakpoint = null;
   running = true;
   startEmulationLoop();
+  // Announced after the loop is actually going, so this cannot be overtaken by a
+  // `stopped` from a command queued before it.
+  post({ type: "running" });
 }
 
 function handlePause(_cmd: Cmd<"pause">) {
+  // Only a pause that actually interrupts a run means we are no longer stopped
+  // on a breakpoint. One arriving while already stopped changes nothing, and
+  // wiping the record there would make Continue re-break on the same address.
+  if (running) pausedAtBreakpoint = null;
   running = false;
   if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
   if (machine) {
@@ -373,6 +408,7 @@ function handleStep(_cmd: Cmd<"step">) {
 function handleReset(_cmd: Cmd<"reset">) {
   if (!machine) return;
   running = false;
+  pausedAtBreakpoint = null;
   if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
   keyQueue.length = 0;
   activeKeyPresses.clear();
@@ -1178,13 +1214,19 @@ function startEmulationLoop() {
         const wp = watchpointTriggered;
         watchpointTriggered = null;
         running = false;
+        pausedAtBreakpoint = cpu.pc;
         sendFrame();
         sendDebugInfo();
         post({ type: "paused", reason: "breakpoint", address: cpu.pc });
         return;
       }
 
-      if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
+      if (hasBreakpoints && breakpointAddresses.has(cpu.pc) && cpu.pc === resumeSkipAddress) {
+        // The breakpoint the run was resumed from. Let this one instruction
+        // through and arm it again, so an instruction that jumps to itself still
+        // stops on the next pass rather than spinning.
+        resumeSkipAddress = null;
+      } else if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
         const condition = breakpointConditions.get(cpu.pc);
         const { result } = condition ? evaluateCondition(condition, cpu.getState()) : { result: true };
         if (result) {
@@ -1209,6 +1251,7 @@ function startEmulationLoop() {
             });
           } else {
             running = false;
+            pausedAtBreakpoint = cpu.pc;
             sendFrame();
             sendDebugInfo();
             post({ type: "paused", reason: "breakpoint", address: cpu.pc });

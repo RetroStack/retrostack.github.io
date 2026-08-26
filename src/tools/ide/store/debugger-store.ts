@@ -98,6 +98,13 @@ interface DebuggerState {
   setBasicVariables: (vars: BasicVariable[]) => void;
   toggleBasicBreakpoint: (lineNumber: number) => void;
   setActiveDebugPanel: (panelId: string | null) => void;
+  /**
+   * Drop the views read out of the machine that is being replaced.
+   *
+   * Breakpoints, watchpoints, watch expressions and the memory view address are
+   * the user's, not the machine's, and stay.
+   */
+  clearMachineState: () => void;
   /** Reset debug state when switching machines */
   resetForNewMachine: () => void;
 }
@@ -282,6 +289,19 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       return { basicBreakpoints: [...state.basicBreakpoints, { lineNumber, enabled: true }] };
     }),
   setActiveDebugPanel: (activeDebugPanel) => set({ activeDebugPanel }),
+  clearMachineState: () =>
+    set({
+      memoryData: new Uint8Array(0),
+      disassembly: [],
+      stackData: [],
+      memoryRegions: [],
+      namedRegions: [],
+      addressSpaces: [],
+      executionLog: [],
+      basicSourceMap: null,
+      currentBasicLine: null,
+      basicVariables: [],
+    }),
   resetForNewMachine: () =>
     set({
       breakpoints: [],

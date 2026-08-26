@@ -5,6 +5,8 @@
 import "./setup";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 
 describe("disk store", () => {
   it("returns identical references when nothing changed", () => {
@@ -107,5 +109,76 @@ describe("display-store version migration", () => {
     jest.resetModules();
     const { useDisplayStore } = await import("@/tools/ide/store/display-store");
     expect(useDisplayStore.getState().phosphorType).toBe("green");
+  });
+});
+
+/**
+ * What a machine switch has to forget.
+ *
+ * `machineLoaded` set the run state and nothing else, so every debug panel went
+ * on showing values read out of the machine that had just been replaced. After
+ * Apple I to Altair 8800, CPU State still showed the 6502's `A: C5, SP: 00FB,
+ * PC: FFF2` relabelled as 8080 registers, and the Disassembly panel showed
+ * WozMon decoded with the 6502 table under an 8080 machine. Nothing threw and
+ * nothing looked stale — it looked like the new machine's state.
+ *
+ * The dividing line: anything read *out of* the machine goes, anything the user
+ * *told* the tool stays.
+ */
+describe("clearing state for a new machine", () => {
+  it("drops everything read out of the old machine", () => {
+    const emu = useEmulatorStore.getState();
+    emu.setCpuState({ pc: 0xfff2, a: 0xc5, sp: 0x00fb });
+    emu.setTotalCycles(123456);
+    emu.setDisplayBuffer(new Uint8Array([1, 2, 3]));
+    emu.setEffectiveClockHz(1_480_000);
+
+    useEmulatorStore.getState().clearMachineState();
+
+    const after = useEmulatorStore.getState();
+    expect(after.cpuState).toEqual({});
+    expect(after.pc).toBeNull();
+    expect(after.totalCycles).toBe(0);
+    expect(after.displayBuffer).toBeNull();
+    expect(after.effectiveClockHz).toBe(0);
+  });
+
+  it("drops the debug views that decoded the old machine's memory", () => {
+    const dbg = useDebuggerStore.getState();
+    dbg.setDisassembly([
+      {
+        address: 0xff00,
+        bytes: [0xd8],
+        mnemonic: "CLD",
+        operands: "",
+        isCurrentPC: false,
+        hasBreakpoint: false,
+      },
+    ]);
+    dbg.setMemoryData(new Uint8Array([0xd8, 0x58]));
+    dbg.setStackData([{ address: 0x01ff, value: 0x42 }]);
+    dbg.setAddressSpaces([{ id: "cpu", label: "CPU", size: 0x10000, addressBits: 16 }]);
+
+    useDebuggerStore.getState().clearMachineState();
+
+    const after = useDebuggerStore.getState();
+    expect(after.disassembly).toEqual([]);
+    expect(after.memoryData).toHaveLength(0);
+    expect(after.stackData).toEqual([]);
+    expect(after.addressSpaces).toEqual([]);
+  });
+
+  it("keeps what the user set, because that is not the machine's", () => {
+    const dbg = useDebuggerStore.getState();
+    dbg.addWatch("PC", "program counter");
+    dbg.addBreakpointAtAddress(0x4000);
+    dbg.setMemoryViewAddress(0x8000);
+
+    useDebuggerStore.getState().clearMachineState();
+
+    const after = useDebuggerStore.getState();
+    expect(after.watchExpressions).toHaveLength(1);
+    expect(after.breakpoints).toHaveLength(1);
+    expect(after.memoryViewAddress).toBe(0x8000);
   });
 });
