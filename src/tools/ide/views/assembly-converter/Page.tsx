@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useCallback, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState, useMemo } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
 import { getAvailableVariants, isCrossCpuSupported } from "@/tools/ide/lib/core/converter/converter";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
@@ -125,14 +126,56 @@ export function Page() {
   }, [store.inputSource, store.fromVariant, store.toVariant, scheduleConvert]);
 
   // Get variant list for a CPU
-  const getVariantsForCpu = (cpu: string) => {
-    return availableVariants.find(v => v.cpu === cpu)?.variants ?? [];
-  };
+  /*
+    Option lists for the dropdowns.
 
-  // Check if to-CPU is compatible with from-CPU
-  const isTargetCpuValid = (toCpu: string) => {
-    return isCrossCpuSupported(store.fromCpu, toCpu);
-  };
+    `preserveOrder` on every one of them: these are written in an order that
+    means something — CPU families, then syntaxes within a family — and the
+    dropdown sorts alphabetically by default, which for a filter is right and
+    here would be a regression the migration introduced silently.
+  */
+  const cpuOptions = useMemo(
+    () => availableVariants.map((cpu) => ({ value: cpu.cpu, label: cpu.cpuName })),
+    [availableVariants],
+  );
+
+  // Incompatible targets are listed and disabled rather than hidden, which is
+  // what the native `<option disabled>` did: it tells the reader the CPU exists.
+  const targetCpuOptions = useMemo(
+    () =>
+      availableVariants.map((cpu) => {
+        const supported = isCrossCpuSupported(store.fromCpu, cpu.cpu);
+        return {
+          value: cpu.cpu,
+          label: supported ? cpu.cpuName : `${cpu.cpuName} (incompatible)`,
+          disabled: !supported,
+        };
+      }),
+    [availableVariants, store.fromCpu],
+  );
+
+  const fromVariantOptions = useMemo(
+    () =>
+      (availableVariants.find((v) => v.cpu === store.fromCpu)?.variants ?? []).map((v) => ({
+        value: v.variant as string,
+        label: v.label,
+      })),
+    [availableVariants, store.fromCpu],
+  );
+
+  const toVariantOptions = useMemo(
+    () =>
+      (availableVariants.find((v) => v.cpu === store.toCpu)?.variants ?? []).map((v) => ({
+        value: v.variant as string,
+        label: v.label,
+      })),
+    [availableVariants, store.toCpu],
+  );
+
+  const exampleOptions = useMemo(
+    () => EXAMPLES.map((example, index) => ({ value: String(index), label: example.label })),
+    [],
+  );
 
   const handleAutoDetect = () => {
     store.autoDetect();
@@ -172,24 +215,22 @@ export function Page() {
         {/* From controls */}
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500 uppercase tracking-wider">From</span>
-          <select
+          <SingleSelectDropdown
             value={store.fromCpu}
-            onChange={e => store.setFromCpu(e.target.value)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {availableVariants.map(cpu => (
-              <option key={cpu.cpu} value={cpu.cpu}>{cpu.cpuName}</option>
-            ))}
-          </select>
-          <select
+            onChange={(cpu) => store.setFromCpu(cpu)}
+            options={cpuOptions}
+            preserveOrder
+            ariaLabel="Source CPU"
+            className="min-w-[9rem]"
+          />
+          <SingleSelectDropdown
             value={store.fromVariant}
-            onChange={e => store.setFromVariant(e.target.value as SyntaxVariant)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {getVariantsForCpu(store.fromCpu).map(v => (
-              <option key={v.variant} value={v.variant}>{v.label}</option>
-            ))}
-          </select>
+            onChange={(variant) => store.setFromVariant(variant as SyntaxVariant)}
+            options={fromVariantOptions}
+            preserveOrder
+            ariaLabel="Source syntax"
+            className="min-w-[11rem]"
+          />
           <button
             onClick={handleAutoDetect}
             className="px-2 py-0.5 text-xs rounded bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] hover:text-white"
@@ -211,48 +252,38 @@ export function Page() {
         {/* To controls */}
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500 uppercase tracking-wider">To</span>
-          <select
+          <SingleSelectDropdown
             value={store.toCpu}
-            onChange={e => store.setToCpu(e.target.value)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {availableVariants.map(cpu => (
-              <option
-                key={cpu.cpu}
-                value={cpu.cpu}
-                disabled={!isTargetCpuValid(cpu.cpu)}
-              >
-                {cpu.cpuName}{!isTargetCpuValid(cpu.cpu) ? " (incompatible)" : ""}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={(cpu) => store.setToCpu(cpu)}
+            options={targetCpuOptions}
+            preserveOrder
+            ariaLabel="Target CPU"
+            className="min-w-[9rem]"
+          />
+          <SingleSelectDropdown
             value={store.toVariant}
-            onChange={e => store.setToVariant(e.target.value as SyntaxVariant)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {getVariantsForCpu(store.toCpu).map(v => (
-              <option key={v.variant} value={v.variant}>{v.label}</option>
-            ))}
-          </select>
+            onChange={(variant) => store.setToVariant(variant as SyntaxVariant)}
+            options={toVariantOptions}
+            preserveOrder
+            ariaLabel="Target syntax"
+            className="min-w-[11rem]"
+          />
         </div>
 
         {/* Examples dropdown */}
         <div className="flex items-center gap-2 ml-auto">
-          <select
-            onChange={e => {
-              const idx = parseInt(e.target.value);
-              if (!isNaN(idx) && EXAMPLES[idx]) handleExample(EXAMPLES[idx]);
-              e.target.value = "";
+          <SingleSelectDropdown
+            value=""
+            onChange={(index) => {
+              const example = EXAMPLES[Number(index)];
+              if (example) handleExample(example);
             }}
-            defaultValue=""
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            <option value="" disabled>Load example...</option>
-            {EXAMPLES.map((ex, i) => (
-              <option key={i} value={i}>{ex.label}</option>
-            ))}
-          </select>
+            options={exampleOptions}
+            preserveOrder
+            placeholder="Load example..."
+            ariaLabel="Load example"
+            className="min-w-[12rem]"
+          />
         </div>
       </div>
 

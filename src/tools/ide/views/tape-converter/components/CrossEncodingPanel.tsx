@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
@@ -14,6 +16,26 @@ export default function CrossEncodingPanel() {
 
   const needsManualSelection = formatId === "csw" || formatId === "wav";
 
+  /*
+    The empty value stays a real option rather than a placeholder.
+
+    It means two different things depending on the format — "Auto-detect" when
+    the container implies an encoding, "Select encoding..." when it does not —
+    and it is selectable in both cases, which a placeholder is not.
+
+    `preserveOrder`: the adapters are declared grouped by system.
+  */
+  const encodingOptions = useMemo(
+    () => [
+      { value: "", label: needsManualSelection ? "Select encoding..." : "Auto-detect" },
+      ...encodingAdapters.map((adapter) => ({
+        value: adapter.id,
+        label: `${adapter.name} (${adapter.system})`,
+      })),
+    ],
+    [needsManualSelection],
+  );
+
   return (
     <div className="rounded-lg border p-4" style={{ background: "#1a1a2e", borderColor: "#2a2a4a" }}>
       <h2 className="text-sm font-semibold text-gray-300 mb-1">Cross-System Re-Encoding</h2>
@@ -24,24 +46,14 @@ export default function CrossEncodingPanel() {
       {/* Source encoding selector */}
       <div className="flex items-center gap-3 mb-3">
         <label className="text-xs text-gray-400">Source encoding:</label>
-        <select
+        <SingleSelectDropdown
           value={sourceEncodingId ?? ""}
-          onChange={(e) => setSourceEncoding(e.target.value || null)}
-          className="text-xs font-mono px-2 py-1 rounded border"
-          style={{
-            background: "#0a0a1a",
-            borderColor: "#3a3a5a",
-            color: "#e0e0e0",
-          }}
-        >
-          {!needsManualSelection && <option value="">Auto-detect</option>}
-          {needsManualSelection && <option value="">Select encoding...</option>}
-          {encodingAdapters.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} ({a.system})
-            </option>
-          ))}
-        </select>
+          onChange={(id) => setSourceEncoding(id === "" ? null : id)}
+          options={encodingOptions}
+          preserveOrder
+          ariaLabel="Source encoding"
+          className="min-w-[16rem]"
+        />
 
         {sourceEncodingId && (
           <span className="text-xs text-gray-500">

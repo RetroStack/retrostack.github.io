@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
@@ -87,6 +88,18 @@ export function Page() {
   }, [cpuDef, syntaxVariant]);
 
   // When CPU changes, reset syntax to the new CPU's default
+  // `preserveOrder`: CPUs are registered in family order and syntax profiles in
+  // the order the CPU declares them. Both mean something; alphabetical does not.
+  const cpuOptions = useMemo(
+    () => allCpus.map((cpu) => ({ value: cpu.id, label: cpu.name })),
+    [allCpus],
+  );
+
+  const syntaxOptions = useMemo(
+    () => cpuDef.syntaxProfiles.map((profile) => ({ value: profile.variant as string, label: profile.label })),
+    [cpuDef],
+  );
+
   const handleCpuChange = useCallback((newCpuId: string) => {
     setCpuId(newCpuId);
     const def = getCpu(newCpuId);
@@ -234,29 +247,27 @@ export function Page() {
         {/* CPU selector */}
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500 uppercase tracking-wider">CPU</span>
-          <select
+          <SingleSelectDropdown
             value={cpuId}
-            onChange={e => handleCpuChange(e.target.value)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {allCpus.map(cpu => (
-              <option key={cpu.id} value={cpu.id}>{cpu.name}</option>
-            ))}
-          </select>
+            onChange={(id) => handleCpuChange(id)}
+            options={cpuOptions}
+            preserveOrder
+            ariaLabel="CPU"
+            className="min-w-[9rem]"
+          />
         </div>
 
         {/* Syntax selector */}
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500 uppercase tracking-wider">Syntax</span>
-          <select
+          <SingleSelectDropdown
             value={syntaxVariant}
-            onChange={e => setSyntaxVariant(e.target.value as SyntaxVariant)}
-            className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm"
-          >
-            {cpuDef.syntaxProfiles.map(p => (
-              <option key={p.variant} value={p.variant}>{p.label}</option>
-            ))}
-          </select>
+            onChange={(variant) => setSyntaxVariant(variant as SyntaxVariant)}
+            options={syntaxOptions}
+            preserveOrder
+            ariaLabel="Syntax"
+            className="min-w-[11rem]"
+          />
         </div>
 
         {/* Start address */}

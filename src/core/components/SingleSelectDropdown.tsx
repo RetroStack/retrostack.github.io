@@ -33,6 +33,13 @@ export interface SingleSelectDropdownProps<T extends string | number> {
   ariaLabel?: string;
   /** Sort options numerically instead of alphabetically */
   numericSort?: boolean;
+  /**
+   * Keep the options in the order they were given.
+   *
+   * For lists whose declared order carries meaning — CPU variants, memory view
+   * sizes, encodings — where sorting alphabetically would be a regression.
+   */
+  preserveOrder?: boolean;
   /** Disable the whole control - it renders its current value but will not open */
   disabled?: boolean;
 }
@@ -48,6 +55,7 @@ export function SingleSelectDropdown<T extends string | number>({
   className = "",
   ariaLabel,
   numericSort = false,
+  preserveOrder = false,
   disabled = false,
 }: SingleSelectDropdownProps<T>) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
@@ -80,6 +88,7 @@ export function SingleSelectDropdown<T extends string | number>({
     options,
     searchQuery,
     numericSort,
+    preserveOrder,
   });
 
   const selectedOption = options.find((o) => o.value === value);

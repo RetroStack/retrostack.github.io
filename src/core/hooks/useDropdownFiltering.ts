@@ -29,6 +29,16 @@ export interface UseDropdownFilteringOptions<T extends string | number> {
   searchQuery: string;
   /** Sort options numerically instead of alphabetically */
   numericSort?: boolean;
+  /**
+   * Keep the options in the order they were given.
+   *
+   * Filter dropdowns want an alphabetical list because the reader is looking a
+   * value up. A control replacing a native `<select>` often does not: CPU
+   * variants, memory view sizes and encoding lists are all written in an order
+   * that means something, and sorting them alphabetically is a regression the
+   * migration would otherwise introduce silently.
+   */
+  preserveOrder?: boolean;
 }
 
 /**
@@ -47,9 +57,10 @@ export function useDropdownFiltering<T extends string | number>({
   options,
   searchQuery,
   numericSort = false,
+  preserveOrder = false,
 }: UseDropdownFilteringOptions<T>): DropdownOption<T>[] {
   return useMemo(() => {
-    const sorted = [...options].sort((a, b) => {
+    const sorted = preserveOrder ? [...options] : [...options].sort((a, b) => {
       if (numericSort) {
         const numA = parseFloat(a.label);
         const numB = parseFloat(b.label);
@@ -66,5 +77,5 @@ export function useDropdownFiltering<T extends string | number>({
 
     const query = searchQuery.toLowerCase().trim();
     return sorted.filter((option) => option.label.toLowerCase().includes(query));
-  }, [options, searchQuery, numericSort]);
+  }, [options, searchQuery, numericSort, preserveOrder]);
 }
