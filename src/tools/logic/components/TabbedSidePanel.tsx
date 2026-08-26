@@ -135,7 +135,7 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
 function PropertiesContent() {
   const { mode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
-  const { wires, positions } = useSchematicDocument();
+  const { wires, positions, updateWirePoints } = useSchematicDocument();
   const { selection, setHighlightedPin } = useSchematicSelection();
 
   const handlePinClick = useCallback(
@@ -181,7 +181,11 @@ function PropertiesContent() {
     // Handler for config changes - applies the definition's dependent updates
     // too, exactly as the PropertyPanel path does
     const handleConfigChange = (key: string) => (value: unknown) => {
-      applyDeviceConfigChange(runtime, selection.deviceId, key, value);
+      applyDeviceConfigChange(runtime, selection.deviceId, key, value, {
+        positions,
+        wires,
+        updateWirePoints,
+      });
     };
 
     return (

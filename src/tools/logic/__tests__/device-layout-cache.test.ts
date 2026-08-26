@@ -110,6 +110,66 @@ describe("device layout cache", () => {
     }
   });
 
+  it("takes the wires with it when a config change moves the pins", () => {
+    // Raising a gate's input count respaces every pin on that edge. The wires
+    // used to stay on the old positions, ending in mid-air beside the device
+    // they belong to — and because the logical connection survives, the
+    // simulation stayed correct and the status bar still said "No issues".
+    const runtime = new LogicRuntime();
+    const gate = runtime.addDevice("AND");
+    const api: ConfigWriter = {
+      runtime,
+      setConfig: (id, key, value) => runtime.setConfig(id, key, value),
+    };
+
+    const position = { x: 100, y: 100 };
+    const before = runtime.getDeviceLayout(gate)!;
+    const pinName = Object.keys(before.pins).find((p) => p.startsWith("IN"))!;
+    const stale = { x: -999, y: -999 };
+
+    const updates: Array<{ wireId: string; points: Array<{ x: number; y: number }> }> = [];
+    applyDeviceConfigChange(api, gate, "inputCount", 5, {
+      positions: new Map([[gate, position]]),
+      wires: new Map([
+        [
+          "W0" as never,
+          {
+            id: "W0" as never,
+            points: [{ x: 0, y: 0 }, stale],
+            fromPin: { deviceId: "D9" as never, pinName: "OUT" },
+            toPin: { deviceId: gate, pinName },
+          } as never,
+        ],
+      ]),
+      updateWirePoints: (wireId, points) => updates.push({ wireId, points }),
+    });
+
+    // The pin did move, so this is not a vacuous pass.
+    const after = runtime.getDeviceLayout(gate)!;
+    expect(after.pins[pinName]).not.toEqual(before.pins[pinName]);
+
+    expect(updates).toHaveLength(1);
+    const moved = updates[0].points;
+    expect(moved[moved.length - 1]).toEqual({
+      x: position.x + after.pins[pinName].x,
+      y: position.y + after.pins[pinName].y,
+    });
+  });
+
+  it("still writes config when there is no drawing to keep in step", () => {
+    // The duplicate path replays a source device's config with no wires.
+    const runtime = new LogicRuntime();
+    const gate = runtime.addDevice("AND");
+    const api: ConfigWriter = {
+      runtime,
+      setConfig: (id, key, value) => runtime.setConfig(id, key, value),
+    };
+
+    applyDeviceConfigChange(api, gate, "inputCount", 3);
+
+    expect(runtime.getConfig(gate, "inputCount")).toBe(3);
+  });
+
   it("ignores a config change for a device that does not exist", () => {
     const runtime = new LogicRuntime();
     const api: ConfigWriter = {

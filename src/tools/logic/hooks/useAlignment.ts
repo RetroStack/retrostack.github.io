@@ -10,9 +10,10 @@
  */
 
 import { useCallback, useMemo } from "react";
-import type { Decoration, DecorationId, DeviceId, DevicePosition, Point, SelectionTarget } from "@/tools/logic/lib/types";
+import type { Decoration, DecorationId, DeviceId, DevicePosition, Point, SelectionTarget, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { getDecorationBounds, translateDecoration } from "@/tools/logic/lib/decoration-geometry";
+import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
 export interface UseAlignmentReturn {
   alignSelected: (alignment: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
@@ -26,9 +27,37 @@ export interface UseAlignmentDeps {
   decorations: Map<DecorationId, Decoration>;
   setDevicePosition: (deviceId: DeviceId, position: Point) => void;
   updateDecoration: (decorationId: DecorationId, updates: Partial<Decoration>) => void;
+  /** The wires touching a device, so aligning can take them along. */
+  getWiresConnectedToDevice: (deviceId: DeviceId) => WireSegment[];
+  updateWirePoints: (wireId: WireId, points: Point[]) => void;
 }
 
-export function useAlignment({ selection, positions, runtime, decorations, setDevicePosition, updateDecoration }: UseAlignmentDeps): UseAlignmentReturn {
+export function useAlignment({ selection, positions, runtime, decorations, setDevicePosition, updateDecoration, getWiresConnectedToDevice, updateWirePoints }: UseAlignmentDeps): UseAlignmentReturn {
+  /**
+   * Move a device and bring its wires with it.
+   *
+   * Align and Distribute used to call `setDevicePosition` alone. Dragging the
+   * same device re-routes its wires; these did not, so the wires stayed exactly
+   * where they were while the devices moved out from under them. The logical
+   * connections survive, so the simulation stays correct and the status bar
+   * still says "No issues" — only the drawing is wrong, which is the hardest
+   * kind of wrong to notice.
+   */
+  const moveDevice = useCallback(
+    (deviceId: DeviceId, position: Point) => {
+      setDevicePosition(deviceId, position);
+      reattachWiresToDevice({
+        deviceId,
+        position,
+        layout: runtime.runtime.getDeviceLayout(deviceId),
+        transform: positions.get(deviceId)?.transform,
+        wires: getWiresConnectedToDevice(deviceId),
+        onWireUpdate: updateWirePoints,
+      });
+    },
+    [setDevicePosition, runtime, positions, getWiresConnectedToDevice, updateWirePoints]
+  );
+
   // Move a decoration so its bounding box's top-left lands on a point
   const moveDecorationTo = useCallback(
     (decorationId: DecorationId, newTopLeft: Point) => {
@@ -138,12 +167,12 @@ export function useAlignment({ selection, positions, runtime, decorations, setDe
       newY = Math.round(newY / 10) * 10;
 
       if (box.type === "device") {
-        setDevicePosition(box.id as DeviceId, { x: newX, y: newY });
+        moveDevice(box.id as DeviceId, { x: newX, y: newY });
       } else {
         moveDecorationTo(box.id as DecorationId, { x: newX, y: newY });
       }
     }
-  }, [selection, positions, runtime, decorations, setDevicePosition, moveDecorationTo]);
+  }, [selection, positions, runtime, decorations, moveDevice, moveDecorationTo]);
 
   const distributeSelected = useCallback((axis: "horizontal" | "vertical") => {
     if (selection?.type !== "multi") return;
@@ -205,7 +234,7 @@ export function useAlignment({ selection, positions, runtime, decorations, setDe
       for (const box of boxes) {
         const newX = Math.round(currentX / 10) * 10;
         if (box.type === "device") {
-          setDevicePosition(box.id as DeviceId, { x: newX, y: box.y });
+          moveDevice(box.id as DeviceId, { x: newX, y: box.y });
         } else {
           moveDecorationTo(box.id as DecorationId, { x: newX, y: box.y });
         }
@@ -222,14 +251,14 @@ export function useAlignment({ selection, positions, runtime, decorations, setDe
       for (const box of boxes) {
         const newY = Math.round(currentY / 10) * 10;
         if (box.type === "device") {
-          setDevicePosition(box.id as DeviceId, { x: box.x, y: newY });
+          moveDevice(box.id as DeviceId, { x: box.x, y: newY });
         } else {
           moveDecorationTo(box.id as DecorationId, { x: box.x, y: newY });
         }
         currentY += box.height + gap;
       }
     }
-  }, [selection, positions, runtime, decorations, setDevicePosition, moveDecorationTo]);
+  }, [selection, positions, runtime, decorations, moveDevice, moveDecorationTo]);
 
   return useMemo<UseAlignmentReturn>(() => ({ alignSelected, distributeSelected }), [alignSelected, distributeSelected]);
 }

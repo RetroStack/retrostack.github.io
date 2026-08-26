@@ -1,0 +1,91 @@
+/**
+ * Keep a device's wires attached to it when the device changes.
+ *
+ * ## Why this exists
+ *
+ * Dragging a device re-routes its wires, because `useDeviceDrag` does the work
+ * itself. Nothing else did. Align, Distribute, Rotate and changing a device's
+ * pin count all moved pins around and left every wire exactly where it was:
+ * the `d` attributes came out byte-identical while the device rectangles moved.
+ *
+ * The result was a silently wrong drawing. The logical connections survive all
+ * of those operations, so the runtime still simulates correctly and the status
+ * bar still reports "No issues" — the picture is the only thing that is wrong,
+ * and it is wrong in a way that looks like the user's own sloppiness. Combined
+ * with there being no undo, one click on Align could ruin a schematic beyond
+ * repair.
+ *
+ * ## What it does
+ *
+ * Given a device's new position, layout and transform, it moves the endpoint of
+ * every wire touching that device onto the pin it belongs to, and reshapes the
+ * path the same way a drag does.
+ *
+ * It deliberately does not re-route around obstacles. Neither does dragging, and
+ * the point here is that these operations should behave the way dragging already
+ * does — not that they should behave better.
+ */
+
+import { getPinAbsolutePosition, updateWireForDeviceMove } from "@/tools/logic/lib/wire-utils";
+import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
+import type {
+  DeviceId,
+  DeviceTransform,
+  Point,
+  WireId,
+  WireSegment,
+} from "@/tools/logic/lib/types";
+import type { DeviceLayout } from "@/tools/logic/lib/devices/index";
+
+export interface ReattachWiresParams {
+  deviceId: DeviceId;
+  /** Where the device is now. */
+  position: Point;
+  /** Its layout — pin offsets and dimensions — for the config it now has. */
+  layout: DeviceLayout | null | undefined;
+  /** Its transform now. `undefined` is the identity. */
+  transform?: DeviceTransform;
+  /** The wires touching it. */
+  wires: readonly WireSegment[];
+  /** Where the reshaped path goes. */
+  onWireUpdate: (wireId: WireId, points: Point[]) => void;
+}
+
+/**
+ * Move each wire's endpoint onto its pin.
+ *
+ * A wire naming a pin the device no longer has is left alone: that happens when
+ * a pin count shrinks, and stranding the wire is at least visible, whereas
+ * moving it somewhere arbitrary is not.
+ */
+export function reattachWiresToDevice({
+  deviceId,
+  position,
+  layout,
+  transform,
+  wires,
+  onWireUpdate,
+}: ReattachWiresParams): void {
+  if (!layout) return;
+
+  const effective = getEffectiveTransform(transform);
+
+  for (const wire of wires) {
+    const isFromPin = wire.fromPin?.deviceId === deviceId;
+    const isToPin = wire.toPin?.deviceId === deviceId;
+    const pin = isFromPin ? wire.fromPin : isToPin ? wire.toPin : undefined;
+    if (!pin) continue;
+
+    const pinPosition = getPinAbsolutePosition(
+      position,
+      layout.pins,
+      pin.pinName,
+      layout.width,
+      layout.height,
+      effective,
+    );
+    if (!pinPosition) continue;
+
+    onWireUpdate(wire.id, updateWireForDeviceMove(wire, deviceId, pinPosition, isFromPin));
+  }
+}

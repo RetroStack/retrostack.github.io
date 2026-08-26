@@ -1083,7 +1083,7 @@ export function useSchematicState(
   // Alignment & Distribution (useAlignment)
   // ============================================================================
 
-  const alignment = useAlignment({ selection, positions, runtime, decorations, setDevicePosition, updateDecoration });
+  const alignment = useAlignment({ selection, positions, runtime, decorations, setDevicePosition, updateDecoration, getWiresConnectedToDevice, updateWirePoints });
 
   // ============================================================================
   // Rotation and Flip (useSelectionTransforms)

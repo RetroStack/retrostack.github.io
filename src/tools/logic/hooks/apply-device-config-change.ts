@@ -10,10 +10,23 @@
  * cascade re-run on top of it.
  */
 
-import type { DeviceId } from "@/tools/logic/lib/types";
+import type { DeviceId, DevicePosition, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
 export type ConfigWriter = Pick<UseLogicRuntimeReturn, "runtime" | "setConfig">;
+
+/**
+ * What is needed to keep the wires attached across a config change.
+ *
+ * Optional: the duplicate path and the tests write config without a drawing to
+ * keep in step.
+ */
+export interface ConfigChangeDrawing {
+  positions: ReadonlyMap<DeviceId, DevicePosition>;
+  wires: ReadonlyMap<WireId, WireSegment>;
+  updateWirePoints: (wireId: WireId, points: Point[]) => void;
+}
 
 /**
  * Set `key` on a device and apply the dependent updates its definition's
@@ -24,7 +37,8 @@ export function applyDeviceConfigChange(
   api: ConfigWriter,
   deviceId: DeviceId,
   key: string,
-  value: unknown
+  value: unknown,
+  drawing?: ConfigChangeDrawing
 ): void {
   const device = api.runtime.getDevice(deviceId);
   if (!device) return;
@@ -32,8 +46,29 @@ export function applyDeviceConfigChange(
   api.setConfig(deviceId, key, value);
 
   const updates = device.definition.onConfigChange?.(key, value, device.context.config);
-  if (!updates) return;
-  for (const [updateKey, updateValue] of Object.entries(updates)) {
-    api.setConfig(deviceId, updateKey, updateValue);
+  if (updates) {
+    for (const [updateKey, updateValue] of Object.entries(updates)) {
+      api.setConfig(deviceId, updateKey, updateValue);
+    }
   }
+
+  // A config change can move the pins — raising a gate's input count respaces
+  // every pin on that edge — and the wires used to stay on the old positions,
+  // leaving them ending in mid-air beside the device they belong to. Same
+  // silent-wrongness as Align: the connections survive, so the simulation is
+  // right and only the picture is wrong.
+  if (!drawing) return;
+  const position = drawing.positions.get(deviceId);
+  if (!position) return;
+
+  reattachWiresToDevice({
+    deviceId,
+    position,
+    layout: api.runtime.getDeviceLayout(deviceId),
+    transform: position.transform,
+    wires: [...drawing.wires.values()].filter(
+      (wire) => wire.fromPin?.deviceId === deviceId || wire.toPin?.deviceId === deviceId,
+    ),
+    onWireUpdate: drawing.updateWirePoints,
+  });
 }

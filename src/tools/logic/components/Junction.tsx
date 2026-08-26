@@ -32,7 +32,8 @@ export interface JunctionProps {
  * Get junction color based on mode and signal value
  */
 function getJunctionColor(mode: ComponentMode, signalValue: SignalValue | undefined): string {
-  if (mode !== "run") {
+  // Debug mode shows live signals, exactly as run mode does — see WireSegment.
+  if (mode === "edit") {
     return SIGNAL_COLORS.edit;
   }
 

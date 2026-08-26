@@ -13,6 +13,7 @@ import { PinConfigRow } from "@/tools/logic/components/property-panel/PinConfigR
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import { useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface DevicePropertiesProps {
@@ -73,6 +74,10 @@ function DevicePropertiesComponent({
   positions,
   onPinClick,
 }: DevicePropertiesProps) {
+  // Straight from the document rather than through two more props: this panel
+  // already renders inside the provider, and the config handler below needs the
+  // wires so a pin-count change can take them with it.
+  const { wires, updateWirePoints } = useSchematicDocument();
   const device = runtime.runtime.getDevice(deviceId);
   const position = positions.get(deviceId);
   const pinConfigs = runtime.runtime.getDevicePinConfigs(deviceId);
@@ -82,9 +87,13 @@ function DevicePropertiesComponent({
   // definition's onConfigChange asks for
   const handleConfigChange = useCallback(
     (key: string) => (value: unknown) => {
-      applyDeviceConfigChange(runtime, deviceId, key, value);
+      applyDeviceConfigChange(runtime, deviceId, key, value, {
+        positions,
+        wires,
+        updateWirePoints,
+      });
     },
-    [runtime, deviceId]
+    [runtime, deviceId, positions, wires, updateWirePoints]
   );
 
   // Get config metadata from device definition (if available)

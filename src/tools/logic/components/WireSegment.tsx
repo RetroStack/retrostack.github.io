@@ -51,7 +51,12 @@ export interface WireSegmentProps {
  * Get wire color based on mode and signal value (single-bit)
  */
 function getSingleBitWireColor(mode: ComponentMode, signalValue: LogicValue): string {
-  if (mode !== "run") {
+  // Debug mode shows live signals, exactly as run mode does. This used to read
+  // `mode !== "run"`, which painted every wire the flat edit grey while the
+  // device symbols beside them — coloured by `getDisplayValueColor`, which
+  // special-cases only "edit" — showed green and red. Debug is the mode built
+  // for watching propagation, so grey wires were the one thing it must not do.
+  if (mode === "edit") {
     return SIGNAL_COLORS.edit;
   }
 
@@ -78,7 +83,7 @@ function getSingleBitWireColor(mode: ComponentMode, signalValue: LogicValue): st
  * - All unconnected: blue
  */
 function getBusWireColor(mode: ComponentMode, busValue: BusValue): string {
-  if (mode !== "run") {
+  if (mode === "edit") {
     return SIGNAL_COLORS.edit;
   }
 

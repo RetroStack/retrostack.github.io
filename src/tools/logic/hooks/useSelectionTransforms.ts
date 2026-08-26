@@ -14,7 +14,7 @@ import { useCallback, useMemo } from "react";
 import type { Decoration, DecorationId, DeviceId, DevicePosition, DeviceTransform, Point, RotationAngle, SelectionTarget, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { flipTransformH, flipTransformV, rotateTransform } from "@/tools/logic/lib/transform-utils";
-import { getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
+import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
 export interface UseSelectionTransformsReturn {
   rotateSelected: (direction: "cw" | "ccw") => void;
@@ -44,57 +44,31 @@ export function useSelectionTransforms({
   getDeviceTransform,
   setDeviceTransform,
 }: UseSelectionTransformsDeps): UseSelectionTransformsReturn {
-  // Helper to update wires connected to a device after transform change
-  // Takes newTransform explicitly to avoid race condition with async state update
+  /**
+   * Put a device's wires back on its pins after it has been rotated or flipped.
+   *
+   * Takes the new transform explicitly rather than reading it back from state,
+   * which has not been committed yet at this point.
+   *
+   * This used to move only the endpoint — `points[0] = pinPos` — and leave the
+   * intermediate points where they were, so a rotated device left its wires
+   * running diagonally across the sheet. Reshaping the whole path is what
+   * dragging has always done.
+   */
   const updateWiresForDeviceTransform = useCallback((deviceId: DeviceId, newTransform: DeviceTransform) => {
-    const layout = runtime.runtime.getDeviceLayout(deviceId);
     const position = positions.get(deviceId);
-    if (!layout || !position) return;
+    if (!position) return;
 
-    // Use the explicitly passed transform, not the one from state (which may be stale)
-    const transform = newTransform;
-
-    // Find all wires connected to this device and update their endpoints
-    for (const [wireId, wire] of wires) {
-      const updatedPoints = [...wire.points];
-      let needsUpdate = false;
-
-      // Update "from" endpoint if connected to this device
-      if (wire.fromPin?.deviceId === deviceId) {
-        const pinPos = getPinAbsolutePosition(
-          position,
-          layout.pins,
-          wire.fromPin.pinName,
-          layout.width,
-          layout.height,
-          transform
-        );
-        if (pinPos) {
-          updatedPoints[0] = pinPos;
-          needsUpdate = true;
-        }
-      }
-
-      // Update "to" endpoint if connected to this device
-      if (wire.toPin?.deviceId === deviceId) {
-        const pinPos = getPinAbsolutePosition(
-          position,
-          layout.pins,
-          wire.toPin.pinName,
-          layout.width,
-          layout.height,
-          transform
-        );
-        if (pinPos) {
-          updatedPoints[updatedPoints.length - 1] = pinPos;
-          needsUpdate = true;
-        }
-      }
-
-      if (needsUpdate) {
-        updateWirePoints(wireId, updatedPoints);
-      }
-    }
+    reattachWiresToDevice({
+      deviceId,
+      position,
+      layout: runtime.runtime.getDeviceLayout(deviceId),
+      transform: newTransform,
+      wires: [...wires.values()].filter(
+        (wire) => wire.fromPin?.deviceId === deviceId || wire.toPin?.deviceId === deviceId,
+      ),
+      onWireUpdate: updateWirePoints,
+    });
   }, [runtime, positions, wires, updateWirePoints]);
 
   const rotateSelected = useCallback((direction: "cw" | "ccw") => {
