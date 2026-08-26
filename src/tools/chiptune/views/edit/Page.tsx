@@ -7,6 +7,7 @@ import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { ZoomControls } from "@/core/components/ZoomControls";
@@ -405,6 +406,25 @@ export function Page() {
     },
     [edit, selectedPattern],
   );
+
+  /**
+   * Take the crash copy the auto-save left behind.
+   *
+   * `recover()` reads and clears the slot; `recoverSong` puts the song back and
+   * marks it dirty, so the recovered version still has to be saved deliberately.
+   */
+  const handleRecover = useCallback(() => {
+    const data = editor.autoSave.recover();
+    if (data?.song) {
+      editor.recoverSong(data.song);
+      toast.success("Changes recovered");
+    } else {
+      // The slot validated on mount but produced nothing usable, so drop it
+      // rather than offering the same broken payload on every load.
+      editor.autoSave.discard();
+      toast.error("Those changes could not be recovered");
+    }
+  }, [editor, toast]);
 
   /** An issue row clicks through to whatever it is about. */
   const handleGoToIssue = useCallback(
@@ -887,6 +907,34 @@ export function Page() {
       <HelpPanel isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <AudioDebugHud stats={playback.stats} quality={quality} />
+
+      {/*
+        Recovery for a session that ended without saving.
+
+        `useSongEditor` has always written this copy and always exposed
+        `autoSave` and `recoverSong` — nothing ever consumed them, so the crash
+        copy was written to localStorage and then silently ignored. Reopening a
+        song showed the last saved version while
+        `retrostack-chiptune-autosave` still held the newer one.
+
+        Modelled on character-editor/views/edit/Page.tsx, which does this
+        correctly, so both editors offer recovery the same way.
+      */}
+      <ConfirmDialog
+        isOpen={editor.autoSave.hasRecoveryData}
+        title="Recover Unsaved Changes?"
+        message="We found unsaved changes to this song from a previous session. Would you like to recover them?"
+        details={
+          editor.autoSave.recoveryData ? (
+            <>Last edited: {new Date(editor.autoSave.recoveryData.timestamp).toLocaleString()}</>
+          ) : undefined
+        }
+        confirmLabel="Recover"
+        cancelLabel="Discard"
+        variant="info"
+        onConfirm={handleRecover}
+        onCancel={editor.autoSave.discard}
+      />
     </>
   );
 }
