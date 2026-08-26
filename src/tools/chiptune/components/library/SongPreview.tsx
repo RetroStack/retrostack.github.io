@@ -15,6 +15,13 @@ import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
  *
  * Drawn as plain divs rather than a canvas: at a handful of tracks and clips the
  * element count is trivial, and divs keep it inspectable and themeable.
+ *
+ * `w-full` is load-bearing. The card hosts this in a `flex justify-center` slot
+ * that sizes its child by content, and a lane's only children are absolutely
+ * positioned with percentage widths — which contribute nothing to intrinsic
+ * width. Without it the whole preview collapses to its own padding, and the
+ * lanes lay out against a zero-width containing block, so the card shows an
+ * empty box. That is what it did until this comment was written.
  */
 export function SongPreview({ song, className = "" }: { song: SerializedSong; className?: string }) {
   const lanes = useMemo(() => {
@@ -38,14 +45,14 @@ export function SongPreview({ song, className = "" }: { song: SerializedSong; cl
 
   if (lanes.length === 0) {
     return (
-      <div className={`flex items-center justify-center h-16 text-[10px] text-gray-600 ${className}`}>
+      <div className={`flex w-full items-center justify-center h-16 text-[10px] text-gray-600 ${className}`}>
         No tracks yet
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col justify-center gap-1 h-16 px-2 ${className}`} aria-hidden="true">
+    <div className={`flex w-full flex-col justify-center gap-1 h-16 px-2 ${className}`} aria-hidden="true">
       {lanes.map((lane) => (
         <div key={lane.id} className="relative h-2.5 rounded-sm bg-retro-navy/60 overflow-hidden">
           {lane.blocks.map((block) => (
