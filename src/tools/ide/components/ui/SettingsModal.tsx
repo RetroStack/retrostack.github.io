@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import Modal from "./Modal";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDisplayStore, BUILT_IN_PRESETS } from "@/tools/ide/store/display-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -15,16 +17,38 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
+const SCREEN_SCALE_OPTIONS = [
+  { value: 1, label: "1x" },
+  { value: 2, label: "2x" },
+  { value: 3, label: "3x" },
+];
+
 export default function SettingsModal({ onClose }: SettingsModalProps) {
   const { crtEffects, setCrtEffects, screenScale, setScreenScale, phosphorType, setPhosphorType, fontSize, setFontSize, applyPreset } = useDisplayStore();
   const { cpu, syntaxVariant, setSyntaxVariant, autoAssemble, setAutoAssemble } = useEditorStore();
   const { trackPC, setTrackPC, executionLogEnabled, setExecutionLogEnabled } = useDebuggerStore();
 
+  // A CPU declares its syntax profiles in a deliberate order, the first being
+  // its native one, so they are shown as declared.
+  const syntaxOptions = useMemo(
+    () =>
+      (hasCpu(cpu) ? getCpu(cpu).syntaxProfiles : []).map((profile) => ({
+        value: profile.variant as string,
+        label: profile.label,
+      })),
+    [cpu],
+  );
+
+  const presetOptions = useMemo(
+    () => BUILT_IN_PRESETS.map((preset) => ({ value: preset.name, label: preset.name })),
+    [],
+  );
+
   const sectionClass = "mb-5";
   const sectionTitleClass = "text-[11px] text-gray-500 uppercase tracking-wider mb-2 font-medium";
   const rowClass = "flex items-center justify-between py-1.5";
   const labelClass = "text-sm text-gray-300";
-  const selectClass = "bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-1 text-xs outline-none";
+  const dropdownClass = "w-40";
   const toggleClass = "accent-blue-500 w-4 h-4";
 
   return (
@@ -52,15 +76,14 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         </div>
         <div className={rowClass}>
           <span className={labelClass}>Syntax Variant</span>
-          <select
+          <SingleSelectDropdown
             value={syntaxVariant}
-            onChange={(e) => setSyntaxVariant(e.target.value as SyntaxVariant)}
-            className={selectClass}
-          >
-            {(hasCpu(cpu) ? getCpu(cpu).syntaxProfiles : []).map((p) => (
-              <option key={p.variant} value={p.variant}>{p.label}</option>
-            ))}
-          </select>
+            onChange={(variant) => setSyntaxVariant(variant as SyntaxVariant)}
+            options={syntaxOptions}
+            preserveOrder
+            ariaLabel="Syntax variant"
+            className={dropdownClass}
+          />
         </div>
       </div>
 
@@ -69,11 +92,14 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         <div className={sectionTitleClass}>Display</div>
         <div className={rowClass}>
           <span className={labelClass}>Screen Scale</span>
-          <select value={screenScale} onChange={(e) => setScreenScale(parseInt(e.target.value))} className={selectClass}>
-            <option value={1}>1x</option>
-            <option value={2}>2x</option>
-            <option value={3}>3x</option>
-          </select>
+          <SingleSelectDropdown
+            value={screenScale}
+            onChange={setScreenScale}
+            options={SCREEN_SCALE_OPTIONS}
+            numericSort
+            ariaLabel="Screen scale"
+            className={dropdownClass}
+          />
         </div>
         <div className={rowClass}>
           <span className={labelClass}>Phosphor Color</span>
@@ -97,19 +123,18 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         </div>
         <div className={rowClass}>
           <span className={labelClass}>Display Preset</span>
-          <select
+          <SingleSelectDropdown
             value=""
-            onChange={(e) => {
-              const preset = BUILT_IN_PRESETS.find((p) => p.name === e.target.value);
+            onChange={(name) => {
+              const preset = BUILT_IN_PRESETS.find((p) => p.name === name);
               if (preset) applyPreset(preset);
             }}
-            className={selectClass}
-          >
-            <option value="" disabled>Apply preset...</option>
-            {BUILT_IN_PRESETS.map((p) => (
-              <option key={p.name} value={p.name}>{p.name}</option>
-            ))}
-          </select>
+            options={presetOptions}
+            preserveOrder
+            placeholder="Apply preset..."
+            ariaLabel="Display preset"
+            className={dropdownClass}
+          />
         </div>
       </div>
 

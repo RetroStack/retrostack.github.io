@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 import { BreakpointDotIcon } from "@/tools/ide/components/ui/icons/BreakpointDotIcon";
 import { PencilIcon } from "@/tools/ide/components/ui/icons/PencilIcon";
 import { CloseIcon } from "@/tools/ide/components/ui/icons/CloseIcon";
+
+/** Write, read, both — in that order, which is how a reader scans them. */
+const WATCHPOINT_TYPE_OPTIONS = [
+  { value: "write", label: "Write" },
+  { value: "read", label: "Read" },
+  { value: "readwrite", label: "R/W" },
+];
 
 export default function BreakpointsPanel() {
   const {
@@ -218,15 +226,14 @@ function WatchpointSection() {
           placeholder="Address"
           className="flex-1 bg-[#0a0a1a] border border-[#2a2a4a] rounded px-1.5 py-0.5 text-[10px] font-mono text-gray-200 placeholder-gray-600 focus:outline-none focus:border-blue-500"
         />
-        <select
+        <SingleSelectDropdown
           value={wpType}
-          onChange={(e) => setWpType(e.target.value as typeof wpType)}
-          className="bg-[#2a2a4a] border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] text-gray-300"
-        >
-          <option value="write">Write</option>
-          <option value="read">Read</option>
-          <option value="readwrite">R/W</option>
-        </select>
+          onChange={(type) => setWpType(type as typeof wpType)}
+          options={WATCHPOINT_TYPE_OPTIONS}
+          preserveOrder
+          ariaLabel="Watchpoint type"
+          className="w-24"
+        />
         <button
           onClick={handleAddWatchpoint}
           className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300 rounded"

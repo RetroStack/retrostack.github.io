@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 
@@ -8,6 +9,13 @@ import { hexWord } from "@/tools/ide/lib/hex";
  * Instruction Cycle Profiler — shows which addresses consume the most CPU cycles.
  * Built from the execution log data (accumulates cycle counts per address).
  */
+/** Fixed list, so it lives outside the component. */
+const TOP_N_OPTIONS = [
+  { value: 10, label: "10" },
+  { value: 20, label: "20" },
+  { value: 50, label: "50" },
+];
+
 export default function ProfilerPanel() {
   const executionLog = useDebuggerStore((s) => s.executionLog);
   const executionLogEnabled = useDebuggerStore((s) => s.executionLogEnabled);
@@ -70,15 +78,14 @@ export default function ProfilerPanel() {
       {/* Header */}
       <div className="flex items-center gap-2 px-2 py-1 border-b border-[#2a2a4a] shrink-0 text-[10px]">
         <span className="text-gray-400">Top</span>
-        <select
+        <SingleSelectDropdown
           value={topN}
-          onChange={(e) => setTopN(parseInt(e.target.value))}
-          className="bg-[#2a2a4a] text-gray-300 border border-[#3a3a5a] rounded px-1 py-0 text-[10px] outline-none"
-        >
-          <option value={10}>10</option>
-          <option value={20}>20</option>
-          <option value={50}>50</option>
-        </select>
+          onChange={setTopN}
+          options={TOP_N_OPTIONS}
+          numericSort
+          ariaLabel="How many addresses to show"
+          className="w-20"
+        />
         <span className="text-gray-400">hottest addresses</span>
         <div className="flex-1" />
         <span className="text-gray-500">{profile.totalCycles} total cycles</span>

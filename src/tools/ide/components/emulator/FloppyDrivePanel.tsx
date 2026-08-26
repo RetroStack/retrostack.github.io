@@ -1,9 +1,21 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+
+const DISK_FORMAT_OPTIONS = [
+  { value: "jv1", label: "JV1" },
+  { value: "jv3", label: "JV3" },
+];
+
+const TRACK_COUNT_OPTIONS = [
+  { value: 35, label: "35" },
+  { value: 40, label: "40" },
+  { value: 80, label: "80" },
+];
 
 function formatFromName(name: string): string {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -158,18 +170,25 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-400 w-14">Format:</label>
-            <select value={format} onChange={(e) => setFormat(e.target.value)} className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-xs">
-              <option value="jv1">JV1</option>
-              <option value="jv3">JV3</option>
-            </select>
+            <SingleSelectDropdown
+              value={format}
+              onChange={setFormat}
+              options={DISK_FORMAT_OPTIONS}
+              preserveOrder
+              ariaLabel="Disk format"
+              className="w-24"
+            />
           </div>
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-400 w-14">Tracks:</label>
-            <select value={tracks} onChange={(e) => setTracks(parseInt(e.target.value))} className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-xs">
-              <option value={35}>35</option>
-              <option value={40}>40</option>
-              <option value={80}>80</option>
-            </select>
+            <SingleSelectDropdown
+              value={tracks}
+              onChange={setTracks}
+              options={TRACK_COUNT_OPTIONS}
+              numericSort
+              ariaLabel="Track count"
+              className="w-24"
+            />
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-4">

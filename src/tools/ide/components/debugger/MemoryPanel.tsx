@@ -8,6 +8,7 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { InspectIcon } from "@/tools/ide/components/ui/icons/InspectIcon";
 import MemoryEditModal from "./MemoryEditModal";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 
 /** Read N bytes from memoryData as an unsigned integer */
 function readUint(data: Uint8Array, offset: number, byteCount: number, littleEndian: boolean): number | bigint {
@@ -224,6 +225,22 @@ export default function MemoryPanel() {
     return items;
   }, [namedRegions, memoryRegions]);
 
+  const addressSpaceOptions = useMemo(
+    () => addressSpaces.map((space) => ({ value: space.id, label: space.label })),
+    [addressSpaces],
+  );
+
+  // Valued by index rather than by address: System and Component regions can
+  // start at the same address, and the dropdown keys its rows by value.
+  const regionOptions = useMemo(
+    () =>
+      allRegions.map((region, index) => ({
+        value: String(index),
+        label: `${region.label} ($${is8bit ? hexByte(region.address) : hexWord(region.address)})`,
+      })),
+    [allRegions, is8bit],
+  );
+
   // --- Navigation ---
   const goToAddress = useCallback((addr: number) => {
     setMemoryViewAddress(addr & addrMask);
@@ -421,10 +438,10 @@ export default function MemoryPanel() {
       <div className="flex items-center gap-1 px-2 py-1 border-b border-[#2a2a4a] shrink-0 flex-wrap">
         {/* Address space dropdown */}
         {addressSpaces.length > 1 && (
-          <select
+          <SingleSelectDropdown
             value={activeAddressSpace}
-            onChange={(e) => {
-              setActiveAddressSpace(e.target.value);
+            onChange={(spaceId) => {
+              setActiveAddressSpace(spaceId);
               setMemoryViewAddress(0);
               // Refresh memory for the new space
               setTimeout(() => {
@@ -432,31 +449,27 @@ export default function MemoryPanel() {
                 if (refresh) refresh();
               }, 0);
             }}
-            className="bg-[#2a2a4a] text-gray-300 border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] max-w-[100px]"
-          >
-            {addressSpaces.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
+            options={addressSpaceOptions}
+            preserveOrder
+            ariaLabel="Address space"
+            className="w-[110px]"
+          />
         )}
 
         {/* Region dropdown */}
         {allRegions.length > 0 && activeAddressSpace === "memory" && (
-          <select
+          <SingleSelectDropdown
             value=""
-            onChange={(e) => {
-              const addr = parseInt(e.target.value, 10);
-              if (!isNaN(addr)) goToAddress(addr);
+            onChange={(index) => {
+              const region = allRegions[Number(index)];
+              if (region) goToAddress(region.address);
             }}
-            className="bg-[#2a2a4a] text-gray-300 border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] max-w-[120px]"
-          >
-            <option value="">Regions...</option>
-            {allRegions.map((r, i) => (
-              <option key={`${r.group}-${i}`} value={r.address}>
-                {r.label} (${is8bit ? hexByte(r.address) : hexWord(r.address)})
-              </option>
-            ))}
-          </select>
+            options={regionOptions}
+            preserveOrder
+            placeholder="Regions..."
+            ariaLabel="Jump to a memory region"
+            className="w-[130px]"
+          />
         )}
 
         {/* Address input */}

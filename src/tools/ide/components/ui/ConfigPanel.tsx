@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import type { MachineConfig, ComponentConfig, RomSource, DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 import { ChipIcon } from "./icons/ChipIcon";
 import { RamIcon } from "./icons/RamIcon";
@@ -8,6 +8,7 @@ import { ScreenIcon } from "./icons/ScreenIcon";
 import { KeyboardIcon } from "./icons/KeyboardIcon";
 import { WrenchIcon } from "./icons/WrenchIcon";
 import { hexWord } from "@/tools/ide/lib/hex";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import {
@@ -92,6 +93,11 @@ function extractSlot(bankData: Uint8Array, slot: number, slotSize: number): Uint
 }
 
 /** Character ROM bank selector — handles both toggle (combinations) and dropdown (sequential) modes */
+const CHAR_ROM_MODE_OPTIONS = [
+  { value: "combinations", label: "Combinations" },
+  { value: "named", label: "Character Sets" },
+];
+
 function CharRomBankSelector({
   bank,
   onCharRomChange,
@@ -124,7 +130,9 @@ function CharRomBankSelector({
   // "combinations" or "named"
   const [mode, setMode] = useState<"combinations" | "named">("combinations");
   const [toggleBits, setToggleBits] = useState(0);
-  const namedSelectRef = useRef<HTMLSelectElement>(null);
+  // "-1" is the machine's own default set. Held in state rather than read off
+  // the element, so switching mode can put it back.
+  const [namedSlot, setNamedSlot] = useState("-1");
 
   const handleToggleBit = useCallback(
     (bit: number, checked: boolean) => {
@@ -138,8 +146,9 @@ function CharRomBankSelector({
   );
 
   const handleNamedSelect = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const slot = parseInt(e.target.value, 10);
+    (value: string) => {
+      setNamedSlot(value);
+      const slot = parseInt(value, 10);
       if (slot === -1) {
         onCharRomChange(null);
       } else {
@@ -158,7 +167,7 @@ function CharRomBankSelector({
       } else {
         // Reset to default
         onCharRomChange(null);
-        if (namedSelectRef.current) namedSelectRef.current.value = "-1";
+        setNamedSlot("-1");
       }
     },
     [bankData, toggleBits, slotSize, onCharRomChange],
@@ -166,21 +175,27 @@ function CharRomBankSelector({
 
   if (!hasToggles && !hasNamed) return null;
 
-  const selectClass = "flex-1 bg-[#1a1a2e] text-gray-300 text-[11px] border border-[#2a2a4a] rounded px-1.5 py-0.5 outline-none focus:border-[#4a6a8a]";
+  const namedOptions = [
+    { value: "-1", label: "Default" },
+    ...(bank.named ?? []).map((entry) => ({
+      value: String(entry.slot),
+      label: entry.description,
+    })),
+  ];
 
   return (
     <div className="mt-1 space-y-1.5">
       <div className="flex items-center gap-2">
         <label className="text-[10px] text-gray-500 shrink-0">Character ROM:</label>
         {hasToggles && hasNamed ? (
-          <select
+          <SingleSelectDropdown
             value={mode}
-            onChange={(e) => handleModeChange(e.target.value as "combinations" | "named")}
-            className={selectClass}
-          >
-            <option value="combinations">Combinations</option>
-            <option value="named">Character Sets</option>
-          </select>
+            onChange={(newMode) => handleModeChange(newMode as "combinations" | "named")}
+            options={CHAR_ROM_MODE_OPTIONS}
+            preserveOrder
+            ariaLabel="Character ROM selection mode"
+            className="flex-1 min-w-0"
+          />
         ) : hasNamed ? (
           <span className="text-[10px] text-gray-400">Character Sets</span>
         ) : (
@@ -208,19 +223,14 @@ function CharRomBankSelector({
       )}
 
       {mode === "named" && hasNamed && (
-        <select
-          ref={namedSelectRef}
-          defaultValue="-1"
+        <SingleSelectDropdown
+          value={namedSlot}
           onChange={handleNamedSelect}
-          className={selectClass + " w-full"}
-        >
-          <option value="-1">Default</option>
-          {bank.named!.map((entry) => (
-            <option key={entry.slot} value={entry.slot}>
-              {entry.description}
-            </option>
-          ))}
-        </select>
+          options={namedOptions}
+          preserveOrder
+          ariaLabel="Character set"
+          className="w-full"
+        />
       )}
     </div>
   );
@@ -246,6 +256,8 @@ function ComponentSection({
   onLowercaseModChange?: (enabled: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  // "-1" is the component's own ROM; the rest index into its alternatives.
+  const [romChoice, setRomChoice] = useState("-1");
   const config = component.config as Record<string, string>;
   const start = config.start ?? "";
   const size = config.size ?? "";
@@ -257,8 +269,9 @@ function ComponentSection({
   const hasContent = hasAlternatives || hasCharRomBank || isVideoRam;
 
   const handleRomSelect = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const idx = parseInt(e.target.value, 10);
+    (value: string) => {
+      setRomChoice(value);
+      const idx = parseInt(value, 10);
       if (idx === -1 && romSource?.base64) {
         onRomChange(component.id, base64ToUint8Array(romSource.base64));
       } else if (romSource?.alternatives && idx >= 0) {
@@ -305,18 +318,20 @@ function ComponentSection({
           {hasAlternatives && (
             <div className="flex items-center gap-2 mt-1">
               <label className="text-[10px] text-gray-500 shrink-0">ROM:</label>
-              <select
-                defaultValue="-1"
+              <SingleSelectDropdown
+                value={romChoice}
                 onChange={handleRomSelect}
-                className="flex-1 bg-[#1a1a2e] text-gray-300 text-[11px] border border-[#2a2a4a] rounded px-1.5 py-0.5 outline-none focus:border-[#4a6a8a]"
-              >
-                <option value="-1">{romSource!.description}</option>
-                {romSource!.alternatives!.map((alt, i) => (
-                  <option key={i} value={i}>
-                    {alt.description}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "-1", label: romSource!.description },
+                  ...romSource!.alternatives!.map((alt, i) => ({
+                    value: String(i),
+                    label: alt.description,
+                  })),
+                ]}
+                preserveOrder
+                ariaLabel="ROM image"
+                className="flex-1 min-w-0"
+              />
             </div>
           )}
           {hasCharRomBank && (
