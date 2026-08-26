@@ -289,14 +289,17 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       return { basicBreakpoints: [...state.basicBreakpoints, { lineNumber, enabled: true }] };
     }),
   setActiveDebugPanel: (activeDebugPanel) => set({ activeDebugPanel }),
+  // Not the address spaces, the named regions or the memory map: those describe
+  // the layout of the machine being *loaded*, not readings taken from the one
+  // being replaced. `resetForNewMachine()` clears them when the load starts, the
+  // load fills them back in, and this runs after that — so clearing them here
+  // deleted the new machine's own layout and took the Memory panel's address
+  // space and region pickers with it.
   clearMachineState: () =>
     set({
       memoryData: new Uint8Array(0),
       disassembly: [],
       stackData: [],
-      memoryRegions: [],
-      namedRegions: [],
-      addressSpaces: [],
       executionLog: [],
       basicSourceMap: null,
       currentBasicLine: null,

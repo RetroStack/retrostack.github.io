@@ -124,6 +124,15 @@ describe("display-store version migration", () => {
  *
  * The dividing line: anything read *out of* the machine goes, anything the user
  * *told* the tool stays.
+ *
+ * A third category was missed first time round and cost the Memory panel both of
+ * its pickers: the machine's *declared layout* — its address spaces and its named
+ * regions. Those are not read out of the running machine, they are pushed in
+ * during the load, and `resetForNewMachine()` has already cleared them by then.
+ * Clearing them again on `machineLoaded` deleted what the load had just written:
+ * `views/Page.tsx` sets `namedRegions` from the machine config when the config
+ * resolves, and nothing sends it a second time, so the region jump never came
+ * back and the address-space picker disappeared with it.
  */
 describe("clearing state for a new machine", () => {
   it("drops everything read out of the old machine", () => {
@@ -157,7 +166,6 @@ describe("clearing state for a new machine", () => {
     ]);
     dbg.setMemoryData(new Uint8Array([0xd8, 0x58]));
     dbg.setStackData([{ address: 0x01ff, value: 0x42 }]);
-    dbg.setAddressSpaces([{ id: "cpu", label: "CPU", size: 0x10000, addressBits: 16 }]);
 
     useDebuggerStore.getState().clearMachineState();
 
@@ -165,7 +173,40 @@ describe("clearing state for a new machine", () => {
     expect(after.disassembly).toEqual([]);
     expect(after.memoryData).toHaveLength(0);
     expect(after.stackData).toEqual([]);
+  });
+
+  it("keeps the layout the machine being loaded has already declared", () => {
+    // The order that matters: `resetForNewMachine()` clears these when the load
+    // starts, the load then fills them in, and `machineLoaded` arrives last. So
+    // by the time this runs, what is here belongs to the *new* machine.
+    const dbg = useDebuggerStore.getState();
+    dbg.setAddressSpaces([{ id: "memory", label: "Memory", size: 0x10000, addressBits: 16 }]);
+    dbg.setNamedRegions([{ label: "Level II BASIC", address: 0x0000 }]);
+    dbg.setMemoryRegions([
+      { id: "rom", type: "rom", start: 0x0000, size: 0x3000 },
+    ] as Parameters<typeof dbg.setMemoryRegions>[0]);
+
+    useDebuggerStore.getState().clearMachineState();
+
+    const after = useDebuggerStore.getState();
+    expect(after.addressSpaces).toHaveLength(1);
+    expect(after.namedRegions).toHaveLength(1);
+    expect(after.memoryRegions).toHaveLength(1);
+  });
+
+  it("drops the layout when a different machine is being loaded", () => {
+    // The other half: this is the call that runs at the *start* of a load, and
+    // it is where the previous machine's layout is supposed to go.
+    const dbg = useDebuggerStore.getState();
+    dbg.setAddressSpaces([{ id: "memory", label: "Memory", size: 0x10000, addressBits: 16 }]);
+    dbg.setNamedRegions([{ label: "WozMon", address: 0xff00 }]);
+
+    useDebuggerStore.getState().resetForNewMachine();
+
+    const after = useDebuggerStore.getState();
     expect(after.addressSpaces).toEqual([]);
+    expect(after.namedRegions).toEqual([]);
+    expect(after.memoryRegions).toEqual([]);
   });
 
   it("keeps what the user set, because that is not the machine's", () => {
