@@ -93,6 +93,17 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
   const savedRef = useRef<Song | null>(null);
   const [isDirty, setIsDirty] = useState(false);
 
+  /**
+   * The song on screen is now what is on disk.
+   *
+   * Named rather than an inline `setIsDirty(false)` so the one place that means
+   * "saved" is distinguishable from the places that mean "edited"; the character
+   * editor has the same seam for the same reason.
+   */
+  const markSaved = useCallback(() => {
+    setIsDirty(false);
+  }, []);
+
   useEffect(() => {
     if (!songId) {
       setLoading(false);
@@ -172,22 +183,35 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
 
   const { clearAutoSave } = autoSave;
 
+  /**
+   * Write the song out.
+   *
+   * Saving is not an edit, so it must not touch the history. This used to end
+   * with `setState(stamped, "Saved")`, whose comment claimed to "replace the
+   * present entry rather than adding one" — something `useHistoryBase.setState`
+   * cannot do: it unconditionally pushes the previous present onto the past. So
+   * saving burned an undo step, the badge flipped straight back to "Unsaved"
+   * because the pushed entry made `song` a new object, and the user's first
+   * Undo after a save undid the save rather than their last edit.
+   *
+   * The timestamp is stamped onto the copy going to storage, not onto the
+   * in-memory song. Nothing in the editor displays it, and keeping the object
+   * identity is what lets the dirty check stay a reference comparison — the same
+   * shape `useCharacterEditor.markSaved` uses.
+   */
   const save = useCallback(async () => {
     if (!song || isReadOnly) return;
     setIsSaving(true);
     try {
       const stamped: Song = { ...song, metadata: { ...song.metadata, updatedAt: Date.now() } };
       await storage.save(toSerializedSong(stamped));
-      savedRef.current = stamped;
-      // Replace the present entry rather than adding one: saving is not an edit,
-      // and an undo past it should still reach the edit before the save.
-      setState(stamped, "Saved");
-      setIsDirty(false);
+      savedRef.current = song;
+      markSaved();
       clearAutoSave();
     } finally {
       setIsSaving(false);
     }
-  }, [song, isReadOnly, storage, setState, clearAutoSave]);
+  }, [song, isReadOnly, storage, markSaved, clearAutoSave]);
 
   const recoverSong = useCallback(
     (recovered: Song) => {

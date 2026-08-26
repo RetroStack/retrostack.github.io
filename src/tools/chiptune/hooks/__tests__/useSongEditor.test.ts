@@ -205,6 +205,61 @@ describe("saving", () => {
     expect(result.current.isDirty).toBe(false);
   });
 
+  /**
+   * Saving is not an edit.
+   *
+   * `save` used to end with `setState(stamped, "Saved")`, whose comment claimed
+   * to "replace the present entry rather than adding one" — something
+   * `useHistoryBase.setState` cannot do, since it unconditionally pushes the
+   * previous present onto the past. So a save burned an undo step, and the
+   * user's first Undo after saving undid the save instead of their last edit.
+   */
+  it("does not put the save itself on the undo stack", async () => {
+    const { result } = await openEditor();
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    const depthBeforeSave = result.current.history.length;
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.history.length).toBe(depthBeforeSave);
+  });
+
+  it("undoes the last edit, not the save", async () => {
+    const { result, seedSong } = await openEditor();
+    const original = seedSong.tempo.bpm;
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    await act(async () => {
+      await result.current.save();
+    });
+
+    act(() => result.current.undo());
+
+    expect(result.current.song?.tempo.bpm).toBe(original);
+  });
+
+  it("marks the song unsaved after an undo because it really differs from disk", async () => {
+    // The visible complaint was the badge flipping to "Unsaved" straight after
+    // a save. It was telling the truth about the wrong thing: the undo had gone
+    // back to the extra entry the save itself pushed, whose contents were
+    // identical to what had just been written. So the badge said "Unsaved"
+    // about a song that matched the file exactly.
+    const { result, storage, seedSong } = await openEditor();
+
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    await act(async () => {
+      await result.current.save();
+    });
+    act(() => result.current.undo());
+
+    const stored = storage.records.get(seedSong.metadata.id);
+    expect(stored?.tempo.bpm).toBe(90);
+    expect(result.current.song?.tempo.bpm).not.toBe(stored?.tempo.bpm);
+  });
+
   it("re-derives the chip index on save, so the library filter stays true", async () => {
     const { result, storage, seedSong } = await openEditor();
 
