@@ -16,17 +16,30 @@ export interface TrackRailProps {
   onToggleMute: (trackId: TrackId) => void;
   onToggleSolo: (trackId: TrackId) => void;
   onAddTrack: (chip: ChipKind) => void;
+  /**
+   * Rendered in the header row that lines up with the chord lane.
+   *
+   * A slot rather than chord props: the rail is the column of row labels, and
+   * the chord lane's label belongs in it for the same reason a track's name
+   * does — but the rail has no business knowing what a chord is.
+   */
+  chordHeaderSlot?: React.ReactNode;
   disabled?: boolean;
 }
 
 /**
  * How far down the first lane starts, on both sides of the split.
  *
- * The chord lane and its border, then the ruler. Named here because the rail
- * has to reserve exactly the same space, and a rail whose rows do not line up
- * with the lanes they name is worse than no rail.
+ * The chord lane, then the ruler. Named here because the rail has to reserve
+ * exactly the same space, and a rail whose rows do not line up with the lanes
+ * they name is worse than no rail.
+ *
+ * No allowance for the borders: both elements set an explicit height and the
+ * page is `border-box`, so each border is drawn inside the height it belongs to.
+ * Adding one for the chord lane's border pushed the rail a pixel below every
+ * lane it names.
  */
-export const RAIL_HEADER_HEIGHT = CHORD_LANE_HEIGHT + 1 + RULER_HEIGHT;
+export const RAIL_HEADER_HEIGHT = CHORD_LANE_HEIGHT + RULER_HEIGHT;
 
 /** The chip's short name, as it appears on the rail badge. */
 function chipLabel(track: Track): string {
@@ -58,18 +71,27 @@ export function TrackRail({
   onToggleMute,
   onToggleSolo,
   onAddTrack,
+  chordHeaderSlot,
   disabled = false,
 }: TrackRailProps) {
   const anySoloed = tracks.some((track) => track.soloed);
 
   return (
     <div className="flex flex-col h-full">
-      {/* Sized to the chord lane plus the ruler, so the first row here starts
-          on the same pixel as the first lane of the arrangement. The rail is
-          only useful if its rows line up with the lanes they name. */}
+      {/* The header is split so each half lines up with what it names: this row
+          with the chord lane, the next with the ruler. Together they come to
+          `RAIL_HEADER_HEIGHT`, so the first track row still starts on the same
+          pixel as the first lane of the arrangement. */}
+      <div
+        className="border-b border-retro-grid/30 flex-shrink-0"
+        style={{ height: CHORD_LANE_HEIGHT }}
+      >
+        {chordHeaderSlot}
+      </div>
+
       <div
         className="px-3 border-b border-retro-grid/30 flex items-center justify-between flex-shrink-0"
-        style={{ height: RAIL_HEADER_HEIGHT }}
+        style={{ height: RULER_HEIGHT }}
       >
         <span className="text-sm font-medium text-gray-300">Tracks</span>
         <span className="text-xs text-gray-400 font-mono">{tracks.length}</span>

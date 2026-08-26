@@ -58,7 +58,15 @@ describe("built-in songs", () => {
     // bump it leaves everyone who already visited on the old songs. Pinning the
     // content's own fingerprint next to the version is what makes that
     // impossible to forget: change the songs and this fails until you bump it.
-    expect(BUILTIN_SONGS_VERSION).toBe(2);
+    //
+    // Version 3 is here without a change of fingerprint, which is the case this
+    // pair of pins does not catch on its own. Adding the chord track changed the
+    // *shape* of a song — every built-in gained a `chords` field — and the
+    // fingerprint duly moved, but the version was left at 2. Re-seeding is what
+    // repairs a stored song that predates a field, so the version has to move
+    // for a shape change as much as for a musical one. Updating the hash and
+    // leaving the number alone is the mistake to watch for here.
+    expect(BUILTIN_SONGS_VERSION).toBe(3);
     expect(fingerprint(songs)).toBe("87ab57bf");
   });
 

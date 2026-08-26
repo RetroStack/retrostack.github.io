@@ -47,20 +47,28 @@ export function ArrangementRuler({ endRow, scale, width, sections = [], onScrub 
           style={{ left: rowToX(mark.row, scale) }}
         >
           <div className={`w-px ${mark.isBar ? "h-3 bg-retro-grid" : "h-1.5 bg-retro-grid/50"}`} />
+          {/* `leading-none` so the number's line box does not reach down into
+              the section band below it. */}
           {mark.isBar && (
-            <span className="absolute top-0.5 left-1 text-[10px] font-mono text-gray-400">{mark.bar}</span>
+            <span className="absolute top-0.5 left-1 text-[10px] leading-none font-mono text-gray-400">
+              {mark.bar}
+            </span>
           )}
         </div>
       ))}
 
+      {/* Sections sit in the lower band. A section starts on a bar by
+          definition, so centring them put every name on top of that bar's
+          number — the ruler read "1INTRO" and "9VERSE". Two bands is what keeps
+          both readable in 28px. */}
       {sections.map((section) => (
         <div
           key={section.id}
-          className="absolute top-0 h-full flex items-center pointer-events-none"
+          className="absolute bottom-0 flex items-end pointer-events-none"
           style={{ left: rowToX(section.startRow, scale) }}
         >
           <span
-            className="ml-1 px-1 py-0.5 rounded text-[9px] uppercase tracking-wider whitespace-nowrap"
+            className="ml-1 px-1 rounded text-[9px] leading-[13px] uppercase tracking-wider whitespace-nowrap"
             style={{ backgroundColor: `${section.color}33`, color: section.color }}
           >
             {section.name}

@@ -35,7 +35,7 @@ import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
-import { ChordLane } from "@/tools/chiptune/views/edit/components/ChordLane";
+import { ChordLane, ChordRailHeader } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
 import { TrackRail } from "@/tools/chiptune/views/edit/components/TrackRail";
 import { ClipInspector } from "@/tools/chiptune/views/edit/components/ClipInspector";
@@ -117,6 +117,9 @@ export function Page() {
   const [snapToKey, setSnapToKey] = useState(false);
   const [selectedNoteIds, setSelectedNoteIds] = useState<ReadonlySet<string>>(new Set());
   const [issuesOpen, setIssuesOpen] = useState(false);
+  // Lives here because the button that opens the picker is in the track rail
+  // while the picker itself opens under the chord lane.
+  const [isAddingChord, setIsAddingChord] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -585,6 +588,9 @@ export function Page() {
             onToggleMute={handleToggleMute}
             onToggleSolo={handleToggleSolo}
             onAddTrack={handleAddTrack}
+            chordHeaderSlot={
+              <ChordRailHeader readOnly={isReadOnly} isAdding={isAddingChord} onAddingChange={setIsAddingChord} />
+            }
             disabled={isReadOnly}
           />
         }
@@ -758,6 +764,8 @@ export function Page() {
                 scale={scale}
                 width={arrangementWidth(resolveSongEndRow(song), scale)}
                 readOnly={isReadOnly}
+                isAdding={isAddingChord}
+                onAddingChange={setIsAddingChord}
                 onAddChord={(startRow, lengthRows, root, quality) =>
                   edit((current) => addChord(current, { startRow, lengthRows, root, quality }))
                 }

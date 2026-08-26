@@ -9,6 +9,7 @@ import type { Song, TrackId } from "@/tools/chiptune/lib/types";
 import { ArrangementPlayhead } from "@/tools/chiptune/views/edit/components/ArrangementPlayhead";
 import { ArrangementRuler, RULER_HEIGHT } from "@/tools/chiptune/views/edit/components/ArrangementRuler";
 import { ArrangementSurface } from "@/tools/chiptune/views/edit/components/ArrangementSurface";
+import { CHORD_LANE_HEIGHT } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { ClipBlock } from "@/tools/chiptune/views/edit/components/ClipBlock";
 
 export interface ArrangementGridProps {
@@ -123,11 +124,14 @@ export function ArrangementGrid({
           </ArrangementSurface>
         </div>
 
+        {/* The playhead starts at the top of this container, which begins with
+            the chord lane — so its height has to count the chord lane too, or it
+            stops short of the last track by exactly that much. */}
         <ArrangementPlayhead
           getPositionRow={getPositionRow}
           scale={scale}
           isPlaying={isPlaying}
-          height={RULER_HEIGHT + lanesHeight}
+          height={CHORD_LANE_HEIGHT + RULER_HEIGHT + lanesHeight}
         />
       </div>
     </div>

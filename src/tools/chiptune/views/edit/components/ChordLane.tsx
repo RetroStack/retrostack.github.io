@@ -16,11 +16,53 @@ export interface ChordLaneProps {
   /** The timeline's full width, so the lane scrolls in step with the clips. */
   width: number;
   readOnly: boolean;
+  /**
+   * Whether the picker for a *new* chord is open.
+   *
+   * Owned by the page rather than the lane, because the button that opens it
+   * lives in the track rail — see `ChordRailHeader`.
+   */
+  isAdding: boolean;
+  onAddingChange: (adding: boolean) => void;
   onAddChord: (startRow: number, lengthRows: number, root: number, quality: ChordQuality) => void;
   onChangeChord: (chordId: string, root: number, quality: ChordQuality) => void;
   onRemoveChord: (chordId: string) => void;
   /** Play the chord so its name is not the only thing describing it. */
   onAuditionChord: (pitches: number[]) => void;
+}
+
+/**
+ * The lane's label and its add button, for the track rail's top row.
+ *
+ * These sit in the rail rather than over the timeline. A label pinned inside the
+ * scroll container covered the first bar, so the first chord anyone added — which
+ * `nextChordSlot` puts at row 0 — was drawn underneath it and looked like
+ * nothing had happened. The rail is where every other row label already lives.
+ */
+export function ChordRailHeader({
+  readOnly,
+  isAdding,
+  onAddingChange,
+}: {
+  readOnly: boolean;
+  isAdding: boolean;
+  onAddingChange: (adding: boolean) => void;
+}) {
+  return (
+    <div className="flex h-full items-center justify-between px-3">
+      <span className="text-[10px] text-gray-400 uppercase tracking-wider">Chords</span>
+      <button
+        type="button"
+        onClick={() => onAddingChange(!isAdding)}
+        disabled={readOnly}
+        aria-expanded={isAdding}
+        className="p-1 rounded text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
+        title="Add a chord"
+      >
+        <PlusIcon className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
 }
 
 /** The octave a stamped or auditioned chord is voiced in. Middle of the roll. */
@@ -47,12 +89,22 @@ export function ChordLane({
   scale,
   width,
   readOnly,
+  isAdding,
+  onAddingChange,
   onAddChord,
   onChangeChord,
   onRemoveChord,
   onAuditionChord,
 }: ChordLaneProps) {
-  const [pickerFor, setPickerFor] = useState<string | "new" | null>(null);
+  const [editingChordId, setEditingChordId] = useState<string | null>(null);
+  const pickerFor = isAdding ? "new" : editingChordId;
+  const setPickerFor = useCallback(
+    (next: string | "new" | null) => {
+      onAddingChange(next === "new");
+      setEditingChordId(next === "new" ? null : next);
+    },
+    [onAddingChange],
+  );
   const chords = useMemo(() => sortedChords(song), [song]);
   const rowsPerBar = rowsPerBarOf(song.tempo);
 
@@ -72,7 +124,7 @@ export function ChordLane({
       }
       setPickerFor(null);
     },
-    [pickerFor, song, rowsPerBar, onAddChord, onChangeChord],
+    [pickerFor, song, rowsPerBar, onAddChord, onChangeChord, setPickerFor],
   );
 
   return (
@@ -81,42 +133,32 @@ export function ChordLane({
       style={{ width, height: CHORD_LANE_HEIGHT }}
       data-testid="chord-lane"
     >
-      {/* The label is `sticky`, not absolute: this lane lives inside the
-          arrangement's own scroll container so the chords stay over the bars
-          they name, and an absolutely positioned label would scroll away with
-          them. */}
-      <div className="sticky left-0 top-0 z-10 inline-flex h-full items-center gap-1 px-2 bg-retro-navy/90 backdrop-blur-sm border-r border-retro-grid/30">
-        <span className="text-[10px] text-gray-400 uppercase tracking-wider">Chords</span>
-        <button
-          type="button"
-          onClick={() => setPickerFor(pickerFor === "new" ? null : "new")}
-          disabled={readOnly}
-          aria-expanded={pickerFor === "new"}
-          className="p-1 rounded text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
-          title="Add a chord"
-        >
-          <PlusIcon className="w-3.5 h-3.5" />
-        </button>
+      {/* The clip is on an inner layer so it bounds the lane's own content
+          without also cutting off the picker, which opens below the lane. */}
+      <div className="absolute inset-0 overflow-hidden">
+        {chords.length === 0 ? (
+          // Absolute and `nowrap`, not in the flow: the lane is as wide as the
+          // song and only 36px tall, so on a short song this sentence used to
+          // wrap to three lines and print itself over the bar numbers and the
+          // first clip. Clipping truncates it instead.
+          <span className="pointer-events-none absolute left-3 top-0 flex h-full items-center whitespace-nowrap text-[10px] text-gray-500">
+            Add chords here and the piano roll will show you which notes fit each one.
+          </span>
+        ) : (
+          chords.map((chord) => (
+            <ChordBlock
+              key={chord.id}
+              chord={chord}
+              scale={scale}
+              readOnly={readOnly}
+              isOpen={pickerFor === chord.id}
+              onOpen={() => setPickerFor(pickerFor === chord.id ? null : chord.id)}
+              onRemove={() => onRemoveChord(chord.id)}
+              onAudition={() => audition(chord.root, chord.quality)}
+            />
+          ))
+        )}
       </div>
-
-      {chords.length === 0 ? (
-        <span className="ml-2 text-[10px] text-gray-500 align-middle">
-          Add chords here and the piano roll will show you which notes fit each one.
-        </span>
-      ) : (
-        chords.map((chord) => (
-          <ChordBlock
-            key={chord.id}
-            chord={chord}
-            scale={scale}
-            readOnly={readOnly}
-            isOpen={pickerFor === chord.id}
-            onOpen={() => setPickerFor(pickerFor === chord.id ? null : chord.id)}
-            onRemove={() => onRemoveChord(chord.id)}
-            onAudition={() => audition(chord.root, chord.quality)}
-          />
-        ))
-      )}
 
       {pickerFor && (
         <ChordPicker song={song} onChoose={choose} onHover={audition} onClose={() => setPickerFor(null)} />
