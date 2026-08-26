@@ -15,6 +15,7 @@ import { ToolLayout, ToolContent, type SmallScreenPanelConfig as ToolSmallScreen
 import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SmallScreenEditorHeader } from "@/core/editor/sections/SmallScreenEditorHeader";
 import { EditorHistorySlider, type EditorHistorySliderProps } from "@/core/editor/sections/EditorHistorySlider";
+import { EditorStatusBar, type EditorStatusBarProps } from "@/core/editor/sections/EditorStatusBar";
 import type { EditorSmallScreenOverrides, SmallScreenPanelConfig } from "@/core/editor/lib/types";
 
 export interface SmallScreenEditorLayoutProps {
@@ -64,6 +65,20 @@ export interface SmallScreenEditorLayoutProps {
   // History slider
   /** Whether to show history slider */
   showHistorySlider?: boolean;
+
+  /**
+   * Whether to show the status bar.
+   *
+   * This layout had no such prop, so `EditorPageLayout` passed `showStatusBar`
+   * and `statusBarProps` to the large-screen layout only and dropped them below
+   * `lg` — taking Chiptune's Mixer, Issues, Snap and Zoom controls with them,
+   * with nothing in the overflow menu to reach them by. `EditorResponsiveConfig`
+   * documents `smallScreen.showStatusBar` as an override, and there was a green
+   * test asserting the prop reached a component that did not accept it.
+   */
+  showStatusBar?: boolean;
+  /** Props for the status bar */
+  statusBarProps?: Omit<EditorStatusBarProps, "className">;
   /** Props for the history slider */
   historySliderProps?: Omit<EditorHistorySliderProps, "className" | "compact">;
 
@@ -138,15 +153,34 @@ export function SmallScreenEditorLayout({
   rightSidebarTitle = "Tools",
   showHistorySlider = false,
   historySliderProps,
+  showStatusBar = false,
+  statusBarProps,
   smallScreenOverrides,
   contentClassName = "",
 }: SmallScreenEditorLayoutProps) {
-  // Check for small screen override of showHistorySlider
+  // Check for small screen overrides
   const shouldShowHistorySlider = smallScreenOverrides?.showHistorySlider ?? showHistorySlider;
+  const shouldShowStatusBar = smallScreenOverrides?.showStatusBar ?? showStatusBar;
 
-  // Footer with history slider (if enabled)
-  const footerContent = shouldShowHistorySlider && historySliderProps ? (
+  const slider = shouldShowHistorySlider && historySliderProps ? (
     <EditorHistorySlider {...historySliderProps} compact />
+  ) : null;
+
+  // "spread" rather than the default "balanced": the balanced layout fixes the
+  // outer slots at 6rem each, which on a phone leaves the centre too narrow to
+  // read. Spread sizes them by content.
+  const statusBar = shouldShowStatusBar && statusBarProps ? (
+    <EditorStatusBar {...statusBarProps} layout="spread" />
+  ) : null;
+
+  // Both live in the fixed bottom bar, stacked. `ToolContent` measures that bar
+  // and reserves its real height, so adding a second row does not push content
+  // underneath it.
+  const footerContent = slider || statusBar ? (
+    <>
+      {slider}
+      {statusBar}
+    </>
   ) : undefined;
 
   // Convert panels to ToolContent format

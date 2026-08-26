@@ -116,6 +116,27 @@ jest.mock("@/core/editor/sections/EditorHistorySlider", () => ({
     MockEditorHistorySlider(props),
 }));
 
+// Mock EditorStatusBar
+const MockEditorStatusBar = jest.fn(
+  ({ leftSlot, centerSlot, rightSlot, layout }: {
+    leftSlot?: React.ReactNode;
+    centerSlot?: React.ReactNode;
+    rightSlot?: React.ReactNode;
+    layout?: string;
+  }) => (
+    <div data-testid="editor-status-bar" data-layout={layout}>
+      {leftSlot}
+      {centerSlot}
+      {rightSlot}
+    </div>
+  )
+);
+
+jest.mock("@/core/editor/sections/EditorStatusBar", () => ({
+  EditorStatusBar: (props: Parameters<typeof MockEditorStatusBar>[0]) =>
+    MockEditorStatusBar(props),
+}));
+
 describe("SmallScreenEditorLayout", () => {
   const defaultProps = {
     toolName: "Character Editor",
@@ -496,6 +517,111 @@ describe("SmallScreenEditorLayout", () => {
 
       expect(screen.queryByTestId("small-screen-footer")).not.toBeInTheDocument();
       expect(screen.queryByTestId("editor-history-slider")).not.toBeInTheDocument();
+    });
+  });
+
+  /**
+   * The status bar was silently dropped below `lg`.
+   *
+   * `EditorPageLayout` passed `statusBarProps` and `showStatusBar` to the
+   * large-screen layout only, and this component had no such props — so
+   * `responsiveConfig.showStatusBar: true` was a no-op on a phone. In Chiptune
+   * that took the Mixer, Issues, Snap and Zoom controls with it, with nothing in
+   * the overflow menu to reach them by. `EditorResponsiveConfig` documents
+   * `smallScreen.showStatusBar` as an override, and a green test in
+   * `EditorPageLayout.test.tsx` asserted the prop was handed to a component that
+   * ignored it.
+   */
+  describe("status bar visibility", () => {
+    const statusBarProps = {
+      leftSlot: <span>Mixer</span>,
+      centerSlot: <span>Issues</span>,
+      rightSlot: <span>Zoom</span>,
+    };
+
+    it("shows the status bar in the footer when asked to", () => {
+      render(
+        <SmallScreenEditorLayout {...defaultProps} showStatusBar statusBarProps={statusBarProps}>
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      expect(screen.getByTestId("small-screen-footer")).toBeInTheDocument();
+      expect(screen.getByTestId("editor-status-bar")).toBeInTheDocument();
+      expect(screen.getByText("Mixer")).toBeInTheDocument();
+      expect(screen.getByText("Zoom")).toBeInTheDocument();
+    });
+
+    it("spreads the slots rather than fixing them at 6rem each", () => {
+      // The balanced default fixes the outer slots at 6rem, which leaves the
+      // centre too narrow to read on a phone.
+      render(
+        <SmallScreenEditorLayout {...defaultProps} showStatusBar statusBarProps={statusBarProps}>
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      expect(MockEditorStatusBar).toHaveBeenCalledWith(
+        expect.objectContaining({ layout: "spread" })
+      );
+    });
+
+    it("hides it when showStatusBar is false", () => {
+      render(
+        <SmallScreenEditorLayout {...defaultProps} showStatusBar={false} statusBarProps={statusBarProps}>
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      expect(screen.queryByTestId("editor-status-bar")).not.toBeInTheDocument();
+    });
+
+    it("honours a small-screen override that turns it off", () => {
+      render(
+        <SmallScreenEditorLayout
+          {...defaultProps}
+          showStatusBar
+          statusBarProps={statusBarProps}
+          smallScreenOverrides={{ showStatusBar: false }}
+        >
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      expect(screen.queryByTestId("editor-status-bar")).not.toBeInTheDocument();
+    });
+
+    it("honours a small-screen override that turns it on", () => {
+      render(
+        <SmallScreenEditorLayout
+          {...defaultProps}
+          showStatusBar={false}
+          statusBarProps={statusBarProps}
+          smallScreenOverrides={{ showStatusBar: true }}
+        >
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      expect(screen.getByTestId("editor-status-bar")).toBeInTheDocument();
+    });
+
+    it("stacks the slider above it when both are shown", () => {
+      render(
+        <SmallScreenEditorLayout
+          {...defaultProps}
+          showHistorySlider
+          historySliderProps={{ history: [], currentIndex: 0, onJump: jest.fn() }}
+          showStatusBar
+          statusBarProps={statusBarProps}
+        >
+          <div>Content</div>
+        </SmallScreenEditorLayout>
+      );
+
+      const footer = screen.getByTestId("small-screen-footer");
+      expect(footer).toContainElement(screen.getByTestId("editor-history-slider"));
+      expect(footer).toContainElement(screen.getByTestId("editor-status-bar"));
     });
   });
 

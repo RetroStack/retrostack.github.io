@@ -232,6 +232,8 @@ export function EditorPageLayout({
         rightSidebarTitle={rightSidebarTitle}
         showHistorySlider={effectiveShowHistorySlider}
         historySliderProps={historySliderProps}
+        showStatusBar={effectiveShowStatusBar}
+        statusBarProps={statusBarProps}
         smallScreenOverrides={responsiveConfig.smallScreen}
         contentClassName={contentClassName}
       >
