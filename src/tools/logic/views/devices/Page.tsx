@@ -8,6 +8,7 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
 import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
@@ -136,8 +137,16 @@ export function Page() {
     [deviceOptions, selectedDeviceType]
   );
 
-  // Group options by category for the dropdown
-  const groupedOptions = useMemo(() => {
+  /**
+   * Options grouped by category, flattened into one list.
+   *
+   * The native select used `<optgroup>`, which the shared dropdown has no
+   * equivalent for — so the category travels in the label instead. That keeps
+   * the grouping visible, keeps the devices in category order, and makes the
+   * category searchable: "Gates" now narrows 246 devices to the gates, which
+   * `<optgroup>` could not do at all.
+   */
+  const deviceTypeOptions = useMemo(() => {
     const groups: Map<DeviceCategory, DeviceOption[]> = new Map();
 
     for (const option of deviceOptions) {
@@ -147,7 +156,12 @@ export function Page() {
       groups.get(option.category)!.push(option);
     }
 
-    return groups;
+    return [...groups.entries()].flatMap(([category, options]) =>
+      options.map((option) => ({
+        value: option.deviceType,
+        label: `${CATEGORY_DISPLAY_NAMES[category]} \u2014 ${option.displayName}`,
+      })),
+    );
   }, [deviceOptions]);
 
   return (
@@ -183,32 +197,15 @@ export function Page() {
           Device Showcase
         </h1>
 
-        <select
-          value={selectedDeviceType}
-          onChange={(e) => setSelectedDeviceType(e.target.value)}
-          style={{
-            padding: "8px 12px",
-            fontSize: 14,
-            backgroundColor: "#252530",
-            color: "#fff",
-            border: "1px solid #444",
-            borderRadius: 6,
-            cursor: "pointer",
-            minWidth: 0,
-            flex: "1 1 200px",
-            maxWidth: "100%",
-          }}
-        >
-          {Array.from(groupedOptions.entries()).map(([category, options]) => (
-            <optgroup key={category} label={CATEGORY_DISPLAY_NAMES[category]}>
-              {options.map((option) => (
-                <option key={option.deviceType} value={option.deviceType}>
-                  {option.displayName}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <div style={{ minWidth: 0, flex: "1 1 260px", maxWidth: "100%" }}>
+          <SingleSelectDropdown
+            value={selectedDeviceType}
+            onChange={setSelectedDeviceType}
+            options={deviceTypeOptions}
+            preserveOrder
+            ariaLabel="Device"
+          />
+        </div>
 
         {selectedDevice && (
           <span style={{ color: "#888", fontSize: 14, minWidth: 0, flex: "1 1 240px" }}>

@@ -8,6 +8,7 @@
  */
 
 import { memo, useCallback, type ComponentType } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import type {
   DecorationId,
   Decoration,
@@ -66,6 +67,43 @@ const AlignRightIcon = () => (
 );
 
 /** Alignment toggle button component */
+/**
+ * Ordered as a reader scans them — solid first, then increasingly broken up.
+ * Sorted alphabetically these would read Dash-Dot, Dash-Dot-Dot, Dashed,
+ * Dotted, Solid, which is why every list here asks to keep its order.
+ */
+const STROKE_STYLE_OPTIONS = [
+  { value: "solid", label: "Solid" },
+  { value: "dashed", label: "Dashed" },
+  { value: "dotted", label: "Dotted" },
+  { value: "dash-dot", label: "Dash-Dot" },
+  { value: "dash-dot-dot", label: "Dash-Dot-Dot" },
+];
+
+/** A frame has no dash-dot-dot, so it gets its own list rather than a slice. */
+const BORDER_STYLE_OPTIONS = STROKE_STYLE_OPTIONS.slice(0, 4);
+
+const FILL_PATTERN_OPTIONS = [
+  { value: "solid", label: "Solid" },
+  { value: "diagonal-lines", label: "Diagonal Lines" },
+  { value: "cross-hatch", label: "Cross Hatch" },
+  { value: "horizontal-lines", label: "Horizontal Lines" },
+  { value: "vertical-lines", label: "Vertical Lines" },
+  { value: "dots", label: "Dots" },
+];
+
+/** The three generic families first, then the named faces. */
+const FONT_FAMILY_OPTIONS = [
+  { value: "sans-serif", label: "Sans-serif" },
+  { value: "serif", label: "Serif" },
+  { value: "monospace", label: "Monospace" },
+  { value: "Arial, sans-serif", label: "Arial" },
+  { value: "Georgia, serif", label: "Georgia" },
+  { value: "'Courier New', monospace", label: "Courier New" },
+  { value: "'Times New Roman', serif", label: "Times New Roman" },
+  { value: "Verdana, sans-serif", label: "Verdana" },
+];
+
 function AlignButton({
   icon,
   active,
@@ -303,23 +341,19 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
           </div>
           <div style={panelStyles.row}>
             <span style={panelStyles.label}>Line Style</span>
-            <select
+            <SingleSelectDropdown
               value={getCurrentStrokeStyle()}
-              onChange={(e) => {
-                const value = e.target.value as StrokeStyle;
+              onChange={(value) => {
                 updateDecorationStyle(decorationId, {
-                  strokeStyle: value,
+                  strokeStyle: value as StrokeStyle,
                   strokeDasharray: undefined,
                 });
               }}
-              style={{ ...panelStyles.input, width: 100 }}
-            >
-              <option value="solid">Solid</option>
-              <option value="dashed">Dashed</option>
-              <option value="dotted">Dotted</option>
-              <option value="dash-dot">Dash-Dot</option>
-              <option value="dash-dot-dot">Dash-Dot-Dot</option>
-            </select>
+              options={STROKE_STYLE_OPTIONS}
+              preserveOrder
+              ariaLabel="Line style"
+              className="w-[120px]"
+            />
           </div>
           {geometry.fillable && (
             <>
@@ -343,18 +377,14 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               {decoration.style.fillColor && (
                 <div style={panelStyles.row}>
                   <span style={panelStyles.label}>Fill Pattern</span>
-                  <select
+                  <SingleSelectDropdown
                     value={decoration.style.fillPattern ?? "solid"}
-                    onChange={(e) => handleStyleChange("fillPattern", e.target.value as FillPattern)}
-                    style={{ ...panelStyles.input, width: 120 }}
-                  >
-                    <option value="solid">Solid</option>
-                    <option value="diagonal-lines">Diagonal Lines</option>
-                    <option value="cross-hatch">Cross Hatch</option>
-                    <option value="horizontal-lines">Horizontal Lines</option>
-                    <option value="vertical-lines">Vertical Lines</option>
-                    <option value="dots">Dots</option>
-                  </select>
+                    onChange={(value) => handleStyleChange("fillPattern", value as FillPattern)}
+                    options={FILL_PATTERN_OPTIONS}
+                    preserveOrder
+                    ariaLabel="Fill pattern"
+                    className="w-[140px]"
+                  />
                 </div>
               )}
             </>
@@ -878,20 +908,14 @@ function TextPropertiesSection({
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Font</span>
-          <select
+          <SingleSelectDropdown
             value={decoration.fontFamily}
-            onChange={(e) => onPropertyChange("fontFamily", e.target.value)}
-            style={{ ...panelStyles.input, width: 120 }}
-          >
-            <option value="sans-serif">Sans-serif</option>
-            <option value="serif">Serif</option>
-            <option value="monospace">Monospace</option>
-            <option value="Arial, sans-serif">Arial</option>
-            <option value="Georgia, serif">Georgia</option>
-            <option value="'Courier New', monospace">Courier New</option>
-            <option value="'Times New Roman', serif">Times New Roman</option>
-            <option value="Verdana, sans-serif">Verdana</option>
-          </select>
+            onChange={(value) => onPropertyChange("fontFamily", value)}
+            options={FONT_FAMILY_OPTIONS}
+            preserveOrder
+            ariaLabel="Font"
+            className="w-[150px]"
+          />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Format</span>
@@ -1018,16 +1042,14 @@ function TextPropertiesSection({
             </div>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Border Style</span>
-              <select
+              <SingleSelectDropdown
                 value={decoration.borderStyle ?? "solid"}
-                onChange={(e) => onPropertyChange("borderStyle", e.target.value as StrokeStyle)}
-                style={{ ...panelStyles.input, width: 100 }}
-              >
-                <option value="solid">Solid</option>
-                <option value="dashed">Dashed</option>
-                <option value="dotted">Dotted</option>
-                <option value="dash-dot">Dash-Dot</option>
-              </select>
+                onChange={(value) => onPropertyChange("borderStyle", value as StrokeStyle)}
+                options={BORDER_STYLE_OPTIONS}
+                preserveOrder
+                ariaLabel="Border style"
+                className="w-[120px]"
+              />
             </div>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Padding</span>

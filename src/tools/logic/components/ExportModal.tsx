@@ -8,6 +8,7 @@
  */
 
 import { memo, useState, useCallback, useEffect } from "react";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import type { ExportFormat, ExportOptions } from "@/tools/logic/lib/types";
@@ -23,6 +24,19 @@ export interface ExportModalProps {
 /**
  * ExportModal component
  */
+const SCALE_OPTIONS = [
+  { value: 1, label: "1x" },
+  { value: 2, label: "2x" },
+  { value: 4, label: "4x" },
+];
+
+/** Two paper sizes, then the one that is not a paper size. */
+const PAGE_SIZE_OPTIONS = [
+  { value: "a4", label: "A4" },
+  { value: "letter", label: "Letter" },
+  { value: "custom", label: "Fit to Content" },
+];
+
 function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }: ExportModalProps) {
   const getContentBounds = useContentBounds();
   const { exportPNG, exportSVG, exportPDF, isExporting } = useSchematicExport({ getSvg, getContentBounds });
@@ -133,15 +147,14 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
           {format === "png" && (
             <div style={styles.field}>
               <label style={styles.label}>Scale Factor</label>
-              <select
+              <SingleSelectDropdown
                 value={scale}
-                onChange={(e) => setScale(parseInt(e.target.value))}
-                style={styles.select}
-              >
-                <option value={1}>1x</option>
-                <option value={2}>2x</option>
-                <option value={4}>4x</option>
-              </select>
+                onChange={setScale}
+                options={SCALE_OPTIONS}
+                numericSort
+                ariaLabel="Export scale"
+                className="w-full"
+              />
             </div>
           )}
 
@@ -161,15 +174,14 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
               </div>
               <div style={styles.field}>
                 <label style={styles.label}>Page Size</label>
-                <select
+                <SingleSelectDropdown
                   value={pageSize}
-                  onChange={(e) => setPageSize(e.target.value as "a4" | "letter" | "custom")}
-                  style={styles.select}
-                >
-                  <option value="a4">A4</option>
-                  <option value="letter">Letter</option>
-                  <option value="custom">Fit to Content</option>
-                </select>
+                  onChange={(value) => setPageSize(value as "a4" | "letter" | "custom")}
+                  options={PAGE_SIZE_OPTIONS}
+                  preserveOrder
+                  ariaLabel="Page size"
+                  className="w-full"
+                />
               </div>
             </>
           )}
@@ -274,15 +286,6 @@ const styles = {
     borderColor: "#3b82f6",
   },
   input: {
-    width: "100%",
-    padding: "8px 12px",
-    backgroundColor: "#0f172a",
-    color: "#e2e8f0",
-    border: "1px solid #334155",
-    borderRadius: 6,
-    fontSize: 14,
-  },
-  select: {
     width: "100%",
     padding: "8px 12px",
     backgroundColor: "#0f172a",
