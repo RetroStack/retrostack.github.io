@@ -28,7 +28,10 @@ export function detectAndParse(data: Uint8Array, filename: string): {
 } | { error: string } {
   ensureFormatsRegistered();
 
-  const format = cassetteFormatRegistry.detect(data, filename);
+  // `strict`: a file the user has just dropped in, not a tape they have chosen
+  // to mount. An extension-only match has to prove itself, or any file named
+  // `.tap` came back as "TAP (Commodore), 127 transitions" and converted.
+  const format = cassetteFormatRegistry.detect(data, filename, { strict: true });
   if (!format) {
     return { error: `Unrecognized file format: ${filename}` };
   }

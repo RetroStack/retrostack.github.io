@@ -58,9 +58,26 @@ class CassetteFormatRegistry {
     return matches[0];
   }
 
-  /** Auto-detect: try content first, then fall back to extension */
-  detect(data: Uint8Array, filename: string): CassetteFormat | undefined {
-    return this.detectByContent(data) ?? this.detectByExtension(filename);
+  /**
+   * Auto-detect: try content first, then fall back to extension.
+   *
+   * The extension fallback is permissive by default and the emulator's own
+   * cassette path depends on it — several tape formats are headerless.
+   *
+   * `strict` makes an extension-only match prove itself against that format's
+   * own `detect()`. Without it the converter reported a 147-byte text file
+   * named `garbage.tap` as "TAP (Commodore), 127 transitions", despite it
+   * lacking the `C64-TAPE-RAW` signature that the format defines and already
+   * checks for.
+   */
+  detect(data: Uint8Array, filename: string, options?: { strict?: boolean }): CassetteFormat | undefined {
+    const byContent = this.detectByContent(data);
+    if (byContent) return byContent;
+
+    const byExtension = this.detectByExtension(filename);
+    if (!byExtension) return undefined;
+    if (options?.strict && !byExtension.detect(data)) return undefined;
+    return byExtension;
   }
 
   getAll(): CassetteFormat[] {

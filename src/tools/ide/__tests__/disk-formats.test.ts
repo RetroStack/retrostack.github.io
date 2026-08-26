@@ -163,6 +163,8 @@ describe("writers emit spec-correct headers", () => {
     const source = new JV1DiskImage(raw);
     const jv3 = convertDisk(raw, "jv1", "jv3");
     const parsed = detectAndParse(jv3, "test.jv3");
+    expect("error" in parsed ? parsed.error : null).toBeNull();
+    if ("error" in parsed) return;
     for (let t = 0; t < 2; t++) {
       for (let s = 0; s < 10; s++) {
         expect([...parsed.disk.readSector(t, s)!]).toEqual([

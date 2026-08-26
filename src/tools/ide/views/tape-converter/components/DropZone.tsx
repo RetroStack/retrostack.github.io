@@ -54,7 +54,7 @@ export default function DropZone() {
           : "Drop a tape file here, or click to browse"}
       </p>
       <p className="text-xs text-gray-600">
-        Supported: .tzx .tap .cas .uef .csw .wav .ddp .svi .bin
+        Supported: {ACCEPTED_EXTENSIONS.split(",").join(" ")}
       </p>
 
       <input

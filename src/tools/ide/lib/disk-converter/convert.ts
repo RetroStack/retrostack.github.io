@@ -31,12 +31,25 @@ export const DISK_FORMATS: ConversionTarget[] = [
   { id: "dmk", name: "DMK (raw track)", extension: ".dmk" },
 ];
 
+/**
+ * Read a file the user has dropped in, or say why it cannot be read.
+ *
+ * There was no error path here at all. A 147-byte ASCII text file named
+ * `garbage.tap` was accepted as "JV1, Tracks 0, Sectors/Track 10", and clicking
+ * JV3 downloaded 8,704 bytes conjured out of 147 bytes of text.
+ *
+ * Detection cannot prevent that on its own. JV1 is headerless, and its plugin
+ * says so — `detect: () => true`, "JV1 accepts anything as fallback". That is
+ * correct for the emulator's floppy drive, which has to be able to mount a real
+ * JV1 image and has no signature to go on. It means the only honest check
+ * available here is on the result: a disk with no tracks is not a disk.
+ */
 export function detectAndParse(data: Uint8Array, filename: string): {
   formatId: string;
   formatName: string;
   disk: DiskImage;
   info: DiskInfo;
-} {
+} | { error: string } {
   ensureRegistered();
 
   // Try extension-based detection first
@@ -50,8 +63,16 @@ export function detectAndParse(data: Uint8Array, filename: string): {
 
   const formatHint = extMap[ext];
 
-  // Use registry for auto-detection
-  const disk = diskFormatRegistry.create(data, formatHint);
+  let disk: DiskImage;
+  try {
+    disk = diskFormatRegistry.create(data, formatHint);
+  } catch {
+    return {
+      error:
+        `Could not read "${filename}" as a disk image. ` +
+        `Supported formats are JV1, JV3 and DMK.`,
+    };
+  }
 
   // Determine which format was used
   let formatId = formatHint ?? "unknown";
@@ -66,6 +87,16 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   } else if (disk instanceof JV1DiskImage) {
     formatId = "jv1";
     formatName = "JV1 (simple)";
+  }
+
+  // A disk with no tracks is not a disk. This is what a misidentified file
+  // looks like when it does slip through: "Tracks 0, Sectors/Track 10".
+  if (disk.tracks <= 0 || disk.sectorsPerTrack <= 0) {
+    return {
+      error:
+        `"${filename}" was read as ${formatId.toUpperCase()} but contains no tracks. ` +
+        `It is probably not a disk image.`,
+    };
   }
 
   const totalSectors = disk.tracks * disk.sectorsPerTrack;

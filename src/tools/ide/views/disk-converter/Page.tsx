@@ -21,6 +21,12 @@ export function Page() {
 
     try {
       const result = detectAndParse(data, name);
+      // A file that is not a disk image reports why rather than being parsed
+      // into a plausible-looking zero-track disk and offered for conversion.
+      if ("error" in result) {
+        store.setParseError(result.error);
+        return;
+      }
       store.setInputFormat(result.formatId, result.formatName, result.info);
     } catch (e) {
       store.setParseError(e instanceof Error ? e.message : String(e));

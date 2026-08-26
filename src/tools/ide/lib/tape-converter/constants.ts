@@ -33,4 +33,11 @@ export const FORMAT_TO_ENCODING: Record<string, string> = {
 };
 
 /** Accepted file extensions for the file input */
-export const ACCEPTED_EXTENSIONS = ".tzx,.tap,.cas,.uef,.csw,.wav,.ddp,.svi,.bin";
+/**
+ * What the file picker offers, and what the drop zone says it takes.
+ *
+ * Exactly the extensions the registered formats declare. `.bin` used to be on
+ * this list and no format claims it, so choosing one got as far as
+ * "Unrecognized file format" — the tool advertised support it does not have.
+ */
+export const ACCEPTED_EXTENSIONS = ".tzx,.tap,.cas,.uef,.csw,.wav,.ddp,.svi";
