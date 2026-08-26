@@ -130,7 +130,22 @@ export default function Toolbar() {
   const isOn = runState !== "stopped";
 
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-[#1a1a2e] border-b border-[#2a2a4a] text-sm">
+    /*
+      Wraps rather than clipping.
+
+      This was a single non-wrapping row inside `h-screen overflow-hidden`, so
+      anything past the right edge was gone: at 1280px the Debug toggle was
+      clipped, at 820px everything from the gear rightwards was off-screen, and
+      at 390px nine controls plus all four mode toggles were missing.
+      `document.scrollWidth === clientWidth` and `scrollTo(9999, 0)` did nothing,
+      so they were not merely hidden — they were unreachable, on screen sizes as
+      ordinary as a 1280px laptop.
+
+      Wrapping costs vertical space, which the dockable layout below absorbs
+      because it is `flex-1 min-h-0`. That is the right trade against controls
+      that cannot be pressed at all.
+    */
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 bg-[#1a1a2e] border-b border-[#2a2a4a] text-sm">
       {/* Power / Reset / Turbo */}
       <button
         onClick={onPowerToggle ?? undefined}
