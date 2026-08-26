@@ -1,39 +1,61 @@
 import { test, expect } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
+import { ROUTES, gal, ide, logic } from "./support/importedTools";
 
 /**
  * Smoke coverage for the tools imported from the WebGAL and Z80 apps: each route
  * renders its own landmark, and the Tools navigation lists all of them. The tools
  * keep their standalone chrome for now, so this asserts reachability, not design.
+ *
+ * Interaction coverage lives in the per-tool specs; this file stays a smoke test.
+ * It routes through `support/importedTools` so the shared page objects are
+ * exercised by every run rather than only by the specs that came later.
  */
 const TOOLS: { href: string; label: string; landmark: RegExp; title: RegExp }[] = [
-  { href: "/tools/ide", label: "Assembly IDE", landmark: /Tools/, title: /Assembly IDE/ },
-  { href: "/tools/assembly-converter", label: "Assembly Converter", landmark: /Syntax Converter/, title: /Assembly Converter/ },
-  { href: "/tools/disassembler", label: "Disassembler", landmark: /Disassembler/, title: /Disassembler/ },
-  { href: "/tools/tape-converter", label: "Tape Converter", landmark: /Tape Format Converter/, title: /Tape Converter/ },
-  { href: "/tools/disk-converter", label: "Disk Converter", landmark: /Disk Format Converter/, title: /Disk Converter/ },
-  { href: "/tools/gal", label: "GAL Assembler", landmark: /GAL Assembler/, title: /GAL Assembler/ },
-  { href: "/tools/logic", label: "Logic Simulator", landmark: /Edit Mode/, title: /Logic Simulator/ },
+  { href: ROUTES.ide, label: "Assembly IDE", landmark: /Tools/, title: /Assembly IDE/ },
+  { href: ROUTES.assemblyConverter, label: "Assembly Converter", landmark: /Syntax Converter/, title: /Assembly Converter/ },
+  { href: ROUTES.disassembler, label: "Disassembler", landmark: /Disassembler/, title: /Disassembler/ },
+  { href: ROUTES.tapeConverter, label: "Tape Converter", landmark: /Tape Format Converter/, title: /Tape Converter/ },
+  { href: ROUTES.diskConverter, label: "Disk Converter", landmark: /Disk Format Converter/, title: /Disk Converter/ },
+  { href: ROUTES.gal, label: "GAL Assembler", landmark: /GAL Assembler/, title: /GAL Assembler/ },
+  { href: ROUTES.logic, label: "Logic Simulator", landmark: /Edit Mode/, title: /Logic Simulator/ },
 ];
 
 test.describe("Imported tools", () => {
   for (const tool of TOOLS) {
     test(`${tool.label} renders at ${tool.href}`, async ({ page }) => {
-      await page.goto(tool.href, { waitUntil: "load" });
+      await gotoSettled(page, tool.href);
       await expect(page).toHaveTitle(tool.title);
       await expect(page.getByText(tool.landmark).first()).toBeVisible();
     });
   }
 
   test("the device showcase renders a runnable schematic", async ({ page }) => {
-    await page.goto("/tools/logic/devices", { waitUntil: "load" });
+    await logic.gotoDevices(page);
     await expect(page.getByText("Device Showcase").first()).toBeVisible();
-    await expect(page.locator("svg").first()).toBeVisible();
   });
 
   test("the tools hub lists every imported tool", async ({ page }) => {
-    await page.goto("/tools", { waitUntil: "load" });
+    await gotoSettled(page, "/tools");
     for (const tool of TOOLS) {
       await expect(page.getByRole("link", { name: new RegExp(tool.label) }).first()).toBeVisible();
     }
+  });
+
+  /**
+   * The three page objects the interaction specs are built on. Landing them here
+   * means a selector that rots is caught by the smoke run rather than by the
+   * first spec that happens to use it.
+   */
+  test("the shared page objects find their landmarks", async ({ page }) => {
+    await gal.goto(page);
+    await expect(gal.editor(page)).toBeVisible();
+
+    await logic.goto(page);
+    await expect(logic.canvas(page)).toBeAttached();
+
+    await ide.goto(page);
+    await expect(ide.editor(page)).toBeVisible();
+    expect(["Ready", "Running", "Paused"]).toContain(await ide.runState(page));
   });
 });

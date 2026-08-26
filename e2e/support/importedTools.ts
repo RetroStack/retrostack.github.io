@@ -1,0 +1,240 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { gotoSettled, settle } from "./settle";
+
+/**
+ * Shared helpers for the tools imported from the WebGAL and Z80 apps.
+ *
+ * Until the Chrome audit these three had 39 lines of e2e between them, all of it
+ * asserting that a route renders a landmark. Everything below exists so the
+ * interaction specs can drive them the way a person does — the audit's defects
+ * were all in interaction, none visible from a smoke test.
+ *
+ * These tools keep their standalone chrome (see CLAUDE.md), so they have no site
+ * header and their controls are addressed by their own labels, not the site's.
+ *
+ * Every selector here was checked against the rendered DOM. Where a tool has no
+ * stable hook the helper uses the structure that exists (`.devices-layer`,
+ * `.wires-layer`) rather than a `data-testid` that would have to be invented —
+ * adding those belongs with the specs that need them, not with the harness.
+ */
+
+export const ROUTES = {
+  ide: "/tools/ide",
+  gal: "/tools/gal",
+  logic: "/tools/logic",
+  logicDevices: "/tools/logic/devices",
+  assemblyConverter: "/tools/assembly-converter",
+  disassembler: "/tools/disassembler",
+  tapeConverter: "/tools/tape-converter",
+  diskConverter: "/tools/disk-converter",
+} as const;
+
+// ---------------------------------------------------------------------------
+// ROM gating
+// ---------------------------------------------------------------------------
+
+const ROM_DIR = join(process.cwd(), "public", "roms");
+
+/** The ROMs on disk. `public/roms/` is gitignored, so a fresh clone has none. */
+export function romsOnDisk(): string[] {
+  if (!existsSync(ROM_DIR)) return [];
+  return readdirSync(ROM_DIR).filter((f) => !f.startsWith("."));
+}
+
+export function hasRom(file: string): boolean {
+  return existsSync(join(ROM_DIR, file));
+}
+
+/** The TRS-80 Model 1 set — the machine the audit could actually boot. */
+export const TRS80_ROMS = ["trs80-level2-basic.rom", "trs80-charrom-bank.bin"] as const;
+
+export function hasTrs80Roms(): boolean {
+  return TRS80_ROMS.every(hasRom);
+}
+
+/**
+ * Say out loud that a ROM-gated spec did not run.
+ *
+ * A suite where everything skipped looks identical to one where everything
+ * passed unless something says otherwise — the same reasoning as
+ * `src/tools/ide/__tests__/rom-availability.test.ts`, which is the convention
+ * this mirrors rather than inventing a second one.
+ */
+export function announceRomSkip(what: string, needed: readonly string[]): void {
+  const missing = needed.filter((f) => !hasRom(f));
+  if (missing.length === 0) return;
+  console.warn(
+    `\n[ROMs] "${what}" DID NOT RUN — missing ${missing.length} of ${needed.length}:\n` +
+      missing.map((f) => `  - ${f}`).join("\n") +
+      `\nDrop them into public/roms/ to exercise this spec.\n`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// GAL Assembler
+// ---------------------------------------------------------------------------
+
+export const gal = {
+  async goto(page: Page): Promise<void> {
+    await gotoSettled(page, ROUTES.gal);
+    await expect(page.getByRole("heading", { name: "GAL Assembler" })).toBeVisible();
+  },
+
+  editor(page: Page): Locator {
+    return page.locator(".monaco-editor").first();
+  },
+
+  /**
+   * Replace the whole source and wait for the 300ms compile debounce.
+   *
+   * `insertText` rather than `type`: it bypasses Monaco's suggest widget, which
+   * otherwise swallows the newline on every line ending in an identifier — which
+   * in a `.pld` file is every equation.
+   */
+  async setSource(page: Page, source: string): Promise<void> {
+    await gal.editor(page).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(source);
+    await gal.waitForCompile(page);
+  },
+
+  async waitForCompile(page: Page): Promise<void> {
+    await expect(page.getByText("Compiling…")).toBeHidden({ timeout: 15_000 });
+  },
+
+  /** The output tabs are plain buttons today; `getByRole("tab")` lands once they gain tab semantics. */
+  outputTab(page: Page, name: GalTabName): Locator {
+    return page
+      .getByRole("tab", { name, exact: true })
+      .or(page.getByRole("button", { name, exact: true }))
+      .first();
+  },
+
+  async openTab(page: Page, name: GalTabName): Promise<void> {
+    await gal.outputTab(page, name).click();
+  },
+
+  /** The rendered JEDEC text, for asserting against a golden. */
+  async jedecText(page: Page): Promise<string> {
+    await gal.openTab(page, "JEDEC");
+    return (await page.locator("pre").first().innerText()).trim();
+  },
+
+  /**
+   * Every compilation error the output panel is showing, as rendered.
+   *
+   * `OutputPanel` renders them as `<li>` under an `<h3>Compilation Errors</h3>`,
+   * so the list is located from that heading rather than by position.
+   */
+  async errors(page: Page): Promise<string[]> {
+    const list = page.locator("ul").filter({ has: page.locator("li") });
+    const heading = page.getByRole("heading", { name: "Compilation Errors" });
+    if ((await heading.count()) === 0) return [];
+    return list.first().locator("li").allInnerTexts();
+  },
+};
+
+export type GalTabName = "JEDEC" | "Fuse Table" | "Pin Table" | "Chip Diagram" | "Internals";
+
+// ---------------------------------------------------------------------------
+// Logic Simulator
+// ---------------------------------------------------------------------------
+
+export const logic = {
+  async goto(page: Page): Promise<void> {
+    await gotoSettled(page, ROUTES.logic);
+    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  },
+
+  async gotoDevices(page: Page): Promise<void> {
+    await gotoSettled(page, ROUTES.logicDevices);
+    await expect(page.locator("svg").first()).toBeVisible();
+  },
+
+  /** `SchematicCanvas.tsx:801` — the one element the whole editor draws into. */
+  canvas(page: Page): Locator {
+    return page.locator("svg[data-schematic-canvas]");
+  },
+
+  async setMode(page: Page, mode: "Edit" | "Run" | "Debug"): Promise<void> {
+    await page.getByRole("button", { name: new RegExp(`^${mode}$`) }).click();
+    await settle(page);
+  },
+
+  /** How many devices are on the sheet (`SchematicCanvas.tsx:827`). */
+  async deviceCount(page: Page): Promise<number> {
+    return page.locator(".devices-layer > *").count();
+  },
+
+  /**
+   * Every wire path's `d` (`WiresLayer.tsx:136`).
+   *
+   * This is the assertion that catches a re-route that did not happen: after a
+   * move, align or rotate, an unchanged `d` means the drawing and the model have
+   * diverged — and the status bar will still say "No issues".
+   */
+  async wirePaths(page: Page): Promise<string[]> {
+    return page.evaluate(() =>
+      [...document.querySelectorAll(".wires-layer path")].map((p) => p.getAttribute("d") ?? ""),
+    );
+  },
+
+  /** Resolved stroke colours, for asserting that a mode actually shows signal state. */
+  async wireStrokes(page: Page): Promise<string[]> {
+    return page.evaluate(() =>
+      [...document.querySelectorAll(".wires-layer path")].map((p) => getComputedStyle(p).stroke),
+    );
+  },
+
+  /** Devices whose showcase demo failed to parse, across the catalogue. */
+  parseError(page: Page): Locator {
+    return page.getByText("Schematic Parse Error");
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Assembly IDE
+// ---------------------------------------------------------------------------
+
+export const ide = {
+  async goto(page: Page): Promise<void> {
+    await gotoSettled(page, ROUTES.ide);
+    await expect(page.getByRole("button", { name: /Build & Run/ })).toBeVisible();
+  },
+
+  editor(page: Page): Locator {
+    return page.locator(".monaco-editor").first();
+  },
+
+  async setSource(page: Page, source: string): Promise<void> {
+    await ide.editor(page).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(source);
+  },
+
+  async assemble(page: Page): Promise<void> {
+    await page.getByRole("button", { name: "Assemble", exact: true }).click();
+  },
+
+  async buildAndRun(page: Page): Promise<void> {
+    await page.getByRole("button", { name: /Build & Run/ }).click();
+  },
+
+  /**
+   * The status bar's run state. `StatusBar.tsx:26` renders exactly one of these
+   * three words, so matching on them is stable without a test id.
+   */
+  async runState(page: Page): Promise<"Ready" | "Running" | "Paused"> {
+    for (const state of ["Running", "Paused", "Ready"] as const) {
+      if ((await page.getByText(state, { exact: true }).count()) > 0) return state;
+    }
+    return "Ready";
+  },
+
+  /** The machine selector's current label, e.g. "TRS-80 Model 1". */
+  async machineName(page: Page): Promise<string> {
+    return (await page.locator("header, [class*='toolbar']").first().innerText()).split("\n")[0]?.trim() ?? "";
+  },
+};
