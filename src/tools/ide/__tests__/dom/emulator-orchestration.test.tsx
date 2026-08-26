@@ -224,6 +224,81 @@ describe("keyboard shortcuts", () => {
   });
 });
 
+/**
+ * Ctrl+B from inside the editor.
+ *
+ * Monaco stops propagation of the keystrokes it recognises, and the page's
+ * shortcut handler was a bubble-phase window listener — so the tool's primary
+ * action, advertised in the status bar, the Output placeholder, the shortcuts
+ * modal and the README, did nothing from the one place the user types. Ctrl+
+ * Shift+B, F5, F10 and F11 all bubbled through fine, which is what made it look
+ * like the shortcut worked.
+ */
+describe("shortcuts reach the page from inside the editor", () => {
+  /**
+   * A stand-in for Monaco: an element that swallows keydown on the way up.
+   * Returns a dispatcher that fires from inside it.
+   */
+  function monacoLike() {
+    const host = document.createElement("div");
+    host.className = "monaco-editor";
+    document.body.appendChild(host);
+    host.addEventListener("keydown", (e) => e.stopPropagation());
+    return {
+      press: (init: KeyboardEventInit) => {
+        act(() => {
+          host.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+        });
+      },
+      cleanup: () => host.remove(),
+    };
+  }
+
+  /** The page, with a machine up and a source that assembles. */
+  async function readyPage() {
+    await renderPage();
+    await waitFor(() => expect(useActionsStore.getState().onBuildAndRun).toBeTruthy());
+    act(() => {
+      useEditorStore.getState().setSource("NOP\n");
+    });
+  }
+
+  it("assembles on Ctrl+B typed in the editor", async () => {
+    await readyPage();
+    const editor = monacoLike();
+    resetWorkerCalls();
+
+    editor.press({ key: "b", ctrlKey: true });
+
+    // Assemble loads the program into the machine without starting it.
+    expect(sequence()).toContain("loadProgram");
+    expect(sequence()).not.toContain("start");
+    editor.cleanup();
+  });
+
+  it("builds and runs on Ctrl+Shift+B typed in the editor", async () => {
+    await readyPage();
+    const editor = monacoLike();
+    resetWorkerCalls();
+
+    editor.press({ key: "B", ctrlKey: true, shiftKey: true });
+
+    expect(sequence()).toEqual(["reset", "loadProgram", "start"]);
+    editor.cleanup();
+  });
+
+  it("still works from outside the editor", async () => {
+    await readyPage();
+    resetWorkerCalls();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
+    });
+
+    expect(sequence()).toContain("loadProgram");
+  });
+});
+
 describe("action registry lifetime", () => {
   it("clears its callbacks when the page unmounts", async () => {
     // The store is a module singleton and outlives the page. Stale callbacks keep the

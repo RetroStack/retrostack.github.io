@@ -65,6 +65,16 @@ interface EditorState {
   /** False, with a toast, when the file names a machine this build does not ship. */
   openNamedSource: (name: string, source: string, machineId: string) => boolean;
   applyShare: (data: ShareData) => boolean;
+  /**
+   * Read a `#share=` payload out of the address bar and apply it.
+   *
+   * Split out of `hydrate` so it can also run on `hashchange`. Pasting a share
+   * link into a tab that already had the IDE open did nothing at all: `hydrate`
+   * runs once and returns early on `hydrated`, and nothing listened for the hash
+   * changing. A new tab worked, which is what made it look like the feature was
+   * fine.
+   */
+  applyShareFromUrl: () => boolean;
   markSaved: () => void;
   markBasicSaved: () => void;
 
@@ -171,14 +181,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   hydrate: () => {
     if (get().hydrated) return;
 
-    const share = getShareDataFromUrl();
-    if (share) {
-      // Clear the hash so a refresh does not re-apply it over later edits.
-      window.history.replaceState(null, "", window.location.pathname);
-      if (get().applyShare(share)) {
-        set({ hydrated: true });
-        return;
-      }
+    if (get().applyShareFromUrl()) {
+      set({ hydrated: true });
+      return;
     }
 
     const settings = validSettings(loadSettings());
@@ -294,6 +299,22 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       errors: [],
     });
     return true;
+  },
+
+  applyShareFromUrl: () => {
+    const share = getShareDataFromUrl();
+    if (!share) return false;
+
+    const applied = get().applyShare(share);
+
+    // Clear the hash only once the payload has actually been taken. This used to
+    // run first, so a link naming an unknown machine reported the error and then
+    // erased the evidence — the user could not read the link, correct it or
+    // share it on, and a refresh silently did nothing.
+    if (applied) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    return applied;
   },
 
   applyShare: (data) => {

@@ -14,6 +14,7 @@ import { resetStorageReports } from "@/tools/ide/lib/storage-report";
 import type { CpuType, MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 
 const SETTINGS_KEY = "retro-asm-ide:settings";
 const srcKey = (id: string) => `retro-asm-ide:source:${id}`;
@@ -250,6 +251,74 @@ describe("share links", () => {
     expect(useEditorStore.getState().source).toBe("SHARED");
     expect(useEditorStore.getState().dirty).toBe(false);
     expect(useEditorStore.getState().fileName).toBe("shared");
+  });
+
+  /**
+   * A link pasted into a tab that already has the IDE open.
+   *
+   * `hydrate` reads the hash once and returns early on `hydrated` afterwards, and
+   * nothing listened for the hash changing — so the address bar changed and the
+   * editor did not. Opening the same link in a new tab worked, which is what
+   * made it look like the feature was fine.
+   */
+  describe("applyShareFromUrl", () => {
+    /** Put a share payload in the address bar and hand back the hash. */
+    function shareHash(source: string, machineId = "c64") {
+      const url = encodeShareUrl({
+        source,
+        machineId,
+        cpu: "m6502",
+        syntax: "m6502-standard",
+      });
+      return new URL(url).hash;
+    }
+
+    afterEach(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+    });
+
+    it("applies a payload already sitting in the hash", () => {
+      window.location.hash = shareHash("FROM THE HASH");
+
+      expect(useEditorStore.getState().applyShareFromUrl()).toBe(true);
+      expect(useEditorStore.getState().source).toBe("FROM THE HASH");
+    });
+
+    it("works after hydrate has already run", () => {
+      useEditorStore.setState({ hydrated: true });
+      window.location.hash = shareHash("PASTED LATER");
+
+      expect(useEditorStore.getState().applyShareFromUrl()).toBe(true);
+      expect(useEditorStore.getState().source).toBe("PASTED LATER");
+    });
+
+    it("clears the hash once the payload has been taken", () => {
+      window.location.hash = shareHash("TAKEN");
+
+      useEditorStore.getState().applyShareFromUrl();
+
+      expect(window.location.hash).toBe("");
+    });
+
+    it("leaves a rejected link in the address bar", () => {
+      // The hash used to be cleared first, so a link naming an unknown machine
+      // reported the error and then erased the evidence: the user could not read
+      // it, correct it or pass it on, and a refresh silently did nothing.
+      const hash = shareHash("UNREACHABLE", "not-a-machine");
+      window.location.hash = hash;
+      const before = useEditorStore.getState().source;
+
+      expect(useEditorStore.getState().applyShareFromUrl()).toBe(false);
+      expect(window.location.hash).toBe(hash);
+      expect(useEditorStore.getState().source).toBe(before);
+    });
+
+    it("does nothing when there is no share in the hash", () => {
+      window.location.hash = "#something-else";
+
+      expect(useEditorStore.getState().applyShareFromUrl()).toBe(false);
+      expect(window.location.hash).toBe("#something-else");
+    });
   });
 });
 

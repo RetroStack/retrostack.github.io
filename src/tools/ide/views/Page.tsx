@@ -52,6 +52,17 @@ export function Page() {
     useEditorStore.getState().hydrate();
   }, []);
 
+  // A share link pasted into a tab that already has the IDE open. `hydrate` runs
+  // once and returns early afterwards, so without this the address bar changed
+  // and nothing else did — the link only worked in a fresh tab.
+  useEffect(() => {
+    const onHashChange = () => {
+      useEditorStore.getState().applyShareFromUrl();
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   // Auto-save
   useAutoSave();
 
@@ -411,52 +422,69 @@ export function Page() {
 
   // Keyboard shortcuts
   useEffect(() => {
+    /** Take the keystroke: the app is handling it, so nothing else should. */
+    const claim = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "B") {
-        e.preventDefault();
+        claim(e);
         handleBuildAndRun();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === "b") {
-        e.preventDefault();
+        claim(e);
         handleAssemble();
       }
       if (e.key === "F5") {
-        e.preventDefault();
+        claim(e);
         if (useEmulatorStore.getState().runState === "running") worker.send({ type: "pause" });
         else handleRun();
       }
       // Shift first, and exclusive: an if-chain matched Shift+F11 twice, so "step out"
       // also single-stepped.
       if (e.key === "F11") {
-        e.preventDefault();
+        claim(e);
         if (e.shiftKey) worker.stepOut();
         else worker.step();
       }
       if (e.key === "F10") {
-        e.preventDefault();
+        claim(e);
         worker.stepOver();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === "s" && !e.shiftKey) {
+        // Not claimed: this only suppresses the browser's save dialog, and the
+        // editor still wants the keystroke.
         e.preventDefault();
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "S") {
-        e.preventDefault();
+        claim(e);
         downloadSource(source, `${machineId}.asm`);
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "E") {
-        e.preventDefault();
+        claim(e);
         if (assemblyResult?.success && assemblyResult.binary.length > 0) {
           downloadBinary(assemblyResult.binary, `${machineId}.bin`);
         }
       }
+      // Only outside the editor: "?" is a character there, not a shortcut.
       if (e.key === "?" && !(e.target as HTMLElement)?.closest?.(".monaco-editor")) {
-        e.preventDefault();
+        claim(e);
         setShortcutsOpen(true);
       }
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    // Capture phase, and each branch claims the event.
+    //
+    // Monaco stops propagation of the keystrokes it recognises, so a bubble-phase
+    // window listener never saw Ctrl+B or Ctrl+Shift+E while the editor had
+    // focus — which is to say the tool's primary action, advertised in the
+    // status bar, the Output placeholder, the shortcuts modal and the README,
+    // did nothing from the one place the user actually types. Ctrl+Shift+B, F5,
+    // F10 and F11 were unaffected, which is what made it look intermittent.
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
   }, [handleAssemble, handleBuildAndRun, handleRun, worker, source, machineId, assemblyResult]);
 
   // Machine keyboard input forwarding (config-driven). One handler instance serves both
