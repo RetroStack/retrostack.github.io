@@ -86,17 +86,22 @@ export const IC_74LS06_DEFINITION = defineDipDevice({
     height: 300,
     schematic: {
       version: 1,
-      nextDeviceId: 5,
+      nextDeviceId: 6,
       devices: [
+        // The switch is passive: it joins its two pins, it does not drive them.
+        // With nothing on the far side the chip input floated, so the demo
+        // showed the same thing whichever way the switch was thrown.
+        { id: "D4", type: "VCC", x: 50, y: 30 },
         { id: "D0", type: "SPST_SWITCH", x: 50, y: 80 },
         { id: "D1", type: "74LS06", x: 180, y: 140 },
         { id: "D2", type: "LED", x: 90, y: 100 },
         { id: "D3", type: "PULL_UP_RESISTOR", x: 90, y: 60 },
       ],
       connections: [
-        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName: "1A" } },
+        { from: { deviceId: "D4", pinName: "OUT" }, to: { deviceId: "D0", pinName: "A" } },
+        { from: { deviceId: "D0", pinName: "B" }, to: { deviceId: "D1", pinName: "1A" } },
         { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D2", pinName: "IN" } },
-        { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D3", pinName: "OUT" } },
+        { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D3", pinName: "IO" } },
       ],
     },
   },

@@ -171,7 +171,7 @@ export const TRUTH_TABLE_INPUT_DEFINITION: DeviceDefinition = {
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "IN0" } },
         { from: { deviceId: "D1", pinName: "OUT" }, to: { deviceId: "D2", pinName: "IN1" } },
-        { from: { deviceId: "D2", pinName: "OUT" }, to: { deviceId: "D3", pinName: "IN" } },
+        { from: { deviceId: "D2", pinName: "Y" }, to: { deviceId: "D3", pinName: "IN" } },
       ],
     },
   },

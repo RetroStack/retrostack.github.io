@@ -98,7 +98,7 @@ export const IC_74LS01_DEFINITION = defineDipDevice({
         { from: { deviceId: "D0", pinName: "Q0" }, to: { deviceId: "D1", pinName: "1A" } },
         { from: { deviceId: "D0", pinName: "Q1" }, to: { deviceId: "D1", pinName: "1B" } },
         { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D2", pinName: "IN" } },
-        { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D3", pinName: "OUT" } },
+        { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D3", pinName: "IO" } },
       ],
     },
   },

@@ -122,8 +122,11 @@ export const IC_74LS375_DEFINITION = defineDipDevice({
     height: 380,
     schematic: {
       version: 1,
-      nextDeviceId: 6,
+      nextDeviceId: 7,
       devices: [
+        // The switch is passive, so G12 floated and the latch never became
+        // transparent — the one thing this demo exists to show.
+        { id: "D5", type: "VCC", x: 50, y: 230 },
         { id: "D0", type: "DIP_SWITCH", x: 50, y: 100, config: { switchCount: 2 } },
         { id: "D1", type: "SPST_SWITCH", x: 50, y: 160 },
         { id: "D2", type: "74LS375", x: 180, y: 180 },
@@ -133,7 +136,8 @@ export const IC_74LS375_DEFINITION = defineDipDevice({
       connections: [
         { from: { deviceId: "D0", pinName: "Q0" }, to: { deviceId: "D2", pinName: "1D" } },
         { from: { deviceId: "D0", pinName: "Q1" }, to: { deviceId: "D2", pinName: "2D" } },
-        { from: { deviceId: "D1", pinName: "OUT" }, to: { deviceId: "D2", pinName: "G12" } },
+        { from: { deviceId: "D5", pinName: "OUT" }, to: { deviceId: "D1", pinName: "A" } },
+        { from: { deviceId: "D1", pinName: "B" }, to: { deviceId: "D2", pinName: "G12" } },
         { from: { deviceId: "D2", pinName: "1Q" }, to: { deviceId: "D3", pinName: "IN" } },
         { from: { deviceId: "D2", pinName: "2Q" }, to: { deviceId: "D4", pinName: "IN" } },
       ],

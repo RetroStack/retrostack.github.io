@@ -99,7 +99,7 @@ exports[`74xx behaviour 74LS06 1`] = `
 [
   "meta 74LS06|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Inverter Buffers Open Collector (14-pin DIP)",
   "state U config U",
-  "showcase 74LS06 Demo|400x300|devices=4|connections=3 tests truthTable=4",
+  "showcase 74LS06 Demo|400x300|devices=5|connections=4 tests truthTable=4",
   "empty 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
   "null 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
   "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
@@ -2320,7 +2320,7 @@ exports[`74xx behaviour 74LS375 1`] = `
 [
   "meta 74LS375|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad Bistable Latch (16-pin DIP)",
   "state {q1=0,q2=0,q3=0,q4=0} config U",
-  "showcase 74LS375 Demo|400x380|devices=5|connections=5 tests sequences=2",
+  "showcase 74LS375 Demo|400x380|devices=6|connections=6 tests sequences=2",
   "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
   "null 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
   "false 0:{1Q=0,1QN=1,2Q=0,2QN=1,3Q=0,3QN=1,4Q=0,4QN=1}|{q1=0,q2=0,q3=0,q4=0}",
