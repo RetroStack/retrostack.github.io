@@ -7,6 +7,7 @@
  */
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { embedGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
 import type { PngOptions } from "./types";
 
 /**
@@ -145,17 +146,49 @@ export async function exportToPng(
     }
   }
 
-  // Convert to blob
-  return new Promise((resolve, reject) => {
+  // Convert to blob, and write the grid geometry into it.
+  //
+  // Without this the importer has to be told the scale, the grid offsets, the
+  // ink polarity and the column count by hand — seven settings, none of which
+  // it can see — and getting any of them wrong produces a plausible-looking
+  // character set rather than an error. See `pngMetadata.ts`.
+  const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error("Failed to create PNG blob"));
-        }
+      (result) => {
+        if (result) resolve(result);
+        else reject(new Error("Failed to create PNG blob"));
       },
       "image/png"
     );
   });
+
+  const withMetadata = embedGridMetadata(new Uint8Array(await blob.arrayBuffer()), {
+    charWidth,
+    charHeight,
+    columns,
+    scale,
+    gridThickness,
+    // The sheet is drawn with `foregroundColor` ink on `backgroundColor` paper,
+    // so this is what the importer's `invert` has to match.
+    lightOnDark: isLighter(foregroundColor, backgroundColor),
+    characterCount: characters.length,
+  });
+
+  // `new Uint8Array(...)` re-wraps into a plain ArrayBuffer, which is what
+  // BlobPart wants — the same dance `persistence.downloadBinary` does.
+  return new Blob([new Uint8Array(withMetadata)], { type: "image/png" });
+}
+
+/** Rough relative luminance, enough to tell ink from paper. */
+function isLighter(foreground: string, background: string): boolean {
+  return luminance(foreground) >= luminance(background);
+}
+
+function luminance(color: string): number {
+  const hex = color.replace("#", "");
+  if (hex.length !== 6) return 0;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

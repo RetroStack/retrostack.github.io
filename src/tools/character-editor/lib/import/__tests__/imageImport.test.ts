@@ -1,4 +1,6 @@
+import { embedGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
 import {
+  readImportOptionsFromPng,
   getDefaultImageImportOptions,
   isValidImageFile,
   getSupportedImageExtensions,
@@ -1218,3 +1220,100 @@ describe("imageImport", () => {
     });
   });
 });
+
+/**
+ * The settings a PNG this tool exported hands back.
+ *
+ * The audit proved the algorithm works: with seven manual corrections —
+ * `offsetX/Y = 1`, `pixelWidth/Height = 4`, `gapX/Y = 1`, `forceColumns = 16`,
+ * `forceRows = 8`, invert on — the tool's own export of the built-in TRS-80 CG
+ * 10 German round-tripped 1024/1024 bytes identical. With the defaults it
+ * produced 256 glyphs of mostly-wrong data and reported success. These pin the
+ * handshake that makes those corrections unnecessary.
+ */
+describe("readImportOptionsFromPng", () => {
+  const GRID = {
+    charWidth: 8,
+    charHeight: 8,
+    columns: 16,
+    scale: 4,
+    gridThickness: 1,
+    lightOnDark: true,
+    characterCount: 128,
+  };
+
+  function pngFile(metadata = GRID): File {
+    return new File([new Uint8Array(embedGridMetadata(minimalPng(), metadata))], "export.png", {
+      type: "image/png",
+    });
+  }
+
+  it("reproduces the seven corrections the round trip needed", async () => {
+    const options = await readImportOptionsFromPng(pngFile());
+
+    expect(options).not.toBeNull();
+    expect(options).toMatchObject({
+      offsetX: 1,
+      offsetY: 1,
+      pixelWidth: 4,
+      pixelHeight: 4,
+      gapX: 1,
+      gapY: 1,
+      forceColumns: 16,
+      forceRows: 8,
+      invert: true,
+    });
+  });
+
+  it("carries the glyph size and count", async () => {
+    const options = await readImportOptionsFromPng(pngFile());
+
+    expect(options).toMatchObject({ charWidth: 8, charHeight: 8, maxCharacters: 128 });
+  });
+
+  it("does not invert a dark-ink export", async () => {
+    const options = await readImportOptionsFromPng(pngFile({ ...GRID, lightOnDark: false }));
+
+    expect(options?.invert).toBe(false);
+  });
+
+  it("expects no gap when the export drew no grid", async () => {
+    const options = await readImportOptionsFromPng(pngFile({ ...GRID, gridThickness: 0 }));
+
+    expect(options).toMatchObject({ offsetX: 0, offsetY: 0, gapX: 0, gapY: 0 });
+  });
+
+  it("rounds the row count up for a partly-filled last row", async () => {
+    const options = await readImportOptionsFromPng(pngFile({ ...GRID, characterCount: 130 }));
+
+    expect(options?.forceRows).toBe(9);
+  });
+
+  it("returns null for an image this tool did not export", async () => {
+    // A screenshot or someone else's font sheet: the manual pickers are the
+    // only way to read it, and must keep working.
+    const plain = new File([new Uint8Array(minimalPng())], "screenshot.png", { type: "image/png" });
+
+    expect(await readImportOptionsFromPng(plain)).toBeNull();
+  });
+});
+
+/** A structurally valid PNG with a 13-byte IHDR, so chunks can be walked. */
+function minimalPng(): Uint8Array {
+  const bytes: number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const chunk = (type: string, data: number[]) => {
+    bytes.push(
+      (data.length >>> 24) & 0xff,
+      (data.length >>> 16) & 0xff,
+      (data.length >>> 8) & 0xff,
+      data.length & 0xff,
+      ...[...type].map((c) => c.charCodeAt(0)),
+      ...data,
+      0, 0, 0, 0,
+    );
+  };
+  chunk("IHDR", [0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 0]);
+  chunk("IDAT", [1, 2, 3, 4]);
+  chunk("IEND", []);
+  return new Uint8Array(bytes);
+}

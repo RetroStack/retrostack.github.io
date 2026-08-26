@@ -5,6 +5,7 @@
  */
 
 import { Character } from "@/tools/character-editor/lib/types";
+import { readGridMetadata, type PngGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
 
 /**
  * Reading order for character extraction
@@ -97,6 +98,53 @@ export interface ImageParseResult {
 /**
  * Load an image file and return its ImageData
  */
+/**
+ * Import settings taken from a PNG this tool exported, or null.
+ *
+ * The exporter writes its grid geometry into a `tEXt` chunk, so a sheet that
+ * came from here needs no settings at all. Everything else — a screenshot,
+ * someone else's font sheet — returns null and gets the manual pickers, exactly
+ * as before.
+ *
+ * Without this the round trip needed seven corrections the user has no way to
+ * know: the exporter draws white on black at 4x with 1px grid lines, and the
+ * importer assumed dark ink at 1x with no grid. Re-importing the tool's own
+ * export of a 128-glyph set produced 256 glyphs of mostly-wrong data and
+ * reported success.
+ */
+export async function readImportOptionsFromPng(file: File): Promise<ImageImportOptions | null> {
+  let metadata: PngGridMetadata | null = null;
+  try {
+    metadata = readGridMetadata(new Uint8Array(await file.arrayBuffer()));
+  } catch {
+    // Unreadable file: the caller falls back to the manual pickers, and
+    // whatever is actually wrong with it surfaces there.
+    return null;
+  }
+  if (!metadata) return null;
+
+  return {
+    ...getDefaultImageImportOptions(),
+    charWidth: metadata.charWidth,
+    charHeight: metadata.charHeight,
+    // Each glyph occupies `scale` device pixels per glyph pixel, and the grid
+    // lines sit between cells — so the first cell starts one line in, and each
+    // cell is followed by another.
+    pixelWidth: metadata.scale,
+    pixelHeight: metadata.scale,
+    offsetX: metadata.gridThickness,
+    offsetY: metadata.gridThickness,
+    gapX: metadata.gridThickness,
+    gapY: metadata.gridThickness,
+    forceColumns: metadata.columns,
+    forceRows: Math.ceil(metadata.characterCount / metadata.columns),
+    maxCharacters: metadata.characterCount,
+    // `invert` means "light pixels are on"; the exporter drew light ink on dark
+    // paper, so it has to be set for those sheets and not for the reverse.
+    invert: metadata.lightOnDark,
+  };
+}
+
 export async function loadImageData(file: File): Promise<ImageData> {
   return new Promise((resolve, reject) => {
     const img = new Image();

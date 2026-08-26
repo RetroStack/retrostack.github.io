@@ -22,6 +22,7 @@ import {
   ImageImportOptions,
   getDefaultImageImportOptions,
   loadImageData,
+  readImportOptionsFromPng,
   parseImageToCharacters,
   rotateImageData,
   isValidImageFile,
@@ -74,6 +75,8 @@ export function Page() {
 
   // Import options
   const [options, setOptions] = useState<ImageImportOptions>(getDefaultImageImportOptions());
+  /** True when the settings below came from the file rather than the pickers. */
+  const [detectedFromFile, setDetectedFromFile] = useState(false);
 
   // Step 2: Metadata state
   const [name, setName] = useState("");
@@ -162,7 +165,10 @@ export function Page() {
     () => ({
       width: options.charWidth,
       height: options.charHeight,
-      padding: "right",
+      // `left`, matching all 117 built-in sets. This said `right`, which is
+      // inert at 8 bits wide — where most sheets are — and wrong at 5x7 or 6x8,
+      // which 50 of the built-ins are.
+      padding: "left",
       bitDirection: "msb",
     }),
     [options.charWidth, options.charHeight],
@@ -223,6 +229,17 @@ export function Page() {
 
       const data = await loadImageData(selectedFile);
       setImageData(data);
+
+      // A PNG this tool exported carries the grid it was drawn with, so the
+      // round trip needs no settings. Anything else returns null and keeps the
+      // manual pickers, which is the only way to read a sheet from elsewhere.
+      const fromExport = await readImportOptionsFromPng(selectedFile);
+      if (fromExport) {
+        setOptions(fromExport);
+        setDetectedFromFile(true);
+      } else {
+        setDetectedFromFile(false);
+      }
 
       // Set default name from filename
       const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
@@ -485,6 +502,21 @@ export function Page() {
                   <div className="flex flex-col lg:flex-row gap-6">
                     {/* Left: Settings */}
                     <div className="space-y-4 lg:w-80 lg:flex-shrink-0">
+                      {/*
+                        Say when the settings came from the file.
+
+                        Otherwise a correctly-detected import is
+                        indistinguishable from a lucky one, and someone who
+                        changes a value has no way to know they have just undone
+                        the geometry the export recorded.
+                      */}
+                      {detectedFromFile && (
+                        <div className="card-retro p-3 border-retro-cyan/40 text-xs text-retro-cyan">
+                          Grid read from this PNG&apos;s own export settings. Adjust below only if
+                          the preview looks wrong.
+                        </div>
+                      )}
+
                       {/* Settings */}
                       <div className="card-retro p-4 space-y-4">
                         <div className="flex items-center justify-between">
