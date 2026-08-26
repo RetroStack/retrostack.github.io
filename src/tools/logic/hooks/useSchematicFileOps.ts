@@ -25,6 +25,7 @@ import type {
   JunctionId,
   LoadResult,
   SelectionGroup,
+  SavedSchematic,
   SelectionTarget,
   WireId,
   WireSegment,
@@ -40,6 +41,16 @@ export interface UseSchematicFileOpsReturn {
   loadSchematic: (file: File) => Promise<LoadResult>;
   /** Download the document as a circuit, or with `includeState` as a snapshot. */
   saveSchematic: (options?: { includeState?: boolean }) => void;
+  /**
+   * The whole document as a value, and the inverse.
+   *
+   * Save and Open were already a capture/restore pair; undo needs the same pair
+   * without a file in the middle, so they are named and exported rather than
+   * left inline. Using these means undo restores exactly what Open would - one
+   * definition of "the whole document", not two that can drift.
+   */
+  captureDocument: () => SavedSchematic;
+  applyDocument: (saved: SavedSchematic) => void;
 }
 
 export interface UseSchematicFileOpsDeps {
@@ -131,6 +142,43 @@ export function useSchematicFileOps({
   }, [runtime, resetDocumentState, incrementSchematicVersion]);
 
   /**
+   * Replace every document collection from a saved document.
+   *
+   * Every collection is assigned, not merged: a document that omits a section
+   * means that section is empty, not "keep whatever was on screen". Shared by
+   * Open and by undo/redo, so the two cannot disagree about what restoring
+   * means. The caller is responsible for having loaded the runtime first —
+   * Open does that before this point precisely so a bad file changes nothing.
+   */
+  const applyDocumentState = useCallback((saved: SavedSchematic) => {
+    resetDocumentState();
+
+    const posMap = new Map<DeviceId, DevicePosition>();
+    for (const [id, pos] of Object.entries(saved.positions)) {
+      posMap.set(id as DeviceId, pos);
+    }
+    setPositions(posMap);
+
+    const wireMap = new Map(saved.wires.map((wire): [WireId, WireSegment] => [wire.id, wire]));
+    setWires(wireMap);
+    const wireIdValue = nextIdFrom(wireMap.keys(), "W", saved.nextWireId);
+    setNextWireId(wireIdValue);
+    nextWireIdRef.current = wireIdValue;
+
+    const junctionMap = new Map(saved.junctions.map((junction): [JunctionId, Junction] => [junction.id, junction]));
+    replaceJunctions(junctionMap, nextIdFrom(junctionMap.keys(), "J", saved.nextJunctionId));
+
+    const decorationMap = deserializeDecorations(saved.decorations);
+    replaceDecorations(decorationMap, nextIdFrom(decorationMap.keys(), "R", saved.nextDecorationId));
+
+    const groupMap = new Map(saved.groups.map((group): [GroupId, SelectionGroup] => [group.id, group]));
+    setGroups(groupMap);
+    setNextGroupId(nextIdFrom(groupMap.keys(), "G", saved.nextGroupId));
+
+    incrementSchematicVersion();
+  }, [resetDocumentState, setPositions, setWires, setNextWireId, nextWireIdRef, replaceJunctions, replaceDecorations, setGroups, setNextGroupId, incrementSchematicVersion]);
+
+  /**
    * Open a file. The reader refuses anything it cannot load whole, and the
    * runtime is built before any editor state is touched, so a failure leaves
    * the document on screen exactly as it was. The outcome - including why a
@@ -166,36 +214,10 @@ export function useSchematicFileOps({
     }
 
     // Past this point the load cannot fail, so it is safe to replace the
-    // document wholesale. Every collection is assigned, not merged: a file
-    // that omits a section means that section is empty, not "keep whatever
-    // was on screen".
-    resetDocumentState();
-
-    const posMap = new Map<DeviceId, DevicePosition>();
-    for (const [id, pos] of Object.entries(saved.positions)) {
-      posMap.set(id as DeviceId, pos);
-    }
-    setPositions(posMap);
-
-    const wireMap = new Map(saved.wires.map((wire): [WireId, WireSegment] => [wire.id, wire]));
-    setWires(wireMap);
-    const wireIdValue = nextIdFrom(wireMap.keys(), "W", saved.nextWireId);
-    setNextWireId(wireIdValue);
-    nextWireIdRef.current = wireIdValue;
-
-    const junctionMap = new Map(saved.junctions.map((junction): [JunctionId, Junction] => [junction.id, junction]));
-    replaceJunctions(junctionMap, nextIdFrom(junctionMap.keys(), "J", saved.nextJunctionId));
-
-    const decorationMap = deserializeDecorations(saved.decorations);
-    replaceDecorations(decorationMap, nextIdFrom(decorationMap.keys(), "R", saved.nextDecorationId));
-
-    const groupMap = new Map(saved.groups.map((group): [GroupId, SelectionGroup] => [group.id, group]));
-    setGroups(groupMap);
-    setNextGroupId(nextIdFrom(groupMap.keys(), "G", saved.nextGroupId));
-
-    incrementSchematicVersion();
+    // document wholesale.
+    applyDocumentState(saved);
     return { ok: true, fileName, kind: saved.kind, migratedFrom };
-  }, [runtime, resetDocumentState, setPositions, setWires, setNextWireId, nextWireIdRef, replaceJunctions, replaceDecorations, setGroups, setNextGroupId, incrementSchematicVersion]);
+  }, [runtime, applyDocumentState]);
 
   /**
    * Download the document. By default it is a circuit: the runtime is saved
@@ -203,9 +225,10 @@ export function useSchematicFileOps({
    * snapshot that also carries every device's pin values, internal state and
    * the tick count, and opening it resumes where it was saved.
    */
-  const saveSchematic = useCallback((options?: { includeState?: boolean }) => {
+  /** The current document as a value. `includeState` also captures runtime state. */
+  const captureDocument = useCallback((options?: { includeState?: boolean }): SavedSchematic => {
     const includeState = options?.includeState ?? false;
-    const saved = buildSavedSchematic({
+    return buildSavedSchematic({
       kind: includeState ? "snapshot" : "circuit",
       runtime: runtime.runtime.serialize({ includeState }),
       positions,
@@ -218,13 +241,32 @@ export function useSchematicFileOps({
       nextDecorationId,
       nextGroupId,
     });
+  }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId]);
 
+  /**
+   * Put a captured document back, runtime included.
+   *
+   * Undo has to restore the circuit as well as the drawing: a step that removed
+   * a device changed what the runtime holds, and rebuilding only the editor
+   * state would leave a schematic whose picture and simulation disagreed.
+   */
+  const applyDocument = useCallback((saved: SavedSchematic) => {
+    runtime.loadRuntime(saved.runtime);
+    applyDocumentState(saved);
+  }, [runtime, applyDocumentState]);
+
+  const saveSchematic = useCallback((options?: { includeState?: boolean }) => {
+    const includeState = options?.includeState ?? false;
+    const saved = captureDocument({ includeState });
     const json = JSON.stringify(saved, null, 2);
     triggerDownload(
       new Blob([json], { type: "application/json" }),
       includeState ? "schematic-snapshot.json" : "schematic.json"
     );
-  }, [runtime, positions, wires, nextWireId, junctions, nextJunctionId, decorations, nextDecorationId, groups, nextGroupId]);
+  }, [captureDocument]);
 
-  return useMemo<UseSchematicFileOpsReturn>(() => ({ newSchematic, loadSchematic, saveSchematic }), [newSchematic, loadSchematic, saveSchematic]);
+  return useMemo<UseSchematicFileOpsReturn>(
+    () => ({ newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument }),
+    [newSchematic, loadSchematic, saveSchematic, captureDocument, applyDocument],
+  );
 }

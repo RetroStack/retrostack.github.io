@@ -93,11 +93,21 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
 
       {/* Schematic */}
       <div style={{ padding: hideHeader ? 0 : 8, flex: hideHeader ? 1 : "none", minHeight: 0 }}>
+        {/*
+          The catalogue opens its demos running, not in edit mode.
+
+          Two reasons. The captions describe a running circuit - "Both inputs are
+          connected to VCC, so the LED lights" - and in edit mode the LED is dark,
+          so the page contradicted itself until the reader thought to press Run.
+          And edit mode exposed the file toolbar: clicking New Schematic emptied
+          the demo (4 devices to 0), recoverable only by re-picking the device
+          from the dropdown, on a page nobody expects to be able to break.
+        */}
         <LogicSchematicLoader
           schematicJson={schematicJson}
           width={hideHeader ? "100%" : showcase.width}
           height={hideHeader ? "100%" : showcase.height}
-          initialMode="edit"
+          initialMode="run"
         />
       </div>
     </div>

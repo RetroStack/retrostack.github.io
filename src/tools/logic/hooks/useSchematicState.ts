@@ -48,6 +48,7 @@ import { useAlignment, type UseAlignmentReturn } from "@/tools/logic/hooks/useAl
 import { useSelectionTransforms, type UseSelectionTransformsReturn } from "@/tools/logic/hooks/useSelectionTransforms";
 import { useBezierPointEditing, type UseBezierPointEditingReturn } from "@/tools/logic/hooks/useBezierPointEditing";
 import { useSchematicFileOps, type UseSchematicFileOpsReturn } from "@/tools/logic/hooks/useSchematicFileOps";
+import { useSchematicHistory, type UseSchematicHistoryReturn } from "@/tools/logic/hooks/useSchematicHistory";
 import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
 import {
   generateWireId,
@@ -180,7 +181,10 @@ export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" 
 export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
 export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">;
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
-export type SchematicFileSlice = Pick<UseSchematicStateReturn, "newSchematic" | "loadSchematic" | "saveSchematic" | "notice" | "showNotice" | "dismissNotice">;
+export type SchematicFileSlice = Pick<
+  UseSchematicStateReturn,
+  "newSchematic" | "loadSchematic" | "saveSchematic" | "notice" | "showNotice" | "dismissNotice"
+> & Pick<UseSchematicHistoryReturn, "undo" | "redo" | "canUndo" | "canRedo">;
 
 export interface SchematicSlices {
   mode: SchematicModeSlice;
@@ -1202,14 +1206,50 @@ export function useSchematicState(
     [deleteSelected, duplicateSelected, alignment, selectionTransforms, createGroup, ungroupSelected]
   );
 
+  /**
+   * A value that changes whenever the drawing does.
+   *
+   * Everything undo has to be able to restore is in here. Positions carry their
+   * transform so a rotate registers, and wires carry their points so a re-route
+   * does — a size-only signature would have missed exactly the operations that
+   * made undo worth adding. Junction, group and decoration identity is enough:
+   * their contents only change through operations that also touch one of the
+   * collections above, or through `schematicVersion`.
+   */
+  const documentSignature = useMemo(
+    () =>
+      JSON.stringify([
+        schematicVersion,
+        [...positions].map(([id, p]) => [id, p.x, p.y, p.transform ?? null]),
+        [...wires].map(([id, w]) => [id, w.points]),
+        [...junctions.keys()],
+        [...decorations].map(([id, d]) => [id, d]),
+        [...groups.keys()],
+      ]),
+    [schematicVersion, positions, wires, junctions, decorations, groups],
+  );
+
+  const history = useSchematicHistory({
+    captureDocument: fileOps.captureDocument,
+    applyDocument: fileOps.applyDocument,
+    signature: documentSignature,
+    // Editing only. Running a simulation changes device state constantly and
+    // none of it belongs on an undo stack.
+    enabled: mode === "edit",
+  });
+
   const fileSlice = useMemo<SchematicFileSlice>(
     () => ({
       ...fileOps,
       notice,
       showNotice,
       dismissNotice,
+      undo: history.undo,
+      redo: history.redo,
+      canUndo: history.canUndo,
+      canRedo: history.canRedo,
     }),
-    [fileOps, notice, showNotice, dismissNotice]
+    [fileOps, notice, showNotice, dismissNotice, history]
   );
 
   const slices = useMemo<SchematicSlices>(

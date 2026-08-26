@@ -108,7 +108,8 @@ function LogicSchematicContent({
   const { selection } = useSchematicSelection();
   const { startDevicePlacement, lastAddedDeviceType } = useSchematicInteraction();
   const { deleteSelected } = useSchematicActions();
-  const { newSchematic, loadSchematic, saveSchematic, notice, showNotice, dismissNotice } = useSchematicFile();
+  const { newSchematic, loadSchematic, saveSchematic, notice, showNotice, dismissNotice, undo, redo, canUndo, canRedo } =
+    useSchematicFile();
 
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -246,11 +247,24 @@ function LogicSchematicContent({
         e.preventDefault();
         requestLoadSchematic();
       }
+
+      // Undo and redo. Ctrl/Cmd+Z, with Ctrl/Cmd+Shift+Z and Ctrl+Y both
+      // redoing — the first is the Mac convention, the second the Windows one,
+      // and there is no reason to make the user find out which this is.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && mode === "edit") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+      if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "y" && mode === "edit") {
+        e.preventDefault();
+        redo();
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic]);
+  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic, undo, redo]);
 
   return (
     <div
@@ -284,6 +298,10 @@ function LogicSchematicContent({
         onSaveSchematic={handleSaveSchematic}
         onSaveSnapshot={handleSaveSnapshot}
         onExport={handleExport}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
       />
 
       <NoticeBanner notice={notice} onDismiss={dismissNotice} />
