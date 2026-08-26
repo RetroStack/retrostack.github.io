@@ -9,6 +9,7 @@ import {
   rollHeight,
   rollWidth,
   rowToX,
+  rollScrollTop,
   scrollToPitch,
   xToRow,
   yToPitch,
@@ -195,5 +196,51 @@ describe("scrollToPitch", () => {
   it("never scrolls past either end of the keyboard", () => {
     expect(scrollToPitch(0, SCALE)).toBe(SCALE.visiblePitches - 1);
     expect(scrollToPitch(127, SCALE)).toBe(127);
+  });
+});
+
+/**
+ * `SCALE` draws 24 keys at 10px, so the roll is 240px tall. A 100px viewport
+ * therefore has 140px of travel, which is the same shape as the real thing: five
+ * octaves rendered into a pane about half as tall.
+ */
+describe("rollScrollTop", () => {
+  const VIEWPORT = 100;
+
+  it("centres a pattern's notes in the viewport", () => {
+    // Pitch 60 spans y 120-130, so its middle is 125 and the view starts at 75.
+    expect(rollScrollTop([60], SCALE, VIEWPORT)).toBe(75);
+  });
+
+  it("centres the span when the notes are spread out", () => {
+    // 66 tops at y 60, 54 bottoms at y 190: middle 125, same answer.
+    expect(rollScrollTop([66, 60, 54], SCALE, VIEWPORT)).toBe(75);
+    expect(rollScrollTop([54, 66], SCALE, VIEWPORT)).toBe(75);
+  });
+
+  it("does not scroll past the top of the keyboard", () => {
+    expect(rollScrollTop([72], SCALE, VIEWPORT)).toBe(0);
+  });
+
+  it("does not scroll past the bottom", () => {
+    expect(rollScrollTop([49], SCALE, VIEWPORT)).toBe(240 - VIEWPORT);
+  });
+
+  it("leaves the scroll alone when there is nothing to aim at", () => {
+    expect(rollScrollTop([], SCALE, VIEWPORT)).toBeNull();
+  });
+
+  it("leaves the scroll alone before the pane has been measured", () => {
+    // A ref read on the first paint can legitimately be zero-height.
+    expect(rollScrollTop([60], SCALE, 0)).toBeNull();
+  });
+
+  it("never returns a position the container could not scroll to", () => {
+    for (const pitch of [0, 30, 49, 60, 72, 100, 127]) {
+      const top = rollScrollTop([pitch], SCALE, VIEWPORT);
+      if (top === null) continue;
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top).toBeLessThanOrEqual(240 - VIEWPORT);
+    }
   });
 });

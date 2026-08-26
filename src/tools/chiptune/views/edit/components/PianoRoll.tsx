@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import {
   rollHeight,
+  rollScrollTop,
   rollWidth,
   rowToX,
   type PianoRollScale,
@@ -106,8 +107,30 @@ export function PianoRoll({
     [song, clipStartRow, pattern.lengthRows],
   );
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Open a pattern showing its notes.
+   *
+   * Keyed on the pattern rather than its contents, so this runs when a clip is
+   * opened and not every time a note is drawn — scrolling out from under someone
+   * mid-edit would be worse than the problem it solves.
+   */
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const top = rollScrollTop(
+      pattern.notes.map((note) => note.pitch),
+      scale,
+      element.clientHeight,
+    );
+    if (top !== null) element.scrollTop = top;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see the note above
+  }, [pattern.id, scale.keyHeight, scale.topPitch, scale.visiblePitches]);
+
   return (
-    <div className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
+    <div ref={scrollRef} className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
       <div className="sticky left-0 z-20">
         <PianoKeys scale={scale} onAudition={readOnly ? undefined : onAudition} />
       </div>

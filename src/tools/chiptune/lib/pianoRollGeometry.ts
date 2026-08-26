@@ -74,6 +74,39 @@ export function bottomPitch(scale: PianoRollScale): number {
   return scale.topPitch - scale.visiblePitches + 1;
 }
 
+/**
+ * Where to scroll the roll so a pattern's notes are the part you can see.
+ *
+ * The roll draws `visiblePitches` keys — five octaves, 600px at the default key
+ * height — into a pane about half that tall, and a scroll container starts at
+ * the top. So opening a clip showed the two highest octaves, which is where
+ * almost nothing is ever written, and the notes sat below the fold. Centring
+ * their own span is what makes a clip open on its music.
+ *
+ * Returns null when there is nothing to aim at, so the caller can leave the
+ * scroll position alone rather than jumping to the top.
+ */
+export function rollScrollTop(
+  pitches: readonly number[],
+  scale: PianoRollScale,
+  viewportHeight: number,
+): number | null {
+  if (pitches.length === 0 || viewportHeight <= 0 || scale.keyHeight <= 0) return null;
+
+  let lowest = pitches[0];
+  let highest = pitches[0];
+  for (const pitch of pitches) {
+    if (pitch < lowest) lowest = pitch;
+    if (pitch > highest) highest = pitch;
+  }
+
+  // `pitchToY` gives a key's top edge and higher pitches sit higher, so the span
+  // runs from the highest note's top to the lowest note's bottom.
+  const middle = (pitchToY(highest, scale) + pitchToY(lowest, scale) + scale.keyHeight) / 2;
+  const furthest = Math.max(0, rollHeight(scale) - viewportHeight);
+  return Math.max(0, Math.min(furthest, Math.round(middle - viewportHeight / 2)));
+}
+
 export interface NoteRect {
   x: number;
   y: number;
