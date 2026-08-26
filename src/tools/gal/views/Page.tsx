@@ -105,13 +105,13 @@ export function Page() {
   return (
     <main className="gal-root force-dark h-screen flex flex-col bg-gray-950 text-gray-100">
       {/* Header */}
-      <header className="flex items-center justify-between px-4 py-2 bg-gray-900 border-b border-gray-800">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 bg-gray-900 border-b border-gray-800">
         <div className="flex items-center gap-4">
           <h1 className="text-lg font-bold text-blue-400">GAL Assembler</h1>
           <span className="text-sm text-gray-500">RetroStack</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -146,10 +146,18 @@ export function Page() {
         </div>
       </header>
 
-      {/* Main content - split pane */}
-      <div className="flex-1 flex min-h-0">
+      {/*
+        Main content - split pane.
+
+        Stacked below `lg`, side by side above it. The hard 50/50 gave each pane
+        195px on a 390px screen: source lines were truncated mid-token
+        (`wordWrap` is off), every `*L…` fuse line was cut (`whitespace-pre`),
+        and the Examples button measured at x = -56. The page had no breakpoints
+        anywhere.
+      */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Editor pane */}
-        <div className="w-1/2 flex flex-col border-r border-gray-800">
+        <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-800 min-h-0">
           <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
             Source Code (*.pld)
           </div>
@@ -164,7 +172,7 @@ export function Page() {
         </div>
 
         {/* Output pane */}
-        <div className="w-1/2 flex flex-col">
+        <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col min-h-0">
           <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
             Output
           </div>
@@ -175,7 +183,7 @@ export function Page() {
       </div>
 
       {/* Footer */}
-      <footer className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500 flex items-center justify-between">
+      <footer className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span>
           GAL Assembler - TypeScript GAL compiler based on{' '}
           <a

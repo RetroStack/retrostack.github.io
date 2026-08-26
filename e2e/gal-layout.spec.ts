@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gal } from "./support/importedTools";
-import { expectScrollableToEnd, PHONE } from "./support/layout";
+import { expectNoHorizontalOverflow, expectScrollableToEnd, PHONE } from "./support/layout";
 
 /**
  * The GAL Assembler's five output tabs were unreachable on a phone.
@@ -47,5 +47,87 @@ test.describe("GAL output tabs", () => {
     const strip = gal.tabStrip(page);
     await expect(strip.getByText("Compiled")).toBeVisible();
     await expect(strip.getByText("Compiling...")).toBeHidden();
+  });
+});
+
+/**
+ * The 50/50 split was unusable below about 1080px.
+ *
+ * `views/Page.tsx` had no breakpoints at all, so each pane got half the screen
+ * whatever the screen was. At 390px that is 195px each: source lines truncated
+ * mid-token (`wordWrap` is off), every `*L…` fuse line cut (`whitespace-pre`),
+ * and the Examples button laid out at x = -56 — off the left edge of its own
+ * page.
+ */
+test.describe("GAL panes on a small screen", () => {
+  test.use({ viewport: PHONE });
+
+  test("stacks the editor above the output instead of splitting the width", async ({ page }) => {
+    await gal.goto(page);
+
+    const panes = await page.evaluate(() => {
+      const split = document.querySelector(".flex-1.flex");
+      return [...(split?.children ?? [])].map((child) =>
+        Math.round(child.getBoundingClientRect().width),
+      );
+    });
+
+    expect(panes).toHaveLength(2);
+    // Both panes take the full width, so neither is a 195px sliver.
+    for (const width of panes) expect(width).toBeGreaterThan(300);
+  });
+
+  test("does not scroll sideways", async ({ page }) => {
+    await gal.goto(page);
+    await expectNoHorizontalOverflow(page, `GAL assembler at ${PHONE.width}px`);
+  });
+
+  test("keeps the Examples button on screen", async ({ page }) => {
+    await gal.goto(page);
+
+    const box = await page.getByRole("button", { name: /examples/i }).first().boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width + 1);
+  });
+});
+
+/**
+ * The output pane blanked on every keystroke.
+ *
+ * `OutputPanel.renderContent` returned its loading state whenever `isCompiling`,
+ * unmounting the whole content area — and `ChipInternalsViewer` gates its
+ * fit-to-view on a ref that dies with the component, so its zoom dropped back to
+ * the fitted default on every character typed. Panning around the chip while
+ * editing was impossible.
+ */
+test.describe("GAL output during a recompile", () => {
+  test("keeps the Internals view's zoom across an edit", async ({ page }) => {
+    await gal.goto(page);
+    await gal.waitForCompile(page);
+
+    await page.getByRole("button", { name: /internals/i }).first().click();
+    const diagram = page.locator("[data-gal-tabs] ~ * svg").first();
+    await expect(diagram).toBeVisible();
+
+    // Zoom away from the fitted default, so a remount is detectable.
+    const zoomIn = page.getByRole("button", { name: /zoom in|^\+$/i }).first();
+    await zoomIn.click();
+    await zoomIn.click();
+    const zoomed = await page.locator("text=/\\d+%/").first().textContent();
+
+    // Edit the source. Asserted after the compile settles rather than during
+    // it: catching the mid-compile instant is a race, whereas a viewer that was
+    // unmounted and rebuilt has refitted and lost this zoom for good.
+    const source = await page.evaluate(() => {
+      const monaco = (window as unknown as {
+        monaco: { editor: { getModels(): { getValue(): string }[] } };
+      }).monaco;
+      return monaco.editor.getModels()[0].getValue();
+    });
+    await gal.setSource(page, `${source}\n`);
+    await expect(diagram).toBeVisible();
+
+    expect(await page.locator("text=/\\d+%/").first().textContent()).toBe(zoomed);
   });
 });

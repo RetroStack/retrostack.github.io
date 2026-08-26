@@ -79,7 +79,16 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
    * Render tab content.
    */
   const renderContent = () => {
-    if (isCompiling) {
+    // The previous result stays on screen while a recompile runs.
+    //
+    // Returning the loading state here unconditionally unmounted the whole
+    // content area on every keystroke, and `ChipInternalsViewer` gates its
+    // fit-to-view on a ref that dies with the component — so its zoom dropped
+    // from 169% back to 86% each time a character was typed, and panning around
+    // the chip while editing was impossible. The tab strip already says
+    // "Compiling..." while it runs, so nothing is hidden by leaving the last
+    // result up.
+    if (isCompiling && !result) {
       return renderLoading();
     }
 

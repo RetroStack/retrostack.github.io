@@ -65,8 +65,16 @@ export function Examples({ onSelectExample }: ExamplesProps) {
             onClick={() => setIsOpen(false)}
           />
 
-          {/* Dropdown */}
-          <div className="absolute top-full left-0 mt-1 w-72 bg-gray-800 rounded-lg shadow-xl z-20 overflow-hidden">
+          {/*
+            Dropdown, right-aligned and capped to the viewport.
+
+            `left-0 w-72` put a 288px panel wherever the button happened to sit,
+            which on a phone ran the device badges off the right edge. Anchoring
+            to the button's right edge keeps it on screen for a control that
+            lives in the header's right-hand cluster, and `max-w-[calc(100vw-2rem)]`
+            covers the case where 288px is wider than the screen.
+          */}
+          <div className="absolute top-full right-0 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-gray-800 rounded-lg shadow-xl z-20 overflow-hidden">
             {EXAMPLES.map((example) => (
               <button
                 key={example.name}
