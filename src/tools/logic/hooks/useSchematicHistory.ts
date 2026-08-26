@@ -77,6 +77,9 @@ export function useSchematicHistory({
   const present = useRef<SavedSchematic | null>(null);
   const presentSignature = useRef(signature);
 
+  /** The signature of a change waiting out the settle window, if any. */
+  const pendingSignature = useRef<string | null>(null);
+
   /**
    * Set while undo/redo is applying, so the resulting signature change is not
    * mistaken for a fresh edit and pushed back onto the stack.
@@ -87,10 +90,15 @@ export function useSchematicHistory({
   // has to re-render when a step becomes available.
   const [depth, setDepth] = useState({ past: 0, future: 0 });
 
+  // Updated in an effect rather than during render: writing a ref while
+  // rendering is not safe under concurrent rendering. Both are only ever called
+  // from an event handler or a timer, which is after the effect has run.
   const captureRef = useRef(captureDocument);
-  captureRef.current = captureDocument;
   const applyRef = useRef(applyDocument);
-  applyRef.current = applyDocument;
+  useEffect(() => {
+    captureRef.current = captureDocument;
+    applyRef.current = applyDocument;
+  });
 
   // Seed the present with the document as first rendered, so the very first
   // edit has something to go back to.
@@ -103,6 +111,28 @@ export function useSchematicHistory({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Turn the change that is waiting out the settle window into a real step.
+   *
+   * Called by the timer, and by undo/redo before they touch the stacks — an
+   * uncommitted change is still the user's most recent edit and has to be
+   * reversible like any other.
+   */
+  const commitPending = useCallback(() => {
+    if (pendingSignature.current === null) return;
+    if (pendingSignature.current === presentSignature.current) return;
+
+    if (present.current !== null) {
+      past.current = [...past.current, present.current].slice(-MAX_HISTORY);
+    }
+    present.current = captureRef.current();
+    presentSignature.current = pendingSignature.current;
+    pendingSignature.current = null;
+    // A new edit invalidates anything that was undone.
+    future.current = [];
+    setDepth({ past: past.current.length, future: 0 });
+  }, []);
+
   useEffect(() => {
     if (!enabled) return;
     if (signature === presentSignature.current) return;
@@ -112,30 +142,27 @@ export function useSchematicHistory({
       // recording a step.
       applying.current = false;
       presentSignature.current = signature;
+      pendingSignature.current = null;
       return;
     }
 
-    const timer = setTimeout(() => {
-      if (present.current !== null) {
-        past.current = [...past.current, present.current].slice(-MAX_HISTORY);
-      }
-      present.current = captureRef.current();
-      presentSignature.current = signature;
-      // A new edit invalidates anything that was undone.
-      future.current = [];
-      setDepth({ past: past.current.length, future: 0 });
-    }, SETTLE_MS);
-
+    pendingSignature.current = signature;
+    const timer = setTimeout(commitPending, SETTLE_MS);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, enabled]);
 
   const undo = useCallback(() => {
+    // Commit anything still inside the settle window first.
+    //
+    // Without this, undoing quickly after an edit skipped it: `present` still
+    // held the state from *before* that edit, so popping `past` went back two
+    // steps at once — place a device, paste, undo, and both were gone.
+    commitPending();
+
     const previous = past.current[past.current.length - 1];
     if (previous === undefined) return;
 
-    // Capture live rather than trusting `present`: a change still inside the
-    // settle window has not been committed, and dropping it would make undo
-    // lose the user's most recent edit rather than reverse it.
     future.current = [captureRef.current(), ...future.current].slice(0, MAX_HISTORY);
     past.current = past.current.slice(0, -1);
 
@@ -143,9 +170,14 @@ export function useSchematicHistory({
     present.current = previous;
     applyRef.current(previous);
     setDepth({ past: past.current.length, future: future.current.length });
-  }, []);
+  }, [commitPending]);
 
   const redo = useCallback(() => {
+    // Redo cannot meaningfully follow an uncommitted edit — that edit clears the
+    // future — but committing first keeps the two paths identical rather than
+    // relying on that being true.
+    commitPending();
+
     const next = future.current[0];
     if (next === undefined) return;
 
@@ -156,12 +188,13 @@ export function useSchematicHistory({
     present.current = next;
     applyRef.current(next);
     setDepth({ past: past.current.length, future: future.current.length });
-  }, []);
+  }, [commitPending]);
 
   const reset = useCallback(() => {
     past.current = [];
     future.current = [];
     present.current = captureRef.current();
+    pendingSignature.current = null;
     setDepth({ past: 0, future: 0 });
   }, []);
 

@@ -49,6 +49,7 @@ import { useSelectionTransforms, type UseSelectionTransformsReturn } from "@/too
 import { useBezierPointEditing, type UseBezierPointEditingReturn } from "@/tools/logic/hooks/useBezierPointEditing";
 import { useSchematicFileOps, type UseSchematicFileOpsReturn } from "@/tools/logic/hooks/useSchematicFileOps";
 import { useSchematicHistory, type UseSchematicHistoryReturn } from "@/tools/logic/hooks/useSchematicHistory";
+import { useSchematicClipboard, type UseSchematicClipboardReturn } from "@/tools/logic/hooks/useSchematicClipboard";
 import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
 import {
   generateWireId,
@@ -179,7 +180,8 @@ export type SchematicRuntimeSlice = Pick<UseSchematicStateReturn, "runtime" | "s
 export type SchematicDocumentSlice = Pick<UseSchematicStateReturn, "positions" | "setDevicePosition" | "getDeviceTransform" | "setDeviceTransform" | "wires" | "addWire" | "removeWire" | "updateWire" | "updateWirePoints" | "nextWireId" | "junctions" | "nextJunctionId" | "addJunction" | "removeJunction" | "deleteJunction" | "addWireToJunction" | "removeWireFromJunction" | "createJunctionOnWire" | "getJunctionAtPoint" | "rebuildConnectionsForJunction" | "getWiresConnectedToDevice" | "autoConnectWiresToDevice" | "decorations" | "nextDecorationId" | "addDecoration" | "removeDecoration" | "updateDecoration" | "updateDecorationStyle" | "bringDecorationToFront" | "sendDecorationToBack" | "bringDecorationForward" | "sendDecorationBackward" | "defaultDecorationStyle" | "setDefaultDecorationStyle" | "groups" | "getGroupForItem" | "addBezierPoint" | "removeBezierPoint">;
 export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" | "setSelection" | "clearSelection" | "addToSelection" | "removeFromSelection" | "toggleDeviceSelection" | "isDeviceSelected" | "isDecorationSelected" | "highlightedPin" | "setHighlightedPin" | "highlightedConnection" | "setHighlightedConnection">;
 export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
-export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">;
+export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">
+  & Pick<UseSchematicClipboardReturn, "copy" | "cut" | "paste" | "canPaste">;
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
 export type SchematicFileSlice = Pick<
   UseSchematicStateReturn,
@@ -1194,6 +1196,21 @@ export function useSchematicState(
     [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
   );
 
+  const clipboard = useSchematicClipboard({
+    selection,
+    setSelection,
+    positions,
+    decorations,
+    getDevice: (id) => runtime.runtime.getDevice(id),
+    addDevice: runtime.addDevice,
+    setConfig: runtime.setConfig,
+    setPinConfig: (id, pin, value) => runtime.setPinConfig(id, pin, value as never),
+    setDevicePosition,
+    setDeviceTransform,
+    addDecoration,
+    deleteSelected,
+  });
+
   const actionsSlice = useMemo<SchematicActionsSlice>(
     () => ({
       deleteSelected,
@@ -1202,8 +1219,12 @@ export function useSchematicState(
       ...selectionTransforms,
       createGroup,
       ungroupSelected,
+      copy: clipboard.copy,
+      cut: clipboard.cut,
+      paste: clipboard.paste,
+      canPaste: clipboard.canPaste,
     }),
-    [deleteSelected, duplicateSelected, alignment, selectionTransforms, createGroup, ungroupSelected]
+    [deleteSelected, duplicateSelected, alignment, selectionTransforms, createGroup, ungroupSelected, clipboard]
   );
 
   /**

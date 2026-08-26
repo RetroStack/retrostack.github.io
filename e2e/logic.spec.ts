@@ -14,6 +14,15 @@ import { logic } from "./support/importedTools";
  * doc-comment prose — no implementation at all.
  */
 
+/**
+ * The history's settle window, plus a margin.
+ *
+ * `useSchematicHistory` waits this long for the document to hold still before
+ * recording a step, so a drag becomes one undo step rather than one per pointer
+ * move. Tests that need two separate steps have to respect it.
+ */
+const SETTLE_MS = 500;
+
 /** Place a device from the catalogue at a point on the canvas. */
 async function placeDevice(page: import("@playwright/test").Page, type: string, dx: number, dy: number) {
   await page.getByRole("button", { name: "Add Device" }).click();
@@ -81,6 +90,65 @@ test.describe("Logic editor history", () => {
     await placeDevice(page, "OR", 400, 300);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
     await expect(redo).toBeDisabled();
+  });
+});
+
+/**
+ * The clipboard holds values, not ids, so copying something and then deleting it
+ * still pastes. An id-based clipboard — the obvious implementation, reusing the
+ * existing `duplicateSelected` — would silently do nothing in that case.
+ */
+test.describe("Logic editor clipboard", () => {
+  test("copy and paste a device", async ({ page }) => {
+    await logic.goto(page);
+    await placeDevice(page, "AND", 300, 220);
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
+
+    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => logic.deviceCount(page)).toBe(2);
+
+    // Each paste offsets from the last, so repeats do not land on each other.
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => logic.deviceCount(page)).toBe(3);
+  });
+
+  test("cut removes the original and paste brings it back", async ({ page }) => {
+    await logic.goto(page);
+    await placeDevice(page, "AND", 300, 220);
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
+
+    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect.poll(() => logic.deviceCount(page)).toBe(0);
+
+    // This is the case an id-based clipboard would fail: the original is gone.
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
+  });
+
+  test("a paste can be undone", async ({ page }) => {
+    await logic.goto(page);
+    await placeDevice(page, "AND", 300, 220);
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
+
+    // Let the place become its own history step before pasting.
+    //
+    // The history coalesces changes that land inside its settle window, which is
+    // what turns a drag into one undo step instead of a hundred. The trade is
+    // that two deliberate actions performed inside that window also merge — so
+    // this waits, the way a person clicking two different controls would.
+    await page.waitForTimeout(SETTLE_MS);
+
+    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => logic.deviceCount(page)).toBe(2);
+
+    await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
   });
 });
 

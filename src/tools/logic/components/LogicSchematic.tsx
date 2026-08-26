@@ -107,7 +107,7 @@ function LogicSchematicContent({
   const { mode } = useSchematicMode();
   const { selection } = useSchematicSelection();
   const { startDevicePlacement, lastAddedDeviceType } = useSchematicInteraction();
-  const { deleteSelected } = useSchematicActions();
+  const { deleteSelected, copy, cut, paste } = useSchematicActions();
   const { newSchematic, loadSchematic, saveSchematic, notice, showNotice, dismissNotice, undo, redo, canUndo, canRedo } =
     useSchematicFile();
 
@@ -176,7 +176,10 @@ function LogicSchematicContent({
   /**
    * Both ways of opening a file go through here, so the warning cannot be
    * present on one and missing on the other. Opening replaces the whole
-   * schematic and there is no undo.
+   * schematic; since the history watches the document rather than being called
+   * at each mutation, an Open now lands on the undo stack like any other change,
+   * so Ctrl+Z brings the previous schematic back. The confirm stays because
+   * discovering that by accident is not a pleasant way to learn it.
    */
   const requestLoadSchematic = useCallback(() => {
     if (confirm("Open a schematic? All unsaved changes will be lost.")) {
@@ -260,11 +263,27 @@ function LogicSchematicContent({
         e.preventDefault();
         redo();
       }
+
+      // Clipboard. Guarded on `isTyping` above, so these do not steal the
+      // browser's own copy/paste from the search box or a text property.
+      if ((e.ctrlKey || e.metaKey) && mode === "edit") {
+        const key = e.key.toLowerCase();
+        if (key === "c" && selection) {
+          e.preventDefault();
+          copy();
+        } else if (key === "x" && selection) {
+          e.preventDefault();
+          cut();
+        } else if (key === "v") {
+          e.preventDefault();
+          paste();
+        }
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic, undo, redo]);
+  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic, undo, redo, copy, cut, paste]);
 
   return (
     <div
