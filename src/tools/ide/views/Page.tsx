@@ -40,6 +40,10 @@ export function Page() {
   const [lowercaseMod, setLowercaseMod] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const romLoadAttempted = useRef(false);
+  // The last machine that came up with every required ROM present, so cancelling
+  // the ROM dialog has somewhere to go back to. Seeded from the machine that is
+  // already loaded, which is the one the user was using before the switch.
+  const lastGoodMachine = useRef<MachineConfig | null>(null);
 
   // Read persisted state back BEFORE auto-save is registered. Effect order alone is not
   // the guarantee — the store's `hydrated` flag is — but registering hydrate first means
@@ -121,6 +125,31 @@ export function Page() {
           .addToast(`ROM loading failed: ${e instanceof Error ? e.message : String(e)}`, "error");
       });
   }, [missingRoms, machineConfig, worker]);
+
+  // Remember the last machine that came up complete. This is what "Cancel" in the
+  // ROM dialog returns to, so a user who wandered into a ROM-gated machine lands
+  // back on a working one rather than on a machine that cannot boot.
+  useEffect(() => {
+    if (machineConfig && dialogMissing.length === 0) {
+      lastGoodMachine.current = machineConfig;
+    }
+  }, [machineConfig, dialogMissing]);
+
+  /**
+   * Leave a machine whose ROMs are not available.
+   *
+   * The dialog is dismissed either way — that is the point, it used to have no
+   * exit at all. Reverting the machine on top of that matters because `machineId`
+   * is persisted: without it, the next page load re-selects the ROM-gated machine
+   * and puts the dialog straight back up.
+   */
+  const handleRomDialogCancel = useCallback(() => {
+    setDialogMissing([]);
+    const previous = lastGoodMachine.current;
+    if (previous && previous.id !== machineId) {
+      useEditorStore.getState().switchMachine(previous.id, previous.cpu, previous.defaultSyntax);
+    }
+  }, [machineId]);
 
   /**
    * Assemble (or compile) the current buffer and push the result into the worker.
@@ -509,6 +538,7 @@ export function Page() {
           config={machineConfig}
           missingRoms={dialogMissing}
           onRomLoaded={handleRomUploaded}
+          onCancel={handleRomDialogCancel}
         />
       )}
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useState, useEffect } from "react";
 import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
 import { hasUserRom, saveUserRom, clearUserRom } from "@/tools/ide/lib/rom-loader";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
@@ -11,6 +12,16 @@ interface RomUploadDialogProps {
   config: MachineConfig;
   missingRoms: string[];
   onRomLoaded: (componentId: string, data: Uint8Array) => void;
+  /**
+   * Leave without supplying the ROMs.
+   *
+   * Seven of the fifteen shipped machines have a required ROM that is in no
+   * repository, so this dialog is the first thing most machine switches hit. It
+   * used to have no way out at all when something was missing: its only Close
+   * button was rendered inside `{!hasMissing && …}`, and the machine choice is
+   * persisted, so a reload brought it straight back.
+   */
+  onCancel?: () => void;
 }
 
 type RomStatus = "loaded" | "missing" | "custom";
@@ -27,6 +38,7 @@ export default function RomUploadDialog({
   config,
   missingRoms,
   onRomLoaded,
+  onCancel,
 }: RomUploadDialogProps) {
   const [romSlots, setRomSlots] = useState<RomSlotInfo[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -113,6 +125,30 @@ export default function RomUploadDialog({
   const hasMissing = missingRoms.length > 0;
   const slotsToShow = showAll ? romSlots : romSlots.filter((s) => s.status === "missing");
 
+  // `dismiss` is what every exit route funnels through: the button, Escape and a
+  // backdrop click. When nothing is missing this is the old "Close" behaviour;
+  // when something is, the owner reverts the machine choice so a reload does not
+  // land straight back here.
+  const dismiss = useCallback(() => {
+    if (hasMissing) onCancel?.();
+    else setShowAll(false);
+  }, [hasMissing, onCancel]);
+
+  // Declared before the early return so the hook order is stable.
+  const dialogRef = useFocusTrap<HTMLDivElement>({ isActive: hasMissing || showAll });
+
+  useEffect(() => {
+    if (!hasMissing && !showAll) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        dismiss();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hasMissing, showAll, dismiss]);
+
   if (!hasMissing && !showAll) return null;
 
   const statusLabel = (status: RomStatus) => {
@@ -125,6 +161,11 @@ export default function RomUploadDialog({
 
   return (
     <div
+      // A click that starts and ends on the backdrop dismisses; one that merely
+      // ends there (a drag out of a text field) does not.
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) dismiss();
+      }}
       style={{
         position: "fixed",
         inset: 0,
@@ -136,6 +177,10 @@ export default function RomUploadDialog({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rom-dialog-title"
         style={{
           background: "#1a1a2e",
           border: "1px solid #2a2a4a",
@@ -147,6 +192,7 @@ export default function RomUploadDialog({
         }}
       >
         <h2
+          id="rom-dialog-title"
           style={{
             margin: "0 0 8px 0",
             fontSize: 18,
@@ -243,22 +289,25 @@ export default function RomUploadDialog({
           })}
         </div>
 
-        {!hasMissing && (
-          <button
-            onClick={() => setShowAll(false)}
-            style={{
-              marginTop: 16,
-              padding: "6px 16px",
-              background: "#2a2a4a",
-              border: "1px solid #3a3a5a",
-              borderRadius: 6,
-              color: "#ccc",
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            Close
-          </button>
+        <button
+          onClick={dismiss}
+          style={{
+            marginTop: 16,
+            padding: "6px 16px",
+            background: "#2a2a4a",
+            border: "1px solid #3a3a5a",
+            borderRadius: 6,
+            color: "#ccc",
+            fontSize: 13,
+            cursor: "pointer",
+          }}
+        >
+          {hasMissing ? "Cancel" : "Close"}
+        </button>
+        {hasMissing && (
+          <p style={{ margin: "8px 0 0 0", fontSize: 12, color: "#777" }}>
+            Cancelling returns to the previous machine.
+          </p>
         )}
       </div>
     </div>
