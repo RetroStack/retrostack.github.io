@@ -89,14 +89,27 @@ export const gal = {
   /**
    * Replace the whole source and wait for the 300ms compile debounce.
    *
-   * `insertText` rather than `type`: it bypasses Monaco's suggest widget, which
-   * otherwise swallows the newline on every line ending in an identifier — which
-   * in a `.pld` file is every equation.
+   * Goes through Monaco's model rather than simulated typing. Setting up a
+   * fixture by typing is unreliable — click-to-focus does not always land in
+   * Monaco's hidden input, and any suggest widget that opens mid-fixture edits
+   * the text being staged. `setValue` still fires the model's change event, so
+   * React sees it exactly as it would a real edit.
+   *
+   * Tests that are *about* typing must use real keystrokes; this is for arranging
+   * the state they start from.
    */
   async setSource(page: Page, source: string): Promise<void> {
-    await gal.editor(page).click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText(source);
+    await expect(gal.editor(page)).toBeVisible();
+    await page.waitForFunction(() => {
+      const m = (window as unknown as { monaco?: { editor: { getModels(): unknown[] } } }).monaco;
+      return !!m && m.editor.getModels().length > 0;
+    });
+    await page.evaluate((src) => {
+      const monaco = (window as unknown as {
+        monaco: { editor: { getModels(): { setValue(v: string): void }[] } };
+      }).monaco;
+      monaco.editor.getModels()[0].setValue(src);
+    }, source);
     await gal.waitForCompile(page);
   },
 
@@ -115,6 +128,60 @@ export const gal = {
   /** The scrollable output tab strip. */
   tabStrip(page: Page): Locator {
     return page.locator("[data-gal-tabs]");
+  },
+
+  /** The editor's full text, read from Monaco's model rather than the viewport. */
+  async text(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const monaco = (window as unknown as {
+        monaco: { editor: { getModels(): { getValue(): string }[] } };
+      }).monaco;
+      return monaco.editor.getModels()[0]?.getValue() ?? "";
+    });
+  },
+
+  /**
+   * Put the caret at the end of the document and focus the editor.
+   *
+   * Not `ControlOrMeta+End`: on macOS that resolves to Meta+End, which Monaco
+   * does not bind to end-of-file, so the caret silently stays where it was and
+   * the subsequent typing lands in the middle of the source.
+   */
+  async caretToEnd(page: Page): Promise<void> {
+    await gal.editor(page).click();
+    await page.evaluate(() => {
+      const monaco = (window as unknown as {
+        monaco: {
+          editor: {
+            getEditors(): {
+              getModel(): { getLineCount(): number; getLineMaxColumn(n: number): number };
+              setPosition(p: { lineNumber: number; column: number }): void;
+              focus(): void;
+            }[];
+          };
+        };
+      }).monaco;
+      const editor = monaco.editor.getEditors()[0];
+      const model = editor.getModel();
+      const line = model.getLineCount();
+      editor.setPosition({ lineNumber: line, column: model.getLineMaxColumn(line) });
+      editor.focus();
+    });
+  },
+
+  /** Whether Monaco's suggestion popup is currently showing. */
+  async suggestOpen(page: Page): Promise<boolean> {
+    return page.evaluate(() => {
+      const w = document.querySelector(".suggest-widget");
+      return !!(w && w.classList.contains("visible"));
+    });
+  },
+
+  /** Load one of the built-in example designs by name. */
+  async loadExample(page: Page, name: RegExp): Promise<void> {
+    await page.getByRole("button", { name: /Examples/i }).click();
+    await page.getByText(name).first().click();
+    await gal.waitForCompile(page);
   },
 
   /** The output tabs are plain buttons today; `getByRole("tab")` lands once they gain tab semantics. */

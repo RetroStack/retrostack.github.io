@@ -122,7 +122,15 @@ export function CodeEditor({
             strings: false,
           },
           suggestOnTriggerCharacters: true,
-          acceptSuggestionOnEnter: 'on',
+          // Tab accepts a suggestion; Enter always inserts a newline.
+          //
+          // With 'on', Enter accepted whatever the suggest widget had highlighted
+          // instead of breaking the line - and because every equation in a .pld
+          // file ends in an identifier, the widget was open essentially all the
+          // time. Typing `Q0.R = C` and pressing Enter on a design that declares
+          // a `Clear` pin produced `Q0.R = Clear` and no new line: the editor
+          // silently rewrote a finished expression and swallowed the keystroke.
+          acceptSuggestionOnEnter: 'off',
           folding: false,
           glyphMargin: true,
           lineDecorationsWidth: 10,
