@@ -21,7 +21,7 @@
  */
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Header } from "./views/Header";
 import { Footer } from "./views/Footer";
 import { ResponsiveToolbar, ToolbarItem } from "@/core/components/ResponsiveToolbar";
@@ -160,6 +160,37 @@ export function ToolContent({
   const isSmallScreen = useIsSmallScreen();
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
+  /**
+   * How much room the fixed bottom bar actually takes.
+   *
+   * The content used to reserve a hard `pb-14` — 56px — while the bar holds the
+   * tab row *and* `smallScreenFooter`, which is the history slider all three
+   * editors enable. Measured on a phone that came to 114px, so 58px of the
+   * content was permanently underneath it: a third of Chiptune's piano roll
+   * viewport, with `elementFromPoint` returning the tab bar and taps there
+   * doing nothing. Even with no footer the tab row alone is 72px, so the
+   * padding under-reserved on every small-screen tool.
+   *
+   * Measured rather than derived: the bar's height depends on what a tool puts
+   * in the footer, and on the safe-area inset, which varies by device.
+   */
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const [bottomBarHeight, setBottomBarHeight] = useState(56);
+
+  useEffect(() => {
+    const element = bottomBarRef.current;
+    if (!element) return;
+
+    // `offsetHeight`, not `contentRect`: the bar has a top border and safe-area
+    // padding, and both occupy space the content must clear.
+    const measure = () => setBottomBarHeight(element.offsetHeight);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [isSmallScreen, smallScreenFooter]);
+
   // Legacy single sidebar support
   const effectiveLeftSidebar = leftSidebar ?? (sidebarPosition === "left" ? sidebar : undefined);
   const effectiveRightSidebar = rightSidebar ?? (sidebarPosition === "right" ? sidebar : undefined);
@@ -196,15 +227,18 @@ export function ToolContent({
           className={`
             flex-1 overflow-auto
             flex items-center justify-center
-            pb-14
             ${className}
           `}
+          style={{ paddingBottom: bottomBarHeight }}
         >
           {children}
         </div>
 
         {/* Bottom Tab Bar */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-retro-navy border-t border-retro-grid/50 safe-bottom">
+        <div
+          ref={bottomBarRef}
+          className="fixed bottom-0 left-0 right-0 z-30 bg-retro-navy border-t border-retro-grid/50 safe-bottom"
+        >
           <div className="flex justify-around py-2 px-4">
             {effectiveLeftSidebar && leftSidebarCollapsible && (
               <button
