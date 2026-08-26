@@ -8,6 +8,7 @@
  */
 
 import { useState, type ReactNode } from "react";
+import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 
@@ -19,6 +20,13 @@ export interface IconButtonProps {
   destructive?: boolean;
   isActive?: boolean;
   tooltipPosition?: TooltipPosition;
+  /**
+   * Edge length in pixels.
+   *
+   * Left unset it follows the pointer: 40px with a mouse, 44px on a touch
+   * screen, which is the minimum a finger can reliably hit. Pass a number only
+   * where a specific size is wanted regardless.
+   */
   size?: number;
   /**
    * Accessible name.
@@ -44,10 +52,12 @@ export function IconButton({
   destructive,
   isActive,
   tooltipPosition = "left",
-  size = 40,
+  size,
   ariaLabel,
 }: IconButtonProps) {
   const [showTooltip, setShowTooltip] = useState(false);
+  const isTouch = useIsTouchScreen();
+  const edge = size ?? (isTouch ? 44 : 40);
 
   const getBackgroundColor = () => {
     if (disabled) return "#1e293b";
@@ -123,8 +133,8 @@ export function IconButton({
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         style={{
-          width: size,
-          height: size,
+          width: edge,
+          height: edge,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

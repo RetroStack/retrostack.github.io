@@ -160,13 +160,20 @@ export function Page() {
         backgroundColor: "#0a0a14",
       }}
     >
-      {/* Header with dropdown selector */}
+      {/*
+        Header with dropdown selector.
+
+        `flexWrap` and a minimum-width of zero on the description: this was a
+        single non-wrapping row, so on a phone the caption and the catalogue link
+        pushed 66px past the right edge and took the page with them.
+      */}
       <div
         style={{
           padding: "16px 24px",
           borderBottom: "1px solid #333",
           backgroundColor: "#1a1a2e",
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 16,
           flexShrink: 0,
@@ -187,7 +194,9 @@ export function Page() {
             border: "1px solid #444",
             borderRadius: 6,
             cursor: "pointer",
-            minWidth: 200,
+            minWidth: 0,
+            flex: "1 1 200px",
+            maxWidth: "100%",
           }}
         >
           {Array.from(groupedOptions.entries()).map(([category, options]) => (
@@ -202,7 +211,7 @@ export function Page() {
         </select>
 
         {selectedDevice && (
-          <span style={{ color: "#888", fontSize: 14 }}>
+          <span style={{ color: "#888", fontSize: 14, minWidth: 0, flex: "1 1 240px" }}>
             {selectedDevice.showcase.description}
           </span>
         )}

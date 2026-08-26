@@ -73,3 +73,54 @@ test.describe("Logic Simulator layout", () => {
     await expect(page.getByText("Properties")).toBeVisible();
   });
 });
+
+/**
+ * The device showcase page overflowed on a phone.
+ *
+ * `views/devices/Page.tsx` laid its title, device picker, caption and catalogue
+ * link out in a single non-wrapping flex row, so at 390px the caption and the
+ * link pushed 66px past the right edge and took the page with them.
+ */
+test.describe("Logic device showcase layout", () => {
+  test("does not scroll sideways on a phone", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await logic.gotoDevices(page);
+    await expectNoHorizontalOverflow(page, `logic device showcase at ${PHONE.width}px`);
+  });
+
+  test("keeps the device picker on screen", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await logic.gotoDevices(page);
+
+    const box = await page.locator("select").first().boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width + 1);
+  });
+});
+
+/**
+ * Toolbar buttons on a touch screen.
+ *
+ * The rails are icon strips, and 40px squares are below the size a finger can
+ * reliably hit. `IconButton` now follows the pointer: 40px with a mouse, 44px on
+ * a coarse pointer.
+ */
+test.describe("Logic toolbar touch targets", () => {
+  test("are at least 44px on a touch screen", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "only meaningful with a coarse pointer");
+
+    await logic.goto(page);
+
+    const sizes = await page.evaluate(() =>
+      [...document.querySelectorAll("button[title]")]
+        .map((b) => b.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.width < 60 && Math.abs(r.width - r.height) < 2)
+        .map((r) => Math.round(r.width)),
+    );
+
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(44);
+  });
+});
+
