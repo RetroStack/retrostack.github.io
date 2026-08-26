@@ -55,3 +55,47 @@ test.describe("GAL editor", () => {
     await expect.poll(async () => (await gal.text(page)).includes("Q0.R = Clear")).toBe(true);
   });
 });
+
+const MINIMAL_PLD = [
+  "GAL16V8",
+  "FIXTURE",
+  "",
+  "A B C D E F G H I GND",
+  "J K L M N O P Q Y VCC",
+  "",
+  "Y = A * B",
+  "",
+].join("\n");
+
+/**
+ * The tool had no memory and no way in. Reloading silently replaced whatever the
+ * user had written with the first built-in example — nothing was ever written to
+ * localStorage — and there were zero file inputs on the route, so a `.pld` on
+ * disk could only be pasted. Export existed, which made the round trip one-way.
+ */
+test.describe("GAL source persistence", () => {
+  test("restores the source after a reload", async ({ page }) => {
+    await gal.goto(page);
+    await gal.setSource(page, MINIMAL_PLD.replace("FIXTURE", "PERSISTED"));
+
+    await page.reload();
+    await expect(gal.editor(page)).toBeVisible();
+
+    await expect.poll(async () => (await gal.text(page)).includes("PERSISTED")).toBe(true);
+  });
+
+  test("opens a .pld file", async ({ page }) => {
+    await gal.goto(page);
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "fixture.pld",
+      mimeType: "text/plain",
+      buffer: Buffer.from(MINIMAL_PLD.replace("FIXTURE", "OPENED")),
+    });
+
+    await expect.poll(async () => (await gal.text(page)).includes("OPENED")).toBe(true);
+    await gal.waitForCompile(page);
+    // A file that opens but does not compile would be a half-working import.
+    await expect(gal.tabStrip(page).getByText("Compiled")).toBeVisible();
+  });
+});

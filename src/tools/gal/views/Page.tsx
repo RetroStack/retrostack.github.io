@@ -11,19 +11,70 @@ import '@/tools/gal/styles/gal.css';
  * - Output panel with JEDEC, fuse matrix, and chip visualization
  */
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { CodeEditor } from '@/tools/gal/components/Editor/CodeEditor';
 import { OutputPanel } from '@/tools/gal/components/Output/OutputPanel';
 import { Examples } from '@/tools/gal/components/Sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
+import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { EXAMPLES } from '@/tools/gal/lib/examples';
 
 // Default to first example
 const DEFAULT_CODE = EXAMPLES[0].code;
 
+/**
+ * The source from the previous visit, or the first built-in example.
+ *
+ * Read lazily during the first render rather than in an effect. An effect would
+ * mean setting state synchronously on mount, which cascades a second render and
+ * is what the react-hooks rule warns about; it would also show the default for
+ * one frame before swapping. Safe against hydration here because Monaco renders
+ * a loading placeholder on the server, so the source never reaches prerendered
+ * HTML and there is nothing for the client to disagree with.
+ */
+function readStoredSource(): string {
+  if (typeof window === 'undefined') return DEFAULT_CODE;
+  try {
+    const saved = window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE);
+    return saved !== null && saved !== '' ? saved : DEFAULT_CODE;
+  } catch {
+    // A restricted context (private mode, blocked storage) just means the
+    // default example, which is what happened every time before this.
+    return DEFAULT_CODE;
+  }
+}
+
 export function Page() {
-  const [source, setSource] = useState(DEFAULT_CODE);
+  const [source, setSource] = useState(readStoredSource);
   const { result, isCompiling } = useCompiler(source, { debounceMs: 300 });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /** Persist on every change. */
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, source);
+    } catch {
+      // Quota or a blocked store. Losing persistence is not worth interrupting
+      // an edit for, and the source is still in the editor.
+    }
+  }, [source]);
+
+  /** Open a `.pld` file. Export existed; there was no way back in. */
+  const handleOpenFile = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset first so choosing the same file twice in a row still fires.
+    event.target.value = '';
+    if (!file) return;
+    try {
+      setSource(await file.text());
+    } catch {
+      // Unreadable file: leave the editor as it was rather than blanking it.
+    }
+  }, []);
 
   /**
    * Extract pin names for autocomplete.
@@ -61,10 +112,25 @@ export function Page() {
         </div>
 
         <div className="flex items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pld,.PLD,text/plain"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleOpenFile}
+            className="px-3 py-1.5 text-sm rounded border border-gray-700 text-gray-300 hover:bg-white/10 transition-colors"
+          >
+            Open .pld
+          </button>
+
           <Examples onSelectExample={handleSelectExample} />
 
           <a
-            href="https://github.com"
+            href="https://github.com/RetroStack/retrostack.github.io"
             target="_blank"
             rel="noopener noreferrer"
             className="text-gray-400 hover:text-gray-200 transition-colors"

@@ -130,13 +130,18 @@ export const gal = {
     return page.locator("[data-gal-tabs]");
   },
 
-  /** The editor's full text, read from Monaco's model rather than the viewport. */
+  /**
+   * The editor's full text, read from Monaco's model rather than the viewport.
+   *
+   * Returns "" until Monaco has loaded, so it is safe inside an `expect.poll`
+   * that starts before the editor is ready.
+   */
   async text(page: Page): Promise<string> {
     return page.evaluate(() => {
       const monaco = (window as unknown as {
-        monaco: { editor: { getModels(): { getValue(): string }[] } };
+        monaco?: { editor: { getModels(): { getValue(): string }[] } };
       }).monaco;
-      return monaco.editor.getModels()[0]?.getValue() ?? "";
+      return monaco?.editor.getModels()[0]?.getValue() ?? "";
     });
   },
 
