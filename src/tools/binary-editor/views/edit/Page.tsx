@@ -259,6 +259,21 @@ export function Page() {
     [editor],
   );
 
+  /**
+   * Commit one byte typed into the hex grid.
+   *
+   * The grid reports a single value; `overwrite` takes a byte range, so this is
+   * the adapter between them. It is not a straight prop pass - wiring
+   * `editor.overwrite` directly does not typecheck, which is part of why this
+   * was never connected: `overwrite` had no caller anywhere outside its own hook.
+   */
+  const handleByteEdit = useCallback(
+    (offset: number, value: number) => {
+      editor.overwrite(offset, new Uint8Array([value]), `Edit byte at 0x${offset.toString(16).toUpperCase()}`);
+    },
+    [editor],
+  );
+
   // Handle file open
   const handleOpenFile = useCallback(async () => {
     const input = window.document.createElement("input");
@@ -707,6 +722,13 @@ export function Page() {
               cursorOffset={editor.cursorOffset}
               onSelectionChange={editor.setSelection}
               onCursorChange={editor.setCursorOffset}
+              onByteEdit={handleByteEdit}
+              // The grid has always built a highlight map from these and the page
+              // has never passed them, so a search reported its matches in the
+              // sidebar while the grid showed none of them.
+              searchMatches={search.results?.matches}
+              currentMatchIndex={search.currentIndex}
+              regions={editor.document.regions}
             />
           </div>
         ) : (

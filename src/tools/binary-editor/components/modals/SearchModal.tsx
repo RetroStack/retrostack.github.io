@@ -138,12 +138,25 @@ export function SearchModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg" ariaLabel="Search">
+    // Enter runs the search through Modal's own `confirmOnEnter`, not through a
+    // nested <form>. The form used to wrap this content, and pressing Enter in
+    // the pattern field closed the dialog without searching while logging
+    // "Form submission canceled because the form is not connected" — the modal
+    // renders through a portal, so the implicit submit fired against a form the
+    // browser no longer considered part of the document.
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      ariaLabel="Search"
+      confirmOnEnter
+      onConfirm={handleSubmit}
+    >
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Find in File</h2>
       </ModalHeader>
 
-      <form onSubmit={handleSubmit}>
+      <>
         <ModalContent>
           {/* Search Type Selection */}
           <div className="mb-4">
@@ -242,7 +255,7 @@ export function SearchModal({
           confirmLabel={isSearching ? "Searching..." : "Find All"}
           confirmDisabled={!isValidPattern || isSearching}
         />
-      </form>
+      </>
     </Modal>
   );
 }

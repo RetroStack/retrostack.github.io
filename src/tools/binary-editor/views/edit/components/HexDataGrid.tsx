@@ -41,8 +41,16 @@ export interface HexDataGridProps {
   onSelectionChange: (selection: ByteSelection | null) => void;
   /** Called when cursor moves */
   onCursorChange: (offset: number) => void;
-  /** Called when a byte is edited */
-  onByteEdit?: (offset: number, value: number) => void;
+  /**
+   * Called when a byte is committed in the grid.
+   *
+   * Required, deliberately. This was optional, and the one production call site
+   * did not pass it - so every edit funnelled into `onByteEdit?.()`, the optional
+   * chaining swallowed it, and the grid looked like it was editing (the input
+   * opened, the cursor advanced) while writing nothing. Making it required turns
+   * that into a compile error instead of silence.
+   */
+  onByteEdit: (offset: number, value: number) => void;
   /** Called when user scrolls */
   onScroll?: (scrollTop: number) => void;
   /** Additional class name */
@@ -181,7 +189,7 @@ export const HexDataGrid = memo(function HexDataGrid({
   // Handle cell edit
   const handleCellEdit = useCallback(
     (offset: number, value: number) => {
-      onByteEdit?.(offset, value);
+      onByteEdit(offset, value);
       setEditingOffset(null);
 
       // Move cursor to next byte

@@ -25,9 +25,9 @@ export const TIPS_CATEGORIES: TipCategory[] = [
     tips: [
       {
         id: "click-edit",
-        title: "Click to Edit",
+        title: "Editing a Byte",
         description:
-          "Click any byte in the hex view to start editing. The cursor highlights the selected byte. Type hexadecimal digits (0-9, A-F) to modify the value. Press Enter to confirm or Escape to cancel.",
+          "Click a byte in the hex view to select it — the cursor highlights it. Double-click, or press Enter or F2, to start editing. Type hexadecimal digits (0-9, A-F) to set the value, then press Enter to confirm or Escape to cancel.",
       },
       {
         id: "nibble-editing",

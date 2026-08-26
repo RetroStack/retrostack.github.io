@@ -42,7 +42,15 @@ function scrollerOf(container: HTMLElement): HTMLElement {
 const data = ramp(BYTE_COUNT);
 const noop = () => {};
 
-function Grid({ cursorOffset, onCursorChange = noop }: { cursorOffset: number; onCursorChange?: (offset: number) => void }) {
+function Grid({
+  cursorOffset,
+  onCursorChange = noop,
+  onByteEdit = noop,
+}: {
+  cursorOffset: number;
+  onCursorChange?: (offset: number) => void;
+  onByteEdit?: (offset: number, value: number) => void;
+}) {
   return (
     <HexDataGrid
       data={data}
@@ -51,6 +59,7 @@ function Grid({ cursorOffset, onCursorChange = noop }: { cursorOffset: number; o
       cursorOffset={cursorOffset}
       onSelectionChange={noop}
       onCursorChange={onCursorChange}
+      onByteEdit={onByteEdit}
     />
   );
 }
@@ -109,5 +118,61 @@ describe("HexDataGrid virtual scrolling", () => {
 
     expect(scroller.scrollTop).toBe(SCROLL_TOP_AT_END);
     expect(isRendered(container, LAST_OFFSET)).toBe(true);
+  });
+});
+
+/**
+ * The grid reported every edit into `onByteEdit?.()`, and the edit page did not
+ * pass the handler — so the optional chaining swallowed it. The input opened and
+ * the cursor advanced, which made it look like editing worked, while the bytes
+ * never changed and no undo entry was pushed. `onByteEdit` is required now, so
+ * the omission is a compile error; these cover the runtime half.
+ */
+describe("HexDataGrid byte editing", () => {
+  /** The `<input>` a cell swaps in while it is being edited. */
+  function editorInput(container: HTMLElement): HTMLInputElement | null {
+    return container.querySelector("input");
+  }
+
+  it("reports a committed byte to onByteEdit", () => {
+    const onByteEdit = jest.fn();
+    const { container } = render(<Grid cursorOffset={3} onByteEdit={onByteEdit} />);
+
+    const cell = container.querySelector('[data-offset="3"]')!;
+    fireEvent.doubleClick(cell);
+
+    const input = editorInput(container);
+    expect(input).not.toBeNull();
+
+    // Two hex digits auto-commit, which is the documented gesture.
+    fireEvent.change(input!, { target: { value: "AB" } });
+
+    expect(onByteEdit).toHaveBeenCalledWith(3, 0xab);
+  });
+
+  it("enters edit mode from the keyboard as the tips overlay describes", () => {
+    const onByteEdit = jest.fn();
+    const { container } = render(<Grid cursorOffset={5} onByteEdit={onByteEdit} />);
+
+    fireEvent.keyDown(scrollerOf(container), { key: "Enter" });
+
+    const input = editorInput(container);
+    expect(input).not.toBeNull();
+
+    fireEvent.change(input!, { target: { value: "7F" } });
+
+    expect(onByteEdit).toHaveBeenCalledWith(5, 0x7f);
+  });
+
+  it("does not report anything for a single click", () => {
+    const onByteEdit = jest.fn();
+    const { container } = render(<Grid cursorOffset={0} onByteEdit={onByteEdit} />);
+
+    fireEvent.click(container.querySelector('[data-offset="2"]')!);
+
+    // A click selects; it does not open the editor. The tips overlay used to
+    // claim otherwise, which is fixed alongside this.
+    expect(editorInput(container)).toBeNull();
+    expect(onByteEdit).not.toHaveBeenCalled();
   });
 });
