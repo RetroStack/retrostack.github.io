@@ -22,7 +22,10 @@ import type { CompilerError } from './types';
  */
 export const ERROR_MESSAGES: Record<number, string> = {
   // File structure errors (1-10)
-  1: 'Line 1: type of GAL expected (GAL16V8, GAL20V8, GAL22V10, or GAL20RA10)',
+  // No "Line 1:" prefix here. Every renderer already prints the line — the
+  // output panel and the Monaco marker both use `error.line` — so carrying one
+  // in the message produced "Line 4: Line 1: type of GAL expected".
+  1: 'type of GAL expected (GAL16V8, GAL20V8, GAL22V10, or GAL20RA10)',
   2: 'Unexpected end of file',
   3: 'Pin name expected after "/"',
   4: 'Maximum length of pin name is 8 characters',

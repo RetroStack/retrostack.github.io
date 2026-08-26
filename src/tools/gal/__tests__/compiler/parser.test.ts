@@ -84,3 +84,99 @@ describe("parseEquations recovery", () => {
     expect(compileInChild(EXAMPLES[0].code)).toEqual({ success: true });
   });
 });
+
+/**
+ * Where an error says it is.
+ *
+ * Every one of these reported a line the reader could not act on. Monaco places
+ * its squiggle from `error.line`/`error.column`, so a wrong line is not just
+ * cosmetic — the marker lands somewhere else in the file, or off the end of it.
+ */
+describe("error positions", () => {
+  it("reports a misplaced GND on the line it is written, not at its pin number", () => {
+    // Pin 10 should be GND. Name it something else and the pin declaration on
+    // line 4 is what is wrong.
+    const source = EXAMPLES[0].code.replace("J  GND", "J  L");
+    const errors = errorsOf(compileInChild(source));
+
+    expect(errors.map((e) => e.code)).toEqual([8]);
+    // Line 4, not "line 10" — which is the pin number this used to pass through.
+    expect(errors[0].line).toBe(4);
+  });
+
+  it("reports a missing clock on the equation that needs one", () => {
+    const example = EXAMPLES.find((e) => e.galType === "GAL20RA10")!;
+    const lines = example.code.split("\n");
+    const clockLine = lines.findIndex((l) => l.startsWith("Y1.CLK"));
+    const registeredLine = lines.findIndex((l) => l.startsWith("Y1.R"));
+
+    // Drop the clock definition for Y1, keeping everything else.
+    lines.splice(clockLine, 1);
+    const errors = errorsOf(compileInChild(lines.join("\n")));
+
+    expect(errors.map((e) => e.code)).toEqual([41]);
+    expect(errors[0].message).toContain("pin 23");
+    // `registeredLine` is a 0-based index into the *original* lines, and the
+    // removed clock line comes after it, so it is still the right 1-based line.
+    expect(errors[0].line).toBe(registeredLine + 1);
+    expect(errors[0].line).toBeGreaterThan(0);
+  });
+
+  it("does not print the line twice", () => {
+    // Message 1 used to carry its own "Line 1:" prefix while every renderer
+    // prepends `error.line`, giving "Line 4: Line 1: type of GAL expected".
+    const errors = errorsOf(compileInChild("NOTAGAL\nsig\n"));
+
+    expect(errors[0].code).toBe(1);
+    expect(errors[0].message).not.toMatch(/^Line/);
+  });
+});
+
+/**
+ * How many errors one mistake is worth.
+ *
+ * The pin-declaration loop runs once per pin on the device, and its fallback
+ * branch neither consumed a token nor stopped, so a single problem was reported
+ * over and over — 23 times for a file containing nothing but a GAL type.
+ */
+describe("error volume", () => {
+  it("reports a truncated file once, as end of file", () => {
+    const errors = errorsOf(compileInChild("GAL16V8\n"));
+
+    expect(errors.map((e) => e.code)).toEqual([2]);
+  });
+
+  it("reports one bad pin name once, not once per remaining pin", () => {
+    const source = EXAMPLES[0].code.replace("B  C   D", "B  ?   D");
+    const errors = errorsOf(compileInChild(source));
+
+    // The lexer rejects '?' before the parser ever sees it; either way the
+    // point is that one bad character does not scale with the pin count.
+    expect(errors.length).toBeLessThanOrEqual(2);
+  });
+});
+
+/**
+ * A first line that is not a GAL type.
+ *
+ * Lexer errors end the pipeline before `parseGalType` runs, so gibberish on line
+ * 1 produced a list of "Unexpected character" notes and never said the one thing
+ * that mattered: line 1 has to name the device.
+ */
+describe("missing GAL type", () => {
+  it("says a GAL type was expected even when line 1 does not tokenize", () => {
+    const errors = errorsOf(compileInChild("!!!! @@@@\nsig\n"));
+
+    expect(errors.map((e) => e.code)).toContain(1);
+    expect(errors[0].code).toBe(1);
+    expect(errors[0].line).toBe(1);
+  });
+
+  it("stays quiet about the GAL type when line 1 declares one", () => {
+    // An illegal character further down must report only itself.
+    const source = EXAMPLES[0].code.replace(" W = A * B * C", " W = A ?? B");
+    const errors = errorsOf(compileInChild(source));
+
+    expect(errors.map((e) => e.code)).not.toContain(1);
+  });
+});

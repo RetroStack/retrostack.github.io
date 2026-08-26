@@ -50,9 +50,12 @@ import type {
   CompilationResult,
   CompileResult,
   CompileFailure,
+  CompilerError,
   PinInfo,
   GalType,
+  Token,
 } from './types';
+import { createError } from './errors';
 import { tokenize } from './lexer';
 import { parse } from './parser';
 import { analyze } from './analyzer';
@@ -69,6 +72,21 @@ export * from './types';
  * @param source - The GAL source code to compile
  * @returns CompilationResult - either success with JEDEC data or failure with errors
  */
+/**
+ * The "type of GAL expected" error, when the tokens do not open with one.
+ *
+ * Lexer errors end the pipeline, so a first line of gibberish never reached
+ * `parseGalType` and the reader got a list of "Unexpected character" notes
+ * without ever being told the one thing that was actually wrong: line 1 has to
+ * name the device. Returns an empty list when line 1 does declare a type, so an
+ * illegal character further down still reports only itself.
+ */
+function missingGalTypeError(tokens: Token[]): CompilerError[] {
+  const first = tokens.find((token) => token.type !== 'NEWLINE');
+  if (first === undefined || first.type === 'GAL_TYPE') return [];
+  return [createError(1, first.line, first.column)];
+}
+
 export function compile(source: string): CompilationResult {
   // Stage 1: Lexical Analysis (Tokenization)
   const { tokens, errors: lexerErrors } = tokenize(source);
@@ -76,7 +94,7 @@ export function compile(source: string): CompilationResult {
   if (lexerErrors.length > 0) {
     return {
       success: false,
-      errors: lexerErrors,
+      errors: [...missingGalTypeError(tokens), ...lexerErrors],
     };
   }
 

@@ -92,6 +92,16 @@ export interface PinDeclaration {
   name: string;
   pinNumber: number;
   isNegated: boolean;  // true if declared with leading /
+  /**
+   * Where the name was written.
+   *
+   * A pin's number is not its line — the declarations sit two to a row — so
+   * anything reporting a problem with a pin needs this to point at it. Errors 7
+   * and 8 used to pass the pin number in as the line, which put "Line 20:" on an
+   * eight-line file and sent the Monaco marker off the end of the document.
+   */
+  line: number;
+  column: number;
 }
 
 /**

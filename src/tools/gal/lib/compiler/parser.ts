@@ -194,6 +194,16 @@ export class Parser {
     // Parse all pins
     for (let i = 0; i < numPins; i++) {
       this.skipNewlines();
+
+      // Stop at the end of the file rather than reporting every pin that is not
+      // there. `GAL16V8` on its own used to produce 23 copies of "Illegal
+      // character in pin declaration" — one per remaining pin — because the
+      // default branch below neither consumed a token nor bailed.
+      if (this.isAtEnd()) {
+        this.error(2, this.peek().line, this.peek().column);
+        throw new Error('Parse error');
+      }
+
       const pin = this.parsePinDeclaration(i + 1, numPins, gndPin, galType);
       this.pins.push(pin);
 
@@ -212,11 +222,15 @@ export class Parser {
     const gndIdx = gndPin - 1;
     const vccIdx = numPins - 1;
 
+    // Report these where the pin was actually written. Passing `pinNumber` as
+    // the line put "Line 10:" and "Line 20:" on an eight-line file, and the
+    // Monaco marker landed past the end of the document, so the squiggle never
+    // reached the declaration it was complaining about.
     if (this.pins[gndIdx].name !== 'GND') {
-      this.error(8, this.pins[gndIdx].pinNumber, 1);
+      this.error(8, this.pins[gndIdx].line, this.pins[gndIdx].column);
     }
     if (this.pins[vccIdx].name !== 'VCC') {
-      this.error(7, this.pins[vccIdx].pinNumber, 1);
+      this.error(7, this.pins[vccIdx].line, this.pins[vccIdx].column);
     }
   }
 
@@ -274,10 +288,13 @@ export class Parser {
       default:
         this.error(5, token.line, token.column);
         name = 'NC';
+        // Consume it. Without this the same token was re-read for every
+        // remaining pin, turning one bad character into one error per pin.
+        this.advance();
         break;
     }
 
-    return { name, pinNumber, isNegated };
+    return { name, pinNumber, isNegated, line: token.line, column: token.column };
   }
 
   /**

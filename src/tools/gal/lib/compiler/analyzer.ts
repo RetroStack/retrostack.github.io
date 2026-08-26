@@ -399,7 +399,17 @@ class Analyzer {
         const olmc = this.olmcConfigs[i];
         if (olmc.pinType === 'REGOUT' && !olmc.hasClock) {
           const pinNumber = i + this.config.firstOLMCPin;
-          this.errors.push(createError(41, 0, 0, undefined,
+
+          // Point at the equation that made this output registered. Reporting
+          // line 0 gave "Line 0:" in the panel and a zero-width Monaco range
+          // that clamped to the top of the file, so the message named a pin the
+          // reader then had to go and find.
+          const equation = this.ir.equations.find((eq) => eq.output.pinNumber === pinNumber);
+          const pin = this.ir.pins.find((p) => p.pinNumber === pinNumber);
+          const line = equation?.line ?? pin?.line ?? 1;
+          const column = equation ? 1 : (pin?.column ?? 1);
+
+          this.errors.push(createError(41, line, column, undefined,
             `Missing clock definition (.CLK) for registered output on pin ${pinNumber}`));
         }
       }
