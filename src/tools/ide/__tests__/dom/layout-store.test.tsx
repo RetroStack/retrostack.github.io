@@ -6,9 +6,25 @@ import { render, screen, act } from "@testing-library/react";
 import { memo, useState } from "react";
 import { Model, Actions } from "flexlayout-react";
 import type { IJsonModel } from "flexlayout-react";
-import { useLayoutStore, hydrateLayoutStore, resetLayoutHydration } from "@/tools/ide/store/layout-store";
+import {
+  useLayoutStore,
+  hydrateLayoutStore,
+  resetLayoutHydration,
+  GROUP_DEBUG,
+  GROUP_ASSEMBLY,
+  GROUP_BASIC,
+} from "@/tools/ide/store/layout-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
-import { LAYOUT_STORAGE_KEY, LAYOUT_VERSION, PANEL_IDS, defaultLayoutJson } from "@/tools/ide/lib/default-layout";
+import {
+  LAYOUT_STORAGE_KEY,
+  LAYOUT_VERSION,
+  PANEL_IDS,
+  defaultLayoutJson,
+  DEBUG_PANEL_IDS,
+  ASSEMBLY_PANEL_IDS,
+  ASSEMBLY_ONLY_PANEL_IDS,
+  BASIC_PANEL_IDS,
+} from "@/tools/ide/lib/default-layout";
 import { MachineProvider, useMachineContext } from "@/tools/ide/components/layout/machine-context";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
@@ -206,5 +222,197 @@ describe("machine context", () => {
     } finally {
       quiet.mockRestore();
     }
+  });
+});
+
+
+/**
+ * Toggling a panel group off and on again.
+ *
+ * Hiding was a plain delete and showing re-added every panel the group defines.
+ * Debug defines thirteen and a default layout has seven of them open, so one
+ * round trip conjured six panels the user had closed — and `addPanel` drops
+ * everything into the first tabset it finds, so they all landed in one pile.
+ * After one round trip of each toggle the whole workspace had collapsed into a
+ * single tabset, with the editor and emulator pushed into an overflow menu and
+ * no way back except View - Reset Layout.
+ */
+describe("panel group toggles", () => {
+  /** Which of a group's panels are currently in the layout. */
+  function visibleFrom(groupIds: readonly string[]): string[] {
+    const visible = useLayoutStore.getState().getVisiblePanelIds();
+    return groupIds.filter((id) => visible.includes(id));
+  }
+
+  /** The id of the tabset a panel lives in. */
+  function tabsetOf(panelId: string): string | undefined {
+    return useLayoutStore.getState().model.getNodeById(panelId)?.getParent()?.getId();
+  }
+
+  /** Every tabset in the layout, so a collapse into one is visible. */
+  function tabsetCount(): number {
+    let count = 0;
+    useLayoutStore.getState().model.visitNodes((node) => {
+      if (node.getType() === "tabset") count += 1;
+    });
+    return count;
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    useLayoutStore.setState({ model: Model.fromJson(defaultLayoutJson), stash: {} });
+  });
+
+  it("restores only the panels that were open, not every panel the group defines", () => {
+    const before = visibleFrom(DEBUG_PANEL_IDS);
+    // The premise: the default layout opens some of the group, not all of it.
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.length).toBeLessThan(DEBUG_PANEL_IDS.length);
+
+    useLayoutStore.getState().toggleDebugPanels();
+    expect(visibleFrom(DEBUG_PANEL_IDS)).toEqual([]);
+
+    useLayoutStore.getState().toggleDebugPanels();
+    expect(visibleFrom(DEBUG_PANEL_IDS)).toEqual(before);
+  });
+
+  it("puts each panel back in the tabset it came from", () => {
+    const before = new Map(
+      visibleFrom(DEBUG_PANEL_IDS).map((id) => [id, tabsetOf(id)] as const),
+    );
+    const tabsetsBefore = tabsetCount();
+
+    useLayoutStore.getState().toggleDebugPanels();
+    useLayoutStore.getState().toggleDebugPanels();
+
+    for (const [id, tabsetId] of before) {
+      expect(tabsetOf(id)).toBe(tabsetId);
+    }
+    // The symptom users saw: everything piled into one tabset.
+    expect(tabsetCount()).toBe(tabsetsBefore);
+  });
+
+  it("remembers what was open across a reload", () => {
+    const before = visibleFrom(DEBUG_PANEL_IDS);
+
+    useLayoutStore.getState().toggleDebugPanels();
+
+    // Reload: a fresh store reading back what was persisted.
+    resetLayoutHydration();
+    useLayoutStore.setState({ model: Model.fromJson(defaultLayoutJson), stash: {} });
+    hydrateLayoutStore();
+
+    useLayoutStore.getState().toggleDebugPanels();
+    expect(visibleFrom(DEBUG_PANEL_IDS)).toEqual(before);
+  });
+
+  it("falls back to the whole group when it has never been hidden", () => {
+    // Nothing stashed, so showing has nothing else to go on.
+    for (const id of DEBUG_PANEL_IDS) {
+      const node = useLayoutStore.getState().model.getNodeById(id);
+      if (node) useLayoutStore.getState().model.doAction(Actions.deleteTab(id));
+    }
+    expect(visibleFrom(DEBUG_PANEL_IDS)).toEqual([]);
+
+    useLayoutStore.getState().toggleDebugPanels();
+    expect(visibleFrom(DEBUG_PANEL_IDS)).toEqual([...DEBUG_PANEL_IDS]);
+  });
+
+  it("keeps a rearrangement made while the group was hidden", () => {
+    const before = visibleFrom(DEBUG_PANEL_IDS);
+
+    useLayoutStore.getState().toggleDebugPanels();
+
+    // Something else changes while Debug is away, so the snapshot taken at hide
+    // time no longer describes the layout and reinstating it would undo this.
+    useLayoutStore.getState().model.doAction(Actions.deleteTab(PANEL_IDS.PROJECT_TREE));
+
+    useLayoutStore.getState().toggleDebugPanels();
+
+    expect(visibleFrom(DEBUG_PANEL_IDS).sort()).toEqual([...before].sort());
+    expect(useLayoutStore.getState().model.getNodeById(PANEL_IDS.PROJECT_TREE)).toBeUndefined();
+  });
+
+  it("drops the stash on reset, so a later show cannot restore into a gone tabset", () => {
+    useLayoutStore.getState().toggleDebugPanels();
+    expect(Object.keys(useLayoutStore.getState().stash)).toContain(GROUP_DEBUG);
+
+    useLayoutStore.getState().resetLayout();
+    expect(useLayoutStore.getState().stash).toEqual({});
+  });
+});
+
+/**
+ * Switching between assembly and BASIC.
+ *
+ * The toolbar toggled the mode's panel group only when *none* of it was
+ * visible, never withdrew the other mode's panels, and never selected a tab —
+ * so clicking Basic landed on "BASIC Variables" rather than the source, and
+ * clicking Assembly back left the BASIC panels in place with the editor present
+ * but hidden behind them. These exercise the store operations the toolbar now
+ * calls; the toolbar itself is covered by the IDE e2e spec.
+ */
+describe("editor mode panel groups", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useLayoutStore.setState({ model: Model.fromJson(defaultLayoutJson), stash: {} });
+  });
+
+  function isVisible(id: string): boolean {
+    return useLayoutStore.getState().getVisiblePanelIds().includes(id);
+  }
+
+  it("shows a group that is already partly visible instead of hiding it", () => {
+    const { showPanelGroup } = useLayoutStore.getState();
+
+    // One BASIC panel up, the rest not — the state where a toggle did nothing.
+    showPanelGroup(GROUP_BASIC, [PANEL_IDS.BASIC_OUTPUT]);
+    expect(isVisible(PANEL_IDS.BASIC_OUTPUT)).toBe(true);
+
+    showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+
+    for (const id of BASIC_PANEL_IDS) expect(isVisible(id)).toBe(true);
+  });
+
+  it("withdraws the other mode's panels", () => {
+    const { showPanelGroup, hidePanelGroup } = useLayoutStore.getState();
+
+    showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+    hidePanelGroup(GROUP_ASSEMBLY, ASSEMBLY_ONLY_PANEL_IDS);
+
+    for (const id of BASIC_PANEL_IDS) expect(isVisible(id)).toBe(true);
+    for (const id of ASSEMBLY_ONLY_PANEL_IDS) expect(isVisible(id)).toBe(false);
+
+    // Going the other way puts the assembly panels back and takes BASIC away.
+    useLayoutStore.getState().showPanelGroup(GROUP_ASSEMBLY, ASSEMBLY_PANEL_IDS);
+    useLayoutStore.getState().hidePanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+
+    for (const id of ASSEMBLY_PANEL_IDS) expect(isVisible(id)).toBe(true);
+    for (const id of BASIC_PANEL_IDS) expect(isVisible(id)).toBe(false);
+  });
+
+  it("keeps the editor through a switch to BASIC, because both modes use it", () => {
+    const { showPanelGroup, hidePanelGroup } = useLayoutStore.getState();
+
+    showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+    hidePanelGroup(GROUP_ASSEMBLY, ASSEMBLY_ONLY_PANEL_IDS);
+
+    expect(isVisible(PANEL_IDS.EDITOR)).toBe(true);
+  });
+
+  it("brings the editor to the front of its tabset", () => {
+    const { model, selectPanel } = useLayoutStore.getState();
+    const tabset = model.getNodeById(PANEL_IDS.EDITOR)?.getParent();
+
+    // Put something else on top first.
+    const sibling = tabset?.getChildren().find((c) => c.getId() !== PANEL_IDS.EDITOR);
+    if (sibling) model.doAction(Actions.selectTab(sibling.getId()));
+
+    selectPanel(PANEL_IDS.EDITOR);
+
+    const selected = (tabset as { getSelectedNode?: () => { getId(): string } | undefined })
+      ?.getSelectedNode?.()
+      ?.getId();
+    expect(selected).toBe(PANEL_IDS.EDITOR);
   });
 });

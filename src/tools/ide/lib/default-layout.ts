@@ -47,6 +47,15 @@ export const DEBUG_PANEL_IDS = Object.values(PANELS)
 
 export const ASSEMBLY_PANEL_IDS = [PANELS.EDITOR.id, PANELS.PROBLEMS.id];
 export const BASIC_PANEL_IDS = [PANELS.BASIC_OUTPUT.id, PANELS.BASIC_DEBUG.id, PANELS.BASIC_VARS.id];
+
+/**
+ * The assembly panels that mean nothing in BASIC mode.
+ *
+ * The editor is shared — `editorMode` switches what it shows — so switching to
+ * BASIC must not take it away. Only the assembler's Output panel is withdrawn.
+ * `BASIC_PANEL_IDS` needs no equivalent: none of those three is shared.
+ */
+export const ASSEMBLY_ONLY_PANEL_IDS = [PANELS.PROBLEMS.id];
 export const EMULATOR_PANEL_IDS = [PANELS.EMULATOR_DISPLAY.id, PANELS.CONFIG_PANEL.id, PANELS.CASSETTE_DECK.id, PANELS.FLOPPY_DRIVES.id, PANELS.TERMINAL.id];
 
 export const ALL_PANEL_IDS = Object.values(PANELS).map((p) => p.id);

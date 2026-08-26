@@ -3,10 +3,21 @@
 import { useState, useCallback } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
-import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import {
+  useLayoutStore,
+  GROUP_ASSEMBLY,
+  GROUP_BASIC,
+} from "@/tools/ide/store/layout-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
-import { DEBUG_PANEL_IDS, ASSEMBLY_PANEL_IDS, BASIC_PANEL_IDS, EMULATOR_PANEL_IDS } from "@/tools/ide/lib/default-layout";
+import {
+  DEBUG_PANEL_IDS,
+  ASSEMBLY_PANEL_IDS,
+  ASSEMBLY_ONLY_PANEL_IDS,
+  BASIC_PANEL_IDS,
+  EMULATOR_PANEL_IDS,
+  PANEL_IDS,
+} from "@/tools/ide/lib/default-layout";
 import { ResetIcon } from "./icons/ResetIcon";
 import { PowerIcon } from "./icons/PowerIcon";
 import { TurboIcon } from "./icons/TurboIcon";
@@ -37,7 +48,15 @@ export default function Toolbar() {
   const setEditorMode = useEditorStore((s) => s.setEditorMode);
   const hasBasic = useEditorStore((s) => s.basicDialect) !== null;
   const { runState } = useEmulatorStore();
-  const { getVisiblePanelIds, toggleDebugPanels, toggleAssemblyPanels, toggleBasicPanels, toggleEmulatorPanels } = useLayoutStore();
+  const {
+    getVisiblePanelIds,
+    toggleDebugPanels,
+    toggleEmulatorPanels,
+    showPanelGroup,
+    hidePanelGroup,
+    selectPanel,
+    addPanel,
+  } = useLayoutStore();
   const { onMachineReset, onPowerToggle, onBuildAndRun, onAssemble } = useActionsStore();
   const { fullSpeed, setFullSpeed } = useDisplayStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -67,6 +86,40 @@ export default function Toolbar() {
       if (editorMode !== "basic") loadExample(machineId);
     }
   }, [machineId, editorMode, loadExample]);
+
+  /**
+   * Switch the editor between assembly and BASIC.
+   *
+   * Three things had to happen here and only the first one did.
+   *
+   * The panel groups were toggled rather than shown, and only when *none* of
+   * the group was visible — so with one BASIC panel already open, clicking Basic
+   * changed the mode and nothing else. The other mode's panels were never
+   * withdrawn, so switching back to Assembly left BASIC Output, BASIC Debug and
+   * BASIC Variables sitting in the workspace. And no tab was ever selected, so
+   * the editor could be present but behind whatever happened to be on top —
+   * clicking Basic landed the user on "BASIC Variables" instead of their source.
+   *
+   * The editor itself belongs to both modes, so it is added rather than
+   * withdrawn, and it is what gets selected either way.
+   */
+  const switchEditorMode = useCallback(
+    (mode: "assembly" | "basic") => {
+      if (editorMode !== mode) setEditorMode(mode);
+
+      if (mode === "assembly") {
+        showPanelGroup(GROUP_ASSEMBLY, ASSEMBLY_PANEL_IDS);
+        hidePanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+      } else {
+        showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
+        hidePanelGroup(GROUP_ASSEMBLY, ASSEMBLY_ONLY_PANEL_IDS);
+      }
+
+      addPanel(PANEL_IDS.EDITOR);
+      selectPanel(PANEL_IDS.EDITOR);
+    },
+    [editorMode, setEditorMode, showPanelGroup, hidePanelGroup, addPanel, selectPanel],
+  );
 
   const visibleIds = getVisiblePanelIds();
   const debugVisible = visibleIds.some((id) => (DEBUG_PANEL_IDS as readonly string[]).includes(id));
@@ -191,22 +244,14 @@ export default function Toolbar() {
 
       {/* Panel Toggle Buttons */}
       <button
-        onClick={() => {
-          if (editorMode !== "assembly") setEditorMode("assembly");
-          const vis = getVisiblePanelIds();
-          if (!(ASSEMBLY_PANEL_IDS as readonly string[]).some(id => vis.includes(id))) toggleAssemblyPanels();
-        }}
+        onClick={() => switchEditorMode("assembly")}
         className={`px-3 py-0.5 rounded text-sm ${assemblyVisible && editorMode === "assembly" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
       >
         Assembly
       </button>
       {hasBasic && (
         <button
-          onClick={() => {
-            if (editorMode !== "basic") setEditorMode("basic");
-            const vis = getVisiblePanelIds();
-            if (!(BASIC_PANEL_IDS as readonly string[]).some(id => vis.includes(id))) toggleBasicPanels();
-          }}
+          onClick={() => switchEditorMode("basic")}
           className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
         >
           Basic
