@@ -148,13 +148,22 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
 
   return (
     <div className="h-full flex flex-col bg-gray-900">
-      {/* Tab bar */}
-      <div className="flex border-b border-gray-700 bg-gray-800">
+      {/*
+        Tab bar. `overflow-x-auto` plus `shrink-0` on each tab is what makes the
+        later tabs reachable: the strip is 435px of content inside a 195px pane on
+        a phone, and with neither of those it simply clipped - Pin Table, Chip
+        Diagram and Internals all started past the right edge of the viewport, and
+        `body { overflow-x: hidden }` meant no wheel or swipe could reach them.
+      */}
+      <div
+        data-gal-tabs
+        className="flex border-b border-gray-700 bg-gray-800 overflow-x-auto"
+      >
         {TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? 'text-blue-400 border-b-2 border-blue-400 bg-gray-900'
                 : 'text-gray-400 hover:text-gray-200'
@@ -164,26 +173,31 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
           </button>
         ))}
 
-        {/* Compilation status indicator */}
-        <div className="ml-auto px-4 py-2 text-sm text-gray-500 flex items-center gap-2">
-          {isCompiling && (
+        {/*
+          Compilation status. These were three independent conditions, so a
+          recompile of an already-good design rendered "Compiling..." and
+          "Compiled" side by side - and the extra width wrapped the tab labels to
+          two lines, making the whole strip jump on every keystroke. Compiling now
+          wins outright, because it is the only one of the three that is about
+          right now rather than about the last result.
+        */}
+        <div className="ml-auto shrink-0 whitespace-nowrap px-4 py-2 text-sm text-gray-500 flex items-center gap-2">
+          {isCompiling ? (
             <>
               <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse" />
               <span>Compiling...</span>
             </>
-          )}
-          {result?.success && (
+          ) : result?.success ? (
             <>
               <span className="w-2 h-2 bg-green-400 rounded-full" />
               <span>Compiled</span>
             </>
-          )}
-          {result && !result.success && (
+          ) : result ? (
             <>
               <span className="w-2 h-2 bg-red-400 rounded-full" />
               <span>{result.errors.length} error(s)</span>
             </>
-          )}
+          ) : null}
         </div>
       </div>
 

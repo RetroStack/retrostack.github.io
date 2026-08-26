@@ -100,8 +100,21 @@ export const gal = {
     await gal.waitForCompile(page);
   },
 
+  /**
+   * Wait out the 300ms compile debounce.
+   *
+   * Scoped to the tab strip's status indicator: "Compiling..." also renders in
+   * the content area while the panel is loading, and an unscoped match is a
+   * strict-mode violation. The literal is three periods, not an ellipsis
+   * character — matching the wrong one would silently never wait.
+   */
   async waitForCompile(page: Page): Promise<void> {
-    await expect(page.getByText("Compiling…")).toBeHidden({ timeout: 15_000 });
+    await expect(gal.tabStrip(page).getByText("Compiling...")).toBeHidden({ timeout: 15_000 });
+  },
+
+  /** The scrollable output tab strip. */
+  tabStrip(page: Page): Locator {
+    return page.locator("[data-gal-tabs]");
   },
 
   /** The output tabs are plain buttons today; `getByRole("tab")` lands once they gain tab semantics. */
