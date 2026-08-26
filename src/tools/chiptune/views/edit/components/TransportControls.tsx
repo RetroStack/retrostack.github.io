@@ -45,7 +45,11 @@ export function TransportControls({
   disabled = false,
 }: TransportControlsProps) {
   return (
-    <div className="flex items-center gap-2">
+    // Wraps because this whole row is about 380px and a phone's header has less
+    // than that: unwrapped, the buttons printed over the song's name and the BPM
+    // box sat off the right edge of the screen where it could not be reached at
+    // all. On a wide header nothing wraps and this is inert.
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <div className="flex items-center gap-0.5">
         <ToolbarButton
           onClick={onStop}

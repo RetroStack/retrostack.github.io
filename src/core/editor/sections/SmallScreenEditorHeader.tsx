@@ -86,7 +86,7 @@ export function SmallScreenEditorHeader({
     <header
       data-testid="small-screen-editor-header"
       className={`
-        flex items-center gap-2
+        flex flex-wrap items-center gap-2
         px-2 py-2
         bg-retro-navy/95 backdrop-blur-sm
         border-b border-retro-grid/50
@@ -142,7 +142,11 @@ export function SmallScreenEditorHeader({
         )}
       </div>
 
-      {controlsSlot && <div className="flex-shrink-0 flex items-center">{controlsSlot}</div>}
+      {/* Wraps to its own full-width row when it will not fit beside the title.
+          Previously this refused to shrink *and* could not wrap, so a wide
+          controls slot overflowed the header: its contents drew over the
+          document name and anything past the viewport was unreachable. */}
+      {controlsSlot && <div className="flex min-w-0 flex-1 basis-auto items-center justify-end">{controlsSlot}</div>}
     </header>
   );
 }
