@@ -321,6 +321,12 @@ export function useBinaryEditor({
   // Flush a pending auto-save when the editor unmounts (a client-side route
   // change) or the page unloads. The interval timer alone dropped whatever it
   // had not yet written: the cleanup above only clears it.
+  //
+  // This means leaving the editor KEEPS the user's edits, which is the opposite
+  // of what an "unsaved changes" warning usually implies. The leave dialog in
+  // views/edit/Page.tsx is worded to match; if this flush is ever removed, that
+  // wording has to go back to the shared default or it will lie in the other
+  // direction.
   const latestRef = useRef({ document, data, isDirty, documentStorage });
   useEffect(() => {
     latestRef.current = { document, data, isDirty, documentStorage };
