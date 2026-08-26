@@ -57,11 +57,15 @@ function memoryStorage(seed: SerializedSong[] = []) {
   return storage as IChiptuneStorage & { records: Map<string, SerializedSong> };
 }
 
+/**
+ * Injected dependencies have to be stable across renders, the same contract the
+ * storage already had: the load effect keys on them, so a fresh object per
+ * render would reload the song for ever. Built once, outside the render callback.
+ */
 async function openEditor(seedSong = toSerializedSong(createSong("Neon Arcade"))) {
   const storage = memoryStorage([seedSong]);
-  const view = renderHook(() =>
-    useSongEditor({ songId: seedSong.metadata.id, storage, kvStorage: memoryKv() }),
-  );
+  const kvStorage = memoryKv();
+  const view = renderHook(() => useSongEditor({ songId: seedSong.metadata.id, storage, kvStorage }));
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return { ...view, storage, seedSong };
 }
@@ -78,11 +82,28 @@ describe("loading", () => {
 
   it("says so when the song has been deleted from another tab", async () => {
     const storage = memoryStorage();
-    const { result } = renderHook(() => useSongEditor({ songId: "gone", storage, kvStorage: memoryKv() }));
+    const kvStorage = memoryKv();
+    const { result } = renderHook(() => useSongEditor({ songId: "gone", storage, kvStorage }));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.error).toBe("That song is no longer in your library.");
     expect(result.current.song).toBeNull();
+  });
+
+  it("seeds the built-ins when opened straight on one, without the library", async () => {
+    // A bookmark, a shared link, or a reload of the edit page. Seeding is the
+    // library hook's job, so on a profile that has never been there the editor
+    // has to do it for itself or every such address is a dead end.
+    const storage = memoryStorage();
+    const kvStorage = memoryKv();
+    const { result } = renderHook(() =>
+      useSongEditor({ songId: "builtin-blip-test", storage, kvStorage }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.song?.metadata.name).toBe("Blip Test");
+    expect(result.current.isReadOnly).toBe(true);
   });
 
   it("marks a built-in read-only", async () => {
@@ -95,7 +116,8 @@ describe("loading", () => {
 
   it("waits for no song at all when opened without an id", async () => {
     const storage = memoryStorage();
-    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage: memoryKv() }));
+    const kvStorage = memoryKv();
+    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage }));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.song).toBeNull();
@@ -156,7 +178,8 @@ describe("editing", () => {
 
   it("does nothing when asked to edit before a song has loaded", () => {
     const storage = memoryStorage();
-    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage: memoryKv() }));
+    const kvStorage = memoryKv();
+    const { result } = renderHook(() => useSongEditor({ songId: null, storage, kvStorage }));
 
     expect(() => act(() => result.current.edit((song) => setTempo(song, 90)))).not.toThrow();
   });

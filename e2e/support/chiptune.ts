@@ -29,11 +29,12 @@ export async function waitForLibrary(page: Page): Promise<void> {
 }
 
 /**
- * Open the studio on a known song.
+ * Open the studio on a known song, the long way round.
  *
- * The library is visited first so the built-in songs are seeded before the
- * editor reads one back by id — going straight to the edit URL on a fresh
- * profile finds nothing, because seeding is the library hook's job.
+ * The library is visited first because that is the ordinary route into the
+ * editor and these tests are about what happens once you are there. Going
+ * straight to the edit URL also works — the editor seeds on a miss — and
+ * `openSongDirectly` covers exactly that.
  */
 export async function openSong(page: Page, id: string): Promise<void> {
   await gotoSettled(page, "/tools/chiptune-studio");
@@ -43,6 +44,19 @@ export async function openSong(page: Page, id: string): Promise<void> {
 
   // The arrangement is the editor's own readiness signal: it renders only once
   // the song has come back from storage.
+  await expect(page.getByTestId("arrangement-grid")).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+}
+
+/**
+ * Open the studio straight from a URL, without visiting the library first.
+ *
+ * This is what a bookmark, a shared link and a reload of the edit page all do,
+ * and on a profile that has never opened the library there is nothing seeded for
+ * the editor to find unless it seeds for itself.
+ */
+export async function openSongDirectly(page: Page, id: string): Promise<void> {
+  await gotoSettled(page, `/tools/chiptune-studio/edit/?id=${id}`);
   await expect(page.getByTestId("arrangement-grid")).toBeVisible({ timeout: 30_000 });
   await settle(page);
 }

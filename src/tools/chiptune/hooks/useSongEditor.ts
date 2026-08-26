@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
 import type { HistoryEntry } from "@/core/editor/lib/types";
-import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { useSongAutoSave, type SongAutoSaveData } from "@/tools/chiptune/hooks/useSongAutoSave";
+import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { renameSong } from "@/tools/chiptune/lib/model/reducers";
 import type { IChiptuneStorage } from "@/tools/chiptune/lib/storage/interfaces";
@@ -71,6 +72,7 @@ export interface UseSongEditorResult {
  */
 export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResult {
   const storage = useMemo(() => options.storage ?? chiptuneStorage, [options.storage]);
+  const kvStorage = useMemo(() => options.kvStorage ?? createLocalStorageWrapper(), [options.kvStorage]);
   const { songId } = options;
 
   const [loading, setLoading] = useState(songId !== null);
@@ -104,7 +106,17 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     void (async () => {
       try {
         await storage.initialize();
-        const stored = await storage.getById(songId);
+        let stored = await storage.getById(songId);
+
+        // Seeding is the library hook's job, so a profile that has never opened
+        // the library has no built-ins to find — which is every bookmark, share
+        // link and hard reload of an edit URL on a new machine. Seeding on a
+        // miss and looking again is what makes those addresses work; a song that
+        // genuinely is not there costs one no-op seed and still reports missing.
+        if (!stored && cancelled === false) {
+          await seedBuiltinSongs(storage, kvStorage);
+          stored = await storage.getById(songId);
+        }
         if (cancelled) return;
 
         if (!stored) {
@@ -130,7 +142,7 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     return () => {
       cancelled = true;
     };
-  }, [songId, storage, resetState]);
+  }, [songId, storage, kvStorage, resetState]);
 
   const apply = useCallback(
     (edit: SongEdit) => {

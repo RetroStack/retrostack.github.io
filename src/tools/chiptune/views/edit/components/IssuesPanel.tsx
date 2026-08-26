@@ -127,8 +127,27 @@ export function IssuesButton({ song, onClick }: { song: Song; onClick: () => voi
       total: issues.length,
       errors: issues.filter((issue) => issue.severity === "error").length,
       warnings: issues.filter((issue) => issue.severity === "warning").length,
+      notes: issues.filter((issue) => issue.severity === "info").length,
     };
   }, [song]);
+
+  /**
+   * Every severity, because the badge counts every severity.
+   *
+   * The label named only errors and warnings while the badge showed the total,
+   * so a song whose only issue was a note read "Issues 1" beside "0 errors, 0
+   * warnings" — the two halves of the same control disagreeing. Counting notes
+   * out of the badge instead would have been the wrong repair: it is the only
+   * indication that the note is there at all.
+   */
+  const label = useMemo(() => {
+    const parts = [
+      `${counts.errors} error${counts.errors === 1 ? "" : "s"}`,
+      `${counts.warnings} warning${counts.warnings === 1 ? "" : "s"}`,
+      `${counts.notes} note${counts.notes === 1 ? "" : "s"}`,
+    ];
+    return `Issues: ${parts.join(", ")}`;
+  }, [counts]);
 
   const tone =
     counts.errors > 0 ? "text-red-400" : counts.warnings > 0 ? "text-retro-amber" : "text-gray-400";
@@ -138,7 +157,7 @@ export function IssuesButton({ song, onClick }: { song: Song; onClick: () => voi
       type="button"
       onClick={onClick}
       className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] transition-colors hover:bg-retro-purple/30 ${tone}`}
-      aria-label={`Issues: ${counts.errors} errors, ${counts.warnings} warnings`}
+      aria-label={label}
     >
       {counts.errors > 0 ? (
         <ErrorIcon className="w-3.5 h-3.5" />

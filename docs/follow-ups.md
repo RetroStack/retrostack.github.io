@@ -446,3 +446,34 @@ left it.
   open in a second tab holds a connection that hits the `blocked` path. This
   predates the tool — it is surfaced by it, not caused by it — and is worth
   deciding on before deploying.
+
+- **Only the first blocked open is ever told.** Reproduced while checking the
+  above, and worse than the note implies. `openSharedDatabase`
+  (`src/core/lib/storage/database.ts`) answers the first request with
+  `blocked` — the library and the editor both turn that into the right message —
+  but every later request queues behind the still-pending upgrade and neither
+  resolves nor rejects. With a stale connection holding v6: the first tab
+  explains itself, a second hangs on "Loading song…" for ever, and a third shows
+  an empty library with no error and nothing logged, which reads as data loss.
+  This is shared storage, not chiptune, so it was left out of the defect sweep
+  that found it; it wants a timeout or a shared promise that rejects every
+  waiter.
+
+### Testing
+
+- **A full-page visual baseline can absorb a whole missing panel.**
+  `maxDiffPixelRatio: 0.02` on a 1280×1404 page is about 36,000 pixels. The
+  library's three arrangement previews come to roughly 24,000, so the baselines
+  passed both with the previews rendering and with them collapsed to nothing —
+  which is how the empty preview came to be recorded as correct in the first
+  place. The guard that actually holds it now is a DOM assertion in
+  `e2e/chiptune-studio.spec.ts` that measures the rendered widths. Worth
+  considering a tighter ratio for full-page shots, or preferring element-scoped
+  ones, before trusting a baseline to catch something similar.
+
+- **The chord picker is anchored to the lane, not the viewport.**
+  `ChordLane.tsx` opens it at `absolute left-2`, which is the left edge of a lane
+  as wide as the song. Scroll the arrangement right and the picker opens off
+  screen. Found during the same sweep and deliberately left: the button that
+  opens it now lives in the track rail, so the fix is to anchor the panel there
+  or to make it sticky, and neither is a one-line change.

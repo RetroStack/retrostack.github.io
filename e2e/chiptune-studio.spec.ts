@@ -22,6 +22,7 @@ import {
   NEON_ARCADE_ID,
   openFirstSong,
   openSong,
+  openSongDirectly,
   selectFirstClip,
   waitForLibrary,
 } from "./support/chiptune";
@@ -118,6 +119,48 @@ test.describe("Chiptune Studio - Library", () => {
     await openFirstSong(page);
     await expect(page.getByTestId("arrangement-grid")).toBeVisible({ timeout: 30_000 });
   });
+
+  test("shows each card's arrangement, not an empty box", async ({ page }) => {
+    await gotoSettled(page, "/tools/chiptune-studio");
+    await waitForLibrary(page);
+
+    // The preview is `aria-hidden`, so it can only be reached by its shape. It
+    // rendered at 16px — its own padding — for want of a width, which no test
+    // could see and the baselines had already accepted.
+    const widths = await page.evaluate(() =>
+      [...document.querySelectorAll('[aria-hidden="true"]')]
+        .filter((element) => element.className.includes("h-16"))
+        .map((element) => ({
+          preview: element.getBoundingClientRect().width,
+          lanes: [...element.children].map((lane) => lane.getBoundingClientRect().width),
+        })),
+    );
+
+    expect(widths.length).toBeGreaterThan(0);
+    for (const { preview, lanes } of widths) {
+      expect(preview).toBeGreaterThan(100);
+      expect(lanes.length).toBeGreaterThan(0);
+      for (const lane of lanes) expect(lane).toBeGreaterThan(100);
+    }
+  });
+});
+
+test.describe("Chiptune Studio - Opening a song by its address", () => {
+  test("opens a built-in from a link, without visiting the library first", async ({ page }) => {
+    // A bookmark, a shared link, or simply reloading the edit page. Seeding is
+    // the library's job, so before the editor seeded on a miss this said "That
+    // song is no longer in your library."
+    await openSongDirectly(page, NEON_ARCADE_ID);
+
+    await expect(page.getByText("Neon Arcade", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/no longer in your library/i)).toHaveCount(0);
+  });
+
+  test("still says so when the song really is not there", async ({ page }) => {
+    await gotoSettled(page, "/tools/chiptune-studio/edit/?id=does-not-exist");
+
+    await expect(page.getByText(/no longer in your library/i)).toBeVisible({ timeout: 30_000 });
+  });
 });
 
 test.describe("Chiptune Studio - The studio", () => {
@@ -146,6 +189,36 @@ test.describe("Chiptune Studio - The studio", () => {
   test("shows the chord lane above the arrangement", async ({ page }) => {
     await openSong(page, NEON_ARCADE_ID);
     await expect(page.getByTestId("chord-lane")).toBeVisible();
+  });
+
+  test("keeps the chord lane's hint inside the lane on a short song", async ({ page }) => {
+    // Blip Test is four bars, so the lane is about 240px. As an in-flow span the
+    // hint wrapped to three lines and printed the rest of itself over the bar
+    // numbers and the first clip. The wide songs the baselines use never showed
+    // it, because there the sentence fits on one line.
+    await openSong(page, BLIP_TEST_ID);
+
+    const spill = await page.getByTestId("chord-lane").evaluate((lane) => lane.scrollHeight - lane.clientHeight);
+
+    expect(spill).toBe(0);
+  });
+
+  test("opens a clip showing its notes rather than empty octaves", async ({ page }) => {
+    // The roll draws five octaves into a pane about half as tall and a scroll
+    // container starts at the top, which is C-7 and above — where almost nothing
+    // is ever written.
+    await openSong(page, BLIP_TEST_ID);
+    await selectFirstClip(page);
+
+    const view = await page.getByTestId("piano-roll").evaluate((roll) => ({
+      scrollTop: roll.scrollTop,
+      clientHeight: roll.clientHeight,
+      scrollHeight: roll.scrollHeight,
+    }));
+
+    // Only meaningful while the roll is taller than its pane; if that ever stops
+    // being true there is nothing to scroll and nothing to assert.
+    if (view.scrollHeight > view.clientHeight) expect(view.scrollTop).toBeGreaterThan(0);
   });
 
   test("opens the drum grid for a pattern written as drums", async ({ page }) => {
@@ -248,6 +321,31 @@ test.describe("Chiptune Studio - Transport", () => {
     await expect
       .poll(async () => page.getByTestId("arrangement-playhead").getAttribute("data-position-row"), { timeout: 10_000 })
       .toBe("0.00");
+  });
+
+  test("plays after a note has been auditioned", async ({ page }) => {
+    // Auditioning builds the audio engine, and the transport used to read "has
+    // the engine said anything yet" as "has the song been loaded into it". After
+    // any audition the first Play skipped the load, so the worker was never sent
+    // the song and the playhead never moved. Every way of hearing a note goes
+    // through this path — a piano key, a drag, the drum grid, hovering a chord.
+    //
+    // A new song rather than a built-in: the roll only wires its keys up to the
+    // audition when the song is editable.
+    await createSongFromTemplate(page, /simple loop/i);
+    await selectFirstClip(page);
+
+    await page.getByRole("button", { name: /^Play [A-G]/ }).first().click();
+    await page.waitForTimeout(500);
+
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible({ timeout: 15_000 });
+    const playhead = page.getByTestId("arrangement-playhead");
+    const startedAt = await playhead.getAttribute("data-position-row");
+    await expect
+      .poll(async () => playhead.getAttribute("data-position-row"), { timeout: 15_000 })
+      .not.toBe(startedAt);
   });
 });
 

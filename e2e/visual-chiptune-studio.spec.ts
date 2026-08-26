@@ -118,6 +118,18 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane.png", SHOT);
   });
 
+  test("chord lane on a short song", async ({ page }) => {
+    // The shot above is of a thirty-two bar song, where the lane is wide enough
+    // for its empty-state hint to fit on one line — which is why it never showed
+    // the hint wrapping out of the lane and over the ruler and the first clip.
+    // Four bars is the case that broke.
+    await openSong(page, BLIP_TEST_ID);
+    await hideDevIndicator(page);
+    await freezeForScreenshot(page);
+
+    await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane-short.png", SHOT);
+  });
+
   test("mixer", async ({ page }) => {
     await openSong(page, NEON_ARCADE_ID);
     await hideDevIndicator(page);
