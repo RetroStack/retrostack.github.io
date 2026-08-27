@@ -127,7 +127,7 @@ test.describe("binary ROM editor library", () => {
     // Polled rather than `waitForURL`, which waits for a load event that an App
     // Router client transition never fires. Waiting for it at all is what makes
     // the document reliably present in the library rather than sometimes.
-    await expect.poll(() => page.url(), { timeout: 15_000 }).toMatch(/[?&]id=/);
+    await expect.poll(() => page.url(), { timeout: 30_000 }).toMatch(/[?&]id=/);
     await settle(page);
   }
 

@@ -23,6 +23,14 @@ import { ide } from "./support/importedTools";
  * and what is asserted here does not vary by engine or device.
  */
 
+/**
+ * Booting the IDE, resetting its layout and mounting a panel is well past the
+ * 30s default when eight workers share one `next dev` server: the run that
+ * exposed this spent the whole budget before `settle` and then timed out inside
+ * it, on a selector that had already resolved.
+ */
+test.describe.configure({ timeout: 90_000 });
+
 /** Reset first — a prior spec's layout persists in localStorage. */
 async function openIde(page: Page): Promise<void> {
   await ide.goto(page);

@@ -284,7 +284,10 @@ test.describe("Binary ROM Editor - Scrolling", () => {
     });
 
     // Halfway down puts row 2,048 at the top of the viewport.
-    await expect(grid.locator('[data-offset="32768"]').first()).toBeVisible();
+    // The grid virtualises, so the row is rendered in response to the scroll
+    // rather than already being there; under a loaded dev server that lands
+    // outside the 5s assertion default.
+    await expect(grid.locator('[data-offset="32768"]').first()).toBeVisible({ timeout: 20_000 });
   });
 });
 

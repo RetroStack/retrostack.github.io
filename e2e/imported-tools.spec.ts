@@ -49,7 +49,10 @@ test.describe("Imported tools", () => {
    */
   test("the shared page objects find their landmarks", async ({ page }) => {
     await gal.goto(page);
-    await expect(gal.editor(page)).toBeVisible();
+    // Monaco is fetched and initialised after the route renders, and this suite
+    // runs eight workers against one `next dev` server — 5s is the assertion
+    // default, not a considered budget, and firefox missed it.
+    await expect(gal.editor(page)).toBeVisible({ timeout: 30_000 });
 
     await logic.goto(page);
     await expect(logic.canvas(page)).toBeAttached();

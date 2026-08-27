@@ -14,13 +14,31 @@ import { gal } from "./support/importedTools";
  * Measured before the fix: 48 lines in, 48 lines out, and the line read
  * `Q0.R = Clear`. After: 48 in, 49 out, and the line still reads `Q0.R = C`.
  */
+/**
+ * Put `Q0.R = ` at the end of the buffer, then type the tail for real.
+ *
+ * Only the last keystrokes need to be real: what is under test is what the
+ * *next* key does while the suggest widget is open. Typing all eight characters
+ * dropped one on a loaded machine — `Q0.R = C` arrived as `Q.R = C` — and the
+ * test then failed as though Enter had accepted a suggestion when nothing of
+ * the sort had happened.
+ */
+async function typeAfterPrefix(page: import("@playwright/test").Page, tail: string) {
+  const body = await gal.text(page);
+  await gal.setSource(page, `${body}\nQ0.R = `);
+  await gal.caretToEnd(page);
+  await page.keyboard.type(tail, { delay: 70 });
+  await expect
+    .poll(() => gal.text(page), { message: "the typed characters did not land" })
+    .toContain(`Q0.R = ${tail}`);
+}
+
 test.describe("GAL editor", () => {
   test("Enter breaks the line instead of accepting a suggestion", async ({ page }) => {
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);
 
-    await gal.caretToEnd(page);
-    await page.keyboard.type("Q0.R = C", { delay: 70 });
+    await typeAfterPrefix(page, "C");
 
     // Precondition: without the widget up, this test would pass for the wrong
     // reason — it is the open suggestion that Enter used to steal.
@@ -45,8 +63,7 @@ test.describe("GAL editor", () => {
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);
 
-    await gal.caretToEnd(page);
-    await page.keyboard.type("Q0.R = Cle", { delay: 70 });
+    await typeAfterPrefix(page, "Cle");
     await expect.poll(() => gal.suggestOpen(page)).toBe(true);
 
     await page.keyboard.press("Tab");

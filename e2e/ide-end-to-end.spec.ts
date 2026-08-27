@@ -160,7 +160,7 @@ test.describe("IDE emulator", () => {
   test("a breakpoint halts the program and can be resumed from", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
 
     await ide.goto(page);
     await ide.setSource(page, PROGRAM);
@@ -200,7 +200,7 @@ test.describe("IDE emulator", () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
 
     await ide.goto(page);
     await ide.setSource(page, PROGRAM);
