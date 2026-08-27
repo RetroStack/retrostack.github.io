@@ -31,6 +31,7 @@ async function typeAfterPrefix(page: import("@playwright/test").Page, tail: stri
   await expect
     .poll(() => gal.text(page), { message: "the typed characters did not land" })
     .toContain(`Q0.R = ${tail}`);
+  await gal.triggerSuggest(page);
 }
 
 test.describe("GAL editor", () => {

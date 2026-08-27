@@ -174,6 +174,29 @@ export const gal = {
     });
   },
 
+  /**
+   * Open the suggest widget through the editor's own action.
+   *
+   * Quick suggestions are debounced, and Monaco suppresses them immediately
+   * after a programmatic model change, so waiting for one to appear by itself
+   * failed on nine of the eleven projects under a loaded machine. This is the
+   * same command Ctrl+Space runs, and it is a *precondition* of the tests that
+   * use it — what they assert is what the next key does once the widget is up,
+   * not how it got there.
+   */
+  async triggerSuggest(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const monaco = (window as unknown as {
+        monaco: {
+          editor: {
+            getEditors(): { trigger(s: string, h: string, p: unknown): void }[];
+          };
+        };
+      }).monaco;
+      monaco.editor.getEditors()[0].trigger("e2e", "editor.action.triggerSuggest", {});
+    });
+  },
+
   /** Whether Monaco's suggestion popup is currently showing. */
   async suggestOpen(page: Page): Promise<boolean> {
     return page.evaluate(() => {

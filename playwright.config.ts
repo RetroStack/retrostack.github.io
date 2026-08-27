@@ -6,6 +6,24 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
+  /*
+   * Budgets, not guesses.
+   *
+   * Locally this runs `workers: undefined` — Playwright's default of half the
+   * CPUs, so eight on a sixteen-core machine — with `retries: 0`, all against
+   * one `next dev` server that is compiling routes on demand. Under that load
+   * the framework defaults are what fail, not the app: a full run produced
+   * `browserContext.newPage: Test timeout of 30000ms exceeded` and a
+   * `page.setViewportSize` that never returned, on tests that pass in 22s when
+   * run on their own.
+   *
+   * Raising these costs nothing when a test passes — a timeout is only spent
+   * when it is exceeded — and it stops a saturated machine reading as a broken
+   * app. CI already runs one worker with two retries, so this only makes the
+   * local run resemble it.
+   */
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: 'html',
   use: {
     baseURL: 'http://localhost:3000',
