@@ -10,7 +10,7 @@
  * - Copy to clipboard
  */
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { triggerDownload } from '@/core/lib/download';
 
 interface JedecViewerProps {
@@ -27,15 +27,30 @@ export function JedecViewer({
   galType,
 }: JedecViewerProps) {
   /**
-   * Download JEDEC file.
+   * Download the JEDEC file, named after the device it targets.
+   *
+   * Every download was `output.jed`, so a second one landed as
+   * `output (1).jed` and a folder of them said nothing about which was which.
    */
   const handleDownload = useCallback(() => {
-    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), 'output.jed');
-  }, [jedecText]);
+    const name = galType ? `${galType.toLowerCase()}.jed` : 'output.jed';
+    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), name);
+  }, [jedecText, galType]);
 
   /**
-   * Copy to clipboard.
+   * Copy to clipboard, and say so.
+   *
+   * Copy gave no confirmation at all: the button looked identical before and
+   * after, so the only way to know it had worked was to paste somewhere.
    */
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(jedecText);
@@ -48,6 +63,7 @@ export function JedecViewer({
       document.execCommand('copy');
       document.body.removeChild(textarea);
     }
+    setCopied(true);
   }, [jedecText]);
 
   return (
@@ -62,9 +78,14 @@ export function JedecViewer({
         <div className="flex gap-2">
           <button
             onClick={handleCopy}
-            className="px-3 py-1 text-sm bg-gray-700 hover:bg-gray-600 rounded text-gray-200 transition-colors"
+            aria-live="polite"
+            className={`px-3 py-1 text-sm rounded transition-colors ${
+              copied
+                ? 'bg-green-700 text-white'
+                : 'bg-gray-700 hover:bg-gray-600 text-gray-200'
+            }`}
           >
-            Copy
+            {copied ? 'Copied' : 'Copy'}
           </button>
           <button
             onClick={handleDownload}

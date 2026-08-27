@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
 import { useSyncExternalStore } from "react";
+import TextPromptModal from "./TextPromptModal";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { PANEL_LABELS, PANEL_CATEGORIES } from "@/tools/ide/lib/default-layout";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
@@ -9,6 +12,7 @@ const subscribeNever = () => () => {};
 
 export default function ToolbarViewMenu() {
   const { open, setOpen, toggle, ref: menuRef } = useDropdown();
+  const [layoutPromptOpen, setLayoutPromptOpen] = useState(false);
   const { getVisiblePanelIds, addPanel, resetLayout, configs, activeConfigName, saveConfigAs, loadConfig, deleteConfig } = useLayoutStore();
   // The layout store hydrates from localStorage on the client, so the server render and
   // the hydration pass show no panels and the first client render shows the real list.
@@ -78,8 +82,7 @@ export default function ToolbarViewMenu() {
           <div className="h-px bg-[#2a2a4a] my-1" />
           <button
             onClick={() => {
-              const name = window.prompt("Save layout as:");
-              if (name?.trim()) saveConfigAs(name.trim());
+              setLayoutPromptOpen(true);
               setOpen(false);
             }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
@@ -104,6 +107,17 @@ export default function ToolbarViewMenu() {
             <span className="w-5" /><span>Reset Layout</span>
           </button>
         </div>
+      )}
+
+      {layoutPromptOpen && (
+        <TextPromptModal
+          title="Save Layout"
+          label="Layout name"
+          placeholder="my-layout"
+          confirmLabel="Save"
+          onConfirm={saveConfigAs}
+          onClose={() => setLayoutPromptOpen(false)}
+        />
       )}
     </div>
   );

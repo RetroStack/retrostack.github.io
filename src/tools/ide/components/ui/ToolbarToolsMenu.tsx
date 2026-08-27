@@ -1,11 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
+import TextPromptModal from "./TextPromptModal";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
 
 export default function ToolbarToolsMenu() {
   const { open, setOpen, toggle, ref: menuRef } = useDropdown();
+  // Which savestate prompt is up, if any. `window.prompt` blocked the page and
+  // could not be styled, and in some embedded contexts is suppressed outright.
+  const [prompt, setPrompt] = useState<"save" | "load" | null>(null);
 
   const itemClass = "flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200";
 
@@ -55,10 +60,7 @@ export default function ToolbarToolsMenu() {
           <div className="h-px bg-[#2a2a4a] my-1" />
           <button
             onClick={() => {
-              const name = window.prompt("Save state as:", `state-${Date.now()}`);
-              if (name?.trim()) {
-                useActionsStore.getState().send?.({ type: "saveState", slotName: name.trim() });
-              }
+              setPrompt("save");
               setOpen(false);
             }}
             className={itemClass}
@@ -67,10 +69,7 @@ export default function ToolbarToolsMenu() {
           </button>
           <button
             onClick={() => {
-              const name = window.prompt("Load state name:");
-              if (name?.trim()) {
-                useActionsStore.getState().send?.({ type: "loadState", slotName: name.trim() });
-              }
+              setPrompt("load");
               setOpen(false);
             }}
             className={itemClass}
@@ -78,6 +77,24 @@ export default function ToolbarToolsMenu() {
             Load State...
           </button>
         </div>
+      )}
+
+      {prompt && (
+        <TextPromptModal
+          title={prompt === "save" ? "Save State" : "Load State"}
+          label="Slot name"
+          // A savestate is namespaced per machine, so the name only has to be
+          // unique within one — a plain default is enough.
+          initialValue={prompt === "save" ? "state-1" : ""}
+          placeholder="state-1"
+          confirmLabel={prompt === "save" ? "Save" : "Load"}
+          onConfirm={(slotName) =>
+            useActionsStore
+              .getState()
+              .send?.({ type: prompt === "save" ? "saveState" : "loadState", slotName })
+          }
+          onClose={() => setPrompt(null)}
+        />
       )}
     </div>
   );

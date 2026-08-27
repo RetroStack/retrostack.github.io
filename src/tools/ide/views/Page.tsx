@@ -338,6 +338,14 @@ export function Page() {
     }
     worker.send({ type: "getMemoryMap" });
     worker.send({ type: "getAddressSpaces" });
+    // Which machines can drive a terminal: only those carrying a serial device.
+    // Four of the fifteen do.
+    useEmulatorStore.getState().setHasSerial(
+      (machineConfig.components ?? []).some((c) =>
+        /serial|uart|acia|sio|6850|8251/i.test(c.type ?? ""),
+      ),
+    );
+
     if (machineConfig.memoryRegions) {
       const parseHex = (v: string | number) =>
         typeof v === "number" ? v : parseInt(v, v.startsWith("0x") ? 16 : 10);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import TextPromptModal from "./TextPromptModal";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
@@ -33,16 +34,25 @@ export default function ProjectTree() {
     }
   }, [activeProject, setActiveFile]);
 
+  const [addFilePromptOpen, setAddFilePromptOpen] = useState(false);
+
   const handleAddFile = useCallback(() => {
     if (!activeProject) return;
-    const name = window.prompt("File name:", "utils.asm");
-    if (name?.trim()) {
-      addFile(activeProject.id, name.trim());
-    }
-  }, [activeProject, addFile]);
+    setAddFilePromptOpen(true);
+  }, [activeProject]);
 
   return (
     <div className="h-full flex flex-col bg-[#1a1a2e] overflow-hidden text-xs">
+      {addFilePromptOpen && activeProject && (
+        <TextPromptModal
+          title="Add File"
+          label="File name"
+          initialValue="utils.asm"
+          confirmLabel="Add"
+          onConfirm={(name) => addFile(activeProject.id, name)}
+          onClose={() => setAddFilePromptOpen(false)}
+        />
+      )}
       {/* Header */}
       <div className="flex items-center gap-1 px-2 py-1 border-b border-[#2a2a4a] shrink-0">
         <span className="text-gray-400 font-medium flex-1">Projects</span>

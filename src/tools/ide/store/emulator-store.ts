@@ -28,6 +28,15 @@ interface EmulatorState {
   setTotalCycles: (cycles: number) => void;
   setDisplayBuffer: (buffer: Uint8Array) => void;
   setMissingRoms: (roms: string[]) => void;
+  /**
+   * Whether the loaded machine has anything that can drive a terminal.
+   *
+   * Only 4 of the 15 shipped machines do. The Terminal panel opens for all of
+   * them, so on the other 11 it was a blank green screen with no explanation —
+   * indistinguishable from a terminal that is connected and idle.
+   */
+  hasSerial: boolean;
+  setHasSerial: (hasSerial: boolean) => void;
   setEffectiveClockHz: (hz: number) => void;
   batchUpdate: (partial: Partial<Pick<EmulatorState, "cpuState" | "pc" | "totalCycles" | "displayBuffer">>) => void;
   /** Drop everything read out of the machine that is being replaced. */
@@ -54,6 +63,8 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setTotalCycles: (totalCycles) => set({ totalCycles }),
   setDisplayBuffer: (displayBuffer) => set({ displayBuffer }),
   setMissingRoms: (missingRoms) => set({ missingRoms }),
+  hasSerial: false,
+  setHasSerial: (hasSerial) => set({ hasSerial }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
   clearMachineState: () =>
     set({

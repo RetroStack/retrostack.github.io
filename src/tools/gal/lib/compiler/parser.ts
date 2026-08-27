@@ -251,6 +251,11 @@ export class Parser {
       case 'IDENTIFIER':
         name = token.value;
         isNegated = name.startsWith('/');
+        // The slash is the negation, not part of the name. Keeping it in both
+        // places meant every view that draws `isNegated` as a leading "/" drew
+        // it twice: a pin declared `/OE` rendered as `//OE` in the Pin Table,
+        // the Chip Diagram and the Internals tooltip alike.
+        if (isNegated) name = name.slice(1);
         this.advance();
         break;
 

@@ -36,6 +36,7 @@ import ToolbarViewMenu from "./ToolbarViewMenu";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
+import TextPromptModal from "./TextPromptModal";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 registerAllCpus();
 
@@ -61,6 +62,7 @@ export default function Toolbar() {
   const { fullSpeed, setFullSpeed } = useDisplayStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
+  const [savePromptOpen, setSavePromptOpen] = useState(false);
   const [exampleModalOpen, setExampleModalOpen] = useState(false);
   const [exampleList, setExampleList] = useState<ExampleProgram[]>([]);
   const [exampleMachineName, setExampleMachineName] = useState("");
@@ -209,15 +211,7 @@ export default function Toolbar() {
         Example
       </button>
       <button
-        onClick={() => {
-          const name = window.prompt("Save as:", fileName ?? "");
-          if (!name?.trim()) return;
-          // Only mark the buffer saved if the write actually landed — saveFile clears
-          // `dirty`, which would otherwise tell the user their work is safe when it is not.
-          const result = saveNamedSource(name.trim(), source, machineId);
-          reportStorageFailure(result, `"${name.trim()}"`);
-          if (result.ok) saveFile(name.trim());
-        }}
+        onClick={() => setSavePromptOpen(true)}
         className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
         title="Save source to browser storage"
       >
@@ -286,6 +280,25 @@ export default function Toolbar() {
       </button>
 
       {/* Modals */}
+      {savePromptOpen && (
+        <TextPromptModal
+          title="Save Source"
+          label="Name"
+          initialValue={fileName ?? ""}
+          placeholder="my-program"
+          confirmLabel="Save"
+          onConfirm={(name) => {
+            // Only mark the buffer saved if the write actually landed — saveFile
+            // clears `dirty`, which would otherwise tell the user their work is
+            // safe when it is not.
+            const result = saveNamedSource(name, source, machineId);
+            reportStorageFailure(result, `"${name}"`);
+            if (result.ok) saveFile(name);
+          }}
+          onClose={() => setSavePromptOpen(false)}
+        />
+      )}
+
       {loadModalOpen && (
         <LoadModal
           onLoad={(name) => {

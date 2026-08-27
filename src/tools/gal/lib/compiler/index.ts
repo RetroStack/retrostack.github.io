@@ -187,11 +187,36 @@ function buildPinInfo(
         type = 'OUTPUT';
       }
     } else {
-      // Input-only pins
+      /*
+       * Input-only pins, of which some are not inputs.
+       *
+       * Both tests were gated on `mode === 'MODE3'`, which only the GAL16V8 and
+       * GAL20V8 have — the GAL22V10 and GAL20RA10 have no operating mode, so
+       * `mode` is undefined for them and their control pins fell through as
+       * plain `INPUT`. The Pin Table then listed the 22V10's clock and the
+       * 20RA10's `/PL` and `/OE` as ordinary inputs.
+       *
+       * The devices that have no mode declare these pins in `reservedInputPins`
+       * with mode `ALL`, which is the same list the compiler already uses to
+       * refuse an equation on them — so the type is read from there rather than
+       * from a second hard-coded copy.
+       */
+      const reserved = config.reservedInputPins.find(
+        (r) => (r.mode === 'ALL' || r.mode === mode) && r.pins.includes(pin.pinNumber),
+      );
+
       if (mode === 'MODE3' && pin.pinNumber === 1) {
         type = 'CLOCK';
       } else if (mode === 'MODE3' && pin.pinNumber === config.oePin) {
         type = 'OE';
+      } else if (reserved) {
+        // Error 38 is the output-enable pin; the rest are clocks or their
+        // equivalents, which is as much as the type union can distinguish.
+        type = reserved.errorCode === 38 ? 'OE' : 'CLOCK';
+      } else if (config.oePin === null && galType === 'GAL22V10' && pin.pinNumber === 1) {
+        // The 22V10 clocks every register from pin 1 and declares no reserved
+        // pins, so it is the one case with nothing to read the type from.
+        type = 'CLOCK';
       } else {
         type = 'INPUT';
       }

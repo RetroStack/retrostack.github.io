@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 import { copyToClipboard, readFromClipboard } from "@/tools/ide/lib/clipboard";
 const PHOSPHOR_COLORS = {
@@ -18,6 +19,7 @@ export default function TerminalPanel() {
   const cursorY = useTerminalStore((s) => s.cursorY);
   const sendInput = useTerminalStore((s) => s.sendInput);
   const phosphorType = useDisplayStore((s) => s.phosphorType);
+  const hasSerial = useEmulatorStore((s) => s.hasSerial);
   const containerRef = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<{ startRow: number; startCol: number; endRow: number; endCol: number } | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -159,6 +161,28 @@ export default function TerminalPanel() {
     if (row === maxRow) return col <= (startRow <= endRow ? endCol : startCol);
     return true;
   }, [selection]);
+
+  /*
+   * Eleven of the fifteen shipped machines have no serial device at all, and the
+   * Terminal panel opens for every one of them — so it rendered a blank green
+   * screen indistinguishable from a terminal that is connected and simply idle.
+   * Saying which it is costs nothing and answers the question.
+   */
+  if (!hasSerial) {
+    return (
+      <div
+        className="h-full w-full flex items-center justify-center p-6 text-center"
+        style={{ background: colors.bg }}
+      >
+        <p style={{ color: colors.text, opacity: 0.7, fontSize: 12, lineHeight: 1.6 }}>
+          This machine has no serial port.
+          <br />
+          The terminal shows output from machines that have one — the SBC-85, the
+          SWTPC 6800 and the TRS-80 with the expansion interface.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
