@@ -133,21 +133,28 @@ export function StatusLeft({
 export interface StatusRightProps {
   fileSize: number;
   isDirty: boolean;
-  isInsertMode?: boolean;
   onShowShortcuts?: () => void;
 }
 
 /** Edit mode, modified state, file size and the shortcuts hint. */
-export function StatusRight({ fileSize, isDirty, isInsertMode = false, onShowShortcuts }: StatusRightProps) {
+export function StatusRight({ fileSize, isDirty, onShowShortcuts }: StatusRightProps) {
   return (
     <div className="flex items-center gap-4 text-xs text-gray-400">
+      {/*
+        The editor overwrites; inserting is a separate, explicitly named command
+        (Paste & Insert), and cut removes bytes as cut does everywhere.
+
+        This chip took an `isInsertMode` prop that no caller ever passed, so it
+        always read "OVR" while advertising a mode the tool does not have — the
+        tooltip promised an insert mode that could not be switched to. It now
+        states the one behaviour there is, and points at the command that does
+        the other.
+      */}
       <span
-        className={`px-1.5 py-0.5 rounded text-xs ${
-          isInsertMode ? "bg-retro-cyan/20 text-retro-cyan" : "bg-retro-grid/20 text-gray-400"
-        }`}
-        title={isInsertMode ? "Insert mode - new bytes will be inserted" : "Overwrite mode - bytes will be replaced"}
+        className="px-1.5 py-0.5 rounded text-xs bg-retro-grid/20 text-gray-400"
+        title="Typing and Paste replace bytes in place. Paste & Insert (Ctrl+Shift+V) adds them instead."
       >
-        {isInsertMode ? "INS" : "OVR"}
+        OVR
       </span>
 
       {isDirty && (

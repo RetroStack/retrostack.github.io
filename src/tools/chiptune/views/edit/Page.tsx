@@ -232,9 +232,30 @@ export function Page() {
     [song, selectedTrackId],
   );
 
+  /*
+   * The open clip, wherever it is, and the track that owns it.
+   *
+   * The clip was looked up in the *selected track* only, so clicking a different
+   * track in the left rail — to change its volume, or mute it — made the id
+   * stale and the pattern editor unmounted. The clip was still open by any
+   * reasonable reading; the lookup had simply stopped being able to find it.
+   *
+   * Everything scoped to the open clip — the instrument it draws with, the chip
+   * an audition plays through, the track an edit is applied to — follows the
+   * clip's own track rather than the rail's selection, or a clip on track A
+   * would be edited into track B.
+   */
+  const clipLocation = useMemo(
+    () =>
+      (song?.tracks ?? [])
+        .flatMap((track) => track.clips.map((clip) => ({ track, clip })))
+        .find((entry) => entry.clip.id === selectedClipId) ?? null,
+    [song, selectedClipId],
+  );
+
   const selectedClip = useMemo(
-    () => selectedTrack?.clips.find((entry) => entry.id === selectedClipId) ?? null,
-    [selectedTrack, selectedClipId],
+    () => clipLocation?.clip ?? null,
+    [clipLocation],
   );
 
   const selectedPattern = useMemo(
@@ -281,25 +302,28 @@ export function Page() {
    * track's chip decides the fallback, since an AY instrument on a SID voice
    * would simply be ignored by the driver.
    */
+  /** The track the open clip lives on; the rail's selection when none is open. */
+  const clipTrack = clipLocation?.track ?? selectedTrack;
+
   const defaultInstrumentId = useMemo(
     () =>
       resolveDefaultInstrument({
         song,
         pattern: selectedPattern,
-        track: selectedTrack,
+        track: clipTrack,
         choice: chosenInstrument,
       }),
-    [chosenInstrument, selectedPattern, song, selectedTrack],
+    [chosenInstrument, selectedPattern, song, clipTrack],
   );
 
   const auditionNote = useCallback(
     (pitch: number) => {
-      if (!song || !selectedTrack) return;
+      if (!song || !clipTrack) return;
       const instrument = defaultInstrumentId ? song.instruments[defaultInstrumentId] : null;
       if (!instrument) return;
-      playback.audition(pitch, instrument, selectedTrack.chipConfig);
+      playback.audition(pitch, instrument, clipTrack.chipConfig);
     },
-    [song, selectedTrack, defaultInstrumentId, playback],
+    [song, clipTrack, defaultInstrumentId, playback],
   );
 
   /**
@@ -535,10 +559,10 @@ export function Page() {
   /** Every clip control acts on the current selection, so they share this guard. */
   const onSelectedClip = useCallback(
     (produce: (song: Song, trackId: TrackId, clipId: string) => SongEdit) => {
-      if (!selectedTrackId || !selectedClipId) return;
-      edit((current) => produce(current, selectedTrackId, selectedClipId));
+      if (!clipLocation) return;
+      edit((current) => produce(current, clipLocation.track.id, clipLocation.clip.id));
     },
-    [edit, selectedTrackId, selectedClipId],
+    [edit, clipLocation],
   );
 
   const handleSave = useCallback(async () => {
