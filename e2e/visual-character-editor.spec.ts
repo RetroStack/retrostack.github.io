@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { openCharacterSet } from "./support/characterEditor";
-import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
 
 /**
@@ -42,8 +42,16 @@ async function waitForFullLibraryPage(page: import("@playwright/test").Page): Pr
 
 // The tips overlay and onboarding tour both auto-open on a first visit and
 // would otherwise appear in every baseline and block canvas clicks.
+//
+// The storage toast goes with them. It appears 1.5s after mount and stays 4s,
+// so whether a shot contains it depends on how long the page had been up —
+// `editor-tablet-ipad-mini-iphone-16` had a baseline recorded *with* the toast
+// covering the bottom bar and the zoom toolbar still unrendered, and only
+// failed once a run happened to be quick enough to miss it. The other two
+// visual specs already suppress it.
 test.beforeEach(async ({ page }) => {
   await suppressFirstRunOverlays(page);
+  await suppressStorageInfoToast(page);
 });
 
 test.describe("Character Editor Visual Regression - Library", () => {

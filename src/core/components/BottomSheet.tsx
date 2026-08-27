@@ -252,6 +252,13 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title || "Bottom sheet"}
+        // A closed sheet stays mounted so it can slide out, but it must not
+        // stay in the accessibility tree: every closed sheet on a page was an
+        // `aria-modal` dialog a screen reader could enter and a Tab could reach,
+        // and its contents were focusable off the bottom of the screen. Not
+        // unmounted, because that would cancel the exit animation.
+        inert={!isOpen}
+        aria-hidden={isOpen ? undefined : true}
       >
         {/* Drag Handle */}
         <div

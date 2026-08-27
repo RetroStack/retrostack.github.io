@@ -23,14 +23,43 @@ import { logic } from "./support/importedTools";
  */
 const SETTLE_MS = 500;
 
+/**
+ * Two places to drop a device, as fractions of the canvas box.
+ *
+ * Not absolute pixels. The canvas measures 878x582 on a desktop but 253x529 on
+ * an iPhone SE, so the (300, 220) and (400, 300) this used to use landed
+ * outside it on a phone: the click hit nothing, no device appeared, and the
+ * failure read as "undo is broken" rather than "the test aimed off the canvas".
+ */
+const FIRST_SPOT = { fx: 0.34, fy: 0.38 };
+const SECOND_SPOT = { fx: 0.62, fy: 0.58 };
+
+/**
+ * Select the device that was placed, by clicking the device itself.
+ *
+ * Not by clicking the spot it was dropped at. A drop snaps to the schematic
+ * grid, and the canvas is at a different zoom on a phone, so the snapped
+ * position can be several screen pixels from the click — far enough to miss a
+ * symbol that small. `elementFromPoint` at the drop spot returns the device's
+ * `path` on a desktop and the bare `svg` on an iPhone SE, which is why copy and
+ * paste appeared to be broken on phones when nothing had been selected at all.
+ */
+async function selectPlacedDevice(page: import("@playwright/test").Page) {
+  await page.locator(".devices-layer > *").first().click();
+}
+
 /** Place a device from the catalogue at a point on the canvas. */
-async function placeDevice(page: import("@playwright/test").Page, type: string, dx: number, dy: number) {
+async function placeDevice(
+  page: import("@playwright/test").Page,
+  type: string,
+  spot: { fx: number; fy: number },
+) {
   await page.getByRole("button", { name: "Add Device" }).click();
   const search = page.locator('input[type="text"]').first();
   await search.fill(type);
   await page.getByText(new RegExp(`^${type}$`)).first().click();
   const box = await logic.canvas(page).boundingBox();
-  await page.mouse.click(box!.x + dx, box!.y + dy);
+  await page.mouse.click(box!.x + box!.width * spot.fx, box!.y + box!.height * spot.fy);
 }
 
 test.describe("Logic editor history", () => {
@@ -45,7 +74,7 @@ test.describe("Logic editor history", () => {
     await expect(redo).toBeDisabled();
     expect(await logic.deviceCount(page)).toBe(0);
 
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
 
     // History settles before committing, so one drag is one step rather than
@@ -62,7 +91,7 @@ test.describe("Logic editor history", () => {
 
   test("Ctrl+Z and Ctrl+Shift+Z drive the same history", async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
     await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 
@@ -76,7 +105,7 @@ test.describe("Logic editor history", () => {
 
   test("a new edit clears the redo stack", async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
 
     const undo = page.getByRole("button", { name: "Undo" });
@@ -87,7 +116,7 @@ test.describe("Logic editor history", () => {
 
     // Doing something new after an undo must not leave a redo that would
     // resurrect a branch the user has moved past.
-    await placeDevice(page, "OR", 400, 300);
+    await placeDevice(page, "OR", SECOND_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
     await expect(redo).toBeDisabled();
   });
@@ -101,10 +130,10 @@ test.describe("Logic editor history", () => {
 test.describe("Logic editor clipboard", () => {
   test("copy and paste a device", async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
 
-    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await selectPlacedDevice(page);
     await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("ControlOrMeta+v");
     await expect.poll(() => logic.deviceCount(page)).toBe(2);
@@ -116,10 +145,10 @@ test.describe("Logic editor clipboard", () => {
 
   test("cut removes the original and paste brings it back", async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
 
-    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await selectPlacedDevice(page);
     await page.keyboard.press("ControlOrMeta+x");
     await expect.poll(() => logic.deviceCount(page)).toBe(0);
 
@@ -130,7 +159,7 @@ test.describe("Logic editor clipboard", () => {
 
   test("a paste can be undone", async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "AND", 300, 220);
+    await placeDevice(page, "AND", FIRST_SPOT);
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
 
     // Let the place become its own history step before pasting.
@@ -141,7 +170,7 @@ test.describe("Logic editor clipboard", () => {
     // this waits, the way a person clicking two different controls would.
     await page.waitForTimeout(SETTLE_MS);
 
-    await logic.canvas(page).click({ position: { x: 300, y: 220 } });
+    await selectPlacedDevice(page);
     await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("ControlOrMeta+v");
     await expect.poll(() => logic.deviceCount(page)).toBe(2);

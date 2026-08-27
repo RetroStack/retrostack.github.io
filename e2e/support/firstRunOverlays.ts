@@ -55,9 +55,11 @@ export async function suppressFirstRunOverlays(page: Page): Promise<void> {
  * shot was taken, which is how `binary-edit-empty-chromium` came to carry the
  * toast while the same test's iphone-se baseline did not.
  *
- * Opt-in and separate from `suppressFirstRunOverlays`: some of the character
- * editor's visual baselines were captured with the toast in them, so adding
- * this to the shared helper would invalidate those without regenerating them.
+ * Opt-in and separate from `suppressFirstRunOverlays` because the two answer
+ * different questions: the overlays are first-visit state a test should always
+ * clear, whereas a test *about* the toast needs it to appear. All three visual
+ * specs opt in — the character editor's did so once its baselines were
+ * regenerated, which is what the note here used to be waiting for.
  */
 export async function suppressStorageInfoToast(page: Page): Promise<void> {
   await page.addInitScript(() => {

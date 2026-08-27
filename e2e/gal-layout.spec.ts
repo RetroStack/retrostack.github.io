@@ -106,7 +106,10 @@ test.describe("GAL output during a recompile", () => {
     await gal.goto(page);
     await gal.waitForCompile(page);
 
-    await page.getByRole("button", { name: /internals/i }).first().click();
+    // Through the helper, not `getByRole("button")`: the output tabs became
+    // real `role="tab"` elements later in this audit, and a button lookup here
+    // silently stopped matching anything.
+    await gal.openTab(page, "Internals");
     const diagram = page.locator("[data-gal-tabs] ~ * svg").first();
     await expect(diagram).toBeVisible();
 
@@ -119,12 +122,12 @@ test.describe("GAL output during a recompile", () => {
     // Edit the source. Asserted after the compile settles rather than during
     // it: catching the mid-compile instant is a race, whereas a viewer that was
     // unmounted and rebuilt has refitted and lost this zoom for good.
-    const source = await page.evaluate(() => {
-      const monaco = (window as unknown as {
-        monaco: { editor: { getModels(): { getValue(): string }[] } };
-      }).monaco;
-      return monaco.editor.getModels()[0].getValue();
-    });
+    // Through `gal.text`, which returns "" until Monaco has loaded rather than
+    // throwing. Reading `window.monaco` directly raced the loader on the slower
+    // projects — "Cannot read properties of undefined (reading 'editor')" on
+    // eight of the eleven, while chromium was always quick enough.
+    await expect.poll(() => gal.text(page)).not.toBe("");
+    const source = await gal.text(page);
     await gal.setSource(page, `${source}\n`);
     await expect(diagram).toBeVisible();
 

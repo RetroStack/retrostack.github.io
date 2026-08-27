@@ -13,6 +13,14 @@
  * selection range, undo/redo counts on one side, insert mode, modified state,
  * file size and a shortcut hint on the other - and none of that fits in 6rem.
  *
+ * The bar scrolls sideways rather than letting a slot overlap its neighbour.
+ * The outer slots used to be `min-w-0`, which let them shrink below their
+ * content; with `justify-end` on the right one its children then spilled
+ * *leftwards*, painting over the left slot. Measured on an iPhone SE once this
+ * bar started rendering below `lg`: a 189px right slot holding 273px of
+ * content, so Chiptune's Mixer button sat underneath the Beat readout and could
+ * not be clicked at all.
+ *
  * @module core/editor/sections/EditorStatusBar
  */
 "use client";
@@ -53,13 +61,19 @@ export function EditorStatusBar({
   return (
     <div
       data-testid="editor-status-bar"
-      className={`flex-shrink-0 flex items-center px-4 py-1.5 bg-retro-navy/50 border-t border-retro-grid/50 ${className}`}
+      className={`flex-shrink-0 flex items-center px-4 py-1.5 bg-retro-navy/50 border-t border-retro-grid/50 overflow-x-auto ${className}`}
     >
-      <div className={balanced ? "w-24 flex-shrink-0" : "flex items-center min-w-0"}>{leftSlot}</div>
+      <div className={balanced ? "w-24 flex-shrink-0" : "flex items-center flex-shrink-0"}>
+        {leftSlot}
+      </div>
 
       <div className={balanced ? "flex-1 flex justify-center" : "flex-1 flex justify-center min-w-0"}>{centerSlot}</div>
 
-      <div className={balanced ? "w-24 flex-shrink-0 flex justify-end" : "flex items-center justify-end min-w-0"}>
+      <div
+        className={
+          balanced ? "w-24 flex-shrink-0 flex justify-end" : "flex items-center justify-end flex-shrink-0"
+        }
+      >
         {rightSlot}
       </div>
     </div>

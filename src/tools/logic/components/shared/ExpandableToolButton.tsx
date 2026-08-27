@@ -8,6 +8,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect, type ReactNode } from "react";
+import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 
 export interface ExpandableOption {
   id: string;
@@ -28,7 +29,13 @@ export interface ExpandableToolButtonProps {
   disabled?: boolean;
   /** Position of tooltip */
   tooltipPosition?: "top" | "bottom" | "left" | "right";
-  /** Size of the button */
+  /**
+   * Edge length in pixels.
+   *
+   * Left unset it follows the pointer, the same way `IconButton` does: 40px with
+   * a mouse, 44px on a touch screen. Pass a number only where a specific size is
+   * wanted regardless.
+   */
   size?: number;
 }
 
@@ -94,8 +101,10 @@ export function ExpandableToolButton({
   options,
   disabled,
   tooltipPosition = "left",
-  size = 40,
+  size,
 }: ExpandableToolButtonProps) {
+  const isTouch = useIsTouchScreen();
+  const edge = size ?? (isTouch ? 44 : 40);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -244,8 +253,8 @@ export function ExpandableToolButton({
         onMouseEnter={() => !isExpanded && setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         style={{
-          width: size,
-          height: size,
+          width: edge,
+          height: edge,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
