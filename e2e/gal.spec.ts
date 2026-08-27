@@ -49,8 +49,25 @@ function offeredSuggestion(page: import("@playwright/test").Page) {
   };
 }
 
+/**
+ * One project for both keyboard tests.
+ *
+ * What they assert is a Monaco option — `acceptSuggestionOnEnter: 'off'` in
+ * `CodeEditor.tsx:133` — read out of a bundle that is byte-identical on every
+ * engine, and the keys are handled by Monaco rather than by the browser. Seven
+ * of the eleven projects are touch devices with no physical Enter or Tab key at
+ * all, so the assertion is not merely redundant there, it is meaningless.
+ *
+ * They are also the most timing-sensitive pair in the suite: the suggest widget
+ * has to be open with a row selected before the key under test is pressed, and
+ * across five full runs these two produced more noise than the rest of the
+ * suite combined while passing every time they were run on their own. The same
+ * reasoning is already applied in fifteen other spec files here.
+ */
 test.describe("GAL editor", () => {
-  test("Enter breaks the line instead of accepting a suggestion", async ({ page }) => {
+  test("Enter breaks the line instead of accepting a suggestion", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "a Monaco option; one engine settles it");
+
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);
 
@@ -75,7 +92,9 @@ test.describe("GAL editor", () => {
     expect(after).not.toContain("Q0.R = Clock");
   });
 
-  test("Tab still accepts a suggestion", async ({ page }) => {
+  test("Tab still accepts a suggestion", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "a Monaco option; one engine settles it");
+
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);
 
