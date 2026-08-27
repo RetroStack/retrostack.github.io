@@ -99,6 +99,26 @@ export function detectAndParse(data: Uint8Array, filename: string): {
     };
   }
 
+  // ...and neither is one that claims more geometry than it has bytes for.
+  //
+  // The zero-track gate above only catches formats that compute their track
+  // count from the file size. DMK reads it straight out of byte 1 of the header,
+  // so 81 bytes of prose beginning "This is..." reported 104 tracks — 'h' — and
+  // was offered for conversion to JV1 and JV3. Every one of `.dmk`, `.dsk` and
+  // an unhinted file went that way; only `.jv1` was caught.
+  //
+  // Sector payload alone is the floor: a real DMK holds raw track data, gaps and
+  // IDAM tables on top of it, so this never refuses a genuine image.
+  const claimedBytes = disk.tracks * disk.sectorsPerTrack * 256;
+  if (claimedBytes > data.length) {
+    return {
+      error:
+        `"${filename}" was read as ${formatId.toUpperCase()} claiming ${disk.tracks} tracks ` +
+        `of ${disk.sectorsPerTrack} sectors, which needs ${claimedBytes} bytes — the file is ` +
+        `${data.length}. It is probably not a disk image.`,
+    };
+  }
+
   const totalSectors = disk.tracks * disk.sectorsPerTrack;
   const info: DiskInfo = {
     tracks: disk.tracks,

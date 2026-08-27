@@ -48,6 +48,17 @@ describe("disk converter input validation", () => {
     expect("error" in result && result.error).toMatch(/JV1|JV3|DMK/);
   });
 
+  it.each(["garbage.dmk", "garbage.dsk"])("refuses a text file named %s", (filename) => {
+    // The gap the first pass left. DMK does not compute its track count from
+    // the file size, it reads it out of byte 1 of the header — so the zero-track
+    // gate never fired: 81 bytes beginning "This is..." reported 104 tracks,
+    // because 'h' is 104, and the page offered to convert it to JV1 and JV3.
+    const result = detectDisk(textFile(), filename);
+
+    expect("error" in result).toBe(true);
+    expect("error" in result && result.error).toMatch(/probably not a disk image/);
+  });
+
   it("still reads a real disk image", () => {
     // The positive control. Without it the tests above pass by refusing
     // everything, which would be a different bug of the same size.
