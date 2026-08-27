@@ -299,10 +299,32 @@ export const ide = {
     return page.locator(".monaco-editor").first();
   },
 
+  /**
+   * Replace the whole buffer, through Monaco's model.
+   *
+   * Not click + Ctrl+A + type. Two things went wrong that way: the select-all
+   * did not reliably land in Monaco's hidden input, so the tool's own welcome
+   * comment stayed at the top and every line number was off by two; and
+   * auto-indent added leading whitespace to each typed line. Both are invisible
+   * until a test asserts on a line number, and then they are baffling.
+   *
+   * `setValue` still fires the model's change event, so React sees it exactly as
+   * it would a real edit. Tests that are *about* typing use real keystrokes;
+   * this is for arranging the state they start from — the same split as
+   * `gal.setSource`.
+   */
   async setSource(page: Page, source: string): Promise<void> {
-    await ide.editor(page).click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText(source);
+    await expect(ide.editor(page)).toBeVisible();
+    await page.waitForFunction(() => {
+      const m = (window as unknown as { monaco?: { editor: { getModels(): unknown[] } } }).monaco;
+      return !!m && m.editor.getModels().length > 0;
+    });
+    await page.evaluate((src) => {
+      const monaco = (window as unknown as {
+        monaco: { editor: { getModels(): { setValue(v: string): void }[] } };
+      }).monaco;
+      monaco.editor.getModels()[0].setValue(src);
+    }, source);
   },
 
   async assemble(page: Page): Promise<void> {
@@ -322,6 +344,22 @@ export const ide = {
       if ((await page.getByText(state, { exact: true }).count()) > 0) return state;
     }
     return "Ready";
+  },
+
+  /**
+   * The editor's full text, read from Monaco's model rather than the viewport.
+   *
+   * Monaco virtualises its lines, so `innerText` is what happens to be scrolled
+   * into view. Returns "" until Monaco has loaded, so it is safe inside a poll
+   * that starts before the editor is ready.
+   */
+  async text(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const monaco = (window as unknown as {
+        monaco?: { editor: { getModels(): { getValue(): string }[] } };
+      }).monaco;
+      return monaco?.editor.getModels()[0]?.getValue() ?? "";
+    });
   },
 
   /** The machine selector's current label, e.g. "TRS-80 Model 1". */

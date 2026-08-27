@@ -335,10 +335,18 @@ function handleStart(cmd: Cmd<"start">) {
   resumeSkipAddress = pausedAtBreakpoint === pc ? pc : null;
   pausedAtBreakpoint = null;
   running = true;
-  startEmulationLoop();
-  // Announced after the loop is actually going, so this cannot be overtaken by a
-  // `stopped` from a command queued before it.
+  // Announced before the loop starts, not after: `startEmulationLoop` runs its
+  // first tick synchronously, and that tick can stop again immediately — on a
+  // breakpoint at the resume PC, or on a watchpoint. Posting afterwards
+  // overwrote that `paused` with `running`, so the machine sat stopped on a
+  // breakpoint while the status bar read "Running" and the debug controls
+  // offered Pause.
+  //
+  // Ordering against the `stopped` this replaced is still safe: commands are
+  // processed in the order they arrive, so a `reset` queued before this one has
+  // already posted its `stopped` by now.
   post({ type: "running" });
+  startEmulationLoop();
 }
 
 function handlePause(_cmd: Cmd<"pause">) {

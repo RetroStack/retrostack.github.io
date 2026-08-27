@@ -208,6 +208,27 @@ describe("the worker reports when it is running", () => {
       .filter((t) => t === "running" || t === "stopped");
     expect(order).toEqual(["stopped", "running"]);
   });
+
+  it("does not overwrite a pause the first tick produced", () => {
+    // The other side of the same ordering. `startEmulationLoop` runs its first
+    // tick synchronously, so a breakpoint on the starting PC posts `paused`
+    // before `start` has finished — and announcing `running` afterwards buried
+    // it. The machine really was stopped on the breakpoint; the status bar said
+    // "Running" and the debug controls offered Pause, so the only way to notice
+    // was that nothing ever advanced.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM }] });
+    events = [];
+
+    send({ type: "start" });
+
+    const order = events
+      .map((e) => e.type)
+      .filter((t) => t === "running" || t === "paused");
+    expect(order).toEqual(["running", "paused"]);
+  });
 });
 
 describe("watchpoints do not survive a machine load", () => {
