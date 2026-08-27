@@ -123,11 +123,15 @@ test.describe("binary ROM editor library", () => {
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
-    // The save is asynchronous and routes to the new document when it lands.
-    // Polled rather than `waitForURL`, which waits for a load event that an App
-    // Router client transition never fires. Waiting for it at all is what makes
-    // the document reliably present in the library rather than sometimes.
-    await expect.poll(() => page.url(), { timeout: 30_000 }).toMatch(/[?&]id=/);
+    // Wait for the dialog to close, which is what the save landing looks like.
+    //
+    // Not for `?id=` in the URL, which this used to do. Routing to the new
+    // document is a step *after* the save, and on a loaded machine it had not
+    // happened by the 30s mark: the failing run's page snapshot shows the
+    // dialog gone and the URL still on `/edit/`. So the seed was failing on a
+    // save that had already succeeded. What this helper owes its callers is a
+    // document in the library, and its caller asserts exactly that.
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
     await settle(page);
   }
 
@@ -139,8 +143,11 @@ test.describe("binary ROM editor library", () => {
     await page.setViewportSize(PHONE);
     await gotoSettled(page, "/tools/binary-rom-editor");
 
-    // The premise: without this the filter bar is not rendered and the
-    // assertion below would pass on an empty page.
+    // The premise: without a document the filter bar is not rendered at all and
+    // the assertion below would pass on an empty page. Asserting the card too,
+    // not just the search box, is what makes the seed's success the thing being
+    // relied on rather than assumed.
+    await expect(page.getByText("Overflow probe").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByPlaceholder(/search/i).first()).toBeVisible();
 
     await expectNoHorizontalOverflow(page, `binary library at ${PHONE.width}px`);

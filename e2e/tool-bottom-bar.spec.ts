@@ -57,15 +57,29 @@ test.describe("small screen bottom bar", () => {
     const bar = page.locator("div.fixed.bottom-0.left-0.right-0.z-30");
     await expect(bar).toBeVisible({ timeout: 15_000 });
 
-    const measured = await page.evaluate(() => {
-      const bar = document.querySelector<HTMLElement>("div.fixed.bottom-0.left-0.right-0.z-30");
-      const scroller = document.querySelector<HTMLElement>(".flex-1.overflow-auto");
-      if (!bar || !scroller) return null;
-      return {
-        barHeight: Math.round(bar.getBoundingClientRect().height),
-        reserved: Math.round(parseFloat(getComputedStyle(scroller).paddingBottom)),
-      };
-    });
+    const measure = () =>
+      page.evaluate(() => {
+        const bar = document.querySelector<HTMLElement>("div.fixed.bottom-0.left-0.right-0.z-30");
+        const scroller = document.querySelector<HTMLElement>(".flex-1.overflow-auto");
+        if (!bar || !scroller) return null;
+        return {
+          barHeight: Math.round(bar.getBoundingClientRect().height),
+          reserved: Math.round(parseFloat(getComputedStyle(scroller).paddingBottom)),
+        };
+      });
+
+    // The reservation is derived from the measured bar, so it lands an observer
+    // callback after the bar itself. Read once and the two disagree by the whole
+    // bar height on a slow machine — 91px in the run that caught this — which
+    // looks exactly like the defect this test exists to catch.
+    await expect
+      .poll(async () => {
+        const m = await measure();
+        return m ? Math.abs(m.barHeight - m.reserved) : -1;
+      })
+      .toBeLessThanOrEqual(1);
+
+    const measured = await measure();
 
     expect(measured, "the small-screen tab bar and its scroller should both exist").not.toBeNull();
 

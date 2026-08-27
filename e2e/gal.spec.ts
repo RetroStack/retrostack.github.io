@@ -44,8 +44,8 @@ test.describe("GAL editor", () => {
     // Precondition: without the widget up, this test would pass for the wrong
     // reason — it is the open suggestion that Enter used to steal.
     await expect
-      .poll(() => gal.suggestOpen(page), { message: "suggest widget never opened" })
-      .toBe(true);
+      .poll(() => gal.suggestSelection(page), { message: "no suggestion was offered" })
+      .not.toBeNull();
 
     const before = await gal.text(page);
     await page.keyboard.press("Enter");
@@ -65,7 +65,11 @@ test.describe("GAL editor", () => {
     await gal.loadExample(page, /4-Bit Counter/i);
 
     await typeAfterPrefix(page, "Cle");
-    await expect.poll(() => gal.suggestOpen(page)).toBe(true);
+    // The exact suggestion, not merely that one exists: it is the thing Tab is
+    // then asserted to have inserted.
+    await expect
+      .poll(() => gal.suggestSelection(page), { message: "'Clear' was never offered" })
+      .toBe("Clear");
 
     await page.keyboard.press("Tab");
 

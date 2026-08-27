@@ -205,6 +205,24 @@ export const gal = {
     });
   },
 
+  /**
+   * The suggestion the widget currently has selected, or null.
+   *
+   * The stronger precondition, and the one the keyboard tests actually need.
+   * The widget gets its `visible` class before its rows are computed, so a test
+   * that waited only for `suggestOpen` could press Tab against an empty list —
+   * which inserts a literal tab and reads as "completion is broken". That
+   * happened on ten of the eleven projects under load and on none of them alone.
+   */
+  async suggestSelection(page: Page): Promise<string | null> {
+    return page.evaluate(() => {
+      const w = document.querySelector(".suggest-widget");
+      if (!w || !w.classList.contains("visible")) return null;
+      const row = w.querySelector(".monaco-list-row.focused");
+      return row?.textContent?.trim() ?? null;
+    });
+  },
+
   /** Load one of the built-in example designs by name. */
   async loadExample(page: Page, name: RegExp): Promise<void> {
     await page.getByRole("button", { name: /Examples/i }).click();
