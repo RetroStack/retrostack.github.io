@@ -240,6 +240,12 @@ function SchematicCanvasComponent({
       // Handle decoration drawing completion
       if (decorationDrawState.isDrawing) {
         const svgPos = screenToSvg(e.clientX, e.clientY);
+        // `click` fires after `mouseup`, and the canvas click handler ends by
+        // clearing the selection — so the decoration that was just drawn, and
+        // selected by `completeDecorationDraw`, was deselected again before the
+        // user could see it. The rectangle-select path already guards against
+        // exactly this; drawing needs the same guard.
+        justCompletedRectSelectRef.current = true;
         completeDecorationDraw(svgPos);
         return;
       }

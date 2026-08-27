@@ -191,9 +191,19 @@ const circle: DecorationGeometry<CircleDecoration> = {
   fillable: true,
   bounds: (d) => ({ x: d.center.x - d.radius, y: d.center.y - d.radius, width: d.radius * 2, height: d.radius * 2 }),
   translate: (d, dx, dy) => ({ center: shift(d.center, dx, dy) }),
+  /*
+   * Drawn from the centre outwards: the drag starts at the centre and the edge
+   * follows the cursor.
+   *
+   * It used to halve the drag distance while still centring on the start, so
+   * the shape stopped exactly half way to the pointer and every circle came out
+   * a quarter of the area it was drawn at. Either model is defensible — this one
+   * keeps the centre where the drag began, which is what `center: start` was
+   * always saying.
+   */
   createFromDraw: (start, end, style) => {
     const { width, height } = dragExtent(start, end);
-    const radius = Math.sqrt(width * width + height * height) / 2;
+    const radius = Math.sqrt(width * width + height * height);
     return { type: "circle", style: { ...style }, center: start, radius: Math.max(radius, 10) };
   },
   serialize: (d) => ({ center: copyPoint(d.center), radius: d.radius, startAngle: d.startAngle, endAngle: d.endAngle }),
@@ -211,14 +221,15 @@ const ellipse: DecorationGeometry<EllipseDecoration> = {
   fillable: true,
   bounds: (d) => ({ x: d.center.x - d.radiusX, y: d.center.y - d.radiusY, width: d.radiusX * 2, height: d.radiusY * 2 }),
   translate: (d, dx, dy) => ({ center: shift(d.center, dx, dy) }),
+  /** Centre at the drag's start, radii reaching the cursor. As for the circle. */
   createFromDraw: (start, end, style) => {
     const { width, height } = dragExtent(start, end);
     return {
       type: "ellipse",
       style: { ...style },
       center: start,
-      radiusX: Math.max(width / 2, 10),
-      radiusY: Math.max(height / 2, 10),
+      radiusX: Math.max(width, 10),
+      radiusY: Math.max(height, 10),
     };
   },
   serialize: (d) => ({ center: copyPoint(d.center), radiusX: d.radiusX, radiusY: d.radiusY, startAngle: d.startAngle, endAngle: d.endAngle }),

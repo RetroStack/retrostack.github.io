@@ -264,6 +264,22 @@ export function useSchematicState(
   const { selection: selectionSlice, getSelectedDeviceIds } = useSelectionState();
   const { selection, setSelection, setHighlightedPin, setHighlightedConnection } = selectionSlice;
 
+  /*
+   * A selection cannot outlive what it points at.
+   *
+   * Tapping a wire to place a junction splits it: the original id is deleted and
+   * two new wires take its place. Nothing told the selection, so the properties
+   * panel went on showing "Wire not found" until something else was clicked —
+   * after the one action most likely to produce it. Deleting a wire, and undoing
+   * back past its creation, both end the same way, so the check lives here
+   * rather than at any one of those call sites.
+   */
+  useEffect(() => {
+    if (selection?.type === "wire" && !wires.has(selection.wireId)) {
+      setSelection(null);
+    }
+  }, [selection, wires, setSelection]);
+
   // Touch-friendly select mode (for tapping to toggle selection)
   const [touchSelectMode, setTouchSelectMode] = useState(false);
 

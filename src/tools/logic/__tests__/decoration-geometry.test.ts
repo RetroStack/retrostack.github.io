@@ -161,12 +161,23 @@ describe("createFromDraw", () => {
     expect(createDecorationFromDraw("image", start, end, style)).toMatchObject({ position: { x: 10, y: 20 }, width: 60, height: 50, imageData: "" });
   });
 
-  it("derives a circle's radius from the drag diagonal and an ellipse's radii from the sides", () => {
+  it("draws a circle and an ellipse out to the cursor, not half way to it", () => {
+    // Both were centred on the drag's start and sized to *half* the drag, so the
+    // edge stopped exactly half way to the pointer and every circle came out a
+    // quarter of the area it was drawn at. This test asserted that halving,
+    // which is why the suite was green.
     const c = createDecorationFromDraw("circle", start, end, style) as Omit<CircleDecoration, "id">;
     expect(c.center).toEqual(start);
-    expect(c.radius).toBeCloseTo(Math.sqrt(60 * 60 + 40 * 40) / 2);
+    expect(c.radius).toBeCloseTo(Math.sqrt(60 * 60 + 40 * 40));
+
+    // The cursor is on the edge: the distance from centre to cursor is the radius.
+    const toCursor = Math.hypot(end.x - start.x, end.y - start.y);
+    expect(c.radius).toBeCloseTo(toCursor);
+
     const e = createDecorationFromDraw("ellipse", start, end, style) as Omit<EllipseDecoration, "id">;
-    expect(e).toMatchObject({ center: start, radiusX: 30, radiusY: 20 });
+    expect(e).toMatchObject({ center: start, radiusX: 60, radiusY: 40 });
+    expect(e.radiusX).toBe(Math.abs(end.x - start.x));
+    expect(e.radiusY).toBe(Math.abs(end.y - start.y));
   });
 
   it("enforces minimum sizes on tiny drags", () => {

@@ -275,7 +275,13 @@ const styles = {
     padding: "8px 16px",
     backgroundColor: "#374151",
     color: "#e2e8f0",
-    border: "1px solid #4b5563",
+    // Longhands, not `border: "1px solid #4b5563"`. The active variant overrides
+    // `borderColor` alone, and React logs "Updating a style property during
+    // rerender when a conflicting property is set" on every format switch when
+    // one of the pair is a shorthand.
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "#4b5563",
     borderRadius: 6,
     cursor: "pointer",
     fontSize: 14,

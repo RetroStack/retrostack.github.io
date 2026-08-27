@@ -43,14 +43,16 @@ export function RectangleDrawPreview({ startPoint, currentPoint, style }: Decora
 }
 
 export function CircleDrawPreview({ startPoint, currentPoint, style }: DecorationPreviewProps) {
+  // Has to match `DECORATION_GEOMETRY.circle.createFromDraw`, or the shape jumps
+  // when the mouse comes up.
   const { width, height } = extent(startPoint, currentPoint);
-  const radius = Math.sqrt(width * width + height * height) / 2;
+  const radius = Math.sqrt(width * width + height * height);
   return <circle cx={startPoint.x} cy={startPoint.y} r={radius} {...previewStroke(style)} />;
 }
 
 export function EllipseDrawPreview({ startPoint, currentPoint, style }: DecorationPreviewProps) {
   const { width, height } = extent(startPoint, currentPoint);
-  return <ellipse cx={startPoint.x} cy={startPoint.y} rx={Math.max(width / 2, 5)} ry={Math.max(height / 2, 5)} {...previewStroke(style)} />;
+  return <ellipse cx={startPoint.x} cy={startPoint.y} rx={Math.max(width, 5)} ry={Math.max(height, 5)} {...previewStroke(style)} />;
 }
 
 export function TextDrawPreview({ startPoint, style }: DecorationPreviewProps) {

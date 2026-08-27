@@ -120,17 +120,40 @@ function ImageDecorationComponentImpl({
         </defs>
       )}
 
-      {/* The image */}
-      <image
-        x={position.x}
-        y={position.y}
-        width={width}
-        height={height}
-        href={imageData}
-        preserveAspectRatio={preserveAspectRatio !== false ? "xMidYMid meet" : "none"}
-        opacity={style.opacity}
-        clipPath={borderRadius ? `url(#image-clip-${id})` : undefined}
-      />
+      {/*
+        The image, or a placeholder while there is none.
+
+        A freshly drawn image decoration is an empty frame — the picture is
+        uploaded afterwards through the property panel — so `imageData` is "".
+        Rendering `<image href="">` made the browser log "An empty string was
+        passed to the href attribute" and re-request the page as if it were the
+        image. The frame is what the user drew, so it is drawn as a frame.
+      */}
+      {imageData ? (
+        <image
+          x={position.x}
+          y={position.y}
+          width={width}
+          height={height}
+          href={imageData}
+          preserveAspectRatio={preserveAspectRatio !== false ? "xMidYMid meet" : "none"}
+          opacity={style.opacity}
+          clipPath={borderRadius ? `url(#image-clip-${id})` : undefined}
+        />
+      ) : (
+        <rect
+          x={position.x}
+          y={position.y}
+          width={width}
+          height={height}
+          rx={borderRadius ?? 0}
+          fill="#1e293b"
+          stroke="#475569"
+          strokeWidth={1}
+          strokeDasharray="4 3"
+          opacity={style.opacity}
+        />
+      )}
 
       {/* Border around the image (if stroke is set) */}
       {style.strokeWidth > 0 && (
