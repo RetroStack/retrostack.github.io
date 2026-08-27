@@ -40,6 +40,15 @@ import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
  */
 export const RELEASE_TAIL_TICKS = 128;
 
+/**
+ * Engine ticks per second. Fifty, as the chips of the era ran.
+ *
+ * Exported so anything that has to reason about the rendered length in seconds —
+ * the export page's size estimate, for one — works from the renderer's own
+ * number rather than a copy of it.
+ */
+export const RENDER_FRAME_RATE = 50;
+
 export interface RendererOptions {
   sampleRate: number;
   quality?: QualityTier;
@@ -119,7 +128,7 @@ export class SongRenderer {
 
     // Every track shares one engine tick rate; a track's own region only sets its
     // chip clock. Taking the first track's rate keeps the whole song on one grid.
-    this.frameRate = 50;
+    this.frameRate = RENDER_FRAME_RATE;
 
     const { bpm, rowsPerBeat } = song.tempo;
     const rowDurationSeconds = 60 / Math.max(1, bpm * rowsPerBeat);

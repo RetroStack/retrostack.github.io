@@ -199,7 +199,15 @@ export function validateSong(input: unknown): ValidationResult {
   }
 
   // Tracks.
+  //
+  // A `tracks` that is not an array at all was coerced to `[]` and then compared
+  // against `[]` at the end — `0 !== 0` — so `tracks: "not-an-array"` imported
+  // as a silent 0-track song. The comparison can only ever catch *elements* that
+  // were dropped, so the whole-field case is reported here.
   const rawTracks = Array.isArray(input.tracks) ? input.tracks : [];
+  if (input.tracks !== undefined && !Array.isArray(input.tracks)) {
+    issues.push({ path: "tracks", message: "Tracks were not a list; ignored.", repaired: true });
+  }
   song.tracks = rawTracks.filter(isRecord).map((track, index) => {
     const chip = track.chip === "sid" ? "sid" : "ay";
     const name = typeof track.name === "string" ? track.name : `Track ${index + 1}`;

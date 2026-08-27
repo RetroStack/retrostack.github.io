@@ -24,6 +24,7 @@ import {
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { BinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
@@ -140,6 +141,15 @@ export function Page() {
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (!file) return;
+
+      // The same cap the landing page and the compare view enforce. This route
+      // had none, so a 20MB file imported here and opened, while the identical
+      // file was refused at the other two entry points.
+      if (file.size > MAX_FILE_SIZE) {
+        setError({ message: `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.` });
+        event.target.value = "";
+        return;
+      }
 
       setIsImporting(true);
       setError(null);

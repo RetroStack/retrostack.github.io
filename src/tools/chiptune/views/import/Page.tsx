@@ -28,6 +28,14 @@ export function Page() {
 
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
+  /*
+   * A repaired song, held back until the reader has seen what was repaired.
+   *
+   * `validate.ts` opens with "Repairs are reported, never silent", and the
+   * report was rendered — for about 120 milliseconds, in 3 of 147 polls, before
+   * `save` navigated away. Nothing to read and nothing to go back to.
+   */
+  const [repaired, setRepaired] = useState<Song | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [linkText, setLinkText] = useState("");
 
@@ -49,6 +57,11 @@ export function Page() {
       try {
         const result = from === "file" ? decodeSongFile(text) : decodeShareUrl(text);
         setIssues(result.issues);
+        if (result.issues.length > 0) {
+          // Hold it here: the list below is the whole point of reporting.
+          setRepaired(result.song);
+          return;
+        }
         await save(result.song);
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Could not read that song.");
@@ -142,6 +155,18 @@ export function Page() {
                 </li>
               ))}
             </ul>
+            {repaired && (
+              <button
+                onClick={() => {
+                  const song = repaired;
+                  setRepaired(null);
+                  void save(song);
+                }}
+                className="mt-3 px-3 py-1 rounded bg-retro-amber/20 hover:bg-retro-amber/30 text-retro-amber border border-retro-amber/40"
+              >
+                Open it anyway
+              </button>
+            )}
           </div>
         )}
       </div>

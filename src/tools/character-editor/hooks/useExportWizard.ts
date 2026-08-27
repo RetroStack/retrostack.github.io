@@ -171,17 +171,31 @@ function getDefaultFormatOptions(format: WizardExportFormat, romName: string = "
 /**
  * Generate a suggested filename based on ROMs and format
  */
-function generateFilename(roms: WizardRomEntry[], format: WizardExportFormat): string {
+export function generateFilename(roms: WizardRomEntry[], format: WizardExportFormat): string {
   if (roms.length === 0) return "export";
+
+  const slug = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+  /*
+   * Two or three ROMs are named by their families, deduplicated.
+   *
+   * It used to join the first word of each name unconditionally, and every
+   * TRS-80 character set begins "TRS-80" — so exporting three of them produced
+   * `trs-80-trs-80-trs-80.bin`, which is longer than "multi" and says less. When
+   * the families collapse to fewer names than there are ROMs, the count carries
+   * the rest.
+   */
+  const families = [...new Set(roms.map((r) => slug(r.name.split(/\s+/)[0])))];
 
   const baseName =
     roms.length === 1
-      ? roms[0].name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "")
+      ? slug(roms[0].name)
       : roms.length <= 3
-        ? roms.map((r) => r.name.split(/\s+/)[0].toLowerCase()).join("-")
+        ? families.join("-") + (families.length < roms.length ? `-${roms.length}` : "")
         : `multi-rom-${roms.length}`;
 
   const extensions: Record<WizardExportFormat, string> = {

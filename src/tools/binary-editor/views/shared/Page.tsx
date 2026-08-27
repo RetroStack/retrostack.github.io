@@ -140,7 +140,11 @@ export function Page() {
     for (let i = 0; i < sharedData.data.length; i++) {
       crc = ((crc << 5) - crc + sharedData.data[i]) | 0;
     }
-    return ((crc >>> 0) & 0xffffffff).toString(16).padStart(8, "0").toUpperCase();
+    // `>>> 0` makes it unsigned; `& 0xffffffff` immediately puts it back through
+    // ToInt32 and undoes that, so a high bit produced a negative number, a
+    // leading "-", nine characters, and a `padStart(8)` that could never fire.
+    // Measured: "-5487170E".
+    return (crc >>> 0).toString(16).padStart(8, "0").toUpperCase();
   }, [sharedData]);
 
   // Save to library

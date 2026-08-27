@@ -151,13 +151,29 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
     setError(null);
     try {
       const log = logSongRegisters(song);
-      const { bytes } = encodeVgm(log, { title: song.metadata.name, author: song.metadata.author ?? "" });
-      const vgm = new Blob([bytes.slice().buffer as ArrayBuffer], { type: VGM_MIME });
-      triggerDownload(vgm, toFileName(song.metadata.name, VGM_FILE_EXTENSION));
+
+      /*
+       * A VGM only holds the AY tracks. A SID-only song still produced one —
+       * 1,679 bytes of pure silence, 1,392 wait commands and an `AY8910 clock`
+       * of 0 — while the page itself said no track could go into a VGM. The
+       * register dumps below are the real export for those tracks, so the VGM is
+       * simply skipped when it would carry nothing.
+       */
+      const dumps = sidTracks(log);
+      const hasAy = log.tracks.some((track) => !dumps.some((sid) => sid.trackId === track.trackId));
+
+      if (hasAy) {
+        const { bytes } = encodeVgm(log, { title: song.metadata.name, author: song.metadata.author ?? "" });
+        const vgm = new Blob([bytes.slice().buffer as ArrayBuffer], { type: VGM_MIME });
+        triggerDownload(vgm, toFileName(song.metadata.name, VGM_FILE_EXTENSION));
+      } else if (dumps.length === 0) {
+        setError("This song has no tracks to export.");
+        return;
+      }
 
       // The SID tracks a VGM cannot hold leave alongside it as register dumps,
       // one per track, rather than being silently missing from the export.
-      for (const track of sidTracks(log)) {
+      for (const track of dumps) {
         const { csv } = encodeSidDump(log, track.trackId);
         triggerDownload(
           new Blob([csv], { type: SID_DUMP_MIME }),

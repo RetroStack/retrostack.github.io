@@ -19,6 +19,9 @@ type WizardStep = 1 | 2 | 3;
 type FillPattern = "zero" | "ff" | "aa" | "55" | "random";
 
 /** Common file size presets in bytes */
+/** The largest file the wizard will make. Five megabytes of zeroes is plenty. */
+const MAX_NEW_FILE_SIZE = 5_242_880;
+
 const SIZE_PRESETS = [
   { label: "1 KB", bytes: 1024 },
   { label: "2 KB", bytes: 2048 },
@@ -60,6 +63,9 @@ export function Page() {
 
   // Step 3a: Empty document configuration
   const [fileSize, setFileSize] = useState(4096); // Default 4KB
+  // What is in the field, which is not always a size the tool will accept.
+  const [fileSizeText, setFileSizeText] = useState("4096");
+  const [fileSizeError, setFileSizeError] = useState<string | null>(null);
   const [fillPattern, setFillPattern] = useState<FillPattern>("zero");
 
   // Step 3b: Copy source selection
@@ -126,14 +132,38 @@ export function Page() {
     }
   }, []);
 
+  /** A preset is always valid, so it clears any error the field was showing. */
+  const handlePresetSize = useCallback((bytes: number) => {
+    setFileSize(bytes);
+    setFileSizeText(String(bytes));
+    setFileSizeError(null);
+  }, []);
+
   const handleSelectSource = useCallback((doc: SerializedBinaryDocument) => {
     setSelectedSourceId(doc.metadata.id);
   }, []);
 
+  /*
+   * Out-of-range sizes were dropped on the floor.
+   *
+   * Typing 0, or 99999999, left `fileSize` at whatever it had been and the field
+   * snapped back to it with no message — so the user got a 4096-byte file after
+   * asking for something else, and nothing said why. The field now keeps what
+   * was typed and says what is wrong with it, which is also what disables Next.
+   */
   const handleFileSizeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value, 10);
-    if (!isNaN(value) && value >= 1 && value <= 5242880) {
-      // Max 5MB
+    const raw = e.target.value;
+    setFileSizeText(raw);
+
+    const value = parseInt(raw, 10);
+    if (raw.trim() === "") {
+      setFileSizeError("Enter a size.");
+    } else if (isNaN(value) || value < 1) {
+      setFileSizeError("Size must be at least 1 byte.");
+    } else if (value > MAX_NEW_FILE_SIZE) {
+      setFileSizeError(`Size must be at most ${MAX_NEW_FILE_SIZE.toLocaleString()} bytes (5 MB).`);
+    } else {
+      setFileSizeError(null);
       setFileSize(value);
     }
   }, []);
@@ -423,19 +453,30 @@ export function Page() {
                   type="number"
                   id="fileSize"
                   min={1}
-                  max={5242880}
-                  value={fileSize}
+                  max={MAX_NEW_FILE_SIZE}
+                  value={fileSizeText}
                   onChange={handleFileSizeChange}
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan mb-3"
+                  aria-invalid={fileSizeError !== null}
+                  aria-describedby="fileSize-help"
+                  className={`w-full px-3 py-2 bg-retro-dark border rounded text-sm text-white focus:outline-none mb-3 ${
+                    fileSizeError
+                      ? "border-red-500/70 focus:border-red-400"
+                      : "border-retro-grid/50 focus:border-retro-cyan"
+                  }`}
                 />
-                <p className="text-xs text-gray-400 mb-3">Enter any size up to 5 MB, or use the presets below</p>
+                <p
+                  id="fileSize-help"
+                  className={`text-xs mb-3 ${fileSizeError ? "text-red-400" : "text-gray-400"}`}
+                >
+                  {fileSizeError ?? "Enter any size up to 5 MB, or use the presets below"}
+                </p>
 
                 {/* Quick presets */}
                 <div className="flex flex-wrap gap-2">
                   {SIZE_PRESETS.map((preset) => (
                     <button
                       key={preset.bytes}
-                      onClick={() => setFileSize(preset.bytes)}
+                      onClick={() => handlePresetSize(preset.bytes)}
                       className={`
                             px-2 py-1 text-xs rounded border transition-all
                             ${

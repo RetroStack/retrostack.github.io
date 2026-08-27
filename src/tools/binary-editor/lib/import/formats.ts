@@ -8,7 +8,7 @@
  * - Binary (raw binary data)
  * - Intel HEX (.hex, .ihex)
  * - Motorola S-Record (.srec, .s19, .s28, .s37)
- * - C/C++ Array (.c, .h)
+ * - C/C++ Header (.c, .h)
  * - Assembly (.asm, .s)
  *
  * @module lib/binary-editor/import/formats
@@ -102,7 +102,7 @@ export const IMPORT_FORMATS: ImportFormatInfo[] = [
   },
   {
     id: "c-array",
-    name: "C/C++ Array",
+    name: "C/C++ Header",
     description: "C/C++ source code with byte array declaration",
     extensions: [".c", ".h", ".cpp", ".hpp"],
     mimeTypes: ["text/x-c", "text/x-c++"],

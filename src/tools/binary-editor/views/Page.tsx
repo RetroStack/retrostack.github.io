@@ -446,6 +446,29 @@ export function Page() {
                 onRetry={library.refresh}
                 showEmptyCard={false}
               />
+
+              {/*
+                A search that matches nothing.
+
+                The grid is told not to draw an empty card, and the page's own
+                empty state only renders when the library is empty — so a filter
+                that matched nothing left a blank region under a filter bar still
+                reporting the unfiltered total. Nothing said the search was the
+                reason, or offered a way back.
+              */}
+              {!library.loading && !library.error && library.filteredDocuments.length === 0 && (
+                <div className="text-center py-16">
+                  <p className="text-gray-400 mb-1">No documents match your filters.</p>
+                  {/* The filter bar above already carries a Clear filters
+                      button, so this says how many are being hidden rather than
+                      offering a second copy of the same control. */}
+                  <p className="text-sm text-gray-500">
+                    {library.totalCount === 1
+                      ? "1 document in the library."
+                      : `${library.totalCount} documents in the library.`}
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             renderEmptyState()
