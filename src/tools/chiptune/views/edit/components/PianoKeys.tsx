@@ -39,16 +39,26 @@ export function PianoKeys({ scale, width = PIANO_KEYS_WIDTH, activePitches, onAu
           <button
             key={pitch}
             type="button"
-            aria-label={`Play ${midiToName(pitch)}`}
+            // A read-only song passes no `onAudition`, and the keys then do
+            // nothing. Sixty buttons announcing "Play C-7" and producing no sound
+            // is worse than sixty that say they are unavailable — so when there
+            // is nothing to play they are disabled and drop out of the tab order
+            // and the accessibility tree's action list entirely.
+            disabled={!onAudition}
+            aria-label={onAudition ? `Play ${midiToName(pitch)}` : undefined}
+            aria-hidden={onAudition ? undefined : true}
+            tabIndex={onAudition ? undefined : -1}
             onPointerDown={onAudition ? () => onAudition(pitch) : undefined}
             style={{ top: pitchToY(pitch, scale), height: scale.keyHeight, width }}
             className={`absolute left-0 flex items-center justify-end pr-1.5 text-[9px] font-mono transition-colors ${
               active
                 ? "bg-retro-cyan/40 text-white"
                 : black
-                  ? "bg-retro-dark text-gray-600 hover:bg-retro-purple/40"
-                  : "bg-retro-navy/30 text-gray-400 hover:bg-retro-purple/40"
-            } ${isC ? "border-b border-retro-grid/60" : ""}`}
+                  ? "bg-retro-dark text-gray-600"
+                  : "bg-retro-navy/30 text-gray-400"
+            } ${onAudition ? "hover:bg-retro-purple/40" : "cursor-default"} ${
+              isC ? "border-b border-retro-grid/60" : ""
+            }`}
           >
             {/* Only C gets a label; every semitone labelled is unreadable. */}
             {isC && scale.keyHeight >= 8 ? midiToName(pitch) : ""}

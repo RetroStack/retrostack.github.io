@@ -25,7 +25,7 @@ const REPLACEMENT_KIND_LABELS: Record<ReplacementKind, string> = {
 
 const REPLACEMENT_KIND_CLASSES: Record<ReplacementKind, string> = {
   "drop-in": "bg-retro-cyan/15 text-retro-cyan",
-  functional: "bg-retro-violet/20 text-retro-violet",
+  functional: "bg-retro-violet/20 text-retro-violet-text",
   modern: "bg-retro-pink/15 text-retro-pink",
 };
 
@@ -97,7 +97,7 @@ export function Page({ entry }: { entry: ComponentEntry }) {
       {/* Identity line */}
       <div className="flex flex-wrap items-center gap-2 mb-6 text-xs">
         {entry.kind === "family" && (
-          <span className="px-1.5 py-0.5 uppercase tracking-wider rounded bg-retro-violet/20 text-retro-violet">
+          <span className="px-1.5 py-0.5 uppercase tracking-wider rounded bg-retro-violet/20 text-retro-violet-text">
             Family
           </span>
         )}

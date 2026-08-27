@@ -49,7 +49,7 @@ function CatalogCard({ entry }: { entry: ComponentEntry }) {
             {entry.id}
           </h3>
           {entry.kind === "family" && (
-            <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded bg-retro-violet/20 text-retro-violet flex-shrink-0">
+            <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded bg-retro-violet/20 text-retro-violet-text flex-shrink-0">
               Family
             </span>
           )}
@@ -70,7 +70,7 @@ function CatalogCard({ entry }: { entry: ComponentEntry }) {
           )}
           {!confirmed && (
             <span
-              className="px-1.5 py-0.5 rounded bg-retro-amber/15 text-retro-amber"
+              className="px-1.5 py-0.5 rounded bg-retro-amber/15 text-retro-amber-text"
               title="Has sections not yet manually confirmed"
             >
               Unverified

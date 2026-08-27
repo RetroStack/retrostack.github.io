@@ -9,6 +9,27 @@
   --retro-pink: #ff2a6d;
   --retro-cyan: #00f5ff;
   --retro-violet: #9d4edd;
+  /*
+   * The same accent, at a weight that can be read as text.
+   *
+   * `--retro-violet` is a mid-tone: it works as a border, a glow and a fill, and
+   * it measured 3.62:1 as body text on the dark background and 2.49:1 on a light
+   * card — both under the 4.5 that small text needs. Rather than shift the
+   * accent itself, which is load-bearing for every border and shadow that uses
+   * it, small text gets its own value.
+   */
+  --retro-violet-text: #c79bf2;
+
+  /*
+   * Amber at a weight that can be read as text on its own tint.
+   *
+   * The "Unverified" badge is `bg-retro-amber/15` with `text-retro-amber` on it.
+   * On the dark background that composites to near-black and reads at 11.4:1;
+   * on the light one the tint composites to a mid grey and the same amber
+   * measured 2.44:1. The dark value is already fine, so only the light theme
+   * moves.
+   */
+  --retro-amber-text: #ffb800;
   --retro-amber: #ffb800;
 
   --retro-grid: #5e5e99;
@@ -66,6 +87,8 @@ html.light {
   --retro-cyan: #007a85;
   --retro-amber: #b87f00;
   --retro-violet: #6b2d9e;
+  --retro-violet-text: #59248a;
+  --retro-amber-text: #6b4a00;
 
   /* Glow effects - slightly stronger for light mode */
   --retro-pink-glow: rgba(196, 24, 80, 0.5);
@@ -287,6 +310,8 @@ html *:where(:not(.force-dark, .force-dark *)) {
   --color-retro-pink: var(--retro-pink);
   --color-retro-cyan: var(--retro-cyan);
   --color-retro-violet: var(--retro-violet);
+  --color-retro-violet-text: var(--retro-violet-text);
+  --color-retro-amber-text: var(--retro-amber-text);
   --color-retro-amber: var(--retro-amber);
   --color-retro-grid: var(--retro-grid);
 

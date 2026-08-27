@@ -78,6 +78,29 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
   /**
    * Render tab content.
    */
+  /**
+   * Left/Right (and Home/End) move between tabs, as a tablist is expected to.
+   *
+   * Without this the strip was five plain buttons: five tab stops in front of
+   * the output, no `aria-selected`, and selection signalled by colour alone.
+   */
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+
+    const current = TABS.findIndex((t) => t.id === activeTab);
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? TABS.length - 1
+          : (current + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
+
+    setActiveTab(TABS[next].id);
+    document.getElementById(`gal-tab-${TABS[next].id}`)?.focus();
+  };
+
   const renderContent = () => {
     // The previous result stays on screen while a recompile runs.
     //
@@ -166,11 +189,23 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
       */}
       <div
         data-gal-tabs
+        role="tablist"
+        aria-label="Compiler output"
         className="flex border-b border-gray-700 bg-gray-800 overflow-x-auto"
+        onKeyDown={handleTabKeyDown}
       >
         {TABS.map((tab) => (
           <button
             key={tab.id}
+            id={`gal-tab-${tab.id}`}
+            role="tab"
+            type="button"
+            aria-selected={activeTab === tab.id}
+            aria-controls={`gal-panel-${tab.id}`}
+            // Roving tabindex: one stop for the whole strip, then the arrow keys
+            // move within it. Five separate tab stops in front of the output is
+            // what a list of plain buttons costs a keyboard user.
+            tabIndex={activeTab === tab.id ? 0 : -1}
             onClick={() => setActiveTab(tab.id)}
             className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
@@ -211,7 +246,14 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-hidden">{renderContent()}</div>
+      <div
+        role="tabpanel"
+        id={`gal-panel-${activeTab}`}
+        aria-labelledby={`gal-tab-${activeTab}`}
+        className="flex-1 overflow-hidden"
+      >
+        {renderContent()}
+      </div>
     </div>
   );
 }

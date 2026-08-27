@@ -126,7 +126,7 @@ export function ToolsPreview() {
               <p className="text-gray-400 text-sm sm:text-base">{tool.description}</p>
 
               {/* Launch indicator */}
-              <div className="mt-4 sm:mt-6 flex items-center text-retro-violet group-hover:text-retro-cyan transition-colors duration-300">
+              <div className="mt-4 sm:mt-6 flex items-center text-retro-violet-text group-hover:text-retro-cyan transition-colors duration-300">
                 <span className="text-xs sm:text-sm font-ui uppercase tracking-wider">Launch Tool</span>
                 <svg
                   className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-300"
