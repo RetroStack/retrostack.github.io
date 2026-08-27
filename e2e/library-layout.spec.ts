@@ -123,15 +123,17 @@ test.describe("binary ROM editor library", () => {
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
-    // Wait for the dialog to close, which is what the save landing looks like.
+    // Wait for the toast, which `handleSaveAsConfirm` emits between the awaited
+    // write and the navigation. It is the only signal that means the document
+    // is in IndexedDB.
     //
-    // Not for `?id=` in the URL, which this used to do. Routing to the new
-    // document is a step *after* the save, and on a loaded machine it had not
-    // happened by the 30s mark: the failing run's page snapshot shows the
-    // dialog gone and the URL still on `/edit/`. So the seed was failing on a
-    // save that had already succeeded. What this helper owes its callers is a
-    // document in the library, and its caller asserts exactly that.
-    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+    // Two weaker ones were tried first and both lied. `?id=` in the URL is a
+    // step *after* the save that a loaded machine had not reached by 30s. The
+    // dialog closing looked airtight — `SaveAsModal.handleSave` awaits `onSave`
+    // before calling `onClose` — but a run with the dialog gone still landed on
+    // the library's empty state, so something closes it without a write and the
+    // seed reported success on a document that did not exist.
+    await expect(page.getByText('Saved as "Overflow probe"')).toBeVisible({ timeout: 30_000 });
     await settle(page);
   }
 

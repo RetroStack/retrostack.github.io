@@ -31,7 +31,22 @@ async function typeAfterPrefix(page: import("@playwright/test").Page, tail: stri
   await expect
     .poll(() => gal.text(page), { message: "the typed characters did not land" })
     .toContain(`Q0.R = ${tail}`);
-  await gal.triggerSuggest(page);
+}
+
+/**
+ * Poll for the widget's current suggestion, re-triggering it every iteration.
+ *
+ * The trigger is one-shot. Fire it once before Monaco is ready — which is what
+ * a loaded machine does — and nothing opens, so a poll that only *reads* waits
+ * out its whole timeout against a widget that will never appear. That is
+ * exactly how these two tests failed on ten of eleven projects while passing
+ * alone. Re-triggering each time is what makes them converge.
+ */
+function offeredSuggestion(page: import("@playwright/test").Page) {
+  return async () => {
+    await gal.triggerSuggest(page);
+    return gal.suggestSelection(page);
+  };
 }
 
 test.describe("GAL editor", () => {
@@ -44,7 +59,7 @@ test.describe("GAL editor", () => {
     // Precondition: without the widget up, this test would pass for the wrong
     // reason — it is the open suggestion that Enter used to steal.
     await expect
-      .poll(() => gal.suggestSelection(page), { message: "no suggestion was offered" })
+      .poll(offeredSuggestion(page), { message: "no suggestion was offered" })
       .not.toBeNull();
 
     const before = await gal.text(page);
@@ -68,7 +83,7 @@ test.describe("GAL editor", () => {
     // The exact suggestion, not merely that one exists: it is the thing Tab is
     // then asserted to have inserted.
     await expect
-      .poll(() => gal.suggestSelection(page), { message: "'Clear' was never offered" })
+      .poll(offeredSuggestion(page), { message: "'Clear' was never offered" })
       .toBe("Clear");
 
     await page.keyboard.press("Tab");
