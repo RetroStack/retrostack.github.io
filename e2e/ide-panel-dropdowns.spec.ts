@@ -34,13 +34,9 @@ async function openIde(page: Page): Promise<void> {
 
 /** Select a panel's tab in the dock. Returns false when it is not open. */
 async function openPanel(page: Page, name: string): Promise<boolean> {
-  const tab = page
-    .locator(".flexlayout__tab_button", { hasText: new RegExp(`^${name}$`, "i") })
-    .first();
-  if ((await tab.count()) === 0) return false;
-  await tab.click();
+  const opened = await ide.openPanel(page, name);
   await settle(page);
-  return true;
+  return opened;
 }
 
 test.describe("IDE panel dropdowns", () => {

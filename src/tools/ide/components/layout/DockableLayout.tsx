@@ -8,6 +8,8 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { PANEL_IDS, DEBUG_PANEL_IDS } from "@/tools/ide/lib/default-layout";
 import { resolvePanel } from "@/tools/ide/components/emulator/panel-registry";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
+import SmallScreenDock from "@/tools/ide/components/layout/SmallScreenDock";
+import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 import ProblemsPanel from "@/tools/ide/components/ui/ProblemsPanel";
@@ -109,9 +111,15 @@ function DockableLayoutInner(props: DockableLayoutProps) {
     }
   }, [fileName, dirty, editorMode, model]);
 
-  const factory = useCallback(
-    (node: TabNode) => {
-      const component = node.getComponent();
+  /**
+   * Render one panel by its id.
+   *
+   * Split out of the flexlayout factory so the small-screen layout can use the
+   * same twenty-eight cases. Keyed by the id rather than by a `TabNode`, which
+   * is all the factory ever read from the node.
+   */
+  const renderPanel = useCallback(
+    (component: string | undefined) => {
       let panel: React.ReactNode;
       switch (component) {
         case PANEL_IDS.EDITOR:
@@ -249,6 +257,8 @@ function DockableLayoutInner(props: DockableLayoutProps) {
     []
   );
 
+  const factory = useCallback((node: TabNode) => renderPanel(node.getComponent()), [renderPanel]);
+
   // onAction is an interceptor: flexlayout dispatches whatever it returns. This applied the
   // action itself and then returned doAction()'s result — a Node for the actions that
   // create one — which flexlayout then tried to dispatch as if it were an Action. Saving
@@ -295,14 +305,28 @@ function DockableLayoutInner(props: DockableLayoutProps) {
     ],
   );
 
+  /*
+   * Below `lg` the dock is replaced rather than restyled.
+   *
+   * flexlayout divides the width between everything that is open, and the
+   * default layout opens fourteen panels: at 390px the editor came out 133px
+   * wide with 6 of the 14 tabs off the right edge, and at 820px 284px with 3.
+   * No amount of styling makes fourteen columns fit a phone.
+   */
+  const isSmallScreen = useIsSmallScreen();
+
   return (
     <MachineProvider value={machineContext}>
-      <Layout
-        model={model}
-        factory={factory}
-        onModelChange={handleModelChange}
-        onRenderTabSet={onRenderTabSet}
-      />
+      {isSmallScreen ? (
+        <SmallScreenDock model={model} renderPanel={renderPanel} />
+      ) : (
+        <Layout
+          model={model}
+          factory={factory}
+          onModelChange={handleModelChange}
+          onRenderTabSet={onRenderTabSet}
+        />
+      )}
     </MachineProvider>
   );
 }

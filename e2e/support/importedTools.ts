@@ -327,6 +327,54 @@ export const ide = {
     }, source);
   },
 
+  /**
+   * Select a docked panel by its tab name. Returns false when it is not open.
+   *
+   * Not a plain `.click()`. flexlayout keeps every tab in the DOM at full size
+   * and lays its overflow badge *over* the ones that do not fit, so at 1280px —
+   * Playwright's default width — `document.elementFromPoint` on the Memory tab's
+   * centre returns `flexlayout__tab_button_overflow_count`, and the click
+   * selects whatever the badge's menu does instead. That made every "open a
+   * panel and look at it" test a coin toss.
+   *
+   * So: click the tab when it is actually on top, and otherwise go through the
+   * badge's menu, which is the affordance a user has for the same tabs.
+   */
+  async openPanel(page: Page, name: string): Promise<boolean> {
+    const tab = page
+      .locator(".flexlayout__tab_button", { hasText: new RegExp(`^${name}$`, "i") })
+      .first();
+    if ((await tab.count()) === 0) return false;
+
+    const onTop = await tab.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === el || el.contains(hit));
+    });
+
+    if (onTop) {
+      await tab.click();
+    } else {
+      // The badge belongs to the tab's own tabset, so scope to it rather than
+      // taking the first badge on the page.
+      // Whole-word match: four of the tab's ancestors have a class *starting*
+      // `flexlayout__tabset`, and the innermost of them holds no badge.
+      const tabset = tab.locator(
+        "xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' flexlayout__tabset ')][1]",
+      );
+      await tabset.locator(".flexlayout__tab_button_overflow").first().click();
+      await page
+        .locator(".flexlayout__popup_menu_item", { hasText: new RegExp(`^${name}$`, "i") })
+        .first()
+        .click();
+    }
+
+    await expect(
+      page.locator(".flexlayout__tab_button--selected", { hasText: new RegExp(`^${name}$`, "i") }),
+    ).toHaveCount(1);
+    return true;
+  },
+
   async assemble(page: Page): Promise<void> {
     await page.getByRole("button", { name: "Assemble", exact: true }).click();
   },
