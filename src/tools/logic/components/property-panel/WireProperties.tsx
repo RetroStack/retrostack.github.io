@@ -19,7 +19,7 @@ export interface WirePropertiesProps {
 const styles = {
   empty: {
     padding: 16,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
   },

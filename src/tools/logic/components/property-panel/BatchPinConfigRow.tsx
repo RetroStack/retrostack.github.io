@@ -38,7 +38,7 @@ const styles = {
     display: "flex" as const,
     flexDirection: "column" as const,
     padding: "8px 10px",
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     borderRadius: 6,
     cursor: "pointer",
     transition: "background-color 0.15s ease",
@@ -51,12 +51,12 @@ const styles = {
   },
   pinName: {
     fontSize: 13,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontWeight: 500,
   },
   pinDirection: {
     fontSize: 10,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
   },
   optionsContainer: {
@@ -71,10 +71,10 @@ const styles = {
   },
   optionLabel: {
     fontSize: 11,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   mixedIndicator: {
-    color: "#6366f1",
+    color: "var(--retro-violet)",
     fontStyle: "italic" as const,
     marginLeft: 4,
   },

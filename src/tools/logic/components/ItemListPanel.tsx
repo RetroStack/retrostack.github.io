@@ -319,7 +319,7 @@ function ItemListPanelComponent() {
                     style={{
                       ...styles.deviceRow,
                       backgroundColor: isSelected ? "rgba(59, 130, 246, 0.2)" : "transparent",
-                      borderLeft: isSelected ? "2px solid #3b82f6" : "2px solid transparent",
+                      borderLeft: isSelected ? "2px solid var(--retro-cyan)" : "2px solid transparent",
                     }}
                   >
                     {/* Expand button */}
@@ -355,19 +355,19 @@ function ItemListPanelComponent() {
                             style={{
                               ...styles.connectionRow,
                               backgroundColor: isHighlighted ? "rgba(249, 115, 22, 0.2)" : "transparent",
-                              borderLeft: isHighlighted ? "2px solid #f97316" : "2px solid transparent",
+                              borderLeft: isHighlighted ? "2px solid var(--status-warn)" : "2px solid transparent",
                             }}
                           >
                             <span style={{
                               ...styles.connectionPin,
-                              color: isHighlighted ? "#f97316" : "#e2e8f0",
+                              color: isHighlighted ? "var(--status-warn)" : "var(--text-primary)",
                             }}>
                               {formatDeviceId(conn.from.deviceId, fromRef)}.{conn.from.pinName}
                             </span>
                             <span style={styles.connectionArrow}>→</span>
                             <span style={{
                               ...styles.connectionPin,
-                              color: isHighlighted ? "#f97316" : "#e2e8f0",
+                              color: isHighlighted ? "var(--status-warn)" : "var(--text-primary)",
                             }}>
                               {formatDeviceId(conn.to.deviceId, toRef)}.{conn.to.pinName}
                             </span>
@@ -404,7 +404,7 @@ function ItemListPanelComponent() {
                     style={{
                       ...styles.deviceRow,
                       backgroundColor: isSelected ? "rgba(59, 130, 246, 0.2)" : "transparent",
-                      borderLeft: isSelected ? "2px solid #3b82f6" : "2px solid transparent",
+                      borderLeft: isSelected ? "2px solid var(--retro-cyan)" : "2px solid transparent",
                     }}
                   >
                     {/* Decoration type icon */}
@@ -452,10 +452,10 @@ const styles = {
     width: "100%",
     padding: "8px 28px 8px 10px",
     fontSize: 12,
-    backgroundColor: "#0f172a",
-    border: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    border: "1px solid var(--border-default)",
     borderRadius: 6,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     outline: "none",
   },
   clearFilterButton: {
@@ -469,7 +469,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     fontSize: 14,
-    color: "#64748b",
+    color: "var(--text-muted)",
     backgroundColor: "transparent",
     border: "none",
     cursor: "pointer",
@@ -477,7 +477,7 @@ const styles = {
     padding: 0,
   },
   noResults: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 12,
     textAlign: "center" as const,
     padding: "12px 0",
@@ -493,17 +493,17 @@ const styles = {
     alignItems: "center",
     fontSize: 11,
     fontWeight: 600,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
     marginBottom: 8,
     paddingBottom: 6,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
   },
   count: {
     fontSize: 10,
-    color: "#94a3b8",
-    backgroundColor: "#0f172a",
+    color: "var(--text-secondary)",
+    backgroundColor: "var(--retro-dark)",
     padding: "2px 6px",
     borderRadius: 10,
   },
@@ -514,9 +514,9 @@ const styles = {
   },
   clearButton: {
     fontSize: 10,
-    color: "#f97316",
+    color: "var(--status-warn)",
     backgroundColor: "transparent",
-    border: "1px solid #f97316",
+    border: "1px solid var(--status-warn)",
     borderRadius: 4,
     padding: "2px 8px",
     cursor: "pointer",
@@ -529,7 +529,7 @@ const styles = {
     overflowY: "auto" as const,
   },
   empty: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
     padding: 20,
@@ -553,7 +553,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     fontSize: 8,
-    color: "#64748b",
+    color: "var(--text-muted)",
     backgroundColor: "transparent",
     border: "none",
     cursor: "pointer",
@@ -566,7 +566,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     fontSize: 12,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   deviceInfo: {
     flex: 1,
@@ -577,7 +577,7 @@ const styles = {
   },
   deviceId: {
     fontSize: 12,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontWeight: 500,
     overflow: "hidden",
@@ -586,13 +586,13 @@ const styles = {
   },
   decorationType: {
     fontSize: 10,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontFamily: "monospace",
   },
   connectionBadge: {
     fontSize: 10,
-    color: "#94a3b8",
-    backgroundColor: "#0f172a",
+    color: "var(--text-secondary)",
+    backgroundColor: "var(--retro-dark)",
     padding: "2px 6px",
     borderRadius: 8,
     minWidth: 20,
@@ -602,7 +602,7 @@ const styles = {
     marginLeft: 24,
     marginTop: 4,
     marginBottom: 4,
-    borderLeft: "1px solid #334155",
+    borderLeft: "1px solid var(--border-default)",
     paddingLeft: 8,
   },
   connectionRow: {
@@ -611,7 +611,7 @@ const styles = {
     gap: 4,
     padding: "4px 8px",
     fontSize: 10,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontFamily: "monospace",
     borderRadius: 3,
     cursor: "pointer",
@@ -619,10 +619,10 @@ const styles = {
     backgroundColor: "transparent",
   },
   connectionPin: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
   },
   connectionArrow: {
-    color: "#f97316",
+    color: "var(--status-warn)",
     fontWeight: "bold",
   },
 };

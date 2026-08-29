@@ -125,8 +125,8 @@ function AlignButton({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: active ? "#3b82f6" : "#374151",
-        color: active ? "#fff" : "#94a3b8",
+        backgroundColor: active ? "var(--retro-cyan)" : "var(--border-default)",
+        color: active ? "var(--text-primary)" : "var(--text-secondary)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",
@@ -165,8 +165,8 @@ function FormatButton({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: active ? "#3b82f6" : "#374151",
-        color: active ? "#fff" : "#e2e8f0",
+        backgroundColor: active ? "var(--retro-cyan)" : "var(--border-default)",
+        color: active ? "var(--text-primary)" : "var(--text-primary)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",
@@ -194,7 +194,7 @@ const panelStyles = {
   sectionTitle: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
     marginBottom: 8,
@@ -207,11 +207,11 @@ const panelStyles = {
   },
   label: {
     fontSize: 13,
-    color: "#cbd5e1",
+    color: "var(--text-secondary)",
   },
   value: {
     fontSize: 13,
-    color: "#f1f5f9",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
   },
   input: {
@@ -219,17 +219,17 @@ const panelStyles = {
     padding: "4px 8px",
     fontSize: 13,
     fontFamily: "monospace",
-    backgroundColor: "#0f172a",
-    border: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    border: "1px solid var(--border-default)",
     borderRadius: 4,
-    color: "#f1f5f9",
+    color: "var(--text-primary)",
     outline: "none",
   },
   colorInput: {
     width: 32,
     height: 24,
     padding: 0,
-    border: "1px solid #334155",
+    border: "1px solid var(--border-default)",
     borderRadius: 4,
     cursor: "pointer",
     backgroundColor: "transparent",
@@ -238,10 +238,10 @@ const panelStyles = {
     width: "100%",
     padding: "8px",
     fontSize: 13,
-    backgroundColor: "#0f172a",
-    border: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    border: "1px solid var(--border-default)",
     borderRadius: 4,
-    color: "#f1f5f9",
+    color: "var(--text-primary)",
     outline: "none",
     resize: "vertical" as const,
     minHeight: 60,
@@ -255,10 +255,10 @@ const panelStyles = {
   button: {
     padding: "6px 12px",
     fontSize: 12,
-    backgroundColor: "#374151",
+    backgroundColor: "var(--border-default)",
     border: "none",
     borderRadius: 4,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     cursor: "pointer",
   },
 };
@@ -283,7 +283,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
   );
 
   if (!decoration) {
-    return <div style={{ color: "#64748b", fontSize: 13 }}>Decoration not found</div>;
+    return <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Decoration not found</div>;
   }
 
   // Helper to get current stroke style from strokeStyle or strokeDasharray
@@ -441,7 +441,7 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
               step={1}
               style={{ ...panelStyles.input, width: 60 }}
             />
-            <span style={{ color: "#64748b", fontSize: 12 }}>°</span>
+            <span style={{ color: "var(--text-muted)", fontSize: 12 }}>°</span>
           </div>
         </div>
         <div style={panelStyles.row}>
@@ -1229,7 +1229,7 @@ function ImagePropertiesSection({
           </div>
         )}
         {!decoration.imageData && (
-          <div style={{ color: "#f59e0b", fontSize: 11, marginTop: 8 }}>
+          <div style={{ color: "var(--status-warn)", fontSize: 11, marginTop: 8 }}>
             No image selected. Please upload an image.
           </div>
         )}

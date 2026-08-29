@@ -125,8 +125,8 @@ function DigitalAnalyzerContent() {
 
 const styles = {
   container: {
-    backgroundColor: "#1e293b",
-    borderTop: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderTop: "1px solid var(--border-default)",
     display: "flex",
     flexDirection: "column" as const,
     flexShrink: 0,
@@ -136,8 +136,8 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#0f172a",
-    borderBottom: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    borderBottom: "1px solid var(--border-default)",
   },
   tabBar: {
     display: "flex",
@@ -146,7 +146,7 @@ const styles = {
     padding: "8px 16px",
     fontSize: 12,
     fontWeight: 500,
-    color: "#64748b",
+    color: "var(--text-muted)",
     backgroundColor: "transparent",
     border: "none",
     borderBottom: "2px solid transparent",
@@ -154,14 +154,14 @@ const styles = {
     transition: "all 0.15s ease",
   },
   activeTab: {
-    color: "#3b82f6",
-    borderBottom: "2px solid #3b82f6",
+    color: "var(--retro-cyan)",
+    borderBottom: "2px solid var(--retro-cyan)",
     backgroundColor: "rgba(59, 130, 246, 0.1)",
   },
   collapseButton: {
     background: "none",
     border: "none",
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     cursor: "pointer",
     padding: "8px 12px",
     fontSize: 12,

@@ -28,14 +28,14 @@ const styles = {
   subheader: {
     fontSize: 10,
     fontWeight: 500,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.03em",
     marginBottom: 6,
   },
   empty: {
     padding: 16,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
   },

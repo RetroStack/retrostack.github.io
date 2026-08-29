@@ -24,20 +24,20 @@ const styles = {
     padding: "8px 0",
     backgroundColor: "transparent",
     border: "none",
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
     cursor: "pointer",
     marginBottom: 8,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   },
   collapseIcon: {
     fontSize: 8,
-    color: "#64748b",
+    color: "var(--text-muted)",
   },
   sectionContent: {
     display: "flex" as const,

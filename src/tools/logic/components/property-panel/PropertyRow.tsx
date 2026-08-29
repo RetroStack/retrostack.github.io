@@ -20,10 +20,10 @@ const styles = {
     padding: "4px 0",
   },
   propertyLabel: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   propertyValue: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontSize: 12,
   },

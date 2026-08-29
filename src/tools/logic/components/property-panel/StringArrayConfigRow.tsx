@@ -27,7 +27,7 @@ const styles = {
   },
   label: {
     fontSize: 12,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   itemsContainer: {
     display: "flex" as const,
@@ -41,16 +41,16 @@ const styles = {
   },
   index: {
     fontSize: 10,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontFamily: "monospace",
     minWidth: 20,
     textAlign: "right" as const,
   },
   textInput: {
-    backgroundColor: "#0f172a",
-    border: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    border: "1px solid var(--border-default)",
     borderRadius: 4,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontSize: 12,
     fontFamily: "monospace",
     padding: "3px 6px",
@@ -58,10 +58,10 @@ const styles = {
     minWidth: 0,
   },
   textInputInvalid: {
-    backgroundColor: "#0f172a",
-    border: "1px solid #ef4444",
+    backgroundColor: "var(--retro-dark)",
+    border: "1px solid var(--status-error)",
     borderRadius: 4,
-    color: "#fca5a5",
+    color: "var(--status-error)",
     fontSize: 12,
     fontFamily: "monospace",
     padding: "3px 6px",

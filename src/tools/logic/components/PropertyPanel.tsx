@@ -26,8 +26,8 @@ export interface PropertyPanelProps {
 const panelStyles = {
   container: {
     width: 260,
-    backgroundColor: "#1e293b",
-    borderRight: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderRight: "1px solid var(--border-default)",
     display: "flex" as const,
     flexDirection: "column" as const,
     overflow: "hidden",
@@ -36,8 +36,8 @@ const panelStyles = {
     padding: "12px 16px",
     fontSize: 14,
     fontWeight: 600,
-    color: "#f1f5f9",
-    borderBottom: "1px solid #334155",
+    color: "var(--text-primary)",
+    borderBottom: "1px solid var(--border-default)",
   },
   content: {
     flex: 1,
@@ -46,7 +46,7 @@ const panelStyles = {
   },
   empty: {
     padding: 16,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
   },

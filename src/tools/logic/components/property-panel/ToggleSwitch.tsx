@@ -19,7 +19,7 @@ function ToggleSwitchComponent({ checked, onChange }: ToggleSwitchProps) {
         width: 44,
         height: 24,
         borderRadius: 12,
-        backgroundColor: checked ? "#22c55e" : "#374151",
+        backgroundColor: checked ? "var(--status-ok)" : "var(--border-default)",
         border: "none",
         cursor: "pointer",
         position: "relative",
@@ -35,7 +35,7 @@ function ToggleSwitchComponent({ checked, onChange }: ToggleSwitchProps) {
           width: 20,
           height: 20,
           borderRadius: "50%",
-          backgroundColor: "#fff",
+          backgroundColor: "var(--text-primary)",
           boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
           transition: "left 0.2s ease",
         }}

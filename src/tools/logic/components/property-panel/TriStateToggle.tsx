@@ -23,7 +23,7 @@ function TriStateToggleComponent({ checked, onChange }: TriStateToggleProps) {
         width: 44,
         height: 24,
         borderRadius: 12,
-        backgroundColor: isMixed ? "#6366f1" : checked ? "#22c55e" : "#374151",
+        backgroundColor: isMixed ? "var(--retro-violet)" : checked ? "var(--status-ok)" : "var(--border-default)",
         border: "none",
         cursor: "pointer",
         position: "relative",
@@ -40,7 +40,7 @@ function TriStateToggleComponent({ checked, onChange }: TriStateToggleProps) {
           width: 20,
           height: 20,
           borderRadius: "50%",
-          backgroundColor: "#fff",
+          backgroundColor: "var(--text-primary)",
           boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
           transition: "left 0.2s ease",
           display: "flex",
@@ -49,7 +49,7 @@ function TriStateToggleComponent({ checked, onChange }: TriStateToggleProps) {
         }}
       >
         {isMixed && (
-          <span style={{ fontSize: 12, color: "#6366f1", fontWeight: 600 }}>?</span>
+          <span style={{ fontSize: 12, color: "var(--retro-violet)", fontWeight: 600 }}>?</span>
         )}
       </span>
     </button>

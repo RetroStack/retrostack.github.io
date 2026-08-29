@@ -377,7 +377,7 @@ function ToggleSwitch({
         width: 44,
         height: 24,
         borderRadius: 12,
-        backgroundColor: checked ? "#22c55e" : "#374151",
+        backgroundColor: checked ? "var(--status-ok)" : "var(--border-default)",
         border: "none",
         cursor: "pointer",
         position: "relative",
@@ -393,7 +393,7 @@ function ToggleSwitch({
           width: 20,
           height: 20,
           borderRadius: "50%",
-          backgroundColor: "#fff",
+          backgroundColor: "var(--text-primary)",
           boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
           transition: "left 0.2s ease",
         }}
@@ -725,7 +725,7 @@ function TriStateToggle({
         width: 44,
         height: 24,
         borderRadius: 12,
-        backgroundColor: isMixed ? "#6366f1" : checked ? "#22c55e" : "#374151",
+        backgroundColor: isMixed ? "var(--retro-violet)" : checked ? "var(--status-ok)" : "var(--border-default)",
         border: "none",
         cursor: "pointer",
         position: "relative",
@@ -742,7 +742,7 @@ function TriStateToggle({
           width: 20,
           height: 20,
           borderRadius: "50%",
-          backgroundColor: "#fff",
+          backgroundColor: "var(--text-primary)",
           boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
           transition: "left 0.2s ease",
           display: "flex",
@@ -751,7 +751,7 @@ function TriStateToggle({
         }}
       >
         {isMixed && (
-          <span style={{ fontSize: 12, color: "#6366f1", fontWeight: 600 }}>?</span>
+          <span style={{ fontSize: 12, color: "var(--retro-violet)", fontWeight: 600 }}>?</span>
         )}
       </span>
     </button>
@@ -788,23 +788,23 @@ function transformRef(value: string): string {
 const styles = {
   container: {
     width: 280,
-    backgroundColor: "#1e293b",
-    borderRight: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderRight: "1px solid var(--border-default)",
     display: "flex",
     flexDirection: "column" as const,
     overflow: "hidden",
   },
   tabBar: {
     display: "flex",
-    backgroundColor: "#0f172a",
-    borderBottom: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    borderBottom: "1px solid var(--border-default)",
   },
   tab: {
     flex: 1,
     padding: "10px 12px",
     fontSize: 12,
     fontWeight: 500,
-    color: "#64748b",
+    color: "var(--text-muted)",
     backgroundColor: "transparent",
     border: "none",
     borderBottom: "2px solid transparent",
@@ -812,8 +812,8 @@ const styles = {
     transition: "all 0.15s ease",
   },
   activeTab: {
-    color: "#3b82f6",
-    borderBottom: "2px solid #3b82f6",
+    color: "var(--retro-cyan)",
+    borderBottom: "2px solid var(--retro-cyan)",
     backgroundColor: "rgba(59, 130, 246, 0.1)",
   },
   content: {
@@ -822,7 +822,7 @@ const styles = {
     overflowY: "auto" as const,
   },
   empty: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
     padding: 20,
@@ -833,17 +833,17 @@ const styles = {
   sectionTitle: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
     marginBottom: 8,
     paddingBottom: 6,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
   },
   subheader: {
     fontSize: 10,
     fontWeight: 500,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.03em",
     marginBottom: 6,
@@ -856,10 +856,10 @@ const styles = {
     padding: "4px 0",
   },
   label: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   value: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontSize: 11,
   },
@@ -868,7 +868,7 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     padding: "8px 10px",
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     borderRadius: 6,
     cursor: "pointer",
     marginBottom: 4,
@@ -880,12 +880,12 @@ const styles = {
   },
   pinName: {
     fontSize: 12,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontWeight: 500,
   },
   pinLabel: {
     fontSize: 10,
-    color: "#64748b",
+    color: "var(--text-muted)",
   },
   deviceList: {
     display: "flex",
@@ -899,28 +899,28 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     padding: "6px 10px",
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     borderRadius: 4,
-    borderLeft: "2px solid #3b82f6",
+    borderLeft: "2px solid var(--retro-cyan)",
   },
   selectedDeviceId: {
     fontSize: 12,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontWeight: 500,
   },
   selectedDeviceType: {
     fontSize: 10,
-    color: "#64748b",
+    color: "var(--text-muted)",
   },
   noConfig: {
     fontSize: 12,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontStyle: "italic" as const,
     padding: "8px 0",
   },
   mixedIndicator: {
-    color: "#6366f1",
+    color: "var(--retro-violet)",
     fontStyle: "italic" as const,
   },
 };
