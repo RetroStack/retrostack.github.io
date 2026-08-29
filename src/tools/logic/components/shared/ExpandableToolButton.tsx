@@ -62,10 +62,10 @@ function OptionButton({
         alignItems: "center",
         gap: 8,
         padding: "8px 10px",
-        backgroundColor: isHovered && !option.disabled ? "#334155" : "transparent",
+        backgroundColor: isHovered && !option.disabled ? "var(--border-default)" : "transparent",
         border: "none",
         borderRadius: 4,
-        color: option.disabled ? "#4b5563" : "#e2e8f0",
+        color: option.disabled ? "var(--border-strong)" : "var(--text-primary)",
         fontSize: 12,
         textAlign: "left" as const,
         transition: "background-color 0.15s ease",
@@ -151,28 +151,28 @@ export function ExpandableToolButton({
   }, []);
 
   const getBackgroundColor = () => {
-    if (disabled) return "#1e293b";
-    if (isExpanded) return "#3b82f6";
-    return "#374151";
+    if (disabled) return "var(--surface-secondary)";
+    if (isExpanded) return "var(--retro-cyan)";
+    return "var(--border-default)";
   };
 
   const getColor = () => {
-    if (disabled) return "#4b5563";
-    if (isExpanded) return "#fff";
-    return "#e2e8f0";
+    if (disabled) return "var(--border-strong)";
+    if (isExpanded) return "var(--text-primary)";
+    return "var(--text-primary)";
   };
 
   const getTooltipStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute",
       padding: "6px 10px",
-      backgroundColor: "#0f172a",
-      color: "#e2e8f0",
+      backgroundColor: "var(--retro-dark)",
+      color: "var(--text-primary)",
       fontSize: 12,
       borderRadius: 4,
       whiteSpace: "nowrap",
       boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-      border: "1px solid #334155",
+      border: "1px solid var(--border-default)",
       zIndex: 100,
     };
 
@@ -196,8 +196,8 @@ export function ExpandableToolButton({
   const getOverlayStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute",
-      backgroundColor: "#1e293b",
-      border: "1px solid #334155",
+      backgroundColor: "var(--surface-secondary)",
+      border: "1px solid var(--border-default)",
       borderRadius: 8,
       padding: 6,
       display: "flex",

@@ -30,7 +30,7 @@ function PinHoverIndicatorComponent({
   if (!position) return null;
 
   // Use different colors for edit mode (blue) and debug mode (yellow)
-  const color = isDebugMode ? "#eab308" : "#3b82f6";
+  const color = isDebugMode ? "var(--status-warn)" : "var(--retro-cyan)";
 
   return (
     <circle
@@ -73,7 +73,7 @@ function HighlightedPinIndicatorComponent({
         cy={position.y}
         r={PIN_HIT_RADIUS + 4}
         fill="none"
-        stroke="#eab308"
+        stroke="var(--status-warn)"
         strokeWidth={2}
         opacity={0.8}
       >
@@ -95,9 +95,9 @@ function HighlightedPinIndicatorComponent({
         cx={position.x}
         cy={position.y}
         r={PIN_HIT_RADIUS}
-        fill="#eab308"
+        fill="var(--status-warn)"
         fillOpacity={0.3}
-        stroke="#eab308"
+        stroke="var(--status-warn)"
         strokeWidth={2}
       />
     </g>
@@ -132,7 +132,7 @@ function WireConnectionTargetIndicatorComponent({
 
   if (!position) return null;
 
-  const targetColor = "#22c55e"; // Green for valid connection target
+  const targetColor = "var(--status-ok)"; // Green for valid connection target
 
   return (
     <g style={{ pointerEvents: "none" }}>
@@ -197,9 +197,9 @@ function JunctionHoverIndicatorComponent({ junction }: JunctionHoverIndicatorPro
       cx={junction.position.x}
       cy={junction.position.y}
       r={JUNCTION_RADIUS + 4}
-      fill="#3b82f6"
+      fill="var(--retro-cyan)"
       fillOpacity={0.3}
-      stroke="#3b82f6"
+      stroke="var(--retro-cyan)"
       strokeWidth={2}
       style={{ pointerEvents: "none" }}
     />
@@ -224,7 +224,7 @@ function HighlightedConnectionIndicatorComponent({
 }: HighlightedConnectionIndicatorProps) {
   const fromPosition = getPinPosition(connection.fromPin);
   const toPosition = getPinPosition(connection.toPin);
-  const connectionColor = "#f97316";
+  const connectionColor = "var(--status-warn)";
 
   return (
     <g style={{ pointerEvents: "none" }}>

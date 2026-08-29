@@ -60,7 +60,7 @@ function DevicePlacementPreviewComponent({
         width={bounds.maxX - bounds.minX + padding * 2}
         height={bounds.maxY - bounds.minY + padding * 2}
         fill="none"
-        stroke="#3b82f6"
+        stroke="var(--retro-cyan)"
         strokeWidth={2}
         strokeDasharray="4 4"
       />

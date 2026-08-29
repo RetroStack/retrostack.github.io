@@ -28,7 +28,7 @@ function RectangleSelectionFrameComponent({
   // Left drag (fully contained): solid blue border
   // Right drag (partial overlap): dashed green border
   const isLeftMode = mode === "left";
-  const strokeColor = isLeftMode ? "#3b82f6" : "#22c55e";
+  const strokeColor = isLeftMode ? "var(--retro-cyan)" : "var(--status-ok)";
   const fillColor = isLeftMode ? "rgba(59, 130, 246, 0.1)" : "rgba(34, 197, 94, 0.1)";
   const strokeDasharray = isLeftMode ? "none" : "6 3";
 

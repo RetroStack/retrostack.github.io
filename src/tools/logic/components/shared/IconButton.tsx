@@ -60,30 +60,30 @@ export function IconButton({
   const edge = size ?? (isTouch ? 44 : 40);
 
   const getBackgroundColor = () => {
-    if (disabled) return "#1e293b";
-    if (isActive) return "#3b82f6";
-    if (destructive) return "#7f1d1d";
-    return "#374151";
+    if (disabled) return "var(--surface-secondary)";
+    if (isActive) return "var(--retro-cyan)";
+    if (destructive) return "var(--status-error)";
+    return "var(--border-default)";
   };
 
   const getColor = () => {
-    if (disabled) return "#4b5563";
-    if (isActive) return "#fff";
-    if (destructive) return "#fecaca";
-    return "#e2e8f0";
+    if (disabled) return "var(--border-strong)";
+    if (isActive) return "var(--text-primary)";
+    if (destructive) return "var(--status-error)";
+    return "var(--text-primary)";
   };
 
   const getTooltipStyle = (): React.CSSProperties => {
     const base: React.CSSProperties = {
       position: "absolute",
       padding: "6px 10px",
-      backgroundColor: "#0f172a",
-      color: "#e2e8f0",
+      backgroundColor: "var(--retro-dark)",
+      color: "var(--text-primary)",
       fontSize: 12,
       borderRadius: 4,
       whiteSpace: "nowrap",
       boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-      border: "1px solid #334155",
+      border: "1px solid var(--border-default)",
       zIndex: 100,
     };
 

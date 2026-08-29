@@ -23,7 +23,7 @@ export function ToolbarSeparator({ orientation = "horizontal" }: ToolbarSeparato
       style={{
         width: isHorizontal ? "100%" : 1,
         height: isHorizontal ? 1 : "100%",
-        backgroundColor: "#334155",
+        backgroundColor: "var(--border-default)",
         margin: isHorizontal ? "4px 0" : "0 4px",
         flexShrink: 0,
       }}

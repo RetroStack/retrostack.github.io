@@ -17,7 +17,7 @@ export interface NoticeBannerProps {
 }
 
 const COLORS: Record<EditorNotice["kind"], { background: string; border: string; text: string }> = {
-  error: { background: "#450a0a", border: "#b91c1c", text: "#fecaca" },
+  error: { background: "var(--status-error)", border: "#b91c1c", text: "var(--status-error)" },
   warning: { background: "#451a03", border: "#b45309", text: "#fde68a" },
 };
 

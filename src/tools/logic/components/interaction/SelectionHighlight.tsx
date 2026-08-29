@@ -13,7 +13,7 @@ import { JUNCTION_RADIUS } from "@/tools/logic/components/Junction";
 import { SELECTION_PADDING, BRACKET_SIZE_MAX } from "@/tools/logic/lib/constants";
 import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
 
-const HIGHLIGHT_COLOR = "#3b82f6";
+const HIGHLIGHT_COLOR = "var(--retro-cyan)";
 
 // ============================================================================
 // Device Selection Highlight

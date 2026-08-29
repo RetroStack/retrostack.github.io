@@ -674,7 +674,7 @@ function SchematicCanvasComponent({
           height={GRID_SIZE}
           patternUnits="userSpaceOnUse"
         >
-          <circle cx={GRID_SIZE / 2} cy={GRID_SIZE / 2} r={0.5} fill="#334155" />
+          <circle cx={GRID_SIZE / 2} cy={GRID_SIZE / 2} r={0.5} fill="var(--border-default)" />
         </pattern>
       </defs>
     ),
@@ -789,7 +789,7 @@ function SchematicCanvasComponent({
         width: "100%",
         height: "100%",
         overflow: "hidden",
-        backgroundColor: "#0f172a",
+        backgroundColor: "var(--retro-dark)",
         cursor: getCursorStyle(),
         position: "relative",
       }}
