@@ -142,9 +142,16 @@ test.describe("Logic editor circuit", () => {
     // Select both with a rubber band from empty canvas. The Alignment menu is
     // disabled until more than one device is selected, which is also the check
     // that this selection actually took.
+    //
+    // The band stops short of the bottom-right corner because the floating zoom
+    // controls sit there. Releasing the mouse over them lands the mouseup on the
+    // overlay rather than the sheet, and the selection never commits — which is
+    // what happened when the tool moved under the site header and the canvas
+    // lost that header's height. Both devices sit at x 300-600, y 240-360, so
+    // this box still encloses them with room to spare.
     await page.mouse.move(box!.x + 180, box!.y + 160);
     await page.mouse.down();
-    await page.mouse.move(box!.x + 780, box!.y + 480, { steps: 14 });
+    await page.mouse.move(box!.x + 700, box!.y + 430, { steps: 14 });
     await page.mouse.up();
     await settle(page);
 
