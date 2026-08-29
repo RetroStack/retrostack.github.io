@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLayout } from "@/layout/PageLayout";
 import { PlayIcon } from "@/tools/ide/components/ui/icons/PlayIcon";
 import { PauseIcon } from "@/tools/ide/components/ui/icons/PauseIcon";
 import { StepIntoIcon } from "@/tools/ide/components/ui/icons/StepIntoIcon";
@@ -93,28 +94,29 @@ const groups: IconGroup[] = [
 
 function IconCard({ name, component: Icon }: IconEntry) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10">
-      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-white/10">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4 transition-colors hover:bg-retro-purple/30">
+      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-retro-grid/30">
         <Icon className="h-6 w-6" fill="currentColor" />
       </div>
-      <span className="text-xs text-neutral-400">{name}</span>
+      <span className="text-xs text-text-muted">{name}</span>
     </div>
   );
 }
 
 export function Page() {
   return (
-    <div className="force-dark fixed inset-0 overflow-auto bg-[#0a0a1a] p-8 text-[#e0e0e0]">
-      <h1 className="mb-2 text-2xl font-bold">Icon Reference</h1>
-      <p className="mb-8 text-sm text-neutral-400">
-        All {groups.reduce((n, g) => n + g.icons.length, 0)} icons used in the
-        application, grouped by feature area.
-      </p>
+    <PageLayout
+      title="Icon Reference"
+      titleColor="amber"
+      description={`All ${groups.reduce((n, g) => n + g.icons.length, 0)} icons used in the application, grouped by feature area.`}
+      backUrl="/tools/ide"
+      backText="Back to the IDE"
+    >
       <div className="space-y-10">
         {groups.map((group) => (
           <section key={group.label}>
-            <h2 className="mb-1 text-lg font-semibold">{group.label}</h2>
-            <p className="mb-4 text-xs text-neutral-500">
+            <h2 className="mb-1 text-lg font-semibold text-text-primary">{group.label}</h2>
+            <p className="mb-4 text-xs text-text-muted">
               {group.description}
             </p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
@@ -125,6 +127,6 @@ export function Page() {
           </section>
         ))}
       </div>
-    </div>
+    </PageLayout>
   );
 }
