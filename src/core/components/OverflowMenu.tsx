@@ -33,12 +33,32 @@ export interface OverflowMenuSeparator {
 }
 
 /**
+ * A row that renders its own content instead of the standard icon + label button.
+ *
+ * Exists so a control that is not a single action — a select, a nested menu, a
+ * group of transport buttons — can still be reached once the toolbar collapses
+ * it. Without this the only options were to drop such a control from the
+ * overflow (losing it entirely on narrow screens) or to keep it permanently
+ * visible (overflowing the toolbar). The content brings its own interactive
+ * elements, so the row is a passive container rather than a `menuitem`.
+ */
+export interface OverflowMenuCustom {
+  type: "custom";
+  id: string;
+  content: React.ReactNode;
+}
+
+/**
  * Union type for all overflow menu item types
  */
-export type OverflowMenuItemOrSeparator = OverflowMenuItem | OverflowMenuSeparator;
+export type OverflowMenuItemOrSeparator = OverflowMenuItem | OverflowMenuSeparator | OverflowMenuCustom;
 
 function isOverflowSeparator(item: OverflowMenuItemOrSeparator): item is OverflowMenuSeparator {
   return "type" in item && item.type === "separator";
+}
+
+function isOverflowCustom(item: OverflowMenuItemOrSeparator): item is OverflowMenuCustom {
+  return "type" in item && item.type === "custom";
 }
 
 interface OverflowMenuProps {
@@ -75,6 +95,59 @@ export function OverflowMenu({
   const actionItems = items.filter((item) => !isOverflowSeparator(item));
   if (actionItems.length === 0) return null;
 
+  const renderItem = (item: OverflowMenuItemOrSeparator) => {
+    // Render separator
+    if (isOverflowSeparator(item)) {
+      return (
+        <div key={item.id} className="h-px bg-retro-grid/50 my-1 mx-2" role="separator" aria-hidden="true" />
+      );
+    }
+
+    // Render a control that supplies its own markup
+    if (isOverflowCustom(item)) {
+      return (
+        <div key={item.id} className="px-2 py-1.5">
+          {item.content}
+        </div>
+      );
+    }
+
+    const itemClasses = `
+      w-full flex items-center gap-3 px-4 py-3 text-sm text-left
+      transition-colors touch-target
+      ${
+        item.disabled
+          ? "text-gray-500 cursor-not-allowed"
+          : item.variant === "danger"
+            ? "text-red-400 hover:bg-red-500/20 hover:text-red-300"
+            : "text-gray-200 hover:bg-retro-purple/40 hover:text-retro-cyan"
+      }
+    `;
+
+    if (item.href && !item.disabled) {
+      return (
+        <Link key={item.id} href={item.href} className={itemClasses} role="menuitem" onClick={close}>
+          {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
+          <span>{item.label}</span>
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={item.id}
+        className={itemClasses}
+        role="menuitem"
+        disabled={item.disabled}
+        onClick={() => handleItemClick(item)}
+        onKeyDown={(e) => handleKeyDown(e, item)}
+      >
+        {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
+        <span>{item.label}</span>
+      </button>
+    );
+  };
+
   return (
     <div ref={dropdownRef} className={`relative ${className}`}>
       {/* Trigger Button */}
@@ -101,49 +174,7 @@ export function OverflowMenu({
           role="menu"
           aria-orientation="vertical"
         >
-          {items.map((item) => {
-            // Render separator
-            if (isOverflowSeparator(item)) {
-              return (
-                <div key={item.id} className="h-px bg-retro-grid/50 my-1 mx-2" role="separator" aria-hidden="true" />
-              );
-            }
-
-            const itemClasses = `
-              w-full flex items-center gap-3 px-4 py-3 text-sm text-left
-              transition-colors touch-target
-              ${
-                item.disabled
-                  ? "text-gray-500 cursor-not-allowed"
-                  : item.variant === "danger"
-                    ? "text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                    : "text-gray-200 hover:bg-retro-purple/40 hover:text-retro-cyan"
-              }
-            `;
-
-            if (item.href && !item.disabled) {
-              return (
-                <Link key={item.id} href={item.href} className={itemClasses} role="menuitem" onClick={close}>
-                  {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
-                  <span>{item.label}</span>
-                </Link>
-              );
-            }
-
-            return (
-              <button
-                key={item.id}
-                className={itemClasses}
-                role="menuitem"
-                disabled={item.disabled}
-                onClick={() => handleItemClick(item)}
-                onKeyDown={(e) => handleKeyDown(e, item)}
-              >
-                {item.icon && <span className="w-5 h-5 flex-shrink-0">{item.icon}</span>}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          {items.map(renderItem)}
         </div>
       )}
     </div>

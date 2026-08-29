@@ -19,6 +19,11 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { OverflowMenu, type OverflowMenuItemOrSeparator } from "./OverflowMenu";
 import { Tooltip } from "./Tooltip";
 
+const ITEM_WIDTH = 48; // Width of icon-only button (touch target with larger icon)
+const SEPARATOR_WIDTH = 16; // Width of separator element
+const OVERFLOW_BUTTON_WIDTH = 48;
+const TOOLBAR_PADDING = 32; // Padding for collapse calculation
+
 export interface ToolbarAction {
   id: string;
   label: string;
@@ -42,10 +47,53 @@ export interface ToolbarSeparator {
   id: string;
 }
 
-export type ToolbarItem = ToolbarAction | ToolbarSeparator;
+/**
+ * A toolbar entry that renders its own markup instead of an icon button.
+ *
+ * `ToolbarAction` describes exactly one thing: an icon that runs a callback.
+ * Real toolbars also carry controls that are not that — a machine selector, a
+ * nested menu, a group of transport buttons, a tool button that opens a
+ * sub-palette. Those previously had to live outside the toolbar, which meant
+ * they neither collapsed on narrow screens nor shared its styling.
+ *
+ * The content is rendered as-is and supplies its own interactive elements.
+ * `width` feeds the collapse calculation, which otherwise assumes every entry
+ * is one 48px button and would under-measure a wide control.
+ */
+export interface ToolbarCustom {
+  type: "custom";
+  id: string;
+  /** Accessible name, and the label used if this item reaches the overflow menu. */
+  label: string;
+  /** Rendered inline in the toolbar. */
+  content: React.ReactNode;
+  /** Rendered in the overflow menu instead of `content`, when the two must differ. */
+  overflowContent?: React.ReactNode;
+  /** Approximate rendered width in px. Defaults to one button width. */
+  width?: number;
+  /** Priority level (higher = stays visible longer). Default is 1. */
+  priority?: number;
+}
+
+export type ToolbarItem = ToolbarAction | ToolbarSeparator | ToolbarCustom;
 
 function isSeparator(item: ToolbarItem): item is ToolbarSeparator {
   return "type" in item && item.type === "separator";
+}
+
+function isCustom(item: ToolbarItem): item is ToolbarCustom {
+  return "type" in item && item.type === "custom";
+}
+
+/** Everything that can be collapsed into the overflow menu: actions and custom controls. */
+function isCollapsible(item: ToolbarItem): item is ToolbarAction | ToolbarCustom {
+  return !isSeparator(item);
+}
+
+function itemWidth(item: ToolbarItem): number {
+  if (isSeparator(item)) return SEPARATOR_WIDTH;
+  if (isCustom(item)) return item.width ?? ITEM_WIDTH;
+  return ITEM_WIDTH;
 }
 
 interface ResponsiveToolbarProps {
@@ -54,11 +102,6 @@ interface ResponsiveToolbarProps {
   className?: string;
   sticky?: boolean;
 }
-
-const ITEM_WIDTH = 48; // Width of icon-only button (touch target with larger icon)
-const SEPARATOR_WIDTH = 16; // Width of separator element
-const OVERFLOW_BUTTON_WIDTH = 48;
-const TOOLBAR_PADDING = 32; // Padding for collapse calculation
 
 export function ResponsiveToolbar({
   actions,
@@ -75,34 +118,34 @@ export function ResponsiveToolbar({
     const containerWidth = containerRef.current.offsetWidth;
     const availableWidth = containerWidth - TOOLBAR_PADDING - OVERFLOW_BUTTON_WIDTH;
 
-    // Get all action items with their priorities (exclude separators for priority sorting)
-    const actionItems = actions
-      .filter((item): item is ToolbarAction => !isSeparator(item))
-      .map((item) => ({
-        item,
-        priority: item.priority ?? 1,
-      }));
+    // Get all collapsible items with their priorities (exclude separators for
+    // priority sorting). Custom controls collapse alongside actions, so a wide
+    // control cannot pin the toolbar open on a narrow screen.
+    const collapsibleItems = actions.filter(isCollapsible).map((item) => ({
+      item,
+      priority: item.priority ?? 1,
+    }));
 
     // Sort by priority (lowest first - these get hidden first)
-    const sortedByPriority = [...actionItems].sort((a, b) => a.priority - b.priority);
+    const sortedByPriority = [...collapsibleItems].sort((a, b) => a.priority - b.priority);
 
     // Calculate total width needed for all items
     let totalWidth = 0;
     for (const item of actions) {
-      totalWidth += isSeparator(item) ? SEPARATOR_WIDTH : ITEM_WIDTH;
+      totalWidth += itemWidth(item);
     }
 
     // Progressively hide items starting from lowest priority until we fit
     const newHiddenIds = new Set<string>();
     let currentWidth = totalWidth;
-    let visibleActionCount = actionItems.length;
+    let visibleActionCount = collapsibleItems.length;
 
     for (const { item } of sortedByPriority) {
       if (currentWidth <= availableWidth) break;
       if (visibleActionCount <= minVisibleItems) break;
 
       newHiddenIds.add(item.id);
-      currentWidth -= ITEM_WIDTH;
+      currentWidth -= itemWidth(item);
       visibleActionCount--;
     }
 
@@ -191,6 +234,13 @@ export function ResponsiveToolbar({
     if (isSeparator(item)) {
       return { type: "separator" as const, id: item.id };
     }
+    if (isCustom(item)) {
+      return {
+        type: "custom" as const,
+        id: item.id,
+        content: item.overflowContent ?? item.content,
+      };
+    }
     return {
       id: item.id,
       label: item.label,
@@ -222,6 +272,10 @@ export function ResponsiveToolbar({
               className="h-6 w-px bg-retro-grid/50 mx-1"
               aria-hidden="true"
             />
+          ) : isCustom(item) ? (
+            <div key={item.id} className="flex-shrink-0 flex items-center" aria-label={item.label}>
+              {item.content}
+            </div>
           ) : (
             <Tooltip
               key={item.id}
