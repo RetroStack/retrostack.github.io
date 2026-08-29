@@ -14,6 +14,8 @@ import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { registerBasicLanguages, getBasicLanguageId } from "./basic-language";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { decorationsNeedUpdate } from "./decoration-gate";
+import { useResolvedTheme } from "@/core/hooks/useResolvedTheme";
+import { defineRetroMonacoThemes, monacoThemeFor } from "@/core/lib/monaco/themes";
 
 registerAllCpus();
 
@@ -143,6 +145,8 @@ export default function MonacoEditor() {
   const monacoRef = useRef<Monaco | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const resolvedTheme = useResolvedTheme();
+  const monacoTheme = monacoThemeFor(resolvedTheme);
   const { source, cpu, errors, setSource } = useEditorStore();
   const editorMode = useEditorStore((s) => s.editorMode);
   const basicSource = useEditorStore((s) => s.basicSource);
@@ -167,32 +171,10 @@ export default function MonacoEditor() {
         }
       });
 
-      // Set dark theme
-      monaco.editor.defineTheme("retro-dark", {
-        base: "vs-dark",
-        inherit: true,
-        rules: [
-          { token: "keyword", foreground: "569cd6", fontStyle: "bold" },
-          { token: "variable.predefined", foreground: "9cdcfe" },
-          { token: "keyword.directive", foreground: "c586c0" },
-          { token: "type.identifier", foreground: "dcdcaa" },
-          { token: "number", foreground: "b5cea8" },
-          { token: "number.hex", foreground: "b5cea8" },
-          { token: "number.binary", foreground: "b5cea8" },
-          { token: "string", foreground: "ce9178" },
-          { token: "comment", foreground: "6a9955" },
-          { token: "delimiter", foreground: "d4d4d4" },
-        ],
-        colors: {
-          "editor.background": "#1a1a2e",
-          "editor.foreground": "#e0e0e0",
-          "editorLineNumber.foreground": "#555577",
-          "editor.lineHighlightBackground": "#22224a",
-          "editor.selectionBackground": "#33366688",
-          "editorCursor.foreground": "#aeafad",
-        },
-      });
-      monaco.editor.setTheme("retro-dark");
+      // Monaco keeps its own theme registry and cannot read the site's CSS
+      // custom properties, so both palettes are registered here and the active
+      // one is applied from the `theme` prop below.
+      defineRetroMonacoThemes(monaco);
 
       editor.updateOptions({
         fontSize: 14,
@@ -541,7 +523,7 @@ export default function MonacoEditor() {
             ? getBasicLanguageId(basicDialect ?? "trs80-l2")
             : cpuToLanguage(cpu)
         }
-        theme="vs-dark"
+        theme={monacoTheme}
         options={{
           fontSize,
           minimap: { enabled: false },

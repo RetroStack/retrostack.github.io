@@ -21,6 +21,8 @@ import {
   registerGalHoverProvider,
   errorsToMarkers,
 } from '@/tools/gal/lib/monaco-gal';
+import { useResolvedTheme } from '@/core/hooks/useResolvedTheme';
+import { defineRetroMonacoThemes, monacoThemeFor } from '@/core/lib/monaco/themes';
 import type { CompilerError } from '@/tools/gal/lib/compiler/types';
 
 // Serve the Monaco runtime from this origin (public/monaco/vs, populated by
@@ -46,6 +48,8 @@ export function CodeEditor({
   const monacoRef = useRef<Monaco | null>(null);
   const [isLanguageRegistered, setIsLanguageRegistered] = useState(false);
   const pinNamesRef = useRef(pinNames);
+  const resolvedTheme = useResolvedTheme();
+  const monacoTheme = monacoThemeFor(resolvedTheme);
 
   // Keep pin names ref updated for the completion provider
   useEffect(() => {
@@ -58,6 +62,10 @@ export function CodeEditor({
   const handleEditorMount: OnMount = useCallback((editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+
+    // Monaco owns its own theme registry, so the site palette has to be
+    // registered with it rather than inherited through CSS.
+    defineRetroMonacoThemes(monaco);
 
     // Register GAL language if not already registered
     if (!isLanguageRegistered) {
@@ -105,7 +113,7 @@ export function CodeEditor({
         value={value}
         onChange={handleChange}
         onMount={handleEditorMount}
-        theme="vs-dark"
+        theme={monacoTheme}
         options={{
           fontSize: 14,
           fontFamily: 'Menlo, Monaco, "Courier New", monospace',
