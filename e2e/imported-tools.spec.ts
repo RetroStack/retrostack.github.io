@@ -13,7 +13,12 @@ import { ROUTES, gal, ide, logic } from "./support/importedTools";
  */
 const TOOLS: { href: string; label: string; landmark: RegExp; title: RegExp }[] = [
   { href: ROUTES.ide, label: "Assembly IDE", landmark: /Tools/, title: /Assembly IDE/ },
-  { href: ROUTES.assemblyConverter, label: "Assembly Converter", landmark: /Syntax Converter/, title: /Assembly Converter/ },
+  // The landmark is the tool's own name now. It used to be "Syntax Converter",
+  // from a hand-rolled `<h1>` that said "Retro Assembly Syntax Converter" while
+  // the navigation, the page title and the tools hub all said "Assembly
+  // Converter". `ToolLayout` renders one heading from one name, so the three
+  // agree.
+  { href: ROUTES.assemblyConverter, label: "Assembly Converter", landmark: /Assembly Converter/, title: /Assembly Converter/ },
   { href: ROUTES.disassembler, label: "Disassembler", landmark: /Disassembler/, title: /Disassembler/ },
   { href: ROUTES.tapeConverter, label: "Tape Converter", landmark: /Tape Format Converter/, title: /Tape Converter/ },
   { href: ROUTES.diskConverter, label: "Disk Converter", landmark: /Disk Format Converter/, title: /Disk Converter/ },

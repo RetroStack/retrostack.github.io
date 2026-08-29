@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
+import { ToolLayout } from "@/layout/ToolLayout";
+import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
+import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
 import { getAvailableVariants, isCrossCpuSupported } from "@/tools/ide/lib/core/converter/converter";
@@ -195,194 +198,205 @@ export function Page() {
     void copyToClipboard(store.outputSource, "Output copied");
   };
 
-  return (
-    <main className="force-dark flex flex-col h-screen overflow-hidden bg-[#0a0a1a] text-gray-200">
-      {/* Header */}
-      <header className="flex items-center justify-between px-4 py-2 border-b border-[#2a2a4a] bg-[#0d0d20]">
-        <h1 className="text-sm font-semibold tracking-wide text-gray-300">
-          Retro Assembly Syntax Converter
-        </h1>
-        <a
-          href="/tools/ide/"
-          className="text-xs text-gray-400 hover:text-gray-200 px-2 py-1 rounded hover:bg-white/10"
-        >
-          &larr; Back to IDE
-        </a>
-      </header>
-
-      {/* Controls bar */}
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-[#2a2a4a] bg-[#0f0f24]">
-        {/* From controls */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">From</span>
-          <SingleSelectDropdown
-            value={store.fromCpu}
-            onChange={(cpu) => store.setFromCpu(cpu)}
-            options={cpuOptions}
-            preserveOrder
-            ariaLabel="Source CPU"
-            className="min-w-[9rem]"
-          />
-          <SingleSelectDropdown
-            value={store.fromVariant}
-            onChange={(variant) => store.setFromVariant(variant as SyntaxVariant)}
-            options={fromVariantOptions}
-            preserveOrder
-            ariaLabel="Source syntax"
-            className="min-w-[11rem]"
-          />
-          <button
-            onClick={handleAutoDetect}
-            className="px-2 py-0.5 text-xs rounded bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] hover:text-white"
-            title="Auto-detect input syntax"
-          >
-            Detect
-          </button>
-        </div>
-
-        {/* Swap button */}
-        <button
-          onClick={handleSwap}
-          className="px-2 py-0.5 text-sm rounded bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] hover:text-white"
-          title="Swap source and target"
-        >
-          &#x21C4;
-        </button>
-
-        {/* To controls */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">To</span>
-          <SingleSelectDropdown
-            value={store.toCpu}
-            onChange={(cpu) => store.setToCpu(cpu)}
-            options={targetCpuOptions}
-            preserveOrder
-            ariaLabel="Target CPU"
-            className="min-w-[9rem]"
-          />
-          <SingleSelectDropdown
-            value={store.toVariant}
-            onChange={(variant) => store.setToVariant(variant as SyntaxVariant)}
-            options={toVariantOptions}
-            preserveOrder
-            ariaLabel="Target syntax"
-            className="min-w-[11rem]"
-          />
-        </div>
-
-        {/* Examples dropdown */}
-        <div className="flex items-center gap-2 ml-auto">
-          <SingleSelectDropdown
-            value=""
-            onChange={(index) => {
-              const example = EXAMPLES[Number(index)];
-              if (example) handleExample(example);
-            }}
-            options={exampleOptions}
-            preserveOrder
-            placeholder="Load example..."
-            ariaLabel="Load example"
-            className="min-w-[12rem]"
-          />
-        </div>
-      </div>
-
-      {/* Editor panels */}
-      <div className="flex flex-1 min-h-0 flex-col md:flex-row">
-        {/* Source input */}
-        <div className="flex flex-col flex-1 min-h-0 border-r border-[#2a2a4a]">
-          <div className="flex items-center justify-between px-3 py-1 bg-[#0d0d20] border-b border-[#2a2a4a]">
-            <span className="text-xs text-gray-500 uppercase tracking-wider">Source</span>
-            <button
-              onClick={() => store.setInputSource("")}
-              className="text-xs text-gray-500 hover:text-gray-300 px-1"
-              title="Clear input"
-            >
-              Clear
-            </button>
-          </div>
-          <textarea
-            value={store.inputSource}
-            onChange={e => store.setInputSource(e.target.value)}
-            onPaste={() => {
-              // Auto-detect on paste after a small delay for value to update
-              setTimeout(() => store.autoDetect(), 50);
-            }}
-            placeholder="Paste or type assembly source code here..."
-            spellCheck={false}
-            className="flex-1 min-h-0 resize-none bg-[#0a0a1a] text-gray-200 font-mono text-sm p-3 outline-none placeholder:text-gray-600"
-            style={{ tabSize: 8 }}
-          />
-        </div>
-
-        {/* Output */}
-        <div className="flex flex-col flex-1 min-h-0">
-          <div className="flex items-center justify-between px-3 py-1 bg-[#0d0d20] border-b border-[#2a2a4a]">
-            <span className="text-xs text-gray-500 uppercase tracking-wider">Output</span>
-            <button
-              onClick={handleCopyOutput}
-              className="text-xs text-gray-500 hover:text-gray-300 px-1"
-              title="Copy output to clipboard"
-              disabled={!store.outputSource}
-            >
-              Copy
-            </button>
-          </div>
-          <textarea
-            value={store.outputSource}
-            readOnly
-            placeholder="Converted output will appear here..."
-            spellCheck={false}
-            className="flex-1 min-h-0 resize-none bg-[#0a0a16] text-gray-200 font-mono text-sm p-3 outline-none placeholder:text-gray-600"
-            style={{ tabSize: 8 }}
-          />
-        </div>
-      </div>
-
-      {/* Status bar */}
-      <footer className="flex items-center gap-4 px-4 py-1.5 border-t border-[#2a2a4a] bg-[#0d0d20] text-xs">
-        {/* Auto-detect info */}
-        {store.autoDetectedVariant && (
-          <span className="text-gray-400">
-            Detected:{" "}
-            <span className="text-blue-400">{store.autoDetectedVariant}</span>
-            {" "}
-            <span className="text-gray-500">
-              ({Math.round(store.autoDetectConfidence * 100)}%)
-            </span>
-          </span>
-        )}
-
-        {/* Node count */}
-        {store.nodeCount > 0 && (
-          <span className="text-gray-500">
-            {store.nodeCount} nodes
-          </span>
-        )}
-
-        {/* Errors */}
-        {store.errors.length > 0 ? (
-          <span className="text-yellow-400 flex-1" title={store.errors.join("\n")}>
-            {store.errors.length} warning{store.errors.length !== 1 ? "s" : ""}
-            {" "}
-            <span className="text-gray-500">
-              ({store.errors[0]}{store.errors.length > 1 ? ` +${store.errors.length - 1} more` : ""})
-            </span>
-          </span>
-        ) : store.outputSource ? (
-          <span className="text-green-400 flex-1">Converted successfully</span>
-        ) : (
-          <span className="flex-1" />
-        )}
-
-        {/* Convert button */}
+  /**
+   * Toolbar entries.
+   *
+   * Only the two whole-document actions live up here. The From/Swap/To cluster
+   * stays in a strip of its own below: it wraps onto extra rows on a narrow
+   * screen, and folding it into the toolbar would push the whole cluster into
+   * the overflow menu instead, which is harder to use, not easier.
+   */
+  const toolbarItems: ToolbarItem[] = [
+    {
+      type: "custom",
+      id: "examples",
+      label: "Load example",
+      width: 200,
+      priority: 1,
+      content: (
+        <SingleSelectDropdown
+          value=""
+          onChange={(index) => {
+            const example = EXAMPLES[Number(index)];
+            if (example) handleExample(example);
+          }}
+          options={exampleOptions}
+          preserveOrder
+          placeholder="Load example..."
+          ariaLabel="Load example"
+          className="min-w-[12rem]"
+        />
+      ),
+    },
+    { type: "separator", id: "sep-convert" },
+    {
+      type: "custom",
+      id: "convert",
+      label: "Convert",
+      width: 110,
+      priority: 3,
+      content: (
         <button
           onClick={() => store.doConvert()}
-          className="px-3 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+          className="px-3 py-1 rounded text-xs font-medium bg-retro-cyan/20 text-retro-cyan border border-retro-cyan/50 hover:bg-retro-cyan/30 transition-colors"
         >
           Convert
         </button>
-      </footer>
-    </main>
+      ),
+    },
+  ];
+
+  return (
+    <ToolLayout
+      title="Assembly Converter"
+      toolName="Assembly Converter"
+      toolNameShort="Converter"
+      toolbar={toolbarItems}
+    >
+      <div className="h-full flex flex-col min-h-0">
+        {/* From / Swap / To. Wraps rather than collapsing - see toolbarItems. */}
+        <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-retro-grid/50 bg-retro-navy/50">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted uppercase tracking-wider">From</span>
+            <SingleSelectDropdown
+              value={store.fromCpu}
+              onChange={(cpu) => store.setFromCpu(cpu)}
+              options={cpuOptions}
+              preserveOrder
+              ariaLabel="Source CPU"
+              className="min-w-[9rem]"
+            />
+            <SingleSelectDropdown
+              value={store.fromVariant}
+              onChange={(variant) => store.setFromVariant(variant as SyntaxVariant)}
+              options={fromVariantOptions}
+              preserveOrder
+              ariaLabel="Source syntax"
+              className="min-w-[11rem]"
+            />
+            <button
+              onClick={handleAutoDetect}
+              className="px-2 py-0.5 text-xs rounded bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 hover:text-text-primary transition-colors"
+              title="Auto-detect input syntax"
+            >
+              Detect
+            </button>
+          </div>
+
+          <button
+            onClick={handleSwap}
+            className="px-2 py-0.5 text-sm rounded bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 hover:text-text-primary transition-colors"
+            title="Swap source and target"
+          >
+            &#x21C4;
+          </button>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted uppercase tracking-wider">To</span>
+            <SingleSelectDropdown
+              value={store.toCpu}
+              onChange={(cpu) => store.setToCpu(cpu)}
+              options={targetCpuOptions}
+              preserveOrder
+              ariaLabel="Target CPU"
+              className="min-w-[9rem]"
+            />
+            <SingleSelectDropdown
+              value={store.toVariant}
+              onChange={(variant) => store.setToVariant(variant as SyntaxVariant)}
+              options={toVariantOptions}
+              preserveOrder
+              ariaLabel="Target syntax"
+              className="min-w-[11rem]"
+            />
+          </div>
+        </div>
+
+        {/* Editor panels */}
+        <div className="flex flex-1 min-h-0 flex-col md:flex-row">
+          {/* Source input */}
+          <div className="flex flex-col flex-1 min-h-0 border-r border-retro-grid/50">
+            <div className="flex items-center justify-between px-3 py-1 bg-retro-navy/50 border-b border-retro-grid/50">
+              <span className="text-xs text-text-muted uppercase tracking-wider">Source</span>
+              <button
+                onClick={() => store.setInputSource("")}
+                className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
+                title="Clear input"
+              >
+                Clear
+              </button>
+            </div>
+            <textarea
+              value={store.inputSource}
+              onChange={e => store.setInputSource(e.target.value)}
+              onPaste={() => {
+                // Auto-detect on paste after a small delay for value to update
+                setTimeout(() => store.autoDetect(), 50);
+              }}
+              placeholder="Paste or type assembly source code here..."
+              spellCheck={false}
+              className="flex-1 min-h-0 resize-none bg-retro-dark text-text-primary font-mono text-sm p-3 outline-none placeholder:text-text-muted"
+              style={{ tabSize: 8 }}
+            />
+          </div>
+
+          {/* Output */}
+          <div className="flex flex-col flex-1 min-h-0">
+            <div className="flex items-center justify-between px-3 py-1 bg-retro-navy/50 border-b border-retro-grid/50">
+              <span className="text-xs text-text-muted uppercase tracking-wider">Output</span>
+              <button
+                onClick={handleCopyOutput}
+                className="text-xs text-text-muted hover:text-text-primary px-1 transition-colors"
+                title="Copy output to clipboard"
+                disabled={!store.outputSource}
+              >
+                Copy
+              </button>
+            </div>
+            <textarea
+              value={store.outputSource}
+              readOnly
+              placeholder="Converted output will appear here..."
+              spellCheck={false}
+              className="flex-1 min-h-0 resize-none bg-retro-dark text-text-primary font-mono text-sm p-3 outline-none placeholder:text-text-muted"
+              style={{ tabSize: 8 }}
+            />
+          </div>
+        </div>
+
+        <EditorStatusBar
+          layout="spread"
+          leftSlot={
+            <div className="flex items-center gap-4 text-xs">
+              {store.autoDetectedVariant && (
+                <span className="text-text-muted">
+                  Detected: <span className="text-status-info">{store.autoDetectedVariant}</span>{" "}
+                  <span className="text-text-muted">
+                    ({Math.round(store.autoDetectConfidence * 100)}%)
+                  </span>
+                </span>
+              )}
+              {store.nodeCount > 0 && (
+                <span className="text-text-muted">{store.nodeCount} nodes</span>
+              )}
+            </div>
+          }
+          rightSlot={
+            <div className="text-xs">
+              {store.errors.length > 0 ? (
+                <span className="text-status-warn" title={store.errors.join("\n")}>
+                  {store.errors.length} warning{store.errors.length !== 1 ? "s" : ""}{" "}
+                  <span className="text-text-muted">
+                    ({store.errors[0]}{store.errors.length > 1 ? ` +${store.errors.length - 1} more` : ""})
+                  </span>
+                </span>
+              ) : store.outputSource ? (
+                <span className="text-status-ok">Converted successfully</span>
+              ) : null}
+            </div>
+          }
+        />
+      </div>
+    </ToolLayout>
   );
 }

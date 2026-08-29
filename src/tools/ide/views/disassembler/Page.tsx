@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { ToolLayout } from "@/layout/ToolLayout";
+import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
+import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
@@ -206,176 +209,195 @@ export function Page() {
     downloadSource(text, exportName);
   }, [disassembly, syntaxProfile, startAddress, fileName, cpuDef.name]);
 
-  return (
-    <main
-      className="force-dark flex flex-col h-screen overflow-hidden bg-[#0a0a1a] text-gray-200"
-      onDrop={handleDrop}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-    >
-      {/* Header */}
-      <header className="flex items-center justify-between px-4 py-2 border-b border-[#2a2a4a] bg-[#0d0d20]">
-        <h1 className="text-sm font-semibold tracking-wide text-gray-300">
-          Retro Assembly Disassembler
-        </h1>
-        <a
-          href="/tools/ide/"
-          className="text-xs text-gray-400 hover:text-gray-200 px-2 py-1 rounded hover:bg-white/10"
-        >
-          &larr; Back to IDE
-        </a>
-      </header>
-
-      {/* Controls bar */}
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-[#2a2a4a] bg-[#0f0f24]">
-        {/* File input */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".bin,.rom,.hex,.com,.sys,.prg,.o,.obj"
-          onChange={handleFileInput}
-          className="hidden"
-        />
+  /**
+   * Toolbar entries.
+   *
+   * Load and Export are the two whole-document actions. The CPU, syntax and
+   * address controls stay in a strip below, where they keep their wrap
+   * behaviour on a narrow screen.
+   */
+  const toolbarItems: ToolbarItem[] = [
+    {
+      type: "custom",
+      id: "load-binary",
+      label: "Load binary",
+      width: 130,
+      priority: 3,
+      content: (
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="px-3 py-0.5 text-sm rounded bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] hover:text-white"
+          className="px-3 py-1 text-xs rounded bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 hover:text-text-primary transition-colors"
         >
           Load Binary...
         </button>
-        {loadError && <span className="text-xs text-red-400">{loadError}</span>}
-
-        {/* CPU selector */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">CPU</span>
-          <SingleSelectDropdown
-            value={cpuId}
-            onChange={(id) => handleCpuChange(id)}
-            options={cpuOptions}
-            preserveOrder
-            ariaLabel="CPU"
-            className="min-w-[9rem]"
-          />
-        </div>
-
-        {/* Syntax selector */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">Syntax</span>
-          <SingleSelectDropdown
-            value={syntaxVariant}
-            onChange={(variant) => setSyntaxVariant(variant as SyntaxVariant)}
-            options={syntaxOptions}
-            preserveOrder
-            ariaLabel="Syntax"
-            className="min-w-[11rem]"
-          />
-        </div>
-
-        {/* Start address */}
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">Address</span>
-          <span className="text-xs text-gray-500 font-mono">0x</span>
-          <input
-            type="text"
-            value={startAddress}
-            onChange={handleAddressChange}
-            maxLength={4}
-            className="w-14 bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-1.5 py-0.5 text-sm font-mono text-center"
-            placeholder="0000"
-          />
-        </div>
-
-        {/* Spacer */}
-        <div className="flex-1" />
-
-        {/* Export button */}
+      ),
+    },
+    { type: "separator", id: "sep-export" },
+    {
+      type: "custom",
+      id: "export-asm",
+      label: "Export .asm",
+      width: 110,
+      priority: 2,
+      content: (
         <button
           onClick={handleExport}
           disabled={disassembly.length === 0}
-          className="px-3 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium disabled:opacity-30 disabled:hover:bg-blue-600"
+          className="px-3 py-1 rounded text-xs font-medium bg-retro-cyan/20 text-retro-cyan border border-retro-cyan/50 hover:bg-retro-cyan/30 transition-colors disabled:opacity-30 disabled:hover:bg-retro-cyan/20"
         >
           Export .asm
         </button>
-      </div>
+      ),
+    },
+  ];
 
-      {/* Disassembly panel */}
-      <div className="flex-1 min-h-0 overflow-auto relative">
-        {/* Drag overlay */}
-        {dragging && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0a0a1a]/80 border-2 border-dashed border-blue-500 rounded">
-            <span className="text-blue-400 text-sm">Drop binary file here</span>
+  return (
+    <ToolLayout
+      title="Disassembler"
+      toolName="Disassembler"
+      toolNameShort="Disasm"
+      toolbar={toolbarItems}
+    >
+      <div
+        className="h-full flex flex-col min-h-0"
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+      >
+        {/* CPU / syntax / address. Wraps rather than collapsing. */}
+        <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-retro-grid/50 bg-retro-navy/50">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".bin,.rom,.hex,.com,.sys,.prg,.o,.obj"
+            onChange={handleFileInput}
+            className="hidden"
+          />
+          {loadError && <span className="text-xs text-status-error">{loadError}</span>}
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted uppercase tracking-wider">CPU</span>
+            <SingleSelectDropdown
+              value={cpuId}
+              onChange={(id) => handleCpuChange(id)}
+              options={cpuOptions}
+              preserveOrder
+              ariaLabel="CPU"
+              className="min-w-[9rem]"
+            />
           </div>
-        )}
 
-        {disassembly.length === 0 ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center">
-              <div className="text-gray-500 text-sm italic">
-                {binaryData && binaryData.length === 0
-                  ? "File is empty"
-                  : "Load a binary file to begin disassembly"}
-              </div>
-              {!binaryData && (
-                <div className="text-gray-600 text-xs mt-2">
-                  Drag and drop or click &quot;Load Binary...&quot;
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted uppercase tracking-wider">Syntax</span>
+            <SingleSelectDropdown
+              value={syntaxVariant}
+              onChange={(variant) => setSyntaxVariant(variant as SyntaxVariant)}
+              options={syntaxOptions}
+              preserveOrder
+              ariaLabel="Syntax"
+              className="min-w-[11rem]"
+            />
+          </div>
+
+          <div className="flex items-center gap-1">
+            <span className="text-xs text-text-muted uppercase tracking-wider">Address</span>
+            <span className="text-xs text-text-muted font-mono">0x</span>
+            <input
+              type="text"
+              value={startAddress}
+              onChange={handleAddressChange}
+              maxLength={4}
+              className="w-14 bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1.5 py-0.5 text-sm font-mono text-center"
+              placeholder="0000"
+            />
+          </div>
+        </div>
+
+        {/* Disassembly panel */}
+        <div className="flex-1 min-h-0 overflow-auto relative">
+          {/* Drag overlay */}
+          {dragging && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-retro-dark/80 border-2 border-dashed border-retro-cyan rounded">
+              <span className="text-retro-cyan text-sm">Drop binary file here</span>
+            </div>
+          )}
+
+          {disassembly.length === 0 ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <div className="text-text-muted text-sm italic">
+                  {binaryData && binaryData.length === 0
+                    ? "File is empty"
+                    : "Load a binary file to begin disassembly"}
                 </div>
+                {!binaryData && (
+                  <div className="text-text-muted text-xs mt-2">
+                    Drag and drop or click &quot;Load Binary...&quot;
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="font-mono text-[11px] leading-4 p-2">
+              {disassembly.map((instr) => (
+                <div
+                  key={instr.address}
+                  className="flex items-center gap-1 px-1 rounded text-text-secondary hover:bg-retro-purple/30"
+                >
+                  {/* Address */}
+                  <span className="text-status-info w-10 text-right shrink-0">
+                    {hexWord(instr.address)}
+                  </span>
+                  {/* Bytes */}
+                  <span className="text-text-muted w-20 shrink-0">
+                    {instr.bytes.map(b => hexByte(b)).join(" ")}
+                  </span>
+                  {/* Mnemonic */}
+                  <span className="text-retro-cyan font-bold w-10 shrink-0">
+                    {instr.mnemonic}
+                  </span>
+                  {/* Operands */}
+                  <span className="text-text-primary">
+                    {formatForSyntax(instr.operands, syntaxProfile)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <EditorStatusBar
+          layout="spread"
+          leftSlot={
+            <div className="flex items-center gap-4 text-xs">
+              {binaryData ? (
+                <>
+                  <span className="text-text-muted">
+                    {fileName || "unnamed"}
+                    <span className="text-text-muted ml-1">
+                      ({binaryData.length.toLocaleString()} bytes)
+                    </span>
+                  </span>
+                  <span className="text-text-muted">
+                    {disassembly.length.toLocaleString()} instructions
+                  </span>
+                  {binaryData.length > 100_000 && (
+                    <span className="text-status-warn">(capped at 100,000)</span>
+                  )}
+                </>
+              ) : (
+                <span className="text-text-muted">No file loaded</span>
               )}
             </div>
-          </div>
-        ) : (
-          <div className="font-mono text-[11px] leading-4 p-2">
-            {disassembly.map((instr) => (
-              <div
-                key={instr.address}
-                className="flex items-center gap-1 px-1 rounded text-gray-300 hover:bg-[#2a2a4a]"
-              >
-                {/* Address */}
-                <span className="text-blue-400 w-10 text-right shrink-0">
-                  {hexWord(instr.address)}
-                </span>
-                {/* Bytes */}
-                <span className="text-gray-500 w-20 shrink-0">
-                  {instr.bytes.map(b => hexByte(b)).join(" ")}
-                </span>
-                {/* Mnemonic */}
-                <span className="text-cyan-300 font-bold w-10 shrink-0">
-                  {instr.mnemonic}
-                </span>
-                {/* Operands */}
-                <span className="text-gray-200">
-                  {formatForSyntax(instr.operands, syntaxProfile)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+          }
+          rightSlot={
+            <div className="flex items-center gap-4 text-xs">
+              <span className="text-retro-cyan">{cpuDef.name}</span>
+              <span className="text-text-muted">{syntaxProfile.label}</span>
+            </div>
+          }
+        />
       </div>
-
-      {/* Status bar */}
-      <footer className="flex items-center gap-4 px-4 py-1.5 border-t border-[#2a2a4a] bg-[#0d0d20] text-xs">
-        {binaryData ? (
-          <>
-            <span className="text-gray-400">
-              {fileName || "unnamed"}
-              <span className="text-gray-600 ml-1">
-                ({binaryData.length.toLocaleString()} bytes)
-              </span>
-            </span>
-            <span className="text-gray-500">
-              {disassembly.length.toLocaleString()} instructions
-            </span>
-            {binaryData.length > 100_000 && (
-              <span className="text-yellow-400">
-                (capped at 100,000)
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="text-gray-600">No file loaded</span>
-        )}
-        <span className="flex-1" />
-        <span className="text-blue-400">{cpuDef.name}</span>
-        <span className="text-gray-600">{syntaxProfile.label}</span>
-      </footer>
-    </main>
+    </ToolLayout>
   );
 }
