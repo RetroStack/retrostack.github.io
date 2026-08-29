@@ -70,7 +70,7 @@ function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
         <path
           d={generateWirePath(wireDrawState.previewPoints)}
           fill="none"
-          stroke="#60a5fa"
+          stroke="var(--retro-cyan)"
           strokeWidth={WIRE_STROKE_WIDTH}
           strokeLinecap="round"
           strokeLinejoin="round"

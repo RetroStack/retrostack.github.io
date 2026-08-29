@@ -62,20 +62,20 @@ function formatValue(value: SignalValue): string {
 function getValueColor(value: SignalValue): string {
   if (isBusValue(value)) {
     const signals = Object.values(value);
-    if (signals.length === 0) return "#64748b";
+    if (signals.length === 0) return "var(--text-muted)";
     const hasInvalid = signals.some((s) => s === undefined);
-    if (hasInvalid) return "#f59e0b";
+    if (hasInvalid) return "var(--status-warn)";
     const hasHigh = signals.some((s) => s === true);
     const hasLow = signals.some((s) => s === false);
     if (hasHigh && hasLow) return "#a855f7"; // Purple for mixed
-    if (hasHigh) return "#22c55e";
-    if (hasLow) return "#ef4444";
-    return "#64748b";
+    if (hasHigh) return "var(--status-ok)";
+    if (hasLow) return "var(--status-error)";
+    return "var(--text-muted)";
   }
-  if (value === true) return "#22c55e";
-  if (value === false) return "#ef4444";
-  if (value === null) return "#64748b";
-  return "#f59e0b";
+  if (value === true) return "var(--status-ok)";
+  if (value === false) return "var(--status-error)";
+  if (value === null) return "var(--text-muted)";
+  return "var(--status-warn)";
 }
 
 /**
@@ -281,20 +281,20 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "8px 0",
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
     marginBottom: 8,
   },
   title: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
   },
   clearButton: {
     background: "none",
     border: "none",
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     cursor: "pointer",
     padding: 4,
     display: "flex",
@@ -303,7 +303,7 @@ const styles = {
     borderRadius: 4,
   },
   empty: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 12,
     textAlign: "center" as const,
     padding: 20,
@@ -317,7 +317,7 @@ const styles = {
     gap: 4,
   },
   tickGroup: {
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     borderRadius: 6,
     overflow: "hidden",
   },
@@ -329,7 +329,7 @@ const styles = {
     padding: "8px 10px",
     background: "none",
     border: "none",
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     cursor: "pointer",
     fontSize: 12,
     fontWeight: 500,
@@ -338,7 +338,7 @@ const styles = {
     fontFamily: "monospace",
   },
   entryCount: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 10,
     marginLeft: "auto",
   },
@@ -346,11 +346,11 @@ const styles = {
     display: "flex",
     flexDirection: "column" as const,
     gap: 1,
-    borderTop: "1px solid #1e293b",
+    borderTop: "1px solid var(--surface-secondary)",
   },
   entry: {
     padding: "8px 10px",
-    backgroundColor: "#1e293b",
+    backgroundColor: "var(--surface-secondary)",
     fontSize: 10,
   },
   entryHeader: {
@@ -361,9 +361,9 @@ const styles = {
   },
   deviceButton: {
     background: "none",
-    border: "1px solid #3b82f6",
+    border: "1px solid var(--retro-cyan)",
     borderRadius: 4,
-    color: "#3b82f6",
+    color: "var(--retro-cyan)",
     cursor: "pointer",
     padding: "2px 6px",
     fontSize: 10,
@@ -371,11 +371,11 @@ const styles = {
     fontWeight: 600,
   },
   deviceType: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontSize: 10,
   },
   tickDelay: {
-    color: "#f59e0b",
+    color: "var(--status-warn)",
     fontSize: 9,
     marginLeft: "auto",
     backgroundColor: "rgba(245, 158, 11, 0.1)",
@@ -389,7 +389,7 @@ const styles = {
     marginTop: 2,
   },
   pinLabel: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 9,
     minWidth: 30,
   },
@@ -402,12 +402,12 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     padding: "1px 4px",
     borderRadius: 3,
   },
   pinName: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontSize: 9,
   },
   stateRow: {
@@ -416,7 +416,7 @@ const styles = {
     gap: 6,
     marginTop: 4,
     paddingTop: 4,
-    borderTop: "1px dashed #334155",
+    borderTop: "1px dashed var(--border-default)",
   },
   stateValues: {
     display: "flex",
@@ -433,7 +433,7 @@ const styles = {
     color: "#a855f7",
   },
   stateChange: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontFamily: "monospace",
     fontSize: 8,
   },

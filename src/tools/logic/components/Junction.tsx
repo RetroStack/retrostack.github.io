@@ -102,7 +102,7 @@ function JunctionComponent({
           cy={junction.position.y}
           r={JUNCTION_RADIUS + 4}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={2}
           opacity={0.5}
         />

@@ -17,8 +17,18 @@ export interface NoticeBannerProps {
 }
 
 const COLORS: Record<EditorNotice["kind"], { background: string; border: string; text: string }> = {
-  error: { background: "var(--status-error)", border: "#b91c1c", text: "var(--status-error)" },
-  warning: { background: "#451a03", border: "#b45309", text: "#fde68a" },
+  // Tinted against the panel behind them rather than fixed dark fills, so the
+  // banners keep their weight in either theme.
+  error: {
+    background: "color-mix(in srgb, var(--status-error) 15%, transparent)",
+    border: "color-mix(in srgb, var(--status-error) 50%, transparent)",
+    text: "var(--status-error)",
+  },
+  warning: {
+    background: "color-mix(in srgb, var(--status-warn) 15%, transparent)",
+    border: "color-mix(in srgb, var(--status-warn) 50%, transparent)",
+    text: "var(--status-warn)",
+  },
 };
 
 function NoticeBannerImpl({ notice, onDismiss }: NoticeBannerProps) {

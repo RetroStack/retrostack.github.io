@@ -210,7 +210,7 @@ function BezierDecorationComponentImpl({
           data-export-exclude
           d={pathD}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={style.strokeWidth + 2}
           strokeDasharray={dasharray}
           opacity={0.5}
@@ -248,7 +248,7 @@ function BezierDecorationComponentImpl({
                   y1={point.y}
                   x2={cp.cp1.x}
                   y2={cp.cp1.y}
-                  stroke="#94a3b8"
+                  stroke="var(--text-secondary)"
                   strokeWidth={1}
                   strokeDasharray="4,4"
                   style={{ pointerEvents: "none" }}
@@ -259,7 +259,7 @@ function BezierDecorationComponentImpl({
                   y1={nextPoint.y}
                   x2={cp.cp2.x}
                   y2={cp.cp2.y}
-                  stroke="#94a3b8"
+                  stroke="var(--text-secondary)"
                   strokeWidth={1}
                   strokeDasharray="4,4"
                   style={{ pointerEvents: "none" }}
@@ -285,8 +285,8 @@ function BezierDecorationComponentImpl({
                 cx={point.x}
                 cy={point.y}
                 r={5}
-                fill="#3b82f6"
-                stroke="#fff"
+                fill="var(--retro-cyan)"
+                stroke="var(--text-primary)"
                 strokeWidth={1.5}
                 style={{ cursor: "pointer" }}
                 onMouseDown={(e) => handleResizeHandleMouseDown(handle, e)}
@@ -302,8 +302,8 @@ function BezierDecorationComponentImpl({
                 cx={cp.cp1.x}
                 cy={cp.cp1.y}
                 r={5}
-                fill="#f59e0b"
-                stroke="#fff"
+                fill="var(--status-warn)"
+                stroke="var(--text-primary)"
                 strokeWidth={1.5}
                 style={{ cursor: "pointer" }}
                 onMouseDown={(e) =>
@@ -318,8 +318,8 @@ function BezierDecorationComponentImpl({
                 cx={cp.cp2.x}
                 cy={cp.cp2.y}
                 r={5}
-                fill="#f59e0b"
-                stroke="#fff"
+                fill="var(--status-warn)"
+                stroke="var(--text-primary)"
                 strokeWidth={1.5}
                 style={{ cursor: "pointer" }}
                 onMouseDown={(e) =>
@@ -348,8 +348,8 @@ function BezierDecorationComponentImpl({
                 cx={point.x}
                 cy={point.y}
                 r={7}
-                fill="#ef4444"
-                stroke="#fff"
+                fill="var(--status-error)"
+                stroke="var(--text-primary)"
                 strokeWidth={2}
                 style={{ cursor: "pointer" }}
                 onMouseDown={(e) => {
@@ -373,8 +373,8 @@ function BezierDecorationComponentImpl({
                 cx={point.x}
                 cy={point.y}
                 r={isEndpoint ? 5 : 6}
-                fill={isEndpoint ? "#64748b" : "#3b82f6"}
-                stroke="#fff"
+                fill={isEndpoint ? "var(--text-muted)" : "var(--retro-cyan)"}
+                stroke="var(--text-primary)"
                 strokeWidth={1.5}
                 opacity={isEndpoint ? 0.6 : 1}
                 style={{ pointerEvents: "none" }}

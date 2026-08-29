@@ -236,7 +236,7 @@ export function RadialDecoration({
           rx={radiusX + 4}
           ry={radiusY + 4}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={2}
           strokeDasharray="4,4"
           style={{ pointerEvents: "none" }}
@@ -253,8 +253,8 @@ export function RadialDecoration({
             y={y - HANDLE_SIZE / 2}
             width={HANDLE_SIZE}
             height={HANDLE_SIZE}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             rx={2}
             onMouseDown={handleResizeMouseDown(handle)}

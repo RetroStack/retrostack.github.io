@@ -180,7 +180,7 @@ function DeviceCatalogModalComponent({
   const isTablet = viewportSize === "tablet";
 
   const modalStyles: React.CSSProperties = {
-    backgroundColor: "#1e293b",
+    backgroundColor: "var(--surface-secondary)",
     borderRadius: isMobile ? 0 : 8,
     width: isMobile ? "100%" : isTablet ? "95%" : "90%",
     maxWidth: isMobile ? "none" : isTablet ? 600 : 700,
@@ -188,7 +188,7 @@ function DeviceCatalogModalComponent({
     display: "flex",
     flexDirection: "column",
     overflow: "hidden",
-    border: isMobile ? "none" : "1px solid #334155",
+    border: isMobile ? "none" : "1px solid var(--border-default)",
     // Safe area insets for iPhone
     paddingTop: isMobile ? "env(safe-area-inset-top, 0px)" : 0,
     paddingBottom: isMobile ? "env(safe-area-inset-bottom, 0px)" : 0,
@@ -216,7 +216,7 @@ function DeviceCatalogModalComponent({
         <div
           style={{
             padding: isMobile ? "12px 16px" : "16px 20px",
-            borderBottom: "1px solid #334155",
+            borderBottom: "1px solid var(--border-default)",
             flexShrink: 0,
           }}
         >
@@ -229,7 +229,7 @@ function DeviceCatalogModalComponent({
               marginBottom: 12,
             }}
           >
-            <h2 style={{ margin: 0, fontSize: isMobile ? 16 : 18, color: "#f1f5f9" }}>Add Device</h2>
+            <h2 style={{ margin: 0, fontSize: isMobile ? 16 : 18, color: "var(--text-primary)" }}>Add Device</h2>
             <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 12 : 16 }}>
               {/* Simple/Advanced toggle */}
               <label
@@ -239,7 +239,7 @@ function DeviceCatalogModalComponent({
                   gap: 8,
                   cursor: "pointer",
                   fontSize: isMobile ? 12 : 13,
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                 }}
               >
                 <span>{isMobile ? "Advanced" : "Show advanced"}</span>
@@ -249,7 +249,7 @@ function DeviceCatalogModalComponent({
                     width: 36,
                     height: 20,
                     borderRadius: 10,
-                    backgroundColor: showAdvanced ? "#3b82f6" : "#475569",
+                    backgroundColor: showAdvanced ? "var(--retro-cyan)" : "var(--border-strong)",
                     position: "relative",
                     cursor: "pointer",
                     transition: "background-color 0.2s",
@@ -260,7 +260,7 @@ function DeviceCatalogModalComponent({
                       width: 16,
                       height: 16,
                       borderRadius: 8,
-                      backgroundColor: "#fff",
+                      backgroundColor: "var(--text-primary)",
                       position: "absolute",
                       top: 2,
                       left: showAdvanced ? 18 : 2,
@@ -274,7 +274,7 @@ function DeviceCatalogModalComponent({
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                   fontSize: 24,
                   cursor: "pointer",
                   padding: 4,
@@ -297,10 +297,10 @@ function DeviceCatalogModalComponent({
                 width: "100%",
                 padding: isMobile ? "8px 32px 8px 12px" : "10px 36px 10px 14px",
                 fontSize: isMobile ? 14 : 14,
-                backgroundColor: "#0f172a",
-                border: "1px solid #334155",
+                backgroundColor: "var(--retro-dark)",
+                border: "1px solid var(--border-default)",
                 borderRadius: 6,
-                color: "#f1f5f9",
+                color: "var(--text-primary)",
                 outline: "none",
               }}
             />
@@ -314,7 +314,7 @@ function DeviceCatalogModalComponent({
                   transform: "translateY(-50%)",
                   background: "none",
                   border: "none",
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   fontSize: 18,
                   cursor: "pointer",
                   padding: 4,
@@ -337,7 +337,7 @@ function DeviceCatalogModalComponent({
             style={{
               width: sidebarWidth,
               flexShrink: 0,
-              borderRight: "1px solid #334155",
+              borderRight: "1px solid var(--border-default)",
               padding: "8px 0",
               overflowY: "auto",
             }}
@@ -351,13 +351,13 @@ function DeviceCatalogModalComponent({
                   width: "100%",
                   padding: isMobile ? "8px 10px" : "10px 16px",
                   textAlign: "left",
-                  background: selectedCategory === category ? "#334155" : "none",
+                  background: selectedCategory === category ? "var(--border-default)" : "none",
                   border: "none",
-                  color: selectedCategory === category ? "#f1f5f9" : "#94a3b8",
+                  color: selectedCategory === category ? "var(--text-primary)" : "var(--text-secondary)",
                   fontSize: isMobile ? 12 : 14,
                   cursor: "pointer",
                   borderLeft:
-                    selectedCategory === category ? "3px solid #3b82f6" : "3px solid transparent",
+                    selectedCategory === category ? "3px solid var(--retro-cyan)" : "3px solid transparent",
                   whiteSpace: isMobile ? "normal" : "nowrap",
                   lineHeight: 1.3,
                 }}
@@ -367,7 +367,7 @@ function DeviceCatalogModalComponent({
             ))}
 
             {visibleCategories.length === 0 && (
-              <div style={{ color: "#64748b", textAlign: "center", padding: 16, fontSize: 12 }}>
+              <div style={{ color: "var(--text-muted)", textAlign: "center", padding: 16, fontSize: 12 }}>
                 No matching categories
               </div>
             )}
@@ -401,7 +401,7 @@ function DeviceCatalogModalComponent({
             </div>
 
             {filteredDevicesInCategory.length === 0 && (
-              <div style={{ color: "#64748b", textAlign: "center", padding: isMobile ? 24 : 32, fontSize: isMobile ? 13 : 14 }}>
+              <div style={{ color: "var(--text-muted)", textAlign: "center", padding: isMobile ? 24 : 32, fontSize: isMobile ? 13 : 14 }}>
                 {searchQuery
                   ? "No devices match your search"
                   : showAdvanced
@@ -456,8 +456,8 @@ function DeviceCard({
     <button
       onClick={onClick}
       style={{
-        backgroundColor: "#0f172a",
-        border: "1px solid #334155",
+        backgroundColor: "var(--retro-dark)",
+        border: "1px solid var(--border-default)",
         borderRadius: 6,
         padding: isMobile ? 6 : 8,
         cursor: "pointer",
@@ -470,12 +470,12 @@ function DeviceCard({
         transition: "border-color 0.2s, background-color 0.2s",
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = "#3b82f6";
-        e.currentTarget.style.backgroundColor = "#1e293b";
+        e.currentTarget.style.borderColor = "var(--retro-cyan)";
+        e.currentTarget.style.backgroundColor = "var(--surface-secondary)";
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = "#334155";
-        e.currentTarget.style.backgroundColor = "#0f172a";
+        e.currentTarget.style.borderColor = "var(--border-default)";
+        e.currentTarget.style.backgroundColor = "var(--retro-dark)";
       }}
     >
       {/* Top section: Title + Preview */}
@@ -483,7 +483,7 @@ function DeviceCard({
         {/* Device name at top */}
         <span
           style={{
-            color: "#e2e8f0",
+            color: "var(--text-primary)",
             fontSize: isMobile ? 11 : 12,
             lineHeight: 1.3,
             textAlign: "center",
@@ -518,7 +518,7 @@ function DeviceCard({
               alignItems: "center",
               justifyContent: "center"
             }}>
-              <span style={{ color: "#64748b", fontSize: 10 }}>Preview unavailable</span>
+              <span style={{ color: "var(--text-muted)", fontSize: 10 }}>Preview unavailable</span>
             </div>
           )}
         </div>
@@ -528,7 +528,7 @@ function DeviceCard({
       {definition.description && !isMobile && (
         <span
           style={{
-            color: "#64748b",
+            color: "var(--text-muted)",
             fontSize: 10,
             lineHeight: 1.3,
             textAlign: "center",

@@ -61,19 +61,19 @@ export function LogicSchematicLoader({
         className="logic-schematic-error"
         style={{
           ...containerStyle,
-          backgroundColor: "#1a1a2e",
+          backgroundColor: "var(--surface-secondary)",
           borderRadius: 4,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          color: "#ef4444",
+          color: "var(--status-error)",
           padding: 20,
           boxSizing: "border-box",
         }}
       >
         <div style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8 }}>Schematic Parse Error</div>
-        <div style={{ fontSize: 14, color: "#f87171", textAlign: "center" }}>{parseResult.error}</div>
+        <div style={{ fontSize: 14, color: "var(--status-error)", textAlign: "center" }}>{parseResult.error}</div>
       </div>
     );
   }

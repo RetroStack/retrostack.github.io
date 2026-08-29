@@ -84,7 +84,7 @@ function SheetTestPanelComponent() {
     return (
       <div style={styles.emptyState}>
         <p>No Sheet Input devices in schematic.</p>
-        <p style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+        <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
           Add Sheet Input devices to create test scripts.
         </p>
       </div>
@@ -225,7 +225,7 @@ const TestScriptRowComponent = memo(function TestScriptRowComponent({
               onClick={() => onInputToggle(rowIndex, input.label)}
               style={{
                 ...styles.valueCell,
-                backgroundColor: value ? "#22c55e" : "#374151",
+                backgroundColor: value ? "var(--status-ok)" : "var(--border-default)",
               }}
             >
               {value ? "H" : "L"}
@@ -298,14 +298,14 @@ const styles: Record<string, React.CSSProperties> = {
   sectionTitle: {
     fontSize: 12,
     fontWeight: 600,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     textTransform: "uppercase",
     letterSpacing: "0.5px",
   },
   addButton: {
     padding: "4px 8px",
     fontSize: 11,
-    backgroundColor: "#3b82f6",
+    backgroundColor: "var(--retro-cyan)",
     color: "white",
     border: "none",
     borderRadius: 4,
@@ -323,26 +323,26 @@ const styles: Record<string, React.CSSProperties> = {
   th: {
     padding: "6px 8px",
     textAlign: "center",
-    backgroundColor: "#0f172a",
-    color: "#94a3b8",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-secondary)",
     fontWeight: 500,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
   },
   thAction: {
     width: 30,
     padding: "6px 4px",
-    backgroundColor: "#0f172a",
-    borderBottom: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    borderBottom: "1px solid var(--border-default)",
   },
   td: {
     padding: "4px 8px",
     textAlign: "center",
-    borderBottom: "1px solid #1e293b",
+    borderBottom: "1px solid var(--surface-secondary)",
   },
   tdAction: {
     padding: "4px",
     textAlign: "center",
-    borderBottom: "1px solid #1e293b",
+    borderBottom: "1px solid var(--surface-secondary)",
   },
   currentTickRow: {
     backgroundColor: "rgba(59, 130, 246, 0.15)",
@@ -351,9 +351,9 @@ const styles: Record<string, React.CSSProperties> = {
     width: 50,
     padding: "2px 4px",
     fontSize: 12,
-    backgroundColor: "#0f172a",
-    color: "#e2e8f0",
-    border: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border-default)",
     borderRadius: 4,
     textAlign: "center",
   },
@@ -375,7 +375,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: 20,
     padding: 0,
     fontSize: 12,
-    color: "#64748b",
+    color: "var(--text-muted)",
     backgroundColor: "transparent",
     border: "none",
     borderRadius: 4,
@@ -384,7 +384,7 @@ const styles: Record<string, React.CSSProperties> = {
   emptyTable: {
     padding: 16,
     textAlign: "center",
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 12,
   },
   controls: {
@@ -397,34 +397,34 @@ const styles: Record<string, React.CSSProperties> = {
   controlButton: {
     padding: "6px 12px",
     fontSize: 11,
-    backgroundColor: "#334155",
-    color: "#e2e8f0",
+    backgroundColor: "var(--border-default)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: 4,
     cursor: "pointer",
   },
   runButton: {
-    backgroundColor: "#22c55e",
+    backgroundColor: "var(--status-ok)",
     color: "white",
   },
   stopButton: {
-    backgroundColor: "#ef4444",
+    backgroundColor: "var(--status-error)",
     color: "white",
   },
   tickDisplay: {
     marginLeft: "auto",
     fontSize: 11,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   outputLog: {
     flex: 1,
     overflow: "auto",
-    backgroundColor: "#0f172a",
+    backgroundColor: "var(--retro-dark)",
     borderRadius: 4,
     padding: 8,
   },
   emptyLog: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 11,
     textAlign: "center",
     padding: 16,
@@ -435,20 +435,20 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 8,
     padding: "4px 0",
     fontSize: 11,
-    borderBottom: "1px solid #1e293b",
+    borderBottom: "1px solid var(--surface-secondary)",
   },
   logTick: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontFamily: "monospace",
     minWidth: 30,
   },
   logLabel: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontWeight: 500,
     minWidth: 40,
   },
   logArrow: {
-    color: "#64748b",
+    color: "var(--text-muted)",
   },
   emptyState: {
     display: "flex",
@@ -456,7 +456,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
     justifyContent: "center",
     height: "100%",
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontSize: 13,
   },
 };

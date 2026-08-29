@@ -98,7 +98,7 @@ function ImageDecorationComponentImpl({
           width={width + 4}
           height={height + 4}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={2}
           rx={borderRadius ? borderRadius + 2 : 0}
           style={{ pointerEvents: "none" }}
@@ -147,8 +147,8 @@ function ImageDecorationComponentImpl({
           width={width}
           height={height}
           rx={borderRadius ?? 0}
-          fill="#1e293b"
-          stroke="#475569"
+          fill="var(--surface-secondary)"
+          stroke="var(--border-strong)"
           strokeWidth={1}
           strokeDasharray="4 3"
           opacity={style.opacity}
@@ -179,8 +179,8 @@ function ImageDecorationComponentImpl({
             y={position.y - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "nw-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("nw", e)}
@@ -190,8 +190,8 @@ function ImageDecorationComponentImpl({
             y={position.y - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "ne-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("ne", e)}
@@ -201,8 +201,8 @@ function ImageDecorationComponentImpl({
             y={position.y + height - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "sw-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("sw", e)}
@@ -212,8 +212,8 @@ function ImageDecorationComponentImpl({
             y={position.y + height - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "se-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("se", e)}
@@ -225,8 +225,8 @@ function ImageDecorationComponentImpl({
             y={position.y - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "n-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("n", e)}
@@ -236,8 +236,8 @@ function ImageDecorationComponentImpl({
             y={position.y + height - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "s-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("s", e)}
@@ -247,8 +247,8 @@ function ImageDecorationComponentImpl({
             y={position.y + height / 2 - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "w-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("w", e)}
@@ -258,8 +258,8 @@ function ImageDecorationComponentImpl({
             y={position.y + height / 2 - handleSize / 2}
             width={handleSize}
             height={handleSize}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             style={{ cursor: "e-resize" }}
             onMouseDown={(e) => handleResizeHandleMouseDown("e", e)}

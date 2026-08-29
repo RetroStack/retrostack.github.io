@@ -39,11 +39,11 @@ function getValueColor(value: SignalValue): string {
 function getStatusColor(status: TruthTableRow["status"]): string {
   switch (status) {
     case "stable":
-      return "#22c55e";
+      return "var(--status-ok)";
     case "oscillating":
-      return "#f59e0b";
+      return "var(--status-warn)";
     case "timeout":
-      return "#ef4444";
+      return "var(--status-error)";
   }
 }
 
@@ -248,8 +248,8 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "8px 12px",
-    backgroundColor: "#0f172a",
-    borderBottom: "1px solid #334155",
+    backgroundColor: "var(--retro-dark)",
+    borderBottom: "1px solid var(--border-default)",
   },
   headerInfo: {
     display: "flex",
@@ -257,20 +257,20 @@ const styles = {
     gap: 12,
   },
   title: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontSize: 13,
     fontWeight: 600,
   },
   stats: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 11,
-    backgroundColor: "#334155",
+    backgroundColor: "var(--border-default)",
     padding: "2px 6px",
     borderRadius: 4,
   },
   evaluateButton: {
-    backgroundColor: "#3b82f6",
-    color: "#fff",
+    backgroundColor: "var(--retro-cyan)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: 4,
     padding: "6px 12px",
@@ -279,8 +279,8 @@ const styles = {
     cursor: "pointer",
   },
   cancelButton: {
-    backgroundColor: "#ef4444",
-    color: "#fff",
+    backgroundColor: "var(--status-error)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: 4,
     padding: "6px 12px",
@@ -289,7 +289,7 @@ const styles = {
     cursor: "pointer",
   },
   empty: {
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontSize: 12,
     textAlign: "center" as const,
     padding: 20,
@@ -306,21 +306,21 @@ const styles = {
     width: "100%",
     maxWidth: 300,
     height: 8,
-    backgroundColor: "#334155",
+    backgroundColor: "var(--border-default)",
     borderRadius: 4,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#3b82f6",
+    backgroundColor: "var(--retro-cyan)",
     transition: "width 0.1s ease",
   },
   progressText: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontSize: 11,
   },
   error: {
-    color: "#ef4444",
+    color: "var(--status-error)",
     fontSize: 12,
     textAlign: "center" as const,
     padding: 20,
@@ -339,20 +339,20 @@ const styles = {
   inputHeader: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    color: "#3b82f6",
+    color: "var(--retro-cyan)",
     fontWeight: 600,
-    borderBottom: "2px solid #334155",
-    backgroundColor: "#0f172a",
+    borderBottom: "2px solid var(--border-default)",
+    backgroundColor: "var(--retro-dark)",
     position: "sticky" as const,
     top: 0,
   },
   outputHeader: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    color: "#22c55e",
+    color: "var(--status-ok)",
     fontWeight: 600,
-    borderBottom: "2px solid #334155",
-    backgroundColor: "#0f172a",
+    borderBottom: "2px solid var(--border-default)",
+    backgroundColor: "var(--retro-dark)",
     position: "sticky" as const,
     top: 0,
     maxWidth: 80,
@@ -362,44 +362,44 @@ const styles = {
   },
   separator: {
     width: 16,
-    borderBottom: "2px solid #334155",
-    backgroundColor: "#0f172a",
+    borderBottom: "2px solid var(--border-default)",
+    backgroundColor: "var(--retro-dark)",
     position: "sticky" as const,
     top: 0,
   },
   statusHeader: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    color: "#64748b",
+    color: "var(--text-muted)",
     fontWeight: 600,
-    borderBottom: "2px solid #334155",
-    backgroundColor: "#0f172a",
+    borderBottom: "2px solid var(--border-default)",
+    backgroundColor: "var(--retro-dark)",
     position: "sticky" as const,
     top: 0,
   },
   tableRow: {
-    backgroundColor: "#1e293b",
+    backgroundColor: "var(--surface-secondary)",
   },
   inputCell: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
     fontWeight: 500,
   },
   outputCell: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
     fontWeight: 500,
   },
   separatorCell: {
-    borderBottom: "1px solid #334155",
-    borderLeft: "2px solid #475569",
+    borderBottom: "1px solid var(--border-default)",
+    borderLeft: "2px solid var(--border-strong)",
   },
   statusCell: {
     padding: "6px 8px",
     textAlign: "center" as const,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
     fontSize: 9,
     fontWeight: 600,
   },

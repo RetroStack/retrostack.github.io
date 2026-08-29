@@ -221,7 +221,7 @@ function WireSegmentComponent({
         <path
           d={path}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={strokeWidth + 4}
           strokeLinecap="round"
           strokeLinejoin="round"

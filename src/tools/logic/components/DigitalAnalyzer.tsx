@@ -92,8 +92,8 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
   return (
     <div
       style={{
-        backgroundColor: "#1e293b",
-        borderTop: embedded ? "none" : "1px solid #334155",
+        backgroundColor: "var(--surface-secondary)",
+        borderTop: embedded ? "none" : "1px solid var(--border-default)",
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
@@ -108,19 +108,19 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
             alignItems: "center",
             justifyContent: "space-between",
             padding: "8px 12px",
-            backgroundColor: "#0f172a",
-            borderBottom: isCollapsed ? "none" : "1px solid #334155",
+            backgroundColor: "var(--retro-dark)",
+            borderBottom: isCollapsed ? "none" : "1px solid var(--border-default)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ color: "#e2e8f0", fontSize: 13, fontWeight: 600 }}>
+            <span style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 600 }}>
               Digital Analyzer
             </span>
             <span
               style={{
-                color: "#64748b",
+                color: "var(--text-muted)",
                 fontSize: 11,
-                backgroundColor: "#334155",
+                backgroundColor: "var(--border-default)",
                 padding: "2px 6px",
                 borderRadius: 4,
               }}
@@ -135,7 +135,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
               style={{
                 background: "none",
                 border: "none",
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 cursor: "pointer",
                 padding: 4,
                 display: "flex",
@@ -150,7 +150,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
               style={{
                 background: "none",
                 border: "none",
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 cursor: "pointer",
                 padding: 4,
                 fontSize: 12,
@@ -170,15 +170,15 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
             alignItems: "center",
             justifyContent: "space-between",
             padding: "4px 8px",
-            backgroundColor: "#1e293b",
-            borderBottom: "1px solid #334155",
+            backgroundColor: "var(--surface-secondary)",
+            borderBottom: "1px solid var(--border-default)",
           }}
         >
           <span
             style={{
-              color: "#64748b",
+              color: "var(--text-muted)",
               fontSize: 10,
-              backgroundColor: "#334155",
+              backgroundColor: "var(--border-default)",
               padding: "2px 6px",
               borderRadius: 4,
             }}
@@ -191,7 +191,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
             style={{
               background: "none",
               border: "none",
-              color: "#94a3b8",
+              color: "var(--text-secondary)",
               cursor: "pointer",
               padding: 2,
               display: "flex",
@@ -228,8 +228,8 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
               style={{
                 flexShrink: 0,
                 width: LABEL_WIDTH,
-                borderRight: "1px solid #334155",
-                backgroundColor: "#1e293b",
+                borderRight: "1px solid var(--border-default)",
+                backgroundColor: "var(--surface-secondary)",
               }}
             >
               {Array.from(snifferData.values()).map((data) => (
@@ -260,7 +260,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
                 style={{ display: "block" }}
               >
                 {/* Grid lines */}
-                <g stroke="#334155" strokeWidth={0.5}>
+                <g stroke="var(--border-default)" strokeWidth={0.5}>
                   {/* Vertical tick lines */}
                   {Array.from({ length: maxTicks + 1 }).map((_, i) => (
                     <line
@@ -304,16 +304,16 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
               display: "flex",
               gap: 16,
               padding: "8px 12px",
-              borderTop: "1px solid #334155",
-              backgroundColor: "#0f172a",
+              borderTop: "1px solid var(--border-default)",
+              backgroundColor: "var(--retro-dark)",
               fontSize: 10,
-              color: "#94a3b8",
+              color: "var(--text-secondary)",
             }}
           >
-            <LegendItem color="#22c55e" label="HIGH (1)" />
-            <LegendItem color="#ef4444" label="LOW (0)" />
-            <LegendItem color="#64748b" label="High-Z" />
-            <LegendItem color="#f59e0b" label="Conflict" />
+            <LegendItem color="var(--status-ok)" label="HIGH (1)" />
+            <LegendItem color="var(--status-error)" label="LOW (0)" />
+            <LegendItem color="var(--text-muted)" label="High-Z" />
+            <LegendItem color="var(--status-warn)" label="Conflict" />
           </div>
         </div>
       )}
@@ -354,7 +354,7 @@ function SignalLabel({
         display: "flex",
         alignItems: "center",
         padding: "0 8px",
-        backgroundColor: isSelected ? "#334155" : "transparent",
+        backgroundColor: isSelected ? "var(--border-default)" : "transparent",
         cursor: "pointer",
         borderLeft: `3px solid ${sniffer.color}`,
       }}
@@ -374,11 +374,11 @@ function SignalLabel({
           autoFocus
           style={{
             width: "100%",
-            backgroundColor: "#0f172a",
-            border: "1px solid #3b82f6",
+            backgroundColor: "var(--retro-dark)",
+            border: "1px solid var(--retro-cyan)",
             borderRadius: 4,
             padding: "4px 6px",
-            color: "#e2e8f0",
+            color: "var(--text-primary)",
             fontSize: 11,
             outline: "none",
           }}
@@ -426,21 +426,21 @@ function isBusSignal(value: SignalValue): value is BusValue {
  */
 function getBusValueColor(value: BusValue): string {
   const signals = Object.values(value);
-  if (signals.length === 0) return "#64748b"; // Gray for empty
+  if (signals.length === 0) return "var(--text-muted)"; // Gray for empty
 
   const hasInvalid = signals.some((s) => s === undefined);
-  if (hasInvalid) return "#f59e0b"; // Amber for conflict
+  if (hasInvalid) return "var(--status-warn)"; // Amber for conflict
 
   const hasHigh = signals.some((s) => s === true);
   const hasLow = signals.some((s) => s === false);
   const allHighZ = signals.every((s) => s === null);
 
-  if (allHighZ) return "#64748b"; // Gray for High-Z
+  if (allHighZ) return "var(--text-muted)"; // Gray for High-Z
   if (hasHigh && hasLow) return "#a855f7"; // Purple for mixed
-  if (hasHigh) return "#22c55e"; // Green for all HIGH
-  if (hasLow) return "#ef4444"; // Red for all LOW
+  if (hasHigh) return "var(--status-ok)"; // Green for all HIGH
+  if (hasLow) return "var(--status-error)"; // Red for all LOW
 
-  return "#64748b";
+  return "var(--text-muted)";
 }
 
 /**
@@ -476,7 +476,7 @@ function SignalWaveform({
         <text
           x={tickWidth}
           y={midY}
-          fill="#64748b"
+          fill="var(--text-muted)"
           fontSize={9}
           textAnchor="start"
           dominantBaseline="middle"
@@ -520,7 +520,7 @@ function SignalWaveform({
               <text
                 x={x + tickWidth / 2}
                 y={midY}
-                fill="#e2e8f0"
+                fill="var(--text-primary)"
                 fontSize={8}
                 textAnchor="middle"
                 dominantBaseline="middle"
@@ -568,7 +568,7 @@ function SignalWaveform({
       <path
         d={pathD}
         fill="none"
-        stroke="#e2e8f0"
+        stroke="var(--text-primary)"
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -607,10 +607,10 @@ function getValueY(value: LogicValue, highY: number, lowY: number, midY: number)
  * Get color for a logic value
  */
 function getValueColor(value: LogicValue): string {
-  if (value === true) return "#22c55e"; // Green for HIGH
-  if (value === false) return "#ef4444"; // Red for LOW
-  if (value === null) return "#64748b"; // Gray for High-Z
-  return "#f59e0b"; // Amber for conflict/undefined
+  if (value === true) return "var(--status-ok)"; // Green for HIGH
+  if (value === false) return "var(--status-error)"; // Red for LOW
+  if (value === null) return "var(--text-muted)"; // Gray for High-Z
+  return "var(--status-warn)"; // Amber for conflict/undefined
 }
 
 /**

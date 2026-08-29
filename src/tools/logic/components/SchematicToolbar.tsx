@@ -120,7 +120,7 @@ function ModeButton({
       style={{
         padding: "6px 12px",
         backgroundColor: isActive ? activeColor : "var(--border-default)",
-        color: isActive ? "var(--text-primary)" : "#9ca3af",
+        color: isActive ? "var(--text-primary)" : "var(--text-muted)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",

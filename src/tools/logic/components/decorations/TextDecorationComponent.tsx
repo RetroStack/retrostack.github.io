@@ -152,7 +152,7 @@ function TextDecorationComponentImpl({
           width={textBounds.width + effectivePadding * 2}
           height={textBounds.height + effectivePadding}
           fill="none"
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={2}
           strokeDasharray="4,4"
           rx={4}
@@ -233,8 +233,8 @@ function TextDecorationComponentImpl({
               fontStyle: fontStyle ?? "normal",
               textDecoration: textDecoration ?? "none",
               color: textColor ?? style.strokeColor,
-              backgroundColor: backgroundColor ?? "#1e293b",
-              border: "2px solid #3b82f6",
+              backgroundColor: backgroundColor ?? "var(--surface-secondary)",
+              border: "2px solid var(--retro-cyan)",
               borderRadius: 4,
               padding: "2px 4px",
               outline: "none",

@@ -293,8 +293,8 @@ function LogicSchematicContent({
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        backgroundColor: "#0f172a",
-        color: "#e2e8f0",
+        backgroundColor: "var(--retro-dark)",
+        color: "var(--text-primary)",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
@@ -375,9 +375,9 @@ function LogicSchematicContent({
                   zIndex: 18,
                   padding: "8px 6px",
                   minHeight: 44,
-                  background: "#1e293b",
-                  color: "#94a3b8",
-                  border: "1px solid #334155",
+                  background: "var(--surface-secondary)",
+                  color: "var(--text-secondary)",
+                  border: "1px solid var(--border-default)",
                   borderLeft: "none",
                   borderRadius: "0 6px 6px 0",
                   cursor: "pointer",

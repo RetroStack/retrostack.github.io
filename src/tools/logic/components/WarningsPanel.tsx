@@ -83,7 +83,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
   const totalCount = errorCount + warningCount;
 
   const hasIssues = totalCount > 0;
-  const statusColor = errorCount > 0 ? "#ef4444" : warningCount > 0 ? "#eab308" : "#22c55e";
+  const statusColor = errorCount > 0 ? "var(--status-error)" : warningCount > 0 ? "var(--status-warn)" : "var(--status-ok)";
   const statusText = errorCount > 0
     ? `${errorCount} error${errorCount !== 1 ? "s" : ""}${warningCount > 0 ? `, ${warningCount} warning${warningCount !== 1 ? "s" : ""}` : ""}`
     : warningCount > 0
@@ -145,8 +145,8 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
   return (
     <div
       style={{
-        backgroundColor: "#1e293b",
-        borderTop: "1px solid #334155",
+        backgroundColor: "var(--surface-secondary)",
+        borderTop: "1px solid var(--border-default)",
         flexShrink: 0,
       }}
     >
@@ -162,7 +162,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
           backgroundColor: "transparent",
           border: "none",
           cursor: "pointer",
-          color: "#f1f5f9",
+          color: "var(--text-primary)",
           fontSize: 13,
         }}
       >
@@ -170,7 +170,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
           {hasIssues ? <WarningIcon color={statusColor} /> : <CheckIcon color={statusColor} />}
           <span style={{ color: statusColor }}>{statusText}</span>
         </span>
-        <span style={{ fontSize: 11, color: "#64748b" }}>
+        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
           {isCollapsed ? "▲" : "▼"}
         </span>
       </button>
@@ -187,19 +187,19 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 justifyContent: "space-between",
                 marginBottom: 8,
                 paddingBottom: 8,
-                borderBottom: "1px solid #334155",
+                borderBottom: "1px solid var(--border-default)",
               }}
             >
               {/* Group mode toggle */}
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <span style={{ fontSize: 10, color: "#64748b", marginRight: 4 }}>Group:</span>
+                <span style={{ fontSize: 10, color: "var(--text-muted)", marginRight: 4 }}>Group:</span>
                 <button
                   onClick={() => setGroupMode("type")}
                   style={{
                     padding: "2px 8px",
                     fontSize: 10,
-                    backgroundColor: groupMode === "type" ? "#3b82f6" : "#0f172a",
-                    color: groupMode === "type" ? "#fff" : "#94a3b8",
+                    backgroundColor: groupMode === "type" ? "var(--retro-cyan)" : "var(--retro-dark)",
+                    color: groupMode === "type" ? "var(--text-primary)" : "var(--text-secondary)",
                     border: "none",
                     borderRadius: 3,
                     cursor: "pointer",
@@ -212,8 +212,8 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                   style={{
                     padding: "2px 8px",
                     fontSize: 10,
-                    backgroundColor: groupMode === "device" ? "#3b82f6" : "#0f172a",
-                    color: groupMode === "device" ? "#fff" : "#94a3b8",
+                    backgroundColor: groupMode === "device" ? "var(--retro-cyan)" : "var(--retro-dark)",
+                    color: groupMode === "device" ? "var(--text-primary)" : "var(--text-secondary)",
                     border: "none",
                     borderRadius: 3,
                     cursor: "pointer",
@@ -228,14 +228,14 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 <FilterToggle
                   label="Errors"
                   count={errorCount}
-                  color="#ef4444"
+                  color="var(--status-error)"
                   isActive={showErrors}
                   onClick={() => setShowErrors(!showErrors)}
                 />
                 <FilterToggle
                   label="Warnings"
                   count={warningCount}
-                  color="#eab308"
+                  color="var(--status-warn)"
                   isActive={showWarnings}
                   onClick={() => setShowWarnings(!showWarnings)}
                 />
@@ -251,7 +251,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 style={{
                   padding: "12px 0",
                   textAlign: "center",
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   fontSize: 12,
                 }}
               >
@@ -265,7 +265,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 style={{
                   padding: "12px 0",
                   textAlign: "center",
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   fontSize: 12,
                 }}
               >
@@ -281,7 +281,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                   style={{
                     fontSize: 10,
                     fontWeight: 600,
-                    color: "#64748b",
+                    color: "var(--text-muted)",
                     textTransform: "uppercase",
                     letterSpacing: "0.05em",
                     marginBottom: 6,
@@ -292,21 +292,21 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                 >
                   {groupedItems.type === "device" ? (
                     <>
-                      <span style={{ fontFamily: "monospace", color: "#e2e8f0" }}>
+                      <span style={{ fontFamily: "monospace", color: "var(--text-primary)" }}>
                         {formatDeviceIdentifier(
                           group.label,
                           runtime.getConfig(group.label as DeviceId, "ref"),
                           runtime.runtime.getDevice(group.label as DeviceId)?.type
                         )}
                       </span>
-                      <span style={{ color: "#64748b" }}>
+                      <span style={{ color: "var(--text-muted)" }}>
                         ({isDeviceGroup(group) ? group.errors.length : 0} errors, {isDeviceGroup(group) ? group.warnings.length : 0} warnings)
                       </span>
                     </>
                   ) : (
                     <>
                       <span>{group.label}</span>
-                      <span style={{ color: "#94a3b8" }}>({group.items.length})</span>
+                      <span style={{ color: "var(--text-secondary)" }}>({group.items.length})</span>
                     </>
                   )}
                 </div>
@@ -389,9 +389,9 @@ function FilterToggle({
         gap: 4,
         padding: "2px 6px",
         fontSize: 10,
-        backgroundColor: isActive ? `${color}20` : "#0f172a",
-        color: isActive ? color : "#64748b",
-        border: `1px solid ${isActive ? color : "#334155"}`,
+        backgroundColor: isActive ? `${color}20` : "var(--retro-dark)",
+        color: isActive ? color : "var(--text-muted)",
+        border: `1px solid ${isActive ? color : "var(--border-default)"}`,
         borderRadius: 3,
         cursor: "pointer",
         opacity: isActive ? 1 : 0.6,
@@ -402,7 +402,7 @@ function FilterToggle({
           width: 6,
           height: 6,
           borderRadius: "50%",
-          backgroundColor: isActive ? color : "#64748b",
+          backgroundColor: isActive ? color : "var(--text-muted)",
         }}
       />
       <span>{count}</span>
@@ -457,8 +457,8 @@ function CheckIcon({ color }: { color: string }) {
 function ErrorIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <circle cx="7" cy="7" r="6" stroke="#ef4444" strokeWidth="1.5" />
-      <path d="M4.5 4.5L9.5 9.5M9.5 4.5L4.5 9.5" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="7" cy="7" r="6" stroke="var(--status-error)" strokeWidth="1.5" />
+      <path d="M4.5 4.5L9.5 9.5M9.5 4.5L4.5 9.5" stroke="var(--status-error)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -472,13 +472,13 @@ function WarningItemIcon() {
       <path
         d="M7 1L13 12H1L7 1Z"
         fill="none"
-        stroke="#eab308"
+        stroke="var(--status-warn)"
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
         d="M7 5V8M7 9.5V10.5"
-        stroke="#eab308"
+        stroke="var(--status-warn)"
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -507,7 +507,7 @@ function ValidationItem({
   showDevice: boolean;
 }) {
   const isError = type === "error";
-  const color = isError ? "#ef4444" : "#eab308";
+  const color = isError ? "var(--status-error)" : "var(--status-warn)";
   const bgColor = isError ? "rgba(239, 68, 68, 0.1)" : "rgba(234, 179, 8, 0.1)";
   const selectedBgColor = isError ? "rgba(239, 68, 68, 0.2)" : "rgba(234, 179, 8, 0.2)";
 
@@ -537,7 +537,7 @@ function ValidationItem({
         <div
           style={{
             fontSize: 12,
-            color: "#e2e8f0",
+            color: "var(--text-primary)",
             marginBottom: 2,
           }}
         >
@@ -546,7 +546,7 @@ function ValidationItem({
         <div
           style={{
             fontSize: 11,
-            color: "#64748b",
+            color: "var(--text-muted)",
             fontFamily: "monospace",
           }}
         >

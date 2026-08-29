@@ -115,7 +115,7 @@ function LineDecorationComponentImpl({
           y1={start.y}
           x2={end.x}
           y2={end.y}
-          stroke="#3b82f6"
+          stroke="var(--retro-cyan)"
           strokeWidth={style.strokeWidth + 2}
           strokeDasharray={dasharray}
           opacity={0.5}
@@ -133,8 +133,8 @@ function LineDecorationComponentImpl({
             y={start.y - HANDLE_SIZE / 2}
             width={HANDLE_SIZE}
             height={HANDLE_SIZE}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             rx={2}
             onMouseDown={handleResizeMouseDown("start")}
@@ -147,8 +147,8 @@ function LineDecorationComponentImpl({
             y={end.y - HANDLE_SIZE / 2}
             width={HANDLE_SIZE}
             height={HANDLE_SIZE}
-            fill="#3b82f6"
-            stroke="#fff"
+            fill="var(--retro-cyan)"
+            stroke="var(--text-primary)"
             strokeWidth={1}
             rx={2}
             onMouseDown={handleResizeMouseDown("end")}

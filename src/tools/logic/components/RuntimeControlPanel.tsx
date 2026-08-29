@@ -132,11 +132,11 @@ function RuntimeControlPanelComponent({
 
   const statusColor = isDebugMode
     ? isDebugRunning
-      ? "#22c55e" // Green for running
-      : "#eab308" // Yellow for paused
+      ? "var(--status-ok)" // Green for running
+      : "var(--status-warn)" // Yellow for paused
     : status.isRunning
-      ? "#22c55e" // Green for running
-      : "#ef4444"; // Red for stopped
+      ? "var(--status-ok)" // Green for running
+      : "var(--status-error)"; // Red for stopped
 
   const statusText = isDebugMode ? (isDebugRunning ? "Running" : "Paused") : status.isRunning ? "Running" : "Stopped";
 
@@ -188,8 +188,8 @@ function RuntimeControlPanelComponent({
                 style={{
                   padding: "4px 8px",
                   fontSize: 11,
-                  backgroundColor: status.tickInterval === preset.value ? "#3b82f6" : "#0f172a",
-                  color: status.tickInterval === preset.value ? "#fff" : "#94a3b8",
+                  backgroundColor: status.tickInterval === preset.value ? "var(--retro-cyan)" : "var(--retro-dark)",
+                  color: status.tickInterval === preset.value ? "var(--text-primary)" : "var(--text-secondary)",
                   border: "none",
                   borderRadius: 4,
                   cursor: "pointer",
@@ -214,8 +214,8 @@ function RuntimeControlPanelComponent({
                 style={{
                   padding: "4px 8px",
                   fontSize: 11,
-                  backgroundColor: stepSize === preset.value ? "#3b82f6" : "#0f172a",
-                  color: stepSize === preset.value ? "#fff" : "#94a3b8",
+                  backgroundColor: stepSize === preset.value ? "var(--retro-cyan)" : "var(--retro-dark)",
+                  color: stepSize === preset.value ? "var(--text-primary)" : "var(--text-secondary)",
                   border: "none",
                   borderRadius: 4,
                   cursor: "pointer",
@@ -288,8 +288,8 @@ function RuntimeControlPanelComponent({
               style={{
                 padding: "2px 8px",
                 fontSize: 10,
-                backgroundColor: showAllQueueItems ? "#3b82f6" : "#0f172a",
-                color: showAllQueueItems ? "#fff" : "#94a3b8",
+                backgroundColor: showAllQueueItems ? "var(--retro-cyan)" : "var(--retro-dark)",
+                color: showAllQueueItems ? "var(--text-primary)" : "var(--text-secondary)",
                 border: "none",
                 borderRadius: 3,
                 cursor: "pointer",
@@ -305,17 +305,17 @@ function RuntimeControlPanelComponent({
           {/* Legend */}
           <div style={{ display: "flex", gap: 12, marginBottom: 8, fontSize: 10 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "#22c55e" }} />
-              <span style={{ color: "#64748b" }}>Current</span>
+              <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "var(--status-ok)" }} />
+              <span style={{ color: "var(--text-muted)" }}>Current</span>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "#f59e0b" }} />
-              <span style={{ color: "#64748b" }}>New</span>
+              <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "var(--status-warn)" }} />
+              <span style={{ color: "var(--text-muted)" }}>New</span>
             </span>
             {showAllQueueItems && (
               <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "#64748b" }} />
-                <span style={{ color: "#64748b" }}>Pending</span>
+                <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "var(--text-muted)" }} />
+                <span style={{ color: "var(--text-muted)" }}>Pending</span>
               </span>
             )}
           </div>
@@ -396,10 +396,10 @@ function QueueVisualization({
       <div
         style={{
           fontSize: 11,
-          color: "#64748b",
+          color: "var(--text-muted)",
           textAlign: "center",
           padding: 12,
-          backgroundColor: "#0f172a",
+          backgroundColor: "var(--retro-dark)",
           borderRadius: 4,
         }}
       >
@@ -424,15 +424,15 @@ function QueueVisualization({
               onClick={() => onDeviceClick(item.deviceId as DeviceId)}
               style={{
                 ...styles.queueItem,
-                backgroundColor: isNew ? "rgba(245, 158, 11, 0.15)" : isCurrent ? "rgba(34, 197, 94, 0.1)" : "#0f172a",
-                borderLeft: `2px solid ${isNew ? "#f59e0b" : isCurrent ? "#22c55e" : "#334155"}`,
+                backgroundColor: isNew ? "rgba(245, 158, 11, 0.15)" : isCurrent ? "rgba(34, 197, 94, 0.1)" : "var(--retro-dark)",
+                borderLeft: `2px solid ${isNew ? "var(--status-warn)" : isCurrent ? "var(--status-ok)" : "var(--border-default)"}`,
               }}
             >
               {/* Tick timing indicator */}
               <span
                 style={{
                   fontSize: 10,
-                  color: isCurrent ? "#22c55e" : "#64748b",
+                  color: isCurrent ? "var(--status-ok)" : "var(--text-muted)",
                   fontFamily: "monospace",
                   minWidth: 40,
                 }}
@@ -451,7 +451,7 @@ function QueueVisualization({
 
       {/* Summary */}
       {showAllItems && debugInfo.pendingItems.length > 0 && (
-        <div style={{ fontSize: 10, color: "#64748b", marginTop: 4, textAlign: "right" }}>
+        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4, textAlign: "right" }}>
           {debugInfo.currentTickItems.length} current, {debugInfo.pendingItems.length} pending
         </div>
       )}
@@ -467,12 +467,12 @@ const styles = {
   sectionTitle: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#64748b",
+    color: "var(--text-muted)",
     textTransform: "uppercase" as const,
     letterSpacing: "0.05em",
     marginBottom: 8,
     paddingBottom: 6,
-    borderBottom: "1px solid #334155",
+    borderBottom: "1px solid var(--border-default)",
   },
   row: {
     display: "flex",
@@ -482,10 +482,10 @@ const styles = {
     padding: "4px 0",
   },
   label: {
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
   },
   value: {
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontSize: 11,
   },
@@ -493,8 +493,8 @@ const styles = {
     flex: 1,
     padding: "8px 12px",
     fontSize: 12,
-    backgroundColor: "#3b82f6",
-    color: "#fff",
+    backgroundColor: "var(--retro-cyan)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: 4,
     cursor: "pointer",
@@ -507,8 +507,8 @@ const styles = {
     flex: 1,
     padding: "8px 12px",
     fontSize: 12,
-    backgroundColor: "#0f172a",
-    color: "#e2e8f0",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-primary)",
     border: "none",
     borderRadius: 4,
     cursor: "pointer",
@@ -534,13 +534,13 @@ const styles = {
   } as const,
   queueDeviceId: {
     fontSize: 11,
-    color: "#e2e8f0",
+    color: "var(--text-primary)",
     fontFamily: "monospace",
     fontWeight: 500,
   },
   queueOutputs: {
     fontSize: 10,
-    color: "#94a3b8",
+    color: "var(--text-secondary)",
     fontFamily: "monospace",
     flex: 1,
     overflow: "hidden",

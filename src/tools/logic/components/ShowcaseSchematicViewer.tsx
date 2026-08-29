@@ -29,10 +29,10 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
   return (
     <div
       style={{
-        backgroundColor: "#1a1a2e",
+        backgroundColor: "var(--surface-secondary)",
         borderRadius: hideHeader ? 0 : 8,
         overflow: "hidden",
-        border: hideHeader ? "none" : "1px solid #333",
+        border: hideHeader ? "none" : "1px solid var(--border-default)",
         height: hideHeader ? "100%" : "auto",
         display: hideHeader ? "flex" : "block",
         flexDirection: "column",
@@ -43,8 +43,8 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
         <div
           style={{
             padding: "12px 16px",
-            borderBottom: "1px solid #333",
-            backgroundColor: "#0f0f1a",
+            borderBottom: "1px solid var(--border-default)",
+            backgroundColor: "var(--retro-dark)",
           }}
         >
           <div
@@ -58,9 +58,9 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
             <span
               style={{
                 fontSize: 12,
-                color: "#666",
+                color: "var(--text-muted)",
                 fontFamily: "monospace",
-                backgroundColor: "#252530",
+                backgroundColor: "var(--surface-secondary)",
                 padding: "2px 6px",
                 borderRadius: 4,
               }}
@@ -72,7 +72,7 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
                 margin: 0,
                 fontSize: 14,
                 fontWeight: 600,
-                color: "#fff",
+                color: "var(--text-primary)",
               }}
             >
               {showcase.title}
@@ -82,7 +82,7 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
             style={{
               margin: 0,
               fontSize: 12,
-              color: "#888",
+              color: "var(--text-muted)",
               lineHeight: 1.4,
             }}
           >

@@ -39,7 +39,7 @@ export interface SchematicPreviewProps {
   autoFit?: boolean;
   /** Padding around content when auto-fitting (default: 20) */
   fitPadding?: number;
-  /** Background color (default: #0f172a) */
+  /** Background color (default: var(--retro-dark)) */
   backgroundColor?: string;
   /** Grid size for dots (0 to disable grid, default: 10) */
   gridSize?: number;
@@ -58,7 +58,7 @@ function SchematicPreviewComponent({
   runSimulation = false,
   autoFit = true,
   fitPadding = 20,
-  backgroundColor = "#0f172a",
+  backgroundColor = "var(--retro-dark)",
   gridSize = 10,
   interactive, // deprecated, for backwards compatibility
 }: SchematicPreviewProps) {
@@ -291,7 +291,7 @@ function SchematicPreviewComponent({
           height={gridSize}
           patternUnits="userSpaceOnUse"
         >
-          <circle cx={gridSize / 2} cy={gridSize / 2} r={0.5} fill="#334155" />
+          <circle cx={gridSize / 2} cy={gridSize / 2} r={0.5} fill="var(--border-default)" />
         </pattern>
       </defs>
     );
