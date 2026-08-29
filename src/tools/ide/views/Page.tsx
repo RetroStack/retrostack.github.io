@@ -3,6 +3,7 @@
 import "@/tools/ide/styles/ide.css";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
+import { ToolLayout } from "@/layout/ToolLayout";
 import StatusBar from "@/tools/ide/components/ui/StatusBar";
 import RomUploadDialog from "@/tools/ide/components/ui/RomUploadDialog";
 import KeyboardShortcutsModal from "@/tools/ide/components/ui/KeyboardShortcutsModal";
@@ -550,7 +551,19 @@ export function Page() {
   }, [runState, keyboardHandler, worker]);
 
   return (
-    <main className="ide-root force-dark flex flex-col h-screen overflow-hidden bg-[#0a0a1a]">
+    <ToolLayout
+      title="Assembly IDE"
+      toolName="Assembly IDE"
+      toolNameShort="IDE"
+      /*
+       * The IDE brings its own toolbar rather than passing `toolbar` items - see
+       * the commit that moved its chrome onto the shared components. `ToolLayout`
+       * sizes `tool-canvas` as `100dvh - header - toolbar` on the assumption it
+       * rendered that toolbar itself, so without this override there would be a
+       * toolbar's height of dead space below the status bar.
+       */
+      className="ide-root flex flex-col !h-[calc(100dvh-var(--header-height))]"
+    >
       <Toolbar />
 
       {/* Main dockable layout */}
@@ -583,6 +596,6 @@ export function Page() {
       )}
 
       <ToastContainer />
-    </main>
+    </ToolLayout>
   );
 }
