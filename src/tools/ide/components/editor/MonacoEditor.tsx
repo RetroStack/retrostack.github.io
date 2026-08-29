@@ -15,7 +15,7 @@ import { registerBasicLanguages, getBasicLanguageId } from "./basic-language";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { decorationsNeedUpdate } from "./decoration-gate";
 import { useResolvedTheme } from "@/core/hooks/useResolvedTheme";
-import { defineRetroMonacoThemes, monacoThemeFor } from "@/core/lib/monaco/themes";
+import { defineRetroMonacoThemes, monacoThemeFor, RETRO_DARK_THEME } from "@/core/lib/monaco/themes";
 
 registerAllCpus();
 
@@ -155,6 +155,21 @@ export default function MonacoEditor() {
   const basicDialect = useEditorStore((s) => s.basicDialect);
   const setBasicSource = useEditorStore((s) => s.setBasicSource);
 
+  /**
+   * Keep Monaco's theme in step with the site's, in either mount order.
+   *
+   * The editor and the theme settle independently: `useResolvedTheme` corrects
+   * itself in an effect after the first render, while Monaco mounts whenever its
+   * chunk finishes loading. Whichever happens second has to do the applying, so
+   * the theme is both pushed here (for an editor that already exists) and
+   * pulled from the ref in `handleMount` (for one that does not yet).
+   */
+  const monacoThemeRef = useRef(RETRO_DARK_THEME);
+  useEffect(() => {
+    monacoThemeRef.current = monacoTheme;
+    monacoRef.current?.editor.setTheme(monacoTheme);
+  }, [monacoTheme]);
+
   const handleMount: OnMount = useCallback(
     (editor, monaco) => {
       editorRef.current = editor;
@@ -172,9 +187,16 @@ export default function MonacoEditor() {
       });
 
       // Monaco keeps its own theme registry and cannot read the site's CSS
-      // custom properties, so both palettes are registered here and the active
-      // one is applied from the `theme` prop below.
+      // custom properties, so both palettes are registered here.
+      //
+      // Applied explicitly rather than left to the `theme` prop: the prop is
+      // read when the editor is created, which is before this callback has
+      // defined the theme it names, so Monaco falls back to its built-in light
+      // `vs` and never revisits the decision - the prop's value has not changed,
+      // so nothing re-applies it. That put a white editor in the middle of the
+      // dark IDE.
       defineRetroMonacoThemes(monaco);
+      monaco.editor.setTheme(monacoThemeRef.current);
 
       editor.updateOptions({
         fontSize: 14,

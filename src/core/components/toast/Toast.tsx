@@ -128,7 +128,7 @@ export function Toast({ id, message, variant = "info", duration = 4000, onDismis
       role="alert"
     >
       <span className={styles.icon}>{variantIcons[variant]}</span>
-      <span className="flex-1 text-sm text-gray-100 font-ui">{message}</span>
+      <span className="flex-1 text-sm text-text-primary font-ui">{message}</span>
       <button
         onClick={(e) => {
           e.stopPropagation();
