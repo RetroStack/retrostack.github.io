@@ -4,7 +4,7 @@ import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
 
 const btnClass =
-  "px-3 py-1.5 rounded text-xs font-mono border border-gray-600 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
+  "px-3 py-1.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 
 export default function DirectConversion() {
   const convertDirect = useTapeConverterStore((s) => s.convertDirect);
@@ -32,19 +32,19 @@ export default function DirectConversion() {
   }
 
   return (
-    <div className="rounded-lg border p-4" style={{ background: "#1a1a2e", borderColor: "#2a2a4a" }}>
-      <h2 className="text-sm font-semibold text-gray-300 mb-1">Direct Conversion</h2>
-      <p className="text-xs text-gray-500 mb-3">Preserves exact transition timing from the source file</p>
+    <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4">
+      <h2 className="text-sm font-semibold text-text-secondary mb-1">Direct Conversion</h2>
+      <p className="text-xs text-text-muted mb-3">Preserves exact transition timing from the source file</p>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-sm text-gray-300">WAV</span>
-            <span className="text-xs text-gray-500 ml-2">44.1 kHz, 16-bit PCM</span>
+            <span className="text-sm text-text-secondary">WAV</span>
+            <span className="text-xs text-text-muted ml-2">44.1 kHz, 16-bit PCM</span>
             {wavResult && (
-              <span className="text-xs text-gray-500 ml-2">{formatSize(wavResult.size)}</span>
+              <span className="text-xs text-text-muted ml-2">{formatSize(wavResult.size)}</span>
             )}
-            {wavError && <span className="text-xs text-red-400 ml-2">{wavError}</span>}
+            {wavError && <span className="text-xs text-status-error ml-2">{wavError}</span>}
           </div>
           <button
             className={btnClass}
@@ -57,12 +57,12 @@ export default function DirectConversion() {
 
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-sm text-gray-300">CSW</span>
-            <span className="text-xs text-gray-500 ml-2">RLE-compressed transitions</span>
+            <span className="text-sm text-text-secondary">CSW</span>
+            <span className="text-xs text-text-muted ml-2">RLE-compressed transitions</span>
             {cswResult && (
-              <span className="text-xs text-gray-500 ml-2">{formatSize(cswResult.size)}</span>
+              <span className="text-xs text-text-muted ml-2">{formatSize(cswResult.size)}</span>
             )}
-            {cswError && <span className="text-xs text-red-400 ml-2">{cswError}</span>}
+            {cswError && <span className="text-xs text-status-error ml-2">{cswError}</span>}
           </div>
           <button
             className={btnClass}

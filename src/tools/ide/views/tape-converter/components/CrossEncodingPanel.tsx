@@ -37,15 +37,15 @@ export default function CrossEncodingPanel() {
   );
 
   return (
-    <div className="rounded-lg border p-4" style={{ background: "#1a1a2e", borderColor: "#2a2a4a" }}>
-      <h2 className="text-sm font-semibold text-gray-300 mb-1">Cross-System Re-Encoding</h2>
-      <p className="text-xs text-gray-500 mb-3">
+    <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4">
+      <h2 className="text-sm font-semibold text-text-secondary mb-1">Cross-System Re-Encoding</h2>
+      <p className="text-xs text-text-muted mb-3">
         Decode the tape data and re-encode for a different system
       </p>
 
       {/* Source encoding selector */}
       <div className="flex items-center gap-3 mb-3">
-        <label className="text-xs text-gray-400">Source encoding:</label>
+        <label className="text-xs text-text-muted">Source encoding:</label>
         <SingleSelectDropdown
           value={sourceEncodingId ?? ""}
           onChange={(id) => setSourceEncoding(id === "" ? null : id)}
@@ -56,7 +56,7 @@ export default function CrossEncodingPanel() {
         />
 
         {sourceEncodingId && (
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-text-muted">
             {encodingAdapters.find((a) => a.id === sourceEncodingId)?.method}
           </span>
         )}
@@ -65,8 +65,7 @@ export default function CrossEncodingPanel() {
       {/* Decode result */}
       {decodeError && (
         <div
-          className="rounded px-3 py-2 text-xs mb-3 border"
-          style={{ background: "#2a1020", borderColor: "#5a2040", color: "#ff6b6b" }}
+          className="rounded px-3 py-2 text-xs mb-3 border bg-status-error/15 border-status-error/40 text-status-error"
         >
           {decodeError}
         </div>
@@ -74,8 +73,8 @@ export default function CrossEncodingPanel() {
 
       {decodedBytes && (
         <div className="mb-4">
-          <span className="text-xs text-gray-400">
-            Decoded: <span className="text-green-400">{formatSize(decodedBytes.length)}</span>
+          <span className="text-xs text-text-muted">
+            Decoded: <span className="text-status-ok">{formatSize(decodedBytes.length)}</span>
             {" "}({decodedBytes.length.toLocaleString()} bytes)
           </span>
         </div>
@@ -85,9 +84,9 @@ export default function CrossEncodingPanel() {
       {decodedBytes && decodedBytes.length > 0 ? (
         <EncodingTable />
       ) : !decodeError && sourceEncodingId ? (
-        <p className="text-xs text-gray-500">No data decoded — the source encoding may not match the tape content.</p>
+        <p className="text-xs text-text-muted">No data decoded — the source encoding may not match the tape content.</p>
       ) : !sourceEncodingId && needsManualSelection ? (
-        <p className="text-xs text-gray-500">Select a source encoding to decode the tape data.</p>
+        <p className="text-xs text-text-muted">Select a source encoding to decode the tape data.</p>
       ) : null}
     </div>
   );

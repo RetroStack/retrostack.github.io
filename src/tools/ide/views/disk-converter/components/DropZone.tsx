@@ -45,16 +45,16 @@ export default function DropZone({ onFile }: DropZoneProps) {
       className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
         dragging
           ? "border-blue-400 bg-blue-900/20"
-          : "border-[#3a3a5a] hover:border-[#5a5a7a]"
+          : "border-retro-grid/50 hover:border-retro-grid"
       }`}
     >
-      <p className="text-gray-400">
+      <p className="text-text-muted">
         Drop a disk image here or click to browse
       </p>
-      <p className="text-xs text-gray-600 mt-2">
+      <p className="text-xs text-text-muted mt-2">
         Supported: .jv1, .jv3, .dmk, .dsk
       </p>
-      {readError && <p className="text-xs text-red-400 mt-2">{readError}</p>}
+      {readError && <p className="text-xs text-status-error mt-2">{readError}</p>}
       <input
         ref={inputRef}
         type="file"

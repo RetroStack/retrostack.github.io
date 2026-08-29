@@ -22,15 +22,15 @@ export default function ContentTabs() {
   return (
     <div>
       {/* Tab bar */}
-      <div className="flex gap-0 border-b" style={{ borderColor: "#2a2a4a" }}>
+      <div className="flex gap-0 border-b border-retro-grid/50">
         {tabs.filter((t) => t.available).map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 text-xs font-mono transition-colors border-b-2 ${
               activeTab === tab.id
-                ? "text-blue-400 border-blue-400"
-                : "text-gray-500 border-transparent hover:text-gray-300"
+                ? "text-status-info border-blue-400"
+                : "text-text-muted border-transparent hover:text-text-secondary"
             }`}
           >
             {tab.label}

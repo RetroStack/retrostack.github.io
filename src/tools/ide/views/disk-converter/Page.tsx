@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import Link from "next/link";
+import { PageLayout } from "@/layout/PageLayout";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 import { detectAndParse, convertDisk, formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import DropZone from "./components/DropZone";
@@ -58,45 +58,33 @@ export function Page() {
   }, []);
 
   return (
-    <div className="force-dark min-h-screen" style={{ background: "#0a0a1a", color: "#e0e0e0" }}>
-      {/* Header */}
-      <header
-        className="flex items-center justify-between px-6 py-4 border-b"
-        style={{ borderColor: "#2a2a4a" }}
-      >
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Disk Format Converter</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Convert between TRS-80 floppy disk image formats
-          </p>
-        </div>
-        <Link
-          href="/tools/ide/"
-          className="text-sm text-gray-400 hover:text-gray-200"
-        >
-          &larr; Back to IDE
-        </Link>
-      </header>
-
-      <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+    <PageLayout
+      title="Disk Format Converter"
+      titleColor="cyan"
+      description="Convert between TRS-80 floppy disk image formats"
+      backUrl="/tools"
+      backText="Back to Tools"
+      containerSize="narrow"
+    >
+      <div className="space-y-6">
         {/* Drop Zone */}
         <DropZone onFile={handleFile} />
 
         {/* Parse Error */}
         {parseError && (
-          <div className="px-4 py-3 rounded bg-red-900/30 border border-red-800 text-red-300 text-sm">
+          <div className="px-4 py-3 rounded bg-status-error/15 border border-status-error/40 text-status-error text-sm">
             {parseError}
           </div>
         )}
 
         {/* Input File Info */}
         {inputFormatId && inputDiskInfo && (
-          <div className="rounded-lg border border-[#2a2a4a] bg-[#1a1a2e] p-5 space-y-4">
+          <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">{inputFileName}</h2>
+              <h2 className="text-base font-semibold text-text-primary">{inputFileName}</h2>
               <button
                 onClick={handleReset}
-                className="text-xs text-gray-500 hover:text-gray-300"
+                className="text-xs text-text-muted hover:text-text-primary transition-colors"
               >
                 Clear
               </button>
@@ -104,32 +92,32 @@ export function Page() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
-                <span className="text-gray-500 text-xs block">Format</span>
-                <span className="text-gray-200">{inputFormatName}</span>
+                <span className="text-text-muted text-xs block">Format</span>
+                <span className="text-text-primary">{inputFormatName}</span>
               </div>
               <div>
-                <span className="text-gray-500 text-xs block">File Size</span>
-                <span className="text-gray-200">{formatBytes(inputFileSize)}</span>
+                <span className="text-text-muted text-xs block">File Size</span>
+                <span className="text-text-primary">{formatBytes(inputFileSize)}</span>
               </div>
               <div>
-                <span className="text-gray-500 text-xs block">Tracks</span>
-                <span className="text-gray-200">{inputDiskInfo.tracks}</span>
+                <span className="text-text-muted text-xs block">Tracks</span>
+                <span className="text-text-primary">{inputDiskInfo.tracks}</span>
               </div>
               <div>
-                <span className="text-gray-500 text-xs block">Sectors/Track</span>
-                <span className="text-gray-200">{inputDiskInfo.sectorsPerTrack}</span>
+                <span className="text-text-muted text-xs block">Sectors/Track</span>
+                <span className="text-text-primary">{inputDiskInfo.sectorsPerTrack}</span>
               </div>
             </div>
 
             {/* Convert Buttons */}
             <div>
-              <h3 className="text-sm font-medium text-gray-400 mb-2">Convert to:</h3>
+              <h3 className="text-sm font-medium text-text-muted mb-2">Convert to:</h3>
               <div className="flex flex-wrap gap-2">
                 {DISK_FORMATS.filter((f) => f.id !== inputFormatId).map((f) => (
                   <button
                     key={f.id}
                     onClick={() => handleConvert(f.id)}
-                    className="px-4 py-2 rounded bg-[#2a2a4a] border border-[#3a3a5a] text-sm text-gray-200 hover:bg-[#3a3a5a] hover:border-[#5a5a7a] transition-colors"
+                    className="px-4 py-2 rounded bg-retro-grid/30 border border-retro-grid/50 text-sm text-text-primary hover:bg-retro-grid/50 hover:border-retro-grid transition-colors"
                   >
                     {f.name} ({f.extension})
                   </button>
@@ -140,21 +128,21 @@ export function Page() {
         )}
 
         {/* Format Reference */}
-        <div className="rounded-lg border border-[#2a2a4a] bg-[#1a1a2e] p-5">
-          <h2 className="text-sm font-semibold text-gray-300 mb-3">Supported Formats</h2>
-          <div className="space-y-3 text-xs text-gray-400">
+        <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-5">
+          <h2 className="text-sm font-semibold text-text-secondary mb-3">Supported Formats</h2>
+          <div className="space-y-3 text-xs text-text-muted">
             <div>
-              <span className="text-gray-300 font-medium">JV1</span> &mdash; Simplest TRS-80 format. Raw sequential sectors, 256 bytes each, 10 sectors/track. No headers or metadata.
+              <span className="text-text-secondary font-medium">JV1</span> &mdash; Simplest TRS-80 format. Raw sequential sectors, 256 bytes each, 10 sectors/track. No headers or metadata.
             </div>
             <div>
-              <span className="text-gray-300 font-medium">JV3</span> &mdash; Flexible TRS-80 format. Header with up to 2901 sector entries supporting variable sector sizes, single/double density, and double-sided disks.
+              <span className="text-text-secondary font-medium">JV3</span> &mdash; Flexible TRS-80 format. Header with up to 2901 sector entries supporting variable sector sizes, single/double density, and double-sided disks.
             </div>
             <div>
-              <span className="text-gray-300 font-medium">DMK</span> &mdash; Raw track-level format preserving exact sector layout including address marks, gaps, and CRC bytes. Highest fidelity for TRS-80 disk images.
+              <span className="text-text-secondary font-medium">DMK</span> &mdash; Raw track-level format preserving exact sector layout including address marks, gaps, and CRC bytes. Highest fidelity for TRS-80 disk images.
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

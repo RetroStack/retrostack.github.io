@@ -2,16 +2,35 @@
 
 import { useEffect, useRef } from "react";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { useResolvedTheme } from "@/core/hooks/useResolvedTheme";
 
 const CANVAS_HEIGHT = 160;
-const BAR_COLOR_LOW = "#2a2a4a";
-const BAR_COLOR_MID = "#3a6a8a";
-const BAR_COLOR_HIGH = "#5ac8fa";
+
+/**
+ * Bar colours by transition density: low, mid, high.
+ *
+ * Read from the design tokens rather than hard-coded, because a canvas cannot
+ * inherit CSS. `getComputedStyle` resolves whichever palette `<html>` currently
+ * carries, so the waveform follows the theme like everything around it.
+ */
+function barColors(): [string, string, string] {
+  const styles = getComputedStyle(document.documentElement);
+  const token = (name: string, fallback: string) =>
+    styles.getPropertyValue(name).trim() || fallback;
+  return [
+    token("--border-default", "#2a2a4a"),
+    token("--retro-violet", "#3a6a8a"),
+    token("--retro-cyan", "#5ac8fa"),
+  ];
+}
 
 export default function WaveformPreview() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const transitions = useTapeConverterStore((s) => s._transitions);
   const transitionCount = useTapeConverterStore((s) => s.transitionCount);
+  // A canvas keeps whatever was painted into it, so a theme change has to
+  // re-run the draw rather than being picked up by the cascade.
+  const resolvedTheme = useResolvedTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -26,8 +45,12 @@ export default function WaveformPreview() {
     canvas.height = CANVAS_HEIGHT * dpr;
     ctx.scale(dpr, dpr);
 
+    const [BAR_COLOR_LOW, BAR_COLOR_MID, BAR_COLOR_HIGH] = barColors();
+
     // Clear
-    ctx.fillStyle = "#0a0a1a";
+    ctx.fillStyle = getComputedStyle(document.documentElement)
+      .getPropertyValue("--retro-dark")
+      .trim() || "#0a0a1a";
     ctx.fillRect(0, 0, width, CANVAS_HEIGHT);
 
     const totalTStates = transitions[transitions.length - 1].tState;
@@ -72,13 +95,13 @@ export default function WaveformPreview() {
       const label = sec < 60 ? `${sec.toFixed(1)}s` : `${Math.floor(sec / 60)}:${Math.floor(sec % 60).toString().padStart(2, "0")}`;
       ctx.fillText(label, x, CANVAS_HEIGHT - 1);
     }
-  }, [transitions, transitionCount]);
+  }, [transitions, transitionCount, resolvedTheme]);
 
   return (
     <canvas
       ref={canvasRef}
       className="w-full rounded"
-      style={{ height: CANVAS_HEIGHT, background: "#0a0a1a" }}
+      style={{ height: CANVAS_HEIGHT, background: "var(--retro-dark)" }}
     />
   );
 }

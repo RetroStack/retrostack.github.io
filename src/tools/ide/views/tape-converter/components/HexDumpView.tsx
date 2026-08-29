@@ -53,7 +53,7 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
     <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-text-muted">
           {data.length.toLocaleString()} bytes
         </span>
         {totalPages > 1 && (
@@ -61,17 +61,17 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
             <button
               onClick={() => setPage(Math.max(0, page - 1))}
               disabled={page === 0}
-              className="px-2 py-0.5 rounded border border-gray-600 disabled:opacity-30 hover:bg-white/10"
+              className="px-2 py-0.5 rounded border border-retro-grid/50 disabled:opacity-30 hover:bg-retro-purple/30"
             >
               Prev
             </button>
-            <span className="text-gray-500">
+            <span className="text-text-muted">
               {page + 1} / {totalPages}
             </span>
             <button
               onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
               disabled={page >= totalPages - 1}
-              className="px-2 py-0.5 rounded border border-gray-600 disabled:opacity-30 hover:bg-white/10"
+              className="px-2 py-0.5 rounded border border-retro-grid/50 disabled:opacity-30 hover:bg-retro-purple/30"
             >
               Next
             </button>
@@ -82,10 +82,10 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
       {/* Hex dump */}
       <div
         className="font-mono text-xs leading-5 overflow-x-auto rounded p-3"
-        style={{ background: "#0a0a12" }}
+        style={{ background: "var(--retro-dark)" }}
       >
         {/* Column headers */}
-        <div className="text-gray-600 mb-1">
+        <div className="text-text-muted mb-1">
           <span className="inline-block" style={{ width: "7ch" }}>Offset</span>
           <span className="inline-block ml-2">
             {Array.from({ length: BYTES_PER_ROW }, (_, i) =>
@@ -96,14 +96,14 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
         </div>
 
         {rows.map((row) => (
-          <div key={row.offset} className="hover:bg-white/5">
+          <div key={row.offset} className="hover:bg-retro-purple/20">
             <span className="text-yellow-600">{hexOffset(row.offset)}</span>
-            <span className="text-gray-300 ml-2">
+            <span className="text-text-secondary ml-2">
               {row.hex.slice(0, 8).join(" ")}
-              <span className="text-gray-600"> </span>
+              <span className="text-text-muted"> </span>
               {row.hex.slice(8).join(" ")}
             </span>
-            <span className="text-green-400/70 ml-4">{row.ascii}</span>
+            <span className="text-status-ok/70 ml-4">{row.ascii}</span>
           </div>
         ))}
       </div>

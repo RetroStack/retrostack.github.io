@@ -5,7 +5,7 @@ import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapte
 import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
 
 const dlBtnClass =
-  "px-2 py-0.5 rounded text-xs font-mono border border-gray-600 hover:bg-white/10 disabled:opacity-20 disabled:cursor-not-allowed transition-colors";
+  "px-2 py-0.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-20 disabled:cursor-not-allowed transition-colors";
 
 export default function EncodingTable() {
   const convertReEncoded = useTapeConverterStore((s) => s.convertReEncoded);
@@ -29,12 +29,12 @@ export default function EncodingTable() {
 
   return (
     <div>
-      <div className="text-xs text-gray-400 mb-2">Target Encodings</div>
+      <div className="text-xs text-text-muted mb-2">Target Encodings</div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-gray-500 border-b" style={{ borderColor: "#2a2a4a" }}>
+            <tr className="text-text-muted border-b border-retro-grid/50">
               <th className="text-left py-1.5 font-normal">Encoding</th>
               <th className="text-left py-1.5 font-normal">System</th>
               <th className="text-left py-1.5 font-normal">Method</th>
@@ -54,12 +54,11 @@ export default function EncodingTable() {
               return (
                 <tr
                   key={adapter.id}
-                  className="border-b hover:bg-white/5"
-                  style={{ borderColor: "#1a1a2e" }}
+                  className="border-b border-retro-grid/30 hover:bg-retro-purple/20"
                 >
-                  <td className="py-1.5 text-gray-300">{adapter.name}</td>
-                  <td className="py-1.5 text-gray-500">{adapter.system}</td>
-                  <td className="py-1.5 text-gray-600 font-mono" style={{ fontSize: "10px" }}>
+                  <td className="py-1.5 text-text-secondary">{adapter.name}</td>
+                  <td className="py-1.5 text-text-muted">{adapter.system}</td>
+                  <td className="py-1.5 text-text-muted font-mono" style={{ fontSize: "10px" }}>
                     {adapter.method}
                   </td>
                   <td className="py-1.5 text-center">
@@ -91,7 +90,7 @@ export default function EncodingTable() {
 
       <div className="mt-3">
         <button
-          className="px-3 py-1.5 rounded text-xs font-mono border border-gray-600 hover:bg-white/10 transition-colors"
+          className="px-3 py-1.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 transition-colors"
           onClick={() => void convertAll()}
         >
           Convert All

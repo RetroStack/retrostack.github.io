@@ -12,11 +12,11 @@ export default function BasicListingView() {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs text-gray-500">
-          Detected: <span className="text-blue-400">{variant}</span>
+        <span className="text-xs text-text-muted">
+          Detected: <span className="text-status-info">{variant}</span>
         </span>
         <button
-          className="text-xs px-2 py-0.5 rounded border border-gray-600 hover:bg-white/10"
+          className="text-xs px-2 py-0.5 rounded border border-retro-grid/50 hover:bg-retro-purple/30"
           onClick={() => {
             void copyToClipboard(listing, "Listing copied");
           }}
@@ -26,7 +26,7 @@ export default function BasicListingView() {
       </div>
       <pre
         className="font-mono text-xs leading-5 overflow-auto rounded p-3 max-h-[500px]"
-        style={{ background: "#0a0a12", color: "#c8e0c8" }}
+        style={{ background: "var(--retro-dark)", color: "var(--status-ok)" }}
       >
         {listing}
       </pre>

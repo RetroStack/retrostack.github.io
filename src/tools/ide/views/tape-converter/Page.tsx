@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PageLayout } from "@/layout/PageLayout";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import DropZone from "./components/DropZone";
 import InputFileInfo from "./components/InputFileInfo";
@@ -15,38 +15,20 @@ export function Page() {
   const decodedBytes = useTapeConverterStore((s) => s.decodedBytes);
 
   return (
-    <div className="force-dark min-h-screen" style={{ background: "#0a0a1a", color: "#e0e0e0" }}>
-      {/* Header */}
-      <header
-        className="flex items-center justify-between px-6 py-4 border-b"
-        style={{ borderColor: "#2a2a4a" }}
-      >
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Tape Format Converter</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Convert between retro computer cassette tape formats
-          </p>
-        </div>
-        <Link
-          href="/tools/ide/"
-          className="text-sm px-3 py-1.5 rounded border hover:bg-white/10 transition-colors"
-          style={{ borderColor: "#3a3a5a", color: "#999" }}
-        >
-          &larr; Back to IDE
-        </Link>
-      </header>
-
-      {/* Main content */}
-      <main className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+    <PageLayout
+      title="Tape Format Converter"
+      titleColor="cyan"
+      description="Convert between retro computer cassette tape formats"
+      backUrl="/tools"
+      backText="Back to Tools"
+    >
+      <div className="space-y-6">
         {/* Drop zone */}
         <DropZone />
 
         {/* Parse error */}
         {parseError && (
-          <div
-            className="rounded-lg px-4 py-3 text-sm border"
-            style={{ background: "#2a1020", borderColor: "#5a2040", color: "#ff6b6b" }}
-          >
+          <div className="rounded-lg px-4 py-3 text-sm border bg-status-error/15 border-status-error/40 text-status-error">
             {parseError}
           </div>
         )}
@@ -62,7 +44,7 @@ export function Page() {
 
         {/* Format reference */}
         <FormatReference />
-      </main>
-    </div>
+      </div>
+    </PageLayout>
   );
 }

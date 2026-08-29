@@ -32,9 +32,9 @@ export default function DropZone() {
   return (
     <div
       className={`rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
-        dragOver ? "border-blue-400 bg-blue-400/5" : "border-gray-600 hover:border-gray-500"
+        dragOver ? "border-blue-400 bg-blue-400/5" : "border-retro-grid/50 hover:border-retro-grid"
       }`}
-      style={{ background: dragOver ? undefined : "#111127" }}
+      style={{ background: dragOver ? undefined : "var(--surface-secondary)" }}
       onClick={() => fileInputRef.current?.click()}
       onDrop={handleDrop}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -48,12 +48,12 @@ export default function DropZone() {
         <path d="M12 24 Q24 32 36 24" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.5" />
       </svg>
 
-      <p className="text-sm text-gray-400 mb-1">
+      <p className="text-sm text-text-muted mb-1">
         {inputFileName
           ? "Drop another file to replace, or click to browse"
           : "Drop a tape file here, or click to browse"}
       </p>
-      <p className="text-xs text-gray-600">
+      <p className="text-xs text-text-muted">
         Supported: {ACCEPTED_EXTENSIONS.split(",").join(" ")}
       </p>
 

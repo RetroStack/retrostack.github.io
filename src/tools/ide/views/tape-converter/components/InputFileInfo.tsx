@@ -12,29 +12,29 @@ export default function InputFileInfo() {
   const duration = useTapeConverterStore((s) => s.estimatedDurationSec);
 
   return (
-    <div className="rounded-lg border p-4" style={{ background: "#1a1a2e", borderColor: "#2a2a4a" }}>
-      <h2 className="text-sm font-semibold text-gray-300 mb-3">Input File</h2>
+    <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4">
+      <h2 className="text-sm font-semibold text-text-secondary mb-3">Input File</h2>
 
       <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm mb-4">
         <div>
-          <span className="text-gray-500">File: </span>
-          <span className="text-gray-200 font-mono">{fileName}</span>
+          <span className="text-text-muted">File: </span>
+          <span className="text-text-primary font-mono">{fileName}</span>
         </div>
         <div>
-          <span className="text-gray-500">Size: </span>
-          <span className="text-gray-200">{formatSize(fileSize)}</span>
+          <span className="text-text-muted">Size: </span>
+          <span className="text-text-primary">{formatSize(fileSize)}</span>
         </div>
         <div>
-          <span className="text-gray-500">Format: </span>
-          <span className="text-blue-400">{formatName}</span>
+          <span className="text-text-muted">Format: </span>
+          <span className="text-status-info">{formatName}</span>
         </div>
         <div>
-          <span className="text-gray-500">Duration: </span>
-          <span className="text-gray-200">{formatDuration(duration)}</span>
+          <span className="text-text-muted">Duration: </span>
+          <span className="text-text-primary">{formatDuration(duration)}</span>
         </div>
         <div>
-          <span className="text-gray-500">Transitions: </span>
-          <span className="text-gray-200">{transitionCount.toLocaleString()}</span>
+          <span className="text-text-muted">Transitions: </span>
+          <span className="text-text-primary">{transitionCount.toLocaleString()}</span>
         </div>
       </div>
 
