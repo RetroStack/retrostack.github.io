@@ -86,19 +86,23 @@ export function Navigation() {
               // only ~410px to the viewport edge at 1280.
               <div id={menuId} className={`absolute top-full pt-2 z-50 ${groups ? "right-0" : "left-0"}`}>
                 <div
-                  className={`glass rounded-md py-2 shadow-lg shadow-retro-purple/20 ${
+                  className={`glass rounded-md py-3 shadow-lg shadow-retro-purple/20 ${
                     groups
                       ? "w-[min(38rem,calc(100vw-2rem))] columns-2 gap-2 max-h-[calc(100vh-var(--header-height)-1rem)] overflow-y-auto"
-                      : "min-w-[220px] xl:min-w-[260px]"
+                      : "min-w-[220px] xl:min-w-[260px] py-2"
                   }`}
                 >
+                  {/* Spacing between groups is a bottom margin, never a top one:
+                      a top margin on the first group of the second column is
+                      trimmed at the column break, which left the two columns
+                      starting at different heights. */}
                   {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
-                    <div key={section.group ?? "all"} className="break-inside-avoid">
+                    <div key={section.group ?? "all"} className="break-inside-avoid mb-4 last:mb-0">
                       {section.group && (
-                        // Violet rather than the cyan used elsewhere: cyan is
-                        // the link colour here, and it is unreadable on the
-                        // near-white glass the light theme paints.
-                        <div className="mx-4 mt-3 mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet">
+                        // The violet *text* token, which the light theme darkens;
+                        // cyan is the link colour in this panel and unreadable on
+                        // the near-white glass light mode paints.
+                        <div className="mx-4 mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet-text">
                           {TOOL_GROUP_LABELS[section.group]}
                         </div>
                       )}
@@ -106,7 +110,7 @@ export function Navigation() {
                         <Link
                           key={child.href}
                           href={child.href}
-                          className="block px-4 py-3 hover:bg-retro-purple/30 transition-colors duration-200 touch-target"
+                          className="block px-4 py-3 rounded-sm hover:bg-retro-violet/20 transition-colors duration-200 touch-target"
                         >
                           <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
                           <span className="block text-xs text-gray-400 mt-1">{child.description}</span>

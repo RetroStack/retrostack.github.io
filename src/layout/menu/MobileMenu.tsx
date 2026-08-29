@@ -132,7 +132,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                                 button role is the section toggle, and the e2e
                                 nav tests select on that. */}
                             {section.group && (
-                              <p className="mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet">
+                              <p className="mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet-text">
                                 {TOOL_GROUP_LABELS[section.group]}
                               </p>
                             )}
