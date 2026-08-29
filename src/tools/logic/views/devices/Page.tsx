@@ -8,6 +8,8 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
+import { ToolLayout } from "@/layout/ToolLayout";
+import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
@@ -164,40 +166,25 @@ export function Page() {
     );
   }, [deviceOptions]);
 
-  return (
-    <div
-      className="force-dark"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100vh",
-        backgroundColor: "#0a0a14",
-      }}
-    >
-      {/*
-        Header with dropdown selector.
-
-        `flexWrap` and a minimum-width of zero on the description: this was a
-        single non-wrapping row, so on a phone the caption and the catalogue link
-        pushed 66px past the right edge and took the page with them.
-      */}
-      <div
-        style={{
-          padding: "16px 24px",
-          borderBottom: "1px solid #333",
-          backgroundColor: "#1a1a2e",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: 16,
-          flexShrink: 0,
-        }}
-      >
-        <h1 style={{ color: "white", fontSize: 20, margin: 0, fontWeight: 600 }}>
-          Device Showcase
-        </h1>
-
-        <div style={{ minWidth: 0, flex: "1 1 260px", maxWidth: "100%" }}>
+  /*
+   * The header's controls become the toolbar; the shared `ToolLayout` supplies
+   * the site header, the tool name and the viewport locking this full-height
+   * viewer needs.
+   *
+   * The description and the catalogue link stay in a strip below rather than in
+   * the toolbar: they wrap, and a previous fix exists precisely because this row
+   * used not to - on a phone the caption and the link pushed 66px past the right
+   * edge and took the page with them.
+   */
+  const toolbarItems: ToolbarItem[] = [
+    {
+      type: "custom",
+      id: "device",
+      label: "Device",
+      width: 280,
+      priority: 3,
+      content: (
+        <div style={{ minWidth: 0, width: 260 }}>
           <SingleSelectDropdown
             value={selectedDeviceType}
             onChange={setSelectedDeviceType}
@@ -206,61 +193,51 @@ export function Page() {
             ariaLabel="Device"
           />
         </div>
+      ),
+    },
+  ];
 
-        {selectedDevice && (
-          <span style={{ color: "#888", fontSize: 14, minWidth: 0, flex: "1 1 240px" }}>
-            {selectedDevice.showcase.description}
-          </span>
-        )}
+  return (
+    <ToolLayout
+      title="Device Showcase"
+      toolName="Device Showcase"
+      toolNameShort="Devices"
+      toolbar={toolbarItems}
+    >
+      <div className="h-full flex flex-col min-h-0">
+        {(selectedDevice) && (
+          <div className="flex flex-wrap items-center gap-4 px-6 py-3 border-b border-retro-grid/50 bg-retro-navy/50 shrink-0">
+            <span className="text-sm text-text-muted min-w-0 flex-[1_1_240px]">
+              {selectedDevice.showcase.description}
+            </span>
 
-        {selectedDevice && CATALOG_SLUGS.has(selectedDevice.deviceType.toLowerCase()) && (
-          <a
-            href={`/resources/components/${selectedDevice.deviceType.toLowerCase()}`}
-            style={{
-              marginLeft: "auto",
-              color: "#00f5ff",
-              fontSize: 13,
-              textDecoration: "none",
-              border: "1px solid #00f5ff44",
-              borderRadius: 6,
-              padding: "6px 10px",
-              whiteSpace: "nowrap",
-            }}
-          >
-            View in Component Catalog →
-          </a>
-        )}
-      </div>
-
-      {/* Full-page schematic viewer */}
-      <div
-        style={{
-          flex: 1,
-          padding: 24,
-          overflow: "auto",
-        }}
-      >
-        {selectedDevice ? (
-          <FullPageSchematicViewer
-            key={selectedDevice.deviceType}
-            deviceType={selectedDevice.deviceType}
-            showcase={selectedDevice.showcase}
-          />
-        ) : (
-          <div
-            style={{
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#666",
-            }}
-          >
-            No device selected
+            {CATALOG_SLUGS.has(selectedDevice.deviceType.toLowerCase()) && (
+              <a
+                href={`/resources/components/${selectedDevice.deviceType.toLowerCase()}`}
+                className="ml-auto whitespace-nowrap rounded-md border border-retro-cyan/30 px-2.5 py-1.5 text-[13px] text-retro-cyan no-underline hover:bg-retro-cyan/10 transition-colors"
+              >
+                View in Component Catalog &rarr;
+              </a>
+            )}
           </div>
         )}
+
+        {/* Full-page schematic viewer */}
+        <div className="flex-1 min-h-0 overflow-auto p-6">
+          {selectedDevice ? (
+            <FullPageSchematicViewer
+              key={selectedDevice.deviceType}
+              deviceType={selectedDevice.deviceType}
+              showcase={selectedDevice.showcase}
+            />
+          ) : (
+            <div className="h-full flex items-center justify-center text-text-muted">
+              No device selected
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </ToolLayout>
   );
 }
 
@@ -294,9 +271,9 @@ function FullPageSchematicViewer({
         <span
           style={{
             fontSize: 12,
-            color: "#666",
+            color: "var(--text-muted)",
             fontFamily: "monospace",
-            backgroundColor: "#252530",
+            backgroundColor: "var(--surface-secondary)",
             padding: "4px 8px",
             borderRadius: 4,
           }}
@@ -308,7 +285,7 @@ function FullPageSchematicViewer({
             margin: 0,
             fontSize: 18,
             fontWeight: 600,
-            color: "#fff",
+            color: "var(--text-primary)",
           }}
         >
           {showcase.title}
@@ -319,9 +296,9 @@ function FullPageSchematicViewer({
       <div
         style={{
           flex: 1,
-          backgroundColor: "#1a1a2e",
+          backgroundColor: "var(--surface-secondary)",
           borderRadius: 8,
-          border: "1px solid #333",
+          border: "1px solid var(--border-default)",
           overflow: "hidden",
           minHeight: 400,
         }}
