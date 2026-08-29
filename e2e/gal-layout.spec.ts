@@ -66,7 +66,10 @@ test.describe("GAL panes on a small screen", () => {
     await gal.goto(page);
 
     const panes = await page.evaluate(() => {
-      const split = document.querySelector(".flex-1.flex");
+      // `[data-gal-split]`, not a Tailwind class pair: the view used to be found
+      // by `.flex-1.flex`, which is a styling detail and stopped identifying the
+      // split container the moment the tool moved onto the shared layout.
+      const split = document.querySelector("[data-gal-split]");
       return [...(split?.children ?? [])].map((child) =>
         Math.round(child.getBoundingClientRect().width),
       );

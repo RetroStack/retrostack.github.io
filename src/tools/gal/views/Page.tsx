@@ -18,6 +18,10 @@ import { Examples } from '@/tools/gal/components/Sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { EXAMPLES } from '@/tools/gal/lib/examples';
+import { ToolLayout } from '@/layout/ToolLayout';
+import { EditorStatusBar } from '@/core/editor/sections/EditorStatusBar';
+import { FolderOpenIcon } from '@/core/components/icons/FileIcons';
+import type { ToolbarItem } from '@/core/components/ResponsiveToolbar';
 
 // Default to first example
 const DEFAULT_CODE = EXAMPLES[0].code;
@@ -102,38 +106,46 @@ export function Page() {
     return result.errors;
   }, [result]);
 
-  return (
-    <main className="gal-root force-dark h-screen flex flex-col bg-gray-950 text-gray-100">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 bg-gray-900 border-b border-gray-800">
-        <div className="flex items-center gap-4">
-          <h1 className="text-lg font-bold text-blue-400">GAL Assembler</h1>
-          <span className="text-sm text-gray-500">RetroStack</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pld,.PLD,text/plain"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={handleOpenFile}
-            className="px-3 py-1.5 text-sm rounded border border-gray-700 text-gray-300 hover:bg-white/10 transition-colors"
-          >
-            Open .pld
-          </button>
-
-          <Examples onSelectExample={handleSelectExample} />
-
+  /**
+   * The header controls, as toolbar entries.
+   *
+   * "Open .pld" is an ordinary action. Examples and the repository link render
+   * their own markup - a dropdown and an anchor - so they ride along as custom
+   * items, which keeps them inside the toolbar's collapse behaviour instead of
+   * pinning the row open on a phone.
+   */
+  const toolbarItems: ToolbarItem[] = useMemo(
+    () => [
+      {
+        id: 'open-pld',
+        label: 'Open .pld',
+        tooltip: 'Open a .pld source file',
+        icon: <FolderOpenIcon className="w-4 h-4" />,
+        onClick: handleOpenFile,
+        priority: 3,
+      },
+      {
+        type: 'custom',
+        id: 'examples',
+        label: 'Examples',
+        content: <Examples onSelectExample={handleSelectExample} />,
+        width: 140,
+        priority: 2,
+      },
+      { type: 'separator', id: 'sep-links' },
+      {
+        type: 'custom',
+        id: 'repository',
+        label: 'Source repository',
+        width: 40,
+        priority: 0,
+        content: (
           <a
             href="https://github.com/RetroStack/retrostack.github.io"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-gray-400 hover:text-gray-200 transition-colors"
+            aria-label="Source repository on GitHub"
+            className="touch-target flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
               <path
@@ -143,60 +155,98 @@ export function Page() {
               />
             </svg>
           </a>
-        </div>
-      </header>
+        ),
+      },
+    ],
+    [handleOpenFile, handleSelectExample],
+  );
 
-      {/*
-        Main content - split pane.
+  return (
+    <ToolLayout
+      title="GAL Assembler"
+      toolName="GAL Assembler"
+      toolNameShort="GAL"
+      toolbar={toolbarItems}
+      /*
+        `force-dark` stays until this tool's components are on the design
+        tokens. It sits on the content, not on the site chrome above it, so the
+        header and toolbar already follow the theme while the panels below still
+        render their imported greys - which the light palette would otherwise
+        leave as dark panels with dark text.
+      */
+      className="gal-root force-dark"
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pld,.PLD,text/plain"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
-        Stacked below `lg`, side by side above it. The hard 50/50 gave each pane
-        195px on a 390px screen: source lines were truncated mid-token
-        (`wordWrap` is off), every `*L…` fuse line was cut (`whitespace-pre`),
-        and the Examples button measured at x = -56. The page had no breakpoints
-        anywhere.
-      */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Editor pane */}
-        <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-800 min-h-0">
-          <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
-            Source Code (*.pld)
+      <div className="h-full flex flex-col min-h-0">
+        {/*
+          Main content - split pane.
+
+          Stacked below `lg`, side by side above it. The hard 50/50 gave each pane
+          195px on a 390px screen: source lines were truncated mid-token
+          (`wordWrap` is off), every `*L...` fuse line was cut (`whitespace-pre`),
+          and the Examples button measured at x = -56. The page had no breakpoints
+          anywhere.
+
+          `data-gal-split` is the hook the layout spec measures the two panes
+          through; it used to find this element by its Tailwind classes, which
+          this restyle would have broken silently.
+        */}
+        <div data-gal-split className="flex-1 flex flex-col lg:flex-row min-h-0">
+          {/* Editor pane */}
+          <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-retro-grid/50 min-h-0">
+            <div className="px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted">
+              Source Code (*.pld)
+            </div>
+            <div className="flex-1 min-h-0">
+              <CodeEditor
+                value={source}
+                onChange={setSource}
+                errors={errors}
+                pinNames={pinNames}
+              />
+            </div>
           </div>
-          <div className="flex-1 min-h-0">
-            <CodeEditor
-              value={source}
-              onChange={setSource}
-              errors={errors}
-              pinNames={pinNames}
-            />
+
+          {/* Output pane */}
+          <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col min-h-0">
+            <div className="px-4 py-2 bg-retro-navy/50 border-b border-retro-grid/50 text-sm text-text-muted">
+              Output
+            </div>
+            <div className="flex-1 min-h-0">
+              <OutputPanel result={result} isCompiling={isCompiling} />
+            </div>
           </div>
         </div>
 
-        {/* Output pane */}
-        <div className="h-1/2 lg:h-auto lg:w-1/2 flex flex-col min-h-0">
-          <div className="px-4 py-2 bg-gray-900 border-b border-gray-800 text-sm text-gray-400">
-            Output
-          </div>
-          <div className="flex-1 min-h-0">
-            <OutputPanel result={result} isCompiling={isCompiling} />
-          </div>
-        </div>
+        <EditorStatusBar
+          layout="spread"
+          leftSlot={
+            <span className="text-xs text-text-muted">
+              GAL Assembler - TypeScript GAL compiler based on{' '}
+              <a
+                href="https://github.com/daveho/GALasm"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-text-secondary hover:text-retro-cyan transition-colors"
+              >
+                GALasm
+              </a>
+            </span>
+          }
+          rightSlot={
+            <span className="text-xs text-text-muted whitespace-nowrap">
+              Supported: GAL16V8, GAL20V8, GAL22V10, GAL20RA10
+            </span>
+          }
+        />
       </div>
-
-      {/* Footer */}
-      <footer className="px-4 py-2 bg-gray-900 border-t border-gray-800 text-xs text-gray-500 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span>
-          GAL Assembler - TypeScript GAL compiler based on{' '}
-          <a
-            href="https://github.com/daveho/GALasm"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-gray-400 hover:text-gray-200"
-          >
-            GALasm
-          </a>
-        </span>
-        <span>Supported: GAL16V8, GAL20V8, GAL22V10, GAL20RA10</span>
-      </footer>
-    </main>
+    </ToolLayout>
   );
 }
