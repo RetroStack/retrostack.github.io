@@ -185,28 +185,28 @@ export function ChipVisualizer({
     : null;
 
   return (
-    <div className="h-full overflow-auto p-4 bg-gray-900 flex flex-col items-center">
+    <div className="h-full overflow-auto p-4 bg-retro-navy/50 flex flex-col items-center">
       {/* Legend */}
       <div className="flex gap-4 mb-4 text-xs">
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 rounded" style={{ backgroundColor: '#22c55e' }} />
-          <span className="text-gray-400">Input</span>
+          <span className="text-text-muted">Input</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 rounded" style={{ backgroundColor: '#3b82f6' }} />
-          <span className="text-gray-400">Output</span>
+          <span className="text-text-muted">Output</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 rounded" style={{ backgroundColor: '#a855f7' }} />
-          <span className="text-gray-400">Clock</span>
+          <span className="text-text-muted">Clock</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 rounded" style={{ backgroundColor: '#dc2626' }} />
-          <span className="text-gray-400">VCC</span>
+          <span className="text-text-muted">VCC</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 rounded" style={{ backgroundColor: '#111827', border: '1px solid #374151' }} />
-          <span className="text-gray-400">GND</span>
+          <span className="text-text-muted">GND</span>
         </div>
       </div>
 
@@ -214,7 +214,7 @@ export function ChipVisualizer({
       <svg
         width={dimensions.svgWidth}
         height={dimensions.svgHeight}
-        className="bg-gray-950 rounded-lg"
+        className="bg-retro-dark rounded-lg"
       >
         {/* Chip body */}
         <rect
@@ -274,15 +274,15 @@ export function ChipVisualizer({
 
       {/* Hover tooltip */}
       {hoveredPinInfo && (
-        <div className="mt-4 p-3 bg-gray-800 rounded-lg text-sm">
-          <div className="font-semibold text-gray-200 mb-1">
+        <div className="mt-4 p-3 bg-retro-navy rounded-lg text-sm">
+          <div className="font-semibold text-text-primary mb-1">
             Pin {hoveredPinInfo.number}: {hoveredPinInfo.isNegated && '/'}{hoveredPinInfo.name}
           </div>
-          <div className="text-gray-400">
+          <div className="text-text-muted">
             Type: {hoveredPinInfo.type}
           </div>
           {hoveredPinInfo.olmcIndex !== undefined && (
-            <div className="text-gray-400 whitespace-pre-wrap mt-1 text-xs">
+            <div className="text-text-muted whitespace-pre-wrap mt-1 text-xs">
               {getOlmcInfo(hoveredPinInfo)}
             </div>
           )}

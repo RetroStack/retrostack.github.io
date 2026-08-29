@@ -26,7 +26,7 @@ export function Examples({ onSelectExample }: ExamplesProps) {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-1.5 text-sm bg-gray-700 hover:bg-gray-600 rounded text-gray-200 transition-colors"
+        className="flex items-center gap-2 px-3 py-1.5 text-sm bg-retro-grid/30 hover:bg-retro-grid/50 rounded text-text-primary transition-colors"
       >
         <svg
           className="w-4 h-4"
@@ -74,20 +74,20 @@ export function Examples({ onSelectExample }: ExamplesProps) {
             lives in the header's right-hand cluster, and `max-w-[calc(100vw-2rem)]`
             covers the case where 288px is wider than the screen.
           */}
-          <div className="absolute top-full right-0 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-gray-800 rounded-lg shadow-xl z-20 overflow-hidden">
+          <div className="absolute top-full right-0 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-retro-navy rounded-lg shadow-xl z-20 overflow-hidden">
             {EXAMPLES.map((example) => (
               <button
                 key={example.name}
                 onClick={() => handleSelect(example)}
-                className="w-full text-left px-4 py-3 hover:bg-gray-700 transition-colors border-b border-gray-700 last:border-b-0"
+                className="w-full text-left px-4 py-3 hover:bg-retro-grid/30 transition-colors border-b border-retro-grid/50 last:border-b-0"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-gray-200">{example.name}</span>
-                  <span className="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-400">
+                  <span className="font-medium text-text-primary">{example.name}</span>
+                  <span className="text-xs px-2 py-0.5 bg-retro-grid/30 rounded text-text-muted">
                     {example.galType}
                   </span>
                 </div>
-                <p className="text-sm text-gray-400 mt-1">{example.description}</p>
+                <p className="text-sm text-text-muted mt-1">{example.description}</p>
               </button>
             ))}
           </div>

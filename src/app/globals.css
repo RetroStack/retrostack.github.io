@@ -39,6 +39,21 @@
   --retro-violet-glow: rgba(157, 78, 221, 0.6);
   --retro-amber-glow: rgba(255, 184, 0, 0.6);
 
+  /*
+   * Status colours.
+   *
+   * The synthwave palette has no green, and status meaning is not decoration:
+   * an intact fuse, a blown one, a compile error and a tri-state pin have to
+   * stay distinguishable. Tools were expressing these as raw Tailwind shades
+   * (`text-green-400`, `text-yellow-500`, `text-red-400`, `text-blue-400`),
+   * which have no light-theme override and drop to as little as 1.4:1 on white.
+   * These carry the same meanings at a weight that reads in both themes.
+   */
+  --status-ok: #22c55e; /* 8.6:1 on --retro-dark */
+  --status-warn: #ffb800; /* 10.8:1 */
+  --status-error: #ff5c7a; /* 6.4:1 */
+  --status-info: #4aa8ff; /* 6.5:1 */
+
   /* Text colors */
   --text-primary: #ededed;
   --text-secondary: #9ca3af;
@@ -95,6 +110,12 @@ html.light {
   --retro-cyan-glow: rgba(0, 122, 133, 0.5);
   --retro-amber-glow: rgba(184, 127, 0, 0.5);
   --retro-violet-glow: rgba(107, 45, 158, 0.5);
+
+  /* Status colours - same meanings, re-picked against white */
+  --status-ok: #1a7f37; /* 4.6:1 on white */
+  --status-warn: #8a5a00; /* 5.9:1 */
+  --status-error: #b3261e; /* 6.2:1 */
+  --status-info: #0b5cad; /* 6.9:1 */
 
   /* Text colors - WCAG AA compliant on white */
   --text-primary: #1a1a2e;
@@ -314,6 +335,12 @@ html *:where(:not(.force-dark, .force-dark *)) {
   --color-retro-amber-text: var(--retro-amber-text);
   --color-retro-amber: var(--retro-amber);
   --color-retro-grid: var(--retro-grid);
+
+  /* Semantic status colors - auto-switch with theme */
+  --color-status-ok: var(--status-ok);
+  --color-status-warn: var(--status-warn);
+  --color-status-error: var(--status-error);
+  --color-status-info: var(--status-info);
 
   /* Semantic text colors - auto-switch with theme */
   --color-text-primary: var(--text-primary);

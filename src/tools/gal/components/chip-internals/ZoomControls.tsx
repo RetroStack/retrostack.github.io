@@ -26,14 +26,14 @@ export function ZoomControls({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-gray-500 min-w-[3rem] text-right">
+      <span className="text-xs text-text-muted min-w-[3rem] text-right">
         {percentage}%
       </span>
 
-      <div className="flex items-center bg-gray-700 rounded-md">
+      <div className="flex items-center bg-retro-grid/30 rounded-md">
         <button
           onClick={onZoomOut}
-          className="px-2 py-1 text-gray-300 hover:bg-gray-600 hover:text-white rounded-l-md transition-colors"
+          className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white rounded-l-md transition-colors"
           title="Zoom out"
         >
           <svg
@@ -53,7 +53,7 @@ export function ZoomControls({
 
         <button
           onClick={onZoomIn}
-          className="px-2 py-1 text-gray-300 hover:bg-gray-600 hover:text-white transition-colors"
+          className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white transition-colors"
           title="Zoom in"
         >
           <svg
@@ -73,7 +73,7 @@ export function ZoomControls({
 
         <button
           onClick={onReset}
-          className="px-2 py-1 text-gray-300 hover:bg-gray-600 hover:text-white transition-colors border-l border-gray-600"
+          className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white transition-colors border-l border-retro-grid/50"
           title="Reset zoom"
         >
           <svg
@@ -93,7 +93,7 @@ export function ZoomControls({
 
         <button
           onClick={onFitToView}
-          className="px-2 py-1 text-gray-300 hover:bg-gray-600 hover:text-white rounded-r-md transition-colors border-l border-gray-600"
+          className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white rounded-r-md transition-colors border-l border-retro-grid/50"
           title="Fit to view"
         >
           <svg

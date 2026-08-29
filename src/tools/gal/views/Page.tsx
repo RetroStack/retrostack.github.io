@@ -145,7 +145,7 @@ export function Page() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Source repository on GitHub"
-            className="touch-target flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors"
+            className="touch-target flex items-center justify-center p-2 rounded-md text-text-muted hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
               <path
@@ -167,14 +167,7 @@ export function Page() {
       toolName="GAL Assembler"
       toolNameShort="GAL"
       toolbar={toolbarItems}
-      /*
-        `force-dark` stays until this tool's components are on the design
-        tokens. It sits on the content, not on the site chrome above it, so the
-        header and toolbar already follow the theme while the panels below still
-        render their imported greys - which the light palette would otherwise
-        leave as dark panels with dark text.
-      */
-      className="gal-root force-dark"
+      className="gal-root"
     >
       <input
         ref={fileInputRef}

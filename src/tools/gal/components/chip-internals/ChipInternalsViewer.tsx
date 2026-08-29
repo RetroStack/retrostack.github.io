@@ -100,13 +100,13 @@ export function ChipInternalsViewer({
         return (
           <div>
             <div className="font-semibold">Fuse {info.fuseIndex}</div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Row {info.row}, Column {info.column}
             </div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Signal: {info.isComplement ? '/' : ''}{info.signalName}
             </div>
-            <div className={info.state === 'intact' ? 'text-green-400' : 'text-gray-500'}>
+            <div className={info.state === 'intact' ? 'text-status-ok' : 'text-text-muted'}>
               {info.state === 'intact' ? '● Connected' : '○ Blown'}
             </div>
           </div>
@@ -117,15 +117,15 @@ export function ChipInternalsViewer({
         return (
           <div>
             <div className="font-semibold">Product Term {info.termIndex}</div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               OLMC {info.olmcIndex}, Row {info.globalRow}
             </div>
             {info.booleanExpression && (
-              <div className="text-blue-400 text-xs font-mono mt-1">
+              <div className="text-status-info text-xs font-mono mt-1">
                 {info.booleanExpression}
               </div>
             )}
-            <div className={info.isActive ? 'text-green-400' : 'text-gray-500'}>
+            <div className={info.isActive ? 'text-status-ok' : 'text-text-muted'}>
               {info.isActive ? 'Active' : 'Unused'}
             </div>
           </div>
@@ -137,22 +137,22 @@ export function ChipInternalsViewer({
         return (
           <div>
             <div className="font-semibold">OLMC {info.index}</div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Pin {info.pinNumber}: {info.pinName}
             </div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Type: {info.config.pinType}
             </div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Polarity: {info.config.active}
             </div>
             {info.config.triCon !== 'NONE' && (
-              <div className="text-gray-400 text-xs">
+              <div className="text-text-muted text-xs">
                 Tristate: {info.config.triCon}
               </div>
             )}
             {traced && traced.activeTerms.length > 0 && (
-              <div className="text-blue-400 text-xs font-mono mt-1 whitespace-pre-wrap">
+              <div className="text-status-info text-xs font-mono mt-1 whitespace-pre-wrap">
                 {formatOLMCEquation(traced, info.pinName)}
               </div>
             )}
@@ -164,10 +164,10 @@ export function ChipInternalsViewer({
         return (
           <div>
             <div className="font-semibold">Pin {info.pinNumber}</div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Name: {info.pinName}
             </div>
-            <div className="text-gray-400 text-xs">
+            <div className="text-text-muted text-xs">
               Columns: {info.trueColumn}, {info.complementColumn}
             </div>
             {info.isFeedback && (
@@ -184,14 +184,14 @@ export function ChipInternalsViewer({
   const transformStyle = `translate(${zoomPan.translateX}px, ${zoomPan.translateY}px) scale(${zoomPan.scale})`;
 
   return (
-    <div className="h-full flex flex-col bg-gray-900">
+    <div className="h-full flex flex-col bg-retro-navy/50">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-gray-700 bg-gray-800">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-retro-grid/50 bg-retro-navy">
         <div className="flex items-center gap-4">
-          <h3 className="text-sm font-medium text-gray-200">
+          <h3 className="text-sm font-medium text-text-primary">
             {galType} Internal Architecture
           </h3>
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-text-muted">
             {chipConfig.numPins} pins | {chipConfig.numOLMCs} OLMCs | {layout.numRows}×{layout.numColumns} fuse matrix
           </span>
         </div>
@@ -205,26 +205,26 @@ export function ChipInternalsViewer({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-4 px-4 py-2 text-xs border-b border-gray-700 bg-gray-800/50">
+      <div className="flex flex-wrap gap-4 px-4 py-2 text-xs border-b border-retro-grid/50 bg-retro-navy/30">
         <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-green-500" />
-          <span className="text-gray-400">Intact fuse (connected)</span>
+          <span className="w-2 h-2 rounded-full bg-status-ok" />
+          <span className="text-text-muted">Intact fuse (connected)</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full border border-gray-500" />
-          <span className="text-gray-400">Blown fuse</span>
+          <span className="w-2 h-2 rounded-full border border-retro-grid" />
+          <span className="text-text-muted">Blown fuse</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="w-4 h-3 border border-blue-400 rounded-sm" style={{ borderRight: 'none', borderTopRightRadius: '50%', borderBottomRightRadius: '50%' }} />
-          <span className="text-gray-400">AND gate</span>
+          <span className="w-4 h-3 border border-status-info rounded-sm" style={{ borderRight: 'none', borderTopRightRadius: '50%', borderBottomRightRadius: '50%' }} />
+          <span className="text-text-muted">AND gate</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="w-4 h-3 border border-yellow-400 rounded-full" />
-          <span className="text-gray-400">OR gate</span>
+          <span className="w-4 h-3 border border-status-warn rounded-full" />
+          <span className="text-text-muted">OR gate</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-3 h-3 border border-purple-400" />
-          <span className="text-gray-400">D Flip-flop</span>
+          <span className="text-text-muted">D Flip-flop</span>
         </div>
       </div>
 
@@ -237,7 +237,7 @@ export function ChipInternalsViewer({
         <svg
           width="100%"
           height="100%"
-          className="bg-gray-950"
+          className="bg-retro-dark"
           style={{ touchAction: 'none' }}
         >
           <defs>
@@ -301,7 +301,7 @@ export function ChipInternalsViewer({
 
         {/* Tooltip */}
         {hoverTarget && (
-          <div className="absolute bottom-4 left-4 p-3 bg-gray-800 rounded-lg text-sm shadow-lg border border-gray-700 max-w-xs z-10">
+          <div className="absolute bottom-4 left-4 p-3 bg-retro-navy rounded-lg text-sm shadow-lg border border-retro-grid/50 max-w-xs z-10">
             {getTooltipContent()}
           </div>
         )}

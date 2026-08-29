@@ -69,8 +69,8 @@ export function JedecViewer({
   return (
     <div className="h-full flex flex-col">
       {/* Header with actions */}
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-800 border-b border-gray-700">
-        <div className="text-sm text-gray-400">
+      <div className="flex items-center justify-between px-4 py-2 bg-retro-navy border-b border-retro-grid/50">
+        <div className="text-sm text-text-muted">
           <span className="mr-4">Device: {galType}</span>
           <span className="mr-4">Fuse Checksum: {fuseChecksum.toString(16).toUpperCase().padStart(4, '0')}</span>
           <span>File Checksum: {fileChecksum.toString(16).toUpperCase().padStart(4, '0')}</span>
@@ -81,15 +81,15 @@ export function JedecViewer({
             aria-live="polite"
             className={`px-3 py-1 text-sm rounded transition-colors ${
               copied
-                ? 'bg-green-700 text-white'
-                : 'bg-gray-700 hover:bg-gray-600 text-gray-200'
+                ? 'bg-status-ok/20 text-status-ok border border-status-ok/50'
+                : 'bg-retro-grid/30 hover:bg-retro-grid/50 text-text-primary'
             }`}
           >
             {copied ? 'Copied' : 'Copy'}
           </button>
           <button
             onClick={handleDownload}
-            className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 rounded text-white transition-colors"
+            className="px-3 py-1 text-sm rounded bg-retro-cyan/20 text-retro-cyan border border-retro-cyan/50 hover:bg-retro-cyan/30 transition-colors"
           >
             Download .jed
           </button>
@@ -97,8 +97,8 @@ export function JedecViewer({
       </div>
 
       {/* JEDEC content */}
-      <div className="flex-1 overflow-auto p-4 bg-gray-900">
-        <pre className="text-sm font-mono text-gray-300 whitespace-pre">
+      <div className="flex-1 overflow-auto p-4 bg-retro-navy/50">
+        <pre className="text-sm font-mono text-text-secondary whitespace-pre">
           {jedecText}
         </pre>
       </div>

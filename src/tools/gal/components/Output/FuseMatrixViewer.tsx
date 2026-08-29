@@ -79,13 +79,13 @@ export function FuseMatrixViewer({
   }, [galType, jedec, pinInfo, config, olmcRows]);
 
   return (
-    <div className="h-full overflow-auto p-4 bg-gray-900 text-gray-300">
+    <div className="h-full overflow-auto p-4 bg-retro-navy/50 text-text-secondary">
       <div className="text-sm font-mono">
         {olmcData.map((olmc) => (
           <div key={olmc.olmcIndex} className="mb-6">
             {/* OLMC header */}
-            <div className="flex items-center gap-4 mb-2 text-gray-400">
-              <span className="font-semibold text-gray-200">
+            <div className="flex items-center gap-4 mb-2 text-text-muted">
+              <span className="font-semibold text-text-primary">
                 Pin {olmc.pinNumber} = {olmc.pinName}
               </span>
               <span>XOR = {olmc.xor}</span>
@@ -96,13 +96,13 @@ export function FuseMatrixViewer({
             {/* Fuse rows */}
             {olmc.rows.map((row) => (
               <div key={row.rowNum} className="flex items-center gap-2">
-                <span className="w-10 text-right text-gray-500">{row.rowNum}</span>
+                <span className="w-10 text-right text-text-muted">{row.rowNum}</span>
                 <span className="flex gap-0">
                   {row.fuses.map((fuse, col) => (
                     <span
                       key={col}
                       className={`w-2 text-center ${
-                        fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                        fuse === 0 ? 'text-status-warn' : 'text-text-muted'
                       }`}
                       style={{
                         marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',
@@ -121,15 +121,15 @@ export function FuseMatrixViewer({
         {galType === 'GAL22V10' && (
           <>
             <div className="mb-6">
-              <div className="font-semibold text-gray-200 mb-2">AR (Async Reset)</div>
+              <div className="font-semibold text-text-primary mb-2">AR (Async Reset)</div>
               <div className="flex items-center gap-2">
-                <span className="w-10 text-right text-gray-500">0</span>
+                <span className="w-10 text-right text-text-muted">0</span>
                 <span className="flex gap-0">
                   {jedec.fuseMatrix.slice(0, config.numColumns).map((fuse, col) => (
                     <span
                       key={col}
                       className={`w-2 text-center ${
-                        fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                        fuse === 0 ? 'text-status-warn' : 'text-text-muted'
                       }`}
                       style={{
                         marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',
@@ -143,9 +143,9 @@ export function FuseMatrixViewer({
             </div>
 
             <div className="mb-6">
-              <div className="font-semibold text-gray-200 mb-2">SP (Sync Preset)</div>
+              <div className="font-semibold text-text-primary mb-2">SP (Sync Preset)</div>
               <div className="flex items-center gap-2">
-                <span className="w-10 text-right text-gray-500">131</span>
+                <span className="w-10 text-right text-text-muted">131</span>
                 <span className="flex gap-0">
                   {jedec.fuseMatrix
                     .slice(131 * config.numColumns, 132 * config.numColumns)
@@ -153,7 +153,7 @@ export function FuseMatrixViewer({
                       <span
                         key={col}
                         className={`w-2 text-center ${
-                          fuse === 0 ? 'text-yellow-500' : 'text-gray-600'
+                          fuse === 0 ? 'text-status-warn' : 'text-text-muted'
                         }`}
                         style={{
                           marginLeft: col > 0 && col % 4 === 0 ? '4px' : '0',

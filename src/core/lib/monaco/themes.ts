@@ -76,7 +76,9 @@ const LIGHT_RULES: MonacoThemeData["rules"] = [
 ];
 
 const DARK_COLORS: Record<string, string> = {
-  // Tracks --surface-secondary / --text-primary in the dark palette.
+  // Approximates --surface-secondary / --text-primary in the dark palette.
+  // Kept at the IDE's shipped value rather than snapped exactly to the token:
+  // the line-highlight and selection tints below are mixed against it.
   "editor.background": "#1a1a2e",
   "editor.foreground": "#e0e0e0",
   "editorLineNumber.foreground": "#555577",

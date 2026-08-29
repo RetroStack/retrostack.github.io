@@ -41,13 +41,13 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
    * Render error messages.
    */
   const renderErrors = (errors: CompileFailure['errors']) => (
-    <div className="h-full overflow-auto p-4 bg-gray-900">
-      <h3 className="text-red-400 font-semibold mb-4">Compilation Errors</h3>
+    <div className="h-full overflow-auto p-4 bg-retro-navy/50">
+      <h3 className="text-status-error font-semibold mb-4">Compilation Errors</h3>
       <ul className="space-y-2">
         {errors.map((error, index) => (
           <li key={index} className="text-sm">
-            <span className="text-red-400">Line {error.line}:</span>{' '}
-            <span className="text-gray-300">{error.message}</span>
+            <span className="text-status-error">Line {error.line}:</span>{' '}
+            <span className="text-text-secondary">{error.message}</span>
           </li>
         ))}
       </ul>
@@ -58,8 +58,8 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
    * Render loading state.
    */
   const renderLoading = () => (
-    <div className="h-full flex items-center justify-center bg-gray-900">
-      <div className="text-gray-400">Compiling...</div>
+    <div className="h-full flex items-center justify-center bg-retro-navy/50">
+      <div className="text-text-muted">Compiling...</div>
     </div>
   );
 
@@ -67,8 +67,8 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
    * Render empty state.
    */
   const renderEmpty = () => (
-    <div className="h-full flex items-center justify-center bg-gray-900">
-      <div className="text-gray-500 text-center">
+    <div className="h-full flex items-center justify-center bg-retro-navy/50">
+      <div className="text-text-muted text-center">
         <p className="mb-2">No output yet</p>
         <p className="text-sm">Edit the source code to compile</p>
       </div>
@@ -179,7 +179,7 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
   };
 
   return (
-    <div className="h-full flex flex-col bg-gray-900">
+    <div className="h-full flex flex-col bg-retro-navy/50">
       {/*
         Tab bar. `overflow-x-auto` plus `shrink-0` on each tab is what makes the
         later tabs reachable: the strip is 435px of content inside a 195px pane on
@@ -191,7 +191,7 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
         data-gal-tabs
         role="tablist"
         aria-label="Compiler output"
-        className="flex border-b border-gray-700 bg-gray-800 overflow-x-auto"
+        className="flex border-b border-retro-grid/50 bg-retro-navy overflow-x-auto"
         onKeyDown={handleTabKeyDown}
       >
         {TABS.map((tab) => (
@@ -209,8 +209,8 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
             onClick={() => setActiveTab(tab.id)}
             className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
-                ? 'text-blue-400 border-b-2 border-blue-400 bg-gray-900'
-                : 'text-gray-400 hover:text-gray-200'
+                ? 'text-retro-cyan border-b-2 border-retro-cyan bg-retro-navy/50'
+                : 'text-text-muted hover:text-text-primary'
             }`}
           >
             {tab.label}
@@ -225,20 +225,20 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
           wins outright, because it is the only one of the three that is about
           right now rather than about the last result.
         */}
-        <div className="ml-auto shrink-0 whitespace-nowrap px-4 py-2 text-sm text-gray-500 flex items-center gap-2">
+        <div className="ml-auto shrink-0 whitespace-nowrap px-4 py-2 text-sm text-text-muted flex items-center gap-2">
           {isCompiling ? (
             <>
-              <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse" />
+              <span className="w-2 h-2 bg-status-warn rounded-full animate-pulse" />
               <span>Compiling...</span>
             </>
           ) : result?.success ? (
             <>
-              <span className="w-2 h-2 bg-green-400 rounded-full" />
+              <span className="w-2 h-2 bg-status-ok rounded-full" />
               <span>Compiled</span>
             </>
           ) : result ? (
             <>
-              <span className="w-2 h-2 bg-red-400 rounded-full" />
+              <span className="w-2 h-2 bg-status-error rounded-full" />
               <span>{result.errors.length} error(s)</span>
             </>
           ) : null}

@@ -20,29 +20,29 @@ interface PinTableProps {
 
 export function PinTable({ pinInfo, galType, mode }: PinTableProps) {
   return (
-    <div className="h-full overflow-auto p-4 bg-gray-900">
-      <div className="mb-4 text-sm text-gray-400">
-        <span className="font-semibold text-gray-200">{galType}</span>
+    <div className="h-full overflow-auto p-4 bg-retro-navy/50">
+      <div className="mb-4 text-sm text-text-muted">
+        <span className="font-semibold text-text-primary">{galType}</span>
         {mode && <span className="ml-4">Mode: {mode}</span>}
       </div>
 
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-gray-400 border-b border-gray-700">
+          <tr className="text-left text-text-muted border-b border-retro-grid/50">
             <th className="py-2 px-3">Pin #</th>
             <th className="py-2 px-3">Name</th>
             <th className="py-2 px-3">Type</th>
           </tr>
         </thead>
-        <tbody className="text-gray-300">
+        <tbody className="text-text-secondary">
           {pinInfo.map((pin) => (
             <tr
               key={pin.number}
-              className="border-b border-gray-800 hover:bg-gray-800/50"
+              className="border-b border-retro-grid/30 hover:bg-retro-navy/30"
             >
               <td className="py-2 px-3 font-mono">{pin.number}</td>
               <td className="py-2 px-3 font-mono">
-                {pin.isNegated && <span className="text-red-400">/</span>}
+                {pin.isNegated && <span className="text-status-error">/</span>}
                 <span className={getNameColor(pin.type)}>{pin.name}</span>
               </td>
               <td className="py-2 px-3">
@@ -61,40 +61,40 @@ export function PinTable({ pinInfo, galType, mode }: PinTableProps) {
 function getNameColor(type: PinInfo['type']): string {
   switch (type) {
     case 'INPUT':
-      return 'text-green-400';
+      return 'text-status-ok';
     case 'OUTPUT':
-      return 'text-blue-400';
+      return 'text-status-info';
     case 'CLOCK':
       return 'text-purple-400';
     case 'OE':
       return 'text-cyan-400';
     case 'GND':
     case 'VCC':
-      return 'text-red-400';
+      return 'text-status-error';
     case 'NC':
-      return 'text-gray-500';
+      return 'text-text-muted';
     default:
-      return 'text-gray-300';
+      return 'text-text-secondary';
   }
 }
 
 function getTypeBadgeClass(type: PinInfo['type']): string {
   switch (type) {
     case 'INPUT':
-      return 'bg-green-900/50 text-green-400';
+      return 'bg-status-ok/15 text-status-ok';
     case 'OUTPUT':
-      return 'bg-blue-900/50 text-blue-400';
+      return 'bg-status-info/15 text-status-info';
     case 'CLOCK':
       return 'bg-purple-900/50 text-purple-400';
     case 'OE':
       return 'bg-cyan-900/50 text-cyan-400';
     case 'GND':
     case 'VCC':
-      return 'bg-red-900/50 text-red-400';
+      return 'bg-status-error/15 text-status-error';
     case 'NC':
-      return 'bg-gray-800 text-gray-500';
+      return 'bg-retro-navy text-text-muted';
     default:
-      return 'bg-gray-800 text-gray-400';
+      return 'bg-retro-navy text-text-muted';
   }
 }
 
