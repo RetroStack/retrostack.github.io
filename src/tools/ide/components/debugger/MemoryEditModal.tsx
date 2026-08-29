@@ -262,13 +262,13 @@ export default function MemoryEditModal({
     >
       <div
         style={{
-          background: "#1a1a2e",
-          border: "1px solid #2a2a4a",
+          background: "var(--surface-secondary)",
+          border: "1px solid var(--border-default)",
           borderRadius: 8,
           padding: 24,
           maxWidth: 520,
           width: "90%",
-          color: "#e0e0e0",
+          color: "var(--text-primary)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -277,7 +277,7 @@ export default function MemoryEditModal({
             margin: "0 0 16px 0",
             fontSize: 16,
             fontWeight: 600,
-            color: "#fff",
+            color: "var(--text-primary)",
             fontFamily: "monospace",
           }}
         >
@@ -286,7 +286,7 @@ export default function MemoryEditModal({
 
         {/* Width selector */}
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 11, color: "#888", marginBottom: 4 }}>Width</div>
+          <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 4 }}>Width</div>
           <div style={{ display: "flex", gap: 4 }}>
             {BIT_WIDTHS.map((w) => (
               <button
@@ -296,9 +296,9 @@ export default function MemoryEditModal({
                   padding: "4px 10px",
                   fontSize: 12,
                   borderRadius: 4,
-                  border: "1px solid #3a3a5a",
-                  background: bits === w ? "#4a6a8a" : "#2a2a4a",
-                  color: bits === w ? "#fff" : "#aaa",
+                  border: "1px solid var(--border-strong)",
+                  background: bits === w ? "color-mix(in srgb, var(--retro-cyan) 30%, transparent)" : "var(--border-default)",
+                  color: bits === w ? "var(--text-primary)" : "var(--text-secondary)",
                   cursor: "pointer",
                 }}
               >
@@ -311,7 +311,7 @@ export default function MemoryEditModal({
         {/* Byte order selector (shown for multi-byte) */}
         {bits > 8 && (
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 11, color: "#888", marginBottom: 4 }}>
+            <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 4 }}>
               Byte order
             </div>
             <div style={{ display: "flex", gap: 4 }}>
@@ -321,9 +321,9 @@ export default function MemoryEditModal({
                   padding: "4px 10px",
                   fontSize: 12,
                   borderRadius: 4,
-                  border: "1px solid #3a3a5a",
-                  background: byteOrder === "little" ? "#4a6a8a" : "#2a2a4a",
-                  color: byteOrder === "little" ? "#fff" : "#aaa",
+                  border: "1px solid var(--border-strong)",
+                  background: byteOrder === "little" ? "color-mix(in srgb, var(--retro-cyan) 30%, transparent)" : "var(--border-default)",
+                  color: byteOrder === "little" ? "var(--text-primary)" : "var(--text-secondary)",
                   cursor: "pointer",
                 }}
               >
@@ -335,9 +335,9 @@ export default function MemoryEditModal({
                   padding: "4px 10px",
                   fontSize: 12,
                   borderRadius: 4,
-                  border: "1px solid #3a3a5a",
-                  background: byteOrder === "big" ? "#4a6a8a" : "#2a2a4a",
-                  color: byteOrder === "big" ? "#fff" : "#aaa",
+                  border: "1px solid var(--border-strong)",
+                  background: byteOrder === "big" ? "color-mix(in srgb, var(--retro-cyan) 30%, transparent)" : "var(--border-default)",
+                  color: byteOrder === "big" ? "var(--text-primary)" : "var(--text-secondary)",
                   cursor: "pointer",
                 }}
               >
@@ -352,11 +352,11 @@ export default function MemoryEditModal({
           style={{
             marginBottom: 12,
             padding: "6px 8px",
-            background: "#0a0a1a",
+            background: "var(--retro-dark)",
             borderRadius: 4,
             fontFamily: "monospace",
             fontSize: 11,
-            color: "#888",
+            color: "var(--text-muted)",
           }}
         >
           Raw bytes at ${hexWord(address)}: {currentBytesDisplay}
@@ -370,7 +370,7 @@ export default function MemoryEditModal({
                 style={{
                   width: 64,
                   fontSize: 12,
-                  color: "#888",
+                  color: "var(--text-muted)",
                   textAlign: "right",
                 }}
               >
@@ -397,10 +397,10 @@ export default function MemoryEditModal({
                   padding: "4px 8px",
                   fontSize: 12,
                   fontFamily: "monospace",
-                  background: "#0a0a1a",
-                  border: "1px solid #3a3a5a",
+                  background: "var(--retro-dark)",
+                  border: "1px solid var(--border-strong)",
                   borderRadius: 4,
-                  color: "#e0e0e0",
+                  color: "var(--text-primary)",
                   outline: "none",
                 }}
               />
@@ -416,9 +416,9 @@ export default function MemoryEditModal({
               padding: "6px 16px",
               fontSize: 13,
               borderRadius: 4,
-              border: "1px solid #3a3a5a",
-              background: "#2a2a4a",
-              color: "#aaa",
+              border: "1px solid var(--border-strong)",
+              background: "var(--border-default)",
+              color: "var(--text-secondary)",
               cursor: "pointer",
             }}
           >
@@ -430,9 +430,9 @@ export default function MemoryEditModal({
               padding: "6px 16px",
               fontSize: 13,
               borderRadius: 4,
-              border: "1px solid #4a6a8a",
-              background: "#3a5a7a",
-              color: "#fff",
+              border: "1px solid var(--retro-cyan)",
+              background: "color-mix(in srgb, var(--retro-cyan) 20%, transparent)",
+              color: "var(--text-primary)",
               cursor: "pointer",
             }}
           >

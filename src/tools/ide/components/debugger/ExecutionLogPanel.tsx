@@ -77,11 +77,11 @@ export default function ExecutionLogPanel() {
 
   if (!executionLogEnabled) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-500 text-xs">
+      <div className="flex flex-col items-center justify-center h-full gap-3 text-text-muted text-xs">
         <p>Enable execution logging to track instruction flow</p>
         <button
           onClick={() => setExecutionLogEnabled(true)}
-          className="px-3 py-1.5 bg-[#3a5a7a] text-gray-200 rounded text-xs hover:bg-[#4a6a8a]"
+          className="px-3 py-1.5 bg-retro-cyan/20 text-text-primary rounded text-xs hover:bg-retro-cyan/30"
         >
           Enable
         </button>
@@ -92,34 +92,34 @@ export default function ExecutionLogPanel() {
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-[#2a2a4a] shrink-0">
+      <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0">
         <button
           onClick={() => goToPage(0)}
-          className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="First page"
         >
           ⏮
         </button>
         <button
           onClick={() => goToPage(currentPage - 1)}
-          className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Previous page"
         >
           ◀
         </button>
-        <span className="text-[10px] font-mono text-gray-400 min-w-[48px] text-center">
+        <span className="text-[10px] font-mono text-text-muted min-w-[48px] text-center">
           {currentPage + 1}/{totalPages}
         </span>
         <button
           onClick={() => goToPage(currentPage + 1)}
-          className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Next page"
         >
           ▶
         </button>
         <button
           onClick={() => goToPage(totalPages - 1)}
-          className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Last page"
         >
           ⏭
@@ -131,35 +131,35 @@ export default function ExecutionLogPanel() {
           value={filter}
           onChange={(e) => { setFilter(e.target.value); setPage(0); }}
           placeholder="Filter..."
-          className="bg-[#0a0a1a] text-gray-200 border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] w-16 font-mono outline-none focus:border-blue-500"
+          className="bg-retro-dark text-text-primary border border-retro-grid/50 rounded px-1 py-0.5 text-[10px] w-16 font-mono outline-none focus:border-retro-cyan"
         />
 
         <div className="flex-1" />
 
-        <span className="text-[10px] text-gray-500">{filteredLog.length}{filter ? `/${executionLog.length}` : ""} entries</span>
+        <span className="text-[10px] text-text-muted">{filteredLog.length}{filter ? `/${executionLog.length}` : ""} entries</span>
 
-        <div className="w-px h-3 bg-[#3a3a5a] mx-0.5" />
+        <div className="w-px h-3 bg-retro-grid/50 mx-0.5" />
 
         <button
           onClick={() => {
             useDebuggerStore.getState().setExecutionLog([]);
             setPage(0);
           }}
-          className="px-1.5 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1.5 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Clear log"
         >
           Clear
         </button>
         <button
           onClick={exportCSV}
-          className="px-1.5 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1.5 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Export as CSV"
         >
           CSV
         </button>
         <button
           onClick={() => setExecutionLogEnabled(false)}
-          className="px-1.5 py-0.5 bg-[#5a3a3a] text-gray-300 rounded text-[10px] hover:bg-[#6a4a4a]"
+          className="px-1.5 py-0.5 bg-status-error/15 text-text-secondary rounded text-[10px] hover:bg-status-error/25"
           title="Disable execution logging"
         >
           Disable
@@ -170,39 +170,39 @@ export default function ExecutionLogPanel() {
       <div ref={containerRef} className="flex-1 min-h-0 overflow-hidden font-mono text-[10px] leading-4 px-2 py-1">
         {pageEntries.length > 0 ? (
           pageEntries.map((entry, i) => (
-            <div key={startIdx + i} className="group flex gap-1 whitespace-nowrap text-gray-300 hover:bg-[#2a2a4a] rounded px-1">
+            <div key={startIdx + i} className="group flex gap-1 whitespace-nowrap text-text-secondary hover:bg-retro-grid/30 rounded px-1">
               {/* Sequential entry number */}
-              <span className="text-gray-500 shrink-0 w-3 text-right">
+              <span className="text-text-muted shrink-0 w-3 text-right">
                 {startIdx + i + 1}
               </span>
               {/* Cycle delta */}
-              <span className="text-gray-600 shrink-0 w-6 text-right">
+              <span className="text-text-muted shrink-0 w-6 text-right">
                 {startIdx + i === 0
                   ? "\u2026"
                   : `+${entry.cycle - (executionLog[startIdx + i - 1]?.cycle ?? entry.cycle)}`}
               </span>
               {/* Address */}
-              <span className="text-blue-400 w-10 text-right shrink-0">{hexWord(entry.address)}</span>
+              <span className="text-status-info w-10 text-right shrink-0">{hexWord(entry.address)}</span>
               {/* Bytes */}
-              <span className="text-gray-500 w-20 shrink-0">
+              <span className="text-text-muted w-20 shrink-0">
                 {entry.bytes.map((b) => hexByte(b)).join(" ")}
               </span>
               {/* Mnemonic */}
-              <span className="text-cyan-300 font-bold w-10 shrink-0">{entry.mnemonic}</span>
+              <span className="text-retro-cyan font-bold w-10 shrink-0">{entry.mnemonic}</span>
               {/* Operands */}
-              <span className="text-gray-200 w-20 shrink-0">{entry.operands}</span>
-              <span className="text-gray-500 truncate">
+              <span className="text-text-primary w-20 shrink-0">{entry.operands}</span>
+              <span className="text-text-muted truncate">
                 {entry.changes.length > 0
                   ? entry.changes.map((c, ci) => {
                       const fmt = c.from > 0xff || c.to > 0xff ? hexWord : hexByte;
                       return (
                         <span key={ci}>
                           {ci > 0 && " "}
-                          <span className="group-hover:text-cyan-300">{c.reg.toUpperCase()}</span>
+                          <span className="group-hover:text-retro-cyan">{c.reg.toUpperCase()}</span>
                           <span>:</span>
-                          <span className="group-hover:text-amber-400">{fmt(c.from)}</span>
-                          <span className="group-hover:text-gray-600">{"\u2192"}</span>
-                          <span className="group-hover:text-green-400">{fmt(c.to)}</span>
+                          <span className="group-hover:text-status-warn">{fmt(c.from)}</span>
+                          <span className="group-hover:text-text-muted">{"\u2192"}</span>
+                          <span className="group-hover:text-status-ok">{fmt(c.to)}</span>
                         </span>
                       );
                     })
@@ -210,18 +210,18 @@ export default function ExecutionLogPanel() {
                 {entry.memWrites?.map((w, wi) => (
                   <span key={`m${wi}`}>
                     {(entry.changes.length > 0 || wi > 0) && " "}
-                    <span className="group-hover:text-cyan-300">[{hexWord(w.address)}]</span>
+                    <span className="group-hover:text-retro-cyan">[{hexWord(w.address)}]</span>
                     <span>:</span>
-                    <span className="group-hover:text-amber-400">{hexByte(w.from)}</span>
-                    <span className="group-hover:text-gray-600">{"\u2192"}</span>
-                    <span className="group-hover:text-green-400">{hexByte(w.value)}</span>
+                    <span className="group-hover:text-status-warn">{hexByte(w.from)}</span>
+                    <span className="group-hover:text-text-muted">{"\u2192"}</span>
+                    <span className="group-hover:text-status-ok">{hexByte(w.value)}</span>
                   </span>
                 ))}
               </span>
             </div>
           ))
         ) : (
-          <div className="text-gray-500 italic text-xs pt-2">
+          <div className="text-text-muted italic text-xs pt-2">
             No entries yet — run or step to capture instructions
           </div>
         )}

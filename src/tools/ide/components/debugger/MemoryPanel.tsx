@@ -435,7 +435,7 @@ export default function MemoryPanel() {
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-[#2a2a4a] shrink-0 flex-wrap">
+      <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0 flex-wrap">
         {/* Address space dropdown */}
         {addressSpaces.length > 1 && (
           <SingleSelectDropdown
@@ -479,42 +479,42 @@ export default function MemoryPanel() {
           onChange={(e) => setInputAddr(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleGo()}
           placeholder="Addr"
-          className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] w-16 font-mono"
+          className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1 py-0.5 text-[10px] w-16 font-mono"
         />
         <button
           onClick={handleGo}
-          className="px-1.5 py-0.5 bg-[#3a3a5a] text-gray-300 rounded text-[10px] hover:bg-[#4a4a6a]"
+          className="px-1.5 py-0.5 bg-retro-grid/50 text-text-secondary rounded text-[10px] hover:bg-retro-grid"
           title="Go to address"
         >
           Go
         </button>
 
-        <div className="w-px h-3 bg-[#3a3a5a] mx-0.5" />
+        <div className="w-px h-3 bg-retro-grid/50 mx-0.5" />
 
         {/* Paging buttons */}
-        <button onClick={goToStart} className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200" title="Go to $0000">
+        <button onClick={goToStart} className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary" title="Go to $0000">
           ⏮
         </button>
-        <button onClick={pageBack} className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200" title="Page back">
+        <button onClick={pageBack} className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary" title="Page back">
           ◀
         </button>
-        <span className="text-[10px] font-mono text-gray-400 min-w-[36px] text-center">
+        <span className="text-[10px] font-mono text-text-muted min-w-[36px] text-center">
           ${hexAddr(memoryViewAddress)}
         </span>
-        <button onClick={pageForward} className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200" title="Page forward">
+        <button onClick={pageForward} className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary" title="Page forward">
           ▶
         </button>
-        <button onClick={goToEnd} className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200" title="Go to end">
+        <button onClick={goToEnd} className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary" title="Go to end">
           ⏭
         </button>
 
-        <div className="w-px h-3 bg-[#3a3a5a] mx-0.5" />
+        <div className="w-px h-3 bg-retro-grid/50 mx-0.5" />
 
         {/* Search */}
         <input
           type="text"
           placeholder="Search hex..."
-          className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-1 py-0.5 text-[10px] w-20 font-mono"
+          className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1 py-0.5 text-[10px] w-20 font-mono"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               const val = (e.target as HTMLInputElement).value.trim();
@@ -534,7 +534,7 @@ export default function MemoryPanel() {
           onClick={() => {
             if (memoryData) setSnapshot({ data: new Uint8Array(memoryData), address: memoryViewAddress });
           }}
-          className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a] hover:text-gray-200"
+          className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50 hover:text-text-primary"
           title="Take memory snapshot"
         >
           Snap
@@ -543,14 +543,14 @@ export default function MemoryPanel() {
           <>
             <button
               onClick={() => setShowDiff(!showDiff)}
-              className={`px-1 py-0.5 rounded text-[10px] ${showDiff ? "bg-orange-700/60 text-orange-200" : "bg-[#2a2a4a] text-gray-400 hover:bg-[#3a3a5a]"}`}
+              className={`px-1 py-0.5 rounded text-[10px] ${showDiff ? "bg-orange-700/60 text-status-warn" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
               title="Toggle diff view"
             >
               Diff
             </button>
             <button
               onClick={() => { setSnapshot(null); setShowDiff(false); }}
-              className="px-1 py-0.5 bg-[#2a2a4a] text-gray-400 rounded text-[10px] hover:bg-[#3a3a5a]"
+              className="px-1 py-0.5 bg-retro-grid/30 text-text-muted rounded text-[10px] hover:bg-retro-grid/50"
               title="Clear snapshot"
             >
               ×
@@ -561,7 +561,7 @@ export default function MemoryPanel() {
         {/* Inspector toggle */}
         <button
           onClick={() => setShowInspector((s) => !s)}
-          className={`w-5 h-5 flex items-center justify-center rounded ${showInspector ? "bg-[#4a6a8a] text-white" : "bg-[#2a2a4a] text-gray-400 hover:bg-[#3a3a5a]"}`}
+          className={`w-5 h-5 flex items-center justify-center rounded ${showInspector ? "bg-retro-cyan/30 text-white" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
           title="Toggle value inspector"
         >
           <InspectIcon />
@@ -570,7 +570,7 @@ export default function MemoryPanel() {
 
       {/* Region indicator */}
       {currentRegionLabel && (
-        <div className="px-2 py-0.5 text-[9px] text-gray-500 bg-[#0e0e20] border-b border-[#2a2a4a] shrink-0">
+        <div className="px-2 py-0.5 text-[9px] text-text-muted bg-retro-navy/30 border-b border-retro-grid/50 shrink-0">
           {currentRegionLabel}
         </div>
       )}
@@ -602,26 +602,26 @@ export default function MemoryPanel() {
                 })();
 
                 const hexClass = hasBp
-                  ? "bg-red-900/40 text-red-300"
+                  ? "bg-red-900/40 text-status-error"
                   : isPC
-                  ? "bg-yellow-900/30 text-yellow-200"
+                  ? "bg-status-warn/15 text-status-warn"
                   : isDiffed
-                  ? "bg-orange-900/40 text-orange-300"
+                  ? "bg-orange-900/40 text-status-warn"
                   : isSelected
-                  ? "bg-blue-900/30 text-blue-200"
+                  ? "bg-status-info/15 text-status-info"
                   : isHovered
-                  ? "bg-[#2a2a4a] text-gray-200"
-                  : "text-gray-300 hover:bg-[#2a2a4a]";
+                  ? "bg-retro-grid/30 text-text-primary"
+                  : "text-text-secondary hover:bg-retro-grid/30";
 
                 const asciiClass = hasBp
-                  ? "text-red-300"
+                  ? "text-status-error"
                   : isPC
-                  ? "text-yellow-200"
+                  ? "text-status-warn"
                   : isSelected
-                  ? "text-blue-200 bg-blue-900/30"
+                  ? "text-status-info bg-status-info/15"
                   : isHovered
-                  ? "text-gray-200 bg-[#2a2a4a]"
-                  : "text-gray-600 hover:text-gray-300 hover:bg-[#2a2a4a]";
+                  ? "text-text-primary bg-retro-grid/30"
+                  : "text-text-muted hover:text-text-secondary hover:bg-retro-grid/30";
 
                 byteElements.push(
                   isEditing ? (
@@ -650,7 +650,7 @@ export default function MemoryPanel() {
                         }
                       }}
                       onBlur={() => { if (!isCommittingRef.current) commitEdit(false); }}
-                      className="bg-blue-900/60 text-blue-200 border border-blue-500/50 rounded-sm text-[10px] font-mono w-[2.4em] text-center outline-none px-0 py-0 leading-4"
+                      className="bg-blue-900/60 text-status-info border border-retro-cyan/50 rounded-sm text-[10px] font-mono w-[2.4em] text-center outline-none px-0 py-0 leading-4"
                       style={{ height: "1em", lineHeight: "1em" }}
                     />
                   ) : (
@@ -669,7 +669,7 @@ export default function MemoryPanel() {
                 );
                 if (col < BYTES_PER_ROW - 1) {
                   byteElements.push(
-                    <span key={`s${col}`} className={col === 7 ? "text-gray-300 px-px" : "text-gray-300"}>
+                    <span key={`s${col}`} className={col === 7 ? "text-text-secondary px-px" : "text-text-secondary"}>
                       {" "}
                     </span>
                   );
@@ -690,14 +690,14 @@ export default function MemoryPanel() {
             }
             return (
               <div key={addr} className="flex gap-1 whitespace-nowrap">
-                <span className="text-blue-400 select-none">{hexAddr(addr)}:</span>
+                <span className="text-status-info select-none">{hexAddr(addr)}:</span>
                 <span className="flex">{byteElements}</span>
                 <span className="ml-1 select-none">{asciiElements}</span>
               </div>
             );
           })
         ) : (
-          <div className="text-gray-500 italic text-xs pt-2">
+          <div className="text-text-muted italic text-xs pt-2">
             No memory data — pause the emulator to inspect memory
           </div>
         )}
@@ -711,14 +711,14 @@ export default function MemoryPanel() {
         const b = memoryData[offset];
         const charDisplay = b >= 0x20 && b < 0x7f ? `'${String.fromCharCode(b)}'` : "n/a";
         return (
-          <div className="border-t border-[#2a2a4a] px-2 py-1 shrink-0">
-            <div className="text-[10px] font-semibold text-gray-400 uppercase mb-0.5 flex items-center gap-2">
+          <div className="border-t border-retro-grid/50 px-2 py-1 shrink-0">
+            <div className="text-[10px] font-semibold text-text-muted uppercase mb-0.5 flex items-center gap-2">
               <span>${hexAddr(selectedAddress)}</span>
-              <span className="text-gray-600 font-normal">char: {charDisplay}</span>
+              <span className="text-text-muted font-normal">char: {charDisplay}</span>
             </div>
             <table className="text-[10px] font-mono w-full">
               <thead>
-                <tr className="text-gray-500">
+                <tr className="text-text-muted">
                   <th className="text-left font-normal pr-2">Type</th>
                   <th className="text-left font-normal pr-2">Unsigned</th>
                   <th className="text-left font-normal pr-2">Signed</th>
@@ -727,11 +727,11 @@ export default function MemoryPanel() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.label} className="text-gray-300">
-                    <td className="pr-2 text-gray-500">{r.label}</td>
+                  <tr key={r.label} className="text-text-secondary">
+                    <td className="pr-2 text-text-muted">{r.label}</td>
                     <td className="pr-2">{r.unsigned}</td>
                     <td className="pr-2">{r.signed}</td>
-                    <td className="text-gray-500">{r.ascii ?? ""}</td>
+                    <td className="text-text-muted">{r.ascii ?? ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -742,8 +742,8 @@ export default function MemoryPanel() {
 
       {/* Condition edit inline */}
       {conditionEditAddress !== null && (
-        <div className="px-2 py-1 bg-[#1a1a2e] border-t border-[#2a2a4a] shrink-0">
-          <div className="text-[10px] text-gray-400 mb-1">
+        <div className="px-2 py-1 bg-retro-navy/50 border-t border-retro-grid/50 shrink-0">
+          <div className="text-[10px] text-text-muted mb-1">
             Breakpoint condition at ${hexAddr(conditionEditAddress)}:
           </div>
           <div className="flex gap-1">
@@ -757,17 +757,17 @@ export default function MemoryPanel() {
                 if (e.key === "Escape") setConditionEditAddress(null);
               }}
               placeholder="e.g. A == 0xFF"
-              className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-1.5 py-0.5 text-xs flex-1 font-mono"
+              className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1.5 py-0.5 text-xs flex-1 font-mono"
             />
             <button
               onClick={handleConditionSubmit}
-              className="px-2 py-0.5 bg-[#3a5a7a] text-gray-200 rounded text-xs hover:bg-[#4a6a8a]"
+              className="px-2 py-0.5 bg-retro-cyan/20 text-text-primary rounded text-xs hover:bg-retro-cyan/30"
             >
               Set
             </button>
             <button
               onClick={() => setConditionEditAddress(null)}
-              className="px-2 py-0.5 bg-[#3a3a5a] text-gray-300 rounded text-xs hover:bg-[#4a4a6a]"
+              className="px-2 py-0.5 bg-retro-grid/50 text-text-secondary rounded text-xs hover:bg-retro-grid"
             >
               Cancel
             </button>
@@ -779,19 +779,19 @@ export default function MemoryPanel() {
       {contextMenu && (
         <div
           ref={contextMenuRef}
-          className="fixed bg-[#1a1a2e] border border-[#2a2a4a] rounded shadow-xl py-1 z-50"
+          className="fixed bg-retro-navy/50 border border-retro-grid/50 rounded shadow-xl py-1 z-50"
           style={{ left: contextMenu.x, top: contextMenu.y, minWidth: 180 }}
         >
           <button
             onClick={handleMenuEditValue}
-            className="w-full text-left px-3 py-1.5 text-xs text-gray-200 hover:bg-[#2a2a4a]"
+            className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-retro-grid/30"
           >
             Edit Value...
           </button>
-          <div className="border-t border-[#2a2a4a] my-0.5" />
+          <div className="border-t border-retro-grid/50 my-0.5" />
           <button
             onClick={handleMenuToggleBreakpoint}
-            className="w-full text-left px-3 py-1.5 text-xs text-gray-200 hover:bg-[#2a2a4a]"
+            className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-retro-grid/30"
           >
             {breakpointAddresses.has(contextMenu.address)
               ? "Remove Breakpoint"
@@ -800,7 +800,7 @@ export default function MemoryPanel() {
           {breakpointAddresses.has(contextMenu.address) && (
             <button
               onClick={handleMenuEditCondition}
-              className="w-full text-left px-3 py-1.5 text-xs text-gray-200 hover:bg-[#2a2a4a]"
+              className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-retro-grid/30"
             >
               Edit Breakpoint Condition...
             </button>
