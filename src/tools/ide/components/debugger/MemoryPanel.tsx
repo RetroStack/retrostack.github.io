@@ -543,7 +543,7 @@ export default function MemoryPanel() {
           <>
             <button
               onClick={() => setShowDiff(!showDiff)}
-              className={`px-1 py-0.5 rounded text-[10px] ${showDiff ? "bg-orange-700/60 text-status-warn" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
+              className={`px-1 py-0.5 rounded text-[10px] ${showDiff ? "bg-status-warn/25 text-status-warn" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"}`}
               title="Toggle diff view"
             >
               Diff
@@ -602,11 +602,11 @@ export default function MemoryPanel() {
                 })();
 
                 const hexClass = hasBp
-                  ? "bg-red-900/40 text-status-error"
+                  ? "bg-status-error/20 text-status-error"
                   : isPC
                   ? "bg-status-warn/15 text-status-warn"
                   : isDiffed
-                  ? "bg-orange-900/40 text-status-warn"
+                  ? "bg-status-warn/20 text-status-warn"
                   : isSelected
                   ? "bg-status-info/15 text-status-info"
                   : isHovered
@@ -650,7 +650,7 @@ export default function MemoryPanel() {
                         }
                       }}
                       onBlur={() => { if (!isCommittingRef.current) commitEdit(false); }}
-                      className="bg-blue-900/60 text-status-info border border-retro-cyan/50 rounded-sm text-[10px] font-mono w-[2.4em] text-center outline-none px-0 py-0 leading-4"
+                      className="bg-status-info/25 text-status-info border border-retro-cyan/50 rounded-sm text-[10px] font-mono w-[2.4em] text-center outline-none px-0 py-0 leading-4"
                       style={{ height: "1em", lineHeight: "1em" }}
                     />
                   ) : (

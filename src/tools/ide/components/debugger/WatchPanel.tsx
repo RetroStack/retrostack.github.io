@@ -22,28 +22,28 @@ function WatchRow({ entry, onRemove }: { entry: WatchEntry; onRemove: (id: strin
   }, [flash, entry.value]);
 
   return (
-    <div className="flex items-center gap-1 px-2 py-0.5 hover:bg-white/5 group text-xs font-mono">
-      <span className="text-blue-400 w-16 truncate shrink-0" title={entry.label}>
+    <div className="flex items-center gap-1 px-2 py-0.5 hover:bg-retro-purple/20 group text-xs font-mono">
+      <span className="text-status-info w-16 truncate shrink-0" title={entry.label}>
         {entry.label}
       </span>
-      <span className="text-gray-500 w-20 truncate shrink-0" title={entry.expr}>
+      <span className="text-text-muted w-20 truncate shrink-0" title={entry.expr}>
         {entry.expr !== entry.label ? entry.expr : ""}
       </span>
       <span
         className={`flex-1 text-right ${
-          flash ? "text-green-400" : "text-yellow-300"
+          flash ? "text-status-ok" : "text-status-warn"
         } transition-colors duration-300`}
       >
         {entry.value || "—"}
       </span>
       {entry.prevValue && entry.prevValue !== entry.value && (
-        <span className="text-gray-600 text-[10px] w-12 text-right shrink-0" title="Previous">
+        <span className="text-text-muted text-[10px] w-12 text-right shrink-0" title="Previous">
           {entry.prevValue}
         </span>
       )}
       <button
         onClick={() => onRemove(entry.id)}
-        className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-400 ml-1 shrink-0"
+        className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-status-error ml-1 shrink-0"
         title="Remove"
       >
         ×
@@ -68,16 +68,16 @@ export default function WatchPanel() {
   }, [input, addWatch]);
 
   return (
-    <div className="h-full flex flex-col bg-[#1a1a2e] overflow-hidden">
+    <div className="h-full flex flex-col bg-retro-navy/50 overflow-hidden">
       {/* Watch list */}
       <div className="flex-1 overflow-y-auto">
         {watchExpressions.length === 0 && (
-          <div className="px-3 py-4 text-xs text-gray-500 italic">
-            Add watch expressions like <code className="text-gray-400">A</code>,{" "}
-            <code className="text-gray-400">$4000</code>,{" "}
-            <code className="text-gray-400">(HL)</code>,{" "}
-            <code className="text-gray-400">w$4000</code>,{" "}
-            <code className="text-gray-400">$4000-$400F</code>
+          <div className="px-3 py-4 text-xs text-text-muted italic">
+            Add watch expressions like <code className="text-text-muted">A</code>,{" "}
+            <code className="text-text-muted">$4000</code>,{" "}
+            <code className="text-text-muted">(HL)</code>,{" "}
+            <code className="text-text-muted">w$4000</code>,{" "}
+            <code className="text-text-muted">$4000-$400F</code>
           </div>
         )}
         {watchExpressions.map((entry) => (
@@ -86,7 +86,7 @@ export default function WatchPanel() {
       </div>
 
       {/* Add input */}
-      <div className="flex items-center gap-1 px-2 py-1 border-t border-[#2a2a4a]">
+      <div className="flex items-center gap-1 px-2 py-1 border-t border-retro-grid/50">
         <input
           ref={inputRef}
           value={input}
@@ -95,11 +95,11 @@ export default function WatchPanel() {
             if (e.key === "Enter") handleAdd();
           }}
           placeholder="Expression..."
-          className="flex-1 bg-[#0a0a1a] text-gray-200 text-xs font-mono px-2 py-1 rounded border border-[#3a3a5a] outline-none focus:border-blue-500"
+          className="flex-1 bg-retro-dark text-text-primary text-xs font-mono px-2 py-1 rounded border border-retro-grid/50 outline-none focus:border-retro-cyan"
         />
         <button
           onClick={handleAdd}
-          className="px-2 py-1 text-xs bg-[#2a2a4a] text-gray-300 rounded border border-[#3a3a5a] hover:bg-[#3a3a5a]"
+          className="px-2 py-1 text-xs bg-retro-grid/30 text-text-secondary rounded border border-retro-grid/50 hover:bg-retro-grid/50"
         >
           Add
         </button>

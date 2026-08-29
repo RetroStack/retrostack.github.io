@@ -51,11 +51,11 @@ export default function ProfilerPanel() {
 
   if (!executionLogEnabled) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-500 text-xs">
+      <div className="flex flex-col items-center justify-center h-full gap-3 text-text-muted text-xs">
         <p>Enable execution logging to use the profiler</p>
         <button
           onClick={() => setExecutionLogEnabled(true)}
-          className="px-3 py-1.5 bg-[#3a5a7a] text-gray-200 rounded text-xs hover:bg-[#4a6a8a]"
+          className="px-3 py-1.5 bg-retro-cyan/20 text-text-primary rounded text-xs hover:bg-retro-cyan/30"
         >
           Enable
         </button>
@@ -65,7 +65,7 @@ export default function ProfilerPanel() {
 
   if (executionLog.length === 0) {
     return (
-      <div className="p-3 text-xs text-gray-500 italic">
+      <div className="p-3 text-xs text-text-muted italic">
         Run or step to collect profiling data
       </div>
     );
@@ -76,8 +76,8 @@ export default function ProfilerPanel() {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="flex items-center gap-2 px-2 py-1 border-b border-[#2a2a4a] shrink-0 text-[10px]">
-        <span className="text-gray-400">Top</span>
+      <div className="flex items-center gap-2 px-2 py-1 border-b border-retro-grid/50 shrink-0 text-[10px]">
+        <span className="text-text-muted">Top</span>
         <SingleSelectDropdown
           value={topN}
           onChange={setTopN}
@@ -86,9 +86,9 @@ export default function ProfilerPanel() {
           ariaLabel="How many addresses to show"
           className="w-20"
         />
-        <span className="text-gray-400">hottest addresses</span>
+        <span className="text-text-muted">hottest addresses</span>
         <div className="flex-1" />
-        <span className="text-gray-500">{profile.totalCycles} total cycles</span>
+        <span className="text-text-muted">{profile.totalCycles} total cycles</span>
       </div>
 
       {/* Profile entries */}
@@ -97,23 +97,23 @@ export default function ProfilerPanel() {
           const pct = profile.totalCycles > 0 ? (entry.cycles / profile.totalCycles) * 100 : 0;
           const barWidth = (entry.cycles / maxCycles) * 100;
           return (
-            <div key={entry.address} className="flex items-center gap-1 py-0.5 font-mono text-[10px] group hover:bg-[#2a2a4a] rounded px-1">
+            <div key={entry.address} className="flex items-center gap-1 py-0.5 font-mono text-[10px] group hover:bg-retro-grid/30 rounded px-1">
               {/* Address */}
-              <span className="text-blue-400 w-10 shrink-0 text-right">{hexWord(entry.address)}</span>
+              <span className="text-status-info w-10 shrink-0 text-right">{hexWord(entry.address)}</span>
               {/* Instruction */}
-              <span className="text-cyan-300 w-8 shrink-0">{entry.mnemonic}</span>
-              <span className="text-gray-400 w-16 shrink-0 truncate">{entry.operands}</span>
+              <span className="text-retro-cyan w-8 shrink-0">{entry.mnemonic}</span>
+              <span className="text-text-muted w-16 shrink-0 truncate">{entry.operands}</span>
               {/* Bar */}
-              <div className="flex-1 h-2 bg-[#1a1a2e] rounded overflow-hidden">
+              <div className="flex-1 h-2 bg-retro-navy/50 rounded overflow-hidden">
                 <div
-                  className="h-full bg-orange-500/60 rounded"
+                  className="h-full bg-status-warn/60 rounded"
                   style={{ width: `${barWidth}%` }}
                 />
               </div>
               {/* Stats */}
-              <span className="text-yellow-300 w-12 text-right shrink-0">{entry.cycles}</span>
-              <span className="text-gray-500 w-10 text-right shrink-0">{pct.toFixed(1)}%</span>
-              <span className="text-gray-600 w-8 text-right shrink-0">×{entry.count}</span>
+              <span className="text-status-warn w-12 text-right shrink-0">{entry.cycles}</span>
+              <span className="text-text-muted w-10 text-right shrink-0">{pct.toFixed(1)}%</span>
+              <span className="text-text-muted w-8 text-right shrink-0">×{entry.count}</span>
             </div>
           );
         })}

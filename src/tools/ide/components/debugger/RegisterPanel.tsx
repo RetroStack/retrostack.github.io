@@ -43,7 +43,7 @@ function RegisterEntry({ name, value, prevValue, color }: { name: string; value:
             if (e.key === "Escape") setEditing(false);
           }}
           onBlur={handleSubmit}
-          className="w-12 bg-[#0a0a1a] border border-blue-500 rounded px-1 text-yellow-300 font-mono text-xs outline-none"
+          className="w-12 bg-retro-dark border border-retro-cyan rounded px-1 text-status-warn font-mono text-xs outline-none"
         />
       </div>
     );
@@ -53,14 +53,14 @@ function RegisterEntry({ name, value, prevValue, color }: { name: string; value:
     <div>
       {name}:{" "}
       <span
-        className={`${changed ? "text-orange-300" : color} cursor-pointer hover:underline`}
+        className={`${changed ? "text-status-warn" : color} cursor-pointer hover:underline`}
         onClick={handleClick}
         title={changed ? `Changed from ${prevValue}` : "Click to edit"}
       >
         {value}
       </span>
       {changed && (
-        <span className="text-gray-600 text-[9px] ml-0.5" title={`was ${prevValue}`}>
+        <span className="text-text-muted text-[9px] ml-0.5" title={`was ${prevValue}`}>
           {"\u2190"}{prevValue}
         </span>
       )}
@@ -72,14 +72,14 @@ function RegisterGroup({ group, prevGroup }: { group: RegisterDisplayGroup; prev
   const prevMap = new Map(prevGroup?.entries.map((e) => [e.name, e.value]) ?? []);
   return (
     <div className="mb-1.5">
-      <div className="text-[10px] text-gray-500 uppercase mb-0.5">{group.label}</div>
+      <div className="text-[10px] text-text-muted uppercase mb-0.5">{group.label}</div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs font-mono">
         {group.entries.map((entry) => {
           const color =
-            entry.name === "PC" ? "text-green-300" :
-            entry.name === "SP" ? "text-blue-300" :
-            entry.width === "byte" && group.label === "Flags" ? "text-gray-400" :
-            "text-yellow-300";
+            entry.name === "PC" ? "text-status-ok" :
+            entry.name === "SP" ? "text-status-info" :
+            entry.width === "byte" && group.label === "Flags" ? "text-text-muted" :
+            "text-status-warn";
           return (
             <RegisterEntry
               key={entry.name}
@@ -119,7 +119,7 @@ export default function RegisterPanel() {
         ))
       ) : (
         Object.keys(cpuState).length === 0 && (
-          <div className="text-xs text-gray-500 italic">No CPU loaded</div>
+          <div className="text-xs text-text-muted italic">No CPU loaded</div>
         )
       )}
     </div>

@@ -72,23 +72,23 @@ export default function DisassemblyPanel() {
   return (
     <div className="h-full flex flex-col">
       {/* Go-to-address bar */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-[#2a2a4a] shrink-0">
+      <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0">
         <input
           value={gotoInput}
           onChange={(e) => setGotoInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleGoto(); }}
           placeholder="Go to address..."
-          className="flex-1 bg-[#0a0a1a] text-gray-200 text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#3a3a5a] outline-none focus:border-blue-500"
+          className="flex-1 bg-retro-dark text-text-primary text-[10px] font-mono px-1.5 py-0.5 rounded border border-retro-grid/50 outline-none focus:border-retro-cyan"
         />
         <button
           onClick={handleGoto}
-          className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] text-gray-300 rounded hover:bg-[#3a3a5a]"
+          className="px-1.5 py-0.5 text-[10px] bg-retro-grid/30 text-text-secondary rounded hover:bg-retro-grid/50"
         >
           Go
         </button>
         <button
           onClick={handleGotoPC}
-          className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] text-gray-300 rounded hover:bg-[#3a3a5a]"
+          className="px-1.5 py-0.5 text-[10px] bg-retro-grid/30 text-text-secondary rounded hover:bg-retro-grid/50"
           title="Jump to current PC"
         >
           PC
@@ -97,7 +97,7 @@ export default function DisassemblyPanel() {
 
       {disassembly.length === 0 ? (
         <div className="p-2">
-          <div className="text-xs text-gray-500 italic">Run or step to see disassembly</div>
+          <div className="text-xs text-text-muted italic">Run or step to see disassembly</div>
         </div>
       ) : (
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto font-mono text-[10px] leading-4 p-2">
@@ -107,42 +107,42 @@ export default function DisassemblyPanel() {
               data-current-pc={line.isCurrentPC ? "" : undefined}
               className={`flex items-center gap-1 px-1 rounded ${
                 line.isCurrentPC
-                  ? "bg-yellow-900/40 text-yellow-200"
-                  : "text-gray-300 hover:bg-[#2a2a4a]"
+                  ? "bg-status-warn/20 text-status-warn"
+                  : "text-text-secondary hover:bg-retro-grid/30"
               }`}
             >
               {/* Breakpoint indicator */}
               <button
                 onClick={() => toggleBreakpointAtAddress(line.address)}
-                className="w-3 text-center shrink-0 cursor-pointer hover:text-red-400"
+                className="w-3 text-center shrink-0 cursor-pointer hover:text-status-error"
                 title={breakpointAddresses.has(line.address) ? "Remove breakpoint" : "Add breakpoint"}
               >
                 {breakpointAddresses.has(line.address) ? (
-                  <span className="text-red-500">●</span>
+                  <span className="text-status-error">●</span>
                 ) : line.isCurrentPC ? (
-                  <span className="text-yellow-400">▶</span>
+                  <span className="text-status-warn">▶</span>
                 ) : (
-                  <span className="opacity-0 hover:opacity-50 text-red-500">●</span>
+                  <span className="opacity-0 hover:opacity-50 text-status-error">●</span>
                 )}
               </button>
               {/* Address */}
-              <span className="text-blue-400 w-10 text-right shrink-0">
+              <span className="text-status-info w-10 text-right shrink-0">
                 {hexWord(line.address)}
               </span>
               {/* Bytes */}
-              <span className="text-gray-500 w-20 shrink-0">
+              <span className="text-text-muted w-20 shrink-0">
                 {line.bytes.map((b) => hexByte(b)).join(" ")}
               </span>
               {/* Mnemonic */}
-              <span className="text-cyan-300 font-bold w-10 shrink-0">{line.mnemonic}</span>
+              <span className="text-retro-cyan font-bold w-10 shrink-0">{line.mnemonic}</span>
               {/* Operands */}
-              <span className="text-gray-200">{line.operands}</span>
+              <span className="text-text-primary">{line.operands}</span>
               {/* Jump target indicator */}
               {(() => {
                 const target = extractTarget(line.mnemonic, line.operands);
                 if (target === null) return null;
                 if (visibleAddresses.has(target)) {
-                  return <span className="text-gray-600 ml-1">&#x2193;</span>;
+                  return <span className="text-text-muted ml-1">&#x2193;</span>;
                 }
                 return (
                   <button
@@ -150,7 +150,7 @@ export default function DisassemblyPanel() {
                       const send = useActionsStore.getState().send;
                       if (send) send({ type: "getDisassembly", address: target, count: 40 });
                     }}
-                    className="text-gray-600 hover:text-blue-400 ml-1"
+                    className="text-text-muted hover:text-status-info ml-1"
                     title={`Jump to ${hexWord(target)}`}
                   >
                     &#x2192;{hexWord(target)}

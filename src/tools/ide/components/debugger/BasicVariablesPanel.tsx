@@ -16,7 +16,7 @@ export default function BasicVariablesPanel() {
 
   if (!isPaused && variables.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500 text-xs">
+      <div className="h-full flex items-center justify-center text-text-muted text-xs">
         Pause execution to inspect BASIC variables
       </div>
     );
@@ -24,17 +24,17 @@ export default function BasicVariablesPanel() {
 
   if (variables.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500 text-xs italic">
+      <div className="h-full flex items-center justify-center text-text-muted text-xs italic">
         No BASIC variables defined
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-auto bg-[#1a1a2e]">
+    <div className="h-full overflow-auto bg-retro-navy/50">
       <table className="w-full text-xs font-mono border-collapse">
-        <thead className="sticky top-0 bg-[#22224a]">
-          <tr className="text-gray-400">
+        <thead className="sticky top-0 bg-retro-purple/30">
+          <tr className="text-text-muted">
             <th className="text-left px-2 py-1 font-medium">Name</th>
             <th className="text-left px-2 py-1 font-medium">Type</th>
             <th className="text-left px-2 py-1 font-medium">Value</th>
@@ -45,20 +45,20 @@ export default function BasicVariablesPanel() {
           {variables.map((v, i) => (
             <tr
               key={i}
-              className="hover:bg-white/5 border-t border-gray-800/50"
+              className="hover:bg-retro-purple/20 border-t border-retro-grid/30"
             >
-              <td className="px-2 py-0.5 text-blue-300 font-medium">
+              <td className="px-2 py-0.5 text-status-info font-medium">
                 {v.name}
               </td>
-              <td className="px-2 py-0.5 text-gray-500">
+              <td className="px-2 py-0.5 text-text-muted">
                 {v.type}
               </td>
-              <td className="px-2 py-0.5 text-gray-200">
+              <td className="px-2 py-0.5 text-text-primary">
                 {typeof v.value === "number"
                   ? formatNumber(v.value)
                   : v.value}
               </td>
-              <td className="px-2 py-0.5 text-right text-gray-600">
+              <td className="px-2 py-0.5 text-right text-text-muted">
                 {hexWord(v.address)}
               </td>
             </tr>

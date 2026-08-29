@@ -45,9 +45,9 @@ export default function BasicDebugPanel() {
   );
 
   return (
-    <div className="h-full overflow-auto bg-[#1a1a2e] text-xs font-mono">
+    <div className="h-full overflow-auto bg-retro-navy/50 text-xs font-mono">
       {parsedLines.length === 0 ? (
-        <div className="p-3 text-gray-500 italic">No BASIC source loaded</div>
+        <div className="p-3 text-text-muted italic">No BASIC source loaded</div>
       ) : (
         <table className="w-full border-collapse">
           <tbody>
@@ -57,7 +57,7 @@ export default function BasicDebugPanel() {
               return (
                 <tr
                   key={idx}
-                  className={`${isCurrent ? "bg-yellow-900/40" : "hover:bg-white/5"}`}
+                  className={`${isCurrent ? "bg-status-warn/20" : "hover:bg-retro-purple/20"}`}
                 >
                   {/* Breakpoint gutter */}
                   <td
@@ -67,19 +67,19 @@ export default function BasicDebugPanel() {
                     }}
                   >
                     {hasBp ? (
-                      <span className="text-red-500">●</span>
+                      <span className="text-status-error">●</span>
                     ) : isCurrent ? (
-                      <span className="text-yellow-400">▶</span>
+                      <span className="text-status-warn">▶</span>
                     ) : null}
                   </td>
                   {/* Line number */}
-                  <td className="w-12 text-right pr-2 text-gray-500 select-none">
+                  <td className="w-12 text-right pr-2 text-text-muted select-none">
                     {line.lineNum ?? ""}
                   </td>
                   {/* Source text */}
                   <td
                     className={`pl-2 pr-3 whitespace-pre ${
-                      isCurrent ? "text-yellow-200" : "text-gray-300"
+                      isCurrent ? "text-status-warn" : "text-text-secondary"
                     }`}
                   >
                     {line.text}

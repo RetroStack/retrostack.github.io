@@ -63,7 +63,7 @@ export default function CallStackPanel() {
   }
 
   if (frames.length === 0) {
-    return <div className="p-2 text-xs text-gray-500 italic">No call stack data</div>;
+    return <div className="p-2 text-xs text-text-muted italic">No call stack data</div>;
   }
 
   return (
@@ -72,12 +72,12 @@ export default function CallStackPanel() {
         <div
           key={i}
           className={`flex items-center gap-2 py-0.5 px-1 rounded ${
-            i === 0 ? "bg-yellow-900/30 text-yellow-200" : "text-gray-300 hover:bg-[#2a2a4a]"
+            i === 0 ? "bg-status-warn/15 text-status-warn" : "text-text-secondary hover:bg-retro-grid/30"
           }`}
         >
-          <span className="text-gray-500 w-3 text-right shrink-0">{i}</span>
-          <span className="text-blue-400 w-10 shrink-0">{hexWord(frame.address)}</span>
-          <span className="text-cyan-300 flex-1 truncate">{frame.label}</span>
+          <span className="text-text-muted w-3 text-right shrink-0">{i}</span>
+          <span className="text-status-info w-10 shrink-0">{hexWord(frame.address)}</span>
+          <span className="text-retro-cyan flex-1 truncate">{frame.label}</span>
         </div>
       ))}
     </div>

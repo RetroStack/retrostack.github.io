@@ -74,11 +74,11 @@ export default function BreakpointsPanel() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           placeholder="Address (hex)"
-          className="flex-1 bg-[#0a0a1a] border border-[#2a2a4a] rounded px-1.5 py-0.5 text-[10px] font-mono text-gray-200 placeholder-gray-600 focus:outline-none focus:border-blue-500"
+          className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
         />
         <button
           onClick={handleAdd}
-          className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300 rounded"
+          className="px-1.5 py-0.5 text-[10px] bg-retro-grid/30 hover:bg-retro-grid/50 text-text-secondary rounded"
         >
           Add
         </button>
@@ -90,7 +90,7 @@ export default function BreakpointsPanel() {
           {breakpoints.map((bp) => (
             <div
               key={bp.id}
-              className="flex items-center gap-1 px-1 rounded hover:bg-[#2a2a4a] group"
+              className="flex items-center gap-1 px-1 rounded hover:bg-retro-grid/30 group"
             >
               {/* Enable/disable toggle */}
               <button
@@ -105,21 +105,21 @@ export default function BreakpointsPanel() {
                 className="w-4 h-4 flex items-center justify-center shrink-0"
                 title={bp.enabled ? "Disable" : "Enable"}
               >
-                <BreakpointDotIcon fill={bp.enabled ? "#ef4444" : "#4b5563"} />
+                <BreakpointDotIcon fill={bp.enabled ? "var(--status-error)" : "var(--text-muted)"} />
               </button>
 
               {/* Address */}
-              <span className="text-blue-400 w-10 shrink-0">
+              <span className="text-status-info w-10 shrink-0">
                 {bp.address >= 0
                   ? hexWord(bp.address)
                   : "----"}
               </span>
 
               {/* Source info */}
-              <span className="text-gray-500 flex-1 truncate">
+              <span className="text-text-muted flex-1 truncate">
                 {bp.line !== undefined ? `L${bp.line}` : "addr"}
                 {bp.condition && (
-                  <span className="text-yellow-600 ml-1" title={bp.condition}>
+                  <span className="text-status-warn ml-1" title={bp.condition}>
                     {" "}if {bp.condition}
                   </span>
                 )}
@@ -127,7 +127,7 @@ export default function BreakpointsPanel() {
 
               {/* Hit count */}
               {(bp.hitCount ?? 0) > 0 && (
-                <span className="text-[9px] text-gray-500 bg-[#2a2a4a] px-1 rounded shrink-0" title="Hit count">
+                <span className="text-[9px] text-text-muted bg-retro-grid/30 px-1 rounded shrink-0" title="Hit count">
                   {bp.hitCount}
                 </span>
               )}
@@ -138,7 +138,7 @@ export default function BreakpointsPanel() {
                   setEditingId(editingId === bp.id ? null : bp.id);
                   setConditionInput(bp.condition ?? "");
                 }}
-                className="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-gray-300 opacity-0 group-hover:opacity-100 rounded hover:bg-white/10"
+                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text-secondary opacity-0 group-hover:opacity-100 rounded hover:bg-retro-purple/30"
                 title="Edit condition"
               >
                 <PencilIcon />
@@ -147,7 +147,7 @@ export default function BreakpointsPanel() {
               {/* Remove */}
               <button
                 onClick={() => handleRemove(bp)}
-                className="w-5 h-5 flex items-center justify-center text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 rounded hover:bg-white/10"
+                className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 rounded hover:bg-retro-purple/30"
                 title="Remove"
               >
                 <CloseIcon />
@@ -170,7 +170,7 @@ export default function BreakpointsPanel() {
                   if (e.key === "Escape") setEditingId(null);
                 }}
                 placeholder="Condition (e.g. A==0)"
-                className="flex-1 bg-[#0a0a1a] border border-[#2a2a4a] rounded px-1.5 py-0.5 text-[10px] font-mono text-gray-200 placeholder-gray-600 focus:outline-none focus:border-yellow-500"
+                className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-status-warn/50"
                 autoFocus
               />
               <button
@@ -178,7 +178,7 @@ export default function BreakpointsPanel() {
                   const bp = breakpoints.find((b) => b.id === editingId);
                   if (bp) handleConditionSave(bp);
                 }}
-                className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300 rounded"
+                className="px-1.5 py-0.5 text-[10px] bg-retro-grid/30 hover:bg-retro-grid/50 text-text-secondary rounded"
               >
                 OK
               </button>
@@ -186,11 +186,11 @@ export default function BreakpointsPanel() {
           )}
         </div>
       ) : (
-        <div className="text-xs text-gray-500 italic">No breakpoints</div>
+        <div className="text-xs text-text-muted italic">No breakpoints</div>
       )}
       {/* Memory Watchpoints */}
-      <div className="mt-3 pt-2 border-t border-[#2a2a4a]">
-        <div className="text-[10px] text-gray-500 uppercase mb-1">Memory Watchpoints</div>
+      <div className="mt-3 pt-2 border-t border-retro-grid/50">
+        <div className="text-[10px] text-text-muted uppercase mb-1">Memory Watchpoints</div>
         <WatchpointSection />
       </div>
     </div>
@@ -224,7 +224,7 @@ function WatchpointSection() {
           onChange={(e) => setWpInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleAddWatchpoint()}
           placeholder="Address"
-          className="flex-1 bg-[#0a0a1a] border border-[#2a2a4a] rounded px-1.5 py-0.5 text-[10px] font-mono text-gray-200 placeholder-gray-600 focus:outline-none focus:border-blue-500"
+          className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
         />
         <SingleSelectDropdown
           value={wpType}
@@ -236,7 +236,7 @@ function WatchpointSection() {
         />
         <button
           onClick={handleAddWatchpoint}
-          className="px-1.5 py-0.5 text-[10px] bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300 rounded"
+          className="px-1.5 py-0.5 text-[10px] bg-retro-grid/30 hover:bg-retro-grid/50 text-text-secondary rounded"
         >
           Add
         </button>
@@ -244,13 +244,13 @@ function WatchpointSection() {
       {watchpoints.length > 0 ? (
         <div className="font-mono text-[10px] space-y-px">
           {watchpoints.map((wp) => (
-            <div key={wp.id} className="flex items-center gap-1 px-1 rounded hover:bg-[#2a2a4a] group">
-              <span className="text-orange-400 w-1.5">&#9679;</span>
-              <span className="text-blue-400 w-10">{hexWord(wp.address)}</span>
-              <span className="text-gray-500 flex-1">{wp.type}</span>
+            <div key={wp.id} className="flex items-center gap-1 px-1 rounded hover:bg-retro-grid/30 group">
+              <span className="text-status-warn w-1.5">&#9679;</span>
+              <span className="text-status-info w-10">{hexWord(wp.address)}</span>
+              <span className="text-text-muted flex-1">{wp.type}</span>
               <button
                 onClick={() => handleRemove(wp.id)}
-                className="text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100"
+                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
               >
                 <CloseIcon />
               </button>
@@ -258,7 +258,7 @@ function WatchpointSection() {
           ))}
         </div>
       ) : (
-        <div className="text-[10px] text-gray-600 italic">No watchpoints</div>
+        <div className="text-[10px] text-text-muted italic">No watchpoints</div>
       )}
     </>
   );
