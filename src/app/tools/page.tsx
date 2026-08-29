@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { PlaceholderPage } from "@/core/components/PlaceholderPage";
-import { NAV_ITEMS } from "@/core/lib/constants";
+import { NAV_ITEMS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
 
 export const metadata: Metadata = {
   title: "Tools - RetroStack",
@@ -16,6 +16,7 @@ const enabledSubPages =
       label: child.label,
       href: child.href,
       description: child.description,
+      group: child.group,
     })) ?? [];
 
 export default function ToolsPage() {
@@ -26,6 +27,8 @@ export default function ToolsPage() {
       backLink="/"
       backLabel="Back to Home"
       subPages={enabledSubPages}
+      groupOrder={TOOL_GROUP_ORDER}
+      groupLabels={TOOL_GROUP_LABELS}
       icon={
         <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path

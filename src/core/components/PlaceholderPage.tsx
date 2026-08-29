@@ -6,7 +6,8 @@
  * - Optional icon
  * - Page title with NeonText styling
  * - Description text
- * - Optional list of enabled sub-page links
+ * - Optional list of enabled sub-page links, flat or grouped into headed
+ *   sections (pass `groupOrder` plus sub-pages carrying a `group`)
  * - Animated "Coming Soon" badge (when no sub-pages)
  * - Back navigation link
  *
@@ -35,6 +36,8 @@ interface SubPageLink {
   label: string;
   href: string;
   description: string;
+  /** Optional grouping key; pair with `groupOrder` to render headed sections. */
+  group?: string;
 }
 
 interface PlaceholderPageProps {
@@ -44,10 +47,46 @@ interface PlaceholderPageProps {
   backLabel: string;
   icon?: React.ReactNode;
   subPages?: SubPageLink[];
+  /**
+   * Group ids in display order. Supplying this - and sub-pages that carry a
+   * `group` - swaps the single flat grid for one headed section per group.
+   * A dozen undifferentiated cards gave a reader no way in.
+   */
+  groupOrder?: readonly string[];
+  /** Display label per group id. */
+  groupLabels?: Record<string, string>;
 }
 
-export function PlaceholderPage({ title, description, backLink, backLabel, icon, subPages }: PlaceholderPageProps) {
+export function PlaceholderPage({
+  title,
+  description,
+  backLink,
+  backLabel,
+  icon,
+  subPages,
+  groupOrder,
+  groupLabels,
+}: PlaceholderPageProps) {
   const hasSubPages = subPages && subPages.length > 0;
+
+  // Only the grouped branch is new: the flat branch below is left exactly as it
+  // was, so the eleven other callers - all of them under full-page visual
+  // baselines - render byte-identically.
+  const groups =
+    hasSubPages && groupOrder && subPages.some((page) => page.group !== undefined)
+      ? groupOrder
+          .map((group) => ({ group, items: subPages.filter((page) => page.group === group) }))
+          .filter((section) => section.items.length > 0)
+      : null;
+
+  const renderCard = (page: SubPageLink) => (
+    <Link key={page.href} href={page.href} className="card-retro p-4 sm:p-6 hover-glow-cyan group block text-left">
+      <h3 className="font-ui text-base sm:text-lg text-white mb-2 group-hover:text-retro-cyan transition-colors duration-300">
+        {page.label}
+      </h3>
+      <p className="text-gray-400 text-xs sm:text-sm">{page.description}</p>
+    </Link>
+  );
 
   return (
     <>
@@ -65,24 +104,29 @@ export function PlaceholderPage({ title, description, backLink, backLabel, icon,
           {/* Description */}
           <p className="text-gray-400 max-w-lg mb-8">{description}</p>
 
-          {/* Sub-pages grid or Coming Soon Badge */}
-          {hasSubPages ? (
+          {/* Grouped sections, flat sub-page grid, or Coming Soon Badge */}
+          {groups ? (
+            <div className="w-full max-w-5xl mb-12 space-y-10 sm:space-y-12">
+              {groups.map((section) => (
+                <section key={section.group} className="text-left">
+                  <h2 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-cyan mb-3 sm:mb-4">
+                    {groupLabels?.[section.group] ?? section.group}
+                  </h2>
+                  {/* Fixed columns rather than auto-fit: auto-fit collapses the
+                      empty tracks, which would blow a one-member group up into a
+                      single full-bleed card next to normal ones. */}
+                  <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                    {section.items.map(renderCard)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : hasSubPages ? (
             <div
               className="grid gap-4 sm:gap-6 w-full max-w-2xl mb-12"
               style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(250px, 100%), 1fr))" }}
             >
-              {subPages.map((page) => (
-                <Link
-                  key={page.href}
-                  href={page.href}
-                  className="card-retro p-4 sm:p-6 hover-glow-cyan group block text-left"
-                >
-                  <h3 className="font-ui text-base sm:text-lg text-white mb-2 group-hover:text-retro-cyan transition-colors duration-300">
-                    {page.label}
-                  </h3>
-                  <p className="text-gray-400 text-xs sm:text-sm">{page.description}</p>
-                </Link>
-              ))}
+              {subPages.map(renderCard)}
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-retro-violet/50 bg-retro-purple/20 mb-12">

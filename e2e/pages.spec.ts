@@ -161,8 +161,10 @@ test.describe('Tools Page', () => {
   });
 
   test('page displays heading and description', async ({ page }) => {
-    // Scoped to main: the footer renders a "Tools" column heading too.
-    await expect(page.locator('main').getByRole('heading', { name: /Tools/i })).toBeVisible();
+    // Scoped to main and to the page title: the footer renders a "Tools"
+    // column heading, and the body now carries "ROM Tools" and friends as
+    // group headings.
+    await expect(page.locator('main').getByRole('heading', { level: 1, name: /Tools/i })).toBeVisible();
     await expect(page.getByText(/browser-based development tools/i)).toBeVisible();
   });
 
@@ -170,6 +172,16 @@ test.describe('Tools Page', () => {
     await expect(page.getByRole('link', { name: /Character ROM Editor/i }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Assembly IDE/i }).first()).toBeVisible();
     await expect(page.getByText(/Coming Soon/i)).toHaveCount(0);
+  });
+
+  test('sorts the tools into domain groups', async ({ page }) => {
+    const main = page.locator('main');
+
+    // Five groups, statically expanded: a reader sees every tool without
+    // opening anything.
+    await expect(main.getByRole('heading', { level: 2 })).toHaveCount(5);
+    await expect(main.getByRole('heading', { level: 2, name: 'Assembly & Debugging' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Audio' })).toBeVisible();
   });
 
   test('back to home link works', async ({ page }) => {
@@ -323,7 +335,7 @@ test.describe('Cross-Page Navigation Flow', () => {
     // Navigate to Tools via CTA
     await page.getByRole('link', { name: /Try Our Tools/i }).click();
     await expect(page).toHaveURL(/\/tools\/?$/);
-    await expect(page.locator('main').getByRole('heading', { name: /Tools/i })).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { level: 1, name: /Tools/i })).toBeVisible();
 
     // Open the Character ROM Editor from its tool card
     await page.locator('main').getByRole('link', { name: /Character ROM Editor/i }).first().click();
