@@ -70,10 +70,10 @@ function ZoomControlsComponent({
       style={{
         display: "flex",
         gap: 4,
-        backgroundColor: "#1e293b",
+        backgroundColor: "var(--surface-secondary)",
         borderRadius: 4,
         padding: 4,
-        border: "1px solid #334155",
+        border: "1px solid var(--border-default)",
       }}
     >
       {/* Zoom out button */}
@@ -85,8 +85,8 @@ function ZoomControlsComponent({
           onClick={toggleDropdown}
           style={{
             padding: "4px 8px",
-            backgroundColor: isDropdownOpen ? "#475569" : "#374151",
-            color: "#e2e8f0",
+            backgroundColor: isDropdownOpen ? "var(--border-strong)" : "var(--border-default)",
+            color: "var(--text-primary)",
             border: "none",
             borderRadius: 2,
             cursor: "pointer",
@@ -112,8 +112,8 @@ function ZoomControlsComponent({
               left: "50%",
               transform: "translateX(-50%)",
               marginBottom: 4,
-              backgroundColor: "#1e293b",
-              border: "1px solid #334155",
+              backgroundColor: "var(--surface-secondary)",
+              border: "1px solid var(--border-default)",
               borderRadius: 4,
               overflow: "hidden",
               boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
@@ -131,8 +131,8 @@ function ZoomControlsComponent({
                     display: "block",
                     width: "100%",
                     padding: "6px 16px",
-                    backgroundColor: isActive ? "#3b82f6" : "transparent",
-                    color: isActive ? "#fff" : "#e2e8f0",
+                    backgroundColor: isActive ? "var(--retro-cyan)" : "transparent",
+                    color: isActive ? "var(--text-primary)" : "var(--text-primary)",
                     border: "none",
                     cursor: "pointer",
                     fontSize: 12,
@@ -141,7 +141,7 @@ function ZoomControlsComponent({
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
-                      e.currentTarget.style.backgroundColor = "#374151";
+                      e.currentTarget.style.backgroundColor = "var(--border-default)";
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -190,8 +190,8 @@ function ZoomButton({
       title={title}
       style={{
         padding: "4px 8px",
-        backgroundColor: "#374151",
-        color: "#e2e8f0",
+        backgroundColor: "var(--border-default)",
+        color: "var(--text-primary)",
         border: "none",
         borderRadius: 2,
         cursor: "pointer",

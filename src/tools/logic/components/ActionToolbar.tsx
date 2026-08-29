@@ -13,7 +13,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { useSchematicMode, useSchematicDocument, useSchematicSelection, useSchematicActions } from "@/tools/logic/lib/SchematicContext";
 import { IconButton } from "@/tools/logic/components/shared/IconButton";
-import { ToolbarSeparator } from "@/tools/logic/components/shared/ToolbarSeparator";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 import { ExpandableToolButton } from "@/tools/logic/components/shared/ExpandableToolButton";
 import {
   MultiSelectIcon,
@@ -268,7 +268,7 @@ function ActionToolbarComponent({
         <MultiSelectIcon />
       </IconButton>
 
-      <ToolbarSeparator orientation="horizontal" />
+      <ToolbarSeparator orientation="vertical" />
 
       {/* Add / Quick Add / Duplicate / Delete */}
       <IconButton tooltip="Add Device" onClick={onAddDeviceClick} tooltipPosition="left">
@@ -300,7 +300,7 @@ function ActionToolbarComponent({
         <DeleteIcon />
       </IconButton>
 
-      <ToolbarSeparator orientation="horizontal" />
+      <ToolbarSeparator orientation="vertical" />
 
       {/* Transform - Rotation & Flip (expandable) */}
       <ExpandableToolButton
@@ -341,7 +341,7 @@ function ActionToolbarComponent({
         </IconButton>
       )}
 
-      <ToolbarSeparator orientation="horizontal" />
+      <ToolbarSeparator orientation="vertical" />
 
       {/* Layer Order (expandable) */}
       <ExpandableToolButton
@@ -377,8 +377,8 @@ const toolbarStyles = {
     flexDirection: "column" as const,
     gap: 8,
     padding: 8,
-    backgroundColor: "#1e293b",
-    borderLeft: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderLeft: "1px solid var(--border-default)",
     flexShrink: 0,
   },
 };

@@ -45,8 +45,8 @@ function SchematicToolbarComponent({}: SchematicToolbarProps) {
         justifyContent: "space-between",
         padding: 8,
         gap: 16,
-        backgroundColor: "#0f172a",
-        borderBottom: "1px solid #334155",
+        backgroundColor: "var(--retro-dark)",
+        borderBottom: "1px solid var(--border-default)",
       }}
     >
       {/* Left section: Mode buttons */}
@@ -56,20 +56,20 @@ function SchematicToolbarComponent({}: SchematicToolbarProps) {
           label="Edit"
           isActive={mode === "edit"}
           onClick={handleSetEdit}
-          activeColor="#3b82f6"
+          activeColor="var(--retro-cyan)"
         />
         <ModeButton
           label="Run"
           isActive={mode === "run"}
           onClick={handleSetRun}
-          activeColor="#22c55e"
+          activeColor="var(--status-ok)"
           prefix="▶"
         />
         <ModeButton
           label="Debug"
           isActive={mode === "debug"}
           onClick={handleSetDebug}
-          activeColor="#eab308"
+          activeColor="var(--status-warn)"
           prefix="⏸"
         />
       </div>
@@ -119,8 +119,8 @@ function ModeButton({
       onClick={onClick}
       style={{
         padding: "6px 12px",
-        backgroundColor: isActive ? activeColor : "#374151",
-        color: isActive ? "#fff" : "#9ca3af",
+        backgroundColor: isActive ? activeColor : "var(--border-default)",
+        color: isActive ? "var(--text-primary)" : "#9ca3af",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",
@@ -143,12 +143,12 @@ function ModeButton({
 function getModeColor(mode: ComponentMode): string {
   switch (mode) {
     case "run":
-      return "#22c55e";
+      return "var(--status-ok)";
     case "debug":
-      return "#eab308";
+      return "var(--status-warn)";
     case "edit":
     default:
-      return "#3b82f6";
+      return "var(--retro-cyan)";
   }
 }
 

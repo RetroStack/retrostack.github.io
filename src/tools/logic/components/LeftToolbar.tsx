@@ -11,7 +11,7 @@ import { memo, useCallback } from "react";
 import { useSchematicMode, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import type { BezierDecoration, DecorationType } from "@/tools/logic/lib/types";
 import { IconButton } from "@/tools/logic/components/shared/IconButton";
-import { ToolbarSeparator } from "@/tools/logic/components/shared/ToolbarSeparator";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 import {
   PointerIcon,
   HandIcon,
@@ -96,7 +96,7 @@ function LeftToolbarComponent() {
         <HandIcon />
       </IconButton>
 
-      <ToolbarSeparator orientation="horizontal" />
+      <ToolbarSeparator orientation="vertical" />
 
       {/* Decoration drawing tools */}
       <IconButton
@@ -132,7 +132,7 @@ function LeftToolbarComponent() {
         <EllipseIcon />
       </IconButton>
 
-      <ToolbarSeparator orientation="horizontal" />
+      <ToolbarSeparator orientation="vertical" />
 
       <IconButton
         tooltip="Text"
@@ -162,7 +162,7 @@ function LeftToolbarComponent() {
       {/* Bezier edit mode buttons (only shown when bezier is selected) */}
       {hasBezierSelected && (
         <>
-          <ToolbarSeparator orientation="horizontal" />
+          <ToolbarSeparator orientation="vertical" />
 
           <IconButton
             tooltip="Normal Mode"
@@ -202,8 +202,8 @@ const toolbarStyles = {
     flexDirection: "column" as const,
     gap: 8,
     padding: 8,
-    backgroundColor: "#1e293b",
-    borderRight: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderRight: "1px solid var(--border-default)",
     flexShrink: 0,
   },
 };

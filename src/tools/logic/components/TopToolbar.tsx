@@ -12,7 +12,7 @@ import { formatShortcutHint } from "@/core/hooks/useKeyboardShortcuts";
 import { useSchematicMode } from "@/tools/logic/lib/SchematicContext";
 import { IconButton } from "@/tools/logic/components/shared/IconButton";
 import { ExpandableToolButton } from "@/tools/logic/components/shared/ExpandableToolButton";
-import { ToolbarSeparator } from "@/tools/logic/components/shared/ToolbarSeparator";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 import {
   NewFileIcon,
   LoadFileIcon,
@@ -87,7 +87,7 @@ function TopToolbarComponent({
         />
       </div>
 
-      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSeparator orientation="horizontal" />
 
       {/* Undo / Redo */}
       <div style={toolbarStyles.group}>
@@ -111,7 +111,7 @@ function TopToolbarComponent({
         </IconButton>
       </div>
 
-      <ToolbarSeparator orientation="vertical" />
+      <ToolbarSeparator orientation="horizontal" />
 
       {/* Export */}
       <IconButton tooltip="Export" onClick={onExport} tooltipPosition="bottom">
@@ -149,8 +149,8 @@ const toolbarStyles = {
     alignItems: "center",
     gap: 4,
     padding: "4px 8px",
-    backgroundColor: "#1e293b",
-    borderBottom: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderBottom: "1px solid var(--border-default)",
     flexShrink: 0,
   },
   group: {

@@ -116,15 +116,15 @@ function IconButton({
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: disabled
-            ? "#1e293b"
+            ? "var(--surface-secondary)"
             : destructive
-              ? "#7f1d1d"
-              : "#374151",
+              ? "var(--status-error)"
+              : "var(--border-default)",
           color: disabled
-            ? "#4b5563"
+            ? "var(--border-strong)"
             : destructive
-              ? "#fecaca"
-              : "#e2e8f0",
+              ? "var(--status-error)"
+              : "var(--text-primary)",
           border: "none",
           borderRadius: 6,
           cursor: disabled ? "not-allowed" : "pointer",
@@ -150,8 +150,8 @@ const toolbarStyles = {
     flexDirection: "column" as const,
     gap: 8,
     padding: 8,
-    backgroundColor: "#1e293b",
-    borderLeft: "1px solid #334155",
+    backgroundColor: "var(--surface-secondary)",
+    borderLeft: "1px solid var(--border-default)",
   },
   tooltip: {
     position: "absolute" as const,
@@ -160,13 +160,13 @@ const toolbarStyles = {
     transform: "translateY(-50%)",
     marginRight: 8,
     padding: "6px 10px",
-    backgroundColor: "#0f172a",
-    color: "#e2e8f0",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-primary)",
     fontSize: 12,
     borderRadius: 4,
     whiteSpace: "nowrap" as const,
     boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-    border: "1px solid #334155",
+    border: "1px solid var(--border-default)",
     zIndex: 100,
   },
 };
