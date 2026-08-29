@@ -12,7 +12,8 @@
 .ide-root,
 .ide-root * {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a5a #1a1a2e;
+  /* From the tokens, so the scrollbars follow the theme with the panels. */
+  scrollbar-color: var(--border-strong) var(--surface-secondary);
 }
 
 /* Seven-segment glow effect */

@@ -1,30 +1,42 @@
-/* FlexLayout dark theme overrides */
+/*
+ * FlexLayout theme overrides.
+ *
+ * `flexlayout-react` ships its own stylesheet and paints the dock chrome -
+ * splitters, tab strips, drag outlines, popup menus - from it. That CSS knows
+ * nothing about the site palette, so every rule here restates a colour it had
+ * hard-coded.
+ *
+ * The values are `var()` references rather than literals so the dock follows
+ * the theme like everything else. The file is still named `-dark` because it
+ * overrides the library's dark stylesheet, which `ide.css` imports first as the
+ * base; what it produces is now whichever theme `<html>` carries.
+ */
 
 /* Splitters */
 .flexlayout__splitter {
-  background-color: #2a2a4a !important;
+  background-color: var(--border-default) !important;
 }
 .flexlayout__splitter:hover {
-  background-color: #4a6a8a !important;
+  background-color: var(--retro-cyan) !important;
 }
 .flexlayout__splitter_drag {
-  background-color: #5a8aba !important;
+  background-color: var(--retro-cyan) !important;
 }
 
 /* Tab strip / tabset header */
 .flexlayout__tabset {
-  background-color: #0a0a1a;
+  background-color: var(--retro-dark);
   overflow: hidden;
 }
 
 .flexlayout__tabset_header {
-  background-color: #1a1a2e;
-  border-bottom: 1px solid #2a2a4a;
+  background-color: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .flexlayout__tabset_tabbar_outer {
-  background-color: #1a1a2e;
-  border-bottom: 1px solid #2a2a4a;
+  background-color: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .flexlayout__tabset_tabbar_inner {
@@ -33,23 +45,23 @@
 
 /* Individual tabs */
 .flexlayout__tab_button {
-  color: #888;
+  color: var(--text-muted);
   padding: 3px 10px;
   font-size: 11px;
   background-color: transparent;
   border: none;
 }
 .flexlayout__tab_button:hover {
-  color: #ccc;
-  background-color: rgba(74, 106, 138, 0.15);
+  color: var(--text-secondary);
+  background-color: color-mix(in srgb, var(--retro-cyan) 15%, transparent);
 }
 .flexlayout__tab_button--selected {
-  color: #e0e0e0;
-  background-color: #0a0a1a;
-  border-bottom: 2px solid #4a6a8a;
+  color: var(--text-primary);
+  background-color: var(--retro-dark);
+  border-bottom: 2px solid var(--retro-cyan);
 }
 .flexlayout__tab_button--unselected {
-  color: #888;
+  color: var(--text-muted);
 }
 
 /* Tab close button */
@@ -65,7 +77,7 @@
 
 /* Tab content area */
 .flexlayout__tab {
-  background-color: #0a0a1a;
+  background-color: var(--retro-dark);
   overflow: hidden;
 }
 
@@ -88,55 +100,55 @@
 
 /* Drag rectangle indicator */
 .flexlayout__drag_rect {
-  background-color: rgba(74, 106, 138, 0.3);
-  border: 1px solid #4a6a8a;
-  color: #e0e0e0;
+  background-color: color-mix(in srgb, var(--retro-cyan) 30%, transparent);
+  border: 1px solid var(--retro-cyan);
+  color: var(--text-primary);
 }
 
 /* Drop target indicator */
 .flexlayout__outline_rect {
-  border: 2px solid #4a6a8a;
+  border: 2px solid var(--retro-cyan);
 }
 .flexlayout__outline_rect_edge {
-  border: 2px solid #4a6a8a;
+  border: 2px solid var(--retro-cyan);
 }
 
 /* Edge indicators during drag */
 .flexlayout__edge_rect {
-  background-color: rgba(74, 106, 138, 0.2);
+  background-color: color-mix(in srgb, var(--retro-cyan) 20%, transparent);
 }
 
 /* Floating windows (if used) */
 .flexlayout__popup_menu {
-  background-color: #1a1a2e;
-  border: 1px solid #2a2a4a;
-  color: #e0e0e0;
+  background-color: var(--surface-secondary);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
 }
 .flexlayout__popup_menu_item {
   padding: 4px 12px;
 }
 .flexlayout__popup_menu_item:hover {
-  background-color: rgba(74, 106, 138, 0.3);
+  background-color: color-mix(in srgb, var(--retro-cyan) 30%, transparent);
 }
 
 /* Selected tabset border */
 .flexlayout__tabset-selected {
-  background-color: #0a0a1a;
+  background-color: var(--retro-dark);
 }
 
 /* Border bar (side borders if configured) */
 .flexlayout__border_bar {
-  background-color: #1a1a2e;
+  background-color: var(--surface-secondary);
 }
 .flexlayout__border_button {
-  color: #888;
+  color: var(--text-muted);
 }
 .flexlayout__border_button--selected {
-  color: #e0e0e0;
+  color: var(--text-primary);
 }
 
 /* Error tab */
 .flexlayout__error_boundary_container {
-  background-color: #1a1a2e;
-  color: #ff6b6b;
+  background-color: var(--surface-secondary);
+  color: var(--status-error);
 }
