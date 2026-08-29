@@ -18,11 +18,10 @@
 
 import { test, expect } from "@playwright/test";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
-import { gotoSettled, settleForScreenshot } from "./support/settle";
+import { gotoSettled, hideDevIndicator, settleForScreenshot } from "./support/settle";
 import {
   BLIP_TEST_ID,
   freezeForScreenshot,
-  hideDevIndicator,
   NEON_ARCADE_ID,
   openSong,
   selectFirstClip,

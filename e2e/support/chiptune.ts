@@ -119,16 +119,3 @@ export async function freezeForScreenshot(page: Page): Promise<void> {
 
   await page.waitForTimeout(300);
 }
-
-/**
- * Hide `next dev`'s build indicator.
- *
- * It renders a floating badge that says "Compiling…" while a route is being
- * built, so whether it is in a screenshot depends on how warm the dev server is
- * — which is exactly the kind of thing that makes a baseline fail at random.
- */
-export async function hideDevIndicator(page: Page): Promise<void> {
-  await page.addStyleTag({
-    content: "nextjs-portal, [data-nextjs-toast], #__next-build-watcher { display: none !important; }",
-  });
-}
