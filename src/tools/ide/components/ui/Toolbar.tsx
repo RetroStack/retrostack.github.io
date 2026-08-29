@@ -32,6 +32,8 @@ import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 import SettingsModal from "./SettingsModal";
 import ToolbarToolsMenu from "./ToolbarToolsMenu";
 import ToolbarViewMenu from "./ToolbarViewMenu";
+import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
+import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 
@@ -149,33 +151,39 @@ export default function Toolbar() {
     */
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 bg-retro-navy/50 border-b border-retro-grid/50 text-sm">
       {/* Power / Reset / Turbo */}
-      <button
-        onClick={onPowerToggle ?? undefined}
-        className={`w-7 h-7 flex items-center justify-center rounded hover:bg-retro-purple/30 ${isOn ? "text-status-ok" : "text-text-muted"}`}
-        title={isOn ? "Power Off" : "Power On"}
-        aria-label={isOn ? "Power Off" : "Power On"}
+      <ToolbarButton
+        onClick={() => onPowerToggle?.()}
+        tooltip={isOn ? "Power Off" : "Power On"}
+        tooltipPosition="bottom"
+        active={isOn}
+        activeColor="cyan"
+        className="!p-1"
       >
-        <PowerIcon />
-      </button>
-      <button
-        onClick={onMachineReset ?? undefined}
+        <span className={isOn ? "text-status-ok" : "text-text-muted"}>
+          <PowerIcon />
+        </span>
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => onMachineReset?.()}
         disabled={runState !== "running"}
-        className="w-7 h-7 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
-        title="Machine Reset"
-        aria-label="Machine Reset"
+        tooltip="Machine Reset"
+        tooltipPosition="bottom"
+        className="!p-1"
       >
         <ResetIcon />
-      </button>
-      <button
+      </ToolbarButton>
+      <ToolbarButton
         onClick={() => setFullSpeed(!fullSpeed)}
-        className={`w-7 h-7 flex items-center justify-center rounded ${fullSpeed ? "text-status-warn bg-retro-navy/50" : "text-text-muted hover:bg-retro-purple/30"}`}
-        title={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
-        aria-label={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
+        tooltip={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
+        tooltipPosition="bottom"
+        active={fullSpeed}
+        activeColor="amber"
+        className="!p-1"
       >
         <TurboIcon />
-      </button>
+      </ToolbarButton>
 
-      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
+      <ToolbarSeparator orientation="horizontal" className="h-5 mx-1" />
 
       {/* Machine Selector */}
       <MachineDropdown
@@ -186,7 +194,7 @@ export default function Toolbar() {
         onChange={(m) => { switchMachine(m.id, m.cpu, m.defaultSyntax); }}
       />
 
-      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
+      <ToolbarSeparator orientation="horizontal" className="h-5 mx-1" />
 
       {/* Build actions */}
       <button
@@ -204,7 +212,7 @@ export default function Toolbar() {
         Assemble
       </button>
 
-      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
+      <ToolbarSeparator orientation="horizontal" className="h-5 mx-1" />
 
       {/* File operations */}
       <button onClick={handleExampleClick} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load example program">
@@ -237,17 +245,17 @@ export default function Toolbar() {
       <div className="flex-1" />
 
       {/* Settings */}
-      <button
+      <ToolbarButton
         onClick={() => setSettingsOpen(true)}
-        className="px-2 py-0.5 rounded text-sm text-text-muted hover:text-text-primary hover:bg-retro-purple/30"
-        title="Settings"
-        aria-label="Settings"
+        tooltip="Settings"
+        tooltipPosition="bottom"
+        className="!p-1"
       >
         <svg width={14} height={14} viewBox="0 0 16 16" fill="currentColor">
           <path d="M8 10a2 2 0 100-4 2 2 0 000 4z" />
           <path fillRule="evenodd" d="M6.5 1a.5.5 0 00-.5.5v.7a5.5 5.5 0 00-1.7.7l-.5-.5a.5.5 0 00-.7 0l-1.1 1.1a.5.5 0 000 .7l.5.5A5.5 5.5 0 001.8 6.5H1a.5.5 0 00-.5.5v1.5a.5.5 0 00.5.5h.7a5.5 5.5 0 00.7 1.7l-.5.5a.5.5 0 000 .7l1.1 1.1a.5.5 0 00.7 0l.5-.5a5.5 5.5 0 001.7.7v.7a.5.5 0 00.5.5h1.5a.5.5 0 00.5-.5v-.7a5.5 5.5 0 001.7-.7l.5.5a.5.5 0 00.7 0l1.1-1.1a.5.5 0 000-.7l-.5-.5a5.5 5.5 0 00.7-1.7h.7a.5.5 0 00.5-.5V7a.5.5 0 00-.5-.5h-.7a5.5 5.5 0 00-.7-1.7l.5-.5a.5.5 0 000-.7L12.1 2.5a.5.5 0 00-.7 0l-.5.5a5.5 5.5 0 00-1.7-.7v-.7A.5.5 0 008.5 1h-2zM8 12a4 4 0 100-8 4 4 0 000 8z" clipRule="evenodd" />
         </svg>
-      </button>
+      </ToolbarButton>
 
       <ToolbarViewMenu />
 
