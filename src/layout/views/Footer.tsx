@@ -17,7 +17,8 @@
 import Link from "next/link";
 import { Container } from "@/core/components/Container";
 import { Tooltip } from "@/core/components/Tooltip";
-import { NAV_ITEMS, SOCIAL_LINKS, SITE_CONFIG } from "@/core/lib/constants";
+import { NAV_ITEMS, SOCIAL_LINKS, SITE_CONFIG, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
+import { groupNavChildren } from "@/core/lib/navGroups";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToast } from "@/core/components/toast/useToast";
 
@@ -50,23 +51,41 @@ export function Footer() {
               const enabledChildren = section.children?.filter((child) => child.enabled);
               if (!enabledChildren || enabledChildren.length === 0) return null;
 
+              const groups = enabledChildren.some((child) => child.group !== undefined)
+                ? groupNavChildren(enabledChildren, TOOL_GROUP_ORDER)
+                : null;
+
               return (
-                <div key={section.label}>
+                // A grouped section takes two of the four columns: the fourth
+                // was empty, and twelve links stacked in one made the Tools
+                // column tower over the single-link Resources column beside it.
+                <div key={section.label} className={groups ? "lg:col-span-2" : undefined}>
                   <h3 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-cyan mb-3 sm:mb-4">
                     {section.label}
                   </h3>
-                  <ul className="space-y-1 sm:space-y-2">
-                    {enabledChildren.map((item) => (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-pink transition-colors duration-200"
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
+                  <div className={groups ? "lg:columns-2 lg:gap-8" : undefined}>
+                    {(groups ?? [{ group: null, items: enabledChildren }]).map((group) => (
+                      <div key={group.group ?? "all"} className="break-inside-avoid mb-4 last:mb-0">
+                        {group.group && (
+                          <h4 className="mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet-text">
+                            {TOOL_GROUP_LABELS[group.group]}
+                          </h4>
+                        )}
+                        <ul className="space-y-1 sm:space-y-2">
+                          {group.items.map((item) => (
+                            <li key={item.href}>
+                              <Link
+                                href={item.href}
+                                className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-pink transition-colors duration-200"
+                              >
+                                {item.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               );
             })}
