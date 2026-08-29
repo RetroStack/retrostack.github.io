@@ -12,7 +12,8 @@
 
 import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { NAV_ITEMS } from "@/core/lib/constants";
+import { NAV_ITEMS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
+import { groupNavChildren } from "@/core/lib/navGroups";
 
 export function Navigation() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -44,6 +45,13 @@ export function Navigation() {
         const isOpen = openDropdown === item.label;
         const menuId = `nav-menu-${item.label.toLowerCase().replace(/\s+/g, "-")}`;
 
+        // Grouped only where a section actually tags its children; every other
+        // menu keeps the single narrow column it always had.
+        const groups =
+          enabledChildren && enabledChildren.some((child) => child.group !== undefined)
+            ? groupNavChildren(enabledChildren, TOOL_GROUP_ORDER)
+            : null;
+
         return (
           <div
             key={item.label}
@@ -73,17 +81,38 @@ export function Navigation() {
             )}
 
             {hasEnabledChildren && isOpen && (
-              <div id={menuId} className="absolute left-0 top-full pt-2 z-50">
-                <div className="glass rounded-md py-2 min-w-[220px] xl:min-w-[260px] shadow-lg shadow-retro-purple/20">
-                  {enabledChildren.map((child) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      className="block px-4 py-3 hover:bg-retro-purple/30 transition-colors duration-200 touch-target"
-                    >
-                      <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
-                      <span className="block text-xs text-gray-400 mt-1">{child.description}</span>
-                    </Link>
+              // A grouped panel is far too wide to hang off the left edge: the
+              // logo block is flex-1, so the nav sits hard right and there are
+              // only ~410px to the viewport edge at 1280.
+              <div id={menuId} className={`absolute top-full pt-2 z-50 ${groups ? "right-0" : "left-0"}`}>
+                <div
+                  className={`glass rounded-md py-2 shadow-lg shadow-retro-purple/20 ${
+                    groups
+                      ? "w-[min(38rem,calc(100vw-2rem))] columns-2 gap-2 max-h-[calc(100vh-var(--header-height)-1rem)] overflow-y-auto"
+                      : "min-w-[220px] xl:min-w-[260px]"
+                  }`}
+                >
+                  {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
+                    <div key={section.group ?? "all"} className="break-inside-avoid">
+                      {section.group && (
+                        // Violet rather than the cyan used elsewhere: cyan is
+                        // the link colour here, and it is unreadable on the
+                        // near-white glass the light theme paints.
+                        <div className="mx-4 mt-3 mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet">
+                          {TOOL_GROUP_LABELS[section.group]}
+                        </div>
+                      )}
+                      {section.items.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className="block px-4 py-3 hover:bg-retro-purple/30 transition-colors duration-200 touch-target"
+                        >
+                          <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
+                          <span className="block text-xs text-gray-400 mt-1">{child.description}</span>
+                        </Link>
+                      ))}
+                    </div>
                   ))}
                 </div>
               </div>

@@ -70,6 +70,13 @@ test.describe('Navigation', () => {
     // Anchored: the Device Showcase entry's description also mentions the
     // Logic Simulator.
     await expect(page.locator('header').getByRole('link', { name: /^Logic Simulator/i })).toBeVisible();
+
+    // The grouped panel is two columns wide and hangs off the right edge. This
+    // pins the last group on-screen: the flat panel used to run past the
+    // bottom of the viewport with no way to scroll to it.
+    const audio = page.locator('header').getByText('Audio', { exact: true });
+    await expect(audio).toBeInViewport();
+    await expect(page.locator('header').getByRole('link', { name: /^Chiptune Studio/i })).toBeInViewport();
   });
 
   test('navigation from dropdown to subpage works', async ({ page, isMobile }) => {

@@ -18,7 +18,8 @@
 import { useState, useEffect } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import Link from "next/link";
-import { NAV_ITEMS, SOCIAL_LINKS } from "@/core/lib/constants";
+import { NAV_ITEMS, SOCIAL_LINKS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
+import { groupNavChildren } from "@/core/lib/navGroups";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { RootButtons } from "@/layout/menu/RootButtons";
 
@@ -99,6 +100,10 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
             // Filter children to only show enabled ones
             const enabledChildren = item.children?.filter((child) => child.enabled);
             const hasEnabledChildren = enabledChildren && enabledChildren.length > 0;
+            const groups =
+              enabledChildren && enabledChildren.some((child) => child.group !== undefined)
+                ? groupNavChildren(enabledChildren, TOOL_GROUP_ORDER)
+                : null;
 
             return (
               <div key={item.label} className="border-b border-retro-grid/50">
@@ -120,16 +125,30 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                     </button>
 
                     {expandedItem === item.label && (
-                      <div className="pb-3 pl-4 space-y-1">
-                        {enabledChildren.map((child) => (
-                          <Link
-                            key={child.href}
-                            href={child.href}
-                            onClick={onClose}
-                            className="block touch-target flex items-center text-sm text-gray-400 hover:text-retro-cyan transition-colors"
-                          >
-                            {child.label}
-                          </Link>
+                      <div className="pb-3 pl-4 space-y-3">
+                        {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
+                          <div key={section.group ?? "all"}>
+                            {/* A <p>, not a heading or a button: the menu's only
+                                button role is the section toggle, and the e2e
+                                nav tests select on that. */}
+                            {section.group && (
+                              <p className="mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet">
+                                {TOOL_GROUP_LABELS[section.group]}
+                              </p>
+                            )}
+                            <div className="space-y-1">
+                              {section.items.map((child) => (
+                                <Link
+                                  key={child.href}
+                                  href={child.href}
+                                  onClick={onClose}
+                                  className="block touch-target flex items-center text-sm text-gray-400 hover:text-retro-cyan transition-colors"
+                                >
+                                  {child.label}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     )}
