@@ -33,14 +33,14 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
       return (
-        <div className="flex flex-col items-center justify-center h-full p-4 text-gray-400 text-xs">
-          <div className="text-red-400 mb-2">Panel crashed</div>
-          <div className="text-gray-500 mb-3 text-center break-all">
+        <div className="flex flex-col items-center justify-center h-full p-4 text-text-muted text-xs">
+          <div className="text-status-error mb-2">Panel crashed</div>
+          <div className="text-text-muted mb-3 text-center break-all">
             {this.state.error?.message ?? "Unknown error"}
           </div>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
-            className="px-3 py-1 bg-[#2a2a4a] border border-[#3a3a5a] rounded text-gray-300 hover:bg-[#3a3a5a]"
+            className="px-3 py-1 bg-retro-grid/30 border border-retro-grid/50 rounded text-text-secondary hover:bg-retro-grid/50"
           >
             Retry
           </button>

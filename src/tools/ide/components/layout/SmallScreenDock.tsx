@@ -70,13 +70,13 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
   const isDebugPanel = (DEBUG_PANEL_IDS as readonly string[]).includes(activeId);
 
   return (
-    <div className="h-full flex flex-col min-h-0 bg-[#0a0a1a]">
+    <div className="h-full flex flex-col min-h-0 bg-retro-dark">
       {/* Panel strip */}
       <div
         ref={stripRef}
         role="tablist"
         aria-label="Panels"
-        className="flex shrink-0 overflow-x-auto border-b border-[#2a2a4a] bg-[#1a1a2e]"
+        className="flex shrink-0 overflow-x-auto border-b border-retro-grid/50 bg-retro-navy/50"
       >
         {panels.map((id) => (
           <button
@@ -87,8 +87,8 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
             onClick={() => setSelectedId(id)}
             className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs transition-colors ${
               activeId === id
-                ? "text-white border-b-2 border-blue-500 bg-[#0a0a1a]"
-                : "text-gray-400 hover:text-gray-200"
+                ? "text-white border-b-2 border-retro-cyan bg-retro-dark"
+                : "text-text-muted hover:text-text-primary"
             }`}
           >
             {PANEL_LABELS[id] ?? id}
@@ -104,7 +104,7 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
       {(activeId === PANEL_IDS.EDITOR ||
         activeId === PANEL_IDS.EMULATOR_DISPLAY ||
         isDebugPanel) && (
-        <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-[#2a2a4a] bg-[#141428] px-2 py-1">
+        <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-retro-grid/50 bg-retro-navy/30 px-2 py-1">
           {activeId === PANEL_IDS.EDITOR && <AssembleButton />}
           {activeId === PANEL_IDS.EMULATOR_DISPLAY && <EmulatorControls />}
           {isDebugPanel && <DebugControlButtons />}

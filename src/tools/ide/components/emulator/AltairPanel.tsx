@@ -31,7 +31,7 @@ function ToggleSwitch({
       style={{
         width: 14,
         height: 32,
-        background: "#888",
+        background: "var(--text-muted)",
         borderRadius: 3,
         cursor: "pointer",
         position: "relative",
@@ -43,7 +43,7 @@ function ToggleSwitch({
         style={{
           width: 12,
           height: 14,
-          background: "#ccc",
+          background: "var(--text-secondary)",
           borderRadius: 2,
           position: "absolute",
           left: 0,
@@ -73,7 +73,7 @@ export default function AltairPanel({
         padding: 24,
         borderRadius: 8,
         fontFamily: "monospace",
-        color: "#fff",
+        color: "var(--text-primary)",
         minWidth: 600,
       }}
     >
@@ -142,7 +142,7 @@ export default function AltairPanel({
               fontSize: 9,
               fontFamily: "monospace",
               background: "#333",
-              color: "#fff",
+              color: "var(--text-primary)",
               border: "1px solid #666",
               borderRadius: 3,
               cursor: "pointer",

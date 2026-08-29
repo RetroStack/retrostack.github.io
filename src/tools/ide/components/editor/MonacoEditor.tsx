@@ -36,7 +36,7 @@ const Editor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-full bg-[#1e1e1e] text-gray-500">
+      <div className="flex items-center justify-center h-full bg-retro-navy/50 text-text-muted">
         Loading editor...
       </div>
     ),
@@ -107,7 +107,7 @@ function injectDecorationStyles() {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #e51400;
+      background: var(--status-error);
       margin: 4px 0 0 4px;
     }
     .breakpoint-conditional-glyph {
@@ -119,20 +119,20 @@ function injectDecorationStyles() {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #e5a900;
+      background: var(--status-warn);
       margin: 4px 0 0 4px;
     }
     .current-pc-glyph::before {
       content: "\\25B6";
-      color: #ffcc00;
+      color: var(--status-warn);
       font-size: 12px;
       margin-left: 2px;
     }
     .current-pc-line {
-      background: rgba(255, 204, 0, 0.15) !important;
+      background: color-mix(in srgb, var(--status-warn) 15%, transparent) !important;
     }
     .inline-register-values {
-      color: #6a9955 !important;
+      color: var(--status-ok) !important;
       font-style: italic;
       opacity: 0.85;
     }

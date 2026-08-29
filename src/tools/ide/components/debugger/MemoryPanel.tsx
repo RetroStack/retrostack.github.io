@@ -690,7 +690,7 @@ export default function MemoryPanel() {
             }
             return (
               <div key={addr} className="flex gap-1 whitespace-nowrap">
-                <span className="text-status-info select-none">{hexAddr(addr)}:</span>
+                <span data-memory-row-address className="text-status-info select-none">{hexAddr(addr)}:</span>
                 <span className="flex">{byteElements}</span>
                 <span className="ml-1 select-none">{asciiElements}</span>
               </div>

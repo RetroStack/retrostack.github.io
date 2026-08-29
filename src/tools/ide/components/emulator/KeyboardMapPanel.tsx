@@ -46,8 +46,8 @@ export default function KeyboardMapPanel() {
   const isPressed = useCallback((key: string) => pressedKeys.has(key.toUpperCase()), [pressedKeys]);
 
   return (
-    <div className="h-full flex flex-col items-center justify-center bg-[#1a1a2e] p-4 gap-3">
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider">
+    <div className="h-full flex flex-col items-center justify-center bg-retro-navy/50 p-4 gap-3">
+      <div className="text-[10px] text-text-muted uppercase tracking-wider">
         Keyboard Layout — {machineId}
       </div>
 
@@ -60,8 +60,8 @@ export default function KeyboardMapPanel() {
                 key={key}
                 className={`w-8 h-8 flex items-center justify-center rounded border text-xs font-mono select-none transition-colors ${
                   isPressed(key)
-                    ? "bg-blue-600 border-blue-400 text-white"
-                    : "bg-[#2a2a4a] border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a]"
+                    ? "bg-retro-cyan/20 border-retro-cyan text-white"
+                    : "bg-retro-grid/30 border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50"
                 }`}
               >
                 {key}
@@ -77,8 +77,8 @@ export default function KeyboardMapPanel() {
               key={sk.label}
               className={`h-8 flex items-center justify-center rounded border text-[10px] font-mono select-none transition-colors ${
                 isPressed(sk.key.toUpperCase())
-                  ? "bg-blue-600 border-blue-400 text-white"
-                  : "bg-[#2a2a4a] border-[#3a3a5a] text-gray-400 hover:bg-[#3a3a5a]"
+                  ? "bg-retro-cyan/20 border-retro-cyan text-white"
+                  : "bg-retro-grid/30 border-retro-grid/50 text-text-muted hover:bg-retro-grid/50"
               }`}
               style={{ width: sk.width * 32 + (sk.width - 1) * 4 }}
             >
@@ -88,7 +88,7 @@ export default function KeyboardMapPanel() {
         </div>
       </div>
 
-      <div className="text-[9px] text-gray-600 text-center max-w-xs">
+      <div className="text-[9px] text-text-muted text-center max-w-xs">
         Press keys to see which ones are mapped to the emulated machine.
         Keys light up when pressed.
       </div>

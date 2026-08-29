@@ -53,7 +53,7 @@ export default function TextPromptModal({
 
   return (
     <Modal onClose={onClose} title={title}>
-      <label className="block text-sm text-gray-300 mb-2" htmlFor="ide-text-prompt">
+      <label className="block text-sm text-text-secondary mb-2" htmlFor="ide-text-prompt">
         {label}
       </label>
       <input
@@ -69,19 +69,19 @@ export default function TextPromptModal({
             submit();
           }
         }}
-        className="w-full bg-[#0a0a1a] border border-[#2a2a4a] rounded px-2 py-1.5 text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-blue-500"
+        className="w-full bg-retro-dark border border-retro-grid/50 rounded px-2 py-1.5 text-sm text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
       />
       <div className="flex justify-end gap-2 mt-4">
         <button
           onClick={onClose}
-          className="px-3 py-1 text-sm bg-[#2a2a4a] hover:bg-[#3a3a5a] text-gray-300 rounded"
+          className="px-3 py-1 text-sm bg-retro-grid/30 hover:bg-retro-grid/50 text-text-secondary rounded"
         >
           Cancel
         </button>
         <button
           onClick={submit}
           disabled={!trimmed}
-          className="px-3 py-1 text-sm bg-blue-700 hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded"
+          className="px-3 py-1 text-sm bg-retro-cyan/30 hover:bg-retro-cyan/20 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded"
         >
           {confirmLabel}
         </button>

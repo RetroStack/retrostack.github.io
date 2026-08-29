@@ -69,11 +69,11 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
   }, [driveIndex]);
 
   const btnClass =
-    "px-2 py-0.5 rounded text-xs font-mono bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] disabled:opacity-30 disabled:cursor-not-allowed";
+    "px-2 py-0.5 rounded text-xs font-mono bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 disabled:opacity-30 disabled:cursor-not-allowed";
 
   return (
     <div
-      className="flex items-center gap-2 px-3 py-2 rounded border border-gray-700"
+      className="flex items-center gap-2 px-3 py-2 rounded border border-retro-grid/50"
       style={{ background: "#1e1e2e" }}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
@@ -89,13 +89,13 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
 
       {/* Drive label and status */}
       <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-gray-300">
+        <div className="text-xs font-mono text-text-secondary">
           Drive {driveIndex}:
           {drive.loaded && (
-            <span className="text-gray-500 ml-1">T{drive.track}</span>
+            <span className="text-text-muted ml-1">T{drive.track}</span>
           )}
         </div>
-        <div className="text-xs text-gray-500 font-mono truncate">
+        <div className="text-xs text-text-muted font-mono truncate">
           {drive.fileName ?? (drive.loaded ? "Disk loaded" : "Empty")}
         </div>
       </div>
@@ -165,11 +165,11 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-5 text-sm text-gray-200 min-w-[240px]">
+      <div className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-5 text-sm text-text-primary min-w-[240px]">
         <h3 className="font-semibold mb-3">Create Blank Disk</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <label className="text-xs text-gray-400 w-14">Format:</label>
+            <label className="text-xs text-text-muted w-14">Format:</label>
             <SingleSelectDropdown
               value={format}
               onChange={setFormat}
@@ -180,7 +180,7 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
             />
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-gray-400 w-14">Tracks:</label>
+            <label className="text-xs text-text-muted w-14">Tracks:</label>
             <SingleSelectDropdown
               value={tracks}
               onChange={setTracks}
@@ -192,8 +192,8 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} className="px-3 py-1 text-xs bg-[#2a2a4a] border border-[#3a3a5a] rounded text-gray-300 hover:bg-[#3a3a5a]">Cancel</button>
-          <button onClick={handleCreate} className="px-3 py-1 text-xs bg-blue-700 rounded text-white hover:bg-blue-600">Create</button>
+          <button onClick={onClose} className="px-3 py-1 text-xs bg-retro-grid/30 border border-retro-grid/50 rounded text-text-secondary hover:bg-retro-grid/50">Cancel</button>
+          <button onClick={handleCreate} className="px-3 py-1 text-xs bg-retro-cyan/30 rounded text-white hover:bg-retro-cyan/20">Create</button>
         </div>
       </div>
     </div>
@@ -204,14 +204,14 @@ export default function FloppyDrivePanel() {
   const [showNewDisk, setShowNewDisk] = useState(false);
 
   return (
-    <div className="h-full flex flex-col gap-2 p-3 select-none" style={{ background: "#1a1a2e" }}>
+    <div className="h-full flex flex-col gap-2 p-3 select-none" style={{ background: "var(--surface-secondary)" }}>
       <div className="flex items-center">
-        <div className="text-xs font-mono text-gray-400 uppercase tracking-wider flex-1">
+        <div className="text-xs font-mono text-text-muted uppercase tracking-wider flex-1">
           Floppy Drives
         </div>
         <button
           onClick={() => setShowNewDisk(true)}
-          className="px-2 py-0.5 text-[10px] bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 rounded hover:bg-[#3a3a5a]"
+          className="px-2 py-0.5 text-[10px] bg-retro-grid/30 border border-retro-grid/50 text-text-secondary rounded hover:bg-retro-grid/50"
           title="Create blank disk image"
         >
           New Disk
@@ -221,7 +221,7 @@ export default function FloppyDrivePanel() {
       <DriveSlot driveIndex={1} />
       <DriveSlot driveIndex={2} />
       <DriveSlot driveIndex={3} />
-      <div className="text-xs text-gray-600 font-mono mt-1">
+      <div className="text-xs text-text-muted font-mono mt-1">
         Drop .jv1/.jv3/.dmk/.dsk files onto a drive
       </div>
       {showNewDisk && (

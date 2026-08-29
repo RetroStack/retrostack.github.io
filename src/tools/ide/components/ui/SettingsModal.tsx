@@ -45,9 +45,9 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   );
 
   const sectionClass = "mb-5";
-  const sectionTitleClass = "text-[11px] text-gray-500 uppercase tracking-wider mb-2 font-medium";
+  const sectionTitleClass = "text-[11px] text-text-muted uppercase tracking-wider mb-2 font-medium";
   const rowClass = "flex items-center justify-between py-1.5";
-  const labelClass = "text-sm text-gray-300";
+  const labelClass = "text-sm text-text-secondary";
   const dropdownClass = "w-40";
   const toggleClass = "accent-blue-500 w-4 h-4";
 
@@ -67,7 +67,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               onChange={(e) => setFontSize(parseInt(e.target.value))}
               className="w-20 accent-blue-500"
             />
-            <span className="text-xs text-gray-400 w-6">{fontSize}</span>
+            <span className="text-xs text-text-muted w-6">{fontSize}</span>
           </div>
         </div>
         <div className={rowClass}>
@@ -109,7 +109,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                 key={t}
                 onClick={() => setPhosphorType(t)}
                 className={`px-2 py-0.5 rounded text-xs capitalize ${
-                  phosphorType === t ? "bg-blue-600 text-white" : "bg-[#2a2a4a] text-gray-400 hover:bg-[#3a3a5a]"
+                  phosphorType === t ? "bg-retro-cyan/20 text-white" : "bg-retro-grid/30 text-text-muted hover:bg-retro-grid/50"
                 }`}
               >
                 {t}
@@ -155,7 +155,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       <div className="text-right mt-4">
         <button
           onClick={onClose}
-          className="px-4 py-1.5 bg-[#2a2a4a] border border-[#3a3a5a] rounded text-sm text-gray-300 hover:bg-[#3a3a5a]"
+          className="px-4 py-1.5 bg-retro-grid/30 border border-retro-grid/50 rounded text-sm text-text-secondary hover:bg-retro-grid/50"
         >
           Close
         </button>

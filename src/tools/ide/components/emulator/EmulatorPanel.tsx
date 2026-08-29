@@ -10,7 +10,7 @@ const EmulatorDisplay = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-full bg-[#0a0a1a] text-gray-500">
+      <div className="flex items-center justify-center h-full bg-retro-dark text-text-muted">
         Loading emulator...
       </div>
     ),
@@ -35,7 +35,7 @@ export default function EmulatorPanel({
   const effectiveClockHz = useEmulatorStore((s) => s.effectiveClockHz);
 
   return (
-    <div className="h-full flex flex-col bg-[#0a0a1a] relative">
+    <div className="h-full flex flex-col bg-retro-dark relative">
       <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center">
         <EmulatorDisplay
           machineId={machineId}
@@ -48,7 +48,7 @@ export default function EmulatorPanel({
         />
       </div>
       {runState === "running" && effectiveClockHz > 0 && (
-        <div className="absolute top-1 right-1 px-1.5 py-0.5 bg-black/60 rounded text-[9px] text-gray-400 font-mono pointer-events-none">
+        <div className="absolute top-1 right-1 px-1.5 py-0.5 bg-black/60 rounded text-[9px] text-text-muted font-mono pointer-events-none">
           {effectiveClockHz >= 1_000_000
             ? `${(effectiveClockHz / 1_000_000).toFixed(2)} MHz`
             : `${(effectiveClockHz / 1_000).toFixed(1)} kHz`}

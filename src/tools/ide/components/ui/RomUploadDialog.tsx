@@ -153,9 +153,9 @@ export default function RomUploadDialog({
 
   const statusLabel = (status: RomStatus) => {
     switch (status) {
-      case "loaded": return { text: "Loaded", color: "#4ade80" };
-      case "custom": return { text: "Custom", color: "#60a5fa" };
-      case "missing": return { text: "Missing", color: "#f87171" };
+      case "loaded": return { text: "Loaded", color: "var(--status-ok)" };
+      case "custom": return { text: "Custom", color: "var(--status-info)" };
+      case "missing": return { text: "Missing", color: "var(--status-error)" };
     }
   };
 
@@ -182,13 +182,13 @@ export default function RomUploadDialog({
         aria-modal="true"
         aria-labelledby="rom-dialog-title"
         style={{
-          background: "#1a1a2e",
-          border: "1px solid #2a2a4a",
+          background: "var(--surface-secondary)",
+          border: "1px solid var(--border-default)",
           borderRadius: 8,
           padding: 24,
           maxWidth: 520,
           width: "90%",
-          color: "#e0e0e0",
+          color: "var(--text-primary)",
         }}
       >
         <h2
@@ -197,7 +197,7 @@ export default function RomUploadDialog({
             margin: "0 0 8px 0",
             fontSize: 18,
             fontWeight: 600,
-            color: "#fff",
+            color: "var(--text-primary)",
           }}
         >
           {hasMissing ? "ROM Files Required" : "ROM Manager"}
@@ -206,7 +206,7 @@ export default function RomUploadDialog({
           style={{
             margin: "0 0 16px 0",
             fontSize: 13,
-            color: "#999",
+            color: "var(--text-muted)",
           }}
         >
           {hasMissing
@@ -220,7 +220,7 @@ export default function RomUploadDialog({
             style={{
               marginBottom: 12,
               fontSize: 12,
-              color: "#60a5fa",
+              color: "var(--status-info)",
               background: "none",
               border: "none",
               cursor: "pointer",
@@ -238,8 +238,8 @@ export default function RomUploadDialog({
               <div
                 key={slot.componentId}
                 style={{
-                  background: "#0a0a1a",
-                  border: "1px solid #2a2a4a",
+                  background: "var(--retro-dark)",
+                  border: "1px solid var(--border-default)",
                   borderRadius: 6,
                   padding: 12,
                 }}
@@ -252,7 +252,7 @@ export default function RomUploadDialog({
                     marginBottom: 6,
                   }}
                 >
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "#ccc" }}>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)" }}>
                     {slot.description}
                   </span>
                   <span style={{ fontSize: 11, color: st.color, fontWeight: 500 }}>
@@ -264,16 +264,16 @@ export default function RomUploadDialog({
                     type="file"
                     accept=".bin,.rom"
                     onChange={handleFileSelect(slot.componentId)}
-                    style={{ fontSize: 12, color: "#aaa", flex: 1 }}
+                    style={{ fontSize: 12, color: "var(--text-secondary)", flex: 1 }}
                   />
                   {slot.status === "custom" && (
                     <button
                       onClick={() => handleClearCustom(slot.componentId)}
                       style={{
                         fontSize: 11,
-                        color: "#f87171",
+                        color: "var(--status-error)",
                         background: "none",
-                        border: "1px solid #f8717133",
+                        border: "1px solid color-mix(in srgb, var(--status-error) 20%, transparent)",
                         borderRadius: 4,
                         padding: "2px 8px",
                         cursor: "pointer",
@@ -294,10 +294,10 @@ export default function RomUploadDialog({
           style={{
             marginTop: 16,
             padding: "6px 16px",
-            background: "#2a2a4a",
-            border: "1px solid #3a3a5a",
+            background: "var(--border-default)",
+            border: "1px solid var(--border-strong)",
             borderRadius: 6,
-            color: "#ccc",
+            color: "var(--text-secondary)",
             fontSize: 13,
             cursor: "pointer",
           }}
@@ -305,7 +305,7 @@ export default function RomUploadDialog({
           {hasMissing ? "Cancel" : "Close"}
         </button>
         {hasMissing && (
-          <p style={{ margin: "8px 0 0 0", fontSize: 12, color: "#777" }}>
+          <p style={{ margin: "8px 0 0 0", fontSize: 12, color: "var(--text-muted)" }}>
             Cancelling returns to the previous machine.
           </p>
         )}

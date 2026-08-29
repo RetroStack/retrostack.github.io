@@ -12,20 +12,20 @@ export default function ToolbarToolsMenu() {
   // could not be styled, and in some embedded contexts is suppressed outright.
   const [prompt, setPrompt] = useState<"save" | "load" | null>(null);
 
-  const itemClass = "flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200";
+  const itemClass = "flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary";
 
   return (
     <div className="relative" ref={menuRef}>
       <button
         onClick={toggle}
         className={`px-3 py-0.5 rounded text-sm ${
-          open ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"
+          open ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"
         }`}
       >
         Tools
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 bg-[#1a1a2e] border border-[#2a2a4a] rounded shadow-lg z-50 min-w-[180px] py-1">
+        <div className="absolute left-0 top-full mt-1 bg-retro-navy/50 border border-retro-grid/50 rounded shadow-lg z-50 min-w-[180px] py-1">
           <a href="/tools/assembly-converter/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
             Syntax Converter
           </a>
@@ -38,7 +38,7 @@ export default function ToolbarToolsMenu() {
           <a href="/tools/disk-converter/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
             Disk Converter
           </a>
-          <div className="h-px bg-[#2a2a4a] my-1" />
+          <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => {
               exportActiveProject();
@@ -57,7 +57,7 @@ export default function ToolbarToolsMenu() {
           >
             Import Project from ZIP...
           </button>
-          <div className="h-px bg-[#2a2a4a] my-1" />
+          <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => {
               setPrompt("save");

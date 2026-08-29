@@ -100,7 +100,12 @@ test.describe("IDE panel dropdowns", () => {
     await expect(regions).toHaveText(/Regions/);
 
     // And the view moved to the address that was chosen.
-    const shown = await page.locator("span.text-blue-400").first().textContent();
+    //
+    // Through `[data-memory-row-address]`, not the colour class this used to
+    // read: the address column was `span.text-blue-400`, and a restyle that
+    // changed its colour would have left this locator matching nothing while
+    // still looking like a valid selector.
+    const shown = await page.locator("[data-memory-row-address]").first().textContent();
     expect(shown?.replace(/:$/, "").toUpperCase()).toBe(address!.toUpperCase());
   });
 

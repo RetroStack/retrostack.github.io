@@ -73,7 +73,7 @@ export default function ImsaiPanel({
         padding: 24,
         borderRadius: 8,
         fontFamily: "monospace",
-        color: "#fff",
+        color: "var(--text-primary)",
         minWidth: 600,
       }}
     >
@@ -142,7 +142,7 @@ export default function ImsaiPanel({
               fontSize: 9,
               fontFamily: "monospace",
               background: "#444",
-              color: "#fff",
+              color: "var(--text-primary)",
               border: "1px solid #666",
               borderRadius: 3,
               cursor: "pointer",

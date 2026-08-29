@@ -147,11 +147,11 @@ export default function Toolbar() {
       because it is `flex-1 min-h-0`. That is the right trade against controls
       that cannot be pressed at all.
     */
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 bg-[#1a1a2e] border-b border-[#2a2a4a] text-sm">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 bg-retro-navy/50 border-b border-retro-grid/50 text-sm">
       {/* Power / Reset / Turbo */}
       <button
         onClick={onPowerToggle ?? undefined}
-        className={`w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 ${isOn ? "text-green-400" : "text-gray-400"}`}
+        className={`w-7 h-7 flex items-center justify-center rounded hover:bg-retro-purple/30 ${isOn ? "text-status-ok" : "text-text-muted"}`}
         title={isOn ? "Power Off" : "Power On"}
         aria-label={isOn ? "Power Off" : "Power On"}
       >
@@ -160,7 +160,7 @@ export default function Toolbar() {
       <button
         onClick={onMachineReset ?? undefined}
         disabled={runState !== "running"}
-        className="w-7 h-7 flex items-center justify-center rounded text-gray-300 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        className="w-7 h-7 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
         title="Machine Reset"
         aria-label="Machine Reset"
       >
@@ -168,14 +168,14 @@ export default function Toolbar() {
       </button>
       <button
         onClick={() => setFullSpeed(!fullSpeed)}
-        className={`w-7 h-7 flex items-center justify-center rounded ${fullSpeed ? "text-yellow-400 bg-white/5" : "text-gray-500 hover:bg-white/10"}`}
+        className={`w-7 h-7 flex items-center justify-center rounded ${fullSpeed ? "text-status-warn bg-retro-navy/50" : "text-text-muted hover:bg-retro-purple/30"}`}
         title={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
         aria-label={fullSpeed ? "Full speed (turbo)" : "Normal speed"}
       >
         <TurboIcon />
       </button>
 
-      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
 
       {/* Machine Selector */}
       <MachineDropdown
@@ -186,38 +186,38 @@ export default function Toolbar() {
         onChange={(m) => { switchMachine(m.id, m.cpu, m.defaultSyntax); }}
       />
 
-      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
 
       {/* Build actions */}
       <button
         onClick={onBuildAndRun ?? undefined}
-        className="px-2 py-0.5 bg-green-800/40 text-green-300 hover:bg-green-700/50 rounded text-sm border border-green-700/30"
+        className="px-2 py-0.5 bg-status-ok/20 text-status-ok hover:bg-status-ok/30 rounded text-sm border border-status-ok/30"
         title="Build & Run (Ctrl+Shift+B)"
       >
         &#9654; Build &amp; Run
       </button>
       <button
         onClick={onAssemble ?? undefined}
-        className="px-2 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        className="px-2 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
         title="Assemble only (Ctrl+B)"
       >
         Assemble
       </button>
 
-      <div className="w-px h-5 bg-[#3a3a5a] mx-1" />
+      <div className="w-px h-5 bg-retro-grid/50 mx-1" />
 
       {/* File operations */}
-      <button onClick={handleExampleClick} className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm" title="Load example program">
+      <button onClick={handleExampleClick} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load example program">
         Example
       </button>
       <button
         onClick={() => setSavePromptOpen(true)}
-        className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
         title="Save source to browser storage"
       >
         Save
       </button>
-      <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm" title="Load saved source">
+      <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load saved source">
         Load
       </button>
       <button
@@ -226,7 +226,7 @@ export default function Toolbar() {
           const url = encodeShareUrl({ source: src, machineId: mid, cpu: c, syntax: sv });
           void copyToClipboard(url, "Share URL copied to clipboard!");
         }}
-        className="px-3 py-0.5 bg-transparent text-gray-400 hover:text-gray-200 rounded text-sm"
+        className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
         title="Copy shareable URL to clipboard"
       >
         Share
@@ -239,7 +239,7 @@ export default function Toolbar() {
       {/* Settings */}
       <button
         onClick={() => setSettingsOpen(true)}
-        className="px-2 py-0.5 rounded text-sm text-gray-400 hover:text-gray-200 hover:bg-white/10"
+        className="px-2 py-0.5 rounded text-sm text-text-muted hover:text-text-primary hover:bg-retro-purple/30"
         title="Settings"
         aria-label="Settings"
       >
@@ -254,27 +254,27 @@ export default function Toolbar() {
       {/* Panel Toggle Buttons */}
       <button
         onClick={() => switchEditorMode("assembly")}
-        className={`px-3 py-0.5 rounded text-sm ${assemblyVisible && editorMode === "assembly" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+        className={`px-3 py-0.5 rounded text-sm ${assemblyVisible && editorMode === "assembly" ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Assembly
       </button>
       {hasBasic && (
         <button
           onClick={() => switchEditorMode("basic")}
-          className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+          className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
         >
           Basic
         </button>
       )}
       <button
         onClick={() => toggleEmulatorPanels()}
-        className={`px-3 py-0.5 rounded text-sm ${emulatorVisible ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+        className={`px-3 py-0.5 rounded text-sm ${emulatorVisible ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Emulator
       </button>
       <button
         onClick={() => toggleDebugPanels()}
-        className={`px-3 py-0.5 rounded text-sm ${debugVisible ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"}`}
+        className={`px-3 py-0.5 rounded text-sm ${debugVisible ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
       >
         Debug
       </button>

@@ -41,7 +41,7 @@ export default function EmulatorDisplay({ machineId, displayConfig, characterRom
         style={{
           padding: 32,
           textAlign: "center",
-          color: "#888",
+          color: "var(--text-muted)",
           fontFamily: "monospace",
         }}
       >

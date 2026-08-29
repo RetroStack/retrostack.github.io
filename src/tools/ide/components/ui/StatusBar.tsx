@@ -10,17 +10,17 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
   const editorMode = useEditorStore((s) => s.editorMode);
 
   return (
-    <div className="flex items-center px-3 py-0.5 bg-[#1a1a2e] border-t border-[#2a2a4a] text-[10px] text-gray-500 gap-4 shrink-0">
+    <div className="flex items-center px-3 py-0.5 bg-retro-navy/50 border-t border-retro-grid/50 text-[10px] text-text-muted gap-4 shrink-0">
       {machineConfig && (
-        <span className="text-gray-400">{machineConfig.name}</span>
+        <span className="text-text-muted">{machineConfig.name}</span>
       )}
       <span
         className={
           runState === "running"
-            ? "text-green-400"
+            ? "text-status-ok"
             : runState === "paused"
-              ? "text-yellow-400"
-              : "text-gray-500"
+              ? "text-status-warn"
+              : "text-text-muted"
         }
       >
         {runState === "running" ? "Running" : runState === "paused" ? "Paused" : "Ready"}
@@ -33,7 +33,7 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
           {machineConfig && machineConfig.clockSpeedHz > 0 && ` (${(effectiveClockHz / machineConfig.clockSpeedHz).toFixed(1)}x)`}
         </span>
       )}
-      <span className={editorMode === "basic" ? "text-blue-400" : "text-gray-400"}>
+      <span className={editorMode === "basic" ? "text-status-info" : "text-text-muted"}>
         {editorMode === "basic" ? "BASIC" : "ASM"}
       </span>
       <div className="flex-1" />

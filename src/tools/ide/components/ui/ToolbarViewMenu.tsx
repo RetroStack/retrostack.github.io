@@ -25,16 +25,16 @@ export default function ToolbarViewMenu() {
       <button
         onClick={toggle}
         className={`px-3 py-0.5 rounded text-sm ${
-          open ? "bg-[#4a4a6a] text-white" : "bg-transparent text-gray-400 hover:text-gray-200"
+          open ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"
         }`}
       >
         View
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 bg-[#1a1a2e] border border-[#2a2a4a] rounded shadow-lg z-50 min-w-[200px] py-1 max-h-[70vh] overflow-y-auto">
+        <div className="absolute right-0 top-full mt-1 bg-retro-navy/50 border border-retro-grid/50 rounded shadow-lg z-50 min-w-[200px] py-1 max-h-[70vh] overflow-y-auto">
           {PANEL_CATEGORIES.map((cat) => (
             <div key={cat.label}>
-              <div className="px-3 py-1 text-[10px] text-gray-500 uppercase tracking-wide">{cat.label}</div>
+              <div className="px-3 py-1 text-[10px] text-text-muted uppercase tracking-wide">{cat.label}</div>
               {cat.ids.map((id) => {
                 const isVisible = visibleIds.includes(id);
                 return (
@@ -44,7 +44,7 @@ export default function ToolbarViewMenu() {
                       if (!isVisible) addPanel(id);
                       setOpen(false);
                     }}
-                    className="flex items-center w-full px-3 py-1 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
+                    className="flex items-center w-full px-3 py-1 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
                   >
                     <span className="w-5 text-center text-xs">
                       {isVisible ? "\u2713" : ""}
@@ -57,12 +57,12 @@ export default function ToolbarViewMenu() {
           ))}
 
           {/* Layouts section */}
-          <div className="h-px bg-[#2a2a4a] my-1" />
-          <div className="px-3 py-1 text-xs text-gray-500 uppercase tracking-wide">Layouts</div>
+          <div className="h-px bg-retro-grid/30 my-1" />
+          <div className="px-3 py-1 text-xs text-text-muted uppercase tracking-wide">Layouts</div>
 
           <button
             onClick={() => { loadConfig("Default"); setOpen(false); }}
-            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
+            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5 text-center text-xs">{activeConfigName === null ? "\u2713" : ""}</span>
             <span>Default</span>
@@ -72,20 +72,20 @@ export default function ToolbarViewMenu() {
             <button
               key={cfg.name}
               onClick={() => { loadConfig(cfg.name); setOpen(false); }}
-              className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
+              className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
             >
               <span className="w-5 text-center text-xs">{activeConfigName === cfg.name ? "\u2713" : ""}</span>
               <span>{cfg.name}</span>
             </button>
           ))}
 
-          <div className="h-px bg-[#2a2a4a] my-1" />
+          <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => {
               setLayoutPromptOpen(true);
               setOpen(false);
             }}
-            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
+            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5" /><span>Save Layout As...</span>
           </button>
@@ -93,16 +93,16 @@ export default function ToolbarViewMenu() {
           {activeConfigName && (
             <button
               onClick={() => { deleteConfig(activeConfigName); setOpen(false); }}
-              className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-red-400"
+              className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-status-error"
             >
               <span className="w-5" /><span>Delete &ldquo;{activeConfigName}&rdquo;</span>
             </button>
           )}
 
-          <div className="h-px bg-[#2a2a4a] my-1" />
+          <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => { resetLayout(); setOpen(false); }}
-            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-[#2a2a4a] text-gray-200"
+            className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5" /><span>Reset Layout</span>
           </button>

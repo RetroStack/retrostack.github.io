@@ -3,9 +3,9 @@
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const typeStyles = {
-  info: "bg-[#2a2a4a] border-[#3a3a5a] text-gray-200",
-  success: "bg-green-900/80 border-green-700/50 text-green-200",
-  error: "bg-red-900/80 border-red-700/50 text-red-200",
+  info: "bg-retro-grid/30 border-retro-grid/50 text-text-primary",
+  success: "bg-status-ok/20 border-status-ok/50 text-status-ok",
+  error: "bg-status-error/20 border-status-error/50 text-status-error",
 };
 
 export default function ToastContainer() {
@@ -33,7 +33,7 @@ export default function ToastContainer() {
                 removeToast(toast.id);
               }}
               aria-label="Dismiss"
-              className="shrink-0 -mr-1 px-1 leading-none text-red-300/70 hover:text-red-100"
+              className="shrink-0 -mr-1 px-1 leading-none text-status-error/70 hover:text-status-error"
             >
               ×
             </button>

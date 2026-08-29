@@ -16,6 +16,9 @@ export default function PrinterOutputPanel() {
     }
   }, [revision]);
 
+  // Emulated green-bar printer paper: a fixed light surface in either theme, so
+  // its own greys stay literal rather than moving onto the theme tokens - those
+  // would flip to pale text on white paper in dark mode.
   return (
     <div className="h-full flex flex-col bg-[#fafaf5]">
       {/* Header */}
@@ -42,7 +45,7 @@ export default function PrinterOutputPanel() {
           backgroundSize: "100% 30px",
         }}
       >
-        {text || <span className="text-gray-400 italic">No output yet</span>}
+        {text || <span className="text-gray-500 italic">No output yet</span>}
       </pre>
     </div>
   );

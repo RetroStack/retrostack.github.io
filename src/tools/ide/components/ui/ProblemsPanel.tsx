@@ -17,19 +17,19 @@ export default function ProblemsPanel() {
   const hasListing = !isBasic && assemblyResult?.listing;
 
   return (
-    <div className="h-full flex flex-col bg-[#1a1a2e] border-t border-[#2a2a4a] overflow-hidden">
-      <div className="px-3 py-1 text-xs border-b border-[#2a2a4a] flex items-center gap-2 shrink-0">
+    <div className="h-full flex flex-col bg-retro-navy/50 border-t border-retro-grid/50 overflow-hidden">
+      <div className="px-3 py-1 text-xs border-b border-retro-grid/50 flex items-center gap-2 shrink-0">
         {/* Tab buttons */}
         <button
           onClick={() => setTab("errors")}
-          className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "errors" ? "bg-[#3a3a5a] text-white" : "text-gray-500 hover:text-gray-300"}`}
+          className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "errors" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
         >
           Output
         </button>
         {hasListing && (
           <button
             onClick={() => setTab("listing")}
-            className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "listing" ? "bg-[#3a3a5a] text-white" : "text-gray-500 hover:text-gray-300"}`}
+            className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "listing" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
           >
             Listing
           </button>
@@ -38,17 +38,17 @@ export default function ProblemsPanel() {
         <div className="flex-1" />
 
         {activeErrors.length > 0 && (
-          <span className="bg-red-900/50 text-red-300 px-1.5 rounded text-[10px]">
+          <span className="bg-status-error/15 text-status-error px-1.5 rounded text-[10px]">
             {activeErrors.filter((e) => e.severity === "error").length}
           </span>
         )}
         {!isBasic && assemblyResult?.success && (
-          <span className="bg-green-900/50 text-green-300 px-1.5 rounded text-[10px]">
+          <span className="bg-status-ok/15 text-status-ok px-1.5 rounded text-[10px]">
             OK ({assemblyResult.binary.length} bytes)
           </span>
         )}
         {isBasic && basicCompileResult?.success && (
-          <span className="bg-green-900/50 text-green-300 px-1.5 rounded text-[10px]">
+          <span className="bg-status-ok/15 text-status-ok px-1.5 rounded text-[10px]">
             OK ({basicCompileResult.binary.length} bytes)
           </span>
         )}
@@ -59,7 +59,7 @@ export default function ProblemsPanel() {
             onClick={() => {
               triggerDownload(new Blob([assemblyResult!.listing!], { type: "text/plain" }), "listing.lst");
             }}
-            className="text-gray-500 hover:text-gray-300 text-[10px]"
+            className="text-text-muted hover:text-text-secondary text-[10px]"
             title="Download listing file"
           >
             .LST
@@ -68,38 +68,38 @@ export default function ProblemsPanel() {
       </div>
 
       {tab === "listing" && hasListing ? (
-        <pre className="flex-1 overflow-auto px-3 py-1 text-[10px] font-mono text-gray-400 whitespace-pre leading-4">
+        <pre className="flex-1 overflow-auto px-3 py-1 text-[10px] font-mono text-text-muted whitespace-pre leading-4">
           {assemblyResult!.listing}
         </pre>
       ) : (
         <div className="flex-1 overflow-y-auto px-3 py-1">
           {activeErrors.map((err, i) => (
             <div key={i} className="flex items-start gap-2 text-xs py-0.5">
-              <span className={err.severity === "error" ? "text-red-400" : "text-yellow-400"}>
+              <span className={err.severity === "error" ? "text-status-error" : "text-status-warn"}>
                 {err.severity === "error" ? "E" : "W"}
               </span>
-              <span className="text-gray-400">Ln {err.line}</span>
-              <span className="text-gray-300">{err.message}</span>
+              <span className="text-text-muted">Ln {err.line}</span>
+              <span className="text-text-secondary">{err.message}</span>
             </div>
           ))}
           {activeErrors.length === 0 && !isBasic && assemblyResult?.success && (
-            <div className="text-xs text-green-400 py-0.5">
+            <div className="text-xs text-status-ok py-0.5">
               Assembly successful: {assemblyResult.binary.length} bytes at 0x{hexWord(assemblyResult.origin)}
               {assemblyResult.symbols.size > 0 && `, ${assemblyResult.symbols.size} symbols`}
             </div>
           )}
           {activeErrors.length === 0 && isBasic && basicCompileResult?.success && (
-            <div className="text-xs text-green-400 py-0.5">
+            <div className="text-xs text-status-ok py-0.5">
               BASIC compiled: {basicCompileResult.binary.length} bytes at 0x{hexWord(basicCompileResult.loadAddress)}
             </div>
           )}
           {activeErrors.length === 0 && !isBasic && !assemblyResult && (
-            <div className="text-xs text-gray-500 italic py-0.5">
+            <div className="text-xs text-text-muted italic py-0.5">
               Press Ctrl+B to assemble
             </div>
           )}
           {activeErrors.length === 0 && isBasic && !basicCompileResult && (
-            <div className="text-xs text-gray-500 italic py-0.5">
+            <div className="text-xs text-text-muted italic py-0.5">
               Press Ctrl+B to compile BASIC
             </div>
           )}

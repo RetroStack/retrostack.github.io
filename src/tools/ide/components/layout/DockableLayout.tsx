@@ -79,7 +79,7 @@ function ConfigPanelFromContext() {
 const MonacoEditor = dynamic(() => import("@/tools/ide/components/editor/MonacoEditor"), {
   ssr: false,
   loading: () => (
-    <div className="flex items-center justify-center h-full bg-[#1a1a2e] text-gray-500">
+    <div className="flex items-center justify-center h-full bg-retro-navy/50 text-text-muted">
       Loading editor...
     </div>
   ),
@@ -249,7 +249,7 @@ function DockableLayoutInner(props: DockableLayoutProps) {
           // Anything outside PANEL_IDS is a panel a UI plugin registered, e.g. a peripheral's
           const PanelComp = component ? resolvePanel(component) : undefined;
           if (PanelComp) panel = <PanelComp />;
-          else return <div className="p-2 text-gray-400">Unknown panel: {component}</div>;
+          else return <div className="p-2 text-text-muted">Unknown panel: {component}</div>;
         }
       }
       return <ErrorBoundary>{panel}</ErrorBoundary>;

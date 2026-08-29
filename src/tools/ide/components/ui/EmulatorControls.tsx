@@ -49,7 +49,7 @@ export default function EmulatorControls() {
       {/* Screenshot */}
       <button
         onClick={handleScreenshot}
-        className="w-5 h-5 flex items-center justify-center rounded text-gray-500 hover:bg-white/10 hover:text-gray-300"
+        className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:bg-retro-purple/30 hover:text-text-secondary"
         title="Save screenshot"
       >
         <svg width={12} height={12} viewBox="0 0 16 16" fill="currentColor">
@@ -63,7 +63,7 @@ export default function EmulatorControls() {
       <button
         onClick={handleToggleRecording}
         className={`w-5 h-5 flex items-center justify-center rounded ${
-          recording ? "text-red-400 bg-red-900/30" : "text-gray-500 hover:bg-white/10 hover:text-gray-300"
+          recording ? "text-status-error bg-status-error/15" : "text-text-muted hover:bg-retro-purple/30 hover:text-text-secondary"
         }`}
         title={recording ? "Stop recording" : "Record screen (WebM)"}
       >

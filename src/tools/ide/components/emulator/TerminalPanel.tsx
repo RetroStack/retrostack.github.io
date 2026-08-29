@@ -9,7 +9,7 @@ import { copyToClipboard, readFromClipboard } from "@/tools/ide/lib/clipboard";
 const PHOSPHOR_COLORS = {
   green: { text: "#33ff33", glow: "#33ff3360", bg: "#001a00" },
   amber: { text: "#ffb000", glow: "#ffb00060", bg: "#1a0f00" },
-  white: { text: "#e0e0e0", glow: "#e0e0e060", bg: "#0a0a0a" },
+  white: { text: "var(--text-primary)", glow: "#e0e0e060", bg: "#0a0a0a" },
 };
 
 export default function TerminalPanel() {

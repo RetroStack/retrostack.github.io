@@ -72,7 +72,7 @@ export default function TrainerDisplay({
                   width: 56,
                   height: 36,
                   background: "#444",
-                  color: "#fff",
+                  color: "var(--text-primary)",
                   border: "1px solid #666",
                   borderRadius: 4,
                   fontSize: label.length > 2 ? 9 : 14,

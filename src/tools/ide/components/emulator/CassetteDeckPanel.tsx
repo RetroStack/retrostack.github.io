@@ -106,12 +106,12 @@ export default function CassetteDeckPanel() {
           ? `Loaded: ${fileName}`
           : "No Tape";
 
-  const btnClass = "px-2 py-1 rounded text-xs font-mono bg-[#2a2a4a] border border-[#3a3a5a] text-gray-300 hover:bg-[#3a3a5a] disabled:opacity-30 disabled:cursor-not-allowed";
+  const btnClass = "px-2 py-1 rounded text-xs font-mono bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 disabled:opacity-30 disabled:cursor-not-allowed";
 
   return (
     <div
       className="h-full flex flex-col items-center justify-center gap-3 p-4 select-none"
-      style={{ background: "#1a1a2e" }}
+      style={{ background: "var(--surface-secondary)" }}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
     >
@@ -134,11 +134,11 @@ export default function CassetteDeckPanel() {
       </svg>
 
       {/* Status + file info */}
-      <div className="text-xs text-gray-400 font-mono truncate max-w-full">
+      <div className="text-xs text-text-muted font-mono truncate max-w-full">
         {statusText}
       </div>
       {length > 0 && (
-        <div className="text-[10px] text-gray-500 font-mono">
+        <div className="text-[10px] text-text-muted font-mono">
           {(length / 1024).toFixed(1)} KB
         </div>
       )}
@@ -146,13 +146,13 @@ export default function CassetteDeckPanel() {
       {/* Position indicator */}
       {length > 0 && (
         <div className="w-full max-w-[200px] flex items-center gap-2">
-          <div className="flex-1 h-1 bg-[#2a2a4a] rounded overflow-hidden">
+          <div className="flex-1 h-1 bg-retro-grid/30 rounded overflow-hidden">
             <div
-              className="h-full bg-gray-500 transition-all duration-300"
+              className="h-full bg-retro-grid transition-all duration-300"
               style={{ width: `${Math.min(100, progress * 100)}%` }}
             />
           </div>
-          <span className="text-[10px] text-gray-500 font-mono whitespace-nowrap">
+          <span className="text-[10px] text-text-muted font-mono whitespace-nowrap">
             {Math.round(progress * 100)}%
           </span>
         </div>
@@ -164,7 +164,7 @@ export default function CassetteDeckPanel() {
           Load
         </button>
         <button
-          className={`${btnClass} ${mode === "recording" ? "!border-red-500 !text-red-400" : ""}`}
+          className={`${btnClass} ${mode === "recording" ? "!border-status-error/50 !text-status-error" : ""}`}
           onClick={handleRecord}
           disabled={mode === "recording"}
           title="Start recording"
@@ -187,7 +187,7 @@ export default function CassetteDeckPanel() {
       {/* Download recorded data */}
       {recordedData && recordedData.length > 0 && (
         <button
-          className={`${btnClass} !border-green-600 !text-green-400`}
+          className={`${btnClass} !border-status-ok/50 !text-status-ok`}
           onClick={handleDownload}
         >
           Download Recording ({recordedData.length} bytes)
@@ -205,7 +205,7 @@ export default function CassetteDeckPanel() {
 
       {/* Drop zone hint */}
       {!fileName && (
-        <div className="text-xs text-gray-600 font-mono">
+        <div className="text-xs text-text-muted font-mono">
           Drop tape file here
         </div>
       )}

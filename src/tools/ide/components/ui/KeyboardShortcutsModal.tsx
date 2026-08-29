@@ -42,13 +42,13 @@ export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsMod
     <Modal onClose={onClose} title="Keyboard Shortcuts" maxWidth={420}>
       {shortcuts.map((group) => (
         <div key={group.category} className="mb-4">
-          <div className="text-[11px] text-gray-600 uppercase tracking-wider mb-1.5">
+          <div className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">
             {group.category}
           </div>
           {group.items.map((item) => (
             <div key={item.keys} className="flex justify-between items-center py-1">
-              <span className="text-[13px] text-gray-300">{item.action}</span>
-              <kbd className="bg-[#2a2a4a] border border-[#3a3a5a] rounded px-2 py-0.5 text-xs font-mono text-gray-400">
+              <span className="text-[13px] text-text-secondary">{item.action}</span>
+              <kbd className="bg-retro-grid/30 border border-retro-grid/50 rounded px-2 py-0.5 text-xs font-mono text-text-muted">
                 {item.keys}
               </kbd>
             </div>
@@ -59,7 +59,7 @@ export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsMod
       <div className="text-right mt-4">
         <button
           onClick={onClose}
-          className="px-4 py-1.5 bg-[#2a2a4a] border border-[#3a3a5a] rounded text-sm text-gray-300 hover:bg-[#3a3a5a]"
+          className="px-4 py-1.5 bg-retro-grid/30 border border-retro-grid/50 rounded text-sm text-text-secondary hover:bg-retro-grid/50"
         >
           Close
         </button>

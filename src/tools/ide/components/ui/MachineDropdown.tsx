@@ -70,12 +70,12 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
     <div ref={ref} style={{ position: "relative", display: "inline-block" }}>
       <button
         onClick={() => setOpen(!open)}
-        className="bg-[#2a2a4a] text-gray-200 border border-[#3a3a5a] rounded px-2 py-0.5 text-sm hover:bg-[#3a3a5a] cursor-pointer"
+        className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-2 py-0.5 text-sm hover:bg-retro-grid/50 cursor-pointer"
         style={{ minWidth: 140, textAlign: "left", display: "flex", alignItems: "center", gap: 6 }}
       >
         <span style={{ flex: 1 }}>{selected?.label ?? value}</span>
-        <span style={{ color: "#888", fontSize: 11 }}>{selected?.cpuLabel}</span>
-        <span style={{ fontSize: 10, color: "#666", marginLeft: 2 }}>&#9662;</span>
+        <span style={{ color: "var(--text-muted)", fontSize: 11 }}>{selected?.cpuLabel}</span>
+        <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 2 }}>&#9662;</span>
       </button>
 
       {open && (
@@ -85,8 +85,8 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
             top: "100%",
             left: 0,
             marginTop: 2,
-            background: "#1a1a2e",
-            border: "1px solid #3a3a5a",
+            background: "var(--surface-secondary)",
+            border: "1px solid var(--border-strong)",
             borderRadius: 6,
             zIndex: 100,
             minWidth: 280,
@@ -96,7 +96,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
           }}
         >
           {/* Search input */}
-          <div style={{ padding: "6px 8px", borderBottom: "1px solid #2a2a4a" }}>
+          <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--border-default)" }}>
             <input
               ref={searchRef}
               type="text"
@@ -105,12 +105,12 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
               placeholder="Search machines..."
               style={{
                 width: "100%",
-                background: "#0a0a1a",
-                border: "1px solid #3a3a5a",
+                background: "var(--retro-dark)",
+                border: "1px solid var(--border-strong)",
                 borderRadius: 4,
                 padding: "4px 8px",
                 fontSize: 12,
-                color: "#e0e0e0",
+                color: "var(--text-primary)",
                 outline: "none",
               }}
               onKeyDown={(e) => {
@@ -126,7 +126,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
           {/* Grouped machine list */}
           {[...grouped.entries()].map(([family, items]) => (
             <div key={family}>
-              <div style={{ padding: "4px 12px", fontSize: 10, color: "#666", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              <div style={{ padding: "4px 12px", fontSize: 10, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                 {family}
               </div>
               {items.map((m) => (
@@ -140,25 +140,25 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
                     padding: "5px 12px 5px 20px",
                     cursor: "pointer",
                     fontSize: 13,
-                    background: m.id === value ? "#2a2a4a" : "transparent",
-                    color: m.id === value ? "#fff" : "#ccc",
+                    background: m.id === value ? "var(--border-default)" : "transparent",
+                    color: m.id === value ? "var(--text-primary)" : "var(--text-secondary)",
                   }}
                   onMouseEnter={(e) => {
-                    if (m.id !== value) (e.currentTarget as HTMLDivElement).style.background = "#252540";
+                    if (m.id !== value) (e.currentTarget as HTMLDivElement).style.background = "var(--surface-secondary)";
                   }}
                   onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.background = m.id === value ? "#2a2a4a" : "transparent";
+                    (e.currentTarget as HTMLDivElement).style.background = m.id === value ? "var(--border-default)" : "transparent";
                   }}
                 >
                   <span>{m.label}</span>
-                  <span style={{ color: "#888", fontSize: 11, marginLeft: 16 }}>{m.cpuLabel}</span>
+                  <span style={{ color: "var(--text-muted)", fontSize: 11, marginLeft: 16 }}>{m.cpuLabel}</span>
                 </div>
               ))}
             </div>
           ))}
 
           {filtered.length === 0 && (
-            <div style={{ padding: "12px", fontSize: 12, color: "#666", textAlign: "center" }}>
+            <div style={{ padding: "12px", fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>
               No matches
             </div>
           )}

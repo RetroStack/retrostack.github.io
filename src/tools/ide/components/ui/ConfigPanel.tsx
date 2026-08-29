@@ -78,11 +78,11 @@ function componentTypeName(type: string): string {
 /** Icon for component type */
 function ComponentIcon({ type }: { type: string }) {
   switch (type) {
-    case "generic-rom": return <ChipIcon className="text-gray-400" />;
-    case "generic-ram": return <RamIcon className="text-gray-400" />;
-    case "video-ram": return <ScreenIcon className="text-gray-400" />;
-    case "keyboard-matrix": return <KeyboardIcon className="text-gray-400" />;
-    default: return <WrenchIcon className="text-gray-400" />;
+    case "generic-rom": return <ChipIcon className="text-text-muted" />;
+    case "generic-ram": return <RamIcon className="text-text-muted" />;
+    case "video-ram": return <ScreenIcon className="text-text-muted" />;
+    case "keyboard-matrix": return <KeyboardIcon className="text-text-muted" />;
+    default: return <WrenchIcon className="text-text-muted" />;
   }
 }
 
@@ -186,7 +186,7 @@ function CharRomBankSelector({
   return (
     <div className="mt-1 space-y-1.5">
       <div className="flex items-center gap-2">
-        <label className="text-[10px] text-gray-500 shrink-0">Character ROM:</label>
+        <label className="text-[10px] text-text-muted shrink-0">Character ROM:</label>
         {hasToggles && hasNamed ? (
           <SingleSelectDropdown
             value={mode}
@@ -197,9 +197,9 @@ function CharRomBankSelector({
             className="flex-1 min-w-0"
           />
         ) : hasNamed ? (
-          <span className="text-[10px] text-gray-400">Character Sets</span>
+          <span className="text-[10px] text-text-muted">Character Sets</span>
         ) : (
-          <span className="text-[10px] text-gray-400">Combinations</span>
+          <span className="text-[10px] text-text-muted">Combinations</span>
         )}
       </div>
 
@@ -208,13 +208,13 @@ function CharRomBankSelector({
           {bank.toggles!.map((toggle) => (
             <label
               key={toggle.bit}
-              className="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer"
+              className="flex items-center gap-2 text-[11px] text-text-secondary cursor-pointer"
             >
               <input
                 type="checkbox"
                 checked={(toggleBits & (1 << toggle.bit)) !== 0}
                 onChange={(e) => handleToggleBit(toggle.bit, e.target.checked)}
-                className="accent-[#4a6a8a]"
+                className="accent-retro-cyan"
               />
               {toggle.label}
             </label>
@@ -289,35 +289,35 @@ function ComponentSection({
   const dimensions = cols && rows ? ` ${cols}\u00D7${rows}` : "";
 
   return (
-    <div className="border-b border-[#2a2a4a] last:border-b-0">
+    <div className="border-b border-retro-grid/50 last:border-b-0">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#1a1a3a] transition-colors"
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-retro-navy/50 transition-colors"
       >
-        <span className="text-[10px] text-gray-500 w-3 shrink-0">
+        <span className="text-[10px] text-text-muted w-3 shrink-0">
           {expanded ? "\u25BC" : "\u25B6"}
         </span>
         <span className="shrink-0"><ComponentIcon type={component.type} /></span>
-        <span className="font-medium text-gray-300">
+        <span className="font-medium text-text-secondary">
           {componentTypeName(component.type)}
           {component.type === "generic-rom" || component.type === "generic-ram"
             ? ` (${component.id})`
             : ""}
         </span>
         {addressRange && (
-          <span className="text-gray-500 font-mono text-[10px]">
+          <span className="text-text-muted font-mono text-[10px]">
             {addressRange} ({sizeLabel}{dimensions})
           </span>
         )}
         {hasContent && (
-          <span className="ml-auto text-[#4a6a8a]"><WrenchIcon /></span>
+          <span className="ml-auto text-retro-cyan"><WrenchIcon /></span>
         )}
       </button>
       {expanded && (
         <div className="px-3 pb-2 pl-8">
           {hasAlternatives && (
             <div className="flex items-center gap-2 mt-1">
-              <label className="text-[10px] text-gray-500 shrink-0">ROM:</label>
+              <label className="text-[10px] text-text-muted shrink-0">ROM:</label>
               <SingleSelectDropdown
                 value={romChoice}
                 onChange={handleRomSelect}
@@ -341,18 +341,18 @@ function ComponentSection({
             />
           )}
           {isVideoRam && onLowercaseModChange && (
-            <label className="flex items-center gap-2 mt-1 text-[11px] text-gray-300 cursor-pointer">
+            <label className="flex items-center gap-2 mt-1 text-[11px] text-text-secondary cursor-pointer">
               <input
                 type="checkbox"
                 checked={lowercaseMod ?? false}
                 onChange={(e) => onLowercaseModChange(e.target.checked)}
-                className="accent-[#4a6a8a]"
+                className="accent-retro-cyan"
               />
               Lowercase mod
             </label>
           )}
           {!hasContent && (
-            <div className="text-[10px] text-gray-600 italic mt-1">No configurable options</div>
+            <div className="text-[10px] text-text-muted italic mt-1">No configurable options</div>
           )}
         </div>
       )}
@@ -417,20 +417,20 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
   };
 
   return (
-    <div className="border-t border-gray-700/50 mt-2 pt-2">
-      <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-gray-400 uppercase tracking-wider">
+    <div className="border-t border-retro-grid/50 mt-2 pt-2">
+      <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-text-muted uppercase tracking-wider">
         <WrenchIcon className="w-3 h-3" />
         Peripherals
       </div>
       {[...byCategory.entries()].map(([cat, plugins]) => (
         <div key={cat} className="px-2 py-1">
-          <div className="text-[10px] font-medium text-gray-500 uppercase mb-1">
+          <div className="text-[10px] font-medium text-text-muted uppercase mb-1">
             {categoryLabels[cat] ?? cat}
           </div>
           {plugins.map((p) => (
             <label
               key={p.id}
-              className="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-white/5 rounded px-1"
+              className="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-retro-purple/20 rounded px-1"
             >
               <input
                 type="checkbox"
@@ -439,8 +439,8 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
                 className="accent-blue-500"
               />
               <div className="flex-1 min-w-0">
-                <div className="text-xs text-gray-300 truncate">{p.name}</div>
-                <div className="text-[10px] text-gray-500 truncate">{p.description}</div>
+                <div className="text-xs text-text-secondary truncate">{p.name}</div>
+                <div className="text-[10px] text-text-muted truncate">{p.description}</div>
               </div>
             </label>
           ))}
@@ -474,27 +474,27 @@ export default function ConfigPanel({ config, onRomChange, onCharRomChange, lowe
       })}
       {/* Memory Map Visualization */}
       {config.memoryRegions && config.memoryRegions.length > 0 && (
-        <div className="border-t border-gray-700/50 mt-2 pt-2 px-2">
-          <div className="text-[10px] font-medium text-gray-400 uppercase tracking-wider mb-1.5">
+        <div className="border-t border-retro-grid/50 mt-2 pt-2 px-2">
+          <div className="text-[10px] font-medium text-text-muted uppercase tracking-wider mb-1.5">
             Memory Map
           </div>
-          <div className="flex h-4 rounded overflow-hidden border border-gray-700/50">
+          <div className="flex h-4 rounded overflow-hidden border border-retro-grid/50">
             {config.memoryRegions.map((region, i) => {
               const start = typeof region.start === "number" ? region.start : parseInt(String(region.start), region.start?.toString().startsWith("0x") ? 16 : 10);
               const size = typeof region.size === "number" ? region.size : parseInt(String(region.size), region.size?.toString().startsWith("0x") ? 16 : 10);
               const widthPct = (size / 0x10000) * 100;
               const label = region.label;
               const typeColors: Record<string, string> = {
-                rom: "bg-blue-700/60",
-                ram: "bg-green-700/60",
-                video: "bg-yellow-700/60",
-                io: "bg-red-700/60",
+                rom: "bg-retro-cyan/30/60",
+                ram: "bg-status-ok/50",
+                video: "bg-status-warn/50",
+                io: "bg-status-error/50",
               };
-              const bgClass = typeColors[region.type ?? ""] ?? "bg-gray-700/60";
+              const bgClass = typeColors[region.type ?? ""] ?? "bg-retro-grid/50";
               return (
                 <div
                   key={i}
-                  className={`${bgClass} flex items-center justify-center text-[8px] text-white/70 overflow-hidden border-r border-gray-900/30`}
+                  className={`${bgClass} flex items-center justify-center text-[8px] text-white/70 overflow-hidden border-r border-retro-grid/30`}
                   style={{ width: `${Math.max(widthPct, 2)}%` }}
                   title={`${label}: ${hexWord(start)}-${hexWord(start + size - 1)} (${(size / 1024).toFixed(size >= 1024 ? 0 : 1)}KB)`}
                 >
@@ -503,7 +503,7 @@ export default function ConfigPanel({ config, onRomChange, onCharRomChange, lowe
               );
             })}
           </div>
-          <div className="flex justify-between text-[8px] text-gray-600 mt-0.5 font-mono">
+          <div className="flex justify-between text-[8px] text-text-muted mt-0.5 font-mono">
             <span>$0000</span>
             <span>$FFFF</span>
           </div>

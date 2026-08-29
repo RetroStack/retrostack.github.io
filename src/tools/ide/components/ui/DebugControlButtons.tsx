@@ -49,8 +49,8 @@ export default function DebugControlButtons() {
     <div className="flex items-center gap-0.5" onDoubleClick={(e) => e.stopPropagation()}>
       <button
         onClick={isRunning ? (onPause ?? undefined) : (onRun ?? undefined)}
-        className={`w-5 h-5 flex items-center justify-center rounded hover:bg-white/10 ${
-          isRunning ? "text-yellow-400" : "text-green-400"
+        className={`w-5 h-5 flex items-center justify-center rounded hover:bg-retro-purple/30 ${
+          isRunning ? "text-status-warn" : "text-status-ok"
         }`}
         title={isRunning ? "Pause (F5)" : "Run (F5)"}
       >
@@ -59,7 +59,7 @@ export default function DebugControlButtons() {
       <button
         onClick={handleStep}
         disabled={isRunning}
-        className="w-5 h-5 flex items-center justify-center rounded text-gray-300 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
         title={isBasicDebugActive ? "Step BASIC Line (F11)" : "Step Into (F11)"}
       >
         <StepIntoIcon />
@@ -67,7 +67,7 @@ export default function DebugControlButtons() {
       <button
         onClick={onStepOver ?? undefined}
         disabled={isRunning}
-        className="w-5 h-5 flex items-center justify-center rounded text-gray-300 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
         title="Step Over (F10)"
       >
         <StepOverIcon />
@@ -75,16 +75,16 @@ export default function DebugControlButtons() {
       <button
         onClick={onStepOut ?? undefined}
         disabled={isRunning}
-        className="w-5 h-5 flex items-center justify-center rounded text-gray-300 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+        className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
         title="Step Out (Shift+F11)"
       >
         <StepOutIcon />
       </button>
-      <div className="w-px h-3 bg-white/20 mx-0.5" />
+      <div className="w-px h-3 bg-retro-grid/50 mx-0.5" />
       <button
         onClick={() => setTrackPC(!trackPC)}
         className={`w-5 h-5 flex items-center justify-center rounded ${
-          trackPC ? "text-yellow-300 bg-white/10" : "text-gray-300 hover:bg-white/10"
+          trackPC ? "text-status-warn bg-retro-grid/30" : "text-text-secondary hover:bg-retro-purple/30"
         }`}
         title={trackPC ? "Stop tracking PC" : "Track PC"}
       >

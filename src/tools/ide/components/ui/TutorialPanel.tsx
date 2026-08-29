@@ -71,8 +71,8 @@ export default function TutorialPanel() {
 
   if (!tutorial) {
     return (
-      <div className="h-full flex flex-col bg-[#1a1a2e] overflow-hidden">
-        <div className="px-3 py-2 border-b border-[#2a2a4a] text-xs text-gray-400 font-medium">
+      <div className="h-full flex flex-col bg-retro-navy/50 overflow-hidden">
+        <div className="px-3 py-2 border-b border-retro-grid/50 text-xs text-text-muted font-medium">
           Tutorials
         </div>
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
@@ -80,10 +80,10 @@ export default function TutorialPanel() {
             <button
               key={t.id}
               onClick={() => { setSelectedTutorial(t.id); setCurrentStep(0); }}
-              className="w-full text-left p-3 rounded border border-[#2a2a4a] bg-[#0a0a1a] hover:bg-[#2a2a4a] transition-colors"
+              className="w-full text-left p-3 rounded border border-retro-grid/50 bg-retro-dark hover:bg-retro-grid/30 transition-colors"
             >
-              <div className="text-sm text-gray-200 font-medium">{t.title}</div>
-              <div className="text-[10px] text-gray-500 mt-1">{t.steps.length} steps — {t.cpu.toUpperCase()}</div>
+              <div className="text-sm text-text-primary font-medium">{t.title}</div>
+              <div className="text-[10px] text-text-muted mt-1">{t.steps.length} steps — {t.cpu.toUpperCase()}</div>
             </button>
           ))}
         </div>
@@ -92,17 +92,17 @@ export default function TutorialPanel() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-[#1a1a2e] overflow-hidden">
+    <div className="h-full flex flex-col bg-retro-navy/50 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[#2a2a4a] shrink-0">
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-retro-grid/50 shrink-0">
         <button
           onClick={() => setSelectedTutorial(null)}
-          className="text-gray-500 hover:text-gray-300 text-xs"
+          className="text-text-muted hover:text-text-secondary text-xs"
         >
           &larr; Back
         </button>
-        <span className="text-xs text-gray-300 font-medium flex-1">{tutorial.title}</span>
-        <span className="text-[10px] text-gray-500">
+        <span className="text-xs text-text-secondary font-medium flex-1">{tutorial.title}</span>
+        <span className="text-[10px] text-text-muted">
           {currentStep + 1}/{tutorial.steps.length}
         </span>
       </div>
@@ -111,18 +111,18 @@ export default function TutorialPanel() {
       <div className="flex-1 overflow-y-auto p-3">
         {step && (
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-200">{step.title}</h3>
-            <div className="text-xs text-gray-400 whitespace-pre-line leading-relaxed">
+            <h3 className="text-sm font-semibold text-text-primary">{step.title}</h3>
+            <div className="text-xs text-text-muted whitespace-pre-line leading-relaxed">
               {step.text}
             </div>
             {step.code && (
               <div>
-                <pre className="text-[10px] font-mono text-green-300 bg-[#0a0a1a] p-3 rounded border border-[#2a2a4a] overflow-x-auto">
+                <pre className="text-[10px] font-mono text-status-ok bg-retro-dark p-3 rounded border border-retro-grid/50 overflow-x-auto">
                   {step.code}
                 </pre>
                 <button
                   onClick={() => replaceSource(step.code!)}
-                  className="mt-1 px-2 py-0.5 text-[10px] bg-blue-700 text-white rounded hover:bg-blue-600"
+                  className="mt-1 px-2 py-0.5 text-[10px] bg-retro-cyan/30 text-white rounded hover:bg-retro-cyan/20"
                 >
                   Load into Editor
                 </button>
@@ -133,11 +133,11 @@ export default function TutorialPanel() {
       </div>
 
       {/* Navigation */}
-      <div className="flex items-center gap-2 px-3 py-2 border-t border-[#2a2a4a] shrink-0">
+      <div className="flex items-center gap-2 px-3 py-2 border-t border-retro-grid/50 shrink-0">
         <button
           onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
           disabled={currentStep === 0}
-          className="px-2 py-0.5 text-xs bg-[#2a2a4a] text-gray-300 rounded disabled:opacity-30"
+          className="px-2 py-0.5 text-xs bg-retro-grid/30 text-text-secondary rounded disabled:opacity-30"
         >
           Previous
         </button>
@@ -145,7 +145,7 @@ export default function TutorialPanel() {
         <button
           onClick={() => setCurrentStep(Math.min(tutorial.steps.length - 1, currentStep + 1))}
           disabled={currentStep >= tutorial.steps.length - 1}
-          className="px-2 py-0.5 text-xs bg-blue-700 text-white rounded disabled:opacity-30"
+          className="px-2 py-0.5 text-xs bg-retro-cyan/30 text-white rounded disabled:opacity-30"
         >
           Next
         </button>
