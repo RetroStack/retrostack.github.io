@@ -105,6 +105,21 @@ const CONTRAST_TARGETS = [
   { path: "/", text: "Launch Tool", was: { dark: 3.62 } },
   { path: "/resources/components", text: "Unverified", was: { light: 2.44 } },
   { path: "/resources/components", text: "Family", was: { light: 2.49 } },
+
+  /*
+   * The three imported tools.
+   *
+   * They were exempt from the light theme entirely until this stack put them on
+   * the design tokens, so there was nothing here to measure - `force-dark` kept
+   * them dark whatever the toggle said. Each target is a small muted label,
+   * which is the weight most at risk: the panel greys they used to carry had no
+   * light-theme mapping at all.
+   */
+  { path: "/tools/gal", text: "Source Code (*.pld)" },
+  { path: "/tools/ide", text: "Assemble" },
+  { path: "/tools/logic", text: "No selection" },
+  { path: "/tools/assembly-converter", text: "Source" },
+  { path: "/tools/disassembler", text: "No file loaded" },
 ] as const;
 
 /** Runs in the page: the composited contrast ratio for the first exact match. */
