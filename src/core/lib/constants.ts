@@ -16,13 +16,39 @@
  * To add a new page:
  * 1. Add the route to the appropriate section in NAV_ITEMS
  * 2. Create the corresponding page in /src/app/
+ * 3. For a tool, give it a `group` - an untagged tool falls into a catch-all
+ *    bucket and fails the completeness check in navGroups.test.ts
  */
+
+/**
+ * The domain a tool belongs to.
+ *
+ * Twelve tools rendered flat - one grid on /tools, a twelve-row dropdown, a
+ * twelve-item footer column - told a reader nothing about which of them belong
+ * together. Ids rather than labels so a heading can be reworded in one place,
+ * and a union rather than a string so a typo fails typecheck instead of quietly
+ * creating a sixth group.
+ */
+export type ToolGroup = "rom" | "assembly" | "logic" | "storage" | "audio";
+
+/** The order groups are displayed in, on every surface that groups. */
+export const TOOL_GROUP_ORDER: readonly ToolGroup[] = ["rom", "assembly", "logic", "storage", "audio"] as const;
+
+export const TOOL_GROUP_LABELS: Record<ToolGroup, string> = {
+  rom: "ROM Tools",
+  assembly: "Assembly & Debugging",
+  logic: "Logic & Hardware",
+  storage: "Storage Formats",
+  audio: "Audio",
+};
 
 export interface NavChild {
   label: string;
   href: string;
   description: string;
   enabled: boolean;
+  /** Tools only - the domain group this entry is listed under. */
+  group?: ToolGroup;
 }
 
 export interface NavItem {
@@ -73,74 +99,86 @@ export const NAV_ITEMS: NavItem[] = [
         href: "/tools/character-rom-editor",
         description: "Edit character ROM data",
         enabled: true,
+        group: "rom",
       },
       {
         label: "Binary ROM Editor",
         href: "/tools/binary-rom-editor",
         description: "Hex editor for viewing and editing ROM files",
         enabled: true,
+        group: "rom",
       },
       {
         label: "ROM Export",
         href: "/tools/rom-export",
         description: "Export ROMs in various formats",
         enabled: true,
+        group: "rom",
       },
       {
         label: "Assembly IDE",
         href: "/tools/ide",
         description: "Assembly IDE with emulator and debugger for Z80, 8080, 8085, 6502 and 6800 machines",
         enabled: true,
+        group: "assembly",
       },
       {
         label: "Assembly Converter",
         href: "/tools/assembly-converter",
         description: "Convert assembly source between CPU syntax conventions",
         enabled: true,
+        group: "assembly",
       },
       {
         label: "Disassembler",
         href: "/tools/disassembler",
         description: "Disassemble binaries for retro CPUs with syntax-aware export",
         enabled: true,
+        group: "assembly",
       },
       {
         label: "Tape Converter",
         href: "/tools/tape-converter",
         description: "Convert between cassette tape formats and encodings",
         enabled: true,
+        group: "storage",
       },
       {
         label: "Disk Converter",
         href: "/tools/disk-converter",
         description: "Convert between floppy disk image formats",
         enabled: true,
+        group: "storage",
       },
       {
         label: "GAL Assembler",
         href: "/tools/gal",
         description: "Compile GAL logic equations to JEDEC fuse maps",
         enabled: true,
+        group: "logic",
       },
       {
         label: "Logic Simulator",
         href: "/tools/logic",
         description: "Draw and simulate digital logic schematics",
         enabled: true,
+        group: "logic",
       },
       {
         label: "Chiptune Studio",
         href: "/tools/chiptune-studio",
         description: "Compose 8-bit music for AY and SID chips",
         enabled: true,
+        group: "audio",
       },
       {
         label: "Device Showcase",
         href: "/tools/logic/devices",
         description: "Every Logic Simulator device with a runnable showcase schematic",
         enabled: true,
+        group: "logic",
       },
-      { label: "PCB Viewer", href: "/tools/pcb-viewer", description: "PCB layout viewer", enabled: false },
+      { label: "PCB Viewer", href: "/tools/pcb-viewer", description: "PCB layout viewer", enabled: false, group: "logic" },
     ],
   },
   {

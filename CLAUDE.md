@@ -416,7 +416,7 @@ const responsiveConfig: EditorResponsiveConfig = {
 
 1. Create tool folder: `src/tools/my-tool/` with `components/`, `hooks/`, `lib/`, `views/`
 2. Create route pages in `src/app/tools/my-tool/` that import from `src/tools/my-tool/views/`
-3. Add to navigation in `/src/core/lib/constants.ts`
+3. Add to navigation in `/src/core/lib/constants.ts`, including a `group` (`ToolGroup`) — an untagged tool fails the completeness check in `src/core/lib/__tests__/navGroups.test.ts`
 4. Create storage keys in `src/tools/my-tool/lib/storage/keys.ts`
 
 ### New UI Component
