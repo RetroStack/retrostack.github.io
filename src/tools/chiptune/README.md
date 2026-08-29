@@ -96,7 +96,8 @@ export page names each one it must leave out and why.
 - **The playhead and the level meters are written into the DOM from `rAF`**, never React
   state: sixty re-renders a second across a grid of clips is the most likely source of
   jank here.
-- **Standard theme, not `force-dark`.** That flag is a deferral for the imported tools.
+- **Standard theme.** `force-dark` is gone; every tool, imported or not, now follows the
+  site theme.
 
 ## Testing
 

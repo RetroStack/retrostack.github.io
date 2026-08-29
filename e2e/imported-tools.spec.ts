@@ -4,8 +4,10 @@ import { ROUTES, gal, ide, logic } from "./support/importedTools";
 
 /**
  * Smoke coverage for the tools imported from the WebGAL and Z80 apps: each route
- * renders its own landmark, and the Tools navigation lists all of them. The tools
- * keep their standalone chrome for now, so this asserts reachability, not design.
+ * renders its own landmark, and the Tools navigation lists all of them. This
+ * asserts reachability; the tools are on the site layouts now, and their design
+ * is covered by `visual-{gal,ide,logic}.spec.ts` and by the contrast checks in
+ * `accessibility.spec.ts`.
  *
  * Interaction coverage lives in the per-tool specs; this file stays a smoke test.
  * It routes through `support/importedTools` so the shared page objects are

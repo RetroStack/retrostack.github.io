@@ -276,11 +276,25 @@ and the Z80 app (assembly IDE suite) into `src/tools/{gal,logic,ide}` as
 reachable, lint-clean tools. Integration beyond "reachable and green" was
 deliberately deferred. Re-verified after the sweep:
 
-- **Visual integration.** The three tools keep their own hard-coded dark chrome
-  (Tailwind grays, inline hex colours, no site Header/Footer, no `--retro-*`
-  tokens, no `PageLayout`/`ToolLayout`) behind a `force-dark` root class. The
-  IDE and the schematic editor are desktop-only FlexLayout/SVG surfaces with
-  no small-screen story.
+- **Visual integration — resolved.** All nine views now render `ToolLayout` or
+  `PageLayout`, so the site header, navigation and theme toggle are present in
+  every one, and their colours come from the design tokens. `force-dark` and its
+  nineteen `globals.css` rules are deleted. Light mode works throughout,
+  including the FlexLayout dock, both Monaco editors and the schematic canvas;
+  `accessibility.spec.ts` measures five of the routes in both themes, and
+  `visual-{gal,ide,logic}.spec.ts` hold 165 baselines that did not exist before.
+  Colour that is not chrome was deliberately left literal: the emulator screens,
+  the seven-segment display, the printer paper, `SIGNAL_COLORS`,
+  `lib/devices/**` and the `<input type="color">` fallbacks.
+  Two shared components were adopted where they fit — `EditorStatusBar` in the
+  IDE, `ToolbarSeparator` in the simulator, which removes one of the duplicates
+  listed below. `ResponsiveToolbar` was not: the IDE's toolbar is ten labelled
+  buttons in a wrapping row, and collapsing it to icons or to an overflow menu
+  would have cost either the labels or the wrap that
+  `ide-layout.spec.ts` exists to guard. `ZoomControls` likewise stays duplicated,
+  because the logic copy carries a preset dropdown core's has no equivalent for.
+  Still open: the IDE and the schematic editor remain desktop-first
+  FlexLayout/SVG surfaces.
 - **Storage.** The IDE keeps IndexedDB `retro-asm-ide` and `retro-asm-ide:*`
   localStorage keys instead of `createStorageKey("ide", …)` and
   `SHARED_DB_CONFIG`. No `ToolConfig`/`ToolPageWrapper`. (The read-once
@@ -297,9 +311,10 @@ deliberately deferred. Re-verified after the sweep:
 - **Duplicated UI families**, amended: zoom behaviour is now shared
   (`core/hooks/useZoomPan` backs the logic schematic, the GAL chip-internals
   viewer and the core `ZoomControls`), though `logic` and `gal` still render
-  their own `ZoomControls` components. Still duplicated: `ToggleSwitch`
-  (core vs `logic/components/property-panel`), `ToolbarSeparator` (core vs
-  `logic/components/shared`, opposite default orientation), `useDropdown`
+  their own `ZoomControls` components - deliberately, see above.
+  `ToolbarSeparator` is resolved: the logic copy is deleted and its call sites
+  use core's. Still duplicated: `ToggleSwitch`
+  (core vs `logic/components/property-panel`), `useDropdown`
   (core vs `ide/hooks`, incompatible APIs), two icon sets
   (`ide/components/ui/icons`, `logic/components/shared/ToolbarIcons`).
 - **Monaco offline.** `/monaco/vs/*` is deliberately left to the browser's
