@@ -4,6 +4,7 @@ import "@/tools/ide/styles/ide.css";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
 import { ToolLayout } from "@/layout/ToolLayout";
+import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
 import StatusBar from "@/tools/ide/components/ui/StatusBar";
 import RomUploadDialog from "@/tools/ide/components/ui/RomUploadDialog";
 import KeyboardShortcutsModal from "@/tools/ide/components/ui/KeyboardShortcutsModal";
@@ -33,6 +34,10 @@ export function Page() {
     useEditorStore();
   const hydrated = useEditorStore((s) => s.hydrated);
   const runState = useEmulatorStore((s) => s.runState);
+
+  // A running emulator is not an idle page - someone is watching it. Without
+  // this the screensaver drops over a machine mid-run after five minutes.
+  useScreensaverInhibit("ide-emulator", runState === "running");
   const missingRoms = useEmulatorStore((s) => s.missingRoms);
   const worker = useEmulatorWorker();
   const [machineConfig, setMachineConfig] = useState<MachineConfig | null>(null);

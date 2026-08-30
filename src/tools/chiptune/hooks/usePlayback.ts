@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
+import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
 import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AudioEngine, type PlaybackSnapshot } from "@/tools/chiptune/lib/playback/engine";
 import { AuditionPlayer } from "@/tools/chiptune/lib/playback/audition";
@@ -202,6 +203,10 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     if (!snapshot || snapshot.frameRate <= 0) return 0;
     return (snapshot.ticksPerRow * snapshot.sampleRate) / snapshot.frameRate;
   }, [snapshot]);
+
+  // Someone listening to a song is not an idle page, but a mouse-based timer
+  // cannot tell the difference and would cover the studio up mid-playback.
+  useScreensaverInhibit("chiptune-playback", snapshot?.state === "playing");
 
   const frameToRow = useCallback((frame: number) => (framesPerRow > 0 ? frame / framesPerRow : 0), [framesPerRow]);
   const rowToFrame = useCallback((row: number) => Math.round(row * framesPerRow), [framesPerRow]);

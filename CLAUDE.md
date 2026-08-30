@@ -53,6 +53,7 @@ src/
 │   │   ├── hooks/          # useEditorDocumentActions, useHistoryBase
 │   │   └── lib/            # Editor types, document-action catalogue
 │   ├── hooks/              # Shared hooks (useDropdown, useModalManager, etc.)
+│   ├── screensaver/        # Win95 defrag screensaver overlay (see its README)
 │   ├── library/            # Shared library UI, hooks, layout and lib
 │   └── lib/                # Shared utilities (constants, storage/, filters/)
 │
@@ -119,6 +120,17 @@ would mean playback and export running different builds of one source. Quality t
 truth on the machine running it.
 
 `src/tools/chiptune/README.md` covers the chips, the exports and the conventions.
+
+### Screensaver
+
+`src/core/screensaver/` overlays the whole app with a Windows 95 Disk
+Defragmenter run after five minutes of inactivity, with procedurally
+synthesised drive noise. Owner mode adds a "Run Screensaver" entry to the
+footer's Dev links. It is disabled automatically under `navigator.webdriver`,
+so Playwright specs need no opt-out. A tool that keeps working without user
+input should call `useScreensaverInhibit(key, active)` so it is not covered
+mid-run — Chiptune playback and the IDE emulator already do.
+`src/core/screensaver/README.md` covers the rest.
 
 ### Imported tools (ide, gal, logic)
 

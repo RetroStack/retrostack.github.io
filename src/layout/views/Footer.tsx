@@ -20,11 +20,13 @@ import { Tooltip } from "@/core/components/Tooltip";
 import { NAV_ITEMS, SOCIAL_LINKS, SITE_CONFIG, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
 import { groupNavChildren } from "@/core/lib/navGroups";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
+import { useScreensaver } from "@/core/screensaver/hooks/useScreensaver";
 import { useToast } from "@/core/components/toast/useToast";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
   const { isOwnerMode, toggleOwnerMode } = useOwnerMode();
+  const { start: startScreensaver } = useScreensaver();
   const { showToast } = useToast();
 
   const handleCopyrightClick = () => {
@@ -112,6 +114,18 @@ export function Footer() {
                     >
                       Icon Showcase
                     </Link>
+                  </li>
+                  {/* A button rather than a link: the screensaver is an
+                      overlay over whatever page you are already on, not a
+                      route to navigate to. */}
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => startScreensaver("manual")}
+                      className="inline-flex items-center min-h-[36px] sm:min-h-[32px] text-sm text-text-secondary hover:text-retro-amber transition-colors duration-200"
+                    >
+                      Run Screensaver
+                    </button>
                   </li>
                 </ul>
               </div>
