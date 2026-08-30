@@ -50,6 +50,10 @@ module.exports = {
     "!src/**/*.d.ts",
     "!src/**/*.stories.{ts,tsx}",
     "!src/**/index.ts",
+    // Suites and their fixtures are not the code under test. Counting a
+    // helper as covered source inflates the number and, where a threshold is
+    // enforced, lets a thin module hide behind a well-exercised fixture.
+    "!src/**/__tests__/**",
   ],
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "html"],
