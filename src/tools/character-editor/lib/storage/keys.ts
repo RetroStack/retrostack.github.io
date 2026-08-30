@@ -22,6 +22,19 @@ const TOOL_NAME = "character-editor";
 const commonKeys = createCommonStorageKeys(TOOL_NAME);
 
 // =============================================================================
+// Virtual filesystem
+// =============================================================================
+
+/**
+ * Where the tool saves, and where its Save dialog opens.
+ *
+ * A default rather than a rule: a set moved elsewhere in the Files browser is
+ * still a character set and still shows up in this library, because the library
+ * searches by type across the whole filesystem rather than by folder.
+ */
+export const CHARACTER_SETS_FOLDER = "/Character ROMs";
+
+// =============================================================================
 // IndexedDB Configuration (from shared config)
 // =============================================================================
 
@@ -52,10 +65,16 @@ export const CHARACTER_EDITOR_STORAGE_KEY_FALLBACK = createStorageKey(TOOL_NAME,
 export const CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE = commonKeys.autosave;
 
 /** localStorage key for selected color preset */
-export const CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET = createStorageKey(TOOL_NAME, "color-preset");
+export const CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET = createStorageKey(
+  TOOL_NAME,
+  "color-preset",
+);
 
 /** localStorage key for custom colors */
-export const CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS = createStorageKey(TOOL_NAME, "custom-colors");
+export const CHARACTER_EDITOR_STORAGE_KEY_CUSTOM_COLORS = createStorageKey(
+  TOOL_NAME,
+  "custom-colors",
+);
 
 /** localStorage key for onboarding state */
 export const CHARACTER_EDITOR_STORAGE_KEY_ONBOARDING = commonKeys.onboarding;
@@ -70,7 +89,10 @@ export const CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION = commonKeys.sortDirect
 export const CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE = commonKeys.pageSize;
 
 /** localStorage key for CRT simulation settings */
-export const CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS = createStorageKey(TOOL_NAME, "crt-settings");
+export const CHARACTER_EDITOR_STORAGE_KEY_CRT_SETTINGS = createStorageKey(
+  TOOL_NAME,
+  "crt-settings",
+);
 
 /** localStorage key for tips overlay preferences */
 export const CHARACTER_EDITOR_STORAGE_KEY_TIPS_OVERLAY = commonKeys.tipsOverlay;
