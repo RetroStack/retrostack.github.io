@@ -64,6 +64,17 @@ describe("useCharacterLibrary storage initialisation", () => {
     expect(result.current.storageBackend).toBe("indexeddb");
   });
 
+  it("hands the cards the bytes they draw their previews from", async () => {
+    // The card renders a glyph strip from `binaryData`. A listing that returned
+    // metadata-only summaries left every preview blank.
+    const storage = createMockCharacterSetStorageWithDefaults();
+    const { result } = renderHook(() => useCharacterLibrary({ storage }));
+
+    await waitFor(() => expect(result.current.characterSets.length).toBeGreaterThan(0));
+
+    expect(result.current.characterSets.every((set) => set.binaryData.length > 0)).toBe(true);
+  });
+
   it("reports no backend for a storage that does not declare one", async () => {
     const storage = createMockCharacterSetStorage();
     const { result } = renderHook(() => useCharacterLibrary({ storage }));

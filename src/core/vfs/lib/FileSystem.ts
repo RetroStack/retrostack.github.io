@@ -269,6 +269,44 @@ export class FileSystem {
     };
   }
 
+  /**
+   * Read many files at once.
+   *
+   * For a library whose cards draw from the bytes: one transaction rather than
+   * one per file, which at a hundred built-ins is the difference between a list
+   * and a stall. Folders and ids that are not there are simply absent from the
+   * result rather than throwing, so one missing file cannot fail a whole page.
+   *
+   * Pending writes are honoured the same way the single read honours them, so a
+   * file saved a moment ago reads back as saved.
+   */
+  async readFilesMany(ids: readonly string[]): Promise<Map<string, VfsFile>> {
+    const wanted = ids.filter((id) => this.index.getRecord(id)?.kind === "file");
+    if (wanted.length === 0) return new Map();
+
+    const fromBackend = wanted.filter((id) => !this.pendingContent.has(id));
+    const stored =
+      fromBackend.length > 0
+        ? await this.run(() => this.backend.readContentMany(fromBackend))
+        : new Map<string, VfsContentRecord>();
+    const metas = await this.readMetaMany(wanted);
+
+    const out = new Map<string, VfsFile>();
+    for (const id of wanted) {
+      const record = this.index.getRecord(id);
+      const node = this.index.getNode(id) as VfsFileNode | null;
+      if (!record || !node) continue;
+
+      const content = this.pendingContent.get(id) ?? stored.get(id);
+      out.set(id, {
+        node: { ...node, encoding: record.encoding },
+        meta: metas.get(id) ?? { meta: {}, notes: [] },
+        payload: toPayload(record.encoding, content?.data),
+      });
+    }
+    return out;
+  }
+
   // ---------------------------------------------------------------------------
   // Writes
   // ---------------------------------------------------------------------------

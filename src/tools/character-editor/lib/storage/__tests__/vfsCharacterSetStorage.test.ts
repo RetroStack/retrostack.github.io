@@ -51,11 +51,31 @@ describe("VfsCharacterSetStorage", () => {
     expect(fs.stat(CHARACTER_SETS_FOLDER)?.kind).toBe("folder");
   });
 
-  it("refuses to work before it has been initialised", async () => {
-    const uninitialised = new VfsCharacterSetStorage(
-      new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) }),
-    );
-    await expect(uninitialised.getAll()).rejects.toThrow(/not initialised/);
+  it("opens itself, because callers do not all call initialize", async () => {
+    // The binary editor's character-ROM listing calls `getAll` and never calls
+    // `initialize`. A storage that only threw showed the user an empty list.
+    const fs = new FileSystem(new MemoryBackend(), {
+      journal: new VfsJournal(createMemoryStorage()),
+    });
+    await fs.initialize();
+    const storage = new VfsCharacterSetStorage(fs);
+
+    await expect(storage.getAll()).resolves.toEqual([]);
+    expect(fs.stat(CHARACTER_SETS_FOLDER)?.kind).toBe("folder");
+  });
+
+  it("opens once, however many calls arrive at the same moment", async () => {
+    const fs = new FileSystem(new MemoryBackend(), {
+      journal: new VfsJournal(createMemoryStorage()),
+    });
+    await fs.initialize();
+    const ensure = jest.spyOn(fs, "ensureFolder");
+    const storage = new VfsCharacterSetStorage(fs);
+
+    await Promise.all([storage.getAll(), storage.count(), storage.initialize()]);
+
+    expect(ensure).toHaveBeenCalledTimes(1);
+    ensure.mockRestore();
   });
 
   describe("saving", () => {
@@ -172,15 +192,45 @@ describe("VfsCharacterSetStorage", () => {
   });
 
   describe("listing", () => {
-    it("summarises without reading a single ROM", async () => {
+    it("returns the bytes, which is what the cards draw from", async () => {
+      // Returning metadata-only summaries here blanked the character editor's
+      // glyph previews and made every ROM in the binary editor's cross-listing
+      // report zero bytes. Skipping the read needs a stored preview to skip it
+      // *for*; until there is one, the bytes come back.
       const { storage } = await makeStorage();
-      await storage.save(set({ name: "PET" }));
+      const original = set({ name: "PET" });
+      original.binaryData = bytesToBase64(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
+      await storage.save(original);
 
       const all = await storage.getAll();
 
       expect(all).toHaveLength(1);
-      expect(all[0].metadata.name).toBe("PET");
-      expect(all[0].binaryData).toBe("");
+      expect(all[0].binaryData).toBe(original.binaryData);
+    });
+
+    it("reads every listed set in one pass, not one read per card", async () => {
+      const { storage, fs } = await makeStorage();
+      for (const name of ["A", "B", "C"]) await storage.save(set({ name }));
+      const single = jest.spyOn(fs, "readFileById");
+      const bulk = jest.spyOn(fs, "readFilesMany");
+
+      await storage.getAll();
+
+      expect(bulk).toHaveBeenCalledTimes(1);
+      expect(single).not.toHaveBeenCalled();
+      single.mockRestore();
+      bulk.mockRestore();
+    });
+
+    it("gives filtered listings their bytes too", async () => {
+      const { storage } = await makeStorage();
+      const original = set({ name: "PET", manufacturer: "Commodore" });
+      original.binaryData = bytesToBase64(new Uint8Array([9, 9, 9, 9]));
+      await storage.save(original);
+
+      const found = await storage.filterByManufacturers(["Commodore"]);
+
+      expect(found[0].binaryData).toBe(original.binaryData);
     });
 
     it("carries the description into the summary, which the cards show", async () => {

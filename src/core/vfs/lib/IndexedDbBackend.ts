@@ -24,11 +24,7 @@ import { isCorruptionError } from "@/core/lib/storage/corruption";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
-import type {
-  VfsContentRecord,
-  VfsMetaRecord,
-  VfsNodeRecord,
-} from "@/core/vfs/lib/records";
+import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/lib/records";
 
 const ALL_VFS_STORES = [VFS_STORES.nodes, VFS_STORES.content, VFS_STORES.meta] as const;
 
@@ -59,9 +55,8 @@ export class IndexedDbBackend implements VfsBackend {
     const db = await this.open();
     return this.guard(async () => {
       const transaction = db.transaction([VFS_STORES.meta], "readonly");
-      const record = (await promisifyRequest(
-        transaction.objectStore(VFS_STORES.meta).get(id),
-      )) as VfsMetaRecord | undefined;
+      const record = (await promisifyRequest(transaction.objectStore(VFS_STORES.meta).get(id))) as
+        VfsMetaRecord | undefined;
       return record ?? null;
     });
   }
@@ -85,6 +80,25 @@ export class IndexedDbBackend implements VfsBackend {
       );
 
       const out = new Map<string, VfsMetaRecord>();
+      found.forEach((record, index) => {
+        if (record) out.set(ids[index], record);
+      });
+      return out;
+    });
+  }
+
+  async readContentMany(ids: readonly string[]): Promise<Map<string, VfsContentRecord>> {
+    if (ids.length === 0) return new Map();
+    const db = await this.open();
+
+    return this.guard(async () => {
+      const transaction = db.transaction([VFS_STORES.content], "readonly");
+      const store = transaction.objectStore(VFS_STORES.content);
+      const found = await Promise.all(
+        ids.map((id) => promisifyRequest(store.get(id)) as Promise<VfsContentRecord | undefined>),
+      );
+
+      const out = new Map<string, VfsContentRecord>();
       found.forEach((record, index) => {
         if (record) out.set(ids[index], record);
       });

@@ -651,6 +651,69 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
     });
 
+    describe("reading many files at once", () => {
+      it("hands back every file asked for", async () => {
+        await fs.writeFile("/a.chr", bytes(1, 2));
+        await fs.writeFile("/b.chr", bytes(3, 4, 5));
+        const ids = [fs.stat("/a.chr")!.id, fs.stat("/b.chr")!.id];
+
+        const files = await fs.readFilesMany(ids);
+
+        expect(files.size).toBe(2);
+        expect([...(files.get(ids[0])!.payload.data as Uint8Array)]).toEqual([1, 2]);
+        expect([...(files.get(ids[1])!.payload.data as Uint8Array)]).toEqual([3, 4, 5]);
+      });
+
+      it("brings each file's metadata with it", async () => {
+        await fs.writeFile("/a.chr", bytes(1), { meta: { note: "hello" } });
+        const id = fs.stat("/a.chr")!.id;
+
+        const files = await fs.readFilesMany([id]);
+
+        expect(files.get(id)!.meta.meta).toEqual({ note: "hello" });
+      });
+
+      it("sees a write that has not been flushed yet", async () => {
+        const node = fs.writeFileSync("/pending.chr", bytes(7, 7));
+
+        const files = await fs.readFilesMany([node.id]);
+
+        expect([...(files.get(node.id)!.payload.data as Uint8Array)]).toEqual([7, 7]);
+      });
+
+      it("skips an id that is not there rather than failing the whole page", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        const id = fs.stat("/a.chr")!.id;
+
+        const files = await fs.readFilesMany([id, "gone"]);
+
+        expect(files.size).toBe(1);
+        expect(files.has(id)).toBe(true);
+      });
+
+      it("skips a folder, which has no payload to read", async () => {
+        await fs.createFolder("/Songs");
+        const folderId = fs.stat("/Songs")!.id;
+
+        expect((await fs.readFilesMany([folderId])).size).toBe(0);
+      });
+
+      it("asks for nothing when given nothing", async () => {
+        expect((await fs.readFilesMany([])).size).toBe(0);
+      });
+
+      it("reads the same bytes the single read would", async () => {
+        await fs.writeFile("/a.chr", bytes(1, 2, 3));
+        const id = fs.stat("/a.chr")!.id;
+
+        const one = await fs.readFileById(id);
+        const many = await fs.readFilesMany([id]);
+
+        expect(many.get(id)!.payload).toEqual(one.payload);
+        expect(many.get(id)!.node).toEqual(one.node);
+      });
+    });
+
     describe("seeding bundled content", () => {
       const song = (bpm: number) => ({ encoding: "json", data: { bpm } }) as const;
       const seed = (version: number, bpm = 120) =>

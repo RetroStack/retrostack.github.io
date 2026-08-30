@@ -13,11 +13,7 @@
  */
 
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
-import type {
-  VfsContentRecord,
-  VfsMetaRecord,
-  VfsNodeRecord,
-} from "@/core/vfs/lib/records";
+import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/lib/records";
 
 /** Deep copy through the structured clone algorithm, as storage would. */
 function copy<T>(value: T): T {
@@ -50,6 +46,15 @@ export class MemoryBackend implements VfsBackend {
     const out = new Map<string, VfsMetaRecord>();
     for (const id of ids) {
       const found = this.meta.get(id);
+      if (found) out.set(id, copy(found));
+    }
+    return out;
+  }
+
+  async readContentMany(ids: readonly string[]): Promise<Map<string, VfsContentRecord>> {
+    const out = new Map<string, VfsContentRecord>();
+    for (const id of ids) {
+      const found = this.content.get(id);
       if (found) out.set(id, copy(found));
     }
     return out;

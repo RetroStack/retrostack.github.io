@@ -13,11 +13,7 @@
  * @module core/vfs/lib/backend
  */
 
-import type {
-  VfsContentRecord,
-  VfsMetaRecord,
-  VfsNodeRecord,
-} from "@/core/vfs/lib/records";
+import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/lib/records";
 
 /** One node's full state, as it is written. */
 export interface VfsPut {
@@ -48,6 +44,15 @@ export interface VfsBackend {
 
   /** Bulk metadata for one visible page, in a single transaction. */
   readMetaMany(ids: readonly string[]): Promise<Map<string, VfsMetaRecord>>;
+
+  /**
+   * Bulk content, in a single transaction.
+   *
+   * For a caller that genuinely needs every payload - a library whose cards
+   * draw a preview from the bytes. One transaction rather than one per file,
+   * which at a hundred built-ins is the difference between a list and a stall.
+   */
+  readContentMany(ids: readonly string[]): Promise<Map<string, VfsContentRecord>>;
 
   /** Apply a batch atomically, or reject having applied none of it. */
   commit(batch: VfsCommitBatch): Promise<void>;
