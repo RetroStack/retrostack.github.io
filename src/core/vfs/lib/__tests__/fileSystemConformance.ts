@@ -651,6 +651,197 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
     });
 
+    describe("seeding bundled content", () => {
+      const song = (bpm: number) => ({ encoding: "json", data: { bpm } }) as const;
+      const seed = (version: number, bpm = 120) =>
+        fs.seedBuiltin("/Songs/demo.rsong.json", song(bpm), {
+          typeId: "song",
+          toolId: "chiptune",
+          builtinKey: "demo",
+          builtinVersion: version,
+          facets: { bpm },
+        });
+
+      it("creates the folders it needs, so a tool seeds without a setup step", async () => {
+        await seed(1);
+        expect(fs.stat("/Songs")?.kind).toBe("folder");
+      });
+
+      it("produces a read-only node, which no other call can", async () => {
+        await seed(1);
+
+        const node = fs.stat("/Songs/demo.rsong.json");
+        expect(node?.readOnly).toBe(true);
+        expect(node?.origin).toBe("builtin");
+        expect(node?.builtinKey).toBe("demo");
+      });
+
+      it("stores what was seeded, not a description of it", async () => {
+        await seed(1);
+        const file = await fs.readFile("/Songs/demo.rsong.json");
+        expect(file.payload.data).toEqual({ bpm: 120 });
+      });
+
+      it("reports what it did, so a tool can log a first run", async () => {
+        expect(await seed(1)).toEqual({ written: 1, updated: 0, unchanged: 0 });
+      });
+
+      it("leaves an up-to-date copy alone rather than rewriting every startup", async () => {
+        await seed(1);
+        expect(await seed(1)).toEqual({ written: 0, updated: 0, unchanged: 1 });
+      });
+
+      it("leaves a newer stored copy alone, so a downgrade cannot undo an update", async () => {
+        await seed(5);
+        expect(await seed(2)).toEqual({ written: 0, updated: 0, unchanged: 1 });
+        const file = await fs.readFile("/Songs/demo.rsong.json");
+        expect(file.node.builtinVersion).toBe(5);
+      });
+
+      it("rewrites a stale copy", async () => {
+        await seed(1, 120);
+
+        expect(await seed(2, 140)).toEqual({ written: 0, updated: 1, unchanged: 0 });
+
+        const file = await fs.readFile("/Songs/demo.rsong.json");
+        expect(file.payload.data).toEqual({ bpm: 140 });
+        expect(file.node.facets).toEqual({ bpm: 140 });
+      });
+
+      it("keeps the same node across an update, so anything holding its id still works", async () => {
+        await seed(1);
+        const before = fs.stat("/Songs/demo.rsong.json")?.id;
+
+        await seed(2);
+
+        expect(fs.stat("/Songs/demo.rsong.json")?.id).toBe(before);
+      });
+
+      it("carries the user's pin and tags across an update", async () => {
+        await seed(1);
+        await fs.setUserMeta("/Songs/demo.rsong.json", { isPinned: true, tags: ["favourite"] });
+
+        await seed(2, 140);
+
+        const node = fs.stat("/Songs/demo.rsong.json");
+        expect(node?.isPinned).toBe(true);
+        expect(node?.tags).toEqual(["favourite"]);
+      });
+
+      it("carries the user's notes across an update", async () => {
+        await seed(1);
+        await fs.setUserMeta("/Songs/demo.rsong.json", {
+          notes: [{ id: "n1", text: "slow it down", createdAt: 1, updatedAt: 1 }],
+        });
+
+        await seed(2, 140);
+
+        const meta = await fs.readMeta(fs.stat("/Songs/demo.rsong.json")!.id);
+        expect(meta.notes).toHaveLength(1);
+        expect(meta.notes[0].text).toBe("slow it down");
+      });
+
+      it("refuses to overwrite a file the user saved there themselves", async () => {
+        await fs.writeFile("/Songs/demo.rsong.json", song(90), { createParents: true });
+
+        await expectVfsError(seed(1), "EXISTS");
+
+        const file = await fs.readFile("/Songs/demo.rsong.json");
+        expect(file.payload.data).toEqual({ bpm: 90 });
+      });
+
+      it("refuses bundled content with no stable identity", async () => {
+        await expectVfsError(
+          fs.seedBuiltin("/Songs/x.rsong.json", song(1), {
+            typeId: "song",
+            builtinKey: "",
+            builtinVersion: 1,
+          }),
+          "INVALID_NAME",
+        );
+      });
+
+      it("refuses to seed over a folder", async () => {
+        await fs.createFolder("/Songs/demo.rsong.json", { createParents: true });
+        await expectVfsError(seed(1), "NOT_A_FILE");
+      });
+
+      it("refuses the root, which is a folder and not a file", async () => {
+        await expectVfsError(
+          fs.seedBuiltin("/", song(1), { typeId: "song", builtinKey: "x", builtinVersion: 1 }),
+          "INVALID_PATH",
+        );
+      });
+
+      it("seeds a whole set in one pass and totals what it did", async () => {
+        const entries = [1, 2, 3].map((n) => ({
+          path: `/Songs/demo-${n}.rsong.json`,
+          payload: song(n * 10),
+          options: { typeId: "song", builtinKey: `demo-${n}`, builtinVersion: 1 },
+        }));
+
+        expect(await fs.seedBuiltins(entries)).toEqual({ written: 3, updated: 0, unchanged: 0 });
+        expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+      });
+
+      it("survives a reopen, which is what proves the seed was stored", async () => {
+        await seed(1);
+        fs = await open();
+
+        const node = fs.stat("/Songs/demo.rsong.json");
+        expect(node?.readOnly).toBe(true);
+        expect(node?.builtinVersion).toBe(1);
+      });
+    });
+
+    describe("folders carry their own metadata", () => {
+      it("takes facets and a type as it is created, which is what a project is", async () => {
+        await fs.createFolder("/Assembly/My Game", {
+          createParents: true,
+          typeId: "assembly",
+          facets: { machineId: "zx-spectrum", fileCount: 2 },
+        });
+
+        const node = fs.stat("/Assembly/My Game");
+        expect(node?.facets).toEqual({ machineId: "zx-spectrum", fileCount: 2 });
+        expect(node?.typeId).toBe("assembly");
+      });
+
+      it("is findable by facet like any file", async () => {
+        await fs.createFolder("/Assembly/A", { createParents: true, facets: { machineId: "c64" } });
+        await fs.createFolder("/Assembly/B", { facets: { machineId: "zx-spectrum" } });
+
+        // `search` returns files, so the folder facets are read back directly -
+        // what matters is that a folder can hold them at all.
+        expect(fs.stat("/Assembly/A")?.facets).toEqual({ machineId: "c64" });
+        expect(fs.stat("/Assembly/B")?.facets).toEqual({ machineId: "zx-spectrum" });
+      });
+
+      it("accepts facets set after the fact", async () => {
+        await fs.createFolder("/Assembly");
+
+        await fs.setFacets("/Assembly", { machineId: "c64" });
+
+        expect(fs.stat("/Assembly")?.facets).toEqual({ machineId: "c64" });
+      });
+
+      it("accepts bulky metadata too", async () => {
+        await fs.createFolder("/Assembly");
+
+        await fs.setMeta("/Assembly", { mainFile: "main.asm" });
+
+        const meta = await fs.readMeta(fs.stat("/Assembly")!.id);
+        expect(meta.meta).toEqual({ mainFile: "main.asm" });
+      });
+
+      it("survives a reopen", async () => {
+        await fs.createFolder("/Assembly", { facets: { machineId: "c64" } });
+        fs = await open();
+
+        expect(fs.stat("/Assembly")?.facets).toEqual({ machineId: "c64" });
+      });
+    });
+
     describe("errors", () => {
       it("reports a missing file as NOT_FOUND", async () => {
         await expectVfsError(fs.readFile("/nope.chr"), "NOT_FOUND");
@@ -659,6 +850,13 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       it("refuses to read a folder as a file", async () => {
         await fs.createFolder("/Songs");
         await expectVfsError(fs.readFile("/Songs"), "NOT_A_FILE");
+      });
+
+      it("says the root is the root, rather than calling it a bad name", async () => {
+        // The root's basename is the empty string, so a name check running
+        // first would report "invalid name" for what is really "that is a
+        // folder" - an error message pointing at the wrong problem.
+        await expectVfsError(fs.writeFile("/", bytes(1)), "INVALID_PATH");
       });
 
       it("refuses to list a file as a folder", async () => {

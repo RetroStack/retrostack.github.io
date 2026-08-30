@@ -48,6 +48,7 @@ import { resolveExtension } from "@/core/vfs/lib/fileTypes";
 import type {
   VfsChangeEvent,
   VfsChangeListener,
+  VfsCreateFolderOptions,
   VfsFacets,
   VfsFile,
   VfsFileNode,
@@ -57,6 +58,9 @@ import type {
   VfsPayload,
   VfsSearchQuery,
   VfsSearchResult,
+  VfsSeedEntry,
+  VfsSeedOptions,
+  VfsSeedReport,
   VfsSpaceReport,
   VfsUserMetaPatch,
   VfsWriteOptions,
@@ -252,7 +256,8 @@ export class FileSystem {
       throw new VfsError("NOT_A_FILE", `"${this.index.pathOf(id)}" is a folder.`, id);
     }
 
-    const content = this.pendingContent.get(id) ?? (await this.run(() => this.backend.readContent(id)));
+    const content =
+      this.pendingContent.get(id) ?? (await this.run(() => this.backend.readContent(id)));
     const meta = await this.readMeta(id);
     const node = this.index.getNode(id) as VfsFileNode | null;
     if (!node) throw new VfsError("NOT_FOUND", `No file with id "${id}".`, id);
@@ -274,7 +279,11 @@ export class FileSystem {
    * The journal entry is written synchronously first, so even this form has no
    * window in which a closing tab loses the data.
    */
-  async writeFile(path: string, payload: VfsPayload, options: VfsWriteOptions = {}): Promise<VfsNode> {
+  async writeFile(
+    path: string,
+    payload: VfsPayload,
+    options: VfsWriteOptions = {},
+  ): Promise<VfsNode> {
     const node = this.writeFileSync(path, payload, options);
     await this.flush();
     return node;
@@ -288,13 +297,15 @@ export class FileSystem {
    */
   writeFileSync(path: string, payload: VfsPayload, options: VfsWriteOptions = {}): VfsNode {
     const full = normalizePath(path);
-    const name = basenameOf(full);
-    assertValidName(name);
-
+    // The root before the name: the root's basename is empty, so a name check
+    // first would report "invalid name" for what is really "that is the root".
     const parentPath = parentOf(full);
     if (parentPath === null) {
       throw new VfsError("INVALID_PATH", "The root is a folder, not a file.", full);
     }
+    const name = basenameOf(full);
+    assertValidName(name);
+
     const parent = options.createParents
       ? this.ensureFolderSync(parentPath)
       : this.requireFolder(parentPath);
@@ -338,7 +349,11 @@ export class FileSystem {
       facets: { ...facets },
     };
 
-    const content: VfsContentRecord = { id: record.id, encoding: payload.encoding, data: payload.data };
+    const content: VfsContentRecord = {
+      id: record.id,
+      encoding: payload.encoding,
+      data: payload.data,
+    };
     const meta: VfsMetaRecord | undefined =
       options.meta === undefined ? undefined : { id: record.id, meta: options.meta, notes: [] };
 
@@ -347,15 +362,15 @@ export class FileSystem {
   }
 
   /** Create a folder, failing if a sibling already holds the name. */
-  async createFolder(path: string, options: { createParents?: boolean } = {}): Promise<VfsNode> {
+  async createFolder(path: string, options: VfsCreateFolderOptions = {}): Promise<VfsNode> {
     const node = options.createParents
-      ? toNode(this.ensureFolderSync(path), normalizePath(path))
-      : this.createFolderSync(normalizePath(path));
+      ? toNode(this.ensureFolderSync(path, options), normalizePath(path))
+      : this.createFolderSync(normalizePath(path), options);
     await this.flush();
     return node;
   }
 
-  private createFolderSync(full: string): VfsNode {
+  private createFolderSync(full: string, options: VfsCreateFolderOptions = {}): VfsNode {
     const name = basenameOf(full);
     assertValidName(name);
     const parentPath = parentOf(full);
@@ -375,14 +390,26 @@ export class FileSystem {
       parentId: parent.id,
       name,
       nameKey: foldKey(name),
+      typeId: options.typeId ?? "",
+      facets: { ...assertValidFacets(options.facets ?? {}, full) },
     };
 
-    this.stage({ record }, "created");
+    const meta: VfsMetaRecord | undefined =
+      options.meta === undefined ? undefined : { id: record.id, meta: options.meta, notes: [] };
+
+    this.stage({ record, meta }, "created");
     return this.index.getNode(record.id) as VfsNode;
   }
 
-  /** mkdir -p. Returns the folder record, creating any missing ancestor. */
-  private ensureFolderSync(path: string): VfsNodeRecord {
+  /**
+   * mkdir -p. Returns the folder record, creating any missing ancestor.
+   *
+   * `options` describe the folder being asked for, not the ancestors made on
+   * the way to it - a project's machine belongs on the project, not on
+   * `/Assembly` above it. A folder that already exists keeps what it has;
+   * changing it is `setFacets`' job, so "ensure" never mutates.
+   */
+  private ensureFolderSync(path: string, options: VfsCreateFolderOptions = {}): VfsNodeRecord {
     const full = normalizePath(path);
     const existing = this.index.recordAt(full);
     if (existing) {
@@ -394,7 +421,7 @@ export class FileSystem {
     const parentPath = parentOf(full);
     if (parentPath === null) throw new VfsError("NOT_FOUND", "The root is missing.", full);
     this.ensureFolderSync(parentPath);
-    const created = this.createFolderSync(full);
+    const created = this.createFolderSync(full, options);
     return this.index.getRecord(created.id) as VfsNodeRecord;
   }
 
@@ -487,7 +514,8 @@ export class FileSystem {
     const put: VfsPut = { record: copyRecord };
     if (source.kind === "file") {
       const content =
-        this.pendingContent.get(source.id) ?? (await this.run(() => this.backend.readContent(source.id)));
+        this.pendingContent.get(source.id) ??
+        (await this.run(() => this.backend.readContent(source.id)));
       if (content) put.content = { ...content, id: copyRecord.id };
       const meta = await this.readMeta(source.id);
       put.meta = { id: copyRecord.id, meta: meta.meta, notes: [...meta.notes] };
@@ -554,7 +582,9 @@ export class FileSystem {
 
   async setMeta(path: string, meta: Record<string, unknown>): Promise<VfsNode> {
     const full = normalizePath(path);
-    const record = this.requireFile(full);
+    // A folder carries metadata too - an IDE project is a folder, and what
+    // machine it targets belongs on the folder, not on one file inside it.
+    const record = this.requireNode(full);
     this.assertWritable(record, full);
 
     const existing = await this.readMeta(record.id);
@@ -569,7 +599,7 @@ export class FileSystem {
 
   async setFacets(path: string, facets: VfsFacets): Promise<VfsNode> {
     const full = normalizePath(path);
-    const record = this.requireFile(full);
+    const record = this.requireNode(full);
     this.assertWritable(record, full);
     return this.patch(record, { facets: { ...assertValidFacets(facets, full) } });
   }
@@ -608,6 +638,123 @@ export class FileSystem {
     }
 
     return this.patch(record, changes);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bundled content
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Put bundled content into the filesystem, or bring it up to date.
+   *
+   * The one supported way to create a read-only node - `writeFile` always
+   * produces a user file, deliberately, so nothing a tool does by accident can
+   * mint something the user then cannot delete.
+   *
+   * Reconciliation is by `builtinVersion`, not by content: a stored copy at the
+   * same version or newer is left alone, and only an older one is rewritten.
+   * What the *user* added survives that rewrite - pins, tags and notes are
+   * carried across, because a built-in the user annotated and then saw updated
+   * should not quietly lose the annotation.
+   */
+  async seedBuiltin(
+    path: string,
+    payload: VfsPayload,
+    options: VfsSeedOptions,
+  ): Promise<VfsSeedReport> {
+    const report = await this.seedOne(path, payload, options);
+    await this.flush();
+    return report;
+  }
+
+  /** Seed many at once, with a single commit. 117 built-ins is one write. */
+  async seedBuiltins(entries: readonly VfsSeedEntry[]): Promise<VfsSeedReport> {
+    const total: VfsSeedReport = { written: 0, updated: 0, unchanged: 0 };
+    for (const entry of entries) {
+      const one = await this.seedOne(entry.path, entry.payload, entry.options);
+      total.written += one.written;
+      total.updated += one.updated;
+      total.unchanged += one.unchanged;
+    }
+    await this.flush();
+    return total;
+  }
+
+  private async seedOne(
+    path: string,
+    payload: VfsPayload,
+    options: VfsSeedOptions,
+  ): Promise<VfsSeedReport> {
+    const full = normalizePath(path);
+    const parentPath = parentOf(full);
+    if (parentPath === null) {
+      throw new VfsError("INVALID_PATH", "The root is a folder, not a file.", full);
+    }
+    const name = basenameOf(full);
+    assertValidName(name);
+
+    if (!options.builtinKey) {
+      throw new VfsError("INVALID_NAME", "Bundled content needs a builtinKey.", full);
+    }
+
+    const parent = this.ensureFolderSync(parentPath);
+    const existingId = this.index.childIdByName(parent.id, name);
+    const previous = existingId ? this.index.getRecord(existingId) : undefined;
+
+    if (previous && previous.kind !== "file") {
+      throw new VfsError("NOT_A_FILE", `"${full}" is a folder.`, full);
+    }
+    // A user's own file already sitting at that path is not ours to replace.
+    if (previous && previous.origin !== "builtin") {
+      throw new VfsError(
+        "EXISTS",
+        `"${full}" is a file you saved, so the bundled copy was not written.`,
+        full,
+      );
+    }
+    if (previous && previous.builtinVersion >= options.builtinVersion) {
+      return { written: 0, updated: 0, unchanged: 1 };
+    }
+
+    const timestamp = this.now();
+    const record: VfsNodeRecord = {
+      id: previous?.id ?? this.newId(),
+      parentId: parent.id,
+      kind: "file",
+      name,
+      nameKey: foldKey(name),
+      ext: resolveExtension(name),
+      typeId: options.typeId,
+      toolId: options.toolId ?? "",
+      encoding: payload.encoding,
+      size: sizeOf(payload),
+      createdAt: previous?.createdAt ?? timestamp,
+      updatedAt: timestamp,
+      readOnly: true,
+      locked: false,
+      origin: "builtin",
+      builtinKey: options.builtinKey,
+      builtinVersion: options.builtinVersion,
+      // The user's own marks, carried across the update.
+      isPinned: previous?.isPinned ?? false,
+      tags: previous?.tags ?? [],
+      facets: { ...assertValidFacets(options.facets ?? {}, full) },
+    };
+
+    const content: VfsContentRecord = {
+      id: record.id,
+      encoding: payload.encoding,
+      data: payload.data,
+    };
+    // Notes are the user's. A re-seed replaces the bundled metadata and keeps
+    // them, which is the whole reason this is not just a write.
+    const notes = previous ? (await this.readMeta(previous.id)).notes : [];
+    const meta: VfsMetaRecord = { id: record.id, meta: options.meta ?? {}, notes: [...notes] };
+
+    this.stage({ record, content, meta }, previous ? "updated" : "created");
+    return previous
+      ? { written: 0, updated: 1, unchanged: 0 }
+      : { written: 1, updated: 0, unchanged: 0 };
   }
 
   // ---------------------------------------------------------------------------
@@ -657,7 +804,9 @@ export class FileSystem {
 
     const entry = this.journal.put(
       put.record,
-      put.content ? serializePayload(put.content as { encoding: "bytes" | "text" | "json"; data: unknown }) : undefined,
+      put.content
+        ? serializePayload(put.content as { encoding: "bytes" | "text" | "json"; data: unknown })
+        : undefined,
       put.meta,
     );
     void entry;
@@ -734,11 +883,7 @@ export class FileSystem {
    */
   private assertWritable(record: VfsNodeRecord, path: string): void {
     if (record.readOnly) {
-      throw new VfsError(
-        "READ_ONLY",
-        `"${path}" is built-in. Save a copy to make changes.`,
-        path,
-      );
+      throw new VfsError("READ_ONLY", `"${path}" is built-in. Save a copy to make changes.`, path);
     }
     if (record.locked) {
       throw new VfsError("LOCKED", `"${path}" is locked.`, path);
@@ -773,13 +918,17 @@ function toPayload(encoding: VfsNodeRecord["encoding"], data: unknown): VfsPaylo
 }
 
 function describe(error: unknown): string {
-  return error instanceof Error ? error.message : "The filesystem could not complete the operation.";
+  return error instanceof Error
+    ? error.message
+    : "The filesystem could not complete the operation.";
 }
 
 /** navigator.storage is absent in jsdom and in some WebKit builds. */
-async function readEstimate(): Promise<
-  { usage?: number; quota?: number; persisted: boolean } | null
-> {
+async function readEstimate(): Promise<{
+  usage?: number;
+  quota?: number;
+  persisted: boolean;
+} | null> {
   try {
     if (typeof navigator === "undefined" || !navigator.storage?.estimate) return null;
     const estimate = await navigator.storage.estimate();

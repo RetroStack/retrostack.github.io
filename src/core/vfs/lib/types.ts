@@ -137,6 +137,53 @@ export interface VfsWriteOptions {
   locked?: boolean;
 }
 
+/** What to attach to a folder as it is created. */
+export interface VfsCreateFolderOptions {
+  /** Create missing ancestors instead of failing with NOT_FOUND. */
+  createParents?: boolean;
+  /**
+   * A folder's own type, when it has one.
+   *
+   * An IDE project is a folder, and what makes it a project rather than a
+   * loose collection is the type and facets it carries.
+   */
+  typeId?: string;
+  facets?: VfsFacets;
+  meta?: Record<string, unknown>;
+}
+
+/**
+ * Bundled content being written into the filesystem.
+ *
+ * `builtinKey` is the stable identity across re-seeds - the path may be
+ * renamed by nothing, but the key is what says "this is the same built-in".
+ * `builtinVersion` is what decides whether a stored copy is stale.
+ */
+export interface VfsSeedOptions {
+  typeId: string;
+  toolId?: string;
+  /** Stable across releases. Two built-ins may never share one. */
+  builtinKey: string;
+  /** Bumped when the bundled content changes. */
+  builtinVersion: number;
+  facets?: VfsFacets;
+  meta?: Record<string, unknown>;
+}
+
+/** One built-in to seed. */
+export interface VfsSeedEntry {
+  path: string;
+  payload: VfsPayload;
+  options: VfsSeedOptions;
+}
+
+/** What a seeding pass did, so a tool can report or log it. */
+export interface VfsSeedReport {
+  written: number;
+  updated: number;
+  unchanged: number;
+}
+
 /** How a listing is ordered. */
 export interface VfsSort {
   field: "name" | "updatedAt" | "createdAt" | "size";
