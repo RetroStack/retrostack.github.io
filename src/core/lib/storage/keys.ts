@@ -21,6 +21,9 @@ export const CORE_STORAGE_KEY_OWNER_MODE = "retrostack-owner-mode";
 /** The first-run storage notice has been shown */
 export const CORE_STORAGE_KEY_STORAGE_INFO_SHOWN = "retrostack-storage-info-shown";
 
+/** Screensaver preferences: enabled, timeout, drive letter (see core/screensaver) */
+export const CORE_STORAGE_KEY_SCREENSAVER = "retrostack-screensaver";
+
 // =============================================================================
 // sessionStorage (page-to-page hand-off within one tab)
 // =============================================================================
