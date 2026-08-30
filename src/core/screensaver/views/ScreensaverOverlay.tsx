@@ -20,6 +20,8 @@ import { LegendDialog } from "@/core/screensaver/components/LegendDialog";
 import { useDefragEngine } from "@/core/screensaver/hooks/useDefragEngine";
 import { suspendUnlockedContext } from "@/core/screensaver/lib/audioUnlock";
 import {
+  MAP_HEIGHT_PX,
+  MAP_WIDTH_PX,
   MAX_WINDOW_SCALE,
   WINDOW_HEIGHT_PX,
   WINDOW_MARGIN_PX,
@@ -174,7 +176,7 @@ export function ScreensaverOverlay({ driveLetter, reducedMotion, onClose, seed }
           onLegend={() => setLegendOpen(true)}
           onClose={onClose}
         >
-          <div style={{ width: WINDOW_WIDTH_PX - 12, height: WINDOW_HEIGHT_PX - 130 }}>
+          <div style={{ width: MAP_WIDTH_PX, height: MAP_HEIGHT_PX }}>
             <DefragMap canvasRef={canvasRef} percent={percent} />
           </div>
         </DefragWindow>

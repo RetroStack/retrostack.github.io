@@ -94,3 +94,72 @@ describe("DefragWindow", () => {
     expect(reachable.map((b) => b.textContent)).toEqual(["✕", "Stop", "Pause", "Legend"]);
   });
 });
+
+describe("DefragProgress segments", () => {
+  /** The lit blocks in the trough, identified by their caption-blue fill. */
+  function litSegments(container: HTMLElement): number {
+    const trough = container.querySelector('[role="progressbar"]');
+    return Array.from(trough?.children ?? []).filter((child) => {
+      const background = (child as HTMLElement).style.backgroundColor;
+      return background !== "" && background !== "transparent";
+    }).length;
+  }
+
+  it("lights no segments at zero", () => {
+    const { container } = render(
+      <DefragWindow
+        driveLetter="C"
+        percent={0}
+        phase="scanning"
+        paused={false}
+        onPauseToggle={jest.fn()}
+        onLegend={jest.fn()}
+        onClose={jest.fn()}
+      >
+        <div />
+      </DefragWindow>,
+    );
+    expect(litSegments(container)).toBe(0);
+  });
+
+  it("lights every segment at one hundred", () => {
+    const { container } = render(
+      <DefragWindow
+        driveLetter="C"
+        percent={100}
+        phase="done"
+        paused={false}
+        onPauseToggle={jest.fn()}
+        onLegend={jest.fn()}
+        onClose={jest.fn()}
+      >
+        <div />
+      </DefragWindow>,
+    );
+    const trough = container.querySelector('[role="progressbar"]');
+    expect(litSegments(container)).toBe(trough?.children.length);
+  });
+
+  it("lights more segments as progress rises", () => {
+    const at = (percent: number) => {
+      const { container, unmount } = render(
+        <DefragWindow
+          driveLetter="C"
+          percent={percent}
+          phase="scanning"
+          paused={false}
+          onPauseToggle={jest.fn()}
+          onLegend={jest.fn()}
+          onClose={jest.fn()}
+        >
+          <div />
+        </DefragWindow>,
+      );
+      const count = litSegments(container);
+      unmount();
+      return count;
+    };
+    expect(at(50)).toBeGreaterThan(at(25));
+    expect(at(90)).toBeGreaterThan(at(50));
+  });
+});

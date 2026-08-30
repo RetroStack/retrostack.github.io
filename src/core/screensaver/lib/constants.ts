@@ -84,9 +84,27 @@ export const MAX_CELL_PX = 12;
 /** Gap between cells, in CSS pixels. */
 export const CELL_GUTTER_PX = 1;
 
-/** The window's fixed logical size, before integer scaling. */
+/** The window's fixed logical width, before integer scaling. */
 export const WINDOW_WIDTH_PX = 480;
-export const WINDOW_HEIGHT_PX = 340;
+
+/** Width available to the cluster map, inside the window's padding and bevels. */
+export const MAP_WIDTH_PX = WINDOW_WIDTH_PX - 12;
+
+/**
+ * The cell pitch the map will actually settle on, and the height that follows.
+ *
+ * Derived rather than guessed. Cells are square and the pitch is an integer,
+ * so the grid's height is not free - it is whatever the width allows. Sizing
+ * the client area to anything else leaves white bands above and below the map,
+ * which is exactly what a first pass at this did.
+ */
+export const MAP_CELL_PX = Math.max(MIN_CELL_PX, Math.min(MAX_CELL_PX, Math.floor(MAP_WIDTH_PX / DEFAULT_COLUMNS)));
+export const MAP_HEIGHT_PX = DEFAULT_ROWS * MAP_CELL_PX;
+
+/** Everything in the window that is not the map: title, status, buttons. */
+const WINDOW_CHROME_HEIGHT_PX = 128;
+
+export const WINDOW_HEIGHT_PX = MAP_HEIGHT_PX + WINDOW_CHROME_HEIGHT_PX;
 /** Viewport margin the scale calculation leaves around the window. */
 export const WINDOW_MARGIN_PX = 40;
 /** Largest integer scale factor. Beyond 3x it stops reading as a screenshot. */
