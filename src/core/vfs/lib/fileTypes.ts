@@ -18,7 +18,14 @@
  * @module core/vfs/lib/fileTypes
  */
 
-import { basenameOf, foldKey, matchExtension, normalizePath, parentOf } from "@/core/vfs/lib/path";
+import {
+  basenameOf,
+  extensionOf,
+  foldKey,
+  matchExtension,
+  normalizePath,
+  parentOf,
+} from "@/core/vfs/lib/path";
 import type { VfsEncoding } from "@/core/vfs/lib/types";
 
 /** Which icon the browser draws for a type. Resolved to a component in the UI. */
@@ -198,6 +205,19 @@ export function allExtensions(): string[] {
     for (const ext of type.extensions) out.add(foldKey(ext));
   }
   return [...out];
+}
+
+/**
+ * The extension to record for a file called `name`.
+ *
+ * A plain "text after the last dot" reading gets the two-part forms wrong:
+ * `intro.rsong.json` would be stored as `json`, so a search for `rsong.json`
+ * would miss it and the browser's extension filter would offer a meaningless
+ * "json". Known extensions match longest-first; anything unrecognised falls
+ * back to the last segment, so an unknown file still gets a usable one.
+ */
+export function resolveExtension(name: string): string {
+  return matchExtension(name, allExtensions()) || extensionOf(name);
 }
 
 /**

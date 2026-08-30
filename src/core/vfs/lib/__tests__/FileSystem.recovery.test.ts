@@ -1,0 +1,249 @@
+/**
+ * Crash recovery.
+ *
+ * The conformance suite drives the filesystem through its public surface; these
+ * tests reach behind it, because the interesting cases are the ones where a
+ * session ended before its commits landed. A shared journal plus a backend that
+ * can be made to fail is what simulates a tab that was closed mid-write.
+ */
+
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { FileSystem } from "../FileSystem";
+import { MemoryBackend } from "../MemoryBackend";
+import { VfsJournal } from "../journal";
+import type { VfsPayload } from "../types";
+
+const text = (value: string): VfsPayload => ({ encoding: "text", data: value });
+const bytes = (...values: number[]): VfsPayload => ({
+  encoding: "bytes",
+  data: new Uint8Array(values),
+});
+
+describe("recovering an interrupted session", () => {
+  let backend: MemoryBackend;
+  let storage: IKeyValueStorage;
+  let clock: number;
+
+  beforeEach(() => {
+    backend = new MemoryBackend();
+    storage = createMemoryStorage();
+    clock = 1_000;
+  });
+
+  /** A session sharing the backend and the journal, as a reload would. */
+  async function session(): Promise<FileSystem> {
+    const fs = new FileSystem(backend, {
+      journal: new VfsJournal(storage),
+      now: () => (clock += 1),
+    });
+    await fs.initialize();
+    return fs;
+  }
+
+  it("replays a write whose commit never landed", async () => {
+    const first = await session();
+    backend.failNextCommit = new Error("tab closed");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    first.writeFileSync("/main.asm", text("ORG $8000"), { typeId: "assembly" });
+    await first.flush();
+    error.mockRestore();
+
+    // The commit failed, so nothing reached the backend.
+    expect((await backend.load()).some((record) => record.name === "main.asm")).toBe(false);
+
+    const next = await session();
+
+    expect(next.stat("/main.asm")).not.toBeNull();
+    expect((await next.readFile("/main.asm")).payload.data).toBe("ORG $8000");
+  });
+
+  it("leaves nothing to replay once the journal has been applied", async () => {
+    const first = await session();
+    backend.failNextCommit = new Error("tab closed");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    first.writeFileSync("/main.asm", text("ORG $0"));
+    await first.flush();
+    error.mockRestore();
+
+    await session();
+    const third = await session();
+
+    expect(third.list("/").total).toBe(1);
+    expect(new VfsJournal(storage).load()).toEqual([]);
+  });
+
+  it("replays bytes intact, not as an array-like copy", async () => {
+    const first = await session();
+    backend.failNextCommit = new Error("tab closed");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    first.writeFileSync("/rom.bin", bytes(0, 128, 255));
+    await first.flush();
+    error.mockRestore();
+
+    const payload = (await (await session()).readFile("/rom.bin")).payload;
+
+    expect(payload.data).toBeInstanceOf(Uint8Array);
+    expect(Array.from(payload.data as Uint8Array)).toEqual([0, 128, 255]);
+  });
+
+  it("does not undo a newer committed state with an older journal entry", async () => {
+    // The entry did land; only the acknowledgement was lost. Replaying it would
+    // roll the file back to the version the user had already replaced.
+    const first = await session();
+    await first.writeFile("/main.asm", text("old"));
+    const record = (await backend.load()).find((entry) => entry.name === "main.asm")!;
+
+    const journal = new VfsJournal(storage);
+    journal.put(record, { encoding: "text", text: "old" });
+
+    await backend.commit({
+      puts: [
+        { record: { ...record, updatedAt: record.updatedAt + 100 } },
+        {
+          record: { ...record, updatedAt: record.updatedAt + 100 },
+          content: { id: record.id, encoding: "text", data: "new" },
+        },
+      ],
+      deletes: [],
+    });
+
+    const next = await session();
+
+    expect((await next.readFile("/main.asm")).payload.data).toBe("new");
+  });
+
+  it("replays a delete, so a removed file does not come back", async () => {
+    const first = await session();
+    await first.writeFile("/gone.chr", bytes(1));
+    await first.flush();
+
+    const record = (await backend.load()).find((entry) => entry.name === "gone.chr")!;
+    new VfsJournal(storage).delete([record.id]);
+
+    const next = await session();
+
+    expect(next.exists("/gone.chr")).toBe(false);
+    expect((await backend.load()).some((entry) => entry.id === record.id)).toBe(false);
+  });
+
+  it("keeps a failed write journaled rather than losing it silently", async () => {
+    const fs = await session();
+    backend.failNextCommit = new Error("quota");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    fs.writeFileSync("/a.chr", bytes(1));
+    await fs.flush();
+
+    expect(error).toHaveBeenCalled();
+    expect(new VfsJournal(storage).load()).toHaveLength(1);
+    error.mockRestore();
+  });
+
+  it("keeps accepting writes after one commit failed", async () => {
+    // A single rejected commit must not poison the queue for everything after.
+    const fs = await session();
+    backend.failNextCommit = new Error("transient");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    fs.writeFileSync("/first.chr", bytes(1));
+    await fs.flush();
+    await fs.writeFile("/second.chr", bytes(2));
+    error.mockRestore();
+
+    expect((await backend.load()).some((entry) => entry.name === "second.chr")).toBe(true);
+  });
+});
+
+describe("the filesystem's own housekeeping", () => {
+  let fs: FileSystem;
+
+  beforeEach(async () => {
+    let clock = 1_000;
+    fs = new FileSystem(new MemoryBackend(), {
+      journal: new VfsJournal(createMemoryStorage()),
+      now: () => (clock += 1),
+    });
+    await fs.initialize();
+  });
+
+  describe("ensureFolder", () => {
+    it("creates a whole chain and is safe to repeat", async () => {
+      await fs.ensureFolder("/Machine ROMs/trs80/model-1");
+      const again = await fs.ensureFolder("/Machine ROMs/trs80/model-1");
+
+      expect(again.path).toBe("/Machine ROMs/trs80/model-1");
+      expect(fs.list("/Machine ROMs").total).toBe(1);
+    });
+
+    it("returns the root unchanged", async () => {
+      expect((await fs.ensureFolder("/")).id).toBe(fs.stat("/")?.id);
+    });
+
+    it("refuses when a file is in the way", async () => {
+      await fs.writeFile("/thing", { encoding: "text", data: "x" });
+      await expect(fs.ensureFolder("/thing/below")).rejects.toThrow(/is a file/);
+    });
+  });
+
+  describe("copying a folder", () => {
+    it("copies the folder itself without its contents", async () => {
+      // Deliberate: a deep copy is a distinct operation, and doing it here
+      // would silently duplicate a whole library on a misclick.
+      await fs.writeFile("/A/inside.chr", bytes(1), { createParents: true });
+
+      const copy = await fs.copy("/A", "/B");
+
+      expect(copy.kind).toBe("folder");
+      expect(fs.list("/B").total).toBe(0);
+    });
+  });
+
+  describe("tags", () => {
+    it("replaces the tag list wholesale", async () => {
+      await fs.writeFile("/a.chr", bytes(1));
+
+      await fs.setUserMeta("/a.chr", { tags: ["c64", "8x8"] });
+      const updated = await fs.setUserMeta("/a.chr", { tags: ["apple"] });
+
+      expect(updated.tags).toEqual(["apple"]);
+    });
+
+    it("leaves the pin alone when only tags change", async () => {
+      await fs.writeFile("/a.chr", bytes(1));
+      await fs.setUserMeta("/a.chr", { isPinned: true });
+
+      expect((await fs.setUserMeta("/a.chr", { tags: ["x"] })).isPinned).toBe(true);
+    });
+  });
+
+  describe("reporting what is in use", () => {
+    it("lists the extensions and types actually present", async () => {
+      await fs.writeFile("/a.chr", bytes(1), { typeId: "character-rom" });
+      await fs.writeFile("/b.rsong.json", { encoding: "json", data: {} }, { typeId: "song" });
+
+      expect(fs.extensionsInUse()).toEqual(["chr", "rsong.json"]);
+      expect(fs.typeIdsInUse()).toEqual(["character-rom", "song"]);
+    });
+
+    it("drops an extension once its last file is gone", async () => {
+      await fs.writeFile("/a.chr", bytes(1));
+      await fs.remove("/a.chr");
+
+      expect(fs.extensionsInUse()).toEqual([]);
+    });
+  });
+
+  describe("paths", () => {
+    it("reports the path of a node by id", async () => {
+      const node = await fs.writeFile("/A/b.chr", bytes(1), { createParents: true });
+      expect(fs.pathOf(node.id)).toBe("/A/b.chr");
+    });
+
+    it("returns null for an id it does not hold", () => {
+      expect(fs.pathOf("nothing")).toBeNull();
+      expect(fs.statById("nothing")).toBeNull();
+    });
+  });
+});

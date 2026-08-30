@@ -1,0 +1,670 @@
+/**
+ * The shared conformance suite.
+ *
+ * Every backend runs these. The filesystem's rules live in one place, so this
+ * is not re-proving them per implementation - it is proving that a backend
+ * stores and returns what the rules produced, and that the two answer
+ * identically. A behaviour that holds in memory but not in IndexedDB is exactly
+ * the class of bug that would otherwise only appear in a browser.
+ *
+ * Not a `.test.ts` file, so Jest does not collect it directly; it is driven by
+ * one suite per backend.
+ */
+
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import type { VfsBackend } from "@/core/vfs/lib/backend";
+import { VfsJournal } from "@/core/vfs/lib/journal";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { VfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
+import { ROOT_ID, type VfsNodeRecord } from "@/core/vfs/lib/records";
+import type { VfsPayload } from "@/core/vfs/lib/types";
+
+export interface ConformanceContext {
+  /** A fresh, empty backend for each test. */
+  makeBackend: () => Promise<VfsBackend> | VfsBackend;
+  /** Called after each test, for backends holding a connection. */
+  teardown?: () => Promise<void> | void;
+}
+
+const bytes = (...values: number[]): VfsPayload => ({
+  encoding: "bytes",
+  data: new Uint8Array(values),
+});
+const text = (value: string): VfsPayload => ({ encoding: "text", data: value });
+const json = (value: unknown): VfsPayload => ({ encoding: "json", data: value });
+
+/**
+ * Assert a rejection carries a specific filesystem code.
+ *
+ * Compares the code that actually arrived rather than asserting a boolean, so
+ * a failure names the refusal that happened instead of only the one expected.
+ */
+async function expectVfsError(promise: Promise<unknown>, code: VfsErrorCode): Promise<void> {
+  let caught: unknown;
+  try {
+    await promise;
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught instanceof VfsError ? caught.code : caught).toBe(code);
+}
+
+export function describeFileSystem(name: string, context: ConformanceContext): void {
+  describe(`${name} filesystem`, () => {
+    let fs: FileSystem;
+    let backend: VfsBackend;
+    let clock: number;
+
+    async function open(): Promise<FileSystem> {
+      const filesystem = new FileSystem(backend, {
+        journal: new VfsJournal(createMemoryStorage()),
+        now: () => (clock += 1),
+      });
+      await filesystem.initialize();
+      return filesystem;
+    }
+
+    /** Turn an existing file into bundled content, as the seeder will. */
+    async function makeReadOnly(path: string): Promise<void> {
+      const id = fs.stat(path)?.id as string;
+      await fs.flush();
+      const records = await backend.load();
+      const record = records.find((entry) => entry.id === id) as VfsNodeRecord;
+      await backend.commit({
+        puts: [{ record: { ...record, readOnly: true, origin: "builtin", builtinKey: "stock" } }],
+        deletes: [],
+      });
+      fs = await open();
+    }
+
+    beforeEach(async () => {
+      clock = 1_000;
+      backend = await context.makeBackend();
+      fs = await open();
+    });
+
+    afterEach(async () => {
+      await context.teardown?.();
+    });
+
+    describe("opening", () => {
+      it("starts with a root and nothing else", () => {
+        expect(fs.stat("/")?.kind).toBe("folder");
+        expect(fs.list("/").total).toBe(0);
+      });
+
+      it("is idempotent, so a second call does not duplicate the root", async () => {
+        await fs.initialize();
+        expect(fs.statById(ROOT_ID)).not.toBeNull();
+        expect(fs.list("/").total).toBe(0);
+      });
+    });
+
+    describe("writing and reading back", () => {
+      it("round-trips bytes exactly", async () => {
+        await fs.writeFile("/rom.bin", bytes(0, 1, 254, 255));
+
+        const file = await fs.readFile("/rom.bin");
+        expect(file.payload.encoding).toBe("bytes");
+        expect(Array.from(file.payload.data as Uint8Array)).toEqual([0, 1, 254, 255]);
+      });
+
+      it("keeps a byte payload a real Uint8Array, not an array-like copy", async () => {
+        await fs.writeFile("/rom.bin", bytes(1, 2, 3));
+        expect((await fs.readFile("/rom.bin")).payload.data).toBeInstanceOf(Uint8Array);
+      });
+
+      it("stores a byte view without widening it to its backing buffer", async () => {
+        const backing = new Uint8Array([9, 9, 1, 2, 3, 9]);
+        await fs.writeFile("/slice.bin", { encoding: "bytes", data: backing.subarray(2, 5) });
+
+        const file = await fs.readFile("/slice.bin");
+        expect(Array.from(file.payload.data as Uint8Array)).toEqual([1, 2, 3]);
+      });
+
+      it("round-trips text exactly", async () => {
+        await fs.writeFile("/main.asm", text("  ORG $8000\n  RET\n"));
+        expect((await fs.readFile("/main.asm")).payload.data).toBe("  ORG $8000\n  RET\n");
+      });
+
+      it("round-trips a structured document without stringifying it", async () => {
+        const song = { metadata: { name: "Intro" }, patterns: { a: { notes: [1, 2] } } };
+        await fs.writeFile("/intro.rsong.json", json(song));
+        expect((await fs.readFile("/intro.rsong.json")).payload.data).toEqual(song);
+      });
+
+      it("records the payload size, which is what the space meter sums", async () => {
+        await fs.writeFile("/rom.bin", bytes(1, 2, 3, 4, 5));
+        expect(fs.stat("/rom.bin")?.size).toBe(5);
+      });
+
+      it("overwrites in place, keeping the node id and its creation time", async () => {
+        const first = await fs.writeFile("/rom.bin", bytes(1));
+        const second = await fs.writeFile("/rom.bin", bytes(2, 2));
+
+        expect(second.id).toBe(first.id);
+        expect(second.createdAt).toBe(first.createdAt);
+        expect(second.updatedAt).toBeGreaterThan(first.updatedAt);
+        expect(fs.list("/").total).toBe(1);
+      });
+
+      it("refuses to overwrite when the caller asked to create only", async () => {
+        await fs.writeFile("/rom.bin", bytes(1));
+        await expectVfsError(fs.writeFile("/rom.bin", bytes(2), { createOnly: true }), "EXISTS");
+      });
+
+      it("survives a reopen, which is what proves the backend actually stored it", async () => {
+        await fs.writeFile("/Songs/intro.rsong.json", json({ name: "Intro" }), {
+          createParents: true,
+          typeId: "song",
+        });
+        await fs.flush();
+
+        const reopened = await open();
+
+        expect(reopened.stat("/Songs/intro.rsong.json")).not.toBeNull();
+        expect((await reopened.readFile("/Songs/intro.rsong.json")).payload.data).toEqual({
+          name: "Intro",
+        });
+      });
+    });
+
+    describe("names", () => {
+      it("refuses a duplicate name in one folder", async () => {
+        await fs.createFolder("/Songs");
+        await expectVfsError(fs.createFolder("/Songs"), "EXISTS");
+      });
+
+      it("treats a name differing only in case as the same name", async () => {
+        await fs.createFolder("/Songs");
+        await expectVfsError(fs.createFolder("/songs"), "EXISTS");
+      });
+
+      it("allows the same name in different folders", async () => {
+        await fs.createFolder("/A");
+        await fs.createFolder("/B");
+        await fs.writeFile("/A/same.chr", bytes(1));
+        await fs.writeFile("/B/same.chr", bytes(2));
+
+        expect(fs.search({ name: "same" }).total).toBe(2);
+      });
+
+      it("rejects a name carrying a path separator", async () => {
+        await expectVfsError(fs.rename("/", "a/b"), "INVALID_NAME");
+      });
+    });
+
+    describe("folders", () => {
+      it("creates missing parents on request", async () => {
+        await fs.writeFile("/Machine ROMs/trs80/level2.rom", bytes(1), { createParents: true });
+
+        expect(fs.stat("/Machine ROMs")?.kind).toBe("folder");
+        expect(fs.stat("/Machine ROMs/trs80")?.kind).toBe("folder");
+      });
+
+      it("refuses to write into a missing folder when not asked to create it", async () => {
+        await expectVfsError(fs.writeFile("/nowhere/a.chr", bytes(1)), "NOT_FOUND");
+      });
+
+      it("will not treat a file as a folder", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await expectVfsError(
+          fs.writeFile("/a.chr/b.chr", bytes(1), { createParents: true }),
+          "NOT_A_FOLDER",
+        );
+      });
+
+      it("refuses to delete a folder that still has contents", async () => {
+        await fs.createFolder("/Songs");
+        await fs.writeFile("/Songs/a.rsong.json", json({}));
+
+        await expectVfsError(fs.remove("/Songs"), "FOLDER_NOT_EMPTY");
+      });
+
+      it("deletes a whole subtree when asked", async () => {
+        await fs.writeFile("/Songs/deep/a.rsong.json", json({}), { createParents: true });
+
+        await fs.remove("/Songs", { recursive: true });
+
+        expect(fs.exists("/Songs")).toBe(false);
+        expect(fs.search({}).total).toBe(0);
+      });
+
+      it("keeps a deleted subtree deleted across a reopen", async () => {
+        await fs.writeFile("/Songs/a.rsong.json", json({}), { createParents: true });
+        await fs.remove("/Songs", { recursive: true });
+        await fs.flush();
+
+        const reopened = await open();
+        expect(reopened.exists("/Songs")).toBe(false);
+      });
+
+      it("never removes the root", async () => {
+        await expectVfsError(fs.remove("/"), "READ_ONLY");
+      });
+    });
+
+    describe("renaming and moving", () => {
+      it("renames a folder and every descendant follows", async () => {
+        await fs.writeFile("/Songs/deep/a.rsong.json", json({}), { createParents: true });
+
+        await fs.rename("/Songs", "Tunes");
+
+        expect(fs.exists("/Tunes/deep/a.rsong.json")).toBe(true);
+        expect(fs.exists("/Songs/deep/a.rsong.json")).toBe(false);
+      });
+
+      it("keeps a renamed subtree renamed across a reopen", async () => {
+        await fs.writeFile("/Songs/a.rsong.json", json({}), { createParents: true });
+        await fs.rename("/Songs", "Tunes");
+        await fs.flush();
+
+        const reopened = await open();
+        expect(reopened.exists("/Tunes/a.rsong.json")).toBe(true);
+      });
+
+      it("refuses a rename that would collide, leaving the tree untouched", async () => {
+        await fs.writeFile("/Songs/a.rsong.json", json({}), { createParents: true });
+        await fs.createFolder("/Tunes");
+
+        await expectVfsError(fs.rename("/Songs", "Tunes"), "EXISTS");
+
+        expect(fs.exists("/Songs/a.rsong.json")).toBe(true);
+        expect(fs.list("/Tunes").total).toBe(0);
+      });
+
+      it("allows a rename that only changes case", async () => {
+        await fs.createFolder("/songs");
+        expect((await fs.rename("/songs", "Songs")).name).toBe("Songs");
+      });
+
+      it("updates a file's extension when its name changes, but not its type", async () => {
+        await fs.writeFile("/a.chr", bytes(1), { typeId: "character-rom" });
+
+        const renamed = await fs.rename("/a.chr", "a.bin");
+
+        expect(renamed.ext).toBe("bin");
+        // The type is stored, not read off the name, so it survives.
+        expect(renamed.typeId).toBe("character-rom");
+      });
+
+      it("moves a node into another folder", async () => {
+        await fs.createFolder("/A");
+        await fs.createFolder("/B");
+        await fs.writeFile("/A/a.chr", bytes(1));
+
+        await fs.move("/A/a.chr", "/B");
+
+        expect(fs.exists("/B/a.chr")).toBe(true);
+        expect(fs.exists("/A/a.chr")).toBe(false);
+      });
+
+      it("refuses to move a folder inside itself", async () => {
+        await fs.createFolder("/A/B", { createParents: true });
+        await expectVfsError(fs.move("/A", "/A/B"), "CYCLE");
+      });
+
+      it("refuses a move that would collide", async () => {
+        await fs.createFolder("/A");
+        await fs.createFolder("/B");
+        await fs.writeFile("/A/a.chr", bytes(1));
+        await fs.writeFile("/B/a.chr", bytes(2));
+
+        await expectVfsError(fs.move("/A/a.chr", "/B"), "EXISTS");
+      });
+    });
+
+    describe("copying", () => {
+      it("copies content and metadata", async () => {
+        await fs.writeFile("/a.chr", bytes(1, 2, 3), { meta: { width: 8 } });
+
+        await fs.copy("/a.chr", "/b.chr");
+
+        const copy = await fs.readFile("/b.chr");
+        expect(Array.from(copy.payload.data as Uint8Array)).toEqual([1, 2, 3]);
+        expect(copy.meta.meta).toEqual({ width: 8 });
+      });
+
+      it("gives the copy its own identity", async () => {
+        const original = await fs.writeFile("/a.chr", bytes(1));
+        expect((await fs.copy("/a.chr", "/b.chr")).id).not.toBe(original.id);
+      });
+
+      it("refuses to copy onto an existing name", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.writeFile("/b.chr", bytes(2));
+
+        await expectVfsError(fs.copy("/a.chr", "/b.chr"), "EXISTS");
+      });
+    });
+
+    describe("searching across folders", () => {
+      beforeEach(async () => {
+        await fs.writeFile("/Character ROMs/c64.chr", bytes(1), {
+          createParents: true,
+          typeId: "character-rom",
+          facets: { manufacturer: "Commodore", width: 8 },
+        });
+        // Deliberately outside its type folder and under a ROM extension.
+        await fs.writeFile("/Elsewhere/apple.rom", bytes(2), {
+          createParents: true,
+          typeId: "character-rom",
+          facets: { manufacturer: "Apple", width: 8 },
+        });
+        await fs.writeFile("/Songs/intro.rsong.json", json({}), {
+          createParents: true,
+          typeId: "song",
+        });
+      });
+
+      it("finds every file of a type wherever it lives", () => {
+        const found = fs.search({ typeIds: ["character-rom"] });
+        expect(found.nodes.map((node) => node.name).sort()).toEqual(["apple.rom", "c64.chr"]);
+      });
+
+      it("finds a file by extension", () => {
+        expect(fs.search({ extensions: ["chr"] }).total).toBe(1);
+      });
+
+      it("intersects facets", () => {
+        expect(fs.search({ facets: { manufacturer: ["Commodore"], width: [8] } }).total).toBe(1);
+        expect(fs.search({ facets: { manufacturer: ["Commodore"], width: [16] } }).total).toBe(0);
+      });
+
+      it("restricts to a subtree", () => {
+        expect(fs.search({ typeIds: ["character-rom"], under: "/Character ROMs" }).total).toBe(1);
+      });
+
+      it("survives a reopen with its type and facets intact", async () => {
+        await fs.flush();
+        const reopened = await open();
+
+        expect(reopened.search({ typeIds: ["character-rom"] }).total).toBe(2);
+        expect(reopened.search({ facets: { manufacturer: ["Apple"] } }).total).toBe(1);
+      });
+    });
+
+    describe("read-only content", () => {
+      beforeEach(async () => {
+        await fs.writeFile("/Character ROMs/stock.chr", bytes(1), { createParents: true });
+        await makeReadOnly("/Character ROMs/stock.chr");
+      });
+
+      it("refuses a write", async () => {
+        await expectVfsError(fs.writeFile("/Character ROMs/stock.chr", bytes(9)), "READ_ONLY");
+      });
+
+      it("refuses a rename, a move and a delete", async () => {
+        await fs.createFolder("/Mine");
+
+        await expectVfsError(fs.rename("/Character ROMs/stock.chr", "mine.chr"), "READ_ONLY");
+        await expectVfsError(fs.move("/Character ROMs/stock.chr", "/Mine"), "READ_ONLY");
+        await expectVfsError(fs.remove("/Character ROMs/stock.chr"), "READ_ONLY");
+      });
+
+      it("refuses to lock it, because read-only already refuses everything", async () => {
+        await expectVfsError(fs.setLocked("/Character ROMs/stock.chr", true), "READ_ONLY");
+      });
+
+      it("still allows pinning, as the tools do today", async () => {
+        const pinned = await fs.setUserMeta("/Character ROMs/stock.chr", { isPinned: true });
+        expect(pinned.isPinned).toBe(true);
+      });
+
+      it("still allows annotating", async () => {
+        await fs.setUserMeta("/Character ROMs/stock.chr", {
+          notes: [{ id: "n1", text: "Ships with the C64", createdAt: 1, updatedAt: 1 }],
+        });
+
+        expect((await fs.readFile("/Character ROMs/stock.chr")).meta.notes).toHaveLength(1);
+      });
+
+      it("can be copied into something editable, which is how Save As works", async () => {
+        const copy = await fs.copy("/Character ROMs/stock.chr", "/Character ROMs/mine.chr");
+
+        expect(copy.readOnly).toBe(false);
+        expect(copy.origin).toBe("user");
+        await expect(fs.writeFile("/Character ROMs/mine.chr", bytes(9))).resolves.toBeDefined();
+      });
+
+      it("blocks deleting a folder that holds it, before removing anything", async () => {
+        await expectVfsError(fs.remove("/Character ROMs", { recursive: true }), "READ_ONLY");
+        expect(fs.exists("/Character ROMs/stock.chr")).toBe(true);
+      });
+    });
+
+    describe("the lock", () => {
+      it("blocks an overwrite until it is cleared", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.setLocked("/a.chr", true);
+
+        await expectVfsError(fs.writeFile("/a.chr", bytes(2)), "LOCKED");
+
+        await fs.setLocked("/a.chr", false);
+        await expect(fs.writeFile("/a.chr", bytes(2))).resolves.toBeDefined();
+      });
+
+      it("blocks a rename, a move and a delete", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.createFolder("/B");
+        await fs.setLocked("/a.chr", true);
+
+        await expectVfsError(fs.rename("/a.chr", "b.chr"), "LOCKED");
+        await expectVfsError(fs.move("/a.chr", "/B"), "LOCKED");
+        await expectVfsError(fs.remove("/a.chr"), "LOCKED");
+      });
+
+      it("still allows reading, copying and pinning", async () => {
+        await fs.writeFile("/a.chr", bytes(1, 2));
+        await fs.setLocked("/a.chr", true);
+
+        await expect(fs.readFile("/a.chr")).resolves.toBeDefined();
+        expect((await fs.copy("/a.chr", "/b.chr")).locked).toBe(false);
+        await expect(fs.setUserMeta("/a.chr", { isPinned: true })).resolves.toBeDefined();
+      });
+
+      it("blocks deleting a folder holding a locked file", async () => {
+        await fs.writeFile("/A/a.chr", bytes(1), { createParents: true });
+        await fs.setLocked("/A/a.chr", true);
+
+        await expectVfsError(fs.remove("/A", { recursive: true }), "LOCKED");
+      });
+
+      it("survives a reopen", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.setLocked("/a.chr", true);
+        await fs.flush();
+
+        expect((await open()).stat("/a.chr")?.locked).toBe(true);
+      });
+    });
+
+    describe("metadata", () => {
+      it("keeps bulky metadata off the node and returns it on demand", async () => {
+        const regions = Array.from({ length: 50 }, (_, i) => ({ start: i, end: i + 1 }));
+        await fs.writeFile("/a.bin", bytes(1), { meta: { regions } });
+
+        expect(fs.stat("/a.bin")).not.toHaveProperty("meta");
+        expect((await fs.readMeta(fs.stat("/a.bin")!.id)).meta).toEqual({ regions });
+      });
+
+      it("reads metadata for several files in one call", async () => {
+        await fs.writeFile("/a.bin", bytes(1), { meta: { tag: "a" } });
+        await fs.writeFile("/b.bin", bytes(2), { meta: { tag: "b" } });
+        const ids = fs.list("/").nodes.map((node) => node.id);
+
+        const many = await fs.readMetaMany(ids);
+
+        expect(many.size).toBe(2);
+        expect([...many.values()].map((entry) => entry.meta.tag).sort()).toEqual(["a", "b"]);
+      });
+
+      it("replaces metadata wholesale rather than merging it", async () => {
+        await fs.writeFile("/a.bin", bytes(1), { meta: { keep: 1, drop: 2 } });
+        await fs.setMeta("/a.bin", { keep: 3 });
+
+        expect((await fs.readMeta(fs.stat("/a.bin")!.id)).meta).toEqual({ keep: 3 });
+      });
+
+      it("keeps notes when tool metadata is replaced", async () => {
+        await fs.writeFile("/a.bin", bytes(1));
+        await fs.setUserMeta("/a.bin", {
+          notes: [{ id: "n", text: "hello", createdAt: 1, updatedAt: 1 }],
+        });
+
+        await fs.setMeta("/a.bin", { anything: true });
+
+        expect((await fs.readMeta(fs.stat("/a.bin")!.id)).notes).toHaveLength(1);
+      });
+
+      it("returns empty metadata for a file that never had any", async () => {
+        await fs.writeFile("/a.bin", bytes(1));
+        expect(await fs.readMeta(fs.stat("/a.bin")!.id)).toEqual({ meta: {}, notes: [] });
+      });
+
+      it("rejects a facet that is not a scalar", async () => {
+        await expect(
+          fs.writeFile("/a.bin", bytes(1), { facets: { regions: [1, 2] } as never }),
+        ).rejects.toThrow(/string or number/);
+      });
+
+      it("changes a file's type without touching its name", async () => {
+        await fs.writeFile("/kernal.rom", bytes(1), { typeId: "binary-rom" });
+
+        const changed = await fs.setTypeId("/kernal.rom", "machine-rom");
+
+        expect(changed.typeId).toBe("machine-rom");
+        expect(changed.name).toBe("kernal.rom");
+        expect(fs.search({ typeIds: ["binary-rom"] }).total).toBe(0);
+        expect(fs.search({ typeIds: ["machine-rom"] }).total).toBe(1);
+      });
+
+      it("keeps facets and type across a reopen", async () => {
+        await fs.writeFile("/a.chr", bytes(1), {
+          typeId: "character-rom",
+          facets: { manufacturer: "Commodore" },
+        });
+        await fs.flush();
+
+        const reopened = await open();
+        expect(reopened.stat("/a.chr")?.facets).toEqual({ manufacturer: "Commodore" });
+        expect(reopened.stat("/a.chr")?.typeId).toBe("character-rom");
+      });
+    });
+
+    describe("reads see pending writes", () => {
+      it("returns a synchronous write before its commit has landed", () => {
+        fs.writeFileSync("/a.asm", text("ORG $0"), { typeId: "assembly" });
+
+        // No await: this is what a pagehide handler leaves behind.
+        expect(fs.stat("/a.asm")).not.toBeNull();
+        expect(fs.search({ typeIds: ["assembly"] }).total).toBe(1);
+      });
+
+      it("returns the payload of a write that has not committed yet", async () => {
+        fs.writeFileSync("/a.asm", text("ORG $0"));
+        expect((await fs.readFile("/a.asm")).payload.data).toBe("ORG $0");
+      });
+
+      it("commits a synchronous write without further prompting", async () => {
+        fs.writeFileSync("/a.asm", text("ORG $0"));
+        await fs.flush();
+
+        expect((await (await open()).readFile("/a.asm")).payload.data).toBe("ORG $0");
+      });
+
+      it("lands two rapid saves of one file in the order they were made", async () => {
+        fs.writeFileSync("/a.asm", text("first"));
+        fs.writeFileSync("/a.asm", text("second"));
+        await fs.flush();
+
+        expect((await (await open()).readFile("/a.asm")).payload.data).toBe("second");
+      });
+    });
+
+    describe("change notifications", () => {
+      it("reports creation, update, move and removal", async () => {
+        const seen: string[] = [];
+        const stop = fs.subscribe((event) => seen.push(event.type));
+
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.writeFile("/a.chr", bytes(2));
+        await fs.createFolder("/B");
+        await fs.move("/a.chr", "/B");
+        await fs.remove("/B/a.chr");
+        stop();
+
+        expect(seen).toEqual(["created", "updated", "created", "moved", "removed"]);
+      });
+
+      it("says where a moved node came from", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.createFolder("/B");
+        const events: Array<{ path: string; fromPath?: string }> = [];
+        fs.subscribe((event) => events.push(event as { path: string; fromPath?: string }));
+
+        await fs.move("/a.chr", "/B");
+
+        expect(events[0]).toMatchObject({ path: "/B/a.chr", fromPath: "/a.chr" });
+      });
+
+      it("stops notifying once unsubscribed", async () => {
+        const seen: string[] = [];
+        fs.subscribe((event) => seen.push(event.type))();
+
+        await fs.writeFile("/a.chr", bytes(1));
+
+        expect(seen).toEqual([]);
+      });
+    });
+
+    describe("space", () => {
+      it("sums the payload bytes it holds", async () => {
+        await fs.writeFile("/a.bin", bytes(1, 2, 3));
+        await fs.writeFile("/b.bin", bytes(1, 2));
+        await fs.createFolder("/C");
+
+        const space = await fs.space();
+
+        expect(space.vfsBytes).toBe(5);
+        expect(space.fileCount).toBe(2);
+        expect(space.folderCount).toBe(1);
+      });
+
+      it("reports the browser estimate as unavailable rather than guessing", async () => {
+        // jsdom has no navigator.storage.estimate, which is the same situation
+        // as an older WebKit build.
+        const space = await fs.space();
+        expect(space.estimateAvailable).toBe(false);
+        expect(space.quota).toBeNull();
+      });
+    });
+
+    describe("clearing", () => {
+      it("empties everything but leaves a usable root", async () => {
+        await fs.writeFile("/Songs/a.rsong.json", json({}), { createParents: true });
+
+        await fs.clear();
+
+        expect(fs.list("/").total).toBe(0);
+        await expect(fs.writeFile("/b.chr", bytes(1))).resolves.toBeDefined();
+      });
+    });
+
+    describe("errors", () => {
+      it("reports a missing file as NOT_FOUND", async () => {
+        await expectVfsError(fs.readFile("/nope.chr"), "NOT_FOUND");
+      });
+
+      it("refuses to read a folder as a file", async () => {
+        await fs.createFolder("/Songs");
+        await expectVfsError(fs.readFile("/Songs"), "NOT_A_FILE");
+      });
+
+      it("refuses to list a file as a folder", async () => {
+        await fs.writeFile("/a.chr", bytes(1));
+        expect(() => fs.list("/a.chr")).toThrow(/is a file/);
+      });
+    });
+  });
+}

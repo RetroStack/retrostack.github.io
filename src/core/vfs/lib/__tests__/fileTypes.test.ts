@@ -12,6 +12,7 @@ import {
   openHrefFor,
   proposeTypeId,
   proposeTypeIdForPath,
+  resolveExtension,
   typeForFolder,
 } from "../fileTypes";
 import { normalizePath } from "../path";
@@ -165,6 +166,31 @@ describe("proposeTypeId", () => {
   it("reads name and folder off a full path", () => {
     expect(proposeTypeIdForPath("/Character ROMs/kernal.rom")).toBe("character-rom");
     expect(proposeTypeIdForPath("/font.chr")).toBe("character-rom");
+  });
+});
+
+describe("resolveExtension", () => {
+  it("keeps a two-part extension whole", () => {
+    // Reading the text after the last dot would store "json", so a search for
+    // rsong.json would miss every song and the extension filter would offer a
+    // meaningless "json".
+    expect(resolveExtension("intro.rsong.json")).toBe("rsong.json");
+    expect(resolveExtension("circuit.wgl.json")).toBe("wgl.json");
+  });
+
+  it("reads an ordinary extension", () => {
+    expect(resolveExtension("font.chr")).toBe("chr");
+    expect(resolveExtension("FONT.CHR")).toBe("chr");
+  });
+
+  it("falls back to the last segment for something unrecognised", () => {
+    expect(resolveExtension("notes.txt")).toBe("txt");
+    expect(resolveExtension("archive.tar.gz")).toBe("gz");
+  });
+
+  it("returns nothing for a name that has no extension", () => {
+    expect(resolveExtension("README")).toBe("");
+    expect(resolveExtension(".gitignore")).toBe("");
   });
 });
 
