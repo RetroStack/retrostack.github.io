@@ -1,0 +1,187 @@
+import { NAV_ITEMS } from "@/core/lib/constants";
+import {
+  AMBIGUOUS_EXTENSIONS,
+  SEEDED_FOLDERS,
+  UNKNOWN_TYPE_ID,
+  VFS_FILE_TYPES,
+  allExtensions,
+  defaultFolderFor,
+  fileTypesForExtension,
+  getFileType,
+  isAmbiguousName,
+  openHrefFor,
+  proposeTypeId,
+  proposeTypeIdForPath,
+  typeForFolder,
+} from "../fileTypes";
+import { normalizePath } from "../path";
+
+const toolHrefs = new Set(
+  (NAV_ITEMS.find((item) => item.label === "Tools")?.children ?? []).map((child) => child.href),
+);
+
+describe("the registry as data", () => {
+  it("gives every type a unique id", () => {
+    const ids = VFS_FILE_TYPES.map((type) => type.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("never lets two types claim the same primary extension, so saving is unambiguous", () => {
+    const primaries = VFS_FILE_TYPES.map((type) => type.primaryExtension);
+    expect(new Set(primaries).size).toBe(primaries.length);
+  });
+
+  it("lists the primary extension first among a type's accepted extensions", () => {
+    for (const type of VFS_FILE_TYPES) {
+      expect(type.extensions[0]).toBe(type.primaryExtension);
+    }
+  });
+
+  it("points every openRoute at a route the navigation actually has", () => {
+    for (const type of VFS_FILE_TYPES) {
+      if (type.openRoute === null) continue;
+      // Editor routes hang off a tool's own entry, so match on the prefix.
+      const matches = [...toolHrefs].some((href) => type.openRoute?.startsWith(href));
+      expect({ type: type.id, route: type.openRoute, matches }).toEqual({
+        type: type.id,
+        route: type.openRoute,
+        matches: true,
+      });
+    }
+  });
+
+  it("seeds a folder for every type's default", () => {
+    for (const type of VFS_FILE_TYPES) {
+      expect(SEEDED_FOLDERS).toContain(type.defaultFolder);
+    }
+  });
+
+  it("seeds each folder once", () => {
+    expect(new Set(SEEDED_FOLDERS).size).toBe(SEEDED_FOLDERS.length);
+  });
+
+  it("uses absolute, normalised default folders", () => {
+    for (const folder of SEEDED_FOLDERS) {
+      expect(normalizePath(folder)).toBe(folder);
+    }
+  });
+
+  it("gives every type a description, because the selector shows it", () => {
+    for (const type of VFS_FILE_TYPES) {
+      expect(type.description.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("AMBIGUOUS_EXTENSIONS", () => {
+  it("lists exactly the extensions more than one type claims", () => {
+    const counts = new Map<string, number>();
+    for (const type of VFS_FILE_TYPES) {
+      for (const ext of type.extensions) counts.set(ext, (counts.get(ext) ?? 0) + 1);
+    }
+    const expected = new Set([...counts].filter(([, n]) => n > 1).map(([ext]) => ext));
+    expect(AMBIGUOUS_EXTENSIONS).toEqual(expected);
+  });
+
+  it("includes the ROM extensions three types share", () => {
+    expect(AMBIGUOUS_EXTENSIONS.has("rom")).toBe(true);
+    expect(AMBIGUOUS_EXTENSIONS.has("bin")).toBe(true);
+  });
+
+  it("does not include an extension only one type claims", () => {
+    expect(AMBIGUOUS_EXTENSIONS.has("chr")).toBe(false);
+    expect(AMBIGUOUS_EXTENSIONS.has("pld")).toBe(false);
+  });
+
+  it("flags an ambiguous name so the upload flow can force a confirmation", () => {
+    expect(isAmbiguousName("kernal.rom")).toBe(true);
+    expect(isAmbiguousName("font.chr")).toBe(false);
+  });
+});
+
+describe("lookup", () => {
+  it("finds a type by id and returns null for an unknown one", () => {
+    expect(getFileType("character-rom")?.label).toBe("Character ROM");
+    expect(getFileType("nonsense")).toBeNull();
+  });
+
+  it("treats the unknown type id as no type at all", () => {
+    expect(getFileType(UNKNOWN_TYPE_ID)).toBeNull();
+  });
+
+  it("returns every type accepting an extension", () => {
+    const ids = fileTypesForExtension("rom").map((type) => type.id);
+    expect(ids).toEqual(expect.arrayContaining(["character-rom", "binary-rom", "machine-rom"]));
+  });
+
+  it("is case-insensitive about extensions", () => {
+    expect(fileTypesForExtension("CHR").map((t) => t.id)).toEqual(["character-rom"]);
+  });
+
+  it("deduplicates the extension list", () => {
+    const all = allExtensions();
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("maps a folder back to the type that owns it", () => {
+    expect(typeForFolder("/Songs")?.id).toBe("song");
+    expect(typeForFolder("/somewhere else")).toBeNull();
+  });
+
+  it("falls back to the root when a type has no default folder", () => {
+    expect(defaultFolderFor("character-rom")).toBe("/Character ROMs");
+    expect(defaultFolderFor(UNKNOWN_TYPE_ID)).toBe("/");
+  });
+});
+
+describe("proposeTypeId", () => {
+  it("prefers the parent folder's own type when the extension is shared", () => {
+    expect(proposeTypeId("kernal.rom", "/Character ROMs")).toBe("character-rom");
+    expect(proposeTypeId("kernal.rom", "/Machine ROMs")).toBe("machine-rom");
+    expect(proposeTypeId("kernal.rom", "/Binary ROMs")).toBe("binary-rom");
+  });
+
+  it("still proposes something for a shared extension outside any type folder", () => {
+    expect(fileTypesForExtension("rom").map((t) => t.id)).toContain(
+      proposeTypeId("kernal.rom", "/"),
+    );
+  });
+
+  it("prefers the longer extension over the shorter one", () => {
+    expect(proposeTypeId("intro.rsong.json", "/")).toBe("song");
+    expect(proposeTypeId("circuit.wgl.json", "/")).toBe("schematic");
+  });
+
+  it("proposes the only claimant for an unambiguous extension, wherever it sits", () => {
+    expect(proposeTypeId("font.chr", "/")).toBe("character-rom");
+    expect(proposeTypeId("font.chr", "/Songs")).toBe("character-rom");
+  });
+
+  it("returns the unknown type rather than guessing for an unrecognised extension", () => {
+    expect(proposeTypeId("notes.txt", "/")).toBe(UNKNOWN_TYPE_ID);
+    expect(proposeTypeId("noextension", "/")).toBe(UNKNOWN_TYPE_ID);
+  });
+
+  it("reads name and folder off a full path", () => {
+    expect(proposeTypeIdForPath("/Character ROMs/kernal.rom")).toBe("character-rom");
+    expect(proposeTypeIdForPath("/font.chr")).toBe("character-rom");
+  });
+});
+
+describe("openHrefFor", () => {
+  it("builds a route string carrying the node id", () => {
+    expect(openHrefFor({ id: "abc", typeId: "song" })).toBe(
+      "/tools/chiptune-studio/edit/?file=abc",
+    );
+  });
+
+  it("encodes an id that would otherwise break the query", () => {
+    expect(openHrefFor({ id: "a b&c", typeId: "song" })).toBe(
+      "/tools/chiptune-studio/edit/?file=a%20b%26c",
+    );
+  });
+
+  it("returns null for an unknown type, so the card offers no dead link", () => {
+    expect(openHrefFor({ id: "abc", typeId: UNKNOWN_TYPE_ID })).toBeNull();
+  });
+});

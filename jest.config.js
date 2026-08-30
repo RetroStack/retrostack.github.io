@@ -53,4 +53,22 @@ module.exports = {
   ],
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "html"],
+  // The only enforced threshold, and deliberately scoped rather than global:
+  // the virtual filesystem is what every tool's documents now live in, so a
+  // gap in its tests is not the same risk as a gap in a view. The numbers are
+  // CLAUDE.md's targets for shared library code. A global threshold would have
+  // to be set to whatever the weakest area currently manages, which guards
+  // nothing.
+  // Aggregated over the directory rather than per file: a glob key applies the
+  // numbers to every file individually, which fails on modules that are
+  // declarations plus constants (types.ts, keys.ts) and would push us into
+  // writing tests that only touch a constant to keep a gate quiet.
+  coverageThreshold: {
+    "./src/core/vfs/": {
+      statements: 90,
+      branches: 85,
+      functions: 90,
+      lines: 90,
+    },
+  },
 };

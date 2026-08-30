@@ -68,8 +68,23 @@ if (typeof globalThis.structuredClone === 'undefined') {
     }
     if (value instanceof ArrayBuffer) return value.slice(0);
     if (ArrayBuffer.isView(value)) {
-      const Ctor = value.constructor as new (buffer: ArrayBufferLike) => unknown;
-      return new Ctor(clone(value.buffer, seen) as ArrayBufferLike);
+      // byteOffset and length must be carried across. Cloning only the backing
+      // buffer turns a subview - `bytes.subarray(0x100, 0x200)` - into a view of
+      // the whole buffer, so a test writing a slice to storage silently reads
+      // back the entire ROM. The DataView branch is separate because its
+      // constructor takes a byte length where a typed array takes an element
+      // count.
+      const buffer = clone(value.buffer, seen) as ArrayBufferLike;
+      if (value instanceof DataView) {
+        return new DataView(buffer, value.byteOffset, value.byteLength);
+      }
+      const Ctor = value.constructor as new (
+        buffer: ArrayBufferLike,
+        byteOffset: number,
+        length: number,
+      ) => unknown;
+      const bytesPerElement = (value as unknown as { BYTES_PER_ELEMENT: number }).BYTES_PER_ELEMENT;
+      return new Ctor(buffer, value.byteOffset, value.byteLength / bytesPerElement);
     }
 
     if (Array.isArray(value)) {
