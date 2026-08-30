@@ -19,6 +19,11 @@ const DECLARED_STORES = [
   "binary-editor-documents",
   "binary-editor-snapshots",
   "binary-editor-autosave",
+  "chiptune-songs",
+  "chiptune-snapshots",
+  "vfs-nodes",
+  "vfs-content",
+  "vfs-meta",
 ];
 
 // Every test gets a clean origin. Done here rather than inside freshModule so

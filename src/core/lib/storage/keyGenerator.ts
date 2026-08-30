@@ -158,6 +158,21 @@ export const BINARY_EDITOR_STORES = createCommonStoreNames("binary-editor", "doc
 /** Chiptune Studio IndexedDB store names */
 export const CHIPTUNE_STORES = createCommonStoreNames("chiptune", "songs");
 
+/**
+ * Virtual filesystem store names.
+ *
+ * Three stores rather than one, because browsing has to stay fast at thousands
+ * of files: `nodes` holds small fixed-size records and is read whole on open,
+ * while `content` and `meta` are only touched when a file is actually opened.
+ * Not built through createCommonStoreNames - the filesystem is not a tool and
+ * has no main/snapshots/autosave shape.
+ */
+export const VFS_STORES = {
+  nodes: "vfs-nodes",
+  content: "vfs-content",
+  meta: "vfs-meta",
+} as const;
+
 /** All store names used in the shared database */
 // Deliberately omits CHARACTER_EDITOR_STORES.autosave and
 // CHIPTUNE_STORES.autosave: no upgrade handler creates them and nothing reads
@@ -171,6 +186,9 @@ export const ALL_STORE_NAMES = [
   BINARY_EDITOR_STORES.autosave,
   CHIPTUNE_STORES.main,
   CHIPTUNE_STORES.snapshots,
+  VFS_STORES.nodes,
+  VFS_STORES.content,
+  VFS_STORES.meta,
 ] as const;
 
 /**
@@ -194,6 +212,10 @@ export const SHARED_DB_CONFIG = {
    *       binary editor's stores absent at version 13 with no upgrade left
    *       to create them.
    * - 15: Add Chiptune Studio's song and snapshot stores.
+   * - 16: Add the virtual filesystem's node, content and metadata stores.
+   *       Purely additive: the per-tool stores stay until every tool has been
+   *       moved across, so a bad rewiring can be reverted with its data still
+   *       reachable.
    */
-  version: 15,
+  version: 16,
 } as const;

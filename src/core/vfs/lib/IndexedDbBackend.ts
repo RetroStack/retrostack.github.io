@@ -1,0 +1,171 @@
+/**
+ * The IndexedDB backend
+ *
+ * Storage only. Every filesystem rule lives in `FileSystem`, so this file has
+ * no opinion about read-only, locked names or paths - it puts records in a
+ * transaction and gets them out again.
+ *
+ * Two choices are worth stating. Nodes are loaded whole, once, on open: the
+ * record is small and fixed-size by design, and holding the graph in memory is
+ * what lets listing and searching be synchronous. And a commit spans all three
+ * stores in one transaction, so a file's node, payload and metadata can never
+ * disagree about whether a write happened.
+ *
+ * @module core/vfs/lib/IndexedDbBackend
+ */
+
+import {
+  VFS_STORES,
+  isIndexedDBAvailable,
+  openSharedDatabase,
+  sharedDatabaseCorruption,
+} from "@/core/lib/storage/database";
+import { isCorruptionError } from "@/core/lib/storage/corruption";
+import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
+import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
+import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
+import type {
+  VfsContentRecord,
+  VfsMetaRecord,
+  VfsNodeRecord,
+} from "@/core/vfs/lib/records";
+
+const ALL_VFS_STORES = [VFS_STORES.nodes, VFS_STORES.content, VFS_STORES.meta] as const;
+
+export class IndexedDbBackend implements VfsBackend {
+  async load(): Promise<VfsNodeRecord[]> {
+    const db = await this.open();
+    return this.guard(async () => {
+      const transaction = db.transaction([VFS_STORES.nodes], "readonly");
+      const records = (await promisifyRequest(
+        transaction.objectStore(VFS_STORES.nodes).getAll(),
+      )) as VfsNodeRecord[];
+      return records;
+    });
+  }
+
+  async readContent(id: string): Promise<VfsContentRecord | null> {
+    const db = await this.open();
+    return this.guard(async () => {
+      const transaction = db.transaction([VFS_STORES.content], "readonly");
+      const record = (await promisifyRequest(
+        transaction.objectStore(VFS_STORES.content).get(id),
+      )) as VfsContentRecord | undefined;
+      return record ?? null;
+    });
+  }
+
+  async readMeta(id: string): Promise<VfsMetaRecord | null> {
+    const db = await this.open();
+    return this.guard(async () => {
+      const transaction = db.transaction([VFS_STORES.meta], "readonly");
+      const record = (await promisifyRequest(
+        transaction.objectStore(VFS_STORES.meta).get(id),
+      )) as VfsMetaRecord | undefined;
+      return record ?? null;
+    });
+  }
+
+  /**
+   * Bulk metadata in one transaction.
+   *
+   * A library page rendering rich cards needs metadata for the visible page and
+   * nothing else; issuing one transaction per card would be the slow path this
+   * whole design exists to avoid.
+   */
+  async readMetaMany(ids: readonly string[]): Promise<Map<string, VfsMetaRecord>> {
+    if (ids.length === 0) return new Map();
+    const db = await this.open();
+
+    return this.guard(async () => {
+      const transaction = db.transaction([VFS_STORES.meta], "readonly");
+      const store = transaction.objectStore(VFS_STORES.meta);
+      const found = await Promise.all(
+        ids.map((id) => promisifyRequest(store.get(id)) as Promise<VfsMetaRecord | undefined>),
+      );
+
+      const out = new Map<string, VfsMetaRecord>();
+      found.forEach((record, index) => {
+        if (record) out.set(ids[index], record);
+      });
+      return out;
+    });
+  }
+
+  async commit(batch: VfsCommitBatch): Promise<void> {
+    if (batch.puts.length === 0 && batch.deletes.length === 0) return;
+    const db = await this.open();
+
+    return this.guard(async () => {
+      const transaction = db.transaction(ALL_VFS_STORES, "readwrite");
+      const nodes = transaction.objectStore(VFS_STORES.nodes);
+      const content = transaction.objectStore(VFS_STORES.content);
+      const meta = transaction.objectStore(VFS_STORES.meta);
+
+      // Deletes first: a batch that removes a node and writes another with the
+      // same name must not collide on the unique [parentId, nameKey] index.
+      for (const id of batch.deletes) {
+        nodes.delete(id);
+        content.delete(id);
+        meta.delete(id);
+      }
+      for (const put of batch.puts) {
+        nodes.put(put.record);
+        if (put.content) content.put(put.content);
+        if (put.meta) meta.put(put.meta);
+      }
+
+      await promisifyTransaction(transaction, "Save");
+    });
+  }
+
+  async clear(): Promise<void> {
+    const db = await this.open();
+    return this.guard(async () => {
+      const transaction = db.transaction(ALL_VFS_STORES, "readwrite");
+      for (const name of ALL_VFS_STORES) transaction.objectStore(name).clear();
+      await promisifyTransaction(transaction, "Clear");
+    });
+  }
+
+  private async open(): Promise<IDBDatabase> {
+    if (!isIndexedDBAvailable()) {
+      throw new VfsError("UNAVAILABLE", "This browser has no usable storage for files.");
+    }
+
+    const { db, success, error, reason } = await openSharedDatabase();
+    if (!success || !db) {
+      throw new VfsError(
+        reason === "unavailable" ? "UNAVAILABLE" : "IO",
+        error ?? "The file store could not be opened.",
+      );
+    }
+    return db;
+  }
+
+  /**
+   * Translate a storage failure once, and report corruption to the shared
+   * manager on the way past.
+   *
+   * The manager drives the recovery dialog, so it must hear about a corrupt
+   * database exactly once per failure rather than once per translated error.
+   */
+  private async guard<T>(operation: () => Promise<T>): Promise<T> {
+    try {
+      return await operation();
+    } catch (error) {
+      if (error instanceof VfsError) throw error;
+      if (isCorruptionError(error)) {
+        sharedDatabaseCorruption.setCorrupted(
+          error instanceof Error ? error.message : "The file store appears to be damaged.",
+        );
+      }
+      throw new VfsError(
+        codeForDomException(error),
+        error instanceof Error ? error.message : "The file store rejected the operation.",
+        undefined,
+        error,
+      );
+    }
+  }
+}

@@ -346,7 +346,7 @@ describe("ALL_STORE_NAMES", () => {
   });
 
   it("lists every store and nothing more", () => {
-    expect(ALL_STORE_NAMES).toHaveLength(7);
+    expect(ALL_STORE_NAMES).toHaveLength(10);
   });
 
   it("is a readonly array", () => {
@@ -361,6 +361,9 @@ describe("ALL_STORE_NAMES", () => {
       "binary-editor-autosave",
       "chiptune-songs",
       "chiptune-snapshots",
+      "vfs-nodes",
+      "vfs-content",
+      "vfs-meta",
     ]);
   });
 
@@ -395,7 +398,7 @@ describe("SHARED_DB_CONFIG", () => {
     // leaves existing databases un-upgraded, and bumping it without meaning to
     // forces an upgrade on every user. Either way this test should be updated
     // deliberately, in the same commit as the schema change.
-    expect(SHARED_DB_CONFIG.version).toBe(15);
+    expect(SHARED_DB_CONFIG.version).toBe(16);
   });
 
   it("is a readonly object", () => {

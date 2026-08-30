@@ -13,6 +13,7 @@ import {
   CHARACTER_EDITOR_STORES,
   BINARY_EDITOR_STORES,
   CHIPTUNE_STORES,
+  VFS_STORES,
 } from "./keyGenerator";
 import {
   isCorruptionError,
@@ -156,12 +157,36 @@ const CHIPTUNE_STORE_CONFIGS: StoreConfig[] = [
 ];
 
 /**
+ * Virtual filesystem store configurations
+ *
+ * Only three indexes, because everything else is answered by the in-memory
+ * graph index the filesystem builds on open. `by-parent-name` is unique and is
+ * what makes a duplicate name a ConstraintError rather than a read-then-write
+ * race - the in-memory check is for an instant inline error, this is the
+ * backstop that cannot be raced.
+ */
+const VFS_STORE_CONFIGS: StoreConfig[] = [
+  {
+    name: VFS_STORES.nodes,
+    keyPath: "id",
+    indexes: [
+      { name: "by-parent", keyPath: "parentId" },
+      { name: "by-parent-name", keyPath: ["parentId", "nameKey"], options: { unique: true } },
+      { name: "by-builtin", keyPath: "builtinKey" },
+    ],
+  },
+  { name: VFS_STORES.content, keyPath: "id" },
+  { name: VFS_STORES.meta, keyPath: "id" },
+];
+
+/**
  * All store configurations for the shared database
  */
 const ALL_STORE_CONFIGS: StoreConfig[] = [
   ...CHARACTER_EDITOR_STORE_CONFIGS,
   ...BINARY_EDITOR_STORE_CONFIGS,
   ...CHIPTUNE_STORE_CONFIGS,
+  ...VFS_STORE_CONFIGS,
 ];
 
 // =============================================================================
@@ -547,6 +572,6 @@ export function getSharedDatabaseInstance(): IDBDatabase | null {
 // Re-exports for convenience
 // =============================================================================
 
-export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES, CHIPTUNE_STORES };
+export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES, CHIPTUNE_STORES, VFS_STORES };
 export { sharedDatabaseCorruption, isCorruptionError };
 export type { CorruptionState, CorruptionCallback, ICorruptionManager } from "./corruption";
