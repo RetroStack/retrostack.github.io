@@ -111,13 +111,20 @@ export function useDefragEngine({
 
     // Audio only if a gesture already unlocked a context. If the page was
     // loaded and abandoned there is nothing to resume, and the run is silent.
+    //
+    // The graph is built now but not started: `resume()` is asynchronous, so
+    // the context is still suspended at this point. Starting the drone here
+    // would schedule its spin-up ramp against a clock that is not yet moving,
+    // and the ramp would already be in the past by the time sound arrives.
+    // The loop below starts it on the first frame where the context is really
+    // running.
     const audioContext = getUnlockedContext();
     if (audioContext && resumeUnlockedContext()) {
       const audio = createDriveAudio({ context: audioContext, seed });
       audioRef.current = audio;
       audio.setMuted(mutedRef.current);
-      audio.spinUp();
     }
+    let spunUp = false;
 
     let frame = 0;
     let lastFrameAt = performance.now();
@@ -150,13 +157,23 @@ export function useDefragEngine({
         drawMap(context as Canvas2D, sim.clusters, layout, result.dirty);
       }
 
-      for (const event of result.events) {
-        const audio = audioRef.current;
-        if (!audio) break;
-        if (event.type === "seek") audio.seek(event.distance, sim.totalClusters);
-        else if (event.type === "read") audio.read();
-        else if (event.type === "write") audio.write();
-        else if (event.type === "park") audio.park();
+      const audio = audioRef.current;
+      if (audio && !spunUp && audioContext?.state === "running") {
+        spunUp = true;
+        audio.spinUp();
+      }
+
+      // Transients are dispatched only once the context is genuinely running.
+      // Scheduling them against a suspended clock would pile every one of them
+      // onto the same frozen timestamp, and their `onended` would never fire,
+      // so the nodes would accumulate for as long as the run lasted.
+      if (audio && spunUp) {
+        for (const event of result.events) {
+          if (event.type === "seek") audio.seek(event.distance, sim.totalClusters);
+          else if (event.type === "read") audio.read();
+          else if (event.type === "write") audio.write();
+          else if (event.type === "park") audio.park();
+        }
       }
 
       // React only hears about whole percents and phase changes, so the chrome

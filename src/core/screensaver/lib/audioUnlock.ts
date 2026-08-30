@@ -107,20 +107,28 @@ export function getUnlockedContext(): AudioContextLike | null {
 }
 
 /**
- * Resume the context if there is one.
+ * Ask the context to start, and report whether one is worth using.
  *
- * Never awaits the underlying promise - see the module note. Returns whether
- * the context is actually running, so the caller can fall back to silence.
+ * Deliberately does *not* report whether audio is live. `resume()` is
+ * asynchronous: immediately after issuing one the state still reads
+ * "suspended", so a synchronous readiness check here is always false and the
+ * caller silently gives up on sound it was about to get a few milliseconds
+ * later. That was a real bug, and it survived a green test suite because the
+ * fake flipped its state inside `resume()` where a browser does not.
+ *
+ * The caller watches `context.state` over time instead - see
+ * `useDefragEngine`. Never awaits: on a context with no activation history
+ * Chrome returns a promise that never settles.
  */
 export function resumeUnlockedContext(): boolean {
-  const ctx = context as (AudioContextLike & { state?: string; resume?: () => Promise<void> }) | null;
-  if (!ctx) return false;
+  const ctx = context as (AudioContextLike & { resume?: () => Promise<void> }) | null;
+  if (!ctx || ctx.state === "closed") return false;
   try {
     void ctx.resume?.();
   } catch {
     return false;
   }
-  return ctx.state !== "suspended" && ctx.state !== "closed";
+  return true;
 }
 
 /** Put the context back to sleep so a hidden tab holds no audio device. */

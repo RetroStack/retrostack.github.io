@@ -72,6 +72,14 @@ export interface AudioBufferLike {
 }
 
 export interface AudioContextLike {
+  /**
+   * Whether the context is actually producing sound.
+   *
+   * Load-bearing: `resume()` is asynchronous, so this still reads
+   * "suspended" immediately after one is issued. Anything deciding whether
+   * audio is live has to watch this over time rather than read it once.
+   */
+  readonly state?: string;
   readonly currentTime: number;
   readonly sampleRate: number;
   readonly destination: NodeLike;

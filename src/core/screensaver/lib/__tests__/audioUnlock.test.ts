@@ -7,14 +7,24 @@ import {
 } from "../audioUnlock";
 import { FakeAudioContext } from "./audioFakes";
 
-/** A fake that tracks the suspend/resume calls the unlock module makes. */
+/**
+ * A fake that tracks the suspend/resume calls the unlock module makes.
+ *
+ * `resume` flips the state on a microtask rather than synchronously, because
+ * that is what a browser does and the difference is not cosmetic: an earlier
+ * version of this fake flipped it inside the call, which let a real bug ship
+ * green. The module read `state` immediately after issuing a resume, always
+ * saw "suspended", and concluded there was no audio - so the screensaver ran
+ * silently while a perfectly good context started up behind it.
+ */
 class UnlockableContext extends FakeAudioContext {
   resumeCalls = 0;
   suspendCalls = 0;
   resume = (): Promise<void> => {
     this.resumeCalls++;
-    this.state = "running";
-    return Promise.resolve();
+    return Promise.resolve().then(() => {
+      this.state = "running";
+    });
   };
   suspend = (): Promise<void> => {
     this.suspendCalls++;
@@ -107,7 +117,7 @@ describe("resumeUnlockedContext", () => {
     expect(resumeUnlockedContext()).toBe(false);
   });
 
-  it("resumes and reports running once unlocked", () => {
+  it("issues a resume once unlocked", () => {
     const contexts: UnlockableContext[] = [];
     installAudioUnlock(() => {
       const ctx = new UnlockableContext();
@@ -120,14 +130,38 @@ describe("resumeUnlockedContext", () => {
     expect(contexts[0].resumeCalls).toBe(1);
   });
 
-  it("reports false when the context stays suspended", () => {
+  it("still reports usable while the context is only just starting", async () => {
+    // The regression test for a silent screensaver. `resume()` is
+    // asynchronous, so the state reads "suspended" for a moment afterwards.
+    // Treating that as "no audio" threw away sound that was milliseconds away,
+    // which is exactly the bug this replaced.
+    const contexts: UnlockableContext[] = [];
     installAudioUnlock(() => {
       const ctx = new UnlockableContext();
-      ctx.resume = () => Promise.resolve(); // refuses to start
+      contexts.push(ctx);
       return ctx;
     });
     window.dispatchEvent(new Event("pointerdown"));
+
+    expect(contexts[0].state).toBe("suspended");
+    expect(resumeUnlockedContext()).toBe(true);
+
+    await Promise.resolve();
+    expect(contexts[0].state).toBe("running");
+  });
+
+  it("reports false once the context has been closed", () => {
+    const contexts: UnlockableContext[] = [];
+    installAudioUnlock(() => {
+      const ctx = new UnlockableContext();
+      contexts.push(ctx);
+      return ctx;
+    });
+    window.dispatchEvent(new Event("pointerdown"));
+
+    contexts[0].state = "closed";
     expect(resumeUnlockedContext()).toBe(false);
+    expect(contexts[0].resumeCalls).toBe(0);
   });
 
   it("returns synchronously rather than awaiting resume", () => {

@@ -86,12 +86,41 @@ describe("DefragWindow", () => {
     expect(props.onLegend).toHaveBeenCalledTimes(1);
   });
 
+  it("greys out minimise and maximise but leaves close live", () => {
+    const { container } = render(
+      <DefragWindow
+        driveLetter="C"
+        percent={0}
+        phase="scanning"
+        paused={false}
+        onPauseToggle={jest.fn()}
+        onLegend={jest.fn()}
+        onClose={jest.fn()}
+      >
+        <div />
+      </DefragWindow>,
+    );
+    const caption = container.querySelectorAll("button");
+    const [minimise, maximise, close] = Array.from(caption).slice(0, 3);
+
+    expect(minimise).toBeDisabled();
+    expect(maximise).toBeDisabled();
+    expect(close).toBeEnabled();
+
+    // Disabled caption glyphs draw in the shadow grey, not black - otherwise
+    // they look live while doing nothing.
+    expect(minimise.style.color).toBe("rgb(128, 128, 128)");
+    expect(maximise.style.color).toBe("rgb(128, 128, 128)");
+    expect(close.style.color).toBe("rgb(0, 0, 0)");
+  });
+
   it("keeps the decorative minimise and maximise buttons out of the tab order", () => {
     // They exist because their absence is the first thing that reads as wrong,
-    // but a screensaver has nothing to minimise to.
+    // but a screensaver has nothing to minimise to. Asserted by accessible
+    // name rather than text: the glyphs are SVG, so they carry no text at all.
     renderWindow();
-    const reachable = screen.getAllByRole("button");
-    expect(reachable.map((b) => b.textContent)).toEqual(["✕", "Stop", "Pause", "Legend"]);
+    const reachable = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(reachable).toEqual(["Close screensaver", "Stop", "Pause", "Legend"]);
   });
 });
 

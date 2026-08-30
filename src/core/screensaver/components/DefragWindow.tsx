@@ -12,6 +12,7 @@
 import type { ReactNode } from "react";
 import { DefragProgress } from "@/core/screensaver/components/DefragProgress";
 import { Win95Button } from "@/core/screensaver/components/Win95Button";
+import { Win95TitleButton } from "@/core/screensaver/components/Win95TitleButton";
 import { WINDOW_WIDTH_PX } from "@/core/screensaver/lib/constants";
 import { WIN95 } from "@/core/screensaver/lib/palette";
 import type { DefragPhase } from "@/core/screensaver/lib/types";
@@ -68,29 +69,9 @@ export function DefragWindow({
               working minimise would just hide the thing the user is watching.
               They are present because their absence is the first thing that
               reads as wrong. */}
-          <Win95Button
-            className="!min-w-0 h-[14px] w-[16px] !px-0 !py-0 leading-none"
-            aria-hidden="true"
-            tabIndex={-1}
-            disabled
-          >
-            _
-          </Win95Button>
-          <Win95Button
-            className="!min-w-0 h-[14px] w-[16px] !px-0 !py-0 leading-none"
-            aria-hidden="true"
-            tabIndex={-1}
-            disabled
-          >
-            □
-          </Win95Button>
-          <Win95Button
-            className="!min-w-0 h-[14px] w-[16px] !px-0 !py-0 leading-none"
-            onClick={onClose}
-            aria-label="Close screensaver"
-          >
-            ✕
-          </Win95Button>
+          <Win95TitleButton glyph="minimise" aria-hidden="true" tabIndex={-1} disabled />
+          <Win95TitleButton glyph="maximise" aria-hidden="true" tabIndex={-1} disabled />
+          <Win95TitleButton glyph="close" onClick={onClose} aria-label="Close screensaver" />
         </div>
       </div>
 
