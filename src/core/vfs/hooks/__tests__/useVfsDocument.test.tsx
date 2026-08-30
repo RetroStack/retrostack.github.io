@@ -1,0 +1,310 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { useVfsDocument } from "../useVfsDocument";
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
+import { VfsJournal } from "@/core/vfs/lib/journal";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { vfsLastFolderKey } from "@/core/vfs/lib/keys";
+import type { VfsPayload } from "@/core/vfs/lib/types";
+
+const TOOL = "chiptune";
+const TYPE = "song";
+
+const song = (bpm: number): VfsPayload => ({ encoding: "json", data: { bpm } });
+
+async function makeFileSystem(): Promise<FileSystem> {
+  const fs = new FileSystem(new MemoryBackend(), {
+    journal: new VfsJournal(createMemoryStorage()),
+  });
+  await fs.initialize();
+  await fs.ensureFolder("/Songs");
+  await fs.writeFile("/Songs/intro.rsong.json", song(120), { typeId: TYPE });
+  return fs;
+}
+
+function open(fs: FileSystem) {
+  return renderHook(() => useVfsDocument({ toolId: TOOL, typeId: TYPE, fs }));
+}
+
+beforeEach(() => localStorage.clear());
+
+describe("useVfsDocument", () => {
+  it("starts with nothing open", async () => {
+    const fs = await makeFileSystem();
+    const { result } = open(fs);
+
+    expect(result.current.node).toBeNull();
+    expect(result.current.path).toBeNull();
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("requires Save As while nothing is open, since there is nowhere to write", async () => {
+    const fs = await makeFileSystem();
+    const { result } = open(fs);
+
+    expect(result.current.needsSaveAs).toBe(true);
+    await act(async () => {
+      expect(await result.current.save(song(1))).toBe(false);
+    });
+  });
+
+  describe("opening", () => {
+    it("reads a file by path and adopts it", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        const file = await result.current.open("/Songs/intro.rsong.json");
+        expect(file?.payload.data).toEqual({ bpm: 120 });
+      });
+
+      expect(result.current.path).toBe("/Songs/intro.rsong.json");
+      expect(result.current.needsSaveAs).toBe(false);
+    });
+
+    it("reads a file by id, which is what the Files browser hands over", async () => {
+      const fs = await makeFileSystem();
+      const id = fs.stat("/Songs/intro.rsong.json")!.id;
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.open(id);
+      });
+
+      expect(result.current.path).toBe("/Songs/intro.rsong.json");
+    });
+
+    it("reports a file that is not there rather than throwing at the tool", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        expect(await result.current.open("/Songs/gone.rsong.json")).toBeNull();
+      });
+
+      expect(result.current.error?.code).toBe("NOT_FOUND");
+      expect(result.current.node).toBeNull();
+    });
+  });
+
+  describe("the open file's identity", () => {
+    it("survives a rename made somewhere else, because it is held by id", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+      });
+
+      await act(async () => {
+        await fs.rename("/Songs/intro.rsong.json", "opening.rsong.json");
+      });
+
+      expect(result.current.path).toBe("/Songs/opening.rsong.json");
+    });
+
+    it("survives a folder rename above it", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+      });
+
+      await act(async () => {
+        await fs.rename("/Songs", "Music");
+      });
+
+      expect(result.current.path).toBe("/Music/intro.rsong.json");
+    });
+
+    it("turns into Save As when the file is locked elsewhere", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+      });
+      expect(result.current.needsSaveAs).toBe(false);
+
+      await act(async () => {
+        await fs.setLocked("/Songs/intro.rsong.json", true);
+      });
+
+      expect(result.current.needsSaveAs).toBe(true);
+    });
+
+    it("keeps the document open when the file is deleted, rather than discarding work", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+        result.current.markDirty();
+      });
+
+      await act(async () => {
+        await fs.remove("/Songs/intro.rsong.json");
+      });
+
+      expect(result.current.needsSaveAs).toBe(true);
+      expect(result.current.isDirty).toBe(true);
+    });
+  });
+
+  describe("saving", () => {
+    it("writes to the open file and clears dirty", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+        result.current.markDirty();
+      });
+
+      await act(async () => {
+        expect(await result.current.save(song(140))).toBe(true);
+      });
+
+      const file = await fs.readFile("/Songs/intro.rsong.json");
+      expect(file.payload.data).toEqual({ bpm: 140 });
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("writes the facets the document should be findable by", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+      });
+
+      await act(async () => {
+        await result.current.save(song(140), { facets: { bpm: 140, chip: "SID" } });
+      });
+
+      expect(fs.stat("/Songs/intro.rsong.json")?.facets).toEqual({ bpm: 140, chip: "SID" });
+      expect(fs.search({ facets: { chip: ["SID"] } }).total).toBe(1);
+    });
+
+    it("adopts what Save As wrote, so the next Save goes there", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.saveAs({ path: "/Songs/new.rsong.json" }, song(90));
+      });
+
+      expect(result.current.path).toBe("/Songs/new.rsong.json");
+      expect(result.current.needsSaveAs).toBe(false);
+    });
+
+    it("saves under the type the dialog chose, not the tool's default", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.saveAs(
+          { path: "/boot.rom", typeId: "machine-rom" },
+          { encoding: "bytes", data: new Uint8Array(2) },
+        );
+      });
+
+      expect(fs.stat("/boot.rom")?.typeId).toBe("machine-rom");
+    });
+
+    it("reports a refused write rather than pretending it landed", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.saveAs({ path: "/nowhere/new.rsong.json" }, song(90));
+      });
+
+      expect(result.current.error?.code).toBe("NOT_FOUND");
+      expect(result.current.node).toBeNull();
+    });
+
+    it("remembers where it saved, so the next Save As opens there", async () => {
+      const fs = await makeFileSystem();
+      await fs.ensureFolder("/Songs/Demos");
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.saveAs({ path: "/Songs/Demos/new.rsong.json" }, song(90));
+      });
+
+      expect(localStorage.getItem(vfsLastFolderKey(TOOL))).toBe("/Songs/Demos");
+    });
+  });
+
+  describe("suggestedFolder", () => {
+    it("prefers where the open document already lives", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+      });
+
+      expect(result.current.suggestedFolder).toBe("/Songs");
+    });
+
+    it("falls back to where this tool last saved", async () => {
+      const fs = await makeFileSystem();
+      await fs.ensureFolder("/Songs/Demos");
+      localStorage.setItem(vfsLastFolderKey(TOOL), "/Songs/Demos");
+
+      const { result } = open(fs);
+
+      expect(result.current.suggestedFolder).toBe("/Songs/Demos");
+    });
+
+    it("skips a remembered folder that has since been deleted", async () => {
+      const fs = await makeFileSystem();
+      localStorage.setItem(vfsLastFolderKey(TOOL), "/Songs/Gone");
+
+      const { result } = open(fs);
+
+      expect(result.current.suggestedFolder).not.toBe("/Songs/Gone");
+    });
+  });
+
+  describe("saveNow", () => {
+    it("writes without waiting, for a tab that is closing", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+        result.current.markDirty();
+      });
+
+      act(() => {
+        expect(result.current.saveNow(song(200))).toBe(true);
+      });
+
+      expect(result.current.isDirty).toBe(false);
+      await waitFor(async () => {
+        const file = await fs.readFile("/Songs/intro.rsong.json");
+        expect(file.payload.data).toEqual({ bpm: 200 });
+      });
+    });
+
+    it("declines rather than throwing when there is nowhere to write", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      act(() => {
+        expect(result.current.saveNow(song(200))).toBe(false);
+      });
+    });
+  });
+
+  it("forgets the open file on close, which is what New needs", async () => {
+    const fs = await makeFileSystem();
+    const { result } = open(fs);
+    await act(async () => {
+      await result.current.open("/Songs/intro.rsong.json");
+      result.current.markDirty();
+    });
+
+    act(() => result.current.close());
+
+    expect(result.current.node).toBeNull();
+    expect(result.current.isDirty).toBe(false);
+  });
+});
