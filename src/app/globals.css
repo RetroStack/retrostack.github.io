@@ -70,6 +70,19 @@
   --border-default: #2a2a5a;
   --border-strong: #3a3a6a;
 
+  /*
+   * Screensaver overlay stacking.
+   *
+   * Deliberately far above every ladder in the app rather than one step over
+   * the highest Tailwind class in use. The tallest of those is the tooltip at
+   * z-9999, but Monaco ships `.monaco-editor-overlaymessage { z-index: 10000 }`
+   * in its own stylesheet and `.monaco-editor` sets no z-index of its own, so
+   * it does not contain that value; flexlayout's drag layers sit at 1000. A
+   * screensaver that covers everything has to clear third-party CSS nobody
+   * here controls, so it stops guessing and goes to the top.
+   */
+  --z-screensaver: 2147483000;
+
   /* Fluid layout dimensions */
   --header-height: clamp(56px, 5vw + 40px, 72px);
   --toolbar-height: clamp(44px, 4vw + 32px, 56px);
@@ -1135,4 +1148,62 @@ body:has(.viewport-locked) {
   *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* =============================================================================
+   Windows 95 chrome (screensaver)
+
+   The beveled-border language of Win95 is four one-pixel edges per box, which
+   is unreadable spelled out as Tailwind utilities at every call site. These
+   own their colours as literals rather than tokens for the same reason the
+   emulator screens do: this is a reproduction of a specific historical UI and
+   has to survive a theme switch unchanged.
+   ============================================================================= */
+
+.win95 {
+  font-family: "MS Sans Serif", "Microsoft Sans Serif", Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #000000;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* Raised: light on the top and left, dark on the bottom and right. */
+.win95-raised {
+  border-style: solid;
+  border-width: 1px;
+  border-color: #ffffff #0a0a0a #0a0a0a #ffffff;
+  box-shadow:
+    inset 1px 1px 0 0 #dfdfdf,
+    inset -1px -1px 0 0 #808080;
+}
+
+/* Sunken: the same edges inverted. Used for the cluster map and the bar. */
+.win95-sunken {
+  border-style: solid;
+  border-width: 1px;
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow:
+    inset 1px 1px 0 0 #0a0a0a,
+    inset -1px -1px 0 0 #dfdfdf;
+}
+
+/* A pressed button is the raised treatment inverted, with its label nudged. */
+.win95-pressed {
+  border-color: #0a0a0a #ffffff #ffffff #0a0a0a;
+  box-shadow:
+    inset 1px 1px 0 0 #808080,
+    inset -1px -1px 0 0 #dfdfdf;
+}
+
+/* The dotted focus rectangle, drawn inside the bevel rather than around it. */
+.win95-focus-ring {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
+}
+
+.win95-caption {
+  background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
 }
