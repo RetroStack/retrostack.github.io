@@ -1,0 +1,289 @@
+/**
+ * The synchronous write journal
+ *
+ * IndexedDB has no synchronous write, and the app needs one: the IDE flushes
+ * its editor buffer on `pagehide`, because closing the tab inside the debounce
+ * window used to discard the last edits. Rather than push that problem back
+ * onto every tool, the filesystem absorbs it.
+ *
+ * Every write lands here first, synchronously, in localStorage. The IndexedDB
+ * commit follows asynchronously and drops the entry when it lands. A tab killed
+ * in between comes back with the write still recorded, and `initialize()`
+ * replays whatever it finds. A tool cannot tell the difference and does not
+ * have to choose.
+ *
+ * The one honest limit is size. localStorage is roughly 5 MB of strings, and
+ * bytes have to be base64-encoded to live there at all (+33%), so a 16 MB ROM
+ * cannot be journaled. Entries above the per-entry ceiling are committed
+ * asynchronously without a journal record - not crash-safe inside that window,
+ * and said so plainly here rather than hidden behind an API flag. Every payload
+ * that motivated the journal (assembly and GAL source, schematics, songs,
+ * character ROMs) is kilobytes.
+ *
+ * @module core/vfs/lib/journal
+ */
+
+import { base64ToBinary, binaryToBase64 } from "@/core/lib/rom/codec";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import {
+  VFS_JOURNAL_MAX_ENTRY_BYTES,
+  VFS_JOURNAL_MAX_TOTAL_BYTES,
+  VFS_STORAGE_KEY_JOURNAL,
+  VFS_STORAGE_KEY_JOURNAL_SEQ,
+} from "@/core/vfs/lib/keys";
+import type {
+  VfsContentRecord,
+  VfsMetaRecord,
+  VfsNodeRecord,
+} from "@/core/vfs/lib/records";
+
+/** A payload as it survives in localStorage: bytes become base64. */
+export type SerializedPayload =
+  | { encoding: "bytes"; base64: string }
+  | { encoding: "text"; text: string }
+  | { encoding: "json"; json: unknown };
+
+/**
+ * One pending change.
+ *
+ * A `put` carries the whole record, because replay has to be able to recreate
+ * the node without consulting anything else. Content and meta are optional: a
+ * rename or a lock toggle changes the record alone.
+ */
+export type VfsJournalEntry =
+  | {
+      kind: "put";
+      seq: number;
+      id: string;
+      record: VfsNodeRecord;
+      payload?: SerializedPayload;
+      meta?: VfsMetaRecord;
+    }
+  | { kind: "delete"; seq: number; id: string; ids: string[] };
+
+/** Turn a live payload into its journal form. */
+export function serializePayload(payload: {
+  encoding: "bytes" | "text" | "json";
+  data: unknown;
+}): SerializedPayload {
+  switch (payload.encoding) {
+    case "bytes":
+      return { encoding: "bytes", base64: binaryToBase64(payload.data as Uint8Array) };
+    case "text":
+      return { encoding: "text", text: payload.data as string };
+    default:
+      return { encoding: "json", json: payload.data };
+  }
+}
+
+/** Turn a journal payload back into a content record. */
+export function deserializePayload(id: string, payload: SerializedPayload): VfsContentRecord {
+  switch (payload.encoding) {
+    case "bytes":
+      return { id, encoding: "bytes", data: base64ToBinary(payload.base64) };
+    case "text":
+      return { id, encoding: "text", data: payload.text };
+    default:
+      return { id, encoding: "json", data: payload.json };
+  }
+}
+
+/**
+ * The pending-write log.
+ *
+ * Coalesced by node id: only the latest state of a node needs replaying, so a
+ * document saved twenty times while the commit queue drains occupies one entry
+ * rather than twenty.
+ */
+export class VfsJournal {
+  private entries = new Map<string, VfsJournalEntry>();
+  private seq = 0;
+  private loaded = false;
+
+  constructor(private readonly storage: IKeyValueStorage = createLocalStorageWrapper()) {}
+
+  /**
+   * Read whatever a previous session left behind.
+   *
+   * A journal that will not parse is discarded rather than throwing: it is a
+   * crash-recovery aid, and refusing to open the filesystem because the aid is
+   * damaged would turn a small loss into a total one.
+   */
+  load(): VfsJournalEntry[] {
+    this.loaded = true;
+    this.entries.clear();
+
+    const raw = this.storage.getItem(VFS_STORAGE_KEY_JOURNAL);
+    if (!raw) {
+      this.seq = readSeq(this.storage);
+      return [];
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      console.warn("[vfs] discarding an unreadable write journal");
+      this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
+      this.seq = readSeq(this.storage);
+      return [];
+    }
+
+    if (!Array.isArray(parsed)) {
+      this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
+      this.seq = readSeq(this.storage);
+      return [];
+    }
+
+    const valid = parsed.filter(isJournalEntry);
+    for (const entry of valid) this.entries.set(entry.id, entry);
+    this.seq = Math.max(readSeq(this.storage), ...valid.map((entry) => entry.seq), 0);
+
+    return this.pending();
+  }
+
+  /** Pending entries in the order they were written. */
+  pending(): VfsJournalEntry[] {
+    return [...this.entries.values()].sort((a, b) => a.seq - b.seq);
+  }
+
+  /** How many entries are waiting. */
+  get size(): number {
+    return this.entries.size;
+  }
+
+  /**
+   * Record a write. Returns false when the payload was too large to journal,
+   * so the caller knows the write is live but not crash-safe.
+   *
+   * Never throws: a full or unavailable localStorage must not fail a write that
+   * IndexedDB is perfectly able to accept.
+   */
+  put(
+    record: VfsNodeRecord,
+    payload?: SerializedPayload,
+    meta?: VfsMetaRecord,
+  ): boolean {
+    this.ensureLoaded();
+    this.seq += 1;
+    const entry: VfsJournalEntry = { kind: "put", seq: this.seq, id: record.id, record, payload, meta };
+
+    if (measure(entry) > VFS_JOURNAL_MAX_ENTRY_BYTES) {
+      // Too big to promise crash-safety for. Drop any stale entry for this node
+      // so a replay cannot resurrect an older version of a file we are about to
+      // overwrite.
+      this.entries.delete(record.id);
+      this.flush();
+      return false;
+    }
+
+    this.entries.set(record.id, entry);
+    this.evictToBudget(record.id);
+    this.flush();
+    return true;
+  }
+
+  /** Record a delete, including every descendant removed with it. */
+  delete(ids: string[]): boolean {
+    this.ensureLoaded();
+    if (ids.length === 0) return true;
+    this.seq += 1;
+
+    // A pending write for a node being deleted is moot; dropping it also keeps
+    // the journal from growing across a create-then-delete cycle.
+    for (const id of ids) this.entries.delete(id);
+
+    const entry: VfsJournalEntry = { kind: "delete", seq: this.seq, id: ids[0], ids };
+    this.entries.set(`delete:${ids[0]}:${this.seq}`, entry);
+    this.flush();
+    return true;
+  }
+
+  /** Drop entries whose IndexedDB commit has landed. */
+  settle(entries: readonly VfsJournalEntry[]): void {
+    let changed = false;
+    for (const [key, entry] of this.entries) {
+      if (entries.some((settled) => settled.seq === entry.seq)) {
+        this.entries.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) this.flush();
+  }
+
+  /** Forget everything. Used after a successful replay and by `clear()`. */
+  reset(): void {
+    this.entries.clear();
+    this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
+  }
+
+  private ensureLoaded(): void {
+    if (!this.loaded) this.load();
+  }
+
+  /**
+   * Keep the whole journal inside its budget, evicting oldest first.
+   *
+   * The entry just written is never the one evicted - it is the one the caller
+   * is relying on.
+   */
+  private evictToBudget(protectedId: string): void {
+    let total = 0;
+    for (const entry of this.entries.values()) total += measure(entry);
+    if (total <= VFS_JOURNAL_MAX_TOTAL_BYTES) return;
+
+    const oldestFirst = [...this.entries.entries()].sort((a, b) => a[1].seq - b[1].seq);
+    for (const [key, entry] of oldestFirst) {
+      if (total <= VFS_JOURNAL_MAX_TOTAL_BYTES) break;
+      if (entry.id === protectedId) continue;
+      total -= measure(entry);
+      this.entries.delete(key);
+    }
+  }
+
+  /**
+   * Write the journal out.
+   *
+   * Swallows a storage failure deliberately, and this is the one place in the
+   * codebase where that is right: the journal is a redundant safety net over a
+   * write IndexedDB is still going to receive. Failing the user's save because
+   * the net could not be spread would make the situation worse, not better.
+   */
+  private flush(): void {
+    try {
+      this.storage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify(this.pending()));
+      this.storage.setItem(VFS_STORAGE_KEY_JOURNAL_SEQ, String(this.seq));
+    } catch {
+      console.warn("[vfs] could not record a write in the journal; the commit still proceeds");
+    }
+  }
+}
+
+function readSeq(storage: IKeyValueStorage): number {
+  const raw = storage.getItem(VFS_STORAGE_KEY_JOURNAL_SEQ);
+  const parsed = raw === null ? 0 : Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/** Rough byte cost of an entry once stringified. */
+function measure(entry: VfsJournalEntry): number {
+  try {
+    return JSON.stringify(entry).length;
+  } catch {
+    return Number.MAX_SAFE_INTEGER;
+  }
+}
+
+function isJournalEntry(value: unknown): value is VfsJournalEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Partial<VfsJournalEntry>;
+  if (typeof entry.seq !== "number" || typeof entry.id !== "string") return false;
+  if (entry.kind === "put") {
+    return typeof (entry as { record?: unknown }).record === "object";
+  }
+  if (entry.kind === "delete") {
+    return Array.isArray((entry as { ids?: unknown }).ids);
+  }
+  return false;
+}
