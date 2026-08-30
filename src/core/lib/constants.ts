@@ -95,6 +95,13 @@ export const NAV_ITEMS: NavItem[] = [
     enabled: true,
     children: [
       {
+        label: "Files",
+        href: "/tools/files",
+        description: "Browse, search and organise everything the tools have saved",
+        enabled: true,
+        group: "storage",
+      },
+      {
         label: "Character ROM Editor",
         href: "/tools/character-rom-editor",
         description: "Edit character ROM data",

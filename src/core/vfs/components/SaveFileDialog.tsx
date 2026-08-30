@@ -18,7 +18,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Modal,
   ModalActions,
@@ -63,8 +63,23 @@ export interface SaveFileDialogProps {
   fs?: FileSystem;
 }
 
-export function SaveFileDialog({
-  isOpen,
+export function SaveFileDialog({ isOpen, initialName = "", typeId, ...rest }: SaveFileDialogProps) {
+  // Mounted only while open, and keyed on what it starts from, so the name and
+  // type are initialised by `useState`. Reopening for a second document used to
+  // correct them in an effect, which meant the first render drew the previous
+  // document's name before replacing it.
+  if (!isOpen) return null;
+  return (
+    <SaveFileDialogBody
+      key={`${initialName}\u0000${typeId}`}
+      initialName={initialName}
+      typeId={typeId}
+      {...rest}
+    />
+  );
+}
+
+function SaveFileDialogBody({
   onClose,
   onSave,
   initialName = "",
@@ -73,7 +88,7 @@ export function SaveFileDialog({
   typeIds,
   title = "Save file",
   fs,
-}: SaveFileDialogProps) {
+}: Omit<SaveFileDialogProps, "isOpen">) {
   const browser = useVfsBrowser({ initialPath, fs });
   const { report } = useVfsSpace(fs);
   const { fs: filesystem } = useFileSystem(fs);
@@ -85,14 +100,6 @@ export function SaveFileDialog({
 
   const [name, setName] = useState(initialName);
   const [chosenType, setChosenType] = useState(typeId);
-
-  // Reopening for a different document must not keep the last one's name.
-  useEffect(() => {
-    if (isOpen) {
-      setName(initialName);
-      setChosenType(typeId);
-    }
-  }, [isOpen, initialName, typeId]);
 
   const selectFile = useCallback(
     (node: VfsNode | null) => {
@@ -136,7 +143,7 @@ export function SaveFileDialog({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       size="3xl"
       maxHeight="90vh"

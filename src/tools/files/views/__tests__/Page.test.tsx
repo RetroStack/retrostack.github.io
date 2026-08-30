@@ -1,0 +1,296 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Page } from "../Page";
+import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
+import { VfsJournal } from "@/core/vfs/lib/journal";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: (href: string) => push(href) }),
+  usePathname: () => "/tools/files",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const triggerDownload = jest.fn();
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, name: string) => triggerDownload(blob, name),
+}));
+
+async function makeFileSystem(): Promise<FileSystem> {
+  const fs = new FileSystem(new MemoryBackend(), {
+    journal: new VfsJournal(createMemoryStorage()),
+  });
+  await fs.initialize();
+  await fs.ensureFolder("/Songs");
+  await fs.ensureFolder("/Character ROMs");
+  await fs.writeFile(
+    "/Songs/intro.rsong.json",
+    { encoding: "json", data: { bpm: 120 } },
+    {
+      typeId: "song",
+    },
+  );
+  await fs.writeFile(
+    "/Character ROMs/pet.chr",
+    { encoding: "bytes", data: new Uint8Array([1, 2, 3, 4]) },
+    { typeId: "character-rom" },
+  );
+  return fs;
+}
+
+function renderPage(fs: FileSystem) {
+  return render(
+    <ToastProvider>
+      <Page fs={fs} />
+    </ToastProvider>,
+  );
+}
+
+/** The listing pane, so a query does not also match the folder tree. */
+function listing() {
+  return within(screen.getByRole("listbox", { name: "Files" }));
+}
+
+/** The details rail, whose buttons share their names with the modals'. */
+function details() {
+  return within(screen.getByRole("complementary", { name: "Selected item" }));
+}
+
+function dialog() {
+  return within(screen.getByRole("dialog"));
+}
+
+/** ConfirmDialog is an alertdialog, not a dialog. */
+function confirmation() {
+  return within(screen.getByRole("alertdialog"));
+}
+
+beforeEach(() => {
+  push.mockClear();
+  triggerDownload.mockClear();
+});
+
+describe("the Files browser", () => {
+  it("opens at the root, showing the folders the tools save into", async () => {
+    const fs = await makeFileSystem();
+    renderPage(fs);
+
+    expect(listing().getByRole("option", { name: /Character ROMs/ })).toBeInTheDocument();
+    expect(listing().getByRole("option", { name: /Songs/ })).toBeInTheDocument();
+  });
+
+  it("navigates into a folder", async () => {
+    const fs = await makeFileSystem();
+    renderPage(fs);
+
+    await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+
+    expect(listing().getByRole("option", { name: /intro\.rsong\.json/ })).toBeInTheDocument();
+  });
+
+  it("says nothing is selected before anything is", async () => {
+    const fs = await makeFileSystem();
+    renderPage(fs);
+
+    expect(screen.getByText(/Select a file to see what you can do/)).toBeInTheDocument();
+  });
+
+  it("describes what is selected", async () => {
+    const fs = await makeFileSystem();
+    renderPage(fs);
+
+    await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+    await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+    expect(details().getByText("/Songs/intro.rsong.json")).toBeInTheDocument();
+    expect(details().getByText("Song")).toBeInTheDocument();
+  });
+
+  describe("searching", () => {
+    it("spans every folder, which is the point of indexing by type", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+
+      await userEvent.type(screen.getByLabelText("Search"), "pet");
+
+      expect(screen.getByText(/1 match across every folder/)).toBeInTheDocument();
+      expect(listing().getByRole("option", { name: /pet\.chr/ })).toBeInTheDocument();
+    });
+
+    it("finds every file of a kind without a name to go on", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+
+      await userEvent.click(screen.getByLabelText("Type"));
+      await userEvent.click(screen.getByRole("option", { name: "Character ROM" }));
+
+      expect(listing().getByRole("option", { name: /pet\.chr/ })).toBeInTheDocument();
+      expect(listing().queryByRole("option", { name: /intro/ })).not.toBeInTheDocument();
+    });
+
+    it("says so rather than showing an empty folder when nothing matches", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+
+      await userEvent.type(screen.getByLabelText("Search"), "zzz");
+
+      expect(screen.getByText("Nothing matches that search.")).toBeInTheDocument();
+    });
+
+    it("goes back to browsing when the search is cleared", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.type(screen.getByLabelText("Search"), "pet");
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+      expect(screen.queryByText(/across every folder/)).not.toBeInTheDocument();
+      expect(listing().getByRole("option", { name: /Songs/ })).toBeInTheDocument();
+    });
+  });
+
+  describe("actions", () => {
+    it("creates a folder where the user is standing", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+
+      await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+      await userEvent.type(screen.getByLabelText("Name"), "Demos");
+      await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+      await waitFor(() => expect(fs.stat("/Songs/Demos")).not.toBeNull());
+    });
+
+    it("refuses an illegal name while it is being typed", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+
+      await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+      await userEvent.type(screen.getByLabelText("Name"), "a/b");
+
+      expect(screen.getByText(/cannot contain slashes/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    });
+
+    it("renames the selected file", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Rename" }));
+      await userEvent.clear(screen.getByLabelText("Name"));
+      await userEvent.type(screen.getByLabelText("Name"), "opening.rsong.json");
+      await userEvent.click(dialog().getByRole("button", { name: "Rename" }));
+
+      await waitFor(() => expect(fs.exists("/Songs/opening.rsong.json")).toBe(true));
+    });
+
+    it("confirms before deleting, and says a folder takes its contents with it", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.click(listing().getByRole("option", { name: /Songs/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Delete" }));
+
+      expect(screen.getByText(/and everything inside it/)).toBeInTheDocument();
+      expect(fs.exists("/Songs")).toBe(true);
+    });
+
+    it("deletes once confirmed", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Delete" }));
+      await userEvent.click(confirmation().getByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(fs.exists("/Songs/intro.rsong.json")).toBe(false));
+    });
+
+    it("downloads the file's own bytes, not a description of them", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Character ROMs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /pet\.chr/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Download" }));
+
+      await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+      const [blob, name] = triggerDownload.mock.calls[0];
+      expect(name).toBe("pet.chr");
+      expect(blob.type).toBe("application/octet-stream");
+      expect(blob.size).toBe(4);
+    });
+
+    it("locks a file, and the listing says so", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Lock" }));
+
+      await waitFor(() => expect(fs.stat("/Songs/intro.rsong.json")?.locked).toBe(true));
+      expect(listing().getByText("Locked")).toBeInTheDocument();
+    });
+
+    it("will not delete a locked file, and says why", async () => {
+      const fs = await makeFileSystem();
+      await fs.setLocked("/Songs/intro.rsong.json", true);
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+      const remove = details().getByRole("button", { name: "Delete" });
+      expect(remove).toBeDisabled();
+      expect(remove).toHaveAttribute("title", "Unlock it first");
+    });
+
+    it("pins a file, which is allowed on anything", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Pin" }));
+
+      await waitFor(() => expect(fs.stat("/Songs/intro.rsong.json")?.isPinned).toBe(true));
+    });
+
+    it("opens a file in the tool that owns its type", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Character ROMs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /pet\.chr/ }));
+
+      await userEvent.click(details().getByRole("button", { name: "Open" }));
+
+      expect(push).toHaveBeenCalledWith(
+        expect.stringContaining("/tools/character-rom-editor/edit"),
+      );
+    });
+
+    it("offers no Open for a file no tool claims", async () => {
+      const fs = await makeFileSystem();
+      await fs.writeFile("/mystery.dat", { encoding: "bytes", data: new Uint8Array(1) });
+      renderPage(fs);
+
+      await userEvent.click(listing().getByRole("option", { name: /mystery\.dat/ }));
+
+      expect(details().getByRole("button", { name: "Open" })).toBeDisabled();
+    });
+  });
+
+  it("reports how much room is left", async () => {
+    const fs = await makeFileSystem();
+    renderPage(fs);
+
+    expect(await screen.findByText("RetroStack files")).toBeInTheDocument();
+  });
+});
