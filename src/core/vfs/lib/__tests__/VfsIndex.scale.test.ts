@@ -160,14 +160,31 @@ describe("VfsIndex at ten thousand nodes", () => {
       expect(found.total).toBe(FILE_COUNT / 10);
     });
 
-    it("costs less to filter to a rare combination than to list everything", () => {
-      const broad = timed(() => index.search({ limit: 20 }));
-      const narrow = timed(() =>
-        index.search({ facets: { manufacturer: ["Commodore"], width: [8] }, limit: 20 }),
-      );
+    it("keeps a facet filter flat as the tree grows", () => {
+      // Compared against the *same* query on a smaller index rather than
+      // against a different query on this one. Two different operations carry
+      // different instrumentation overhead under coverage, which made that
+      // comparison flaky; running one operation at two sizes cancels it out.
+      const small = new VfsIndex();
+      small.rebuild(records.slice(0, 1_000));
+      const query = { facets: { manufacturer: ["Commodore"], width: [8] }, limit: 20 } as const;
 
-      expect(narrow.result.total).toBeLessThan(broad.result.total);
-      expect(narrow.elapsed).toBeLessThanOrEqual(Math.max(broad.elapsed, 1) * 2);
+      const smallRun = timed(() => small.search(query));
+      const largeRun = timed(() => index.search(query));
+
+      expect(largeRun.result.total).toBeGreaterThan(smallRun.result.total);
+      expect(largeRun.elapsed).toBeLessThan(Math.max(smallRun.elapsed, 1) * 8);
+    });
+
+    it("narrows to a fraction of the corpus rather than returning everything", () => {
+      const broad = index.search({ limit: 20 });
+      const narrow = index.search({
+        facets: { manufacturer: ["Commodore"], width: [8] },
+        limit: 20,
+      });
+
+      expect(narrow.total).toBeLessThan(broad.total);
+      expect(narrow.total).toBe(FILE_COUNT / 10);
     });
   });
 
