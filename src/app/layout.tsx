@@ -18,6 +18,7 @@ import { HydrationMarker } from "@/layout/HydrationMarker";
 import { VT323, Press_Start_2P, Orbitron } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { Screensaver } from "@/core/screensaver/Screensaver";
 import { ServiceWorkerRegistration } from "@/core/components/ServiceWorkerRegistration";
 import { description, title } from "@/core/lib/constants";
 
@@ -130,8 +131,18 @@ export default function RootLayout({
         <SkipLink />
         <HydrationMarker />
         <ToastProvider>
-          {children}
+          {/*
+            A single element the screensaver can mark `inert`, so the app
+            behind it leaves the tab order and the accessibility tree. There is
+            no wrapper otherwise - `SkipLink`, `HydrationMarker` and the
+            provider are siblings under `body`. `display: contents` means it
+            adds no box and no visual baseline moves.
+          */}
+          <div id="app-root" style={{ display: "contents" }}>
+            {children}
+          </div>
           <ServiceWorkerRegistration />
+          <Screensaver />
         </ToastProvider>
       </body>
     </html>
