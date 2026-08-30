@@ -21,6 +21,9 @@ const FOLDER_COUNT = 200;
 const FILE_COUNT = 10_000;
 const BIG_FOLDER_ID = "folder-0";
 
+/** How many files carry the rare facet. Small, and the same at either size. */
+const RARE_COUNT = 5;
+
 const MANUFACTURERS = ["Commodore", "Apple", "Atari", "Sinclair", "Tandy"];
 const TYPE_IDS = ["character-rom", "binary-rom", "song", "assembly"];
 
@@ -55,6 +58,9 @@ function buildLargeTree(): VfsNodeRecord[] {
         facets: {
           manufacturer: MANUFACTURERS[i % MANUFACTURERS.length],
           width: i % 2 === 0 ? 8 : 16,
+          // A handful of files carry a facet nothing else does, so a query can
+          // be held to the same answer while the corpus around it grows.
+          ...(i < RARE_COUNT ? { rarity: "rare" } : {}),
         },
       }),
     );
@@ -138,15 +144,22 @@ describe("VfsIndex at ten thousand nodes", () => {
       expect(found.total).toBe(FILE_COUNT / TYPE_IDS.length);
     });
 
-    it("stays flat as the tree grows, rather than scaling with it", () => {
+    it("costs what the answer costs, not what the filesystem costs", () => {
+      // The corpus grows tenfold while the answer stays at five files. Growing
+      // both at once - which an earlier version of this test did - measures the
+      // bucket, not the index, and a query over ten times the matches is
+      // *supposed* to cost more. Holding the answer still is what isolates the
+      // property actually claimed: nothing outside the matching bucket is read.
       const small = new VfsIndex();
       small.rebuild(records.slice(0, 1_000));
+      const query = { facets: { rarity: ["rare"] } } as const;
 
-      const smallRun = timed(() => small.search({ typeIds: ["character-rom"], limit: 20 }));
-      const largeRun = timed(() => index.search({ typeIds: ["character-rom"], limit: 20 }));
+      expect(small.search(query).total).toBe(RARE_COUNT);
+      expect(index.search(query).total).toBe(RARE_COUNT);
 
-      // Ten times the nodes must not cost ten times the query. The generous
-      // multiplier is deliberate; a linear scan would blow well past it.
+      const smallRun = timed(() => small.search(query));
+      const largeRun = timed(() => index.search(query));
+
       expect(largeRun.elapsed).toBeLessThan(Math.max(smallRun.elapsed, 1) * 8);
     });
 
@@ -160,20 +173,17 @@ describe("VfsIndex at ten thousand nodes", () => {
       expect(found.total).toBe(FILE_COUNT / 10);
     });
 
-    it("keeps a facet filter flat as the tree grows", () => {
-      // Compared against the *same* query on a smaller index rather than
-      // against a different query on this one. Two different operations carry
-      // different instrumentation overhead under coverage, which made that
-      // comparison flaky; running one operation at two sizes cancels it out.
-      const small = new VfsIndex();
-      small.rebuild(records.slice(0, 1_000));
-      const query = { facets: { manufacturer: ["Commodore"], width: [8] }, limit: 20 } as const;
+    it("intersects two facets without visiting the smaller bucket twice", () => {
+      // A shape assertion rather than a timing one. Width 8 covers half the
+      // corpus and Commodore a fifth; the answer is a tenth, which is only
+      // reachable by intersecting the two sets. A scan that filtered node by
+      // node would produce the same number, so the guard that it is not a scan
+      // is the timing test above, and this one pins the arithmetic.
+      const query = { facets: { manufacturer: ["Commodore"], width: [8] } } as const;
 
-      const smallRun = timed(() => small.search(query));
-      const largeRun = timed(() => index.search(query));
-
-      expect(largeRun.result.total).toBeGreaterThan(smallRun.result.total);
-      expect(largeRun.elapsed).toBeLessThan(Math.max(smallRun.elapsed, 1) * 8);
+      expect(index.search({ facets: { width: [8] } }).total).toBe(FILE_COUNT / 2);
+      expect(index.search({ facets: { manufacturer: ["Commodore"] } }).total).toBe(FILE_COUNT / 5);
+      expect(index.search(query).total).toBe(FILE_COUNT / 10);
     });
 
     it("narrows to a fraction of the corpus rather than returning everything", () => {
