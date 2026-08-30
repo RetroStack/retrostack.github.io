@@ -16,6 +16,7 @@ import type {
 } from "./interfaces";
 import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import { generateId } from "@/tools/character-editor/lib/types";
+import { getDefaultCharacterSets } from "@/tools/character-editor/lib/defaults";
 
 /**
  * In-memory key-value storage implementation
@@ -64,6 +65,13 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
   private data: SerializedCharacterSet[] = [];
   private _initialized = false;
 
+  /**
+   * Bring in provided content. A bare double has none, so this does nothing;
+   * `createMockCharacterSetStorageWithDefaults` replaces it with one that
+   * loads the bundled sets.
+   */
+  seedProvidedContent: () => Promise<void> = async () => {};
+
   /** Direct access to the underlying data for test assertions */
   get sets(): SerializedCharacterSet[] {
     return this.data;
@@ -93,9 +101,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
   }
 
   async save(characterSet: SerializedCharacterSet): Promise<string> {
-    const existingIndex = this.data.findIndex(
-      (s) => s.metadata.id === characterSet.metadata.id
-    );
+    const existingIndex = this.data.findIndex((s) => s.metadata.id === characterSet.metadata.id);
 
     if (existingIndex >= 0) {
       this.data[existingIndex] = characterSet;
@@ -106,10 +112,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     return characterSet.metadata.id;
   }
 
-  async saveAs(
-    characterSet: SerializedCharacterSet,
-    newName: string
-  ): Promise<string> {
+  async saveAs(characterSet: SerializedCharacterSet, newName: string): Promise<string> {
     const newId = generateId();
     const now = Date.now();
 
@@ -252,13 +255,13 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
         set.metadata.source.toLowerCase().includes(lowerQuery) ||
         set.metadata.manufacturer.toLowerCase().includes(lowerQuery) ||
         set.metadata.system.toLowerCase().includes(lowerQuery) ||
-        set.metadata.locale.toLowerCase().includes(lowerQuery)
+        set.metadata.locale.toLowerCase().includes(lowerQuery),
     );
   }
 
   async filterBySize(
     width: number | null,
-    height: number | null
+    height: number | null,
   ): Promise<SerializedCharacterSet[]> {
     const all = await this.getAll();
 
@@ -269,16 +272,14 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     });
   }
 
-  async filterByManufacturers(
-    manufacturers: string[]
-  ): Promise<SerializedCharacterSet[]> {
+  async filterByManufacturers(manufacturers: string[]): Promise<SerializedCharacterSet[]> {
     if (manufacturers.length === 0) {
       return this.getAll();
     }
     const all = await this.getAll();
     const lowerManufacturers = manufacturers.map((m) => m.toLowerCase());
     return all.filter((set) =>
-      lowerManufacturers.includes(set.metadata.manufacturer.toLowerCase())
+      lowerManufacturers.includes(set.metadata.manufacturer.toLowerCase()),
     );
   }
 
@@ -288,9 +289,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     }
     const all = await this.getAll();
     const lowerSystems = systems.map((s) => s.toLowerCase());
-    return all.filter((set) =>
-      lowerSystems.includes(set.metadata.system.toLowerCase())
-    );
+    return all.filter((set) => lowerSystems.includes(set.metadata.system.toLowerCase()));
   }
 
   async getAvailableSizes(): Promise<{ width: number; height: number }[]> {
@@ -339,8 +338,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     const all = await this.getAll();
     return all.some(
       (set) =>
-        set.metadata.name.toLowerCase() === name.toLowerCase() &&
-        set.metadata.id !== excludeId
+        set.metadata.name.toLowerCase() === name.toLowerCase() && set.metadata.id !== excludeId,
     );
   }
 
@@ -388,7 +386,7 @@ export class InMemorySnapshotStorage implements ISnapshotStorage {
     const existingSnapshots = await this.getForCharacterSet(snapshot.characterSetId);
     if (existingSnapshots.length >= this.maxSnapshots) {
       throw new Error(
-        `Maximum of ${this.maxSnapshots} snapshots per character set. Delete an existing snapshot first.`
+        `Maximum of ${this.maxSnapshots} snapshots per character set. Delete an existing snapshot first.`,
       );
     }
 
@@ -513,6 +511,24 @@ export function createMockKeyValueStorage(): InMemoryKeyValueStorage {
 /** Create an empty in-memory character set storage */
 export function createMockCharacterSetStorage(): InMemoryCharacterSetStorage {
   return new InMemoryCharacterSetStorage();
+}
+
+/**
+ * An in-memory store that also brings in the bundled sets, as real storage does.
+ *
+ * The library used to seed built-ins itself, so any storage handed to it ended
+ * up populated. Seeding moved into the storage - `seedBuiltin` does the version
+ * reconciliation the hook used to write out by hand - so a double that is meant
+ * to stand in for the real thing has to offer it too.
+ */
+export function createMockCharacterSetStorageWithDefaults(): InMemoryCharacterSetStorage {
+  const storage = new InMemoryCharacterSetStorage();
+  storage.seedProvidedContent = async () => {
+    for (const set of getDefaultCharacterSets()) {
+      await storage.save({ ...set, metadata: { ...set.metadata } });
+    }
+  };
+  return storage;
 }
 
 /** Create an empty in-memory snapshot storage */

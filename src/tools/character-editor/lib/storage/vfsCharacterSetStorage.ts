@@ -45,6 +45,7 @@ import {
   toSummary,
 } from "@/tools/character-editor/lib/storage/vfsMapping";
 import { CHARACTER_SETS_FOLDER } from "@/tools/character-editor/lib/storage/keys";
+import { seedCharacterSets } from "@/tools/character-editor/lib/storage/seedCharacterSets";
 
 export class VfsCharacterSetStorage implements ICharacterSetStorage {
   readonly backend = "indexeddb" as const;
@@ -59,6 +60,11 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     // The tool's folder is created up front rather than on first save, so the
     // Files browser shows where character sets go before there are any.
     await this.fs.ensureFolder(CHARACTER_SETS_FOLDER);
+  }
+
+  /** Bundled and external sets, reconciled by version. Safe on every load. */
+  async seedProvidedContent(): Promise<void> {
+    await seedCharacterSets(this.require());
   }
 
   // -------------------------------------------------------------------------

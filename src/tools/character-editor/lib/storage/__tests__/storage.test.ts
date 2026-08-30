@@ -39,6 +39,19 @@ async function freshStorage() {
   return { ...storage, corruption };
 }
 
+/**
+ * A fresh IndexedDB-backed store.
+ *
+ * These tests are about `CharacterStorage` itself - how it handles a blocked
+ * upgrade and an unavailable IndexedDB. The exported `characterStorage`
+ * singleton is the filesystem adapter now and has none of that behaviour, so
+ * they instantiate the class rather than reaching for the singleton.
+ */
+async function freshCharacterStorage() {
+  const { CharacterStorage } = await freshStorage();
+  return new CharacterStorage();
+}
+
 /** Open a raw connection at a given version, bypassing the shared opener. */
 function openRaw(version: number, onUpgrade?: (db: IDBDatabase) => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -76,7 +89,7 @@ async function readStoredSets(): Promise<unknown[]> {
 
 describe("CharacterStorage initialisation", () => {
   it("rejects when the upgrade is blocked instead of falling back to localStorage", async () => {
-    const { characterStorage } = await freshStorage();
+    const characterStorage = await freshCharacterStorage();
     const blocker = await holdPreviousVersion();
 
     try {
@@ -94,20 +107,22 @@ describe("CharacterStorage initialisation", () => {
   });
 
   it("recovers once the blocker closes and then stores sets in IndexedDB", async () => {
-    const { characterStorage } = await freshStorage();
+    const characterStorage = await freshCharacterStorage();
     const blocker = await holdPreviousVersion();
     await characterStorage.initialize().catch(() => undefined);
 
     blocker.close();
     await characterStorage.initialize();
-    await characterStorage.save(createMockSerializedCharacterSet({ metadata: { name: "Recovered" } }));
+    await characterStorage.save(
+      createMockSerializedCharacterSet({ metadata: { name: "Recovered" } }),
+    );
 
     expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toBeNull();
     expect(await readStoredSets()).toHaveLength(1);
   });
 
   it("falls back to localStorage only when IndexedDB is unavailable", async () => {
-    const { characterStorage } = await freshStorage();
+    const characterStorage = await freshCharacterStorage();
     Object.defineProperty(globalThis, "indexedDB", {
       configurable: true,
       get() {
@@ -118,7 +133,9 @@ describe("CharacterStorage initialisation", () => {
     try {
       await characterStorage.initialize();
       expect(characterStorage.backend).toBe("localstorage");
-      await characterStorage.save(createMockSerializedCharacterSet({ metadata: { name: "Offline" } }));
+      await characterStorage.save(
+        createMockSerializedCharacterSet({ metadata: { name: "Offline" } }),
+      );
       expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toContain("Offline");
     } finally {
       Object.defineProperty(globalThis, "indexedDB", {
@@ -162,7 +179,11 @@ describe("corruption notifications", () => {
 describe("resetDatabase", () => {
   const BINARY_STORE = "binary-editor-documents";
 
-  async function withStore<T>(store: string, mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  async function withStore<T>(
+    store: string,
+    mode: IDBTransactionMode,
+    run: (s: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> {
     const db = await openRaw(SHARED_DB_CONFIG.version);
     try {
       return await new Promise<T>((resolve, reject) => {
@@ -178,9 +199,18 @@ describe("resetDatabase", () => {
   }
 
   it("clears only the character editor's stores and keys, leaving binary documents intact", async () => {
-    const { characterStorage, resetDatabase } = await freshStorage();
-    await characterStorage.save(createMockSerializedCharacterSet({ metadata: { name: "Doomed" } }));
-    await withStore(BINARY_STORE, "readwrite", (s) => s.put({ id: "rom-1", name: "Keep me", metadata: { updatedAt: 1 } }));
+    const { resetDatabase } = await freshStorage();
+    // The shared opener creates the stores; nothing else here would, now that
+    // the exported storage is the filesystem adapter.
+    await (await import("@/core/lib/storage/database")).openSharedDatabase();
+    // Written into the store directly: the exported storage is the filesystem
+    // adapter now, and this test is about which *stores* the reset clears.
+    await withStore(CHARACTER_EDITOR_STORES.main, "readwrite", (s) =>
+      s.put({ id: "cs-1", metadata: { id: "cs-1", name: "Doomed", updatedAt: 1 } }),
+    );
+    await withStore(BINARY_STORE, "readwrite", (s) =>
+      s.put({ id: "rom-1", name: "Keep me", metadata: { updatedAt: 1 } }),
+    );
     localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, "[]");
     localStorage.setItem("retrostack-character-editor-autosave", "{}");
     const reload = jest.fn();
@@ -195,13 +225,11 @@ describe("resetDatabase", () => {
   });
 
   it("deletes the whole database only when its stores cannot be cleared", async () => {
-    const { characterStorage, resetDatabase } = await freshStorage();
-    await characterStorage.initialize();
-    const transaction = jest
-      .spyOn(IDBDatabase.prototype, "transaction")
-      .mockImplementation(() => {
-        throw new DOMException("The database is corrupted.", "InvalidStateError");
-      });
+    const { resetDatabase } = await freshStorage();
+    await (await import("@/core/lib/storage/database")).openSharedDatabase();
+    const transaction = jest.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("The database is corrupted.", "InvalidStateError");
+    });
     const reload = jest.fn();
 
     try {

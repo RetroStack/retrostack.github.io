@@ -5,7 +5,12 @@
  * and testing without browser APIs (localStorage, IndexedDB).
  */
 
-import type { SerializedCharacterSet, CharacterSetConfig, Character, CharacterSetNote } from "@/tools/character-editor/lib/types";
+import type {
+  SerializedCharacterSet,
+  CharacterSetConfig,
+  Character,
+  CharacterSetNote,
+} from "@/tools/character-editor/lib/types";
 import type {
   SnapshotBase,
   ISnapshotStorageBase,
@@ -18,7 +23,10 @@ import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInt
 export type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 export { createLocalStorageWrapper, createMemoryStorage } from "@/core/lib/storage/interfaces";
 export type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase };
-export type { IEntityStorageBase, IEntityStorageExtended } from "@/core/lib/storage/entityStorageInterface";
+export type {
+  IEntityStorageBase,
+  IEntityStorageExtended,
+} from "@/core/lib/storage/entityStorageInterface";
 
 /**
  * Character set storage interface (IndexedDB abstraction)
@@ -44,6 +52,16 @@ export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedC
   // - nameExists(name: string, excludeId?: string): Promise<boolean>
   // - count(): Promise<number>
   // - isEmpty(): Promise<boolean>
+
+  /**
+   * Bring the bundled and external sets in, or bring them up to date.
+   *
+   * Optional, because a test double has no provided content to reconcile. The
+   * library calls it when the implementation offers it - which is how the
+   * reconciliation that used to be written out in the hook moved into the
+   * storage that actually knows how to do it.
+   */
+  seedProvidedContent?(): Promise<void>;
 
   // Notes operations (user-owned, modifiable on any set including built-in)
   /** Add a note to a character set, returns the created note */

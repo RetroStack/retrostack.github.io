@@ -15,6 +15,7 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "./keys";
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
+import { VfsCharacterSetStorage } from "./vfsCharacterSetStorage";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import {
   openSharedDatabase,
@@ -71,10 +72,12 @@ export async function resetDatabase(reload: () => void = () => window.location.r
   if (typeof window === "undefined") return;
 
   try {
-    // Forget this module's handle; the shared opener keeps the connection the
-    // clear runs on, and the reload below re-initialises everything.
-    (characterStorage as unknown as { db: IDBDatabase | null }).db = null;
-
+    // Character sets are files in the shared filesystem now, and the
+    // filesystem's stores are every tool's. This clears the character editor's
+    // own stores and keys - snapshots and the autosave copy - and deliberately
+    // does not touch the sets themselves: a corruption-recovery button for one
+    // tool has no business deleting another tool's documents. A set that needs
+    // removing is removed from the library or the Files browser.
     try {
       await clearStores([CHARACTER_EDITOR_STORE_NAME, CHARACTER_EDITOR_SNAPSHOTS_STORE]);
     } catch (error) {
@@ -134,7 +137,14 @@ export type StorageBackendType = "indexeddb" | "localstorage";
  * Character storage class with IndexedDB and localStorage fallback
  * Implements ICharacterSetStorage for dependency injection
  */
-class CharacterStorage implements ICharacterSetStorage {
+/**
+ * The original IndexedDB store.
+ *
+ * No longer what the library uses - character sets are files now - but still
+ * exported and still tested, because it and the localStorage fallback come out
+ * together with the old object stores rather than piecemeal.
+ */
+export class CharacterStorage implements ICharacterSetStorage {
   private db: IDBDatabase | null = null;
   private initialized = false;
   private initPromise: Promise<void> | null = null;
@@ -683,16 +693,27 @@ class CharacterStorage implements ICharacterSetStorage {
   }
 }
 
-// Export singleton instance
-export const characterStorage = new CharacterStorage();
+/**
+ * The library's storage.
+ *
+ * Character sets live in the virtual filesystem, so this is the adapter over
+ * it rather than the IndexedDB store above. `CharacterStorage` and
+ * `LocalStorageCharacterSetStorage` are still here and still exercised by their
+ * own tests; nothing in the app reaches for them, and they come out with the
+ * old object stores.
+ */
+export const characterStorage: ICharacterSetStorage = new VfsCharacterSetStorage();
 
 /**
  * Get the shared IndexedDB database instance
  * Used by other modules (like snapshots) that need to access the same database
  */
 export async function getSharedDatabase(): Promise<IDBDatabase | null> {
-  await characterStorage.initialize();
-  const db = (characterStorage as unknown as { db: IDBDatabase | null }).db;
+  // Opened directly rather than through `characterStorage`, which no longer
+  // holds a database - the sets are files now. Snapshots still have their own
+  // object store, so this stays until they move too.
+  const opened = await openSharedDatabase();
+  const db = opened.db;
 
   // This used to "repair" a missing snapshots store by calling
   // indexedDB.deleteDatabase on DB_NAME. That name is the SHARED database, so

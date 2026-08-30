@@ -23,15 +23,14 @@ import {
   CharacterSetMetadata,
   generateId,
 } from "@/tools/character-editor/lib/types";
-import { characterStorage, type ICharacterSetStorage } from "@/tools/character-editor/lib/storage/storage";
-import { deserializeCharacterSet, serializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import {
-  getBuiltInIds,
-  getBuiltInCharacterSetById,
-  getBuiltInVersion,
-  getExternalIds,
-  getExternalCharacterSetById,
-} from "@/tools/character-editor/lib/defaults";
+  characterStorage,
+  type ICharacterSetStorage,
+} from "@/tools/character-editor/lib/storage/storage";
+import {
+  deserializeCharacterSet,
+  serializeCharacterSet,
+} from "@/tools/character-editor/lib/import/binary";
 
 /**
  * Options for useCharacterLibrary hook
@@ -88,7 +87,9 @@ export interface UseCharacterLibraryResult {
  *
  * @param options - Optional configuration including storage dependency injection
  */
-export function useCharacterLibrary(options?: UseCharacterLibraryOptions): UseCharacterLibraryResult {
+export function useCharacterLibrary(
+  options?: UseCharacterLibraryOptions,
+): UseCharacterLibraryResult {
   // Use injected storage or default to singleton
   const storage = useMemo(() => options?.storage ?? characterStorage, [options?.storage]);
 
@@ -108,78 +109,13 @@ export function useCharacterLibrary(options?: UseCharacterLibraryOptions): UseCh
       await storage.initialize();
       setStorageBackend(storage.backend ?? null);
 
-      // Get all existing character set IDs from the database
-      const existingSets = await storage.getAll();
-      const existingById = new Map(existingSets.map((set) => [set.metadata.id, set]));
+      // Bundled and external sets. `seedBuiltin` owns the reconciliation the
+      // three blocks that used to live here did by hand - what is missing, what
+      // is stale, and carrying the user's pin and notes onto a replacement. A
+      // test double offers none of that and simply does not implement it.
+      await storage.seedProvidedContent?.();
 
-      // Get all built-in IDs and find which ones are missing or outdated
-      const builtInIds = getBuiltInIds();
-      const missingBuiltInIds: string[] = [];
-      const outdatedBuiltInIds: string[] = [];
-
-      for (const id of builtInIds) {
-        const existing = existingById.get(id);
-        if (!existing) {
-          // Built-in doesn't exist in storage
-          missingBuiltInIds.push(id);
-        } else {
-          // Check if the built-in version is newer than stored version
-          const currentVersion = getBuiltInVersion(id);
-          const storedVersion = existing.metadata.builtInVersion ?? 0;
-          if (currentVersion !== null && currentVersion > storedVersion) {
-            outdatedBuiltInIds.push(id);
-          }
-        }
-      }
-
-      // Import missing built-in character sets
-      if (missingBuiltInIds.length > 0) {
-        for (const id of missingBuiltInIds) {
-          const builtInSet = getBuiltInCharacterSetById(id);
-          if (builtInSet) {
-            await storage.save(builtInSet);
-          }
-        }
-      }
-
-      // Update outdated built-in character sets (preserving pinned state)
-      if (outdatedBuiltInIds.length > 0) {
-        for (const id of outdatedBuiltInIds) {
-          const existing = existingById.get(id);
-          const builtInSet = getBuiltInCharacterSetById(id);
-          if (builtInSet && existing) {
-            // Preserve user-owned fields (pinned state and notes)
-            builtInSet.metadata.isPinned = existing.metadata.isPinned;
-            builtInSet.metadata.notes = existing.metadata.notes;
-            await storage.save(builtInSet);
-          }
-        }
-      }
-
-      // Fetch external character sets and import missing ones
-      // Silently ignore any failures when loading external sources
-      let externalSetsLoaded = false;
-      try {
-        const externalIds = await getExternalIds();
-        const missingExternalIds = externalIds.filter((id) => !existingById.has(id));
-
-        if (missingExternalIds.length > 0) {
-          for (const id of missingExternalIds) {
-            const externalSet = await getExternalCharacterSetById(id);
-            if (externalSet) {
-              await storage.save(externalSet);
-              externalSetsLoaded = true;
-            }
-          }
-        }
-      } catch {
-        // External sources are optional - ignore failures silently
-      }
-
-      // Load all character sets (including newly added or updated ones)
-      const hasChanges = missingBuiltInIds.length > 0 || outdatedBuiltInIds.length > 0 || externalSetsLoaded;
-      const sets = hasChanges ? await storage.getAll() : existingSets;
-      setCharacterSets(sets);
+      setCharacterSets(await storage.getAll());
 
       // Get available sizes for filtering
       const sizes = await storage.getAvailableSizes();

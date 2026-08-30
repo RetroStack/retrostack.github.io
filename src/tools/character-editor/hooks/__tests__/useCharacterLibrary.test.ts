@@ -7,11 +7,19 @@
 
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useCharacterLibrary } from "../useCharacterLibrary";
-import { createMockCharacterSetStorage } from "@/tools/character-editor/lib/storage/memoryStorage";
-import { StorageInitError, type ICharacterSetStorage } from "@/tools/character-editor/lib/storage/storage";
+import {
+  createMockCharacterSetStorage,
+  createMockCharacterSetStorageWithDefaults,
+} from "@/tools/character-editor/lib/storage/memoryStorage";
+import {
+  StorageInitError,
+  type ICharacterSetStorage,
+} from "@/tools/character-editor/lib/storage/storage";
 
 function storageThatFailsOnce(reason: "blocked" | "failed", message: string): ICharacterSetStorage {
-  const storage = createMockCharacterSetStorage() as ICharacterSetStorage & { backend?: "indexeddb" };
+  const storage = createMockCharacterSetStorageWithDefaults() as ICharacterSetStorage & {
+    backend?: "indexeddb";
+  };
   const realInitialize = storage.initialize.bind(storage);
   let failed = false;
   storage.initialize = jest.fn(async () => {
@@ -27,7 +35,10 @@ function storageThatFailsOnce(reason: "blocked" | "failed", message: string): IC
 
 describe("useCharacterLibrary storage initialisation", () => {
   it("reports a blocked database as an error the user can see, not as an empty library", async () => {
-    const storage = storageThatFailsOnce("blocked", "The database is open in another tab and could not be upgraded.");
+    const storage = storageThatFailsOnce(
+      "blocked",
+      "The database is open in another tab and could not be upgraded.",
+    );
     const { result } = renderHook(() => useCharacterLibrary({ storage }));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -37,7 +48,10 @@ describe("useCharacterLibrary storage initialisation", () => {
   });
 
   it("loads the library on refresh once the database opens", async () => {
-    const storage = storageThatFailsOnce("blocked", "The database is open in another tab and could not be upgraded.");
+    const storage = storageThatFailsOnce(
+      "blocked",
+      "The database is open in another tab and could not be upgraded.",
+    );
     const { result } = renderHook(() => useCharacterLibrary({ storage }));
     await waitFor(() => expect(result.current.error).not.toBeNull());
 
