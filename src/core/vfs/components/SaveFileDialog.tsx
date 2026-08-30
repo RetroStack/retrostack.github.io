@@ -1,0 +1,246 @@
+/**
+ * Save as
+ *
+ * A filename, a folder and a type. The type is a field rather than something
+ * inferred from what the user typed, because three types claim `.rom` and two
+ * claim `.json` - a `.rom` saved by the binary editor and one saved as machine
+ * firmware are different files, and only the user knows which was meant.
+ *
+ * The dialog refuses rather than warns in two cases: a name that is not a legal
+ * filename, and a target that is read-only or locked. It warns rather than
+ * refuses on an ordinary overwrite, which is a normal thing to want.
+ *
+ * Where it opens is `resolveInitialFolder`'s decision, not this component's -
+ * that rule is pure and tested on its own.
+ *
+ * @module core/vfs/components/SaveFileDialog
+ */
+
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Modal,
+  ModalActions,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from "@/core/components/Modal";
+import { StorageMeter } from "@/core/vfs/components/StorageMeter";
+import { FileTypeSelect } from "@/core/vfs/components/FileTypeSelect";
+import { VfsBrowserPanes } from "@/core/vfs/components/VfsBrowserPanes";
+import { useVfsBrowser } from "@/core/vfs/hooks/useVfsBrowser";
+import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
+import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
+import { getFileType } from "@/core/vfs/lib/fileTypes";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { isValidName, joinPath, withExtension } from "@/core/vfs/lib/path";
+import type { VfsNode } from "@/core/vfs/lib/types";
+
+export interface SaveFileTarget {
+  /** The full path to write to, extension already applied. */
+  path: string;
+  folder: string;
+  name: string;
+  typeId: string;
+  /** Whether a file is already there. The caller passes `createOnly` or not. */
+  overwrites: boolean;
+}
+
+export interface SaveFileDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (target: SaveFileTarget) => void;
+  /** The name to start with, with or without an extension. */
+  initialName?: string;
+  /** Where to open. Resolved by the caller through `resolveInitialFolder`. */
+  initialPath?: string;
+  /** The type being saved. The user may change it. */
+  typeId: string;
+  /** Narrow the type selector to what this tool writes. */
+  typeIds?: readonly string[];
+  title?: string;
+  fs?: FileSystem;
+}
+
+export function SaveFileDialog({
+  isOpen,
+  onClose,
+  onSave,
+  initialName = "",
+  initialPath,
+  typeId,
+  typeIds,
+  title = "Save file",
+  fs,
+}: SaveFileDialogProps) {
+  const browser = useVfsBrowser({ initialPath, fs });
+  const { report } = useVfsSpace(fs);
+  const { fs: filesystem } = useFileSystem(fs);
+
+  // The dialog is built around this field, so it is where focus belongs. The
+  // trap would otherwise land on the breadcrumb bar and eat the first few
+  // characters typed before the frame it focuses on.
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const [name, setName] = useState(initialName);
+  const [chosenType, setChosenType] = useState(typeId);
+
+  // Reopening for a different document must not keep the last one's name.
+  useEffect(() => {
+    if (isOpen) {
+      setName(initialName);
+      setChosenType(typeId);
+    }
+  }, [isOpen, initialName, typeId]);
+
+  const selectFile = useCallback(
+    (node: VfsNode | null) => {
+      browser.select(node);
+      // Clicking a file is how a user says "that one" - overwriting is a normal
+      // thing to want, and retyping the name to do it is not.
+      if (node?.kind === "file") setName(node.name);
+    },
+    [browser],
+  );
+
+  const extension = getFileType(chosenType)?.primaryExtension ?? "";
+  const trimmed = name.trim();
+  const finalName = trimmed && extension ? withExtension(trimmed, extension) : trimmed;
+  const path = finalName ? joinPath(browser.path, finalName) : "";
+
+  const existing = useMemo(() => {
+    if (!filesystem || !path) return null;
+    try {
+      return filesystem.stat(path);
+    } catch {
+      return null;
+    }
+    // `browser.nodes` stands in for the change events that would alter the
+    // answer; the listing is re-derived on each of them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filesystem, path, browser.nodes]);
+
+  const problem = describeProblem(trimmed, finalName, existing);
+
+  const confirm = useCallback(() => {
+    if (problem?.blocking || !path) return;
+    onSave({
+      path,
+      folder: browser.path,
+      name: finalName,
+      typeId: chosenType,
+      overwrites: existing !== null,
+    });
+  }, [problem, path, onSave, browser.path, finalName, chosenType, existing]);
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="3xl"
+      maxHeight="90vh"
+      ariaLabel={title}
+      onConfirm={confirm}
+      confirmOnEnter
+      initialFocusRef={nameRef}
+    >
+      <ModalHeader onClose={onClose} showCloseButton>
+        {title}
+      </ModalHeader>
+
+      <ModalContent className="flex min-h-[20rem] flex-col">
+        <VfsBrowserPanes
+          browser={{ ...browser, select: selectFile }}
+          onActivateFile={selectFile}
+          fs={fs}
+          className="min-h-0 flex-1"
+        />
+      </ModalContent>
+
+      <ModalFooter className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div className="flex flex-1 flex-col gap-1.5">
+            <label
+              htmlFor="vfs-save-name"
+              className="text-xs font-medium tracking-wide text-gray-400 uppercase"
+            >
+              File name
+            </label>
+            <input
+              id="vfs-save-name"
+              ref={nameRef}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Untitled"
+              autoComplete="off"
+              className="bg-retro-navy/50 border-retro-grid/50 focus:border-retro-cyan rounded border px-3 py-1.5 text-sm text-gray-200 focus:outline-none"
+            />
+          </div>
+
+          <FileTypeSelect
+            value={chosenType}
+            onChange={setChosenType}
+            typeIds={typeIds}
+            hideDescription
+            className="sm:w-56"
+          />
+        </div>
+
+        <p className="min-h-4 text-xs">
+          {problem ? (
+            <span className={problem.blocking ? "text-retro-pink" : "text-retro-amber"}>
+              {problem.message}
+            </span>
+          ) : (
+            <span className="text-gray-500">
+              {path ? `Saves to ${path}` : "Give the file a name."}
+            </span>
+          )}
+        </p>
+
+        <StorageMeter report={report} compact />
+
+        <ModalActions
+          onCancel={onClose}
+          onConfirm={confirm}
+          confirmLabel={existing ? "Replace" : "Save"}
+          confirmVariant={existing ? "pink" : "cyan"}
+          confirmDisabled={!path || Boolean(problem?.blocking)}
+        />
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+interface SaveProblem {
+  message: string;
+  /** A blocking problem disables Save; a warning only explains what will happen. */
+  blocking: boolean;
+}
+
+function describeProblem(
+  trimmed: string,
+  finalName: string,
+  existing: VfsNode | null,
+): SaveProblem | null {
+  if (!trimmed) return null;
+  if (!isValidName(finalName)) {
+    return { message: "A file name cannot contain slashes or control characters.", blocking: true };
+  }
+  if (!existing) return null;
+
+  if (existing.kind === "folder") {
+    return { message: "A folder of that name is already here.", blocking: true };
+  }
+  if (existing.readOnly) {
+    return { message: "That file is built in and cannot be replaced.", blocking: true };
+  }
+  if (existing.locked) {
+    return {
+      message: "That file is locked. Unlock it first, or choose another name.",
+      blocking: true,
+    };
+  }
+  return { message: "A file of that name is already here and will be replaced.", blocking: false };
+}

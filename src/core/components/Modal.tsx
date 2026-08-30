@@ -15,7 +15,7 @@
  */
 "use client";
 
-import { useCallback, type ReactNode, type KeyboardEvent } from "react";
+import { useCallback, type ReactNode, type KeyboardEvent, type RefObject } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 // ============================================================================
@@ -46,6 +46,14 @@ export interface ModalProps {
   ariaLabel?: string;
   /** Id of the element that titles the modal (preferred over ariaLabel) */
   ariaLabelledBy?: string;
+  /**
+   * Element to focus on open, instead of the first focusable one.
+   *
+   * For a dialog built around a field - a Save dialog's file name - where
+   * focusing whatever happens to come first in the DOM loses the first
+   * characters the user types.
+   */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export interface ModalHeaderProps {
@@ -154,12 +162,14 @@ export function Modal({
   className = "",
   ariaLabel,
   ariaLabelledBy,
+  initialFocusRef,
 }: ModalProps) {
   // Focus trap: keeps Tab navigation within the modal
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
     isActive: isOpen,
     restoreFocus: true,
     autoFocus: true,
+    initialFocusRef,
   });
 
   const handleKeyDown = useCallback(

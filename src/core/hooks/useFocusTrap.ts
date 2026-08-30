@@ -24,6 +24,14 @@ export interface UseFocusTrapOptions {
   restoreFocus?: boolean;
   /** Whether to auto-focus the first focusable element when activated */
   autoFocus?: boolean;
+  /**
+   * Where to put focus instead of the first focusable element.
+   *
+   * The first focusable element is right for most dialogs and wrong for any
+   * dialog whose point is a field - a Save dialog that focuses its breadcrumb
+   * bar swallows whatever the user types before the frame lands.
+   */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -44,6 +52,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
   isActive,
   restoreFocus = true,
   autoFocus = true,
+  initialFocusRef,
 }: UseFocusTrapOptions): RefObject<T | null> {
   const containerRef = useRef<T>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
@@ -108,6 +117,10 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
       if (autoFocus) {
         // Small delay to ensure the modal is rendered
         requestAnimationFrame(() => {
+          if (initialFocusRef?.current) {
+            initialFocusRef.current.focus();
+            return;
+          }
           const focusableElements = getFocusableElements();
           if (focusableElements.length > 0) {
             focusableElements[0].focus();
@@ -127,7 +140,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
         previouslyFocusedRef.current = null;
       }
     };
-  }, [isActive, restoreFocus, autoFocus, getFocusableElements]);
+  }, [isActive, restoreFocus, autoFocus, initialFocusRef, getFocusableElements]);
 
   return containerRef;
 }
