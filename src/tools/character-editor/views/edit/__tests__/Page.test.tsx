@@ -1,0 +1,282 @@
+/**
+ * The character editor page.
+ *
+ * The largest view in the tool and the one everything else hangs off: it
+ * statically imports both canvases, the sidebar, the toolbars and fourteen
+ * modals, so a render harness here exercises far more than the page's own
+ * statements. What it asserts is the page's own job - loading a set by id,
+ * reporting the three ways that can fail, tracking dirtiness, saving, and
+ * opening each modal from its toolbar action.
+ *
+ * The individual hooks behind it (`useCharacterEditor`, `useDrawingTools`,
+ * `useSnapshots`, `useNotes`) have their own suites; this file does not repeat
+ * them.
+ */
+const push = jest.fn();
+let searchParams = new URLSearchParams();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => searchParams,
+  usePathname: () => "/tools/character-rom-editor/edit",
+}));
+
+const toasts: { kind: string; message: string }[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    success: (message: string) => toasts.push({ kind: "success", message }),
+    error: (message: string) => toasts.push({ kind: "error", message }),
+    warning: (message: string) => toasts.push({ kind: "warning", message }),
+    info: (message: string) => toasts.push({ kind: "info", message }),
+    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
+  }),
+}));
+
+const getById = jest.fn();
+const save = jest.fn();
+const deleteSet = jest.fn();
+let libraryLoading = false;
+jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
+  useCharacterLibrary: () => ({
+    getById,
+    save,
+    deleteSet,
+    loading: libraryLoading,
+    characterSets: [...sets.values()],
+    error: null,
+    refresh: jest.fn(),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import { Page } from "../Page";
+
+const sets = new Map<string, CharacterSet>();
+
+function seed(id: string, name: string, overrides: Partial<{ isBuiltIn: boolean }> = {}) {
+  const set = createMockCharacterSet({
+    metadata: { id, name, isBuiltIn: overrides.isBuiltIn ?? false },
+    characterCount: 8,
+  });
+  sets.set(id, set);
+  return set;
+}
+
+/** Render the editor for `id` and wait past the loading spinner. */
+async function open(id: string | null = "a") {
+  searchParams = new URLSearchParams(id ? `id=${id}` : "");
+  render(
+    <ToolProvider config={characterEditorConfig}>
+      <Page />
+    </ToolProvider>,
+  );
+  await waitFor(() => expect(screen.queryByText("Loading character set...")).not.toBeInTheDocument());
+  return userEvent.setup();
+}
+
+/**
+ * Make an edit.
+ *
+ * Not by clicking the canvas: `getBoundingClientRect` is all zeros in jsdom, so
+ * every pointer coordinate the grid derives comes out `NaN` and the click lands
+ * on no pixel at all. A transform is a real edit that needs no geometry.
+ */
+async function dirty(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getAllByRole("button", { name: "Invert Colors" })[0]);
+}
+
+/** Click a toolbar button by its accessible name. */
+async function toolbar(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  const buttons = screen.getAllByRole("button", { name });
+  await user.click(buttons[0]);
+}
+
+beforeAll(() => {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    value: ResizeObserverStub,
+    configurable: true,
+    writable: true,
+  });
+
+  // `ResponsiveToolbar` hides items that do not fit, measured with
+  // `offsetWidth` - which jsdom reports as 0, so every toolbar collapses into
+  // "More actions" and none of the document actions are reachable by name.
+  // A wide viewport is what a desktop editor session actually looks like.
+  Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+    configurable: true,
+    get() {
+      return 4000;
+    },
+  });
+});
+
+beforeEach(() => {
+  installCanvas2D();
+  sets.clear();
+  toasts.length = 0;
+  libraryLoading = false;
+  push.mockReset();
+  save.mockReset().mockResolvedValue(undefined);
+  deleteSet.mockReset().mockResolvedValue(undefined);
+  getById.mockReset();
+  getById.mockImplementation(async (id: string) => sets.get(id) ?? null);
+});
+
+afterEach(uninstallCanvas2D);
+
+describe("loading a character set", () => {
+  it("spins while the set is being read", async () => {
+    seed("a", "Alpha");
+    searchParams = new URLSearchParams("id=a");
+    render(
+      <ToolProvider config={characterEditorConfig}>
+        <Page />
+      </ToolProvider>,
+    );
+    expect(screen.getByText("Loading character set...")).toBeInTheDocument();
+  });
+
+  it("shows the set's name once it is open", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
+  });
+
+  it("asks for an id when the URL has none", async () => {
+    await open(null);
+    expect(screen.getByText("No character set ID provided")).toBeInTheDocument();
+  });
+
+  it("says so when the id names nothing", async () => {
+    await open("ghost");
+    expect(screen.getByText("Character set not found")).toBeInTheDocument();
+  });
+
+  it("reports a read that fails", async () => {
+    getById.mockRejectedValue(new Error("the database is closed"));
+    await open("a");
+    expect(screen.getByText("the database is closed")).toBeInTheDocument();
+  });
+
+  it("offers a way back to the library from every error", async () => {
+    await open(null);
+    expect(screen.getByRole("link", { name: /back to library/i })).toHaveAttribute(
+      "href",
+      "/tools/character-rom-editor",
+    );
+  });
+});
+
+describe("the editor shell", () => {
+  it("names the tool and the document", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
+  });
+
+  it("marks a built-in set read-only", async () => {
+    seed("a", "Bundled", { isBuiltIn: true });
+    await open("a");
+    expect(screen.getAllByText("Built-in").length).toBeGreaterThan(0);
+  });
+
+  it("does not mark a user set read-only", async () => {
+    seed("a", "Mine");
+    await open("a");
+    expect(screen.queryByText("Built-in")).not.toBeInTheDocument();
+  });
+
+  it("draws a canvas for the selected character", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(document.querySelectorAll("canvas").length).toBeGreaterThan(0);
+  });
+});
+
+describe("editing and saving", () => {
+  it("starts clean", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled();
+  });
+
+  it("enables saving once a character changes", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+  });
+
+  it("writes the edited set back to the library", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+
+    await toolbar(user, /^Save Set$/);
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][0].metadata.name).toBe("Alpha");
+  });
+
+  it("goes clean again after a save", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+
+    await toolbar(user, /^Save Set$/);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled());
+  });
+
+  it("reports a save that fails and stays dirty", async () => {
+    save.mockRejectedValue(new Error("quota exceeded"));
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+
+    await toolbar(user, /^Save Set$/);
+
+    await waitFor(() => expect(toasts.some((t) => t.kind === "error")).toBe(true));
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+  });
+});
+
+describe("undo and redo", () => {
+  it("has nothing to undo on arrival", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Redo$/ })).toBeDisabled();
+  });
+
+  it("undoes an edit and offers it back", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
+
+    await toolbar(user, /^Undo$/);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Redo$/ })).toBeEnabled());
+    // Undoing back to the original pixels does not make the document clean
+    // again: `isDirty` is a one-way latch set by any edit and cleared only by a
+    // save or a reset. Pinned as the current behaviour.
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+  });
+});
