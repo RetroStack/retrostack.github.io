@@ -1,0 +1,217 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { OutputPanel } from "@/tools/gal/components/Output/OutputPanel";
+import { compile } from "@/tools/gal/lib/compiler/index";
+import { EXAMPLES } from "@/tools/gal/lib/examples";
+import type { CompileFailure, CompileResult } from "@/tools/gal/lib/compiler/types";
+
+/**
+ * The tabbed container every compile lands in. Two of its behaviours are there
+ * because of specific defects, and both are pinned by name below: the status
+ * pill showing exactly one state, and the previous result staying on screen
+ * during a recompile.
+ */
+
+const RESULT = compile(EXAMPLES[0].code) as CompileResult;
+
+const FAILURE: CompileFailure = {
+  success: false,
+  errors: [
+    { code: 5, message: "Unexpected character", line: 3, column: 7 },
+    { code: 16, message: "Output defined twice", line: 9, column: 1 },
+  ],
+};
+
+function tabs() {
+  return within(screen.getByRole("tablist")).getAllByRole("tab");
+}
+
+function tab(name: string) {
+  return screen.getByRole("tab", { name });
+}
+
+describe("OutputPanel - the tab strip", () => {
+  it("offers a tab for each view of a compile result", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    expect(tabs().map((element) => element.textContent)).toEqual([
+      "JEDEC",
+      "Fuse Table",
+      "Pin Table",
+      "Chip Diagram",
+      "Internals",
+    ]);
+  });
+
+  it("starts on the JEDEC tab", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    expect(tab("JEDEC")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("marks exactly one tab selected", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Pin Table"));
+    const selected = tabs().filter((element) => element.getAttribute("aria-selected") === "true");
+    expect(selected.map((element) => element.textContent)).toEqual(["Pin Table"]);
+  });
+
+  it("shows the clicked tab's content", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Pin Table"));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("keeps one tab stop for the whole strip", () => {
+    // A roving tabindex: five separate tab stops in front of the output is
+    // what a list of plain buttons costs a keyboard user.
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    const reachable = tabs().filter((element) => element.getAttribute("tabindex") === "0");
+    expect(reachable).toHaveLength(1);
+  });
+
+  it("names the strip for a screen reader", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    expect(screen.getByRole("tablist")).toHaveAccessibleName("Compiler output");
+  });
+
+  it("points each tab at the panel it controls", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    const panel = screen.getByRole("tabpanel");
+    expect(tab("JEDEC")).toHaveAttribute("aria-controls", panel.id);
+  });
+});
+
+describe("OutputPanel - keyboard navigation", () => {
+  function pressOnStrip(key: string) {
+    fireEvent.keyDown(screen.getByRole("tablist"), { key });
+  }
+
+  it("moves to the next tab on ArrowRight", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    pressOnStrip("ArrowRight");
+    expect(tab("Fuse Table")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("moves to the previous tab on ArrowLeft", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Pin Table"));
+    pressOnStrip("ArrowLeft");
+    expect(tab("Fuse Table")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("wraps from the last tab round to the first", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Internals"));
+    pressOnStrip("ArrowRight");
+    expect(tab("JEDEC")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("wraps from the first tab back to the last", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    pressOnStrip("ArrowLeft");
+    expect(tab("Internals")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("jumps to the first tab on Home and the last on End", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    pressOnStrip("End");
+    expect(tab("Internals")).toHaveAttribute("aria-selected", "true");
+    pressOnStrip("Home");
+    expect(tab("JEDEC")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("moves focus with the selection, not just the highlight", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    pressOnStrip("ArrowRight");
+    expect(tab("Fuse Table")).toHaveFocus();
+  });
+
+  it("leaves other keys to the browser", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    pressOnStrip("ArrowDown");
+    expect(tab("JEDEC")).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("OutputPanel - the status pill", () => {
+  it("says Compiled for a successful result", () => {
+    render(<OutputPanel result={RESULT} isCompiling={false} />);
+    expect(screen.getByText("Compiled")).toBeInTheDocument();
+  });
+
+  it("counts the errors of a failed result", () => {
+    render(<OutputPanel result={FAILURE} isCompiling={false} />);
+    expect(screen.getByText("2 error(s)")).toBeInTheDocument();
+  });
+
+  it("says Compiling while a compile is running", () => {
+    // Scoped to the strip: the content area says the same thing during a
+    // first compile, and this is about the pill.
+    render(<OutputPanel result={null} isCompiling={true} />);
+    expect(within(screen.getByRole("tablist")).getByText("Compiling...")).toBeInTheDocument();
+  });
+
+  it("shows Compiling alone while recompiling an already-good design", () => {
+    // These were three independent conditions, so a recompile rendered
+    // "Compiling..." and "Compiled" side by side - and the extra width wrapped
+    // the tab labels to two lines, making the strip jump on every keystroke.
+    render(<OutputPanel result={RESULT} isCompiling={true} />);
+    expect(screen.getByText("Compiling...")).toBeInTheDocument();
+    expect(screen.queryByText("Compiled")).not.toBeInTheDocument();
+  });
+
+  it("shows Compiling alone while recompiling a failed design", () => {
+    render(<OutputPanel result={FAILURE} isCompiling={true} />);
+    expect(screen.getByText("Compiling...")).toBeInTheDocument();
+    expect(screen.queryByText("2 error(s)")).not.toBeInTheDocument();
+  });
+
+  it("shows no status at all before the first compile", () => {
+    render(<OutputPanel result={null} isCompiling={false} />);
+    expect(screen.queryByText("Compiled")).not.toBeInTheDocument();
+    expect(screen.queryByText("Compiling...")).not.toBeInTheDocument();
+  });
+});
+
+describe("OutputPanel - the content area", () => {
+  it("invites the user to start when nothing has compiled", () => {
+    render(<OutputPanel result={null} isCompiling={false} />);
+    expect(screen.getByText("No output yet")).toBeInTheDocument();
+  });
+
+  it("shows a loading state for the very first compile", () => {
+    render(<OutputPanel result={null} isCompiling={true} />);
+    expect(screen.getByText("Compiling...", { selector: "div" })).toBeInTheDocument();
+  });
+
+  it("keeps the previous result on screen during a recompile", () => {
+    // Unmounting the content area on every keystroke killed the ref that
+    // ChipInternalsViewer gates its fit-to-view on, so its zoom dropped from
+    // 169% back to 86% each time a character was typed and panning around the
+    // chip while editing was impossible.
+    const { rerender } = render(<OutputPanel result={RESULT} isCompiling={false} />);
+    rerender(<OutputPanel result={RESULT} isCompiling={true} />);
+    // The JEDEC viewer's own controls, which only exist while it is mounted.
+    expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
+  });
+
+  it("lists every error of a failed compile", () => {
+    render(<OutputPanel result={FAILURE} isCompiling={false} />);
+    expect(screen.getByText("Compilation Errors")).toBeInTheDocument();
+    expect(screen.getByText("Unexpected character")).toBeInTheDocument();
+    expect(screen.getByText("Output defined twice")).toBeInTheDocument();
+  });
+
+  it("gives each error its line number", () => {
+    render(<OutputPanel result={FAILURE} isCompiling={false} />);
+    expect(screen.getByText("Line 3:")).toBeInTheDocument();
+    expect(screen.getByText("Line 9:")).toBeInTheDocument();
+  });
+
+  it("shows the errors whichever tab was selected", () => {
+    // A failed compile has no pin table to show, so the tab choice must not
+    // strand the user on an empty panel.
+    const { rerender } = render(<OutputPanel result={RESULT} isCompiling={false} />);
+    fireEvent.click(tab("Pin Table"));
+    rerender(<OutputPanel result={FAILURE} isCompiling={false} />);
+    expect(screen.getByText("Compilation Errors")).toBeInTheDocument();
+  });
+});
