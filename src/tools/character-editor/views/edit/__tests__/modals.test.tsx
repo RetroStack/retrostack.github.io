@@ -84,7 +84,10 @@ async function openModal(
   heading: string,
 ) {
   await user.click(screen.getAllByRole("button", { name: button })[0]);
-  await waitFor(() => expect(screen.getByText(heading)).toBeInTheDocument());
+  // Not `getByText`: several toolbar buttons carry a tooltip with the same
+  // label as the modal they open, so once the button has been clicked the text
+  // can legitimately appear twice.
+  await waitFor(() => expect(screen.getAllByText(heading).length).toBeGreaterThan(0));
 }
 
 beforeAll(() => {
@@ -142,7 +145,7 @@ describe("the viewers", () => {
 
     await user.click(screen.getByRole("button", { name: /close/i }));
 
-    await waitFor(() => expect(screen.queryByText("Character Map")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryAllByText("Character Map")).toHaveLength(0));
   });
 });
 
