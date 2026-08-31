@@ -58,6 +58,9 @@ next-env.d.ts
 # Git worktrees for parallel development
 /.tree/
 
+# Per-tool test plans: working documents, not a repo artifact
+/plans
+
 # CLAUDE
 CLAUDE.local.md
 .claude/settings.local.json
