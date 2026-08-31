@@ -84,6 +84,15 @@ function makeRecord(id: string, metadata: Record<string, unknown> = {}): SeedRec
   };
 }
 
+/*
+ * The first test in this file pays for the whole storage module: `runMigrations`
+ * calls `jest.resetModules()` and re-imports it, and `initialize()` then seeds
+ * 117 built-in sets from a 3.85 MB fixture. That is real work, not a hang, and
+ * under a full-suite coverage run it goes past Jest's 5 s default - which is why
+ * this file failed roughly one run in five and never on its own.
+ */
+jest.setTimeout(30_000);
+
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
 });
