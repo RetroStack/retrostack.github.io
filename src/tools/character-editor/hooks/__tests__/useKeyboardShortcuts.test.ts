@@ -61,3 +61,150 @@ describe("createEditorShortcuts", () => {
     }
   });
 });
+
+/**
+ * The colliding bindings.
+ *
+ * The shortcut table reuses eleven keys across its eight contexts. Nothing
+ * scopes dispatch to a context, though: `useKeyboardShortcutsBase` walks the
+ * array in order and returns on the first match, so `context` is a label for
+ * the help overlay and array order is the only tie-breaker. That makes these
+ * worth a table rather than prose - each row states which action a given key
+ * and modifier combination actually reaches.
+ */
+describe("keys that appear more than once in the table", () => {
+  /** Every action the table can call, including the optional ones. */
+  function allActions() {
+    const names = [
+      ...REQUIRED_ACTIONS,
+      "duplicateSelected",
+      "navigatePrev",
+      "navigateNext",
+      "navigatePageUp",
+      "navigatePageDown",
+      "navigateFirst",
+      "navigateLast",
+      "goToCharacter",
+      "showAsciiMap",
+      "showTextPreview",
+      "showSnapshots",
+      "showNotes",
+      "exportSet",
+      "importSet",
+      "pasteHex",
+      "shareSet",
+      "saveAs",
+      "editMetadata",
+      "resetChanges",
+      "reorderCharacters",
+      "zoomToFit",
+      "selectPencil",
+      "selectBrush",
+      "selectLine",
+      "selectRectangle",
+      "selectEllipse",
+      "selectFill",
+      "selectSelection",
+      "toggleDrawMode",
+      "copySelection",
+      "cutSelection",
+      "pasteSelection",
+      "deleteSelectionPixels",
+    ] as const;
+    return Object.fromEntries(names.map((name) => [name, jest.fn()])) as Record<string, jest.Mock>;
+  }
+
+  function pressWith(key: string, init: KeyboardEventInit = {}) {
+    const actions = allActions();
+    renderHook(() =>
+      useKeyboardShortcuts(
+        createEditorShortcuts(actions as unknown as Parameters<typeof createEditorShortcuts>[0]),
+      ),
+    );
+    act(() => press(key, init));
+    return actions;
+  }
+
+  /** The action names that fired for one key press. */
+  function fired(actions: Record<string, jest.Mock>) {
+    return Object.entries(actions)
+      .filter(([, fn]) => fn.mock.calls.length > 0)
+      .map(([name]) => name);
+  }
+
+  it.each([
+    ["s", {}, "shiftDown"],
+    ["s", { ctrlKey: true }, "save"],
+    ["s", { ctrlKey: true, shiftKey: true }, "showSnapshots"],
+    ["s", { ctrlKey: true, altKey: true }, "saveAs"],
+    ["r", {}, "rotateRight"],
+    ["r", { shiftKey: true }, "rotateLeft"],
+    ["r", { ctrlKey: true, altKey: true }, "resetChanges"],
+    ["z", { ctrlKey: true }, "undo"],
+    ["z", { ctrlKey: true, shiftKey: true }, "redo"],
+    ["d", {}, "shiftRight"],
+    ["d", { ctrlKey: true }, "duplicateSelected"],
+    ["a", {}, "shiftLeft"],
+    ["a", { ctrlKey: true }, "selectAll"],
+    ["c", {}, "selectEllipse"],
+    ["c", { ctrlKey: true }, "copySelection"],
+    ["v", {}, "flipVertical"],
+    ["v", { ctrlKey: true }, "pasteSelection"],
+    ["v", { ctrlKey: true, shiftKey: true }, "pasteHex"],
+    ["x", {}, "toggleDrawMode"],
+    ["x", { ctrlKey: true }, "cutSelection"],
+    ["i", {}, "invert"],
+    ["i", { ctrlKey: true }, "importSet"],
+    ["n", {}, "showNotes"],
+    ["n", { ctrlKey: true }, "addCharacter"],
+    ["e", {}, "exportSet"],
+    ["e", { ctrlKey: true, shiftKey: true }, "shareSet"],
+  ])("%s with %o reaches %s", (key, init, expected) => {
+    expect(fired(pressWith(key, init))).toEqual([expected]);
+  });
+
+  it.each([
+    ["Delete", "deleteSelected"],
+    ["Backspace", "deleteSelected"],
+  ])("%s reaches the sidebar's delete, not the selection's", (key, expected) => {
+    // Both contexts bind this key with no modifiers, so nothing distinguishes
+    // them at dispatch time. The Sidebar entry comes first in the array and
+    // therefore always wins - `deleteSelectionPixels` is unreachable from the
+    // keyboard. Pinned as the current behaviour.
+    expect(fired(pressWith(key))).toEqual([expected]);
+  });
+
+  it("fires exactly one action for a bare s, never both bindings", () => {
+    // `s` is bound bare twice: shift-down in the Editor context and the
+    // selection tool in the Drawing context. First match wins, so the drawing
+    // binding never runs.
+    const actions = pressWith("s");
+    expect(actions.shiftDown).toHaveBeenCalledTimes(1);
+    expect(actions.selectSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not dispatch on a key held with an undeclared modifier", () => {
+    // The matcher requires declared and pressed modifiers to be equal, so Alt
+    // on a binding that does not ask for it is a miss rather than a loose
+    // match into some other context's action.
+    expect(fired(pressWith("s", { altKey: true }))).toEqual([]);
+  });
+
+  it("ignores every binding while typing in a text field", () => {
+    const actions = allActions();
+    renderHook(() =>
+      useKeyboardShortcuts(
+        createEditorShortcuts(actions as unknown as Parameters<typeof createEditorShortcuts>[0]),
+      ),
+    );
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+
+    act(() => {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true, cancelable: true }));
+    });
+
+    expect(fired(actions)).toEqual([]);
+    field.remove();
+  });
+});
