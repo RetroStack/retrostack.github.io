@@ -89,6 +89,9 @@ async function downloadedBytes(user: ReturnType<typeof userEvent.setup>) {
   return new Uint8Array(await downloads[downloads.length - 1].blob.arrayBuffer());
 }
 
+// Each test walks the wizard and re-renders the page; see the editor suites.
+jest.setTimeout(30_000);
+
 beforeEach(() => {
   installCanvas2D();
   sets.clear();

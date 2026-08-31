@@ -99,6 +99,15 @@ async function toolbar(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
   await user.click(buttons[0]);
 }
 
+/*
+ * A generous per-test timeout. Every test here renders the whole editor page -
+ * both canvases, three toolbars and fourteen modals - and that is real work,
+ * not a hang: the file takes about a minute on its own. Under a full-repo run,
+ * with 400-odd suites competing for cores, individual tests went past Jest's
+ * 5 s default.
+ */
+jest.setTimeout(30_000);
+
 beforeAll(() => {
   class ResizeObserverStub {
     observe() {}

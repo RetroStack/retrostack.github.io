@@ -90,6 +90,15 @@ async function openModal(
   await waitFor(() => expect(screen.getAllByText(heading).length).toBeGreaterThan(0));
 }
 
+/*
+ * A generous per-test timeout. Every test here renders the whole editor page -
+ * both canvases, three toolbars and fourteen modals - and that is real work,
+ * not a hang: the file takes about a minute on its own. Under a full-repo run,
+ * with 400-odd suites competing for cores, individual tests went past Jest's
+ * 5 s default.
+ */
+jest.setTimeout(30_000);
+
 beforeAll(() => {
   class ResizeObserverStub {
     observe() {}
@@ -143,7 +152,10 @@ describe("the viewers", () => {
     const user = await open();
     await openModal(user, "ASCII Map", "Character Map");
 
-    await user.click(screen.getByRole("button", { name: /close/i }));
+    // Scoped to the dialog: the page carries other Close buttons, and clicking
+    // the wrong one leaves this modal open while the click still succeeds.
+    const dialog = screen.getByRole("dialog", { name: "Character Map" });
+    await user.click(within(dialog).getAllByRole("button", { name: /close/i })[0]);
 
     await waitFor(() => expect(screen.queryAllByText("Character Map")).toHaveLength(0));
   });
@@ -174,15 +186,47 @@ describe("Go to character", () => {
 });
 
 describe("Paste Hex", () => {
-  it("rejects text that is not hex", async () => {
+  it("will not import text that yields no characters", async () => {
+    const user = await open();
+    await openModal(user, "Paste Hex", "Paste Hex Data");
+    const field = screen.getByRole("textbox");
+
+    // Set in one event rather than typed: the value is the input, not the
+    // subject, and typing into this dialog is unreliable (see Save As below).
+    fireEvent.change(field, { target: { value: "zz zz" } });
+
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /^import/i }).pop()).toBeDisabled(),
+    );
+  });
+
+  it("accepts prefixed hex that fills a character", async () => {
     const user = await open();
     await openModal(user, "Paste Hex", "Paste Hex Data");
 
-    await user.type(screen.getByRole("textbox"), "zz zz");
+    const bytes = ["0xFF", "0x81", "0x81", "0x81", "0x81", "0x81", "0x81", "0xFF"];
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: bytes.join(" ") } });
 
-    // The field validates as it goes rather than on submit, so bad input is
-    // visible before the user commits to it.
-    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("zz zz"));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /^import/i }).pop()).toBeEnabled(),
+    );
+  });
+
+  it("reads unprefixed digits as decimal, so bare hex silently loses bytes", async () => {
+    const user = await open();
+    await openModal(user, "Paste Hex", "Paste Hex Data");
+
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "FF 81 81 81 81 81 81 FF" },
+    });
+
+    // Eight bytes pasted, six detected: the auto-detector settles on decimal,
+    // where "81" is a number and "FF" is not. The modal names the format it
+    // chose, which is the only clue the user gets - the dialog is titled
+    // "Paste Hex Data" and its own hint says hex needs an 0x prefix.
+    await waitFor(() =>
+      expect(screen.getByText("6 bytes detected (decimal)")).toBeInTheDocument(),
+    );
   });
 
   it("closes on cancel", async () => {
