@@ -263,10 +263,15 @@ function createContext(): FakeContext {
   return context;
 }
 
-type Patched = {
+type PatchedCanvas = {
   getContext: HTMLCanvasElement["getContext"];
   toBlob: HTMLCanvasElement["toBlob"];
   toDataURL: HTMLCanvasElement["toDataURL"];
+};
+
+type Patched = {
+  canvas: PatchedCanvas;
+  Image: typeof globalThis.Image;
 };
 
 let original: Patched | null = null;
@@ -283,9 +288,12 @@ export function installCanvas2D(): void {
   if (original) return;
   const proto = HTMLCanvasElement.prototype;
   original = {
-    getContext: proto.getContext,
-    toBlob: proto.toBlob,
-    toDataURL: proto.toDataURL,
+    canvas: {
+      getContext: proto.getContext,
+      toBlob: proto.toBlob,
+      toDataURL: proto.toDataURL,
+    },
+    Image: globalThis.Image,
   };
   recorded = [];
 
@@ -333,11 +341,52 @@ export function installCanvas2D(): void {
     for (const byte of png) binary += String.fromCharCode(byte);
     return `data:${type ?? "image/png"};base64,${btoa(binary)}`;
   } as HTMLCanvasElement["toDataURL"];
+
+  globalThis.Image = FakeImage as unknown as typeof globalThis.Image;
+}
+
+/**
+ * An `Image` that reads its size from a PNG data URL and reports it loaded.
+ *
+ * jsdom never fires `onload` for a `data:` or `blob:` URL, so anything that
+ * measures an image - `referenceSheetMulti.getImageDimensions`, the image
+ * import wizard - waits forever rather than failing. The width and height come
+ * from the IHDR, so they are the real dimensions of whatever was encoded.
+ */
+class FakeImage {
+  onload: (() => void) | null = null;
+  onerror: ((error?: unknown) => void) | null = null;
+  width = 0;
+  height = 0;
+  naturalWidth = 0;
+  naturalHeight = 0;
+
+  set src(value: string) {
+    const base64 = value.split(",")[1];
+    if (!base64) {
+      queueMicrotask(() => this.onerror?.(new Error("not a data URL")));
+      return;
+    }
+    try {
+      const binary = atob(base64);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const { width, height } = readPngSize(bytes);
+      this.width = this.naturalWidth = width;
+      this.height = this.naturalHeight = height;
+      queueMicrotask(() => this.onload?.());
+    } catch (error) {
+      queueMicrotask(() => this.onerror?.(error));
+    }
+  }
 }
 
 export function uninstallCanvas2D(): void {
   if (!original) return;
-  Object.assign(HTMLCanvasElement.prototype, original);
+  // The canvas members and `Image` restore to different objects; assigning the
+  // whole record onto the prototype would leave `FakeImage` installed globally
+  // and put a stray `Image` property on `HTMLCanvasElement.prototype`.
+  Object.assign(HTMLCanvasElement.prototype, original.canvas);
+  globalThis.Image = original.Image;
   original = null;
   recorded = [];
 }

@@ -246,3 +246,45 @@ describe("toBlob and toDataURL", () => {
     expect(canvas.toDataURL()).toMatch(/^data:image\/png;base64,/);
   });
 });
+
+describe("the Image stub", () => {
+  beforeEach(installCanvas2D);
+  afterEach(uninstallCanvas2D);
+
+  it("reports a data URL loaded, which jsdom never does", async () => {
+    // Anything that measures an image - the multi-page PDF exporter, the image
+    // import wizard - waits on onload forever without this.
+    const image = new Image();
+    const loaded = new Promise<void>((resolve) => {
+      image.onload = () => resolve();
+    });
+    image.src = "data:image/png;base64," + btoa(String.fromCharCode(...minimalPng(4, 4)));
+    await expect(loaded).resolves.toBeUndefined();
+  });
+
+  it("reads the real dimensions out of the PNG it was given", async () => {
+    const image = new Image();
+    const loaded = new Promise<void>((resolve) => {
+      image.onload = () => resolve();
+    });
+    image.src = "data:image/png;base64," + btoa(String.fromCharCode(...minimalPng(320, 200)));
+    await loaded;
+    expect({ width: image.width, height: image.height }).toEqual({ width: 320, height: 200 });
+  });
+
+  it("reports an error rather than hanging on something that is not a data URL", async () => {
+    const image = new Image();
+    const failed = new Promise<void>((resolve) => {
+      image.onerror = () => resolve();
+    });
+    image.src = "https://example.com/sheet.png";
+    await expect(failed).resolves.toBeUndefined();
+  });
+
+  it("restores the original Image on uninstall", () => {
+    const patched = globalThis.Image;
+    uninstallCanvas2D();
+    expect(globalThis.Image).not.toBe(patched);
+    installCanvas2D();
+  });
+});
