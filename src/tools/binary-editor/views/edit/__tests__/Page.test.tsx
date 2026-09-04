@@ -24,9 +24,10 @@ import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 
 // One object for the life of a test, as the real hook's is for the life of a URL.
 let mockSearchParams = new URLSearchParams();
+const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
   usePathname: () => "/tools/binary-rom-editor/edit",
 }));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
@@ -46,6 +47,10 @@ jest.mock("@/core/components/toast/useToast", () => ({
 const mockGetById = jest.fn<Promise<ReturnType<typeof createDocumentFromFile> | null>, [string]>(async () => null);
 let mockLoadCharacterRom = jest.fn(async () => null);
 const mockSave = jest.fn();
+type SavedDocument = ReturnType<typeof createDocumentFromFile>;
+const mockSaveAs = jest.fn<Promise<string>, [SavedDocument, string, { description?: string }?]>(
+  async () => "new-doc-id",
+);
 const mockDeleteDocument = jest.fn();
 const mockNameExists = jest.fn(async () => false);
 jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
@@ -53,6 +58,7 @@ jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
     getById: mockGetById,
     loadCharacterRom: mockLoadCharacterRom,
     save: mockSave,
+    saveAs: mockSaveAs,
     deleteDocument: mockDeleteDocument,
     nameExists: mockNameExists,
   }),
@@ -102,6 +108,9 @@ beforeEach(() => {
   mockGetById.mockReset();
   mockGetById.mockImplementation(async () => null);
   mockShowToast.mockClear();
+  mockPush.mockClear();
+  mockSaveAs.mockClear();
+  mockSaveAs.mockImplementation(async () => "new-doc-id");
 });
 
 describe("edit page document load", () => {
@@ -151,5 +160,117 @@ describe("edit page document load", () => {
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
     expect(mockGetById).toHaveBeenLastCalledWith("doc-2");
+  });
+});
+
+/**
+ * Save As, and the silent failure behind a long-broken e2e test.
+ *
+ * `e2e/library-layout.spec.ts` seeds a document by saving one under a new name,
+ * and had never passed: the confirm resolved without writing, without a toast
+ * and without navigating, while `SaveAsModal.handleSave` closed the dialog
+ * afterwards regardless - so a lost save looked exactly like a successful one.
+ * Three commits tried to fix the *test*; the fault was here.
+ *
+ * The cause was `handleSaveAsConfirm` reading `editor.document` from the render
+ * scope. `SaveAsModal` memoises its own `handleSave` around the `onSave` it was
+ * given, and that snapshot can be older than the page's current render - old
+ * enough to predate the document finishing loading, where `editor.document` is
+ * still null. Reading through a ref is what makes the handler see the document
+ * the page is actually showing.
+ */
+describe("save as", () => {
+  const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+
+  /*
+   * `ResponsiveToolbar` hides what does not fit, measured with `offsetWidth`,
+   * which jsdom reports as 0 - so every action collapses into "More actions"
+   * and Save As is not reachable by name. Scoped to this block, and restored
+   * afterwards, because the suite's other tests drive the grid rather than the
+   * toolbar and pass without it.
+   */
+  let originalOffsetWidth: PropertyDescriptor | undefined;
+  beforeAll(() => {
+    originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 4000 });
+  });
+  afterAll(() => {
+    if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+  });
+
+  async function openSaveAs(): Promise<void> {
+    fireEvent.click(screen.getAllByRole("button", { name: /^save as$/i })[0]);
+    await screen.findByPlaceholderText("Enter document name");
+  }
+
+  async function confirmWith(name: string): Promise<void> {
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByPlaceholderText("Enter document name"), {
+      target: { value: name },
+    });
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    });
+  }
+
+  it("writes the loaded document under the new name and opens it", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await openSaveAs();
+    await confirmWith("Overflow probe");
+
+    await waitFor(() => expect(mockSaveAs).toHaveBeenCalledTimes(1));
+    expect(mockSaveAs.mock.calls[0][1]).toBe("Overflow probe");
+    expect(mockSaveAs.mock.calls[0][0]).toMatchObject({ name: "fixture" });
+  });
+
+  it("announces the save and navigates to the new document", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await openSaveAs();
+    await confirmWith("Overflow probe");
+
+    // The toast is the e2e seed's only signal that the write actually happened,
+    // which is why its absence was the symptom rather than the cause.
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith('Saved as "Overflow probe"', "success"),
+    );
+    expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/edit?id=new-doc-id");
+  });
+
+  it("saves the document the page is showing, not the one it had when the dialog opened", async () => {
+    // The regression itself. The handler must resolve the document at call
+    // time; a handler that captured it at creation time saw null and returned.
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await openSaveAs();
+    await confirmWith("Overflow probe");
+
+    await waitFor(() => expect(mockSaveAs).toHaveBeenCalled());
+    expect(mockSaveAs.mock.calls[0][0]).not.toBeNull();
+    expect(mockShowToast).not.toHaveBeenCalledWith("No document to save", "error");
+  });
+
+  it("still saves when the editor is showing an empty document", async () => {
+    // No pending file and no `?id=`: the page falls back to
+    // `createEmptyDocument()`, so there is still something to save. Worth
+    // pinning because it shows the null branch in `handleSaveAsConfirm` is
+    // defensive rather than a state the UI can reach - and therefore that a
+    // silent return there would have been invisible forever.
+    render(wrap(<Page />));
+    await screen.findByRole("button", { name: /^save as$/i });
+
+    await openSaveAs();
+    await confirmWith("From empty");
+
+    await waitFor(() => expect(mockSaveAs).toHaveBeenCalledTimes(1));
+    expect(mockShowToast).not.toHaveBeenCalledWith("No document to save", "error");
   });
 });

@@ -314,16 +314,38 @@ export function Page() {
     modals.open("saveAs");
   }, []);
 
-  // Handle save as confirm - create new document with given name
+  /*
+   * The document is read through a ref, not from the render scope.
+   *
+   * `SaveAsModal` captures `onSave` when its own `handleSave` is memoised, and
+   * that snapshot can be older than the page's current render - confirming the
+   * dialog was reaching a closure built before the document finished loading,
+   * where `editor.document` is still null. The early return then resolved
+   * without writing, and `handleSave` closes the dialog unconditionally
+   * afterwards, so a lost save was indistinguishable from a successful one.
+   *
+   * A ref cannot go stale, so the handler always sees the document the page is
+   * actually showing. The null branch is now defensive rather than reachable -
+   * every load path ends at `createEmptyDocument()` - but it reports instead of
+   * returning silently, because a silent return there is what hid this for as
+   * long as it did.
+   */
+  const documentRef = useRef(editor.document);
+  documentRef.current = editor.document;
+
   const handleSaveAsConfirm = useCallback(
     async (newName: string, description?: string) => {
-      if (!editor.document) return;
+      const document = documentRef.current;
+      if (!document) {
+        showToast("No document to save", "error");
+        return;
+      }
 
-      const newId = await saveAs(editor.document, newName, { description });
+      const newId = await saveAs(document, newName, { description });
       showToast(`Saved as "${newName}"`, "success");
       router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
     },
-    [editor.document, saveAs, router, showToast],
+    [saveAs, router, showToast],
   );
 
   // Handle new document
