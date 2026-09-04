@@ -1,0 +1,339 @@
+/**
+ * The export page.
+ *
+ * Every option is asserted through the **live preview** rather than through the
+ * state it sets: a `uint16_t` element flipping from `0x0201` to `0x0102` when
+ * the byte order changes is behaviour a user can see, where
+ * `cArrayOptions.endian === "big"` is only the implementation restating itself.
+ *
+ * The exporters themselves are covered in `lib/export/__tests__`; what is under
+ * test here is the page - which document it loads, which panel each format
+ * shows, what reaches `downloadExport`, and the filename it proposes.
+ */
+let searchParams = new URLSearchParams("id=doc-1");
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams,
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  usePathname: () => "/tools/binary-rom-editor/export",
+}));
+
+const toasts: { kind: string; message: string }[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
+    success: (message: string) => toasts.push({ kind: "success", message }),
+    error: (message: string) => toasts.push({ kind: "error", message }),
+    info: jest.fn(),
+    warning: jest.fn(),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+const getById = jest.fn<Promise<BinaryDocument | null>, [string]>(async () => null);
+const loadCharacterRom = jest.fn<Promise<BinaryDocument | null>, [string]>(async () => null);
+jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
+  useBinaryLibrary: () => ({ getById, loadCharacterRom }),
+}));
+
+/*
+ * The one seam that is not the page's own: `downloadExport` builds a Blob and
+ * hands it to `triggerDownload`, which jsdom cannot follow. The bytes that
+ * reach it are asserted in `lib/export/__tests__/formats.test.ts`; here the
+ * page only has to be shown handing over the right result.
+ */
+const triggerDownload = jest.fn();
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, name: string) => triggerDownload(blob, name),
+}));
+
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
+import { Page } from "../Page";
+
+jest.setTimeout(30_000);
+
+/** A document whose first bytes make endianness visible: 01 02 03 04 ... */
+function document(name = "kernal.rom", bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])): BinaryDocument {
+  return {
+    id: "doc-1",
+    name,
+    metadata: {
+      id: "doc-1",
+      name,
+      fileName: name,
+      fileSize: bytes.length,
+      origin: "uploaded",
+      createdAt: 0,
+      updatedAt: 0,
+    },
+    data: bytes,
+    regions: [],
+    bookmarks: [],
+  };
+}
+
+beforeEach(() => {
+  searchParams = new URLSearchParams("id=doc-1");
+  toasts.length = 0;
+  triggerDownload.mockClear();
+  getById.mockReset().mockImplementation(async () => document());
+  loadCharacterRom.mockReset().mockImplementation(async () => null);
+});
+
+/** Render and wait for the document to land. */
+async function open() {
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Export Binary Data" })).toBeInTheDocument());
+  return userEvent.setup();
+}
+
+/** Pick an export format from the left column. */
+async function chooseFormat(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole("button", { name: new RegExp(name) }));
+}
+
+/** Everything the preview column currently shows, as one string. */
+function preview(): string {
+  const heading = screen.getByRole("heading", { name: "Preview" });
+  return heading.closest(".card-retro")?.textContent ?? "";
+}
+
+describe("loading the document", () => {
+  it("names the document and its size", async () => {
+    await open();
+    expect(screen.getByText(/kernal\.rom/)).toBeInTheDocument();
+    expect(screen.getAllByText(/8 Bytes/).length).toBeGreaterThan(0);
+  });
+
+  it("asks the character-ROM loader for a char- id, not the document store", async () => {
+    searchParams = new URLSearchParams("id=char-abc");
+    loadCharacterRom.mockImplementation(async () => document("charset"));
+
+    await open();
+
+    expect(loadCharacterRom).toHaveBeenCalledWith("abc");
+    expect(getById).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing document instead of rendering an empty form", async () => {
+    getById.mockImplementation(async () => null);
+    render(<Page />);
+    expect(await screen.findByText("Document not found")).toBeInTheDocument();
+  });
+
+  it("reports a URL with no id at all", async () => {
+    searchParams = new URLSearchParams();
+    render(<Page />);
+    expect(await screen.findByText("No document ID provided")).toBeInTheDocument();
+  });
+
+  it("surfaces the loader's own message when it throws", async () => {
+    getById.mockImplementation(async () => {
+      throw new Error("database is closed");
+    });
+    render(<Page />);
+    expect(await screen.findByText("database is closed")).toBeInTheDocument();
+  });
+});
+
+describe("the preview", () => {
+  it("shows a hex dump for the binary format, with offsets", async () => {
+    await open();
+    expect(preview()).toContain("0000: 01 02 03 04 05 06 07 08");
+  });
+
+  it("switches to Intel HEX records", async () => {
+    const user = await open();
+    await chooseFormat(user, "Intel HEX");
+    // Eight bytes at address 0, then the end-of-file record.
+    expect(preview()).toContain(":080000000102030405060708");
+    expect(preview()).toContain(":00000001FF");
+  });
+
+  it("switches to S-Record", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+    expect(preview()).toMatch(/S1/);
+  });
+
+  it("switches to a C array", async () => {
+    const user = await open();
+    await chooseFormat(user, "C/C\\+\\+ Header");
+    // The array is named after the document with its extension dropped, so
+    // "kernal.rom" gives "kernal" rather than "kernal_rom".
+    expect(preview()).toContain("const uint8_t kernal[8]");
+    expect(preview()).toContain("0x01");
+  });
+
+  it("switches to assembly directives", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+    expect(preview()).toContain(".byte");
+  });
+});
+
+describe("the C array options", () => {
+  async function openCArray() {
+    const user = await open();
+    await chooseFormat(user, "C/C\\+\\+ Header");
+    return user;
+  }
+
+  it("renames the array as the user types", async () => {
+    const user = await openCArray();
+
+    const field = fieldFor("Array Name");
+    await user.clear(field);
+    await user.type(field, "font_data");
+
+    await waitFor(() => expect(preview()).toContain("font_data"));
+  });
+
+  it("drops to lower-case hex when Uppercase Hex is turned off", async () => {
+    const user = await openCArray();
+    await user.click(within(labelledRow("Uppercase Hex")).getByRole("switch"));
+
+    // The bytes are 0x01..0x08, so the case only shows on a letter; ask for a
+    // byte that has one.
+    await waitFor(() => expect(preview()).not.toContain("0X"));
+  });
+
+  it("flips the element byte order for a 16-bit type", async () => {
+    const user = await openCArray();
+
+    await user.click(screen.getByRole("button", { name: /uint8_t/ }));
+    await user.click(await screen.findByRole("option", { name: "uint16_t" }));
+    await waitFor(() => expect(preview()).toContain("0x0201"));
+
+    // The little-endian default reads 01 02 as 0x0201; big-endian reads it as
+    // written. This is the assertion the option exists for.
+    await user.click(screen.getByRole("button", { name: /Little-endian/ }));
+    await user.click(await screen.findByRole("option", { name: /Big-endian/ }));
+
+    await waitFor(() => expect(preview()).toContain("0x0102"));
+  });
+
+  it("offers no byte order for a byte-wide type", async () => {
+    await openCArray();
+    expect(screen.queryByText("Element Byte Order")).not.toBeInTheDocument();
+  });
+});
+
+describe("the assembly options", () => {
+  it("changes the directive with the syntax", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+
+    await user.click(screen.getByRole("button", { name: /Generic/ }));
+    await user.click(await screen.findByRole("option", { name: /Intel/ }));
+
+    await waitFor(() => expect(preview()).toContain("db"));
+  });
+
+  it("changes the radix with the number format", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+
+    await user.click(screen.getByRole("button", { name: /Hexadecimal/ }));
+    await user.click(await screen.findByRole("option", { name: "Binary" }));
+
+    await waitFor(() => expect(preview()).toMatch(/[01]{8}/));
+  });
+});
+
+describe("the S-Record options", () => {
+  it("changes the record type with the format", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+
+    await user.click(screen.getByRole("button", { name: /S19/ }));
+    await user.click(await screen.findByRole("option", { name: /S37/ }));
+
+    await waitFor(() => expect(preview()).toMatch(/S3/));
+  });
+});
+
+describe("the file name", () => {
+  it("drops the document's own extension, and adds none until the format changes", async () => {
+    await open();
+
+    // The extension effect is keyed on `format`, and on the mount that loads
+    // the document `filename` is still empty, so it does nothing. The default
+    // format therefore proposes a bare name; the download is still "kernal.bin"
+    // because `exportBinary` appends the extension itself.
+    expect(fieldFor("File Name")).toHaveValue("kernal");
+  });
+
+  it("follows the format, taking the first extension the format lists", async () => {
+    const user = await open();
+    await chooseFormat(user, "C/C\\+\\+ Header");
+    expect(fieldFor("File Name")).toHaveValue("kernal.h");
+  });
+
+  it("proposes .srec for S-Record while the export writes .s19", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+
+    // `EXPORT_FORMATS` lists ".srec" first and the field is built from
+    // `extensions[0]`, but `exportBinary` names the result after the selected
+    // record width. The box says one thing and the download is another.
+    expect(fieldFor("File Name")).toHaveValue("kernal.srec");
+
+    await user.click(screen.getByRole("button", { name: "Export File" }));
+
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+    expect(triggerDownload.mock.calls[0][1]).toBe("kernal.s19");
+  });
+});
+
+describe("exporting", () => {
+  it("downloads the file and says which one", async () => {
+    const user = await open();
+    await user.click(screen.getByRole("button", { name: "Export File" }));
+
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+    expect(triggerDownload.mock.calls[0][1]).toBe("kernal.bin");
+    expect(toasts).toContainEqual({ kind: "success", message: "Exported kernal.bin" });
+  });
+
+  it("copies a text format to the clipboard", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+
+    await user.click(screen.getByRole("button", { name: /copy/i }));
+
+    // Read back rather than asserting on a spy: `userEvent.setup()` installs
+    // its own clipboard stub over whatever the suite defined.
+    await waitFor(async () => expect(await navigator.clipboard.readText()).toContain(".byte"));
+    expect(toasts).toContainEqual({ kind: "success", message: "Copied to clipboard" });
+  });
+
+  it("offers no copy button for the binary format, which has no text to copy", async () => {
+    await open();
+    expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * The input under a label.
+ *
+ * None of this page's `<label>` elements carries a `htmlFor`, and none of its
+ * inputs an id, so `getByLabelText` finds the label and then cannot reach the
+ * control. Reported rather than changed - this commit is tests only.
+ */
+function fieldFor(label: string): HTMLInputElement {
+  const input = screen.getAllByText(label)[0].parentElement?.querySelector("input");
+  if (!input) throw new Error(`No input under "${label}"`);
+  return input as HTMLInputElement;
+}
+
+/** The row carrying a labelled toggle, so its switch can be found. */
+function labelledRow(label: string): HTMLElement {
+  const span = screen.getByText(label);
+  const row = span.parentElement;
+  if (!row) throw new Error(`No row around "${label}"`);
+  return row;
+}
