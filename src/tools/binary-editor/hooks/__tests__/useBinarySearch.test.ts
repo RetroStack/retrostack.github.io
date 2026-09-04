@@ -300,4 +300,37 @@ describe("the stateless lookups", () => {
     expect(result.current.findNext(0)).toBeNull();
     expect(result.current.findPrevious(0)).toBeNull();
   });
+
+  /*
+   * Both lookups switch on `query.type` and rebuild the search options by hand,
+   * once per type per direction - six near-identical blocks. Only the hex ones
+   * are exercised above, so a typo in any of the other four (a dropped `wrap`,
+   * a `direction` copied from the block above) would be invisible.
+   */
+  it("searches text in both directions, passing the case flag through", async () => {
+    const { result } = mount();
+    // Lower case against upper-case bytes: matching at all is the assertion,
+    // because `caseSensitive` defaults to false and has to reach the searcher.
+    await run(result, "ab", "text");
+
+    expect(result.current.findNext(1)?.offset).toBe(8);
+    expect(result.current.findPrevious(7)?.offset).toBe(0);
+  });
+
+  it("finds nothing for text of the wrong case once the flag is set", async () => {
+    const { result } = mount();
+    act(() => result.current.toggleCaseSensitive());
+    await run(result, "ab", "text");
+
+    expect(result.current.findNext(0)).toBeNull();
+    expect(result.current.findPrevious(11)).toBeNull();
+  });
+
+  it("searches wildcards in both directions", async () => {
+    const { result } = mount();
+    await run(result, "41 ??", "wildcard");
+
+    expect(result.current.findNext(1)?.offset).toBe(8);
+    expect(result.current.findPrevious(7)?.offset).toBe(0);
+  });
 });
