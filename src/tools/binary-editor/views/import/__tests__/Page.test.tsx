@@ -1,0 +1,256 @@
+/**
+ * The import hub.
+ *
+ * The parsers are covered in `lib/import/__tests__`; what is under test here is
+ * the page around them - the format the user picks, the size cap this route
+ * used not to have, the preview and its editable name, and what reaches storage
+ * when the import is confirmed.
+ *
+ * Files are handed to the input with `fireEvent.change` rather than
+ * `userEvent.upload`, because `upload` honours the `accept` attribute and drops
+ * a rejected file before the handler ever runs - which is exactly the case the
+ * format-specific `accept` tests need to reach.
+ */
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/tools/binary-rom-editor/import",
+}));
+
+const toasts: { kind: string; message: string }[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
+    success: jest.fn(),
+    error: jest.fn(),
+    info: jest.fn(),
+    warning: jest.fn(),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+const saveDocument = jest.fn<Promise<void>, [BinaryDocument]>(async () => {});
+jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+  indexedDBDocumentStorage: { saveDocument: (doc: BinaryDocument) => saveDocument(doc) },
+}));
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
+import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
+import { Page } from "../Page";
+
+jest.setTimeout(30_000);
+
+beforeEach(() => {
+  toasts.length = 0;
+  push.mockReset();
+  saveDocument.mockReset().mockResolvedValue(undefined);
+});
+
+function open() {
+  render(
+    <ToolProvider config={binaryEditorConfig}>
+      <Page />
+    </ToolProvider>,
+  );
+  return userEvent.setup();
+}
+
+function fileInput(): HTMLInputElement {
+  return document.getElementById("file-input") as HTMLInputElement;
+}
+
+/** Hand a file to the input the way the browser would. */
+function choose(file: File) {
+  fireEvent.change(fileInput(), { target: { files: [file] } });
+}
+
+/** A file of a stated size without allocating its bytes. */
+function fileOfSize(name: string, size: number): File {
+  const file = new File([Buffer.from([0])], name);
+  Object.defineProperty(file, "size", { value: size });
+  return file;
+}
+
+/** Eight bytes of Intel HEX, plus the end-of-file record. */
+const INTEL_HEX = ":080000000102030405060708D4\n:00000001FF\n";
+
+describe("choosing a format", () => {
+  it("offers every import format, auto-detection first", () => {
+    open();
+    expect(screen.getByText("Auto-Detect")).toBeInTheDocument();
+    expect(screen.getByText("Intel HEX")).toBeInTheDocument();
+    expect(screen.getByText("Motorola S-Record")).toBeInTheDocument();
+    expect(screen.getByText("C/C++ Array")).toBeInTheDocument();
+    expect(screen.getByText("Assembly Data")).toBeInTheDocument();
+  });
+
+  it("accepts anything while auto-detecting", () => {
+    open();
+    // No `accept`: the point of auto-detection is that the user need not know.
+    expect(fileInput()).not.toHaveAttribute("accept");
+  });
+
+  it("narrows the file picker once a format is chosen", async () => {
+    const user = open();
+    await user.click(screen.getByText("Intel HEX"));
+    expect(fileInput().getAttribute("accept")).toContain(".hex");
+  });
+});
+
+describe("reading a file", () => {
+  it("refuses one over the maximum size, which this route used to allow", async () => {
+    open();
+    choose(fileOfSize("huge.bin", 20 * 1024 * 1024));
+
+    expect(await screen.findByText("File too large. Maximum size is 16 MB.")).toBeInTheDocument();
+    expect(screen.queryByText("Import Preview")).not.toBeInTheDocument();
+  });
+
+  it("previews a binary file with a name taken from the filename", async () => {
+    open();
+    choose(new File([Buffer.from(ramp(64))], "kernal.bin"));
+
+    expect(await screen.findByText("Import Preview")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Enter document name")).toHaveValue("kernal");
+  });
+
+  it("parses Intel HEX and reports the format it detected", async () => {
+    open();
+    choose(new File([INTEL_HEX], "rom.hex"));
+
+    await screen.findByText("Import Preview");
+    expect(screen.getByText(/intel-hex/i)).toBeInTheDocument();
+  });
+
+  it("explains a file it cannot parse in the chosen format", async () => {
+    const user = open();
+    await user.click(screen.getByText("Intel HEX"));
+
+    choose(new File(["this is not a hex file"], "rom.hex"));
+
+    await waitFor(() => expect(screen.queryByText("Import Preview")).not.toBeInTheDocument());
+    expect(screen.getByRole("main").textContent).toMatch(/record|hex|invalid/i);
+  });
+});
+
+describe("confirming the import", () => {
+  /** Pick a binary file and wait for the preview. */
+  async function preview() {
+    const user = open();
+    choose(new File([Buffer.from(ramp(64))], "kernal.bin"));
+    await screen.findByText("Import Preview");
+    return user;
+  }
+
+  it("saves the bytes that were parsed", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalled());
+    expect(Array.from(saveDocument.mock.calls[0][0].data)).toEqual(Array.from(ramp(64)));
+  });
+
+  it("uses the name the user edited, not the filename", async () => {
+    const user = await preview();
+    const field = screen.getByPlaceholderText("Enter document name");
+    await user.clear(field);
+    await user.type(field, "Kernal v2");
+
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalled());
+    expect(saveDocument.mock.calls[0][0].name).toBe("Kernal v2");
+  });
+
+  it("will not import under an empty name", async () => {
+    const user = await preview();
+    await user.clear(screen.getByPlaceholderText("Enter document name"));
+
+    expect(screen.getByRole("button", { name: "Import to Library" })).toBeDisabled();
+  });
+
+  it("tags a non-binary import with the format it came from", async () => {
+    const user = open();
+    choose(new File([INTEL_HEX], "rom.hex"));
+    await screen.findByText("Import Preview");
+
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalled());
+    expect(saveDocument.mock.calls[0][0].metadata.tags).toEqual(["imported-intel-hex"]);
+  });
+
+  it("leaves a raw binary untagged, because there is no format to record", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalled());
+    expect(saveDocument.mock.calls[0][0].metadata.tags).toBeUndefined();
+  });
+
+  it("confirms the import and offers both ways on", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    expect(await screen.findByText("Import Successful!")).toBeInTheDocument();
+    expect(toasts[0].kind).toBe("success");
+    expect(screen.getByRole("button", { name: "Import Another" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to Library" })).toBeInTheDocument();
+  });
+
+  it("returns to an empty form on Import Another", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+    await screen.findByText("Import Successful!");
+
+    await user.click(screen.getByRole("button", { name: "Import Another" }));
+
+    expect(screen.queryByText("Import Successful!")).not.toBeInTheDocument();
+    expect(screen.queryByText("Import Preview")).not.toBeInTheDocument();
+  });
+
+  it("goes to the library when asked", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+    await screen.findByText("Import Successful!");
+
+    await user.click(screen.getByRole("button", { name: "Go to Library" }));
+
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor");
+  });
+
+  it("swallows a save failure: no success screen, and no message either", async () => {
+    /*
+     * `handleImport`'s catch sets `error`, but the block that renders `error`
+     * lives inside `{!importResult && …}` - and `importResult` is still set at
+     * that point, so the message has nowhere to appear. The user clicks Import
+     * to Library, the button re-enables, and nothing else changes.
+     *
+     * Pinned as it stands; the first half of this assertion is the guard that
+     * matters, and the second is the defect. Reported, not fixed.
+     */
+    saveDocument.mockRejectedValue(new Error("database is closed"));
+    const user = await preview();
+
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Import to Library" })).toBeEnabled());
+    expect(screen.queryByText("Import Successful!")).not.toBeInTheDocument();
+    expect(screen.queryByText("database is closed")).not.toBeInTheDocument();
+  });
+
+  it("abandons the preview on Cancel", async () => {
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+
+    expect(screen.queryByText("Import Preview")).not.toBeInTheDocument();
+    expect(saveDocument).not.toHaveBeenCalled();
+  });
+});
