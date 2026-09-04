@@ -1,0 +1,370 @@
+/**
+ * The binary document library - the tool's front door.
+ *
+ * The seam here is deliberately low: only `lib/storage/storage` is replaced, so
+ * the real `useBinaryLibrary`, the real `lib/library/filters.ts`, the real
+ * `LibraryFilters` and the real `LibraryCard` all run. What is asserted is what
+ * a user sees - which documents are listed, what searching and filtering do to
+ * that list, and where each action sends them.
+ *
+ * The character editor's storage is mocked too. It is imported lazily by
+ * `useBinaryLibrary` to merge character ROMs into the list, and unmocked it
+ * pulls in a 3.85 MB fixture on every render.
+ */
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/tools/binary-rom-editor",
+}));
+
+const toasts: { kind: string; message: string }[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    success: (message: string) => toasts.push({ kind: "success", message }),
+    error: (message: string) => toasts.push({ kind: "error", message }),
+    warning: (message: string) => toasts.push({ kind: "warning", message }),
+    info: (message: string) => toasts.push({ kind: "info", message }),
+    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+// The lazy cross-tool import. `jest.mock` of a path outside this tool is a call
+// expression rather than an ImportDeclaration, so the tool's
+// `no-restricted-imports` rule does not apply to it.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => ({
+  characterStorage: {
+    getAll: async () => [],
+    getById: async () => null,
+    save: async () => {},
+  },
+}));
+
+let stored: SerializedBinaryDocument[] = [];
+const deleteDocument = jest.fn(async (id: string) => {
+  stored = stored.filter((d) => d.metadata.id !== id);
+});
+const toggleDocumentPinned = jest.fn(async () => {});
+const updateDocumentMetadata = jest.fn(async () => {});
+const renameDocument = jest.fn(async () => {});
+const saveDocument = jest.fn<Promise<void>, [unknown]>(async () => {});
+/** The storage layer decodes `binaryData` on the way out; so does this. */
+const loadDocument = jest.fn(async (id: string): Promise<BinaryDocument | null> => {
+  const serialized = stored.find((d) => d.metadata.id === id);
+  if (!serialized) return null;
+  return {
+    id: serialized.metadata.id,
+    name: serialized.metadata.name,
+    metadata: serialized.metadata,
+    data: new Uint8Array(Buffer.from(serialized.binaryData, "base64")),
+    regions: serialized.regions,
+    bookmarks: serialized.bookmarks,
+  };
+});
+jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+  indexedDBDocumentStorage: {
+    getAllSerializedDocuments: async () => stored,
+    loadDocument: (id: string) => loadDocument(id),
+    saveDocument: (doc: unknown) => saveDocument(doc),
+    deleteDocument: (id: string) => deleteDocument(id),
+    toggleDocumentPinned: () => toggleDocumentPinned(),
+    updateDocumentMetadata: () => updateDocumentMetadata(),
+    documentNameExists: async () => false,
+    renameDocument: () => renameDocument(),
+  },
+}));
+
+const setPendingFile = jest.fn();
+jest.mock("@/core/lib/rom/handoff", () => ({
+  setPendingFile: (data: string, name: string) => setPendingFile(data, name),
+}));
+
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
+import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { Page } from "../Page";
+
+/*
+ * Every test renders the whole library - the shared layout, the filter bar with
+ * its ten dropdowns, and a card per document. That is real work rather than a
+ * hang, and it goes past Jest's 5 s default under a full-repo run.
+ */
+jest.setTimeout(30_000);
+
+beforeAll(() => {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
+});
+
+beforeEach(() => {
+  stored = [];
+  toasts.length = 0;
+  push.mockReset();
+  setPendingFile.mockReset();
+  deleteDocument.mockClear();
+  localStorage.clear();
+});
+
+/** Render the library and wait for its first load to settle. */
+async function open() {
+  render(
+    <ToolProvider config={binaryEditorConfig}>
+      <Page />
+    </ToolProvider>,
+  );
+  await waitFor(() => expect(screen.getByText("Binary ROM Editor")).toBeInTheDocument());
+  return userEvent.setup();
+}
+
+/**
+ * Wait for the cards themselves, not just for a name.
+ *
+ * The library loads twice: once from storage, and again once the lazily
+ * imported character-ROM adapter lands. The filter bar reports the document
+ * count from the first pass while the grid is still drawing placeholders, so a
+ * bare `findByText` on a document name can resolve against a node that the
+ * second pass then replaces. Waiting for a card's own menu button is the first
+ * moment a card is really there.
+ */
+async function findCards(count: number): Promise<HTMLElement[]> {
+  return screen.findAllByRole("button", { name: "Document actions" }, { timeout: 10_000 }).then(async (menus) => {
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Document actions" })).toHaveLength(count));
+    return menus;
+  });
+}
+
+/** The card element carrying `name`, so an action hits the card it names. */
+function cardFor(name: string): HTMLElement {
+  const heading = screen.getByText(name);
+  const card = heading.closest(".card-retro");
+  if (!card) throw new Error(`No card found around "${name}"`);
+  return card as HTMLElement;
+}
+
+/** The overflow menu on the card named `name`, opened. */
+async function openCardMenu(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(within(cardFor(name)).getByRole("button", { name: "Document actions" }));
+}
+
+/** A file of a stated size without allocating its bytes. */
+function fileOfSize(name: string, size: number): File {
+  const file = new File([Buffer.from([0])], name);
+  Object.defineProperty(file, "size", { value: size });
+  return file;
+}
+
+describe("with an empty library", () => {
+  it("invites the user to open a file", async () => {
+    await open();
+    expect(await screen.findByText("Open a ROM file to get started")).toBeInTheDocument();
+  });
+
+  it("does not draw the filter bar with nothing to filter", async () => {
+    await open();
+    await screen.findByText("Open a ROM file to get started");
+    expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
+  });
+
+  it("sends Create Empty to the add page", async () => {
+    const user = await open();
+    await user.click(await screen.findByRole("button", { name: /create empty/i }));
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/add");
+  });
+});
+
+describe("listing documents", () => {
+  beforeEach(() => {
+    stored = [
+      createSerializedDocument("Kernal", { manufacturer: "Commodore", tags: ["kernal"] }),
+      createSerializedDocument("Basic", { manufacturer: "Microsoft", tags: ["basic"] }),
+    ];
+  });
+
+  it("lists every document in the library", async () => {
+    await open();
+    await findCards(2);
+    expect(screen.getByText("Kernal")).toBeInTheDocument();
+    expect(screen.getByText("Basic")).toBeInTheDocument();
+  });
+
+  it("replaces the drop zone with the filter bar", async () => {
+    await open();
+    await findCards(2);
+    expect(screen.queryByText("Open a ROM file to get started")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
+  });
+
+  it("narrows the list as the user searches", async () => {
+    const user = await open();
+    await findCards(2);
+
+    await user.type(screen.getByPlaceholderText(/search/i), "kern");
+
+    await waitFor(() => expect(screen.queryByText("Basic")).not.toBeInTheDocument());
+    expect(screen.getByText("Kernal")).toBeInTheDocument();
+  });
+
+  it("explains a search that matches nothing, and says how many are hidden", async () => {
+    const user = await open();
+    await findCards(2);
+
+    await user.type(screen.getByPlaceholderText(/search/i), "nothing matches this");
+
+    // The grid is told not to draw its own empty card and the page's empty
+    // state only renders for an empty *library*, so without this branch the
+    // user got a blank region under a filter bar still reporting two documents.
+    expect(await screen.findByText("No documents match your filters.")).toBeInTheDocument();
+    expect(screen.getByText("2 documents in the library.")).toBeInTheDocument();
+  });
+
+  it("counts a single hidden document in the singular", async () => {
+    stored = [createSerializedDocument("Kernal")];
+    const user = await open();
+    await findCards(1);
+
+    await user.type(screen.getByPlaceholderText(/search/i), "zzz");
+
+    expect(await screen.findByText("1 document in the library.")).toBeInTheDocument();
+  });
+
+  it("opens a document in the editor by id", async () => {
+    const user = await open();
+    await findCards(2);
+
+    // The card's quick action, not its title: the title is only clickable in
+    // selection mode, where it toggles the tick rather than opening anything.
+    // Scoped to the named card, because the default sort is by file name and
+    // puts Basic first.
+    await user.click(within(cardFor("Kernal")).getByRole("button", { name: "Edit" }));
+
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit?id=kernal");
+  });
+
+  it("duplicates a document under a copied name and opens the copy", async () => {
+    const user = await open();
+    await findCards(2);
+
+    await openCardMenu(user, "Kernal");
+    await user.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalled());
+    const saved = saveDocument.mock.calls[0][0] as { metadata: { id: string; name: string } };
+    expect(saved.metadata.name).toBe("Kernal (Copy)");
+    // `saveAs` mints a fresh identity rather than overwriting the original.
+    expect(saved.metadata.id).not.toBe("kernal");
+    expect(toasts).toContainEqual({ kind: "success", message: "Document duplicated" });
+  });
+
+  it("sends Export to the export page for that document", async () => {
+    const user = await open();
+    await findCards(2);
+
+    await openCardMenu(user, "Kernal");
+    await user.click(await screen.findByRole("menuitem", { name: "Export" }));
+
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=kernal");
+  });
+});
+
+describe("deleting a document", () => {
+  beforeEach(() => {
+    stored = [createSerializedDocument("Kernal")];
+  });
+
+  it("asks first, and does nothing when the confirmation is dismissed", async () => {
+    const user = await open();
+    await findCards(1);
+
+    await openCardMenu(user, "Kernal");
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: /cancel/i }));
+
+    expect(deleteDocument).not.toHaveBeenCalled();
+    expect(toasts).toHaveLength(0);
+  });
+
+  it("deletes on confirmation and says so", async () => {
+    const user = await open();
+    await findCards(1);
+
+    await openCardMenu(user, "Kernal");
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    // The menu entry is a `menuitem`; the confirmation's is a `button`, so this
+    // cannot pick the one that opened the dialog.
+    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+
+    await waitFor(() => expect(deleteDocument).toHaveBeenCalledWith("kernal"));
+    expect(toasts.some((t) => t.kind === "success")).toBe(true);
+  });
+});
+
+describe("opening a file from disk", () => {
+  it("refuses a file over the maximum size, naming the limit", async () => {
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, fileOfSize("huge.bin", 17 * 1024 * 1024));
+
+    await waitFor(() => expect(toasts[0]?.message).toBe("File too large. Maximum size is 16 MB."));
+    expect(setPendingFile).not.toHaveBeenCalled();
+  });
+
+  it("stages an accepted file and navigates to the editor", async () => {
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, new File([Buffer.from(ramp(16))], "rom.bin"));
+
+    await waitFor(() => expect(setPendingFile).toHaveBeenCalled());
+    expect(setPendingFile.mock.calls[0][1]).toBe("rom.bin");
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit");
+  });
+
+  it("tells the user about the session limit when the handoff will not fit", async () => {
+    /*
+     * The two limits disagree, and this is the one test that shows it. The page
+     * validates against MAX_FILE_SIZE - the "Maximum file size: 16 MB" it
+     * prints on its own drop zone - but the handoff goes through
+     * sessionStorage, whose real quota is far lower. Nothing checks
+     * SESSION_TRANSFER_LIMIT up front, so a 4 MB ROM passes the stated limit
+     * and then fails on the write, and the 3 MB figure appears only here.
+     *
+     * jsdom's sessionStorage has no quota, so the DOMException is thrown from
+     * the seam rather than provoked by volume.
+     */
+    setPendingFile.mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, new File([Buffer.from(ramp(16))], "rom.bin"));
+
+    await waitFor(() =>
+      expect(toasts[0]?.message).toBe("This ROM is too large to open this way. Try a file under 3 MB."),
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a generic message for a failure that is not the quota", async () => {
+    setPendingFile.mockImplementation(() => {
+      throw new Error("nope");
+    });
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, new File([Buffer.from(ramp(16))], "rom.bin"));
+
+    await waitFor(() => expect(toasts[0]?.message).toBe("Failed to read file. Please try again."));
+  });
+});

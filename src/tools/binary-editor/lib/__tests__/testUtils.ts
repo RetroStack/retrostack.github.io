@@ -7,6 +7,7 @@
 
 import type { BinarySnapshot, IBinarySnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
 import { MAX_SNAPSHOTS_PER_DOCUMENT } from "@/tools/binary-editor/lib/storage/keys";
+import type { BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
 /**
  * Create an in-memory snapshot storage that enforces the per-document limit
@@ -70,5 +71,47 @@ export function createMockSnapshotStorage(): IBinarySnapshotStorage {
     renameSnapshot,
     getSnapshotCount,
     isAtSnapshotCapacity,
+  };
+}
+
+/**
+ * A ramp of `length` bytes, starting at `start` and wrapping at 256.
+ *
+ * Every byte differs from its neighbours, so an off-by-one in an offset, a
+ * stride or an endianness shows up as a wrong value rather than as a
+ * coincidentally-equal one.
+ */
+export function ramp(length: number, start = 0): Uint8Array {
+  const bytes = new Uint8Array(length);
+  for (let i = 0; i < length; i += 1) bytes[i] = (start + i) % 256;
+  return bytes;
+}
+
+/**
+ * A serialized document as the storage layer hands one back.
+ *
+ * The library lists *serialized* documents and each card decodes `binaryData`
+ * to draw its hex preview, so a document built with raw bytes makes the card
+ * throw on render.
+ */
+export function createSerializedDocument(
+  name: string,
+  overrides: Partial<BinaryDocumentMetadata> = {},
+  bytes: Uint8Array = ramp(64),
+): SerializedBinaryDocument {
+  return {
+    metadata: {
+      id: overrides.id ?? name.toLowerCase().replace(/\s+/g, "-"),
+      name,
+      fileName: `${name}.bin`,
+      fileSize: bytes.length,
+      origin: "uploaded",
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+      ...overrides,
+    },
+    binaryData: Buffer.from(bytes).toString("base64"),
+    regions: [],
+    bookmarks: [],
   };
 }
