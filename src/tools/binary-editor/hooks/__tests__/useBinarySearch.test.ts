@@ -1,0 +1,303 @@
+/**
+ * The binary editor's search state.
+ *
+ * The matching itself is pure and already covered
+ * (`lib/search/__tests__/{hexSearch,textSearch,wildcard}.test.ts`); what lives
+ * here is everything around it — the query, the deferred run, the match cursor
+ * and its wrap behaviour, and the two stateless lookups the grid uses.
+ *
+ * `search()` defers its work through `setTimeout(…, 0)` so the UI can paint
+ * first, which means its `setState` calls land outside the synchronous act
+ * scope. Every assertion on results therefore goes through `waitFor` on real
+ * timers rather than a bare read after the call.
+ */
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { useBinarySearch } from "../useBinarySearch";
+import type { SearchMatch, SearchResults } from "@/tools/binary-editor/lib/types";
+
+/** "AB" appears at 0 and 8; "CD" only at 4. */
+const DATA = new Uint8Array([
+  0x41, 0x42, 0x00, 0x00, 0x43, 0x44, 0x00, 0x00, 0x41, 0x42, 0x00, 0x00,
+]);
+
+function mount(data: Uint8Array = DATA, options: Partial<Parameters<typeof useBinarySearch>[0]> = {}) {
+  return renderHook((props: { data: Uint8Array }) => useBinarySearch({ data: props.data, ...options }), {
+    initialProps: { data },
+  });
+}
+
+/** Set a pattern and run the search, settling the deferred work. */
+async function run(
+  result: { current: ReturnType<typeof useBinarySearch> },
+  pattern: string,
+  type: "hex" | "text" | "wildcard" = "hex",
+) {
+  act(() => {
+    result.current.setType(type);
+    result.current.setPattern(pattern);
+  });
+  act(() => {
+    result.current.search();
+  });
+  await waitFor(() => expect(result.current.isSearching).toBe(false));
+}
+
+describe("the query", () => {
+  it("starts on an empty hex pattern that wraps", () => {
+    const { result } = mount();
+    expect(result.current.query).toMatchObject({
+      type: "hex",
+      pattern: "",
+      wrap: true,
+      caseSensitive: false,
+      wholeWord: false,
+    });
+  });
+
+  it("treats an empty pattern as invalid", () => {
+    const { result } = mount();
+    expect(result.current.isValidPattern).toBe(false);
+    act(() => result.current.setPattern("   "));
+    expect(result.current.isValidPattern).toBe(false);
+  });
+
+  it.each([
+    ["hex", "41 42", true],
+    ["hex", "ZZ", false],
+    ["text", "AB", true],
+    ["wildcard", "41 ??", true],
+  ] as const)("validates a %s pattern %s as %s", (type, pattern, valid) => {
+    const { result } = mount();
+    act(() => {
+      result.current.setType(type);
+      result.current.setPattern(pattern);
+    });
+    expect(result.current.isValidPattern).toBe(valid);
+  });
+
+  it("merges a partial update rather than replacing the query", () => {
+    const { result } = mount();
+    act(() => result.current.setQuery({ pattern: "41" }));
+    expect(result.current.query).toMatchObject({ pattern: "41", type: "hex", wrap: true });
+  });
+
+  it("toggles case sensitivity and whole-word", () => {
+    const { result } = mount();
+    act(() => result.current.toggleCaseSensitive());
+    expect(result.current.query.caseSensitive).toBe(true);
+    act(() => result.current.toggleWholeWord());
+    expect(result.current.query.wholeWord).toBe(true);
+    act(() => result.current.toggleCaseSensitive());
+    expect(result.current.query.caseSensitive).toBe(false);
+  });
+});
+
+describe("running a search", () => {
+  it("finds every occurrence of a hex pattern", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    expect(result.current.matchCount).toBe(2);
+    expect(result.current.results?.matches.map((m: SearchMatch) => m.offset)).toEqual([0, 8]);
+  });
+
+  it("selects the first match", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    expect(result.current.currentIndex).toBe(0);
+    expect(result.current.currentMatch?.offset).toBe(0);
+  });
+
+  it("finds text", async () => {
+    const { result } = mount();
+    await run(result, "CD", "text");
+
+    expect(result.current.matchCount).toBe(1);
+    expect(result.current.currentMatch?.offset).toBe(4);
+  });
+
+  it("finds a wildcard pattern", async () => {
+    const { result } = mount();
+    await run(result, "41 ??", "wildcard");
+
+    expect(result.current.matchCount).toBe(2);
+  });
+
+  it("reports no matches without failing", async () => {
+    const { result } = mount();
+    await run(result, "99 99");
+
+    expect(result.current.matchCount).toBe(0);
+    expect(result.current.currentIndex).toBe(-1);
+    expect(result.current.currentMatch).toBeNull();
+  });
+
+  it("clears the results for an invalid pattern instead of searching", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+    expect(result.current.matchCount).toBe(2);
+
+    act(() => result.current.setPattern("ZZ"));
+    act(() => result.current.search());
+
+    expect(result.current.results).toBeNull();
+    expect(result.current.currentIndex).toBe(-1);
+  });
+
+  it("caps the results at maxResults", async () => {
+    const { result } = mount(new Uint8Array(64).fill(0), { maxResults: 3 });
+    await run(result, "00");
+
+    expect(result.current.matchCount).toBe(3);
+  });
+
+  it("announces completion with the results", async () => {
+    const onSearchComplete = jest.fn();
+    const { result } = mount(DATA, { onSearchComplete });
+    await run(result, "41 42");
+
+    await waitFor(() => expect(onSearchComplete).toHaveBeenCalledTimes(1));
+    expect((onSearchComplete.mock.calls[0][0] as SearchResults).matches).toHaveLength(2);
+  });
+
+  it("searches the data it has now, not the data it started with", async () => {
+    // `dataRef` exists because the search body runs a tick later; a document
+    // edited in between must not be searched in its previous state.
+    const { result, rerender } = mount(DATA);
+    rerender({ data: new Uint8Array([0x41, 0x42]) });
+    await run(result, "41 42");
+
+    expect(result.current.matchCount).toBe(1);
+  });
+
+  it("clears back to the default query", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    act(() => result.current.clear());
+
+    expect(result.current.results).toBeNull();
+    expect(result.current.currentIndex).toBe(-1);
+    expect(result.current.query.pattern).toBe("");
+  });
+});
+
+describe("moving between matches", () => {
+  it("steps forward and back", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    act(() => result.current.nextMatch());
+    expect(result.current.currentIndex).toBe(1);
+    act(() => result.current.previousMatch());
+    expect(result.current.currentIndex).toBe(0);
+  });
+
+  it("wraps past the last match and before the first", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    act(() => result.current.nextMatch());
+    act(() => result.current.nextMatch());
+    expect(result.current.currentIndex).toBe(0);
+
+    act(() => result.current.previousMatch());
+    expect(result.current.currentIndex).toBe(1);
+  });
+
+  it("stops at the ends when wrapping is off", async () => {
+    // The branch a test that only ever uses the default would miss entirely.
+    const { result } = mount();
+    act(() => result.current.setQuery({ wrap: false }));
+    await run(result, "41 42");
+
+    act(() => result.current.nextMatch());
+    act(() => result.current.nextMatch());
+    expect(result.current.currentIndex).toBe(1);
+
+    act(() => result.current.previousMatch());
+    act(() => result.current.previousMatch());
+    expect(result.current.currentIndex).toBe(0);
+  });
+
+  it("announces each move", async () => {
+    const onNavigateToMatch = jest.fn();
+    const { result } = mount(DATA, { onNavigateToMatch });
+    await run(result, "41 42");
+    onNavigateToMatch.mockClear();
+
+    act(() => result.current.nextMatch());
+
+    expect(onNavigateToMatch).toHaveBeenCalledWith(expect.objectContaining({ offset: 8 }), 1);
+  });
+
+  it("jumps to a match by index and ignores one out of range", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    act(() => result.current.goToMatch(1));
+    expect(result.current.currentIndex).toBe(1);
+
+    act(() => result.current.goToMatch(99));
+    expect(result.current.currentIndex).toBe(1);
+    act(() => result.current.goToMatch(-1));
+    expect(result.current.currentIndex).toBe(1);
+  });
+
+  it("does nothing without results", () => {
+    const { result } = mount();
+    act(() => {
+      result.current.nextMatch();
+      result.current.previousMatch();
+    });
+    expect(result.current.currentIndex).toBe(-1);
+  });
+});
+
+describe("the stateless lookups", () => {
+  it("finds the next match after an offset without moving the cursor", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    const match = result.current.findNext(1);
+
+    expect(match?.offset).toBe(8);
+    expect(result.current.currentIndex).toBe(0);
+  });
+
+  it("searches backward from an offset, inclusive of it", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    // 8 is itself a match, and the backward search starts there rather than
+    // below it.
+    expect(result.current.findPrevious(8)?.offset).toBe(8);
+    expect(result.current.findPrevious(7)?.offset).toBe(0);
+  });
+
+  it("wraps past the ends, because the query wraps", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    // Both lookups pass `query.wrap` through, which defaults to true — so past
+    // the end is the beginning, not nothing.
+    expect(result.current.findNext(100)?.offset).toBe(0);
+    // Backward from 0 finds 0 itself, the same inclusivity as above.
+    expect(result.current.findPrevious(0)?.offset).toBe(0);
+  });
+
+  it("returns null past the ends when the query does not wrap", async () => {
+    const { result } = mount();
+    act(() => result.current.setQuery({ wrap: false }));
+    await run(result, "41 42");
+
+    expect(result.current.findNext(100)).toBeNull();
+  });
+
+  it("returns null with no results at all", () => {
+    const { result } = mount();
+    expect(result.current.findNext(0)).toBeNull();
+    expect(result.current.findPrevious(0)).toBeNull();
+  });
+});
