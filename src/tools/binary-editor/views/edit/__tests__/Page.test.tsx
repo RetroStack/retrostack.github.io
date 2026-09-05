@@ -214,8 +214,14 @@ describe("save as", () => {
     await screen.findByPlaceholderText("Enter document name");
   }
 
+  /*
+   * Scoped to the dialog that holds the name box rather than to "the dialog":
+   * the first-visit Tips and Tricks overlay is also a `role="dialog"`, and
+   * whether it has appeared by this point depends on timing — which made this
+   * ambiguous only under whole-repo load.
+   */
   async function confirmWith(name: string): Promise<void> {
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByPlaceholderText("Enter document name").closest('[role="dialog"]') as HTMLElement;
     fireEvent.change(within(dialog).getByPlaceholderText("Enter document name"), {
       target: { value: name },
     });
