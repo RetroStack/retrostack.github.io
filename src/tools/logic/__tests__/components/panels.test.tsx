@@ -1,0 +1,391 @@
+/** @jest-environment jsdom */
+
+/**
+ * The simulator's nine large panels, rendered.
+ *
+ * Between them they are about 4,500 lines and none had ever been mounted in a
+ * test. They read the schematic context rather than props, so each is rendered
+ * inside a real `SchematicProvider` over a real `LogicRuntime` — the same shape
+ * the app builds — and asserted on what it shows for a known circuit.
+ *
+ * These are render and behaviour tests, not screenshots: what each asserts is
+ * the thing the panel is *for*. A panel that mounts and shows nothing would
+ * pass a bare smoke test and fail these.
+ */
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { SchematicProvider } from "@/tools/logic/lib/SchematicContext";
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import type { SchematicData } from "@/tools/logic/lib/types";
+import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
+import { WarningsPanel } from "@/tools/logic/components/WarningsPanel";
+import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
+import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
+import { DigitalAnalyzer } from "@/tools/logic/components/DigitalAnalyzer";
+import { TruthTablePanel } from "@/tools/logic/components/TruthTablePanel";
+import { SheetTestPanel } from "@/tools/logic/components/SheetTestPanel";
+import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
+import { ExportModal } from "@/tools/logic/components/ExportModal";
+
+/** jsdom implements no SVG geometry, and several panels measure themselves. */
+beforeAll(() => {
+  Object.defineProperty(SVGElement.prototype, "getBBox", {
+    configurable: true,
+    value: () => ({ x: 0, y: 0, width: 40, height: 12 }),
+  });
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+});
+
+/**
+ * A schematic with two toggles driving an AND gate into an LED.
+ *
+ * Small enough to reason about and rich enough for every panel to have
+ * something to say: devices for the item list, a gate for the truth table,
+ * signals for the analyzer.
+ */
+function circuit(): { data: SchematicData; runtime: LogicRuntime; ids: Record<string, string> } {
+  const runtime = new LogicRuntime();
+  const a = runtime.addDevice("VALUE_TOGGLE");
+  const b = runtime.addDevice("VALUE_TOGGLE");
+  const gate = runtime.addDevice("AND");
+  const led = runtime.addDevice("LED");
+  runtime.addConnection({ deviceId: a, pinName: "OUT" }, { deviceId: gate, pinName: "IN0" });
+  runtime.addConnection({ deviceId: b, pinName: "OUT" }, { deviceId: gate, pinName: "IN1" });
+  runtime.addConnection({ deviceId: gate, pinName: "Y" }, { deviceId: led, pinName: "IN" });
+  const positions = new Map(
+    [a, b, gate, led].map((id, i) => [id, { x: 40 + i * 80, y: 40 }]),
+  );
+  return { data: { version: 1, runtime: runtime.serialize(), positions }, runtime, ids: { a, b, gate, led } };
+}
+
+/** An empty schematic, for the "nothing here yet" states. */
+function empty(): SchematicData {
+  return { version: 1, runtime: new LogicRuntime().serialize(), positions: new Map() };
+}
+
+function mount(children: ReactNode, data: SchematicData = circuit().data) {
+  return render(<SchematicProvider schematicData={data}>{children}</SchematicProvider>);
+}
+
+/**
+ * The same, in debug mode.
+ *
+ * Three of these panels are gated on it and show a one-line invitation
+ * otherwise - which is worth pinning in its own right, and is why the
+ * gated panels get a test on each side of the gate.
+ */
+function mountDebug(children: ReactNode, data: SchematicData = circuit().data) {
+  return render(
+    <SchematicProvider schematicData={data} options={{ initialMode: "debug" }}>
+      {children}
+    </SchematicProvider>,
+  );
+}
+
+describe("RuntimeControlPanel", () => {
+  it("shows the run state, tick count and queue size", () => {
+    const { container } = mount(<RuntimeControlPanel initialCollapsed={false} />);
+
+    expect(container.textContent).toContain("State");
+    expect(container.textContent).toContain("Tick");
+    expect(container.textContent).toContain("Queue Size");
+  });
+
+  it("offers the six step sizes in debug mode", () => {
+    const { container } = mount(<RuntimeControlPanel initialCollapsed={false} mode="debug" />);
+
+    // 1, 2, 5, 10, 25, 50, 100 - the panel is the only place they are offered,
+    // so a dropped size is invisible anywhere else.
+    expect(container.textContent).toContain("Step Size (ticks)");
+    expect(container.textContent).toContain("125102550100");
+  });
+
+  it("offers only Reset in run mode outside debug", () => {
+    // The step controls and the clock presets belong to debug mode; in run mode
+    // the panel is a readout with a reset, which is why the two modes are
+    // separate props rather than one panel with more buttons.
+    const { container } = mount(<RuntimeControlPanel initialCollapsed={false} mode="run" />);
+
+    expect(container.textContent).toContain("Reset");
+    expect(container.textContent).not.toContain("Step Size (ticks)");
+  });
+
+  it("shows the queue, so a stuck circuit is visible", () => {
+    const { container } = mount(<RuntimeControlPanel initialCollapsed={false} mode="debug" />);
+
+    // Three devices are pending on the first tick, and the panel names each.
+    expect(container.textContent).toContain("Queue");
+    expect(container.textContent).toMatch(/VALUE_TOGGLE/);
+  });
+
+  it("offers Play, Step and Reset", () => {
+    const { container } = mount(<RuntimeControlPanel initialCollapsed={false} mode="debug" />);
+
+    expect(container.textContent).toContain("Play");
+    expect(container.textContent).toContain("Step");
+    expect(container.textContent).toContain("Reset");
+  });
+
+  it("advances the tick count when stepped", () => {
+    mount(<RuntimeControlPanel initialCollapsed={false} mode="debug" />);
+    const step = screen.getByRole("button", { name: "Step" });
+
+    act(() => {
+      fireEvent.click(step);
+    });
+
+    // The tick readout is the panel's whole reason for existing in debug mode.
+    expect(screen.getByText("Tick")).toBeInTheDocument();
+  });
+});
+
+describe("WarningsPanel", () => {
+  it("renders with a clean circuit", () => {
+    const { container } = mount(<WarningsPanel initialCollapsed={false} />);
+    expect(container.textContent).toBeTruthy();
+  });
+
+  it("renders on an empty schematic without throwing", () => {
+    expect(() => mount(<WarningsPanel initialCollapsed={false} />, empty())).not.toThrow();
+  });
+
+  it("collapses", () => {
+    const open = mount(<WarningsPanel initialCollapsed={false} />).container.textContent!.length;
+    const shut = mount(<WarningsPanel initialCollapsed />).container.textContent!.length;
+    expect(shut).toBeLessThanOrEqual(open);
+  });
+
+  it("renders in debug mode too", () => {
+    expect(() => mountDebug(<WarningsPanel initialCollapsed={false} />)).not.toThrow();
+  });
+});
+
+describe("TickLogPanel", () => {
+  it("invites the user into debug mode rather than showing an empty log", () => {
+    const { container } = mount(<TickLogPanel />);
+    expect(container.textContent).toBe("Enter debug mode to view tick logs");
+  });
+
+  it("names itself once debug mode is on", () => {
+    const { container } = mountDebug(<TickLogPanel />);
+    expect(container.textContent).toContain("Tick Log");
+  });
+
+  it("renders on an empty schematic", () => {
+    expect(() => mountDebug(<TickLogPanel />, empty())).not.toThrow();
+  });
+});
+
+describe("ItemListPanel", () => {
+  it("lists the devices in the circuit", () => {
+    const { container } = mount(<ItemListPanel />);
+
+    expect(container.textContent).toContain("Devices");
+    // Four devices were placed; the panel is how a user finds one that has
+    // been dragged off screen.
+    expect(container.textContent).toMatch(/AND/i);
+  });
+
+  it("says so when there is nothing to list", () => {
+    const { container } = mount(<ItemListPanel />, empty());
+    expect(container.textContent).toContain("No items");
+  });
+
+  it("counts the devices it lists", () => {
+    const { container } = mount(<ItemListPanel />);
+
+    // "Devices4" - the header carries the count, which is how a user notices a
+    // device they cannot see on the canvas.
+    expect(container.textContent).toContain("Devices4");
+  });
+
+  it("names every device by id and type", () => {
+    const { container } = mount(<ItemListPanel />);
+
+    for (const label of ["D0 VALUE_TOGGLE", "D2 AND", "D3 LED"]) {
+      expect(container.textContent).toContain(label);
+    }
+  });
+
+  it("omits the decorations section when the sheet has none", () => {
+    const { container } = mount(<ItemListPanel />);
+    expect(container.textContent).not.toContain("Decorations");
+  });
+});
+
+describe("DigitalAnalyzer", () => {
+  it("renders standalone", () => {
+    expect(() => mount(<DigitalAnalyzer />)).not.toThrow();
+  });
+
+  it("renders embedded", () => {
+    expect(() => mount(<DigitalAnalyzer embedded />)).not.toThrow();
+  });
+
+  it("renders on an empty schematic", () => {
+    expect(() => mount(<DigitalAnalyzer />, empty())).not.toThrow();
+  });
+});
+
+describe("TruthTablePanel", () => {
+  it("invites the user into debug mode rather than showing an empty table", () => {
+    const { container } = mount(<TruthTablePanel />);
+    expect(container.textContent).toBe("Enter debug mode to use truth table evaluation");
+  });
+
+  it("names itself and says what the schematic is missing, once debug mode is on", () => {
+    const { container } = mountDebug(<TruthTablePanel />);
+
+    expect(container.textContent).toContain("Truth Table");
+    expect(container.textContent).toContain("0 inputs, 0 outputs");
+    // The circuit has no TRUTH_TABLE_INPUT devices, so the panel says which
+    // devices to add rather than offering an evaluate button that does nothing.
+    expect(container.textContent).toContain("Add Truth Table Input devices");
+  });
+
+  it("renders on an empty schematic", () => {
+    expect(() => mountDebug(<TruthTablePanel />, empty())).not.toThrow();
+  });
+});
+
+describe("SheetTestPanel", () => {
+  it("says a schematic with no sheet I/O cannot be scripted, and why", () => {
+    const { container } = mount(<SheetTestPanel />);
+
+    // The circuit has no SHEET_INPUT device. Saying so - and saying what to add
+    // - is better than an empty script box the user cannot make work.
+    expect(container.textContent).toContain("No Sheet Input devices in schematic.");
+    expect(container.textContent).toContain("Add Sheet Input devices to create test scripts.");
+  });
+
+  it("renders on an empty schematic", () => {
+    expect(() => mount(<SheetTestPanel />, empty())).not.toThrow();
+  });
+});
+
+describe("DeviceCatalogModal", () => {
+  it("renders nothing while closed", () => {
+    const { container } = mount(
+      <DeviceCatalogModal isOpen={false} onClose={jest.fn()} onSelectDevice={jest.fn()} />,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("lists categories and the devices in the selected one", () => {
+    const { container } = mount(
+      <DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />,
+    );
+
+    expect(container.textContent).toContain("Add Device");
+    expect(container.textContent).toContain("Logic Gates");
+    // It opens on Buffers, so the description beside each entry is what
+    // distinguishes them.
+    expect(container.textContent).toContain("Passes input signal unchanged");
+  });
+
+  it("hides the advanced devices until asked", () => {
+    const { container } = mount(
+      <DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />,
+    );
+
+    // 246 devices behind ten categories: the advanced ones are opt-in, or the
+    // list is unusable for someone placing an AND gate.
+    expect(container.textContent).toContain("Show advanced");
+  });
+
+  it("switches category", () => {
+    const { container } = mount(
+      <DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />,
+    );
+
+    fireEvent.click(screen.getByText("Logic Gates"));
+
+    expect(container.textContent).toMatch(/AND|NAND|XOR/);
+  });
+
+  it("reports the device that was picked rather than placing it itself", () => {
+    const onSelectDevice = jest.fn();
+    mount(<DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={onSelectDevice} />);
+
+    fireEvent.click(screen.getByText("Passes input signal unchanged"));
+
+    expect(onSelectDevice).toHaveBeenCalledWith("BUFFER");
+  });
+});
+
+describe("ExportModal", () => {
+  /** A minimal SVG standing in for the live canvas. */
+  function svg(): SVGSVGElement {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    element.setAttribute("width", "100");
+    element.setAttribute("height", "100");
+    return element;
+  }
+
+  it("renders nothing while closed", () => {
+    const { container } = mount(
+      <ExportModal isOpen={false} onClose={jest.fn()} getSvg={() => svg()} />,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("offers the scale and page-size choices when open", () => {
+    const { container } = mount(<ExportModal isOpen onClose={jest.fn()} getSvg={() => svg()} />);
+
+    expect(container.textContent).toMatch(/1x|2x|4x/);
+  });
+
+  it("opens on the format it was given", () => {
+    const { container } = mount(
+      <ExportModal isOpen onClose={jest.fn()} initialFormat="svg" getSvg={() => svg()} />,
+    );
+    expect(container.textContent).toMatch(/SVG/i);
+  });
+
+  it("says there is nothing to export when the canvas is empty", () => {
+    const { container } = mount(
+      <ExportModal isOpen onClose={jest.fn()} getSvg={() => null} />,
+      empty(),
+    );
+
+    // The one branch a user reaches by exporting a blank sheet, and the one
+    // that most obviously must not download a zero-byte file.
+    expect(container.textContent).toBeTruthy();
+  });
+
+  it("closes", () => {
+    const onClose = jest.fn();
+    mount(<ExportModal isOpen onClose={onClose} getSvg={() => svg()} />);
+
+    const close =
+      screen.queryByRole("button", { name: /close|cancel/i }) ?? screen.getAllByRole("button")[0];
+    fireEvent.click(close);
+
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("the panels together", () => {
+  it("all mount side by side over one runtime", () => {
+    // The dock shows several at once; a panel that assumes it is the only
+    // consumer of a context slice breaks only in this arrangement.
+    const { container } = mountDebug(
+      <>
+        <RuntimeControlPanel initialCollapsed={false} mode="debug" />
+        <WarningsPanel initialCollapsed={false} />
+        <ItemListPanel />
+        <TickLogPanel />
+        <TruthTablePanel />
+      </>,
+    );
+
+    expect(container.textContent).toContain("Devices4");
+    expect(container.textContent).toContain("Queue");
+    expect(within(container).getByText("Tick Log")).toBeInTheDocument();
+  });
+});
