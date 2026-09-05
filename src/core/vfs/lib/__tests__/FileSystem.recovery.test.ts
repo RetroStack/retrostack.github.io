@@ -12,6 +12,7 @@ import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { FileSystem } from "../FileSystem";
 import { MemoryBackend } from "../MemoryBackend";
 import { VfsJournal } from "../journal";
+import { VFS_JOURNAL_MAX_ENTRY_BYTES } from "../keys";
 import type { VfsPayload } from "../types";
 
 const text = (value: string): VfsPayload => ({ encoding: "text", data: value });
@@ -126,6 +127,91 @@ describe("recovering an interrupted session", () => {
 
     expect(next.exists("/gone.chr")).toBe(false);
     expect((await backend.load()).some((entry) => entry.id === record.id)).toBe(false);
+  });
+
+  it("replays a write that was never even attempted, as a killed tab would leave it", async () => {
+    // Not a failed commit: a `writeFileSync` from a pagehide handler whose
+    // flush never ran at all, which is the case the journal exists for.
+    const first = await session();
+    first.writeFileSync("/main.asm", text("ORG $8000"), { typeId: "assembly" });
+
+    // The process ends here — no flush, so nothing reached the backend.
+    expect((await backend.load()).some((record) => record.name === "main.asm")).toBe(false);
+
+    const next = await session();
+
+    expect((await next.readFile("/main.asm")).payload.data).toBe("ORG $8000");
+  });
+
+  describe("the journal's size ceiling", () => {
+    /** A payload that serialises past the per-entry limit once base64'd. */
+    function oversized(): VfsPayload {
+      return { encoding: "bytes", data: new Uint8Array(VFS_JOURNAL_MAX_ENTRY_BYTES) };
+    }
+
+    it("journals a file comfortably under the limit", async () => {
+      const fs = await session();
+
+      fs.writeFileSync("/small.bin", bytes(1, 2, 3));
+
+      expect(new VfsJournal(storage).load()).toHaveLength(1);
+    });
+
+    it("refuses to journal one over it, and says so by returning false", () => {
+      const journal = new VfsJournal(storage);
+      const record = {
+        id: "n1",
+        parentId: "root",
+        kind: "file",
+        name: "big.rom",
+        ext: "rom",
+        typeId: "binary-rom",
+        toolId: "",
+        size: 0,
+        createdAt: 1,
+        updatedAt: 1,
+        readOnly: false,
+        locked: false,
+        origin: "user",
+        builtinKey: "",
+        builtinVersion: 0,
+        isPinned: false,
+        tags: [],
+        facets: {},
+      } as unknown as Parameters<VfsJournal["put"]>[0];
+
+      const journaled = journal.put(record, {
+        encoding: "bytes",
+        base64: "A".repeat(VFS_JOURNAL_MAX_ENTRY_BYTES + 1),
+      } as unknown as Parameters<VfsJournal["put"]>[1]);
+
+      expect(journaled).toBe(false);
+      expect(journal.load()).toEqual([]);
+    });
+
+    it("commits a file too large to journal, but cannot replay it", async () => {
+      // The documented limit: localStorage is about 5 MB and bytes have to be
+      // base64'd, so a large ROM is written without crash-safety rather than
+      // being refused. A write that survives is worth more than one that does
+      // not happen.
+      const first = await session();
+      await first.writeFile("/big.rom", oversized(), { typeId: "binary-rom" });
+
+      expect(first.exists("/big.rom")).toBe(true);
+      expect(new VfsJournal(storage).load()).toEqual([]);
+    });
+
+    it("drops a stale journal entry when the same file is rewritten too large", async () => {
+      const first = await session();
+      first.writeFileSync("/rom.bin", bytes(1, 2, 3));
+      expect(new VfsJournal(storage).load()).toHaveLength(1);
+
+      first.writeFileSync("/rom.bin", oversized());
+
+      // A replay must not resurrect the small version over the large one that
+      // is about to be committed.
+      expect(new VfsJournal(storage).load()).toEqual([]);
+    });
   });
 
   it("keeps a failed write journaled rather than losing it silently", async () => {

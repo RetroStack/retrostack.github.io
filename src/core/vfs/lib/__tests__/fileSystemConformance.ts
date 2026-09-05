@@ -905,6 +905,118 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
     });
 
+    describe("commit serialisation", () => {
+      it("lands two writes of one file in the order they were issued", async () => {
+        // The invariant the whole staging layer exists for: a save that is
+        // still in flight must not be overtaken by the next one.
+        const first = fs.writeFile("/a.chr", bytes(1));
+        const second = fs.writeFile("/a.chr", bytes(2));
+        const third = fs.writeFile("/a.chr", bytes(3));
+        await Promise.all([first, second, third]);
+
+        const read = await fs.readFile("/a.chr");
+        expect(Array.from(read.payload.data as Uint8Array)).toEqual([3]);
+      });
+
+      it("reports each write to subscribers, in order", async () => {
+        const seen: string[] = [];
+        fs.subscribe((event) => seen.push(event.type));
+
+        await fs.writeFile("/a.chr", bytes(1));
+        await fs.writeFile("/a.chr", bytes(2));
+
+        expect(seen).toEqual(["created", "updated"]);
+      });
+
+      it("keeps a synchronous write and the async one that follows it in order", async () => {
+        // `writeFileSync` returns before its commit, which is what makes it
+        // safe from a pagehide handler; the next write must still land after.
+        fs.writeFileSync("/a.chr", bytes(1));
+        await fs.writeFile("/a.chr", bytes(2));
+
+        expect(Array.from((await fs.readFile("/a.chr")).payload.data as Uint8Array)).toEqual([2]);
+      });
+
+      it("writes several files concurrently without losing any of them", async () => {
+        await Promise.all(
+          Array.from({ length: 8 }, (_, index) => fs.writeFile(`/f${index}.chr`, bytes(index))),
+        );
+
+        for (let index = 0; index < 8; index += 1) {
+          expect(fs.exists(`/f${index}.chr`)).toBe(true);
+        }
+      });
+    });
+
+    describe("what read-only refuses, and what it does not", () => {
+      beforeEach(async () => {
+        await fs.writeFile("/Character ROMs/stock.chr", bytes(1), { createParents: true });
+        await makeReadOnly("/Character ROMs/stock.chr");
+      });
+
+      it("refuses every write to its content or its own metadata", async () => {
+        await expectVfsError(fs.setMeta("/Character ROMs/stock.chr", { rows: 8 }), "READ_ONLY");
+        await expectVfsError(fs.setFacets("/Character ROMs/stock.chr", { systemId: "c64" }), "READ_ONLY");
+        await expectVfsError(fs.setTypeId("/Character ROMs/stock.chr", "binary-rom"), "READ_ONLY");
+      });
+
+      it("allows the user's own metadata, which is the asymmetry that matters", async () => {
+        // `setUserMeta` is pins, tags and notes: the user's annotations on
+        // content they cannot edit. `setMeta` is the document's own data, which
+        // belongs to whoever bundled it.
+        const tagged = await fs.setUserMeta("/Character ROMs/stock.chr", { tags: ["c64"] });
+
+        expect(tagged.tags).toEqual(["c64"]);
+      });
+
+      it("refuses a synchronous write too, not only the awaited one", () => {
+        expect(() => fs.writeFileSync("/Character ROMs/stock.chr", bytes(9))).toThrow(/read-only|built-in/i);
+      });
+    });
+
+    describe("renaming a folder", () => {
+      it("moves every descendant's path with it", async () => {
+        await fs.writeFile("/Before/one.chr", bytes(1), { createParents: true });
+        await fs.writeFile("/Before/deep/two.chr", bytes(2), { createParents: true });
+
+        await fs.rename("/Before", "After");
+
+        // Paths are derived from the parent chain rather than stored, so this
+        // is one record write however deep the tree is.
+        expect(fs.exists("/After/one.chr")).toBe(true);
+        expect(fs.exists("/After/deep/two.chr")).toBe(true);
+        expect(fs.exists("/Before/one.chr")).toBe(false);
+      });
+
+      it("keeps every descendant's id, so open documents still resolve", async () => {
+        await fs.writeFile("/Before/one.chr", bytes(1), { createParents: true });
+        const id = fs.stat("/Before/one.chr")!.id;
+
+        await fs.rename("/Before", "After");
+
+        expect(fs.statById(id)?.path).toBe("/After/one.chr");
+      });
+
+      it("survives a reopen, because the paths were never stored", async () => {
+        await fs.writeFile("/Before/deep/two.chr", bytes(2), { createParents: true });
+        await fs.rename("/Before", "After");
+
+        fs = await open();
+
+        expect(fs.exists("/After/deep/two.chr")).toBe(true);
+      });
+
+      it("tells subscribers where the folder came from", async () => {
+        await fs.createFolder("/Before");
+        const moves: { type: string; fromPath?: string }[] = [];
+        fs.subscribe((event) => moves.push(event as { type: string; fromPath?: string }));
+
+        await fs.rename("/Before", "After");
+
+        expect(moves.some((event) => event.fromPath === "/Before")).toBe(true);
+      });
+    });
+
     describe("errors", () => {
       it("reports a missing file as NOT_FOUND", async () => {
         await expectVfsError(fs.readFile("/nope.chr"), "NOT_FOUND");
