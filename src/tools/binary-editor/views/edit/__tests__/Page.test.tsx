@@ -101,6 +101,16 @@ beforeAll(() => {
   });
 });
 
+/**
+ * Each test here renders the whole hex editor over a real 64-byte document —
+ * virtualised grid, data inspector, toolbar and all — which is several seconds
+ * of work on its own and considerably more when the full suite runs in
+ * parallel. Jest's 5 s default made these fail intermittently under whole-repo
+ * contention, on a different test each run; the render is genuinely slow, not
+ * hung.
+ */
+const PAGE_RENDER_TIMEOUT_MS = 60_000;
+
 beforeEach(() => {
   sessionStorage.clear();
   mockSearchParams = new URLSearchParams();
@@ -140,7 +150,7 @@ describe("edit page document load", () => {
     expect(dirtyBadge()).not.toBeNull();
     expect(screen.getByText("Selected:")).toBeInTheDocument();
     expect(mockShowToast).not.toHaveBeenCalledWith("Failed to load document", "error");
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 
   it("loads the document named by the route, and a different one when the route changes", async () => {
     mockGetById.mockImplementation(async (id) =>
@@ -160,7 +170,7 @@ describe("edit page document load", () => {
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
     expect(mockGetById).toHaveBeenLastCalledWith("doc-2");
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 });
 
 /**
@@ -225,7 +235,7 @@ describe("save as", () => {
     await waitFor(() => expect(mockSaveAs).toHaveBeenCalledTimes(1));
     expect(mockSaveAs.mock.calls[0][1]).toBe("Overflow probe");
     expect(mockSaveAs.mock.calls[0][0]).toMatchObject({ name: "fixture" });
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 
   it("announces the save and navigates to the new document", async () => {
     seedPendingFile(ramp(64), "fixture.bin");
@@ -241,7 +251,7 @@ describe("save as", () => {
       expect(mockShowToast).toHaveBeenCalledWith('Saved as "Overflow probe"', "success"),
     );
     expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/edit?id=new-doc-id");
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 
   it("saves the document the page is showing, not the one it had when the dialog opened", async () => {
     // The regression itself. The handler must resolve the document at call
@@ -256,7 +266,7 @@ describe("save as", () => {
     await waitFor(() => expect(mockSaveAs).toHaveBeenCalled());
     expect(mockSaveAs.mock.calls[0][0]).not.toBeNull();
     expect(mockShowToast).not.toHaveBeenCalledWith("No document to save", "error");
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 
   it("still saves when the editor is showing an empty document", async () => {
     // No pending file and no `?id=`: the page falls back to
@@ -272,5 +282,5 @@ describe("save as", () => {
 
     await waitFor(() => expect(mockSaveAs).toHaveBeenCalledTimes(1));
     expect(mockShowToast).not.toHaveBeenCalledWith("No document to save", "error");
-  });
+  }, PAGE_RENDER_TIMEOUT_MS);
 });

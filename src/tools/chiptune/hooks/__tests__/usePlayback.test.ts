@@ -246,6 +246,14 @@ describe("teardown", () => {
  * hovering a chord chip all reach `audition`, so this is the ordinary way to use
  * the tool rather than a corner case.
  */
+/**
+ * These three drive a real render of an audible song through the fake worker,
+ * which is a few seconds of work on its own and considerably more when the full
+ * suite runs in parallel — Jest's 5 s default failed them intermittently under
+ * whole-repo contention. The work is genuinely slow, not hung.
+ */
+const AUDITION_TIMEOUT_MS = 60_000;
+
 describe("auditioning before the first play", () => {
   const PITCH = 60;
   const instrumentOf = (song: Song) => Object.values(song.instruments)[0];
@@ -265,7 +273,7 @@ describe("auditioning before the first play", () => {
 
     expect(fakes.worker.commands.some((command) => command.type === "load")).toBe(true);
     expect(result.current.totalFrames).toBeGreaterThan(0);
-  });
+  }, AUDITION_TIMEOUT_MS);
 
   it("advances the position rather than reporting playing over silence", async () => {
     const fakes = harness();
@@ -285,7 +293,7 @@ describe("auditioning before the first play", () => {
     });
 
     expect(result.current.getPositionFrame()).toBeGreaterThan(0);
-  });
+  }, AUDITION_TIMEOUT_MS);
 
   it("loads once, so resuming after a pause is not a restart", async () => {
     const fakes = harness();
@@ -311,5 +319,5 @@ describe("auditioning before the first play", () => {
     // A load here would bump the generation and drop the queue, which is heard
     // as the song starting over instead of carrying on.
     expect(fakes.worker.commands.filter((command) => command.type === "load")).toHaveLength(loadsAfterPause);
-  });
+  }, AUDITION_TIMEOUT_MS);
 });

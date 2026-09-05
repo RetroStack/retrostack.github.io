@@ -42,10 +42,18 @@ beforeEach(() => {
  *
  * Every WAV assertion renders the fixture at 44.1 kHz through the actual
  * renderer — that is the point, since a stubbed render would prove nothing
- * about the file. A stems export does it once per track, which is past Jest's
- * five-second default on a loaded machine.
+ * about the file — and export forces the `maximum` quality tier. A single WAV
+ * test is around six seconds of oversampled DSP on an idle machine and a stems
+ * export pays that once per track.
+ *
+ * Whole-repo runs multiply it: the two stems tests exceeded a 60 s ceiling
+ * under contention while passing in seconds on their own. The cost is
+ * dominated by fixed per-export work rather than by the length of the audio —
+ * cutting the fixture to a quarter of its rows moved the suite by under 10 % —
+ * so a shorter song is not the lever, and a ceiling generous enough to survive
+ * a loaded machine is.
  */
-const RENDER_TIMEOUT_MS = 60_000;
+const RENDER_TIMEOUT_MS = 180_000;
 
 /** Answers the worker's messages on a microtask, the way a real one would. */
 function autoFlushingWorker(): FakeWorker {
