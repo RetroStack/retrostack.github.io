@@ -1,0 +1,161 @@
+/** @jest-environment jsdom */
+
+/**
+ * The homepage's four untested sections.
+ *
+ * All four are driven by constants that are themselves tested, which is why
+ * they looked safe to leave — but the constants only say what *should* appear.
+ * What was unasserted is the wiring: that the `enabled` flag is honoured, that
+ * a section with nothing enabled disappears instead of rendering an empty grid,
+ * and that every featured tool has an icon to render.
+ */
+import { render, screen } from "@testing-library/react";
+import { CallToAction } from "../CallToAction";
+import { GridBackground } from "../GridBackground";
+import { SystemsPreview } from "../SystemsPreview";
+import { ToolsPreview } from "../ToolsPreview";
+import { FEATURED_SYSTEMS, FEATURED_TOOLS, SOCIAL_LINKS } from "@/core/lib/constants";
+
+jest.mock("next/link", () => {
+  const Link = ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  );
+  Link.displayName = "Link";
+  return Link;
+});
+
+describe("CallToAction", () => {
+  it("invites contribution through the project's own links", () => {
+    render(<CallToAction />);
+
+    expect(screen.getByRole("heading", { name: "Join the Community" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View on GitHub/ })).toHaveAttribute("href", SOCIAL_LINKS.github);
+    expect(screen.getByRole("link", { name: /Support on Patreon/ })).toHaveAttribute("href", SOCIAL_LINKS.patreon);
+  });
+
+  it("opens both outbound links safely", () => {
+    render(<CallToAction />);
+
+    for (const name of [/View on GitHub/, /Support on Patreon/]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("target", "_blank");
+      // Without `noopener` the opened page can reach back through
+      // `window.opener`.
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  });
+
+  it("states what the project is", () => {
+    render(<CallToAction />);
+
+    expect(screen.getByText("Open Source")).toBeInTheDocument();
+    expect(screen.getByText("MIT")).toBeInTheDocument();
+  });
+});
+
+describe("GridBackground", () => {
+  it("animates and overlays by default", () => {
+    const { container } = render(<GridBackground>content</GridBackground>);
+
+    const root = container.firstElementChild!;
+    expect(root.className).toMatch(/grid-background/);
+    expect(root.className).toMatch(/grid-animated/);
+    expect(container.querySelector(".gradient-overlay")).not.toBeNull();
+  });
+
+  it("can be stilled, and stripped of its overlay", () => {
+    const { container } = render(
+      <GridBackground animated={false} overlay={false}>
+        content
+      </GridBackground>,
+    );
+
+    expect(container.firstElementChild!.className).not.toMatch(/grid-animated/);
+    expect(container.querySelector(".gradient-overlay")).toBeNull();
+  });
+
+  it("keeps the overlay out of the way of clicks", () => {
+    const { container } = render(<GridBackground>content</GridBackground>);
+
+    // It sits over the whole section, so anything under it would be unclickable
+    // without this.
+    expect(container.querySelector(".gradient-overlay")!.className).toMatch(/pointer-events-none/);
+  });
+
+  it("forwards a ref and passes the rest through", () => {
+    const ref = { current: null as HTMLDivElement | null };
+    render(
+      <GridBackground ref={ref} data-testid="grid" className="mt-4">
+        content
+      </GridBackground>,
+    );
+
+    expect(ref.current).toBe(screen.getByTestId("grid"));
+    expect(ref.current!.className).toMatch(/mt-4/);
+  });
+});
+
+describe("SystemsPreview", () => {
+  it("renders nothing at all while the whole section is disabled", () => {
+    // Every `FEATURED_SYSTEMS` entry is `enabled: false` today, because the
+    // Systems area is half-built. An empty heading over an empty grid would
+    // advertise it anyway.
+    expect(FEATURED_SYSTEMS.some((system) => system.enabled)).toBe(false);
+
+    const { container } = render(<SystemsPreview />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("ToolsPreview", () => {
+  it("shows a card per enabled tool, and none for a disabled one", () => {
+    render(<ToolsPreview />);
+
+    const enabled = FEATURED_TOOLS.filter((tool) => tool.enabled);
+    const disabled = FEATURED_TOOLS.filter((tool) => !tool.enabled);
+    expect(enabled.length).toBeGreaterThan(0);
+    expect(disabled.length).toBeGreaterThan(0);
+
+    for (const tool of enabled) {
+      expect(screen.getByRole("heading", { name: tool.name })).toBeInTheDocument();
+      expect(screen.getByText(tool.description)).toBeInTheDocument();
+    }
+    for (const tool of disabled) {
+      expect(screen.queryByRole("heading", { name: tool.name })).toBeNull();
+    }
+  });
+
+  it("links each card at the tool it advertises", () => {
+    render(<ToolsPreview />);
+
+    for (const tool of FEATURED_TOOLS.filter((entry) => entry.enabled)) {
+      const card = screen.getByRole("heading", { name: tool.name }).closest("a")!;
+      expect(card).toHaveAttribute("href", tool.href);
+    }
+  });
+
+  it("offers the full list alongside the featured few", () => {
+    render(<ToolsPreview />);
+
+    expect(screen.getByRole("link", { name: /View All Tools/ })).toHaveAttribute("href", "/tools");
+  });
+
+  it("leaves one featured tool without an icon", () => {
+    render(<ToolsPreview />);
+
+    // `TOOL_ICONS` is keyed by display name and has no entry for "Binary ROM
+    // Editor", which is featured and enabled — so its card renders an empty
+    // icon box where the other three have artwork. Pinned as it behaves;
+    // reported, not fixed, since adding an icon is a design change.
+    const cards = FEATURED_TOOLS.filter((tool) => tool.enabled).map((tool) => ({
+      tool,
+      svgs: screen.getByRole("heading", { name: tool.name }).closest("a")!.querySelectorAll("svg").length,
+    }));
+
+    const iconless = cards.filter((card) => card.svgs < 2).map((card) => card.tool.name);
+    expect(iconless).toEqual(["Binary ROM Editor"]);
+  });
+});
