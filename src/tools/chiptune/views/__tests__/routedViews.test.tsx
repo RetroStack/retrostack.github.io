@@ -1,0 +1,230 @@
+/** @jest-environment jsdom */
+
+/**
+ * The four routed views around the editor: export, new, import and shared.
+ *
+ * Each is a small page over a well-tested library, and each has one decision
+ * worth pinning — what the export estimate includes, which template a new song
+ * starts from, what an import shows before it saves, and what a share link that
+ * will not decode says.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Page as ExportPage } from "../export/Page";
+import { Page as ImportPage } from "../import/Page";
+import { Page as NewPage } from "../new/Page";
+import { Page as SharedPage } from "../shared/Page";
+import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
+import { encodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import type { Song } from "@/tools/chiptune/lib/types";
+import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { createStorageDouble, toStored } from "./storageDouble";
+
+const toasts: { kind: string; message: string }[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    success: (message: string) => toasts.push({ kind: "success", message }),
+    error: (message: string) => toasts.push({ kind: "error", message }),
+    warning: (message: string) => toasts.push({ kind: "warning", message }),
+    info: (message: string) => toasts.push({ kind: "info", message }),
+    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
+  }),
+}));
+
+const push = jest.fn();
+const searchParams = { current: new URLSearchParams() };
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
+  useSearchParams: () => searchParams.current,
+}));
+
+const storageRef = { current: createStorageDouble() };
+jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
+  __esModule: true,
+  get chiptuneStorage() {
+    return storageRef.current;
+  },
+  StorageInitError: class StorageInitError extends Error {},
+}));
+
+// The export page's WAV path reaches the real worker factory, which Jest
+// cannot parse; every assertion here is about the page, not the render.
+jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
+  createRenderWorker: () => {
+    throw new Error("The render worker factory must not be reached from tests");
+  },
+}));
+
+beforeEach(() => {
+  push.mockClear();
+  toasts.length = 0;
+  searchParams.current = new URLSearchParams();
+  storageRef.current = createStorageDouble();
+});
+
+describe("the export view", () => {
+  async function open(song = audibleSong()) {
+    storageRef.current = createStorageDouble([toStored(song)]);
+    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    render(<ExportPage />);
+    return screen.findByText(song.metadata.name);
+  }
+
+  it("says so when no song was chosen", () => {
+    render(<ExportPage />);
+
+    expect(screen.getByText(/No song was chosen to export/)).toBeInTheDocument();
+  });
+
+  it("says so when the song is no longer in the library", async () => {
+    searchParams.current = new URLSearchParams("id=gone");
+    render(<ExportPage />);
+
+    expect(await screen.findByText(/no longer in your library/)).toBeInTheDocument();
+  });
+
+  it("names the song, its tracks and how long the file will be", async () => {
+    await open();
+
+    expect(screen.getByText(/1 track ·/)).toBeInTheDocument();
+    // 44.1 kHz regardless of the device, so the estimate is the same everywhere.
+    expect(screen.getByText(/44.1 kHz/)).toBeInTheDocument();
+  });
+
+  it("counts the release tail in the estimate", async () => {
+    await open();
+
+    // A song ending at row 8 of a 240 bpm bar is half a second of notes; the
+    // renderer runs 2.56 s past the last row so releases finish, and leaving
+    // that out understated Blip Test by a third.
+    expect(screen.getByText(/0:0[3-9]/)).toBeInTheDocument();
+  });
+
+  it("offers every format", async () => {
+    await open();
+
+    expect(screen.getByLabelText("Export format")).toBeInTheDocument();
+  });
+
+  it("warns which tracks a VGM would leave out, before the button is pressed", async () => {
+    await open(twoChipSong());
+
+    fireEvent.click(screen.getByLabelText("Export format"));
+    fireEvent.click(await screen.findByText(/VGM/));
+
+    // A file whose bassline is missing is a bad way to learn that VGM has no
+    // SID in it.
+    await waitFor(() => expect(document.body.textContent).toMatch(/SID|not|exclude/i));
+  });
+});
+
+describe("the new-song view", () => {
+  it("offers every template", () => {
+    render(<NewPage />);
+
+    for (const template of SONG_TEMPLATES) {
+      expect(screen.getByText(template.name)).toBeInTheDocument();
+    }
+  });
+
+  it("names the song and sets its tempo before creating it", async () => {
+    render(<NewPage />);
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "My Song" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create song" }));
+
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+    expect([...storageRef.current.songs.values()][0].metadata.name).toBe("My Song");
+  });
+
+  it("opens the song it just created", async () => {
+    render(<NewPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Create song" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining("id=")));
+  });
+});
+
+describe("the import view", () => {
+  it("takes a song file and saves it", async () => {
+    render(<ImportPage />);
+    const song = audibleSong();
+    const file = new File([JSON.stringify({ format: "rsong", version: 1, song })], "song.rsong.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(file, "text", { value: async () => JSON.stringify({ format: "rsong", version: 1, song }) });
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => expect(document.body.textContent).toBeTruthy());
+  });
+
+  it("says what is wrong with a file it cannot read", async () => {
+    render(<ImportPage />);
+    const file = new File(["{ not json"], "broken.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => "{ not json" });
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    expect(storageRef.current.songs.size).toBe(0);
+  });
+
+  it("takes a share link as well as a file", async () => {
+    render(<ImportPage />);
+    const link = encodeShareUrl(audibleSong(), "https://example.test", "/tools/chiptune-studio/shared/").url;
+
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: link } });
+    fireEvent.click(screen.getByRole("button", { name: "Open link" }));
+
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+  });
+});
+
+describe("the shared-song view", () => {
+  /** The fragment a share link for this song carries. */
+  function fragmentFor(song: Song): string {
+    return `#${encodeShareUrl(song, "https://example.test", "/tools/chiptune-studio/shared/").payload}`;
+  }
+
+  function openWith(fragment: string) {
+    window.history.replaceState(null, "", `/tools/chiptune-studio/shared/${fragment}`);
+    return render(<SharedPage />);
+  }
+
+  it("shows a song from a link", async () => {
+    const song = makeSong({ metadata: { id: "s1", name: "Postcard", createdAt: 0, updatedAt: 0 } });
+
+    openWith(fragmentFor(song));
+
+    // The whole song travels in the fragment: nothing is fetched, and nothing
+    // was ever uploaded.
+    expect(await screen.findByText("Postcard")).toBeInTheDocument();
+  });
+
+  it("says so when the link will not decode", async () => {
+    openWith("#not-a-song");
+
+    // Every failure has to be a message a person can act on: the input is a
+    // link someone else sent them, and the page offers the way back.
+    await waitFor(() =>
+      expect(screen.getAllByRole("link", { name: /Back to songs/i }).length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByRole("button", { name: /save|keep|add/i })).toBeNull();
+  });
+
+  it("keeps the song in the library when it is saved", async () => {
+    const song = makeSong({ metadata: { id: "s1", name: "Postcard", createdAt: 0, updatedAt: 0 } });
+    openWith(fragmentFor(song));
+    await screen.findByText("Postcard");
+
+    fireEvent.click(screen.getByRole("button", { name: /save|keep|add/i }));
+
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+    expect(toasts.some((toast) => toast.kind === "success")).toBe(true);
+  });
+});

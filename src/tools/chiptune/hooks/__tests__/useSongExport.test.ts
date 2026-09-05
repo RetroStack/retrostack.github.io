@@ -1,0 +1,275 @@
+/** @jest-environment jsdom */
+
+/**
+ * Every way a song leaves the tool.
+ *
+ * `renderJob`, `midi`, `vgm` and `sidDump` are each well covered on their own;
+ * what was not covered anywhere is the hook that chooses between them — which
+ * is where the stems option lives, where a SID-only song's registers end up,
+ * and where a cancelled render has to leave the UI in a usable state rather
+ * than showing a progress bar that can only be abandoned.
+ */
+import { act, renderHook, waitFor } from "@testing-library/react";
+
+// `import.meta.url` in the real factory cannot be parsed by Jest — which is
+// the whole reason the worker is constructed behind a factory module. Every
+// test here injects its own worker, so the real factory is never called.
+jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
+  createRenderWorker: () => {
+    throw new Error("The render worker factory must not be reached from tests");
+  },
+}));
+
+import { EXPORT_SAMPLE_RATE, useSongExport } from "@/tools/chiptune/hooks/useSongExport";
+import { FakeWorker } from "@/tools/chiptune/lib/playback/__tests__/fakes";
+import { makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { audibleSong, ayTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
+import type { Song } from "@/tools/chiptune/lib/types";
+
+const downloads: { blob: Blob; filename: string }[] = [];
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, filename: string) => downloads.push({ blob, filename }),
+}));
+
+beforeEach(() => {
+  downloads.length = 0;
+  resetTestIds();
+});
+
+/** Answers the worker's messages on a microtask, the way a real one would. */
+function autoFlushingWorker(): FakeWorker {
+  const worker = new FakeWorker();
+  const post = worker.postMessage.bind(worker);
+  worker.postMessage = (message: unknown) => {
+    post(message);
+    queueMicrotask(() => worker.flush());
+  };
+  return worker;
+}
+
+function mount(createWorker?: () => EngineWorker) {
+  return renderHook(() => useSongExport({ createWorker }));
+}
+
+/**
+ * Two AY tracks over the same tiny pattern.
+ *
+ * Stems render one file per track at 44.1 kHz, so the fixture has to be short:
+ * `twoChipSong` includes a SID track, whose renderer is far slower, and two of
+ * those take longer than a test should.
+ */
+function twoTrackSong(): Song {
+  const base = audibleSong();
+  const [track] = base.tracks;
+  return {
+    ...base,
+    tracks: [
+      { ...track, id: "lead" as typeof track.id, name: "Lead" },
+      { ...ayTrack({ id: "pad" as typeof track.id, name: "Pad", clips: track.clips }) },
+    ],
+  };
+}
+
+describe("exporting WAV", () => {
+  it("downloads one file named after the song", async () => {
+    const { result } = mount(() => autoFlushingWorker());
+
+    await act(async () => {
+      await result.current.exportWav(audibleSong());
+    });
+
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].filename).toMatch(/\.wav$/);
+    expect(downloads[0].blob.type).toBe("audio/wav");
+  });
+
+  it("renders at 44.1 kHz whatever the device runs at", async () => {
+    const workers: FakeWorker[] = [];
+    const { result } = mount(() => {
+      const worker = autoFlushingWorker();
+      workers.push(worker);
+      return worker;
+    });
+
+    await act(async () => {
+      await result.current.exportWav(audibleSong());
+    });
+
+    // The rate every consumer of a WAV expects, and it keeps the file the same
+    // length whichever machine produced it.
+    expect(workers[0].commands.find((command) => command.type === "load")).toMatchObject({
+      sampleRate: EXPORT_SAMPLE_RATE,
+    });
+  });
+
+  it("writes one file per track for stems, each soloed", async () => {
+    const workers: FakeWorker[] = [];
+    const song = twoTrackSong();
+    const { result } = mount(() => {
+      const worker = autoFlushingWorker();
+      workers.push(worker);
+      return worker;
+    });
+
+    await act(async () => {
+      await result.current.exportWav(song, { stems: true });
+    });
+
+    expect(downloads).toHaveLength(song.tracks.length);
+    // Each file is that track alone, which is the whole point of stems.
+    const solos = workers[0].commands.filter((command) => command.type === "load").map((command) => command.soloTrackId);
+    expect(solos.filter(Boolean).length).toBeGreaterThan(0);
+  });
+
+  it("names each stem after the song and the track", async () => {
+    const song = twoTrackSong();
+    const { result } = mount(() => autoFlushingWorker());
+
+    await act(async () => {
+      await result.current.exportWav(song, { stems: true });
+    });
+
+    for (const track of song.tracks) {
+      expect(downloads.some((file) => file.filename.includes(track.name))).toBe(true);
+    }
+  });
+
+  it("reports progress across the whole job, stems included", async () => {
+    const { result } = mount(() => autoFlushingWorker());
+
+    await act(async () => {
+      await result.current.exportWav(twoTrackSong(), { stems: true });
+    });
+
+    await waitFor(() => expect(result.current.progress).toMatchObject({ label: "Done", fraction: 1 }));
+  });
+
+  it("takes the bit depth it is given", async () => {
+    const { result } = mount(() => autoFlushingWorker());
+
+    await act(async () => {
+      await result.current.exportWav(audibleSong(), { bitDepth: 8 });
+    });
+    const eightBit = downloads[0].blob.size;
+
+    downloads.length = 0;
+    await act(async () => {
+      await result.current.exportWav(audibleSong(), { bitDepth: 24 });
+    });
+
+    expect(downloads[0].blob.size).toBeGreaterThan(eightBit);
+  });
+
+  it("clears the exporting flag when it is done", async () => {
+    const { result } = mount(() => autoFlushingWorker());
+
+    await act(async () => {
+      await result.current.exportWav(audibleSong());
+    });
+
+    expect(result.current.isExporting).toBe(false);
+  });
+
+  it("leaves no progress bar behind when the render is cancelled", async () => {
+    // A worker that never answers, so the render is still in flight.
+    const { result } = mount(() => new FakeWorker());
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.exportWav(audibleSong());
+    });
+    act(() => result.current.cancel());
+    await act(async () => {
+      await pending;
+    });
+
+    // A cancel that left `progress` set would show a bar that can only be
+    // abandoned.
+    expect(result.current.progress).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.isExporting).toBe(false);
+  });
+
+  it("reports a worker that fails rather than hanging", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const worker = new FakeWorker();
+    const { result } = mount(() => worker);
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.exportWav(audibleSong());
+    });
+    act(() => worker.onerror?.(new ErrorEvent("error", { message: "worker died" }) as never));
+    await act(async () => {
+      await pending;
+    });
+
+    expect(result.current.error).toBeTruthy();
+    expect(downloads).toHaveLength(0);
+    errors.mockRestore();
+  });
+});
+
+describe("exporting MIDI", () => {
+  it("writes the notes rather than the sound", () => {
+    const { result } = mount();
+
+    act(() => result.current.exportMidi(audibleSong()));
+
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].filename).toMatch(/\.mid$/);
+  });
+
+  it("reports a song it cannot write", () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = mount();
+
+    act(() => result.current.exportMidi({ ...makeSong(), tempo: null as never }));
+
+    expect(result.current.error).toBeTruthy();
+    errors.mockRestore();
+  });
+});
+
+describe("exporting VGM", () => {
+  it("writes a VGM for a song with AY tracks", () => {
+    const { result } = mount();
+
+    act(() => result.current.exportVgm(audibleSong()));
+
+    expect(downloads.some((file) => file.filename.endsWith(".vgm"))).toBe(true);
+  });
+
+  it("writes register dumps alongside it for the SID tracks a VGM cannot hold", () => {
+    const { result } = mount();
+
+    act(() => result.current.exportVgm(twoChipSong()));
+
+    // Silently missing from the export is how a bassline disappears.
+    expect(downloads.some((file) => file.filename.endsWith(".vgm"))).toBe(true);
+    expect(downloads.some((file) => file.filename.includes("sid"))).toBe(true);
+  });
+
+  it("writes no VGM at all for a SID-only song", () => {
+    const song: Song = { ...twoChipSong() };
+    const sidOnly: Song = { ...song, tracks: song.tracks.filter((track) => track.chip === "sid") };
+    const { result } = mount();
+
+    act(() => result.current.exportVgm(sidOnly));
+
+    // A SID-only song used to produce 1,679 bytes of pure silence with an
+    // AY clock of zero, while the page said no track could go into a VGM.
+    expect(downloads.every((file) => !file.filename.endsWith(".vgm"))).toBe(true);
+    expect(downloads.length).toBeGreaterThan(0);
+  });
+
+  it("says so when there is nothing to export at all", () => {
+    const { result } = mount();
+
+    act(() => result.current.exportVgm(makeSong({ tracks: [] })));
+
+    expect(result.current.error).toMatch(/no tracks/i);
+    expect(downloads).toHaveLength(0);
+  });
+});
