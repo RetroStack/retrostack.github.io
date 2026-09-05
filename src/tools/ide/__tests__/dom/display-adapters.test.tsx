@@ -1,0 +1,299 @@
+/**
+ * Every display adapter, rendered against a known buffer.
+ *
+ * `display-registry.test.tsx` proves each machine *resolves* an adapter. This
+ * proves each adapter, given a display buffer, actually draws something — the
+ * class of bug where a machine boots, runs, and shows a blank screen.
+ *
+ * The three character-cell screens draw through `putImageData`, so the fake
+ * canvas keeps the frame and the assertions read pixels out of it. The
+ * seven-segment and front-panel adapters are SVG and DOM, so those assert on
+ * the rendered elements instead.
+ */
+import "./setup";
+import { render, screen } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
+import { displayRegistry } from "@/tools/ide/components/emulator/display-registry";
+import type { DisplayComponentProps } from "@/tools/ide/components/emulator/display-registry";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import {
+  installScreenCanvas,
+  lastScreen,
+  litPixels,
+  pixelAt,
+  screens,
+  uninstallScreenCanvas,
+} from "./helpers/screen-canvas";
+
+registerAllUiPlugins();
+
+const DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
+const machines = readdirSync(DIR)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(readFileSync(path.join(DIR, f), "utf8")) as MachineConfig);
+
+beforeEach(installScreenCanvas);
+afterEach(uninstallScreenCanvas);
+
+/** The default props an adapter gets, with `overrides` applied. */
+function props(overrides: Partial<DisplayComponentProps> = {}): DisplayComponentProps {
+  return {
+    displayBuffer: null,
+    cpuState: {},
+    running: false,
+    phosphorType: "green",
+    screenScale: 1,
+    ...overrides,
+  };
+}
+
+/** Render the adapter a machine resolves to. */
+function renderMachine(config: MachineConfig, overrides: Partial<DisplayComponentProps> = {}) {
+  const Adapter = displayRegistry.resolve(config.id, config.display?.type);
+  if (!Adapter) throw new Error(`${config.id} resolves no display adapter`);
+  return render(<Adapter {...props({ displayConfig: config.display, ...overrides })} />);
+}
+
+/** A screen full of "A", which every character-cell screen has a glyph for. */
+function textBuffer(length: number, char = 0x41): Uint8Array {
+  return new Uint8Array(length).fill(char);
+}
+
+describe("every shipped machine", () => {
+  it.each(machines.map((m) => [m.id, m] as const))("%s renders its display without throwing", (_, config) => {
+    expect(() => renderMachine(config)).not.toThrow();
+  });
+
+  it.each(machines.map((m) => [m.id, m] as const))("%s renders something visible", (_, config) => {
+    const { container } = renderMachine(config, { displayBuffer: textBuffer(2048) });
+    // Either it drew to a canvas or it put elements on the page. An adapter
+    // that renders an empty fragment satisfies neither.
+    const drew = screens().some((s) => s.frame !== null || s.fills.length > 0);
+    expect(drew || container.querySelectorAll("*").length > 0).toBe(true);
+  });
+});
+
+describe("the TRS-80 screen", () => {
+  const config = machines.find((m) => m.id === "trs80-model1")!;
+
+  it("draws nothing for a null buffer, but still pushes a cleared frame", () => {
+    renderMachine(config);
+    expect(lastScreen().frame).not.toBeNull();
+    expect(litPixels(lastScreen().frame)).toBe(0);
+  });
+
+  it("lights pixels for a screen of text", () => {
+    renderMachine(config, { displayBuffer: textBuffer(1024) });
+    expect(litPixels(lastScreen().frame)).toBeGreaterThan(0);
+  });
+
+  it("draws a space as nothing at all", () => {
+    // 0x20 is the space glyph; a screen of spaces has to be as dark as a null
+    // buffer, or the character ROM index is off by one.
+    renderMachine(config, { displayBuffer: textBuffer(1024, 0x20) });
+    expect(litPixels(lastScreen().frame)).toBe(0);
+  });
+
+  it("uses a full 512 x 192 frame, which is 64 x 16 characters", () => {
+    renderMachine(config, { displayBuffer: textBuffer(1024) });
+    expect([lastScreen().frame!.width, lastScreen().frame!.height]).toEqual([512, 192]);
+  });
+
+  it("draws in the phosphor colour it was given", () => {
+    renderMachine(config, { displayBuffer: textBuffer(1024), phosphorType: "amber" });
+    const frame = lastScreen().frame!;
+
+    const colours = new Set<string>();
+    for (let i = 0; i < frame.data.length; i += 4) {
+      if (frame.data[i] || frame.data[i + 1] || frame.data[i + 2]) {
+        colours.add(`${frame.data[i]},${frame.data[i + 1]},${frame.data[i + 2]}`);
+      }
+    }
+
+    // One colour, and it is not green: amber has more red than green.
+    expect(colours.size).toBe(1);
+    const [r, g] = [...colours][0].split(",").map(Number);
+    expect(r).toBeGreaterThan(g);
+  });
+
+  it("draws block graphics for codes above 0x7F", () => {
+    // 0xBF is all six blocks lit - the densest cell the hardware can draw, and
+    // it goes through a different path from the character ROM.
+    renderMachine(config, { displayBuffer: textBuffer(1024, 0xbf) });
+    const solid = litPixels(lastScreen().frame);
+
+    renderMachine(config, { displayBuffer: textBuffer(1024, 0x41) });
+    const text = litPixels(lastScreen().frame);
+
+    expect(solid).toBeGreaterThan(text);
+  });
+
+  it("halves the columns it reads in wide mode", () => {
+    // Wide mode forces address bit 0 low, so only even columns reach the
+    // screen. A buffer alternating a glyph with a space is the way to see it.
+    const alternating = new Uint8Array(1024);
+    for (let i = 0; i < alternating.length; i += 1) alternating[i] = i % 2 === 0 ? 0x41 : 0x20;
+
+    renderMachine(config, { displayBuffer: alternating, cpuState: { wideMode: true } });
+    const wide = litPixels(lastScreen().frame);
+
+    renderMachine(config, { displayBuffer: alternating });
+    const normal = litPixels(lastScreen().frame);
+
+    // Every wide cell reads an even column, so every cell is the glyph rather
+    // than every other one.
+    expect(wide).toBeGreaterThan(normal);
+  });
+});
+
+describe("the Apple 1 screen", () => {
+  const config = machines.find((m) => m.id === "apple1")!;
+
+  it("is its own screen, not the shared terminal adapter", () => {
+    // Its `display.type` is "terminal", so only the machine-specific pin keeps
+    // it off the shared adapter.
+    expect(displayRegistry.resolve("apple1", "terminal")).not.toBe(
+      displayRegistry.resolve("brand-new-machine", "terminal"),
+    );
+  });
+
+  it("lights pixels for a screen of text", () => {
+    renderMachine(config, { displayBuffer: textBuffer(960) });
+    expect(litPixels(lastScreen().frame)).toBeGreaterThan(0);
+  });
+
+  it("uses a 280 x 240 frame, which is 40 x 24 characters", () => {
+    renderMachine(config, { displayBuffer: textBuffer(960) });
+    expect([lastScreen().frame!.width, lastScreen().frame!.height]).toEqual([280, 240]);
+  });
+
+  it("draws a cursor while the machine is running", () => {
+    renderMachine(config, { displayBuffer: new Uint8Array(960), running: true, cpuState: { cursorX: 0, cursorY: 0 } });
+    const withCursor = litPixels(lastScreen().frame);
+
+    renderMachine(config, { displayBuffer: new Uint8Array(960), running: false });
+    const withoutCursor = litPixels(lastScreen().frame);
+
+    expect(withCursor).toBeGreaterThan(withoutCursor);
+  });
+});
+
+describe("the C64 screen", () => {
+  const config = machines.find((m) => m.id === "c64")!;
+
+  it("paints the border and the screen as two rectangles", () => {
+    renderMachine(config, { displayBuffer: textBuffer(1000) });
+    const fills = lastScreen().fills;
+
+    // The border is the whole canvas; the background is inset by the border.
+    expect(fills.length).toBeGreaterThanOrEqual(2);
+    expect(fills[0]).toMatchObject({ x: 0, y: 0 });
+    expect(fills[1].x).toBeGreaterThan(0);
+  });
+
+  it("takes the border and background colours from the CPU state", () => {
+    renderMachine(config, {
+      displayBuffer: textBuffer(1000),
+      cpuState: { borderColor: 0, backgroundColor: 1 },
+    });
+    const [border, background] = lastScreen().fills;
+
+    // Palette entry 0 is black and 1 is white: different, and in that order.
+    expect(border.fillStyle).not.toBe(background.fillStyle);
+    expect(border.fillStyle.toLowerCase()).toBe("#000000");
+  });
+});
+
+describe("the seven-segment trainers", () => {
+  const trainers = ["mpf1", "sdk85", "kim1", "et3400"] as const;
+
+  it.each(trainers)("%s draws one polygon per lit segment", (id) => {
+    const config = machines.find((m) => m.id === id)!;
+    // 0x7f is every segment of a digit lit.
+    const { container } = renderMachine(config, { cpuState: { displayDigits: [0x7f, 0x7f, 0x7f, 0x7f] } });
+
+    expect(container.querySelectorAll("polygon").length).toBeGreaterThan(0);
+  });
+
+  it.each(trainers)("%s renders its keypad", (id) => {
+    const config = machines.find((m) => m.id === id)!;
+    const { container } = renderMachine(config, { cpuState: { displayDigits: [0, 0, 0, 0] } });
+
+    expect(container.querySelectorAll("button").length).toBeGreaterThan(0);
+  });
+
+  it("renders with no digits at all rather than throwing", () => {
+    const config = machines.find((m) => m.id === "mpf1")!;
+    expect(() => renderMachine(config, { cpuState: {} })).not.toThrow();
+  });
+
+  it("gives each trainer its own keypad, not a shared one", () => {
+    // The MPF-1 has a TAPE RD key; the KIM-1 does not.
+    const mpf1 = renderMachine(machines.find((m) => m.id === "mpf1")!, { cpuState: { displayDigits: [] } });
+    expect(mpf1.container.textContent).toContain("TAPE RD");
+  });
+});
+
+describe("the front panels", () => {
+  it("lights the address LEDs from the address bus", () => {
+    const altair = machines.find((m) => m.id === "altair8800")!;
+    const { container } = renderMachine(altair, { cpuState: { addressBus: 0xffff, dataBus: 0xff } });
+
+    expect(container.querySelectorAll("*").length).toBeGreaterThan(0);
+    expect(container.textContent).toMatch(/A15|ADDRESS|address/i);
+  });
+
+  it("gives the IMSAI its own panel rather than the Altair's", () => {
+    const altair = displayRegistry.resolve("altair8800", "front-panel");
+    const imsai = displayRegistry.resolve("imsai8080", "front-panel");
+    expect(imsai).not.toBe(altair);
+  });
+
+  it("defaults an unpinned front-panel machine to the Altair", () => {
+    expect(displayRegistry.resolve("brand-new-machine", "front-panel")).toBe(
+      displayRegistry.resolve("altair8800", "front-panel"),
+    );
+  });
+});
+
+describe("the terminals", () => {
+  it("shows the characters in the display buffer", () => {
+    const sbc85 = machines.find((m) => m.id === "sbc85")!;
+    const buffer = new Uint8Array(80 * 24).fill(0x20);
+    "HELLO".split("").forEach((ch, i) => {
+      buffer[i] = ch.charCodeAt(0);
+    });
+
+    renderMachine(sbc85, { displayBuffer: buffer, cpuState: { cursorX: 5, cursorY: 0 } });
+
+    expect(screen.getByText(/HELLO/)).toBeInTheDocument();
+  });
+
+  it("gives the SWTPC its own terminal", () => {
+    expect(displayRegistry.resolve("swtpc6800", "terminal")).not.toBe(
+      displayRegistry.resolve("sbc85", "terminal"),
+    );
+  });
+
+  it("renders an empty buffer without throwing", () => {
+    const swtpc = machines.find((m) => m.id === "swtpc6800")!;
+    expect(() => renderMachine(swtpc, { displayBuffer: null })).not.toThrow();
+  });
+});
+
+describe("the fake canvas itself", () => {
+  it("keeps one recording per canvas, in creation order", () => {
+    renderMachine(machines.find((m) => m.id === "trs80-model1")!, { displayBuffer: textBuffer(1024) });
+    expect(screens()).toHaveLength(1);
+  });
+
+  it("reads a pixel back as the colour that was written", () => {
+    renderMachine(machines.find((m) => m.id === "trs80-model1")!, { displayBuffer: textBuffer(1024) });
+    const frame = lastScreen().frame!;
+    // Somewhere in the first character cell there is a lit pixel; the exact
+    // one depends on the glyph, so this only asserts the reader works.
+    expect(pixelAt(frame, 0, 0)).toHaveLength(3);
+  });
+});

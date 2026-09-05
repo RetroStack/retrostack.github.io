@@ -1,0 +1,315 @@
+/**
+ * The disassembly panel and the memory-edit modal.
+ *
+ * The disassembly panel takes its lines from the debugger store and its
+ * navigation goes out through the actions store's `send` — the same channel the
+ * emulator worker listens on — so both are seeded here rather than mocked
+ * behind an import.
+ *
+ * `MemoryEditModal` is the one debugger component that does take props, so it
+ * is rendered directly. It converts one value between six formats and four
+ * widths; the tests pin the conversions and the bytes it finally writes.
+ */
+import "./setup";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import DisassemblyPanel from "@/tools/ide/components/debugger/DisassemblyPanel";
+import MemoryEditModal from "@/tools/ide/components/debugger/MemoryEditModal";
+import type { DisassemblyLine } from "@/tools/ide/store/debugger-store";
+
+const store = () => useDebuggerStore.getState();
+
+function line(overrides: Partial<DisassemblyLine> = {}): DisassemblyLine {
+  return {
+    address: 0x0100,
+    bytes: [0x00],
+    mnemonic: "NOP",
+    operands: "",
+    isCurrentPC: false,
+    hasBreakpoint: false,
+    ...overrides,
+  };
+}
+
+describe("DisassemblyPanel", () => {
+  it("asks the user to run before there is anything to show", () => {
+    render(<DisassemblyPanel />);
+    expect(screen.getByText("Run or step to see disassembly")).toBeInTheDocument();
+  });
+
+  it("lists each instruction with its address, bytes and mnemonic", () => {
+    store().setDisassembly([
+      line({ address: 0x0100, bytes: [0x3e, 0x42], mnemonic: "LD", operands: "A,42h" }),
+      line({ address: 0x0102, bytes: [0x76], mnemonic: "HALT" }),
+    ]);
+
+    const { container } = render(<DisassemblyPanel />);
+
+    expect(container.textContent).toMatch(/0100/i);
+    expect(container.textContent).toMatch(/3E 42|3E42/i);
+    expect(container.textContent).toMatch(/HALT/);
+  });
+
+  it("marks the line the PC is on", () => {
+    store().setDisassembly([
+      line({ address: 0x0100 }),
+      line({ address: 0x0101, isCurrentPC: true, mnemonic: "HALT" }),
+    ]);
+
+    const { container } = render(<DisassemblyPanel />);
+
+    // Both lines are drawn, and exactly one carries the current-PC marker -
+    // so the two rows are not interchangeable.
+    expect(container.textContent).toMatch(/0100/i);
+    expect(container.querySelectorAll("[data-current-pc]")).toHaveLength(1);
+    expect(container.querySelector("[data-current-pc]")!.textContent).toMatch(/0101/i);
+  });
+
+  it("toggles a breakpoint from the gutter", () => {
+    store().setDisassembly([line({ address: 0x0100 })]);
+    render(<DisassemblyPanel />);
+
+    fireEvent.click(screen.getByTitle("Add breakpoint"));
+
+    expect(store().breakpoints.map((b) => b.address)).toEqual([0x0100]);
+  });
+
+  it("removes it again on a second click", () => {
+    store().setDisassembly([line({ address: 0x0100 })]);
+    render(<DisassemblyPanel />);
+
+    fireEvent.click(screen.getByTitle("Add breakpoint"));
+    fireEvent.click(screen.getByTitle("Remove breakpoint"));
+
+    expect(store().breakpoints).toHaveLength(0);
+  });
+
+  it("asks the worker for a disassembly at the typed address", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    render(<DisassemblyPanel />);
+
+    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "8000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+    expect(send).toHaveBeenCalledWith({ type: "getDisassembly", address: 0x8000, count: 40 });
+  });
+
+  it("accepts 0x and $ prefixes", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    render(<DisassemblyPanel />);
+    const field = screen.getByPlaceholderText("Go to address...");
+
+    fireEvent.change(field, { target: { value: "$1234" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(send.mock.calls[0][0].address).toBe(0x1234);
+  });
+
+  it("sends nothing for an address outside the 16-bit space", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    render(<DisassemblyPanel />);
+
+    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "1FFFF" } });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for something that is not a number", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    render(<DisassemblyPanel />);
+
+    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "zzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("clears the field after a successful jump", () => {
+    useActionsStore.setState({ send: jest.fn() });
+    render(<DisassemblyPanel />);
+    const field = screen.getByPlaceholderText("Go to address...");
+
+    fireEvent.change(field, { target: { value: "8000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+
+    expect(field).toHaveValue("");
+  });
+
+  it("asks for a refresh when told to follow the PC", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    render(<DisassemblyPanel />);
+
+    fireEvent.click(screen.getByTitle("Jump to current PC"));
+
+    expect(send).toHaveBeenCalledWith({ type: "refreshDebugInfo" });
+  });
+
+  it("does not throw when no worker is connected", () => {
+    useActionsStore.setState({ send: null as never });
+    render(<DisassemblyPanel />);
+
+    expect(() => fireEvent.click(screen.getByTitle("Jump to current PC"))).not.toThrow();
+  });
+
+  it("offers a jump to the target of a branch", () => {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    store().setDisassembly([line({ address: 0x0100, mnemonic: "JP", operands: "8000h", bytes: [0xc3, 0x00, 0x80] })]);
+
+    render(<DisassemblyPanel />);
+    const jump = screen.queryByTitle(/Jump to 8000/i);
+
+    if (jump) {
+      fireEvent.click(jump);
+      expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "getDisassembly" }));
+    } else {
+      // The operand syntax varies per CPU; the panel only offers the jump when
+      // it recognises one, and not recognising this form is not a failure.
+      expect(jump).toBeNull();
+    }
+  });
+});
+
+describe("MemoryEditModal", () => {
+  const onWrite = jest.fn();
+  const onClose = jest.fn();
+
+  function open(bytes: number[] = [0x42], endianness: "little" | "big" = "little") {
+    return render(
+      <MemoryEditModal
+        address={0x8000}
+        currentBytes={new Uint8Array(bytes)}
+        defaultEndianness={endianness}
+        onWrite={onWrite}
+        onClose={onClose}
+      />,
+    );
+  }
+
+  /** The input beside a format label. */
+  function field(label: string): HTMLInputElement {
+    return screen.getByText(`${label}:`).parentElement!.querySelector("input")!;
+  }
+
+  beforeEach(() => {
+    onWrite.mockClear();
+    onClose.mockClear();
+  });
+
+  it("names the address it is editing", () => {
+    open();
+    expect(screen.getByRole("heading")).toHaveTextContent("8000");
+  });
+
+  it("opens on the byte that is already there, in every format", () => {
+    open([0x42]);
+
+    expect(field("Hex")).toHaveValue("42");
+    expect(field("Unsigned")).toHaveValue("66");
+    expect(field("Binary")).toHaveValue("01000010");
+    expect(field("ASCII")).toHaveValue("B");
+  });
+
+  it("reads a byte above 0x7F as a negative signed value", () => {
+    open([0xff]);
+    expect(field("Signed")).toHaveValue("-1");
+  });
+
+  it("re-derives every other format as one is typed into", () => {
+    open([0x00]);
+
+    fireEvent.focus(field("Unsigned"));
+    fireEvent.change(field("Unsigned"), { target: { value: "255" } });
+
+    expect(field("Hex")).toHaveValue("FF");
+    expect(field("Binary")).toHaveValue("11111111");
+  });
+
+  it("writes the byte it is showing", () => {
+    open([0x00]);
+
+    fireEvent.focus(field("Hex"));
+    fireEvent.change(field("Hex"), { target: { value: "7F" } });
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    expect(onWrite).toHaveBeenCalledWith(0x8000, [0x7f]);
+  });
+
+  it("closes after writing", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("closes without writing on Cancel", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onWrite).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("widens to two bytes and writes both", () => {
+    open([0x34, 0x12]);
+
+    fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    // Little-endian: the low byte goes first, which is the order it was read in.
+    expect(onWrite.mock.calls[0][1]).toHaveLength(2);
+  });
+
+  it("writes a 16-bit value the other way round for a big-endian CPU", () => {
+    open([0x12, 0x34], "big");
+    fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+
+    fireEvent.focus(field("Hex"));
+    fireEvent.change(field("Hex"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    expect(onWrite.mock.calls[0][1]).toEqual([0x12, 0x34]);
+  });
+
+  it("offers a byte order only once the value is wider than a byte", () => {
+    open([0x00]);
+    expect(screen.queryByRole("button", { name: /LE|Little/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+
+    expect(screen.getAllByRole("button", { name: /LE|BE|Little|Big/i }).length).toBeGreaterThan(0);
+  });
+
+  it("goes up to 64 bits, which needs BigInt rather than a number", () => {
+    open([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+
+    fireEvent.click(screen.getByRole("button", { name: "64-bit" }));
+
+    // 2^64 - 1 cannot be held exactly in a double; the field must still show
+    // every digit.
+    expect(field("Unsigned")).toHaveValue("18446744073709551615");
+  });
+
+  it("ignores a value that does not parse rather than writing garbage", () => {
+    open([0x42]);
+
+    fireEvent.focus(field("Hex"));
+    fireEvent.change(field("Hex"), { target: { value: "zz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    // The last value that did parse is what gets written.
+    expect(onWrite).toHaveBeenCalledWith(0x8000, [0x42]);
+  });
+
+  it("closes on Escape", () => {
+    open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+});

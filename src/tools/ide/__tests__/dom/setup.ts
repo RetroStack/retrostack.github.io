@@ -18,6 +18,10 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
+// jsdom implements no scrolling at all, and DisassemblyPanel scrolls the
+// current-PC row into view whenever the disassembly changes.
+Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+
 beforeEach(() => {
   // Order matters: display-store uses zustand's persist middleware, so restoring it
   // writes its key back to localStorage. Reset first, then clear, or every test starts
