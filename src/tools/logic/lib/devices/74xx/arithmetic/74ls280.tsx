@@ -63,12 +63,46 @@ export const IC_74LS280_DEFINITION = defineDipDevice({
     return [{ ticks: 0, output: { ODD: isOdd, EVEN: !isOdd } }];
   },
 
+  /*
+   * All nine inputs are driven in every case.
+   *
+   * These four used to set A-D only. A floating TTL input reads HIGH, so E-I
+   * counted as five more highs - an odd number - and inverted the parity of
+   * every case. `compute` was correct; the cases were under-specified, which is
+   * exactly the failure a nine-input part invites.
+   */
   testCases: {
     truthTable: [
-      { description: "No inputs high: even parity", inputs: { A: false, B: false, C: false, D: false }, expectedOutputs: { ODD: false, EVEN: true } },
-      { description: "One input high: odd parity", inputs: { A: true, B: false, C: false, D: false }, expectedOutputs: { ODD: true, EVEN: false } },
-      { description: "Two inputs high: even parity", inputs: { A: true, B: true, C: false, D: false }, expectedOutputs: { ODD: false, EVEN: true } },
-      { description: "Three inputs high: odd parity", inputs: { A: true, B: true, C: true, D: false }, expectedOutputs: { ODD: true, EVEN: false } },
+      {
+        description: "no inputs high: even parity",
+        inputs: { A: false, B: false, C: false, D: false, E: false, F: false, G: false, H: false, I: false },
+        expectedOutputs: { ODD: false, EVEN: true },
+      },
+      {
+        description: "one input high: odd parity",
+        inputs: { A: true, B: false, C: false, D: false, E: false, F: false, G: false, H: false, I: false },
+        expectedOutputs: { ODD: true, EVEN: false },
+      },
+      {
+        description: "two inputs high: even parity",
+        inputs: { A: true, B: true, C: false, D: false, E: false, F: false, G: false, H: false, I: false },
+        expectedOutputs: { ODD: false, EVEN: true },
+      },
+      {
+        description: "three inputs high: odd parity",
+        inputs: { A: true, B: true, C: true, D: false, E: false, F: false, G: false, H: false, I: false },
+        expectedOutputs: { ODD: true, EVEN: false },
+      },
+      {
+        description: "all nine high: odd parity",
+        inputs: { A: true, B: true, C: true, D: true, E: true, F: true, G: true, H: true, I: true },
+        expectedOutputs: { ODD: true, EVEN: false },
+      },
+      {
+        description: "the high inputs on the far side of the package count too",
+        inputs: { A: false, B: false, C: false, D: false, E: false, F: false, G: true, H: true, I: true },
+        expectedOutputs: { ODD: true, EVEN: false },
+      },
     ],
   },
 

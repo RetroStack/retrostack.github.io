@@ -1,0 +1,159 @@
+/**
+ * What the device registry as a whole has to be true of.
+ *
+ * `device-tests.test.ts` runs each device's own declared cases;
+ * `showcase-schematics.test.ts` checks each showcase names pins that exist.
+ * Neither asks the questions that only make sense across the whole registry: is
+ * every device tested at all, does every showcase actually *run*, and is every
+ * category in the taxonomy either populated or deliberately empty.
+ *
+ * A device with no declared cases passes both existing suites silently.
+ */
+import { DEVICE_INDEX, getShowcaseSchematicsByCategory } from "@/tools/logic/lib/devices";
+import { getDevicesWithTests } from "@/tools/logic/lib/testing/DeviceTestRunner";
+import { parseSchematicJson } from "@/tools/logic/lib/schematic-parser";
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import type { DeviceCategory } from "@/tools/logic/lib/types";
+
+const ALL_TYPES = Object.keys(DEVICE_INDEX);
+const WITH_TESTS = new Set(getDevicesWithTests());
+
+/**
+ * Devices that legitimately declare no test cases, each with a reason.
+ *
+ * Named individually rather than allowed by a threshold: the point of the
+ * assertion is that adding an untested device is a decision someone has to
+ * write down.
+ */
+const NO_TESTS_BY_DESIGN: Record<string, string> = {};
+
+describe("every device is tested", () => {
+  it("ships a registry worth sweeping", () => {
+    expect(ALL_TYPES.length).toBeGreaterThan(200);
+  });
+
+  it("declares test cases for every device, or says why not", () => {
+    const untested = ALL_TYPES.filter((type) => !WITH_TESTS.has(type) && !(type in NO_TESTS_BY_DESIGN));
+
+    // A device with no cases passes `device-tests.test.ts` without running
+    // anything at all, which is indistinguishable from passing.
+    expect(untested).toEqual([]);
+  });
+
+  it("keeps the by-design exemption list honest", () => {
+    for (const [type, reason] of Object.entries(NO_TESTS_BY_DESIGN)) {
+      expect(DEVICE_INDEX).toHaveProperty(type);
+      expect(reason.length).toBeGreaterThan(20);
+      expect(WITH_TESTS.has(type)).toBe(false);
+    }
+  });
+});
+
+describe("the category taxonomy", () => {
+  /** Every category the type union declares. */
+  const DECLARED: DeviceCategory[] = [
+    "buffers", "gates", "flip-flops", "sources", "indicators", "mux", "passive",
+    "switches", "generators", "sheet", "bus", "counters", "registers",
+    "arithmetic", "encoders", "memory", "timing", "displays", "inputs", "debug",
+    "74xx", "74xx-gates", "74xx-buffers", "74xx-flip-flops", "74xx-latches",
+    "74xx-counters", "74xx-registers", "74xx-mux", "74xx-encoders",
+    "74xx-arithmetic", "74xx-memory", "74xx-special",
+  ];
+
+  const used = new Set(Object.values(DEVICE_INDEX).map((d) => d.category));
+
+  /**
+   * Categories with no devices, each with a reason. `74xx` is the umbrella the
+   * sub-categories hang from and holds nothing itself.
+   */
+  const EMPTY_BY_DESIGN: Record<string, string> = {
+    "74xx": "the umbrella for the sub-categories below it; every part is filed under a more specific one",
+  };
+
+  it("puts every device in a category the union declares", () => {
+    const undeclared = [...used].filter((c) => !DECLARED.includes(c));
+    expect(undeclared).toEqual([]);
+  });
+
+  it("has devices in every declared category, or says why not", () => {
+    const empty = DECLARED.filter((c) => !used.has(c) && !(c in EMPTY_BY_DESIGN));
+    expect(empty).toEqual([]);
+  });
+
+  it("keeps the empty-by-design list honest", () => {
+    for (const [category, reason] of Object.entries(EMPTY_BY_DESIGN)) {
+      expect(DECLARED).toContain(category as DeviceCategory);
+      expect(used.has(category as DeviceCategory)).toBe(false);
+      expect(reason.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("groups the showcases under the same categories the devices declare", () => {
+    for (const [category, entries] of getShowcaseSchematicsByCategory()) {
+      expect(DECLARED).toContain(category);
+      for (const entry of entries) expect(entry.definition.category).toBe(category);
+    }
+  });
+});
+
+/**
+ * Every showcase, built and run.
+ *
+ * `showcase-schematics.test.ts` checks the pin names statically. This builds the
+ * runtime the viewer builds and ticks it, which is the only way to catch a demo
+ * that parses and then throws, hangs, or reports a diagnostic the moment it
+ * runs — the state a reader lands in when they pick that device from the list.
+ */
+describe("every showcase runs", () => {
+  const SHOWCASES = Object.entries(DEVICE_INDEX)
+    .filter(([, d]) => d.showcaseSchematic)
+    .map(([type, d]) => [type, d.showcaseSchematic!] as const);
+
+  it("ships enough of them for the sweep to mean something", () => {
+    expect(SHOWCASES.length).toBeGreaterThan(200);
+  });
+
+  /** Parse a showcase, failing the test with the parser's own message. */
+  function build(showcase: { schematic: unknown }): LogicRuntime {
+    const parsed = parseSchematicJson(JSON.stringify(showcase.schematic));
+    if (!parsed.success) throw new Error(parsed.error);
+    return LogicRuntime.fromSerialized(parsed.data.runtime);
+  }
+
+  it.each(SHOWCASES)("%s parses, builds and ticks", (_type, showcase) => {
+    const parsed = parseSchematicJson(JSON.stringify(showcase.schematic));
+    expect(parsed.success ? "" : parsed.error).toBe("");
+
+    const runtime = build(showcase);
+    // Ten ticks is what `SchematicPreview` runs before it draws anything, so
+    // this is exactly the state a reader sees.
+    for (let i = 0; i < 10; i += 1) runtime.loop();
+
+    expect(runtime.getAllDevices().length).toBeGreaterThan(0);
+  });
+
+  it.each(SHOWCASES)("%s reports no runtime errors after settling", (_type, showcase) => {
+    const runtime = build(showcase);
+    for (let i = 0; i < 10; i += 1) runtime.loop();
+
+    // Warnings are allowed: several demos deliberately show a fanout limit or a
+    // floating input. Errors are not - an error is the red banner a reader gets
+    // instead of a circuit.
+    expect(runtime.getRuntimeDiagnostics().errors).toEqual([]);
+  });
+
+  it.each(SHOWCASES)("%s settles rather than oscillating forever", (_type, showcase) => {
+    const runtime = build(showcase);
+
+    // A demo that never empties its queue pins the reader's CPU at 60 fps. The
+    // clock-driven ones legitimately never settle, so this only asserts the
+    // loop terminates and the queue stays bounded.
+    let maxQueue = 0;
+    for (let i = 0; i < 50; i += 1) {
+      runtime.loop();
+      maxQueue = Math.max(maxQueue, runtime.getQueueSize());
+    }
+
+    expect(maxQueue).toBeLessThan(10_000);
+  });
+});

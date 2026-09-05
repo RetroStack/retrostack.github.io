@@ -63,11 +63,23 @@ export const IC_74LS15_DEFINITION = defineDipDevice({
     return [{ ticks: 0, output }];
   },
 
+  /*
+   * An open-collector output can only pull LOW. The transistor is on when the
+   * gate's logic output is LOW, and off - leaving the pin floating for an
+   * external pull-up - when it is HIGH.
+   *
+   * So for Y = A·B·C: all three inputs high gives a HIGH result, which on this
+   * part means *floating*; anything else gives LOW, which the part drives.
+   * These three cases had that the other way round, which is why all three
+   * failed while `compute` was correct.
+   */
   testCases: {
     truthTable: [
-      { description: "OC AND: 0,0,0 -> floating", inputs: { "1A": false, "1B": false, "1C": false }, expectedOutputs: { "1Y": null } },
-      { description: "OC AND: 1,1,0 -> floating", inputs: { "1A": true, "1B": true, "1C": false }, expectedOutputs: { "1Y": null } },
-      { description: "OC AND: 1,1,1 -> low", inputs: { "1A": true, "1B": true, "1C": true }, expectedOutputs: { "1Y": false } },
+      { description: "OC AND: 0,0,0 -> driven low", inputs: { "1A": false, "1B": false, "1C": false }, expectedOutputs: { "1Y": false } },
+      { description: "OC AND: 1,1,0 -> driven low", inputs: { "1A": true, "1B": true, "1C": false }, expectedOutputs: { "1Y": false } },
+      { description: "OC AND: 1,1,1 -> floating, for the pull-up to take high", inputs: { "1A": true, "1B": true, "1C": true }, expectedOutputs: { "1Y": null } },
+      { description: "the second gate behaves the same as the first", inputs: { "2A": true, "2B": true, "2C": true }, expectedOutputs: { "2Y": null } },
+      { description: "the third gate behaves the same as the first", inputs: { "3A": true, "3B": false, "3C": true }, expectedOutputs: { "3Y": false } },
     ],
   },
 

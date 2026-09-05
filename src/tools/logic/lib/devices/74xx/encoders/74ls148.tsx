@@ -116,7 +116,11 @@ export const IC_74LS148_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
-      { description: "I7 active (highest priority): outputs 000 (inverted)", inputs: { EI: false, I0: true, I1: true, I2: true, I3: true, I4: true, I5: true, I6: true, I7: false }, expectedOutputs: { A0: true, A1: true, A2: true, GS: false } },
+      // Its own description says "outputs 000" and its expectations said 111.
+      // The device is right: I7 encodes to 7, and the inverted outputs are all
+      // LOW. Only this case's expectations were wrong; the I3 case beside it
+      // has always agreed with the part.
+      { description: "I7 active (highest priority): outputs 000 (inverted)", inputs: { EI: false, I0: true, I1: true, I2: true, I3: true, I4: true, I5: true, I6: true, I7: false }, expectedOutputs: { A0: false, A1: false, A2: false, GS: false } },
       { description: "I3 active: outputs 100 (inverted=011)", inputs: { EI: false, I0: true, I1: true, I2: true, I3: false, I4: true, I5: true, I6: true, I7: true }, expectedOutputs: { A0: false, A1: false, A2: true, GS: false } },
       { description: "No inputs active: all outputs high, EO low", inputs: { EI: false, I0: true, I1: true, I2: true, I3: true, I4: true, I5: true, I6: true, I7: true }, expectedOutputs: { A0: true, A1: true, A2: true, GS: true, EO: false } },
       { description: "EI high: device disabled", inputs: { EI: true, I0: false, I1: false, I2: false, I3: false, I4: false, I5: false, I6: false, I7: false }, expectedOutputs: { A0: true, A1: true, A2: true, GS: true, EO: true } },

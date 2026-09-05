@@ -14,13 +14,10 @@
  * list and the devices that actually fail.
  */
 export const KNOWN_FAILING_DEVICES: ReadonlySet<string> = new Set([
-  "74LS148",
-  "74LS15",
   "74LS165",
   "74LS167",
   "74LS197",
   "74LS198",
-  "74LS280",
   "74LS636",
   "BREAKPOINT",
   "EDGE_DETECTOR",
