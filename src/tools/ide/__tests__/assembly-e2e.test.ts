@@ -364,3 +364,33 @@ describe("malformed numbers are errors, not prefixes", () => {
     expect(r.errors.some((e) => e.severity === "error" && /1F/.test(e.message))).toBe(true);
   });
 });
+
+describe("directives the parser knows but the assembler does not implement", () => {
+  /*
+   * `SECTION`, `GLOBAL` and `EXTERN` are in the parser's directive list, so
+   * they lex and parse cleanly - and `processDirective` then returns
+   * "<dir> is not supported". Without a test, a refactor that let them fall
+   * through to the `default` arm, or worse to a silent success, would produce
+   * a program that assembles and emits nothing where the user wrote a
+   * section. The message is the whole feature.
+   */
+  it.each(["SECTION", "GLOBAL", "EXTERN"])("rejects %s by name", (directive) => {
+    const result = assemble(`  .${directive} foo\n  NOP\n`, "z80-zilog");
+
+    expect(result.success).toBe(false);
+    expect(result.errors.map((e) => e.message).join("\n")).toContain(`${directive} is not supported`);
+  });
+
+  it("names an unknown directive rather than ignoring it", () => {
+    const result = assemble("  .NOTADIRECTIVE\n", "z80-zilog");
+
+    expect(result.success).toBe(false);
+    expect(result.errors.map((e) => e.message).join("\n")).toMatch(/NOTADIRECTIVE/i);
+  });
+
+  it("still assembles the instruction after a rejected directive is removed", () => {
+    // The guard above must be about the directive, not about the file.
+    const result = assemble("  NOP\n", "z80-zilog");
+    expect(result.success).toBe(true);
+  });
+});

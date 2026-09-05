@@ -13,6 +13,7 @@ import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
+import { getMachineIds, getMachineManifest, loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
 registerAllPlugins();
@@ -54,6 +55,46 @@ describe("loading machine configs", () => {
     }
     return out;
   }
+
+  it("reaches every machine JSON on disk", async () => {
+    /*
+     * `trs80-model1-diag` once shipped as an unreachable machine: it had a
+     * registered display adapter and a config file, but no entry in
+     * `machineLoaders` - so `loadMachineConfig` returned null and the emulator
+     * page silently did nothing. Fixed, and this is what keeps it fixed for
+     * every machine, not just that one.
+     */
+    const onDisk = readdirSync(DIR)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => f.replace(/\.json$/, ""))
+      .sort();
+
+    expect(getMachineIds().sort()).toEqual(onDisk);
+  });
+
+  it("loads every id it advertises, and each config names itself", async () => {
+    for (const id of getMachineIds()) {
+      const config = await loadMachineConfig(id);
+      expect(config).not.toBeNull();
+      // The filename and the config's own `id` have to agree, or the manifest
+      // advertises one name and the emulator builds another.
+      expect(config!.id).toBe(id);
+    }
+  });
+
+  it("returns null for an id it does not know, rather than throwing", async () => {
+    await expect(loadMachineConfig("nonexistent-machine")).resolves.toBeNull();
+  });
+
+  it("advertises every machine in the manifest the dropdown is built from", async () => {
+    const manifest = await getMachineManifest();
+    expect(manifest.map((entry) => entry.id).sort()).toEqual(getMachineIds().sort());
+    // The dropdown shows `label` and `cpuLabel`; an empty one is a blank row.
+    for (const entry of manifest) {
+      expect(entry.label.length).toBeGreaterThan(0);
+      expect(entry.cpuLabel.length).toBeGreaterThan(0);
+    }
+  });
 
   it("goes through machine-manifest only", () => {
     // The Toolbar used to `import(\`@/tools/ide/lib/machines/${id}.json\`)`, which bypasses the
