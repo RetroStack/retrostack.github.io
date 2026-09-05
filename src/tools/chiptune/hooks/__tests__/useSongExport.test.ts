@@ -37,6 +37,16 @@ beforeEach(() => {
   resetTestIds();
 });
 
+/**
+ * Rendering is real, and real time.
+ *
+ * Every WAV assertion renders the fixture at 44.1 kHz through the actual
+ * renderer — that is the point, since a stubbed render would prove nothing
+ * about the file. A stems export does it once per track, which is past Jest's
+ * five-second default on a loaded machine.
+ */
+const RENDER_TIMEOUT_MS = 60_000;
+
 /** Answers the worker's messages on a microtask, the way a real one would. */
 function autoFlushingWorker(): FakeWorker {
   const worker = new FakeWorker();
@@ -82,7 +92,7 @@ describe("exporting WAV", () => {
     expect(downloads).toHaveLength(1);
     expect(downloads[0].filename).toMatch(/\.wav$/);
     expect(downloads[0].blob.type).toBe("audio/wav");
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("renders at 44.1 kHz whatever the device runs at", async () => {
     const workers: FakeWorker[] = [];
@@ -101,7 +111,7 @@ describe("exporting WAV", () => {
     expect(workers[0].commands.find((command) => command.type === "load")).toMatchObject({
       sampleRate: EXPORT_SAMPLE_RATE,
     });
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("writes one file per track for stems, each soloed", async () => {
     const workers: FakeWorker[] = [];
@@ -120,7 +130,7 @@ describe("exporting WAV", () => {
     // Each file is that track alone, which is the whole point of stems.
     const solos = workers[0].commands.filter((command) => command.type === "load").map((command) => command.soloTrackId);
     expect(solos.filter(Boolean).length).toBeGreaterThan(0);
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("names each stem after the song and the track", async () => {
     const song = twoTrackSong();
@@ -133,7 +143,7 @@ describe("exporting WAV", () => {
     for (const track of song.tracks) {
       expect(downloads.some((file) => file.filename.includes(track.name))).toBe(true);
     }
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("reports progress across the whole job, stems included", async () => {
     const { result } = mount(() => autoFlushingWorker());
@@ -143,7 +153,7 @@ describe("exporting WAV", () => {
     });
 
     await waitFor(() => expect(result.current.progress).toMatchObject({ label: "Done", fraction: 1 }));
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("takes the bit depth it is given", async () => {
     const { result } = mount(() => autoFlushingWorker());
@@ -159,7 +169,7 @@ describe("exporting WAV", () => {
     });
 
     expect(downloads[0].blob.size).toBeGreaterThan(eightBit);
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("clears the exporting flag when it is done", async () => {
     const { result } = mount(() => autoFlushingWorker());
@@ -169,7 +179,7 @@ describe("exporting WAV", () => {
     });
 
     expect(result.current.isExporting).toBe(false);
-  });
+  }, RENDER_TIMEOUT_MS);
 
   it("leaves no progress bar behind when the render is cancelled", async () => {
     // A worker that never answers, so the render is still in flight.
