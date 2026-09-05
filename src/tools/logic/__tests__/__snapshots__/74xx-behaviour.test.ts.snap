@@ -237,7 +237,7 @@ exports[`74xx behaviour 74LS15 1`] = `
 [
   "meta 74LS15|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Triple 3-Input AND Gates with Open Collector (14-pin DIP)",
   "state U config U",
-  "showcase 74LS15 Demo|400x300|devices=4|connections=5 tests truthTable=3",
+  "showcase 74LS15 Demo|400x300|devices=4|connections=5 tests truthTable=5",
   "empty 0:{1Y=0,2Y=0,3Y=0}|{}",
   "null 0:{1Y=0,2Y=0,3Y=0}|{}",
   "false 0:{1Y=0,2Y=0,3Y=0}|{}",
@@ -245,6 +245,8 @@ exports[`74xx behaviour 74LS15 1`] = `
   "case0 {1A=0,1B=0,1C=0} -> 0:{1Y=0,2Y=0,3Y=0}|{}",
   "case1 {1A=1,1B=1,1C=0} -> 0:{1Y=0,2Y=0,3Y=0}|{}",
   "case2 {1A=1,1B=1,1C=1} -> 0:{1Y=Z,2Y=0,3Y=0}|{}",
+  "case3 {2A=1,2B=1,2C=1} -> 0:{1Y=0,2Y=Z,3Y=0}|{}",
+  "case4 {3A=1,3B=0,3C=1} -> 0:{1Y=0,2Y=0,3Y=0}|{}",
 ]
 `;
 
@@ -2067,15 +2069,17 @@ exports[`74xx behaviour 74LS280 1`] = `
 [
   "meta 74LS280|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|9-Bit Odd/Even Parity Generator/Checker (14-pin DIP)",
   "state U config U",
-  "showcase 74LS280 Demo|400x350|devices=4|connections=6 tests truthTable=4",
+  "showcase 74LS280 Demo|400x350|devices=4|connections=6 tests truthTable=6",
   "empty 0:{EVEN=1,ODD=0}|{}",
   "null 0:{EVEN=1,ODD=0}|{}",
   "false 0:{EVEN=1,ODD=0}|{}",
   "true 0:{EVEN=0,ODD=1}|{}",
-  "case0 {A=0,B=0,C=0,D=0} -> 0:{EVEN=1,ODD=0}|{}",
-  "case1 {A=1,B=0,C=0,D=0} -> 0:{EVEN=0,ODD=1}|{}",
-  "case2 {A=1,B=1,C=0,D=0} -> 0:{EVEN=1,ODD=0}|{}",
-  "case3 {A=1,B=1,C=1,D=0} -> 0:{EVEN=0,ODD=1}|{}",
+  "case0 {A=0,B=0,C=0,D=0,E=0,F=0,G=0,H=0,I=0} -> 0:{EVEN=1,ODD=0}|{}",
+  "case1 {A=1,B=0,C=0,D=0,E=0,F=0,G=0,H=0,I=0} -> 0:{EVEN=0,ODD=1}|{}",
+  "case2 {A=1,B=1,C=0,D=0,E=0,F=0,G=0,H=0,I=0} -> 0:{EVEN=1,ODD=0}|{}",
+  "case3 {A=1,B=1,C=1,D=0,E=0,F=0,G=0,H=0,I=0} -> 0:{EVEN=0,ODD=1}|{}",
+  "case4 {A=1,B=1,C=1,D=1,E=1,F=1,G=1,H=1,I=1} -> 0:{EVEN=0,ODD=1}|{}",
+  "case5 {A=0,B=0,C=0,D=0,E=0,F=0,G=1,H=1,I=1} -> 0:{EVEN=0,ODD=1}|{}",
 ]
 `;
 
