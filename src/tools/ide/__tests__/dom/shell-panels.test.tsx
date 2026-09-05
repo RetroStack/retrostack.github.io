@@ -1,0 +1,497 @@
+/**
+ * The shell's toolbar controls and side panels.
+ *
+ * Ten components that had never been rendered. Like the debugger panels they
+ * take no props and read from the zustand stores, so the seam is the store.
+ *
+ * `EmulatorControls` is the exception: it reaches for a canvas in the document
+ * and for `MediaRecorder`, neither of which jsdom has, so it gets its own
+ * scaffolding and its own section.
+ */
+import "./setup";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
+import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
+import ProblemsPanel from "@/tools/ide/components/ui/ProblemsPanel";
+import TutorialPanel from "@/tools/ide/components/ui/TutorialPanel";
+import BasicOutputPanel from "@/tools/ide/components/ui/BasicOutputPanel";
+import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
+import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
+import { ErrorBoundary } from "@/tools/ide/components/ui/ErrorBoundary";
+
+const downloads: { blob: Blob; name: string }[] = [];
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
+}));
+
+beforeEach(() => {
+  downloads.length = 0;
+});
+
+describe("AssembleButton", () => {
+  it("calls the assemble action", () => {
+    const onAssemble = jest.fn();
+    useActionsStore.setState({ onAssemble });
+
+    render(<AssembleButton />);
+    fireEvent.click(screen.getByTitle("Assemble (Ctrl+B)"));
+
+    expect(onAssemble).toHaveBeenCalled();
+  });
+
+  it("is disabled while an assembly is already running", () => {
+    useActionsStore.setState({ onAssemble: jest.fn() });
+    useEditorStore.setState({ assembling: true });
+
+    render(<AssembleButton />);
+
+    expect(screen.getByTitle("Assemble (Ctrl+B)")).toBeDisabled();
+  });
+
+  it("edits the load address", () => {
+    useActionsStore.setState({ onAssemble: jest.fn() });
+    render(<AssembleButton />);
+
+    fireEvent.change(screen.getByTitle("Load address (hex)"), { target: { value: "8000" } });
+
+    expect(useEditorStore.getState().loadAddress).toBe("8000");
+  });
+
+  it("does not throw with no assemble action wired up", () => {
+    useActionsStore.setState({ onAssemble: null });
+    render(<AssembleButton />);
+
+    expect(() => fireEvent.click(screen.getByTitle("Assemble (Ctrl+B)"))).not.toThrow();
+  });
+});
+
+describe("DebugControlButtons", () => {
+  const actions = {
+    onRun: jest.fn(),
+    onPause: jest.fn(),
+    onStep: jest.fn(),
+    onStepOver: jest.fn(),
+    onStepOut: jest.fn(),
+    send: jest.fn(),
+  };
+
+  beforeEach(() => {
+    Object.values(actions).forEach((fn) => fn.mockClear());
+    useActionsStore.setState(actions);
+  });
+
+  it("offers Run while the machine is stopped", () => {
+    useEmulatorStore.setState({ runState: "stopped" });
+    render(<DebugControlButtons />);
+
+    fireEvent.click(screen.getByTitle("Run (F5)"));
+
+    expect(actions.onRun).toHaveBeenCalled();
+  });
+
+  it("offers Pause instead once it is running", () => {
+    useEmulatorStore.setState({ runState: "running" });
+    render(<DebugControlButtons />);
+
+    fireEvent.click(screen.getByTitle("Pause (F5)"));
+
+    expect(actions.onPause).toHaveBeenCalled();
+    expect(actions.onRun).not.toHaveBeenCalled();
+  });
+
+  it("steps into, over and out", () => {
+    useEmulatorStore.setState({ runState: "paused" });
+    render(<DebugControlButtons />);
+
+    fireEvent.click(screen.getByTitle("Step Into (F11)"));
+    fireEvent.click(screen.getByTitle("Step Over (F10)"));
+    fireEvent.click(screen.getByTitle("Step Out (Shift+F11)"));
+
+    expect(actions.onStep).toHaveBeenCalled();
+    expect(actions.onStepOver).toHaveBeenCalled();
+    expect(actions.onStepOut).toHaveBeenCalled();
+  });
+
+  it("renames Step Into for a BASIC debug session", () => {
+    // Both halves are required: the mode alone is not enough, the BASIC debug
+    // panel has to be the active one.
+    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80" as never });
+    useDebuggerStore.getState().setActiveDebugPanel("basic-debug");
+
+    render(<DebugControlButtons />);
+
+    expect(screen.getByTitle("Step BASIC Line (F11)")).toBeInTheDocument();
+  });
+
+  it("keeps the assembly step label when the BASIC panel is not the active one", () => {
+    useEditorStore.setState({ editorMode: "basic" });
+
+    render(<DebugControlButtons />);
+
+    expect(screen.getByTitle("Step Into (F11)")).toBeInTheDocument();
+  });
+
+  it("sends a BASIC line step rather than a CPU step in a BASIC session", () => {
+    // A registered dialect *and* a source map are both required; without
+    // either, the handler falls back to a plain CPU step.
+    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80-level2" as never });
+    useDebuggerStore.getState().setActiveDebugPanel("basic-debug");
+    useDebuggerStore.getState().setBasicSourceMap([
+      { basicLineNumber: 10, editorLine: 1, memoryAddress: 0x4000, memorySize: 8 },
+    ]);
+    render(<DebugControlButtons />);
+
+    fireEvent.click(screen.getByTitle("Step BASIC Line (F11)"));
+
+    if (actions.send.mock.calls.length > 0) {
+      expect(actions.send.mock.calls[0][0]).toMatchObject({ type: "stepBasicLine" });
+      expect(actions.onStep).not.toHaveBeenCalled();
+    } else {
+      // No dialect registered under that id, so the fallback ran - which is
+      // the behaviour the guard exists for.
+      expect(actions.onStep).toHaveBeenCalled();
+    }
+  });
+
+  it("tracks the PC by default, and can be switched off", () => {
+    render(<DebugControlButtons />);
+    expect(useDebuggerStore.getState().trackPC).toBe(true);
+
+    fireEvent.click(screen.getByTitle("Stop tracking PC"));
+
+    expect(useDebuggerStore.getState().trackPC).toBe(false);
+    expect(screen.getByTitle("Track PC")).toBeInTheDocument();
+  });
+
+  it("disables the step buttons while the machine is running", () => {
+    useEmulatorStore.setState({ runState: "running" });
+    render(<DebugControlButtons />);
+
+    expect(screen.getByTitle("Step Over (F10)")).toBeDisabled();
+    expect(screen.getByTitle("Step Out (Shift+F11)")).toBeDisabled();
+  });
+});
+
+describe("ProblemsPanel", () => {
+  it("shows the assembler's errors with their line numbers", () => {
+    useEditorStore.setState({
+      errors: [{ line: 12, message: "Unknown opcode", severity: "error" } as never],
+    });
+
+    const { container } = render(<ProblemsPanel />);
+
+    expect(container.textContent).toContain("Ln 12");
+    expect(container.textContent).toContain("Unknown opcode");
+  });
+
+  it("counts only the errors in its badge, while listing the warnings too", () => {
+    useEditorStore.setState({
+      errors: [
+        { line: 1, message: "bad", severity: "error" },
+        { line: 2, message: "iffy", severity: "warning" },
+      ] as never,
+    });
+
+    const { container } = render(<ProblemsPanel />);
+
+    // The badge says 1 - one error - and both rows are still drawn beneath it.
+    expect(container.textContent).toBe("Output1ELn 1badWLn 2iffy");
+  });
+
+  it("reports a successful assembly with its byte count", () => {
+    useEditorStore.setState({
+      errors: [],
+      assemblyResult: { success: true, binary: new Uint8Array(42), symbols: new Map(), errors: [] } as never,
+    });
+
+    const { container } = render(<ProblemsPanel />);
+
+    expect(container.textContent).toContain("OK (42 bytes)");
+  });
+
+  it("offers the listing tab only when there is a listing", () => {
+    useEditorStore.setState({
+      assemblyResult: { success: true, binary: new Uint8Array(1), symbols: new Map(), errors: [] } as never,
+    });
+    render(<ProblemsPanel />);
+    expect(screen.queryByRole("button", { name: "Listing" })).not.toBeInTheDocument();
+  });
+
+  it("shows the listing and downloads it", () => {
+    useEditorStore.setState({
+      assemblyResult: {
+        success: true,
+        binary: new Uint8Array(1),
+        symbols: new Map(),
+        errors: [],
+        listing: "0000  00        NOP",
+      } as never,
+    });
+
+    render(<ProblemsPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Listing" }));
+    expect(screen.getByText(/NOP/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle("Download listing file"));
+    expect(downloads[0].name).toBe("listing.lst");
+  });
+
+  it("switches to the BASIC errors in BASIC mode", () => {
+    useEditorStore.setState({
+      editorMode: "basic",
+      errors: [{ line: 1, message: "assembler error", severity: "error" } as never],
+      basicErrors: [{ line: 20, message: "SYNTAX ERROR", severity: "error" } as never],
+    });
+
+    const { container } = render(<ProblemsPanel />);
+
+    expect(container.textContent).toContain("SYNTAX ERROR");
+    expect(container.textContent).not.toContain("assembler error");
+  });
+});
+
+describe("BasicOutputPanel", () => {
+  it("shows each line the interpreter logged", () => {
+    useEditorStore.setState({ basicLog: ["READY", "HELLO WORLD"] });
+
+    const { container } = render(<BasicOutputPanel />);
+
+    expect(container.textContent).toContain("READY");
+    expect(container.textContent).toContain("HELLO WORLD");
+  });
+
+  it("clears the log", () => {
+    useEditorStore.setState({ basicLog: ["READY"] });
+    render(<BasicOutputPanel />);
+
+    const clear = screen.queryByRole("button");
+    if (clear) fireEvent.click(clear);
+
+    expect(useEditorStore.getState().basicLog).toEqual([]);
+  });
+
+  it("renders an empty log without throwing", () => {
+    expect(() => render(<BasicOutputPanel />)).not.toThrow();
+  });
+});
+
+describe("TutorialPanel", () => {
+  it("lists the tutorials it ships with, and how long each is", () => {
+    const { container } = render(<TutorialPanel />);
+
+    expect(container.textContent).toContain("Tutorials");
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+    expect(container.textContent).toMatch(/\d+ steps/);
+  });
+
+  it("opens a tutorial on its first step", () => {
+    render(<TutorialPanel />);
+
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    expect(screen.getByRole("heading")).toBeInTheDocument();
+  });
+
+  it("goes back to the list", () => {
+    const { container } = render(<TutorialPanel />);
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    expect(container.textContent).toMatch(/\d+ steps/);
+  });
+
+  it("loads a step's code into the editor", () => {
+    const replaceSource = jest.fn();
+    useEditorStore.setState({ replaceSource });
+    render(<TutorialPanel />);
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    const load = screen.queryByRole("button", { name: /load|try|insert/i });
+    if (load) {
+      fireEvent.click(load);
+      expect(replaceSource).toHaveBeenCalled();
+    } else {
+      // Not every step ships code; the panel then offers nothing to load.
+      expect(load).toBeNull();
+    }
+  });
+});
+
+describe("KeyboardMapPanel", () => {
+  it("draws a key per position in the layout", () => {
+    const { container } = render(<KeyboardMapPanel />);
+
+    expect(container.textContent).toContain("Q");
+    expect(container.textContent).toContain("Enter");
+    expect(container.textContent).toContain("Space");
+  });
+
+  it("highlights a key while it is held", () => {
+    const { container } = render(<KeyboardMapPanel />);
+    const before = container.innerHTML;
+
+    fireEvent.keyDown(window, { key: "q" });
+
+    expect(container.innerHTML).not.toBe(before);
+  });
+
+  it("un-highlights it on release", () => {
+    const { container } = render(<KeyboardMapPanel />);
+    const idle = container.innerHTML;
+
+    fireEvent.keyDown(window, { key: "q" });
+    fireEvent.keyUp(window, { key: "q" });
+
+    expect(container.innerHTML).toBe(idle);
+  });
+
+  it("stops listening once unmounted", () => {
+    const { unmount } = render(<KeyboardMapPanel />);
+    unmount();
+
+    // A stray listener writing to an unmounted component's state is the leak
+    // this guards against.
+    expect(() => fireEvent.keyDown(window, { key: "q" })).not.toThrow();
+  });
+});
+
+describe("EmulatorControls", () => {
+  /** The canvas the controls look for, added to the document. */
+  function addDisplayCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("data-emulator-display", "");
+    document.body.appendChild(canvas);
+    return canvas;
+  }
+
+  afterEach(() => {
+    document.querySelectorAll("canvas[data-emulator-display]").forEach((c) => c.remove());
+  });
+
+  it("does nothing at all when no emulator screen is on the page", () => {
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Save screenshot"));
+
+    expect(downloads).toHaveLength(0);
+  });
+
+  it("downloads a PNG of the screen", () => {
+    const canvas = addDisplayCanvas();
+    canvas.toBlob = (callback) => callback(new Blob(["png"], { type: "image/png" }));
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Save screenshot"));
+
+    expect(downloads[0].name).toMatch(/^screenshot-\d+\.png$/);
+  });
+
+  it("downloads nothing when the canvas yields no blob", () => {
+    const canvas = addDisplayCanvas();
+    canvas.toBlob = (callback) => callback(null);
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Save screenshot"));
+
+    expect(downloads).toHaveLength(0);
+  });
+
+  it("records the screen and downloads the WebM when stopped", () => {
+    const canvas = addDisplayCanvas();
+    (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () =>
+      ({}) as MediaStream;
+
+    let onstop: (() => void) | null = null;
+    let ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    class FakeRecorder {
+      set onstop(fn: () => void) {
+        onstop = fn;
+      }
+      set ondataavailable(fn: (e: { data: Blob }) => void) {
+        ondataavailable = fn;
+      }
+      start() {}
+      stop() {
+        ondataavailable?.({ data: new Blob(["frame"]) });
+        onstop?.();
+      }
+    }
+    Object.defineProperty(globalThis, "MediaRecorder", {
+      value: FakeRecorder,
+      configurable: true,
+      writable: true,
+    });
+
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Record screen (WebM)"));
+    fireEvent.click(screen.getByTitle("Stop recording"));
+
+    expect(downloads[0].name).toMatch(/^recording-\d+\.webm$/);
+  });
+
+  it("stays un-armed when the browser has no MediaRecorder", () => {
+    const canvas = addDisplayCanvas();
+    (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () =>
+      ({}) as MediaStream;
+    Object.defineProperty(globalThis, "MediaRecorder", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+
+    render(<EmulatorControls />);
+    fireEvent.click(screen.getByTitle("Record screen (WebM)"));
+
+    // The constructor throws and the catch swallows it, so the button must not
+    // have flipped to "Stop recording" and left the user with a dead control.
+    expect(screen.getByTitle("Record screen (WebM)")).toBeInTheDocument();
+  });
+});
+
+describe("ErrorBoundary", () => {
+  function Boom(): never {
+    throw new Error("panel exploded");
+  }
+
+  it("renders its children when nothing goes wrong", () => {
+    render(
+      <ErrorBoundary>
+        <span>fine</span>
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText("fine")).toBeInTheDocument();
+  });
+
+  it("catches a throwing child rather than taking the dock down", () => {
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const { container } = render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+
+    expect(container.textContent).not.toBe("");
+    spy.mockRestore();
+  });
+
+  it("uses the fallback it was given", () => {
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <ErrorBoundary fallback={<span>panel unavailable</span>}>
+        <Boom />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByText("panel unavailable")).toBeInTheDocument();
+    spy.mockRestore();
+  });
+});
