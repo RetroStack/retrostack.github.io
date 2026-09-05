@@ -96,3 +96,37 @@ describe("Navigation dropdown grouping", () => {
     }
   });
 });
+
+/**
+ * The Systems section is half-built: the parent, all five children and all
+ * three `FEATURED_SYSTEMS` entries are `enabled: false`. Nothing was asserting
+ * that the flag is honoured, so a nav that started rendering disabled entries
+ * would leak the whole section to every visitor with no test to catch it.
+ */
+describe("the enabled flag", () => {
+  it("renders no disabled top-level section", () => {
+    render(<Navigation />);
+
+    const disabled = NAV_ITEMS.filter((item) => !item.enabled);
+    expect(disabled.length).toBeGreaterThan(0);
+    for (const item of disabled) {
+      expect(screen.queryByText(item.label)).not.toBeInTheDocument();
+    }
+  });
+
+  it("renders no disabled child inside an open section", () => {
+    render(<Navigation />);
+
+    for (const item of NAV_ITEMS.filter((entry) => entry.enabled && entry.children?.length)) {
+      const toggle = screen.queryByRole("button", { name: new RegExp(`open ${item.label} menu`, "i") });
+      if (!toggle) continue;
+      fireEvent.click(toggle);
+
+      for (const child of item.children!.filter((entry) => !entry.enabled)) {
+        expect(screen.queryByRole("link", { name: child.label })).not.toBeInTheDocument();
+      }
+
+      fireEvent.click(toggle);
+    }
+  });
+});
