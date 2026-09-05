@@ -163,3 +163,36 @@ test.describe("over a tool page", () => {
     expect(topmostIsOverlay).toBe(true);
   });
 });
+
+test.describe("reduced motion", () => {
+  test("never arms itself, however long the page is left alone", async ({ page }) => {
+    // Emulated per page rather than through `test.use`: the option is on the
+    // context, and this file's own project filter runs before any of it.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await enableScreensaver(page, 2000);
+    await gotoSettled(page, "/");
+
+    // A full-screen animated takeover is exactly what the preference asks to
+    // avoid, and the CSS allowlist in globals.css cannot see a rAF loop — so
+    // the gate has to be in the arming, not in the animation.
+    await page.waitForTimeout(8000);
+    await expect(page.locator(OVERLAY)).toHaveCount(0);
+  });
+
+  test("still runs when it is asked for, holding a single frame", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await disableScreensaver(page);
+    await gotoSettled(page, "/");
+
+    await page.getByRole("button", { name: "Run Screensaver" }).click();
+    await expect(page.locator(OVERLAY)).toBeVisible();
+
+    // The user asked for it, so it runs; what it does not do is animate. The
+    // progress bar therefore stays where it opened.
+    const bar = page.locator(OVERLAY).getByRole("progressbar").first();
+    const opening = Number(await bar.getAttribute("aria-valuenow"));
+    await page.waitForTimeout(3000);
+
+    expect(Number(await bar.getAttribute("aria-valuenow"))).toBe(opening);
+  });
+});
