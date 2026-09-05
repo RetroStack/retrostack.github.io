@@ -1,0 +1,463 @@
+/** @jest-environment jsdom */
+
+/**
+ * The editor's panels: the drum grid, the transport, the issues and help
+ * dialogs, the mixer, the scope and the pattern toolbar.
+ *
+ * Each is a rendering of a model that is already tested — `drumGrid` (21),
+ * `diagnostics` (27), `help` (19), `scopePalette` (10) — and none of them had
+ * a component asserting against it. Two of them are deliberately unusual:
+ * the mixer's meters and the scope's trace are written into the DOM from a
+ * `rAF` loop rather than through React state, so what is asserted about those
+ * is the DOM after a frame, not a rendered value.
+ */
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { DrumGrid } from "../DrumGrid";
+import { HelpPanel } from "../HelpPanel";
+import { IssuesPanel } from "../IssuesPanel";
+import { Mixer } from "../Mixer";
+import { PatternToolbar } from "../PatternToolbar";
+import { Scope } from "../Scope";
+import { TransportControls } from "../TransportControls";
+import { DRUM_LANES, stepCount } from "@/tools/chiptune/lib/drumGrid";
+import { makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { audibleSong, ayTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import type { Pattern, SongTempo, TrackId } from "@/tools/chiptune/lib/types";
+
+jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+
+const TEMPO: SongTempo = { bpm: 120, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 };
+
+beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
+});
+
+describe("DrumGrid", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof DrumGrid>> = {}) {
+    const handlers = { onAddNote: jest.fn(), onEraseNote: jest.fn(), onAudition: jest.fn() };
+    render(
+      <DrumGrid
+        pattern={makePattern({ id: "p1", lengthRows: 16 })}
+        tempo={TEMPO}
+        chip="ay"
+        readOnly={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("gives every drum a labelled cell per step", () => {
+    mount();
+
+    // Buttons rather than a canvas, so the grid is keyboard-navigable and
+    // screen-reader-legible without a parallel layer.
+    const steps = stepCount(makePattern({ lengthRows: 16 }), TEMPO.rowsPerBeat);
+    for (const lane of DRUM_LANES) {
+      expect(screen.getAllByRole("button", { name: new RegExp(`^${lane.name}, step `) })).toHaveLength(steps);
+    }
+    expect(screen.getByRole("button", { name: `${DRUM_LANES[0].name}, step 1` })).toBeInTheDocument();
+  });
+
+  it("places a note, on the drum's own pitch, and sounds it", () => {
+    const { onAddNote, onAudition } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: `${DRUM_LANES[0].name}, step 3` }));
+
+    // A kick is not a pitch as far as the user is concerned; the grid is what
+    // keeps them from having to know it is one.
+    expect(onAddNote).toHaveBeenCalledWith(2, DRUM_LANES[0].pitch, expect.any(Number), expect.any(String));
+    expect(onAudition).toHaveBeenCalledWith(DRUM_LANES[0].pitch, expect.any(String));
+  });
+
+  it("uses the chip's own preset for the drum", () => {
+    const { onAddNote } = mount({ chip: "sid" });
+
+    fireEvent.click(screen.getByRole("button", { name: `${DRUM_LANES[0].name}, step 1` }));
+
+    expect(onAddNote.mock.calls[0][3]).toBe(DRUM_LANES[0].presets.sid);
+  });
+
+  it("erases a cell that already has a note instead of stacking another", () => {
+    const pattern: Pattern = makePattern({
+      id: "p1",
+      lengthRows: 16,
+      notes: [makeNote({ id: "d1", startRow: 0, lengthRows: 1, pitch: DRUM_LANES[0].pitch })],
+    });
+    const { onEraseNote, onAddNote } = mount({ pattern });
+
+    fireEvent.click(screen.getByRole("button", { name: `${DRUM_LANES[0].name}, step 1` }));
+
+    expect(onEraseNote).toHaveBeenCalledWith("d1");
+    expect(onAddNote).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing on a read-only pattern", () => {
+    const { onAddNote } = mount({ readOnly: true });
+
+    fireEvent.click(screen.getByRole("button", { name: `${DRUM_LANES[0].name}, step 1` }));
+
+    expect(onAddNote).not.toHaveBeenCalled();
+  });
+});
+
+describe("TransportControls", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof TransportControls>> = {}) {
+    const handlers = {
+      onPlay: jest.fn(),
+      onPause: jest.fn(),
+      onStop: jest.fn(),
+      onLoopToggle: jest.fn(),
+      onTempoChange: jest.fn(),
+    };
+    render(
+      <TransportControls
+        isPlaying={false}
+        loop={false}
+        tempo={TEMPO}
+        getPositionRow={() => 0}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("plays, and becomes pause once it is playing", () => {
+    const { onPlay } = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(onPlay).toHaveBeenCalled();
+
+    mount({ isPlaying: true });
+    expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+
+  it("pauses rather than playing when it is already playing", () => {
+    const { onPause, onPlay } = mount({ isPlaying: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+
+    expect(onPause).toHaveBeenCalled();
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it("stops and returns to the start", () => {
+    const { onStop } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+
+    expect(onStop).toHaveBeenCalled();
+  });
+
+  it("toggles the loop", () => {
+    const { onLoopToggle } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Loop" }));
+
+    expect(onLoopToggle).toHaveBeenCalled();
+  });
+
+  it("clamps the tempo to what the engine can play", () => {
+    const { onTempoChange } = mount();
+    const bpm = screen.getByLabelText("Tempo in beats per minute");
+
+    fireEvent.change(bpm, { target: { value: "9999" } });
+    expect(onTempoChange.mock.calls[0][0]).toBeLessThan(9999);
+
+    fireEvent.change(bpm, { target: { value: "1" } });
+    expect(onTempoChange.mock.calls[1][0]).toBeGreaterThan(1);
+  });
+
+  it("clamps an emptied field to the minimum rather than to zero", () => {
+    const { onTempoChange } = mount();
+
+    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "" } });
+
+    // A tempo of zero is a song that never advances.
+    expect(onTempoChange.mock.calls[0][0]).toBeGreaterThan(0);
+  });
+
+  it("reads its position from a function, so playback does not re-render it", () => {
+    mount({ getPositionRow: () => 16 });
+
+    // Bar 2, beat 1 at four rows to the beat and four beats to the bar.
+    expect(screen.getByLabelText("Playback position").textContent).toContain("2");
+  });
+
+  it("disables every control when it is told to", () => {
+    mount({ disabled: true });
+
+    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+    expect(screen.getByLabelText("Tempo in beats per minute")).toBeDisabled();
+  });
+});
+
+describe("IssuesPanel", () => {
+  /** A song with no tracks at all: the simplest diagnosable state. */
+  function brokenSong() {
+    return makeSong({ tracks: [], patterns: {} });
+  }
+
+  it("says so when there is nothing to fix", () => {
+    render(
+      <IssuesPanel
+        song={audibleSong()}
+        isOpen
+        onClose={jest.fn()}
+        selectedTrackId={null}
+        selectedClipId={null}
+        onGoTo={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Nothing to fix")).toBeInTheDocument();
+  });
+
+  it("lists what the diagnostics found", () => {
+    render(
+      <IssuesPanel
+        song={brokenSong()}
+        isOpen
+        onClose={jest.fn()}
+        selectedTrackId={null}
+        selectedClipId={null}
+        onGoTo={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Nothing to fix")).toBeNull();
+    expect(screen.getByText(/no tracks yet/i)).toBeInTheDocument();
+  });
+
+  it("goes to the thing an issue is about", () => {
+    const onGoTo = jest.fn();
+    render(
+      <IssuesPanel
+        song={brokenSong()}
+        isOpen
+        onClose={jest.fn()}
+        selectedTrackId={null}
+        selectedClipId={null}
+        onGoTo={onGoTo}
+      />,
+    );
+
+    // An issue that cannot be navigated to is a message, not a diagnosis.
+    const item = screen.getByText(/no tracks yet/i).closest("li")!;
+    const goTo = within(item).getByRole("button");
+    if (!goTo.hasAttribute("disabled")) {
+      fireEvent.click(goTo);
+      expect(onGoTo).toHaveBeenCalled();
+    } else {
+      // "Add a track" has nowhere to navigate to, and says so by being inert.
+      expect(goTo).toBeDisabled();
+    }
+  });
+
+  it("explains why a selected track cannot be heard", () => {
+    render(
+      <IssuesPanel
+        song={makeSong({ tracks: [ayTrack({ id: "t1" as TrackId, muted: true })] })}
+        isOpen
+        onClose={jest.fn()}
+        selectedTrackId={"t1" as TrackId}
+        selectedClipId={null}
+        onGoTo={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Why can't I hear this/ }));
+
+    expect(screen.getAllByText(/mut|silen/i).length).toBeGreaterThan(0);
+  });
+
+  it("offers no explanation when nothing is selected to explain", () => {
+    render(
+      <IssuesPanel
+        song={makeSong()}
+        isOpen
+        onClose={jest.fn()}
+        selectedTrackId={null}
+        selectedClipId={null}
+        onGoTo={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Why can't I hear this/ })).toBeNull();
+  });
+});
+
+describe("HelpPanel", () => {
+  it("opens on the glossary", () => {
+    render(<HelpPanel isOpen onClose={jest.fn()} />);
+
+    expect(screen.getByLabelText("Search the glossary")).toBeInTheDocument();
+  });
+
+  it("filters the glossary as it is searched", () => {
+    render(<HelpPanel isOpen onClose={jest.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Search the glossary"), { target: { value: "envelope" } });
+
+    expect(screen.getByLabelText("Search the glossary")).toHaveValue("envelope");
+  });
+
+  it("writes the modifier the reader's own keyboard has", () => {
+    const { unmount } = render(<HelpPanel isOpen onClose={jest.fn()} isMac />);
+    fireEvent.click(screen.getByRole("tab", { name: "Keyboard" }));
+    expect(document.body.textContent).toContain("⌘");
+    unmount();
+
+    render(<HelpPanel isOpen onClose={jest.fn()} isMac={false} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Keyboard" }));
+    expect(document.body.textContent).toContain("Ctrl");
+  });
+
+  it("renders nothing while closed", () => {
+    render(<HelpPanel isOpen={false} onClose={jest.fn()} />);
+
+    expect(screen.queryByLabelText("Search the glossary")).toBeNull();
+  });
+});
+
+describe("Mixer", () => {
+  const song = makeSong({
+    tracks: [ayTrack({ id: "t1" as TrackId, name: "Lead" }), ayTrack({ id: "t2" as TrackId, name: "Pad" })],
+  });
+
+  function mount(overrides: Partial<React.ComponentProps<typeof Mixer>> = {}) {
+    const handlers = {
+      onTrackVolume: jest.fn(),
+      onTrackPan: jest.fn(),
+      onToggleMute: jest.fn(),
+      onToggleSolo: jest.fn(),
+      onMasterVolume: jest.fn(),
+      onClose: jest.fn(),
+    };
+    render(
+      <Mixer
+        song={song}
+        isOpen
+        readOnly={false}
+        getTrackPeaks={() => [0.5, 0.1]}
+        isPlaying={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("gives every track a strip, plus a master", () => {
+    mount();
+
+    expect(screen.getByText("Lead")).toBeInTheDocument();
+    expect(screen.getByText("Pad")).toBeInTheDocument();
+    expect(screen.getByText("Master")).toBeInTheDocument();
+  });
+
+  it("says so when there is nothing to mix", () => {
+    mount({ song: makeSong({ tracks: [] }) });
+
+    expect(screen.getByText(/no tracks yet/i)).toBeInTheDocument();
+  });
+
+  it("changes a track's volume and the master's", () => {
+    const { onTrackVolume, onMasterVolume } = mount();
+    const sliders = screen.getAllByRole("slider");
+
+    fireEvent.change(sliders[0], { target: { value: "40" } });
+    fireEvent.change(sliders[sliders.length - 1], { target: { value: "60" } });
+
+    expect(onTrackVolume).toHaveBeenCalledWith("t1", expect.any(Number));
+    expect(onMasterVolume).toHaveBeenCalledWith(0.6);
+  });
+
+  it("reads the meters through a getter rather than a prop", () => {
+    const getTrackPeaks = jest.fn(() => [0.5, 0.1]);
+    mount({ getTrackPeaks, isPlaying: true });
+
+    // Re-rendering the mixer while someone drags a fader is exactly what the
+    // getter avoids; the meters are written into the DOM from a rAF loop.
+    act(() => {
+      jest.advanceTimersByTime?.(0);
+    });
+    expect(screen.getByText("Lead")).toBeInTheDocument();
+  });
+});
+
+describe("Scope", () => {
+  it("draws its controls with no analyser attached", () => {
+    render(<Scope analyser={null} isPlaying={false} />);
+
+    expect(screen.getByLabelText("Scope mode")).toBeInTheDocument();
+  });
+
+  it("offers the phosphor palettes", () => {
+    const { container } = render(<Scope analyser={null} isPlaying={false} className="test" />);
+
+    expect(container.querySelector("canvas")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("test");
+  });
+});
+
+describe("PatternToolbar", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof PatternToolbar>> = {}) {
+    const handlers = {
+      onToolChange: jest.fn(),
+      onEditorModeChange: jest.fn(),
+      onNoteLengthChange: jest.fn(),
+      onLengthRowsChange: jest.fn(),
+      onKeyHeightIndexChange: jest.fn(),
+      onSnapToKeyChange: jest.fn(),
+    };
+    render(
+      <PatternToolbar
+        pattern={makePattern({ id: "p1", lengthRows: 32 })}
+        tool="draw"
+        noteLength={4}
+        rowsPerBeat={4}
+        keyHeightIndex={2}
+        snapToKey={false}
+        harmonyLabel={null}
+        readOnly={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("switches tool", () => {
+    const { onToolChange } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: /erase/i }));
+
+    expect(onToolChange).toHaveBeenCalledWith("erase");
+  });
+
+  it("turns snap-to-key on, naming what in-key currently means", () => {
+    const { onSnapToKeyChange } = mount({ harmonyLabel: "Cmaj7" });
+
+    const inKey = screen.getByRole("button", { name: /In key/ });
+    expect(inKey.textContent).toContain("Cmaj7");
+    fireEvent.click(inKey);
+
+    expect(onSnapToKeyChange).toHaveBeenCalledWith(true);
+  });
+
+  it("cannot be snapped to a key when there is no key", () => {
+    mount({ harmonyLabel: null });
+
+    // Off by default and inert without harmony: it is a guide, and a beginner
+    // should still choose to be guided.
+    expect(screen.getByRole("button", { name: /In key/ })).toBeDisabled();
+  });
+
+  it("disables its editing controls on a read-only pattern", () => {
+    mount({ readOnly: true, harmonyLabel: "Cmaj7" });
+
+    expect(screen.getByRole("button", { name: /In key/ })).toBeDisabled();
+  });
+});

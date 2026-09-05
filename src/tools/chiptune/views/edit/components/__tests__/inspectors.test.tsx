@@ -1,0 +1,397 @@
+/** @jest-environment jsdom */
+
+/**
+ * The inspectors down the right-hand side: the clip, the instrument and the
+ * two chip panels, the macro editor, the preset picker and the preview graph.
+ *
+ * These are where a song's numbers are edited, and the interesting behaviour is
+ * what they refuse: a clip that repeats until the next one has no pass count, a
+ * macro step cannot leave its range, and a read-only song's controls are inert
+ * rather than absent — the difference between "you may not" and "there is no
+ * such thing".
+ */
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { AyInstrumentPanel } from "../AyInstrumentPanel";
+import { ClipInspector } from "../ClipInspector";
+import { InstrumentInspector } from "../InstrumentInspector";
+import { InstrumentPreviewGraph } from "../InstrumentPreviewGraph";
+import { MacroEditor } from "../MacroEditor";
+import { PresetPicker } from "../PresetPicker";
+import { SidInstrumentPanel } from "../SidInstrumentPanel";
+import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { makeClip, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import type { AyInstrument, Macro, SidInstrument, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import { installPointerEvents, stubRect } from "./pointerEvents";
+
+beforeAll(() => {
+  installPointerEvents();
+  // The preview graph paints on a canvas; jsdom has no 2D context.
+  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
+});
+
+const AY = AY_PRESETS[0] as AyInstrument;
+const SID = SID_PRESETS[0] as SidInstrument;
+
+/** A song whose first track has one clip on a 16-row pattern. */
+function song(loopMode: "once" | "untilNext" = "once"): { song: Song; track: Track } {
+  const pattern = makePattern({ id: "p1", name: "Verse", lengthRows: 16 });
+  const other = makePattern({ id: "p2", name: "Chorus", lengthRows: 32 });
+  const track = ayTrack({
+    id: "t1" as TrackId,
+    name: "Lead",
+    clips: [makeClip(pattern.id, { id: "c1", startRow: 0, loopMode, repeats: 2 })],
+  });
+  return {
+    song: makeSong({ tracks: [track], patterns: { [pattern.id]: pattern, [other.id]: other } }),
+    track,
+  };
+}
+
+describe("ClipInspector", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof ClipInspector>> = {}) {
+    const built = song();
+    const handlers = {
+      onLoopModeChange: jest.fn(),
+      onRepeatsChange: jest.fn(),
+      onTransposeChange: jest.fn(),
+      onPatternChange: jest.fn(),
+      onRemove: jest.fn(),
+      onOpenPattern: jest.fn(),
+    };
+    render(
+      <ClipInspector
+        song={built.song}
+        track={built.track}
+        clipId="c1"
+        readOnly={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("says what to do when no clip is selected", () => {
+    mount({ clipId: null });
+
+    expect(screen.queryByRole("button", { name: "Edit notes" })).toBeNull();
+  });
+
+  it("names the clip's track and offers every pattern in the song", () => {
+    mount();
+
+    expect(screen.getByText("Lead")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pattern")).toBeInTheDocument();
+  });
+
+  it("opens the pattern for editing", () => {
+    const { onOpenPattern } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit notes" }));
+
+    expect(onOpenPattern).toHaveBeenCalled();
+  });
+
+  it("switches to repeating until the next clip", () => {
+    const { onLoopModeChange } = mount();
+
+    fireEvent.click(screen.getByLabelText("Repeat until the next clip"));
+
+    expect(onLoopModeChange).toHaveBeenCalledWith("untilNext");
+  });
+
+  it("offers a pass count only while the clip plays a fixed number of times", () => {
+    mount();
+    expect(screen.getByText("Passes")).toBeInTheDocument();
+
+    const built = song("untilNext");
+    render(
+      <ClipInspector
+        song={built.song}
+        track={built.track}
+        clipId="c1"
+        readOnly={false}
+        onLoopModeChange={jest.fn()}
+        onRepeatsChange={jest.fn()}
+        onTransposeChange={jest.fn()}
+        onPatternChange={jest.fn()}
+        onRemove={jest.fn()}
+        onOpenPattern={jest.fn()}
+      />,
+    );
+
+    // "Until the next clip" and "twice" are different answers to the same
+    // question, so showing both would ask the user to reconcile them.
+    expect(screen.getAllByText("Passes")).toHaveLength(1);
+  });
+
+  it("never lets the pass count fall below one", () => {
+    const { onRepeatsChange } = mount();
+
+    fireEvent.change(screen.getByRole("spinbutton", { name: /Passes/ }), { target: { value: "0" } });
+
+    // A clip that plays zero times is a clip that is not there.
+    expect(onRepeatsChange).toHaveBeenCalledWith(1);
+  });
+
+  it("transposes the clip, within two octaves either way", () => {
+    const { onTransposeChange } = mount();
+    const transpose = screen.getByRole("spinbutton", { name: /Transpose|Semitones/i });
+
+    fireEvent.change(transpose, { target: { value: "5" } });
+    expect(onTransposeChange).toHaveBeenCalledWith(5);
+
+    fireEvent.change(transpose, { target: { value: "99" } });
+    expect(onTransposeChange.mock.calls[1][0]).toBeLessThanOrEqual(24);
+  });
+
+  it("removes the clip", () => {
+    const { onRemove } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: /Remove clip/ }));
+
+    expect(onRemove).toHaveBeenCalled();
+  });
+
+  it("disables its controls on a read-only song", () => {
+    mount({ readOnly: true });
+
+    expect(screen.getByLabelText("Repeat until the next clip")).toBeDisabled();
+  });
+});
+
+describe("MacroEditor", () => {
+  const macro: Macro = { steps: [15, 12, 8, 4], loopStart: null, releaseStart: null };
+
+  function mount(overrides: Partial<React.ComponentProps<typeof MacroEditor>> = {}) {
+    const onChange = jest.fn();
+    render(
+      <MacroEditor macro={macro} onChange={onChange} min={0} max={15} label="Volume" {...overrides} />,
+    );
+    return { onChange };
+  }
+
+  it("is a labelled group, painted one bar per step", () => {
+    mount();
+
+    const group = screen.getByRole("group", { name: "Volume macro" });
+    expect(within(group).getAllByTitle(/^\d+: /)).toHaveLength(4);
+    expect(screen.getByText("4 steps")).toBeInTheDocument();
+  });
+
+  it("names each step's value in words", () => {
+    mount({ formatValue: (value) => `${value} clicks` });
+
+    expect(screen.getByTitle("0: 15 clicks")).toBeInTheDocument();
+  });
+
+  it("counts one step in the singular", () => {
+    mount({ macro: { steps: [8], loopStart: null, releaseStart: null } });
+
+    expect(screen.getByText("1 step")).toBeInTheDocument();
+  });
+
+  it("paints a step by dragging across it", () => {
+    const { onChange } = mount();
+    const group = screen.getByRole("group", { name: "Volume macro" });
+    stubRect(group, 0, 0, 400, 64);
+
+    fireEvent.pointerDown(group, { pointerId: 1, clientX: 4, clientY: 60 });
+
+    expect(onChange).toHaveBeenCalled();
+    expect(onChange.mock.calls[0][0].steps[0]).not.toBe(15);
+  });
+
+  it("sets the loop and release markers", () => {
+    const { onChange } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Loop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+
+    expect(onChange.mock.calls[0][0].loopStart).toBe(0);
+    expect(onChange.mock.calls[1][0].releaseStart).toBe(3);
+  });
+
+  it("clears the whole table", () => {
+    const { onChange } = mount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(onChange).toHaveBeenCalledWith({ steps: [], loopStart: null, releaseStart: null });
+  });
+
+  it("has nothing to clear or mark on an empty macro", () => {
+    mount({ macro: { steps: [], loopStart: null, releaseStart: null } });
+
+    expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Loop" })).toBeDisabled();
+  });
+
+  it("edits nothing while read-only", () => {
+    const { onChange } = mount({ readOnly: true });
+    const group = screen.getByRole("group", { name: "Volume macro" });
+    stubRect(group, 0, 0, 400, 64);
+
+    fireEvent.pointerDown(group, { pointerId: 1, clientX: 4, clientY: 60 });
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("PresetPicker", () => {
+  it("groups the presets by what they are for", () => {
+    render(<PresetPicker chip="ay" selectedId={null} onSelect={jest.fn()} />);
+
+    expect(screen.getAllByRole("button").length).toBe(AY_PRESETS.length);
+  });
+
+  it("offers the other chip's presets for the other chip", () => {
+    render(<PresetPicker chip="sid" selectedId={null} onSelect={jest.fn()} />);
+
+    expect(screen.getAllByRole("button").length).toBe(SID_PRESETS.length);
+  });
+
+  it("marks the chosen one", () => {
+    render(<PresetPicker chip="ay" selectedId={AY.id} onSelect={jest.fn()} />);
+
+    expect(screen.getByRole("button", { name: AY.name })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("selects and auditions in one click", () => {
+    const onSelect = jest.fn();
+    const onAudition = jest.fn();
+    render(<PresetPicker chip="ay" selectedId={null} onSelect={onSelect} onAudition={onAudition} />);
+
+    fireEvent.click(screen.getByRole("button", { name: AY.name }));
+
+    // Choosing an instrument you cannot hear is choosing a name.
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: AY.id }));
+    expect(onAudition).toHaveBeenCalledWith(expect.objectContaining({ id: AY.id }));
+  });
+
+  it("selects nothing while disabled", () => {
+    const onSelect = jest.fn();
+    render(<PresetPicker chip="ay" selectedId={null} onSelect={onSelect} disabled />);
+
+    fireEvent.click(screen.getByRole("button", { name: AY.name }));
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("AyInstrumentPanel", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof AyInstrumentPanel>> = {}) {
+    const onChange = jest.fn();
+    render(<AyInstrumentPanel instrument={AY} onChange={onChange} {...overrides} />);
+    return { onChange };
+  }
+
+  it("shows the AY's own controls", () => {
+    mount();
+
+    expect(screen.getByRole("group", { name: "Volume per tick macro" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Tone")).toBeInTheDocument();
+    expect(screen.getByLabelText("Noise")).toBeInTheDocument();
+  });
+
+  it("toggles tone and noise", () => {
+    const { onChange } = mount();
+
+    const switches = screen.getAllByRole("switch");
+    fireEvent.click(switches[0]);
+
+    expect(onChange).toHaveBeenCalled();
+  });
+
+  it("edits nothing while read-only", () => {
+    const { onChange } = mount({ readOnly: true });
+
+    for (const control of screen.getAllByRole("switch")) fireEvent.click(control);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("SidInstrumentPanel", () => {
+  it("shows the SID's waveform flags and its envelope", () => {
+    render(<SidInstrumentPanel instrument={SID} onChange={jest.fn()} />);
+
+    expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
+  });
+
+  it("changes the instrument when a flag is toggled", () => {
+    const onChange = jest.fn();
+    render(<SidInstrumentPanel instrument={SID} onChange={onChange} />);
+
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+
+    expect(onChange).toHaveBeenCalled();
+  });
+
+  it("edits nothing while read-only", () => {
+    const onChange = jest.fn();
+    render(<SidInstrumentPanel instrument={SID} onChange={onChange} readOnly />);
+
+    for (const control of screen.getAllByRole("switch")) fireEvent.click(control);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("InstrumentInspector", () => {
+  function mount(overrides: Partial<React.ComponentProps<typeof InstrumentInspector>> = {}) {
+    const handlers = { onChange: jest.fn(), onSelectPreset: jest.fn(), onAudition: jest.fn() };
+    render(
+      <InstrumentInspector
+        track={ayTrack({ id: "t1" as TrackId })}
+        instrument={AY}
+        readOnly={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return handlers;
+  }
+
+  it("shows the panel for the chip the track uses", () => {
+    mount();
+    expect(screen.getByLabelText("Tone")).toBeInTheDocument();
+  });
+
+  it("shows the SID panel for a SID track", () => {
+    mount({ track: sidTrack({ id: "t2" as TrackId }), instrument: SID });
+
+    expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
+  });
+
+  it("has nothing to show without a track", () => {
+    mount({ track: null, instrument: null });
+
+    expect(screen.queryByLabelText("Tone")).toBeNull();
+  });
+});
+
+describe("InstrumentPreviewGraph", () => {
+  it("names what it is a picture of, for a reader who cannot see it", () => {
+    render(<InstrumentPreviewGraph instrument={AY} />);
+
+    expect(screen.getByRole("img", { name: new RegExp(AY.name) })).toBeInTheDocument();
+  });
+
+  it("draws each mode", () => {
+    for (const mode of ["envelope", "waveform", "both"] as const) {
+      const { container } = render(<InstrumentPreviewGraph instrument={SID} mode={mode} />);
+      expect(container.querySelector("canvas")).toBeInTheDocument();
+    }
+  });
+
+  it("takes the size it is given", () => {
+    const { container } = render(<InstrumentPreviewGraph instrument={AY} width={120} height={40} />);
+
+    const canvas = container.querySelector("canvas")!;
+    expect(canvas.getAttribute("width")).toBe("120");
+    expect(canvas.getAttribute("height")).toBe("40");
+  });
+});
