@@ -1,0 +1,499 @@
+/** @jest-environment jsdom */
+
+/**
+ * The shared primitives that no test had ever rendered.
+ *
+ * `Card`, `Slider`, `TabbedPanel`, `PullUpDrawer`, `SelectionModeBar`,
+ * `OnboardingTour` and `ToolPageWrapper` were all at 0 % while being reachable
+ * from most pages on the site. What is asserted here is the behaviour a user
+ * depends on: which tab's content is showing, what a keyboard does to it, what
+ * the drawer's handle reports to a screen reader, and that the corruption
+ * dialog appears when — and only when — the tool says the database is broken.
+ */
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Card, CardHeader, CardTitle, CardContent } from "../Card";
+import { OnboardingTour } from "../OnboardingTour";
+import { PullUpDrawer } from "../PullUpDrawer";
+import { SelectionModeBar } from "../SelectionModeBar";
+import { Slider } from "../Slider";
+import { TabbedPanel } from "../TabbedPanel";
+import { ToolPageWrapper } from "../ToolPageWrapper";
+import type { ToolConfig } from "@/core/lib/toolConfig/types";
+import type { OnboardingStep } from "@/core/hooks/useOnboarding";
+
+describe("Card", () => {
+  it("composes a header, a title and content", () => {
+    render(
+      <Card>
+        <CardHeader>
+          <CardTitle>Character ROM Editor</CardTitle>
+        </CardHeader>
+        <CardContent>Draw 8×8 glyphs</CardContent>
+      </Card>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Character ROM Editor", level: 3 })).toBeInTheDocument();
+    expect(screen.getByText("Draw 8×8 glyphs")).toBeInTheDocument();
+  });
+
+  it("takes the heading level it is given, so a card can sit under any section", () => {
+    render(<CardTitle as="h2">Systems</CardTitle>);
+
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
+  });
+
+  it("glows on hover unless the card opts out", () => {
+    const { container, rerender } = render(<Card>x</Card>);
+    expect(container.firstElementChild!.className).toMatch(/hover-glow-pink/);
+
+    rerender(<Card hover={false}>x</Card>);
+    expect(container.firstElementChild!.className).not.toMatch(/hover-glow-pink/);
+  });
+
+  it("forwards a ref and passes the rest through", () => {
+    const ref = { current: null as HTMLDivElement | null };
+    render(
+      <Card ref={ref} data-testid="card" className="mt-4" onClick={jest.fn()}>
+        x
+      </Card>,
+    );
+
+    expect(ref.current).toBe(screen.getByTestId("card"));
+    expect(ref.current!.className).toMatch(/mt-4/);
+  });
+});
+
+describe("Slider", () => {
+  it("reports the number, not the event", () => {
+    const onChange = jest.fn();
+    render(<Slider value={20} onChange={onChange} min={0} max={100} label="Cutoff" />);
+
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "55" } });
+
+    expect(onChange).toHaveBeenCalledWith(55);
+  });
+
+  it("reads the value out through the formatter, because a register number means nothing", () => {
+    render(<Slider value={1400} onChange={jest.fn()} max={4000} formatValue={(v) => `${v / 1000} kHz`} />);
+
+    expect(screen.getByText("1.4 kHz")).toBeInTheDocument();
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "1.4 kHz");
+  });
+
+  it("hides the readout on request, and shows the raw value otherwise", () => {
+    const { rerender } = render(<Slider value={7} onChange={jest.fn()} />);
+    expect(screen.getByText("7")).toBeInTheDocument();
+
+    rerender(<Slider value={7} onChange={jest.fn()} hideValue />);
+    expect(screen.queryByText("7")).toBeNull();
+  });
+
+  it("fills the track in proportion to the value", () => {
+    const { rerender } = render(<Slider value={25} onChange={jest.fn()} min={0} max={100} />);
+    expect(screen.getByRole("slider").getAttribute("style")).toContain("25%");
+
+    rerender(<Slider value={0} onChange={jest.fn()} min={0} max={0} />);
+    // A degenerate range must not divide by zero and paint NaN%.
+    expect(screen.getByRole("slider").getAttribute("style")).toContain("0%");
+  });
+
+  it("paints the accent it is given", () => {
+    render(<Slider value={1} onChange={jest.fn()} accent="amber" />);
+
+    expect(screen.getByRole("slider").getAttribute("style")).toContain("--retro-amber");
+  });
+
+  it("ties its label to its input", () => {
+    render(<Slider value={1} onChange={jest.fn()} label="Volume" />);
+
+    expect(screen.getByLabelText("Volume")).toBe(screen.getByRole("slider"));
+  });
+});
+
+describe("TabbedPanel", () => {
+  const tabs = [
+    { id: "a", label: "General", content: <div>general body</div> },
+    { id: "b", label: "Advanced", content: <div>advanced body</div> },
+    { id: "c", label: "Locked", content: <div>locked body</div>, disabled: true },
+  ];
+
+  it("opens on the first tab and shows only its content", () => {
+    render(<TabbedPanel tabs={tabs} />);
+
+    expect(screen.getByText("general body")).toBeInTheDocument();
+    expect(screen.queryByText("advanced body")).toBeNull();
+    expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("opens on the tab it is told to, uncontrolled", () => {
+    render(<TabbedPanel tabs={tabs} defaultTab="b" />);
+
+    expect(screen.getByText("advanced body")).toBeInTheDocument();
+  });
+
+  it("switches on a click and reports it", () => {
+    const onTabChange = jest.fn();
+    render(<TabbedPanel tabs={tabs} onTabChange={onTabChange} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+
+    expect(onTabChange).toHaveBeenCalledWith("b");
+    expect(screen.getByText("advanced body")).toBeInTheDocument();
+  });
+
+  it("stays where the owner puts it in controlled mode", () => {
+    const onTabChange = jest.fn();
+    render(<TabbedPanel tabs={tabs} activeTab="a" onTabChange={onTabChange} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+
+    // The owner decides; the panel must not move on its own or the two
+    // disagree about what is showing.
+    expect(onTabChange).toHaveBeenCalledWith("b");
+    expect(screen.getByText("general body")).toBeInTheDocument();
+  });
+
+  it("walks the tabs with the arrow keys, wrapping past the ends", () => {
+    render(<TabbedPanel tabs={tabs} />);
+    const list = screen.getByRole("tablist");
+
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(screen.getByText("advanced body")).toBeInTheDocument();
+
+    // Only two tabs are enabled, so right from the last wraps to the first.
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(screen.getByText("general body")).toBeInTheDocument();
+
+    fireEvent.keyDown(list, { key: "ArrowLeft" });
+    expect(screen.getByText("advanced body")).toBeInTheDocument();
+  });
+
+  it("jumps to the ends with Home and End, skipping the disabled tab", () => {
+    render(<TabbedPanel tabs={tabs} />);
+    const list = screen.getByRole("tablist");
+
+    fireEvent.keyDown(list, { key: "End" });
+    // "Locked" is disabled, so End lands on the last *enabled* tab.
+    expect(screen.getByText("advanced body")).toBeInTheDocument();
+
+    fireEvent.keyDown(list, { key: "Home" });
+    expect(screen.getByText("general body")).toBeInTheDocument();
+  });
+
+  it("ignores keys that are not navigation", () => {
+    render(<TabbedPanel tabs={tabs} />);
+
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "x" });
+
+    expect(screen.getByText("general body")).toBeInTheDocument();
+  });
+
+  it("refuses a disabled tab", () => {
+    const onTabChange = jest.fn();
+    render(<TabbedPanel tabs={tabs} onTabChange={onTabChange} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Locked" }));
+
+    expect(onTabChange).not.toHaveBeenCalled();
+  });
+
+  it("takes only the current tab into the tab order", () => {
+    render(<TabbedPanel tabs={tabs} />);
+
+    expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tab", { name: "Advanced" })).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("stacks the tabs down the side when asked", () => {
+    render(<TabbedPanel tabs={tabs} tabPosition="left" />);
+
+    expect(screen.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");
+  });
+});
+
+describe("PullUpDrawer", () => {
+  it("starts collapsed and says so", () => {
+    render(<PullUpDrawer label="Preview">the preview</PullUpDrawer>);
+
+    expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Preview")).toBeInTheDocument();
+  });
+
+  it("opens on the handle, because below the breakpoint it is the only way in", () => {
+    render(<PullUpDrawer>the preview</PullUpDrawer>);
+
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("collapses on Escape once open, and ignores Escape while closed", () => {
+    render(<PullUpDrawer>the preview</PullUpDrawer>);
+    const handle = screen.getByRole("button");
+
+    fireEvent.keyDown(handle, { key: "Escape" });
+    expect(handle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(handle);
+    fireEvent.keyDown(handle, { key: "Escape" });
+    expect(handle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens on a decisive upward drag and closes on a downward one", () => {
+    render(<PullUpDrawer>the preview</PullUpDrawer>);
+    const handle = screen.getByRole("button");
+
+    fireEvent.touchStart(handle, { touches: [{ clientY: 300 }] });
+    fireEvent.touchMove(handle, { touches: [{ clientY: 200 }] });
+    fireEvent.touchEnd(handle);
+    expect(handle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.touchStart(handle, { touches: [{ clientY: 200 }] });
+    fireEvent.touchMove(handle, { touches: [{ clientY: 300 }] });
+    fireEvent.touchEnd(handle);
+    expect(handle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("ignores a drag too small to be meant", () => {
+    render(<PullUpDrawer>the preview</PullUpDrawer>);
+    const handle = screen.getByRole("button");
+
+    fireEvent.touchStart(handle, { touches: [{ clientY: 300 }] });
+    fireEvent.touchMove(handle, { touches: [{ clientY: 290 }] });
+    fireEvent.touchEnd(handle);
+
+    // A 10px twitch while scrolling must not open the drawer over the page.
+    expect(handle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("points the handle at the content it controls", () => {
+    render(<PullUpDrawer>the preview</PullUpDrawer>);
+
+    const controls = screen.getByRole("button").getAttribute("aria-controls")!;
+    expect(document.getElementById(controls)!.textContent).toBe("the preview");
+  });
+
+  it("renders nothing when it is not wanted", () => {
+    const { container } = render(<PullUpDrawer visible={false}>the preview</PullUpDrawer>);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("SelectionModeBar", () => {
+  const props = {
+    isVisible: true,
+    selectionCount: 3,
+    totalItems: 10,
+    onSelectAll: jest.fn(),
+    onClearSelection: jest.fn(),
+    onExitMode: jest.fn(),
+  };
+
+  it("counts the selection and offers the bulk actions", () => {
+    const onSelectAll = jest.fn();
+    const onClearSelection = jest.fn();
+    render(<SelectionModeBar {...props} onSelectAll={onSelectAll} onClearSelection={onClearSelection} />);
+
+    expect(screen.getByText("3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.click(screen.getByRole("button", { name: "None" }));
+
+    expect(onSelectAll).toHaveBeenCalled();
+    expect(onClearSelection).toHaveBeenCalled();
+  });
+
+  it("stops offering All once everything is selected", () => {
+    render(<SelectionModeBar {...props} selectionCount={10} totalItems={10} />);
+
+    expect(screen.getByRole("button", { name: "All" })).toBeDisabled();
+  });
+
+  it("runs a custom action and respects its disabled state", () => {
+    const onClick = jest.fn();
+    render(
+      <SelectionModeBar
+        {...props}
+        actions={[
+          { id: "delete", label: "Delete", onClick, variant: "danger", icon: <span aria-hidden>x</span> },
+          { id: "copy", label: "Copy", onClick: jest.fn(), disabled: true },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onClick).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
+  });
+
+  it("renders nothing while selection mode is off", () => {
+    const { container } = render(<SelectionModeBar {...props} isVisible={false} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("OnboardingTour", () => {
+  const step: OnboardingStep = { id: "welcome", title: "Welcome", description: "This is the editor." };
+
+  function mount(overrides: Partial<React.ComponentProps<typeof OnboardingTour>> = {}) {
+    const handlers = { onNext: jest.fn(), onPrev: jest.fn(), onSkip: jest.fn() };
+    const { container } = render(
+      <OnboardingTour
+        isActive
+        currentStep={step}
+        stepIndex={0}
+        totalSteps={13}
+        isFirstStep
+        isLastStep={false}
+        {...handlers}
+        {...overrides}
+      />,
+    );
+    return { ...handlers, container };
+  }
+
+  it("shows the step, its place in the sequence and a way out", () => {
+    const { onSkip } = mount();
+
+    expect(screen.getByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 13")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+
+    expect(onSkip).toHaveBeenCalled();
+  });
+
+  it("cannot go back from the first step", () => {
+    mount();
+
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  });
+
+  it("names the last step's button for what it does", () => {
+    mount({ stepIndex: 12, isFirstStep: false, isLastStep: true });
+
+    expect(screen.getByRole("button", { name: "Get Started" })).toBeInTheDocument();
+  });
+
+  it("moves with the arrow keys and leaves on Escape", () => {
+    const { onNext, onPrev, onSkip, container } = mount();
+    const overlay = container.firstElementChild!;
+
+    fireEvent.keyDown(overlay, { key: "ArrowRight" });
+    fireEvent.keyDown(overlay, { key: "Enter" });
+    fireEvent.keyDown(overlay, { key: "ArrowLeft" });
+    fireEvent.keyDown(overlay, { key: "Escape" });
+
+    expect(onNext).toHaveBeenCalledTimes(2);
+    expect(onPrev).toHaveBeenCalledTimes(1);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it("dismisses on the backdrop", () => {
+    const { onSkip, container } = mount();
+
+    fireEvent.click(container.querySelector(".absolute.inset-0")!);
+
+    expect(onSkip).toHaveBeenCalled();
+  });
+
+  it("gives every step its own illustration", () => {
+    // Thirteen steps and thirteen icon branches: a step with none renders an
+    // empty circle, which reads as a broken image.
+    for (let stepIndex = 0; stepIndex < 13; stepIndex++) {
+      const { container, unmount } = render(
+        <OnboardingTour
+          isActive
+          currentStep={{ ...step, id: `s${stepIndex}` }}
+          stepIndex={stepIndex}
+          totalSteps={13}
+          isFirstStep={stepIndex === 0}
+          isLastStep={stepIndex === 12}
+          onNext={jest.fn()}
+          onPrev={jest.fn()}
+          onSkip={jest.fn()}
+        />,
+      );
+
+      expect(container.querySelectorAll("svg").length).toBeGreaterThan(0);
+      unmount();
+    }
+  });
+
+  it("renders nothing when inactive or without a step", () => {
+    const { container: inactive } = render(
+      <OnboardingTour
+        isActive={false}
+        currentStep={step}
+        stepIndex={0}
+        totalSteps={1}
+        isFirstStep
+        isLastStep
+        onNext={jest.fn()}
+        onPrev={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    expect(inactive).toBeEmptyDOMElement();
+
+    const { container: stepless } = render(
+      <OnboardingTour
+        isActive
+        currentStep={null}
+        stepIndex={0}
+        totalSteps={1}
+        isFirstStep
+        isLastStep
+        onNext={jest.fn()}
+        onPrev={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    expect(stepless).toBeEmptyDOMElement();
+  });
+});
+
+describe("ToolPageWrapper", () => {
+  function configWith(corrupted: boolean, resetDatabase = jest.fn()): ToolConfig {
+    return {
+      id: "test-tool",
+      displayName: "Test Tool",
+      itemNoun: "widgets",
+      navigation: { basePath: "/tools/test", editPath: "/tools/test/edit" },
+      storage: { tipsOverlay: "t", autosave: "a", onboarding: "o" },
+      databaseHandlers: {
+        onDatabaseCorruption: () => () => {},
+        getDatabaseCorruptionState: () => ({
+          isCorrupted: corrupted,
+          errorMessage: corrupted ? "Object store missing" : undefined,
+        }),
+        resetDatabase,
+      },
+    };
+  }
+
+  it("renders the page and stays out of the way while the database is healthy", () => {
+    render(
+      <ToolPageWrapper config={configWith(false)}>
+        <div>the tool</div>
+      </ToolPageWrapper>,
+    );
+
+    expect(screen.getByText("the tool")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("raises the corruption dialog, naming what the tool stores, and resets on request", async () => {
+    const resetDatabase = jest.fn().mockResolvedValue(undefined);
+    render(
+      <ToolPageWrapper config={configWith(true, resetDatabase)}>
+        <div>the tool</div>
+      </ToolPageWrapper>,
+    );
+
+    expect(screen.getAllByText(/widgets/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
+
+    expect(resetDatabase).toHaveBeenCalled();
+  });
+});
