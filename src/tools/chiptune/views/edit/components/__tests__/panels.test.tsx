@@ -23,14 +23,31 @@ import { DRUM_LANES, stepCount } from "@/tools/chiptune/lib/drumGrid";
 import { makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { Pattern, SongTempo, TrackId } from "@/tools/chiptune/lib/types";
+import { installFakeCanvas } from "./canvasContext";
+
+/** An analyser that hands back a steady tone rather than silence. */
+function fakeAnalyser(): AnalyserNode {
+  return {
+    fftSize: 2048,
+    frequencyBinCount: 1024,
+    getFloatTimeDomainData: (target: Float32Array) => {
+      for (let i = 0; i < target.length; i += 1) target[i] = Math.sin(i / 8) * 0.5;
+    },
+    getByteFrequencyData: (target: Uint8Array) => {
+      for (let i = 0; i < target.length; i += 1) target[i] = Math.max(0, 200 - i);
+    },
+  } as unknown as AnalyserNode;
+}
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
 const TEMPO: SongTempo = { bpm: 120, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 };
 
-beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
-});
+// The scope draws a trace rather than rendering one; jsdom has no canvas, so
+// the drawing is recorded instead of being skipped.
+const canvas = installFakeCanvas();
+
+beforeEach(() => canvas.reset());
 
 describe("DrumGrid", () => {
   function mount(overrides: Partial<React.ComponentProps<typeof DrumGrid>> = {}) {
@@ -388,16 +405,52 @@ describe("Mixer", () => {
 });
 
 describe("Scope", () => {
-  it("draws its controls with no analyser attached", () => {
+  it("draws its graticule even with no analyser attached", () => {
     render(<Scope analyser={null} isPlaying={false} />);
 
     expect(screen.getByLabelText("Scope mode")).toBeInTheDocument();
+    // The screen is on and empty rather than blank: a scope showing nothing at
+    // all looks broken.
+    expect(canvas.calls.some((call) => call.method === "fillRect")).toBe(true);
+    expect(canvas.calls.some((call) => call.method === "stroke")).toBe(true);
   });
 
-  it("offers the phosphor palettes", () => {
+  it("traces the waveform once there is something to look at", () => {
+    render(<Scope analyser={fakeAnalyser()} isPlaying />);
+
+    // Watching the waveform is the fastest way to see what an instrument is
+    // doing, which needs the trace and not just the grid.
+    const lines = canvas.calls.filter((call) => call.method === "lineTo").length;
+    expect(lines).toBeGreaterThan(10);
+  });
+
+  it("draws bars for the spectrum instead of a trace", () => {
+    render(<Scope analyser={fakeAnalyser()} isPlaying />);
+    const waveRects = canvas.rects().length;
+
+    canvas.reset();
+    fireEvent.click(screen.getByLabelText("Scope mode"));
+    fireEvent.click(screen.getByRole("option", { name: "Spectrum" }));
+
+    // A spectrum is one filled bar per bin, where a waveform is one path.
+    expect(canvas.rects().length).toBeGreaterThan(waveRects);
+  });
+
+  it("repaints in the phosphor that was chosen", () => {
+    render(<Scope analyser={null} isPlaying={false} />);
+    const before = canvas.calls.length;
+
+    canvas.reset();
+    fireEvent.click(screen.getByLabelText("Scope colour"));
+    fireEvent.click(screen.getAllByRole("option")[1]);
+
+    expect(canvas.calls.length).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(0);
+  });
+
+  it("takes the class it is given", () => {
     const { container } = render(<Scope analyser={null} isPlaying={false} className="test" />);
 
-    expect(container.querySelector("canvas")).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass("test");
   });
 });

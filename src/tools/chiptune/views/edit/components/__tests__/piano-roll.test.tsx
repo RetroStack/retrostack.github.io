@@ -25,15 +25,19 @@ import {
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import type { Pattern, SongTempo } from "@/tools/chiptune/lib/types";
+import { installFakeCanvas } from "./canvasContext";
 import { installPointerEvents, stubRect } from "./pointerEvents";
+
+// The roll paints its grid and its notes on a canvas; jsdom has none, so the
+// drawing is recorded instead of being skipped.
+const canvas = installFakeCanvas();
 
 beforeAll(() => {
   installPointerEvents();
-  // The roll paints its grid and its notes on a canvas; jsdom has no 2D
-  // context, and without this every render throws before the overlay exists.
-  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
   Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 });
+
+beforeEach(() => canvas.reset());
 
 const SCALE: PianoRollScale = {
   pixelsPerRow: 8,
@@ -377,22 +381,53 @@ describe("PianoRollNoteList", () => {
 });
 
 describe("PianoRollCanvas", () => {
-  it("draws without a 2D context rather than throwing", () => {
-    // jsdom has none; the guard that makes this survive is the same one that
-    // keeps the roll alive on a canvas the browser refused to allocate.
-    expect(() =>
-      render(
-        <PianoRollCanvas
-          pattern={pattern()}
-          scale={SCALE}
-          rowsPerBeat={4}
-          rowsPerBar={16}
-          voiceOf={() => 0}
-          selectedNoteIds={new Set()}
-          harmonySpans={[]}
-        />,
-      ),
-    ).not.toThrow();
+  function draw(props: Partial<React.ComponentProps<typeof PianoRollCanvas>> = {}) {
+    return render(
+      <PianoRollCanvas
+        pattern={pattern()}
+        scale={SCALE}
+        rowsPerBeat={4}
+        rowsPerBar={16}
+        voiceOf={() => 0}
+        selectedNoteIds={new Set()}
+        harmonySpans={[]}
+        {...props}
+      />,
+    );
+  }
+
+  it("paints the background and then every note", () => {
+    draw();
+
+    // Two notes on top of the background and the key rows: a roll that draws
+    // the grid and no notes looks like an empty pattern.
+    const rects = canvas.rects();
+    expect(rects.length).toBeGreaterThan(2);
+    expect(canvas.calls[0].method).toBe("clearRect");
+  });
+
+  it("draws a note that was dropped differently from one that plays", () => {
+    draw({ voiceOf: () => 0 });
+    const played = canvas.calls.length;
+
+    canvas.reset();
+    // -1 means the voice allocator dropped it; it is outlined rather than
+    // filled, so a note the chip cannot play does not look like one it can.
+    draw({ voiceOf: () => -1 });
+
+    expect(canvas.calls.length).not.toBe(played);
+  });
+
+  it("survives a canvas the browser refused to allocate", () => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: () => null,
+    });
+
+    expect(() => draw()).not.toThrow();
+
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: getContext });
   });
 
   it("sizes its canvas from the pattern and the scale", () => {

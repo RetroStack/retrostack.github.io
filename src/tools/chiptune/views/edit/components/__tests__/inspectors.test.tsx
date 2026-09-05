@@ -22,13 +22,15 @@ import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/
 import { makeClip, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { AyInstrument, Macro, SidInstrument, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import { installFakeCanvas } from "./canvasContext";
 import { installPointerEvents, stubRect } from "./pointerEvents";
 
-beforeAll(() => {
-  installPointerEvents();
-  // The preview graph paints on a canvas; jsdom has no 2D context.
-  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
-});
+// The preview graph paints on a canvas; jsdom has none, so what it draws is
+// recorded rather than skipped.
+const canvas = installFakeCanvas();
+
+beforeAll(installPointerEvents);
+beforeEach(() => canvas.reset());
 
 const AY = AY_PRESETS[0] as AyInstrument;
 const SID = SID_PRESETS[0] as SidInstrument;
@@ -380,11 +382,32 @@ describe("InstrumentPreviewGraph", () => {
     expect(screen.getByRole("img", { name: new RegExp(AY.name) })).toBeInTheDocument();
   });
 
-  it("draws each mode", () => {
+  it("actually paints the envelope", () => {
+    render(<InstrumentPreviewGraph instrument={AY} />);
+
+    expect(canvas.calls.length).toBeGreaterThan(2);
+    expect(canvas.calls[0].method).toBe("clearRect");
+  });
+
+  it("draws something different for each mode", () => {
+    const drawn = new Map<string, number>();
     for (const mode of ["envelope", "waveform", "both"] as const) {
-      const { container } = render(<InstrumentPreviewGraph instrument={SID} mode={mode} />);
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      canvas.reset();
+      render(<InstrumentPreviewGraph instrument={SID} mode={mode} />);
+      drawn.set(mode, canvas.calls.length);
     }
+
+    // "Both" draws the envelope and the waveform, so it cannot match either.
+    expect(drawn.get("both")).not.toBe(drawn.get("envelope"));
+    expect(drawn.get("both")).not.toBe(drawn.get("waveform"));
+  });
+
+  it("says an instrument makes no sound rather than drawing a flat line", () => {
+    const silent = { ...AY, volume: { steps: [0], loopStart: null, releaseStart: null } };
+
+    render(<InstrumentPreviewGraph instrument={silent} />);
+
+    expect(screen.getByRole("img", { name: /makes no sound/ })).toBeInTheDocument();
   });
 
   it("takes the size it is given", () => {
