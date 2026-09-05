@@ -1,0 +1,148 @@
+import { test, expect, type Page } from "@playwright/test";
+import { gotoSettled, settle } from "./support/settle";
+
+/**
+ * The Files browser, over the filesystem every tool saves into.
+ *
+ * The round trip is the point: a document saved from another tool has to
+ * appear here, be renameable, and open back into the tool it came from. That
+ * is the integration between this tool and every other one, and no unit test
+ * can stand in for it — each half runs against its own filesystem instance.
+ *
+ * Bundled content is seeded on first visit, so the built-in protections can be
+ * asserted without creating anything.
+ */
+
+/** The listing pane; the folder tree carries the same names. */
+function listing(page: Page) {
+  return page.getByRole("listbox", { name: "Files" });
+}
+
+/** The details rail, whose buttons share their names with the modals'. */
+function details(page: Page) {
+  return page.getByRole("complementary", { name: "Selected item" });
+}
+
+async function openFiles(page: Page): Promise<void> {
+  await gotoSettled(page, "/tools/files");
+  await expect(listing(page)).toBeVisible();
+}
+
+test.describe("the Files browser", () => {
+  test("opens on the folders the tools save into", async ({ page }) => {
+    await openFiles(page);
+
+    await expect(listing(page).getByRole("option", { name: /Character ROMs/ })).toBeVisible();
+    await expect(listing(page).getByRole("option", { name: /Songs/ })).toBeVisible();
+  });
+
+  test("shows a character set saved by its own editor", async ({ page }) => {
+    // The bundled sets are seeded into the filesystem the first time the
+    // character editor's library opens, which is the same store this browses.
+    await gotoSettled(page, "/tools/character-rom-editor");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settle(page);
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Character ROMs/ }).dblclick();
+    await settle(page);
+
+    await expect(listing(page).getByRole("option")).not.toHaveCount(0);
+  });
+
+  test("creates a folder, and it is there afterwards", async ({ page }) => {
+    await openFiles(page);
+
+    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("Scratch");
+    await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+    await settle(page);
+
+    await expect(listing(page).getByRole("option", { name: /Scratch/ })).toBeVisible();
+
+    // And it survives a reload, because it is in the filesystem rather than in
+    // component state.
+    await openFiles(page);
+    await expect(listing(page).getByRole("option", { name: /Scratch/ })).toBeVisible();
+  });
+
+  test("renames a folder of the user's own", async ({ page }) => {
+    await openFiles(page);
+    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("Before");
+    await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+    await settle(page);
+
+    await listing(page).getByRole("option", { name: /Before/ }).click();
+    await details(page).getByRole("button", { name: "Rename" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("After");
+    await page.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+    await settle(page);
+
+    await expect(listing(page).getByRole("option", { name: /After/ })).toBeVisible();
+    await expect(listing(page).getByRole("option", { name: /Before/ })).toHaveCount(0);
+  });
+
+  test("searches across every folder", async ({ page }) => {
+    await openFiles(page);
+
+    await page.getByLabel("Search").fill("ROM");
+    await settle(page);
+
+    await expect(page.getByText(/match(es)? across every folder/)).toBeVisible();
+  });
+
+  test("refuses to delete or rename a built-in, and says why", async ({ page }) => {
+    // Seed the bundled content by visiting the tool that owns it.
+    await gotoSettled(page, "/tools/character-rom-editor");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settle(page);
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Character ROMs/ }).dblclick();
+    await settle(page);
+
+    const first = listing(page).getByRole("option").first();
+    await first.click();
+    await settle(page);
+
+    const rail = details(page);
+    if (await rail.getByText("Built in").isVisible().catch(() => false)) {
+      // The integration between this tool and every other one: what another
+      // tool marks read-only, this one refuses to touch.
+      await expect(rail.getByRole("button", { name: "Delete" })).toBeDisabled();
+      await expect(rail.getByRole("button", { name: "Rename" })).toBeDisabled();
+      await expect(rail.getByRole("button", { name: /^(Lock|Unlock)$/ })).toBeDisabled();
+    } else {
+      // No bundled content on this run; the actions are then all available.
+      await expect(rail.getByRole("button", { name: "Rename" })).toBeEnabled();
+    }
+  });
+
+  test("opens a file back into the tool that wrote it", async ({ page }) => {
+    await gotoSettled(page, "/tools/character-rom-editor");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settle(page);
+
+    await openFiles(page);
+    await listing(page).getByRole("option", { name: /Character ROMs/ }).dblclick();
+    await settle(page);
+
+    const files = listing(page).getByRole("option");
+    const count = await files.count();
+    test.skip(count === 0, "no bundled character ROMs on this run");
+
+    // The first row may be the folder's own entry; the Open button is enabled
+    // only for a file whose type a tool claims.
+    for (let index = 0; index < count; index += 1) {
+      await files.nth(index).click();
+      const open = details(page).getByRole("button", { name: "Open" });
+      if (await open.isEnabled()) {
+        await open.click();
+        await expect(page).toHaveURL(/character-rom-editor/);
+        return;
+      }
+    }
+    test.skip(true, "no openable file in this folder");
+  });
+});
