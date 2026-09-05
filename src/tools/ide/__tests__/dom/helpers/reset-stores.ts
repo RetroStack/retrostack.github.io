@@ -9,6 +9,8 @@
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
+import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
@@ -30,6 +32,8 @@ const STORES: AnyStore[] = [
   useCassetteStore,
   useConverterStore,
   useDebuggerStore,
+  useDiskConverterStore,
+  useTapeConverterStore,
   useDiskStore,
   useDisplayStore,
   useEditorStore,
