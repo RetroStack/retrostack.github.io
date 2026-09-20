@@ -94,6 +94,7 @@ src/
 │   │   ├── lib/cpu/        # Six CPU cores · lib/machines/ configs · lib/types/
 │   │   ├── store/          # zustand stores
 │   │   └── views/          # Page.tsx (IDE), assembly-converter/, disassembler/, tape-converter/, disk-converter/, icons/
+│   ├── substitute-finder/  # What else fits this socket — runs the offset search in the browser
 │   ├── gal/                # GAL assembler (imported from WebGAL): lib/compiler/, chip-internals under components/hooks/lib
 │   └── logic/              # Logic simulator (imported from WebGAL): lib/ runtime, lib/devices/ (registry index.ts files), components/, hooks/
 ```
@@ -131,6 +132,37 @@ so Playwright specs need no opt-out. A tool that keeps working without user
 input should call `useScreensaverInhibit(key, active)` so it is not covered
 mid-run — Chiptune playback and the IDE emulator already do.
 `src/core/screensaver/README.md` covers the rest.
+
+### The datasheet corpus
+
+`src/resources/catalog/` is the chip database; `scripts/corpus/` is the
+importer that feeds it from a corpus of 6,414 vintage datasheets living outside
+this repository. `scripts/corpus/README.md` has the gate, the re-run contract
+and what never crosses over.
+
+Three things to know before touching any of it:
+
+1. **The corpus is never a build dependency.** It is a 6.9 GB checkout; only the
+   importer reads it, and only its output is committed — the same arrangement
+   `research/` has with `generate-component-catalog.ts`. A re-run against an
+   unchanged corpus is byte-identical, so the diff after it grows is the change.
+2. **The corpus does not overrule the catalogue.** Provenance tier does not
+   separate right from wrong in it. It replaces a value only where two
+   independent vendors agree against the catalogue; everything else it
+   contradicts goes to `docs/pinout-conflicts.md` untouched.
+3. **Nothing from inside a book is published.** They are copyrighted vendor
+   datasheets with no licence. The site publishes citations and extracted facts.
+
+`public/data/corpus/` is the evidence layer: 2,533 parts fetched at runtime
+rather than bundled or given static pages, because the deploy commits `out/` to
+a `gh-pages` branch that keeps its history. `/resources/datasheets` browses it
+and `/tools/substitute-finder` computes substitutions over it.
+
+Pin names go through `src/resources/catalog/lib/signalNames.ts`, which folds
+vendor spellings — and is deliberately context-dependent, because `D0` and `Q0`
+are one bus on a memory and two different pins on a latch. Part numbers go
+through `src/resources/catalog/lib/partKey.ts`, a mirror of the corpus's own
+`norm_part()`; the two agree on all 23,639 names it stores.
 
 ### Imported tools (ide, gal, logic)
 
@@ -444,6 +476,8 @@ const responsiveConfig: EditorResponsiveConfig = {
 | ------------------------------------------ | ----------------------- |
 | `/src/app/globals.css`                     | All styling             |
 | `/src/core/lib/constants.ts`               | Nav items, config       |
+| `/src/resources/catalog/lib/data/index-entries.ts` | Generated list index - the catalogue list page imports this, never the entries |
+| `/scripts/corpus/README.md`                | The datasheet importer  |
 | `/src/layout/PageLayout.tsx`               | Standard page wrapper   |
 | `/src/layout/ToolLayout.tsx`               | Full-page tool wrapper  |
 | `/src/core/hooks/useDropdown.ts`           | Dropdown state          |

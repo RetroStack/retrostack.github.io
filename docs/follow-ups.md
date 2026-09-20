@@ -369,6 +369,31 @@ carrying provenance. What is deliberately still open:
   pin table for their package or none (`validate.ts` enforces
   absent-or-exactly-pinCount); family-class entries and oddball packages
   ship without one until someone authors it.
+- **The datasheet corpus has landed, and left a worklist.** 147 of the 423
+  entries are now documented by the corpus of 6,414 vintage datasheets
+  (`scripts/corpus/README.md`): they carry attested part numbers, measured
+  supply ranges, evidence-backed equivalents and databook citations, and 41
+  pinouts were corroborated. Six were corrected outright, on the only evidence
+  that separates a right reading from a wrong one in that corpus — two
+  independent vendors agreeing. Five of the six were real errors in the seed:
+  the 74LS75's VCC on pin 5, the 74LS181's cascade pins, the 2732's swapped
+  /CE and /OE, and the 27C1024 carrying another part's pinout entirely.
+  **94 conflicts remain and are the highest-value confirmations available**
+  (`docs/pinout-conflicts.md`). Each carries the catalogue's pins, every
+  vendor's reading and the book it came from; resolving one is correcting the
+  entry and running `npm run confirm:component <slug> pinout`.
+- **The corpus is not a build dependency and cannot be checked in CI.** It is a
+  6.9 GB checkout outside the repository. `npm run import:corpus:check` runs
+  without it and verifies the committed artifacts agree with each other; it
+  cannot verify they reproduce. Same limitation `generate:catalog` already has
+  with `research/`.
+- **2,533 corpus parts are data, not pages.** They live under
+  `public/data/corpus/` and are browsed at `/resources/datasheets`, because a
+  static page each would cost around 470 MB of `out/` and about the same again
+  in new git objects on every deploy — `.github/workflows/deploy.yml` commits
+  to a `gh-pages` branch that keeps its history. Promoting one into the
+  catalogue is the deliberate path, and the `423` count in
+  `generated-catalog.test.ts` is what makes it deliberate.
 - **The simulator deep links cover only devices the logic tool implements.**
   `simulatorDeviceId` is cross-checked against the device registry from the
   tool's side (`src/tools/logic/__tests__/catalog-deep-links.test.ts`), so a
