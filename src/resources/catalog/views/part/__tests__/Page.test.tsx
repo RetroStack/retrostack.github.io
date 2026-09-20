@@ -29,6 +29,24 @@ describe("Component detail view", () => {
     expect(screen.getAllByText("GND").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("names the databooks that document the part, and marks what a page prints", () => {
+    // The corpus is copyrighted vendor datasheets with no licence, so the site
+    // cites the book and reproduces nothing from inside it.
+    expect(entry.citations?.length).toBeGreaterThan(0);
+    render(<Page entry={entry} />);
+
+    expect(screen.getByText("Documented In")).toBeInTheDocument();
+    const book = entry.citations![0];
+    expect(screen.getByText(book.title)).toBeInTheDocument();
+    expect(screen.getAllByText(new RegExp(book.publisher, "i")).length).toBeGreaterThan(0);
+
+    // A part number a datasheet actually prints is a different kind of fact
+    // from the seed's pattern-expanded guesses, and says so.
+    const attested = entry.partNumbers.filter((pn) => pn.attested);
+    expect(attested.length).toBeGreaterThan(0);
+    expect(screen.getAllByText("On a page")).toHaveLength(attested.length);
+  });
+
   it("lists vendor part numbers and vetted datasheet links", () => {
     render(<Page entry={entry} />);
 

@@ -247,13 +247,44 @@ export function Page({ entry }: { entry: ComponentEntry }) {
               <tbody>
                 {entry.partNumbers.map((pn, i) => (
                   <tr key={i} className="border-t border-retro-grid/30">
-                    <td className="py-1 font-mono text-gray-200">{pn.part}</td>
+                    <td className="py-1 font-mono text-gray-200">
+                      {pn.part}
+                      {pn.attested && (
+                        <span
+                          className="ml-1.5 px-1 py-0.5 text-[9px] uppercase tracking-wider rounded bg-retro-cyan/15 text-retro-cyan align-middle"
+                          title="A datasheet in the corpus prints this part number under this manufacturer"
+                        >
+                          On a page
+                        </span>
+                      )}
+                    </td>
                     <td className="py-1 text-gray-300">{pn.manufacturer}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </Section>
+
+          {entry.citations && entry.citations.length > 0 && (
+            <Section title="Documented In" entry={entry} section="citations">
+              <ul className="text-sm space-y-2">
+                {entry.citations.map((citation) => (
+                  <li key={`${citation.id}-${citation.part}`} className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-mono text-retro-cyan">{citation.part}</span>
+                    <span className="text-gray-300">{citation.title}</span>
+                    <span className="text-xs text-gray-400">
+                      {citation.publisher}
+                      {citation.year !== undefined && ` · ${citation.year}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-gray-400">
+                Scanned databooks, not reproduced here - these name which book prints the part, so you know
+                what to look for.
+              </p>
+            </Section>
+          )}
 
           {entry.datasheets.length > 0 && (
             <Section title="Datasheets" entry={entry} section="datasheets">
