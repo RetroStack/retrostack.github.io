@@ -3628,7 +3628,7 @@
           "databook": "1989_National_LS_S_TTL_Logic_Databook"
         }
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "equivalents": [
         {
           "part": "74AC00",
@@ -4438,7 +4438,7 @@
           "databook": "1989_National_LS_S_TTL_Logic_Databook"
         }
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "equivalents": [],
       "canonDescription": "Hex gate, 74LS",
       "technology": "ls_ttl",
@@ -4589,7 +4589,7 @@
           "databook": "1989_National_LS_S_TTL_Logic_Databook"
         }
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "equivalents": [],
       "canonDescription": "Hex gate, 74LS",
       "technology": "ls_ttl",
@@ -8173,7 +8173,7 @@
           "databook": "TI"
         }
       ],
-      "tier": "contested",
+      "tier": "unanimous",
       "equivalents": [
         {
           "part": "74AC14",
@@ -15833,7 +15833,7 @@
           "databook": "1978_Signetics_TTL_Data_Manual"
         }
       ],
-      "tier": "split",
+      "tier": "contested",
       "equivalents": [
         {
           "part": "DN74LS26",
@@ -18364,7 +18364,7 @@
           "databook": "1978_Signetics_TTL_Data_Manual"
         }
       ],
-      "tier": "split",
+      "tier": "contested",
       "equivalents": [
         {
           "part": "74AC32",
@@ -20463,7 +20463,7 @@
           "databook": "1978_Signetics_TTL_Data_Manual"
         }
       ],
-      "tier": "split",
+      "tier": "contested",
       "equivalents": [
         {
           "part": "74ALS38",

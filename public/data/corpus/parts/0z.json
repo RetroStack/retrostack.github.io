@@ -3393,7 +3393,7 @@
         "databook": "1989_National_LS_S_TTL_Logic_Databook"
       }
     ],
-    "tier": "split",
+    "tier": "unanimous",
     "equivalents": [],
     "canonDescription": "Hex gate, 74LS",
     "technology": "ls_ttl",

@@ -200,6 +200,7 @@ function run(write: boolean): void {
     out.push(`  scripts/corpus-overlay.json      ${overlay.parts.length} parts, ${kb(fs.statSync(OVERLAY_PATH).size)}`);
     out.push(`  public/data/corpus/index.json    ${evidence.parts} rows, ${kb(evidence.indexBytes)}`);
     out.push(`  public/data/corpus/parts/*.json  ${evidence.shards} shards, ${kb(evidence.shardBytes)} total`);
+    out.push(`  public/data/corpus/footprints.json ${evidence.footprintRows} rows, ${kb(evidence.footprintBytes)}`);
   }
 
   const text = out.join("\n");

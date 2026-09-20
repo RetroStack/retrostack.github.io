@@ -177,7 +177,23 @@ function stripMarkers(raw: string): { body: string; activeLow: true | null } {
  * pins the lexicon does not know still agree when they are printed the same -
  * an unknown name is not a wildcard.
  */
+/**
+ * Pin names repeat enormously - "VCC" and "GND" are on every part, "A0" on
+ * most - and the substitution search reads every pin of every candidate at
+ * every offset. Parsing is pure, so the answers cache.
+ */
+const CACHE = new Map<string, CanonicalSignal>();
+
 export function canonicalSignal(raw: string, context: SignalContext): CanonicalSignal {
+  const memo = `${context}\u0000${raw}`;
+  const hit = CACHE.get(memo);
+  if (hit) return hit;
+  const parsed = parseSignal(raw, context);
+  CACHE.set(memo, parsed);
+  return parsed;
+}
+
+function parseSignal(raw: string, context: SignalContext): CanonicalSignal {
   const { body, activeLow } = stripMarkers(raw ?? "");
 
   // "I/O4" and "I/O" are a data bus; the slash is part of the name, not a pair

@@ -2899,7 +2899,7 @@
         "databook": "1989_National_LS_S_TTL_Logic_Databook"
       }
     ],
-    "tier": "split",
+    "tier": "unanimous",
     "equivalents": [
       {
         "part": "74AC00",

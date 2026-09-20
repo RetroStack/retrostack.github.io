@@ -2378,7 +2378,7 @@
         "databook": "1987_Fairchild_FACT_Logic_Data_Book"
       }
     ],
-    "tier": "split",
+    "tier": "unanimous",
     "equivalents": [
       {
         "part": "74AHCT14",

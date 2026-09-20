@@ -261,7 +261,7 @@
         "databook": "1974_ITT_Semiconductor_Product_Catalog"
       }
     ],
-    "tier": "split",
+    "tier": "unanimous",
     "equivalents": [
       {
         "part": "74HCTLS03",

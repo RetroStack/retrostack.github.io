@@ -203,7 +203,7 @@
         "databook": "TI"
       }
     ],
-    "tier": "contested",
+    "tier": "unanimous",
     "equivalents": [],
     "canonDescription": "Hex buffer, 74",
     "technology": "bipolar_ttl",

@@ -11351,7 +11351,7 @@
         "ITT",
         "NATIONAL SEMICONDUCTOR"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "03"
     },
     {
@@ -11398,7 +11398,7 @@
         "SIGNETICS",
         "TEXAS INSTRUMENTS"
       ],
-      "tier": "contested",
+      "tier": "unanimous",
       "shard": "1o"
     },
     {
@@ -11415,7 +11415,7 @@
         "SIGNETICS",
         "TEXAS INSTRUMENTS"
       ],
-      "tier": "contested",
+      "tier": "unanimous",
       "shard": "0f"
     },
     {
@@ -11779,7 +11779,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "1l"
     },
     {
@@ -12794,7 +12794,7 @@
         "FAIRCHILD",
         "RCA"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "0n"
     },
     {
@@ -14471,7 +14471,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "1c"
     },
     {
@@ -14818,7 +14818,7 @@
         "NATIONAL SEMICONDUCTOR",
         "TEXAS INSTRUMENTS"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "1q"
     },
     {
@@ -15650,7 +15650,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "1n"
     },
     {
@@ -23147,7 +23147,7 @@
         "NATIONAL SEMICONDUCTOR",
         "TEXAS INSTRUMENTS"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "08"
     },
     {
@@ -23359,7 +23359,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SGS-THOMSON"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "1b"
     },
     {
@@ -23422,7 +23422,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SGS-THOMSON"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "0z"
     },
     {
@@ -23438,7 +23438,7 @@
         "NATIONAL SEMICONDUCTOR",
         "SGS-THOMSON"
       ],
-      "tier": "split",
+      "tier": "unanimous",
       "shard": "0g"
     },
     {
@@ -23800,7 +23800,7 @@
         "SIGNETICS",
         "TEXAS INSTRUMENTS"
       ],
-      "tier": "contested",
+      "tier": "unanimous",
       "shard": "1e"
     },
     {
@@ -24621,7 +24621,7 @@
         "SGS-THOMSON",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "contested",
       "shard": "0b"
     },
     {
@@ -24896,7 +24896,7 @@
         "SGS-THOMSON",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "contested",
       "shard": "0q"
     },
     {
@@ -25166,7 +25166,7 @@
         "SGS-THOMSON",
         "SIGNETICS"
       ],
-      "tier": "split",
+      "tier": "contested",
       "shard": "0s"
     },
     {
