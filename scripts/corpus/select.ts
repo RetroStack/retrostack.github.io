@@ -10,7 +10,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { partKey } from "../../src/resources/catalog/lib/partKey";
 import { pinoutsAgree, type SignalContext } from "../../src/resources/catalog/lib/signalNames";
-import { signalContextFor } from "./open-db";
+
 import type {
   AttestedPartNumber,
   ConsensusTier,
@@ -18,6 +18,17 @@ import type {
   Footprint,
   PartFacts,
 } from "./types";
+
+/**
+ * How a part's pin names should be read, from the corpus's category class.
+ *
+ * Anything with an address bus reads as `bus`; gates, latches, counters and
+ * decoders read as `gate`. signalNames.ts has the reason that distinction is
+ * not cosmetic.
+ */
+export function signalContextFor(categoryClass: string): SignalContext {
+  return categoryClass === "logic" ? "gate" : "bus";
+}
 
 /**
  * The classes worth carrying. Discrete, linear, display, converter and

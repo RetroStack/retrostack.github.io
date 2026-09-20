@@ -2,6 +2,8 @@
  * Feed the datasheet corpus into the component catalogue.
  *
  *   npm run import:corpus:plan    read the corpus, report, write nothing
+ *   npm run import:corpus         write the overlay and the evidence layer
+ *   npm run import:corpus:check   verify what is committed, with no corpus
  *
  * The corpus is a local checkout outside this repository (see
  * scripts/corpus/open-db.ts). This is a local tool whose output is committed,
@@ -11,14 +13,22 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { openCorpus, signalContextFor } from "./corpus/open-db";
+import { openCorpus } from "./corpus/open-db";
 import { loadDatabooks } from "./corpus/databooks";
-import { selectCandidates } from "./corpus/select";
+import { selectCandidates, signalContextFor } from "./corpus/select";
+import {
+  EVIDENCE_DIR,
+  OVERLAY_PATH,
+  readOverlay,
+  shardOf,
+  writeEvidence,
+  writeOverlay,
+} from "./corpus/emit";
 import { listExistingCategories, readDataFile } from "./catalog-emit";
 import { partKey, spellingKey } from "../src/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "../src/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "../src/resources/catalog/lib/types";
-import type { PartFacts } from "./corpus/types";
+import type { Overlay, PartFacts } from "./corpus/types";
 
 function loadCatalog(): ComponentEntry[] {
   const entries: ComponentEntry[] = [];
@@ -117,7 +127,18 @@ export function matchCatalog(catalog: ComponentEntry[], parts: PartFacts[]): Mat
   return report;
 }
 
-function plan(): void {
+/** The parts the catalogue already has an entry for - all the merge can use. */
+function matchedParts(catalog: ComponentEntry[], parts: PartFacts[]): PartFacts[] {
+  const index = indexByPartNumber(parts);
+  const wanted = new Set<PartFacts>();
+  for (const entry of catalog) {
+    const keys = new Set([entry.id, ...entry.partNumbers.map((p) => p.part)].map(partKey));
+    for (const key of keys) for (const facts of index.get(key) ?? []) wanted.add(facts);
+  }
+  return [...wanted].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function run(write: boolean): void {
   const { db, manifest, root } = openCorpus();
   const databooks = loadDatabooks(root, db);
   const { parts, counts, tiers } = selectCandidates(db);
@@ -130,7 +151,7 @@ function plan(): void {
   }
 
   const out: string[] = [];
-  out.push(`corpus:     ${path.relative(process.cwd(), manifest.database) || manifest.database}`);
+  out.push(`corpus:     ${manifest.database}`);
   out.push(`            ${manifest.devices} devices, ${manifest.packages} packages, ${manifest.pins} pins, ${manifest.claims} claims`);
   out.push(`databooks:  ${databooks.length} (${databooks.filter((b) => !b.year).length} with no year in the folder name)`);
   out.push("");
@@ -146,8 +167,8 @@ function plan(): void {
   out.push("consensus, where a part has more than one sheet");
   out.push(`  unanimous across >=2 independent vendors          ${tiers.unanimous}`);
   out.push(`  single source                                     ${tiers.single}`);
-  out.push(`  contested - a majority, with dissent               ${tiers.contested}`);
-  out.push(`  split - the corpus disagrees with itself           ${tiers.split}`);
+  out.push(`  contested - a majority, with dissent              ${tiers.contested}`);
+  out.push(`  split - the corpus disagrees with itself          ${tiers.split}`);
   out.push("");
   out.push(`against the catalogue's ${catalog.length} entries`);
   out.push(`  documented by the corpus                          ${match.matched}`);
@@ -160,22 +181,122 @@ function plan(): void {
   out.push(`  new vendor part numbers                           ${match.newPartNumbers} across ${match.entriesGainingPartNumbers} entries`);
   out.push(`  entries gaining equivalents                       ${match.entriesGainingEquivalents}`);
 
+  if (write) {
+    const overlay: Overlay = {
+      corpus: {
+        devices: manifest.devices,
+        packages: manifest.packages,
+        pins: manifest.pins,
+        claims: manifest.claims,
+        maxDeviceId: manifest.maxDeviceId,
+      },
+      databooks,
+      parts: matchedParts(catalog, parts),
+    };
+    writeOverlay(overlay);
+    const evidence = writeEvidence(parts, databooks);
+    out.push("");
+    out.push("written");
+    out.push(`  scripts/corpus-overlay.json      ${overlay.parts.length} parts, ${kb(fs.statSync(OVERLAY_PATH).size)}`);
+    out.push(`  public/data/corpus/index.json    ${evidence.parts} rows, ${kb(evidence.indexBytes)}`);
+    out.push(`  public/data/corpus/parts/*.json  ${evidence.shards} shards, ${kb(evidence.shardBytes)} total`);
+  }
+
   const text = out.join("\n");
   console.log(text);
 
   const reportDir = path.join(process.cwd(), "reports");
   fs.mkdirSync(reportDir, { recursive: true });
   fs.writeFileSync(path.join(reportDir, "corpus-import.txt"), `${text}\n`);
-  console.log(`\nwritten to reports/corpus-import.txt (not committed)`);
+  console.log(`\nreport written to reports/corpus-import.txt (not committed)`);
+}
+
+function kb(bytes: number): string {
+  return `${(bytes / 1024).toFixed(0)} KB`;
+}
+
+/**
+ * Verify what is committed, without the corpus.
+ *
+ * CI cannot see a gitignored 27 MB database, and the catalog generator already
+ * cannot run there either. So the honest guarantee is not "the artifacts
+ * reproduce" but "the artifacts agree with each other": every overlay part is
+ * in the evidence index, every index row points at a shard that exists and
+ * contains it, and the two agree about the corpus they came from.
+ */
+function check(): void {
+  const problems: string[] = [];
+  const overlay = readOverlay();
+  if (!overlay) {
+    console.error(`Missing ${OVERLAY_PATH} - run \`npm run import:corpus\` with the corpus present.`);
+    process.exit(1);
+  }
+
+  const indexPath = path.join(EVIDENCE_DIR, "index.json");
+  if (!fs.existsSync(indexPath)) {
+    console.error(`Missing ${indexPath}`);
+    process.exit(1);
+  }
+  const index = JSON.parse(fs.readFileSync(indexPath, "utf8")) as {
+    databooks: Array<{ id: string }>;
+    parts: Array<{ key: string; shard: string }>;
+  };
+
+  const indexed = new Map(index.parts.map((row) => [row.key, row.shard]));
+  for (const facts of overlay.parts) {
+    if (!indexed.has(facts.key)) problems.push(`overlay part ${facts.key} is not in the evidence index`);
+  }
+
+  const shardCache = new Map<string, Record<string, unknown>>();
+  for (const row of index.parts) {
+    if (row.shard !== shardOf(row.key)) {
+      problems.push(`${row.key} is indexed in shard ${row.shard} but hashes to ${shardOf(row.key)}`);
+      continue;
+    }
+    let shard = shardCache.get(row.shard);
+    if (!shard) {
+      const file = path.join(EVIDENCE_DIR, "parts", `${row.shard}.json`);
+      if (!fs.existsSync(file)) {
+        problems.push(`shard ${row.shard} is indexed but missing`);
+        continue;
+      }
+      shard = JSON.parse(fs.readFileSync(file, "utf8"));
+      shardCache.set(row.shard, shard!);
+    }
+    if (!(row.key in shard!)) problems.push(`${row.key} is indexed in shard ${row.shard} but not in it`);
+  }
+
+  const overlayBooks = new Set(overlay.databooks.map((b) => b.id));
+  for (const book of index.databooks) {
+    if (!overlayBooks.has(book.id)) problems.push(`evidence names databook ${book.id}, the overlay does not`);
+  }
+
+  console.log(`overlay:  ${overlay.parts.length} parts, from ${overlay.corpus.devices} corpus devices`);
+  console.log(`evidence: ${index.parts.length} parts across ${shardCache.size} shards, ${index.databooks.length} databooks`);
+  if (problems.length > 0) {
+    console.error(`\n${problems.length} problems:`);
+    for (const p of problems.slice(0, 20)) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+  console.log("\nconsistent.");
 }
 
 function main(): void {
   const command = process.argv[2] ?? "plan";
-  if (command !== "plan") {
-    console.error(`Unknown command "${command}". Known: plan`);
-    process.exit(1);
+  switch (command) {
+    case "plan":
+      run(false);
+      break;
+    case "apply":
+      run(true);
+      break;
+    case "check":
+      check();
+      break;
+    default:
+      console.error(`Unknown command "${command}". Known: plan, apply, check`);
+      process.exit(1);
   }
-  plan();
 }
 
 main();

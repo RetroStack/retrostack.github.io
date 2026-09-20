@@ -1,0 +1,129 @@
+/**
+ * Writing what the corpus knows into the repository.
+ *
+ * Two artifacts, for two readers:
+ *
+ * - `scripts/corpus-overlay.json` is what the catalog generator merges. It
+ *   carries only the parts the catalogue already has entries for, because that
+ *   is all the merge can use, and it is committed so a clone with no corpus
+ *   can still run `npm run generate:catalog`.
+ *
+ * - `public/data/corpus/` is the evidence layer: every part through the gate,
+ *   every vendor's reading of it, fetched at runtime rather than bundled.
+ *   Giving each of those parts a static page would cost roughly 700 MB of
+ *   `out/` and, since the deploy commits to a gh-pages branch that keeps its
+ *   history, about the same again in new git objects on every deploy. As data
+ *   they cost one route and a few megabytes.
+ *
+ * @module scripts/corpus/emit
+ */
+import fs from "node:fs";
+import path from "node:path";
+import type { Databook, Overlay, PartFacts } from "./types";
+
+export const OVERLAY_PATH = path.join(process.cwd(), "scripts", "corpus-overlay.json");
+export const EVIDENCE_DIR = path.join(process.cwd(), "public", "data", "corpus");
+
+/** How many shards the per-part evidence is split across. */
+const SHARD_COUNT = 64;
+
+/**
+ * Which shard a part lands in.
+ *
+ * Hashed rather than keyed on the first characters: a third of the corpus's
+ * part numbers begin "74", so a prefix bucket would put a third of the data in
+ * one file and defeat the point of sharding.
+ */
+export function shardOf(key: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return (hash % SHARD_COUNT).toString(36).padStart(2, "0");
+}
+
+/** One row of the index the Datasheets page searches. */
+export interface CorpusIndexRow {
+  key: string;
+  part: string;
+  category: string;
+  categoryClass: string;
+  description: string;
+  /** Distinct pin counts across this part's footprints */
+  pins: number[];
+  vendors: string[];
+  tier: PartFacts["tier"];
+  shard: string;
+}
+
+function indexRow(facts: PartFacts): CorpusIndexRow {
+  return {
+    key: facts.key,
+    part: facts.displayPart,
+    category: facts.category,
+    categoryClass: facts.categoryClass,
+    description: facts.canonDescription ?? "",
+    pins: [...new Set(facts.footprints.map((f) => f.pinCount))].sort((a, b) => a - b),
+    vendors: [...new Set(facts.partNumbers.map((p) => p.vendor))].sort(),
+    tier: facts.tier,
+    shard: shardOf(facts.key),
+  };
+}
+
+/** Stable JSON: sorted keys are what makes a re-run diff cleanly. */
+function stable(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+export function writeOverlay(overlay: Overlay): void {
+  fs.mkdirSync(path.dirname(OVERLAY_PATH), { recursive: true });
+  fs.writeFileSync(OVERLAY_PATH, stable(overlay));
+}
+
+export function readOverlay(): Overlay | null {
+  if (!fs.existsSync(OVERLAY_PATH)) return null;
+  return JSON.parse(fs.readFileSync(OVERLAY_PATH, "utf8")) as Overlay;
+}
+
+export interface EvidenceStats {
+  shards: number;
+  parts: number;
+  indexBytes: number;
+  shardBytes: number;
+}
+
+export function writeEvidence(parts: PartFacts[], databooks: Databook[]): EvidenceStats {
+  const partsDir = path.join(EVIDENCE_DIR, "parts");
+  fs.rmSync(EVIDENCE_DIR, { recursive: true, force: true });
+  fs.mkdirSync(partsDir, { recursive: true });
+
+  const buckets = new Map<string, PartFacts[]>();
+  for (const facts of parts) {
+    const shard = shardOf(facts.key);
+    const bucket = buckets.get(shard) ?? [];
+    bucket.push(facts);
+    buckets.set(shard, bucket);
+  }
+
+  let shardBytes = 0;
+  for (const [shard, bucket] of [...buckets].sort((a, b) => a[0].localeCompare(b[0]))) {
+    bucket.sort((a, b) => a.key.localeCompare(b.key));
+    const body = stable(Object.fromEntries(bucket.map((f) => [f.key, f])));
+    fs.writeFileSync(path.join(partsDir, `${shard}.json`), body);
+    shardBytes += Buffer.byteLength(body);
+  }
+
+  const indexBody = stable({
+    databooks,
+    parts: parts.map(indexRow).sort((a, b) => a.key.localeCompare(b.key)),
+  });
+  fs.writeFileSync(path.join(EVIDENCE_DIR, "index.json"), indexBody);
+
+  return {
+    shards: buckets.size,
+    parts: parts.length,
+    indexBytes: Buffer.byteLength(indexBody),
+    shardBytes,
+  };
+}

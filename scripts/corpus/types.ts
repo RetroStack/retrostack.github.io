@@ -117,8 +117,11 @@ export interface PartFacts {
 }
 
 export interface Overlay {
-  /** Only field that changes when nothing else does */
-  generatedAt: string;
+  /**
+   * The corpus this was read from. There is deliberately no timestamp: a
+   * re-run against an unchanged corpus must produce a byte-identical file, so
+   * that the diff after the corpus grows is the change and nothing else.
+   */
   corpus: {
     devices: number;
     packages: number;

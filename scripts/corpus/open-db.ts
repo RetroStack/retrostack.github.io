@@ -74,15 +74,3 @@ export function openCorpus(): Corpus {
   };
   return { db, manifest, root };
 }
-
-/**
- * The corpus's canonical category classes, mapped onto how their pin names
- * should be read.
- *
- * Anything with an address bus reads as `bus`; gates, latches, counters and
- * decoders read as `gate`. See signalNames.ts for why that distinction is not
- * cosmetic.
- */
-export function signalContextFor(categoryClass: string): "bus" | "gate" {
-  return categoryClass === "logic" ? "gate" : "bus";
-}
