@@ -62,6 +62,17 @@ export function partKey(printed: string): string {
 }
 
 /**
+ * A key for the printed spelling, not the part.
+ *
+ * partKey() folds SN74LS00, DM74LS00 and T74LS00 onto one key, which is what
+ * makes it a part key - and exactly why it cannot answer "do we already list
+ * this spelling". That question is about the characters on the package.
+ */
+export function spellingKey(printed: string): string {
+  return foldMicro(printed ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/**
  * Whether two printed part numbers name the same part.
  */
 export function samePart(a: string, b: string): boolean {

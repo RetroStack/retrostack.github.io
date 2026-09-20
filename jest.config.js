@@ -3,7 +3,10 @@ module.exports = {
   preset: "ts-jest",
   testEnvironment: "jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
-  roots: ["<rootDir>/src"],
+  // scripts/ holds the catalog generator and the corpus importer. Their rules -
+  // what the gate drops, how consensus is judged - are logic with consequences,
+  // so the suites live beside them rather than only in src/.
+  roots: ["<rootDir>/src", "<rootDir>/scripts"],
   // A suite is `<name>.test.ts(x)` or `<name>.spec.ts(x)`; the old `?(*.)` prefix also
   // matched bare `spec.ts`, which is what the IDE's CPU instruction tables are called.
   testMatch: ["**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx", "**/*.@(spec|test).ts", "**/*.@(spec|test).tsx"],

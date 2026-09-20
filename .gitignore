@@ -16,6 +16,9 @@
 # testing
 /coverage
 
+# Importer reports: read once, regenerated on every run
+/reports/
+
 # playwright
 /playwright-report/
 /test-results/
