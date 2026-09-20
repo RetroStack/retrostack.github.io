@@ -137,3 +137,30 @@ export interface ComponentEntry {
   simulatorDeviceId?: string;
   provenance: ComponentProvenance;
 }
+
+/**
+ * The projection of a ComponentEntry that the list view and its filters read.
+ *
+ * The list page is a client component, so anything it imports ships to the
+ * browser. Importing the entries themselves means shipping every pinout,
+ * function table and how-it-works essay to render a grid of cards; this
+ * carries only what a card draws and a filter matches on.
+ *
+ * `confirmed` stands in for isFullyConfirmed(): the index has no provenance,
+ * so the verdict is computed when the index is generated.
+ */
+export interface CatalogIndexEntry {
+  slug: string;
+  id: string;
+  kind: ComponentKind;
+  category: ComponentCategory;
+  subcategory?: string;
+  technology?: string;
+  description: string;
+  /** The card draws a DIP outline from the count alone - no pin names */
+  pinCount?: number;
+  commonality?: string;
+  availability?: string;
+  partNumbers: ManufacturerPartNumber[];
+  confirmed: boolean;
+}

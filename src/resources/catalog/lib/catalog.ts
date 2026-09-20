@@ -15,7 +15,7 @@ import { DRAM_COMPONENTS } from "./data/dram";
 import { CPU_COMPONENTS } from "./data/cpu";
 import { SUPPORT_COMPONENTS } from "./data/support";
 import { buildReplacementIndex } from "./replacements";
-import type { ComponentCategory, ComponentEntry } from "./types";
+import type { ComponentEntry } from "./types";
 
 /** Every catalog entry, in category order. */
 export const ALL_COMPONENTS: ComponentEntry[] = [
@@ -25,16 +25,6 @@ export const ALL_COMPONENTS: ComponentEntry[] = [
   ...DRAM_COMPONENTS,
   ...CPU_COMPONENTS,
   ...SUPPORT_COMPONENTS,
-];
-
-/** Display labels for the categories, in presentation order. */
-export const CATEGORY_LABELS: Array<{ category: ComponentCategory; label: string }> = [
-  { category: "logic", label: "74LS Logic" },
-  { category: "rom", label: "ROM & EPROM" },
-  { category: "sram", label: "Static RAM" },
-  { category: "dram", label: "Dynamic RAM" },
-  { category: "cpu", label: "CPUs" },
-  { category: "support", label: "Support Chips" },
 ];
 
 const BY_SLUG = new Map(ALL_COMPONENTS.map((entry) => [entry.slug, entry]));

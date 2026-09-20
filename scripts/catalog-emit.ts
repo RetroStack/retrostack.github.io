@@ -9,6 +9,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { toIndexEntry } from "../src/resources/catalog/lib/search";
+import type { CatalogIndexEntry, ComponentEntry } from "../src/resources/catalog/lib/types";
 
 export const DATA_DIR = path.join(process.cwd(), "src", "resources", "catalog", "lib", "data");
 
@@ -44,6 +46,43 @@ export const ${exportName}: ComponentEntry[] = ${body};
 `;
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(dataFilePath(category), content);
+}
+
+/**
+ * Rebuild the list index from whatever is on disk, across every category.
+ *
+ * Called by both writers: the generator after it emits, and confirm-component
+ * after it stamps - a confirmation flips CatalogIndexEntry.confirmed, so an
+ * index that is not refreshed leaves a stale "Unverified" badge on the card.
+ */
+export function refreshIndexFile(): void {
+  const entries: CatalogIndexEntry[] = [];
+  for (const category of listExistingCategories()) {
+    for (const entry of readDataFile<ComponentEntry>(category)) entries.push(toIndexEntry(entry));
+  }
+  emitIndexFile(entries);
+}
+
+/**
+ * Emit the list view's index: the projection of every entry that a card draws
+ * and a filter matches on. Written as its own module so the list page, which
+ * is a client component, never imports the data files themselves.
+ */
+export function emitIndexFile(entries: unknown[]): void {
+  const content = `/**
+ * GENERATED FILE - do not edit by hand.
+ *
+ * The catalog's list index - one row per entry, carrying only what the list
+ * view renders and filters on. Importable without pulling the full catalog
+ * data in, which is the whole point: the list page is a client component.
+ * Regenerated with the data files by the catalog scripts.
+ */
+import type { CatalogIndexEntry } from "@/resources/catalog/lib/types";
+
+export const CATALOG_INDEX: CatalogIndexEntry[] = ${JSON.stringify(entries, null, 2)};
+`;
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DATA_DIR, "index-entries.ts"), content);
 }
 
 /**

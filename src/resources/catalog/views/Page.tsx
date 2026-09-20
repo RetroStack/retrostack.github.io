@@ -16,14 +16,14 @@ import { PageLayout } from "@/layout/PageLayout";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
-import { ALL_COMPONENTS, CATEGORY_LABELS } from "@/resources/catalog/lib/catalog";
-import { filterComponents, isFullyConfirmed, listTechnologies } from "@/resources/catalog/lib/search";
-import type { ComponentCategory, ComponentEntry, ComponentKind } from "@/resources/catalog/lib/types";
+import { CATALOG_INDEX } from "@/resources/catalog/lib/data/index-entries";
+import { CATEGORY_LABELS } from "@/resources/catalog/lib/categories";
+import { filterComponents, listTechnologies } from "@/resources/catalog/lib/search";
+import type { CatalogIndexEntry, ComponentCategory, ComponentKind } from "@/resources/catalog/lib/types";
 
 const ALL = "all" as const;
 
-function CatalogCard({ entry }: { entry: ComponentEntry }) {
-  const confirmed = isFullyConfirmed(entry);
+function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
   return (
     <Link
       href={`/resources/components/${entry.slug}`}
@@ -32,7 +32,7 @@ function CatalogCard({ entry }: { entry: ComponentEntry }) {
       <div className="w-16 flex-shrink-0">
         {entry.pinCount ? (
           <DipPackageView
-            table={dipPinTableFromNames(entry.pinCount, entry.pinout ?? [])}
+            table={dipPinTableFromNames(entry.pinCount, [])}
             showPinNames={false}
             showPinNumbers={false}
             title={`DIP-${entry.pinCount} package`}
@@ -68,7 +68,7 @@ function CatalogCard({ entry }: { entry: ComponentEntry }) {
               {entry.availability}
             </span>
           )}
-          {!confirmed && (
+          {!entry.confirmed && (
             <span
               className="px-1.5 py-0.5 rounded bg-retro-amber/15 text-retro-amber-text"
               title="Has sections not yet manually confirmed"
@@ -89,11 +89,11 @@ export function Page() {
   const [kind, setKind] = useState<ComponentKind | typeof ALL>(ALL);
   const [unverifiedOnly, setUnverifiedOnly] = useState(false);
 
-  const technologies = useMemo(() => listTechnologies(ALL_COMPONENTS), []);
+  const technologies = useMemo(() => listTechnologies(CATALOG_INDEX), []);
 
   const filtered = useMemo(
     () =>
-      filterComponents(ALL_COMPONENTS, {
+      filterComponents(CATALOG_INDEX, {
         query,
         category: category === ALL ? null : category,
         technology: technology === ALL ? null : technology,
@@ -168,7 +168,7 @@ export function Page() {
 
       {/* Result count */}
       <p className="text-xs text-gray-400 mb-4">
-        {filtered.length} of {ALL_COMPONENTS.length} components
+        {filtered.length} of {CATALOG_INDEX.length} components
       </p>
 
       {/* Grouped results */}

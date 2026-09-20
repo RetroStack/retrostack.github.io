@@ -1,5 +1,11 @@
 import { slugify, isValidSlug, findSlugCollisions } from "@/resources/catalog/lib/slug";
-import { filterComponents, groupByCategory, listTechnologies, isFullyConfirmed } from "@/resources/catalog/lib/search";
+import {
+  filterComponents,
+  groupByCategory,
+  isFullyConfirmed,
+  listTechnologies,
+  toIndexEntry,
+} from "@/resources/catalog/lib/search";
 import { buildReplacementIndex, resolveReplacements } from "@/resources/catalog/lib/replacements";
 import { validateCatalog, validateEntry } from "@/resources/catalog/lib/validate";
 import type { ComponentEntry } from "@/resources/catalog/lib/types";
@@ -68,30 +74,34 @@ describe("search and filtering", () => {
     }),
   ];
 
+  // The list view filters the projection, not the entries, so the suite does
+  // too - which also pins that toIndexEntry carries everything a filter reads.
+  const indexed = entries.map(toIndexEntry);
+
   it("matches queries against ids, descriptions and part numbers", () => {
-    expect(filterComponents(entries, { query: "nand" }).map((e) => e.slug)).toEqual(["74ls00"]);
-    expect(filterComponents(entries, { query: "TMS2716" }).map((e) => e.slug)).toEqual(["2716"]);
-    expect(filterComponents(entries, { query: "family" }).map((e) => e.slug)).toEqual(["2114-family"]);
+    expect(filterComponents(indexed, { query: "nand" }).map((e) => e.slug)).toEqual(["74ls00"]);
+    expect(filterComponents(indexed, { query: "TMS2716" }).map((e) => e.slug)).toEqual(["2716"]);
+    expect(filterComponents(indexed, { query: "family" }).map((e) => e.slug)).toEqual(["2114-family"]);
   });
 
   it("filters by category, technology and kind together", () => {
-    expect(filterComponents(entries, { category: "sram", technology: "NMOS" }).map((e) => e.slug)).toEqual([
+    expect(filterComponents(indexed, { category: "sram", technology: "NMOS" }).map((e) => e.slug)).toEqual([
       "2114-family",
     ]);
-    expect(filterComponents(entries, { technology: "NMOS", kind: "part" }).map((e) => e.slug)).toEqual(["2716"]);
+    expect(filterComponents(indexed, { technology: "NMOS", kind: "part" }).map((e) => e.slug)).toEqual(["2716"]);
   });
 
   it("finds unverified entries - fully confirmed ones drop out", () => {
-    expect(filterComponents(entries, { unverifiedOnly: true }).map((e) => e.slug)).toEqual(["74ls00", "2716"]);
+    expect(filterComponents(indexed, { unverifiedOnly: true }).map((e) => e.slug)).toEqual(["74ls00", "2716"]);
     expect(isFullyConfirmed(entries[2])).toBe(true);
     expect(isFullyConfirmed(makeEntry({ provenance: {} }))).toBe(false);
   });
 
   it("groups by category and lists technologies for dropdowns", () => {
-    const groups = groupByCategory(entries);
+    const groups = groupByCategory(indexed);
     expect([...groups.keys()]).toEqual(["logic", "rom", "sram"]);
     expect(groups.get("rom")).toHaveLength(1);
-    expect(listTechnologies(entries)).toEqual(["NMOS", "TTL (Low-power Schottky)"]);
+    expect(listTechnologies(indexed)).toEqual(["NMOS", "TTL (Low-power Schottky)"]);
   });
 });
 

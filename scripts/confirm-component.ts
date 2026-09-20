@@ -9,7 +9,13 @@
  * replacements, datasheets. The stamp is { confirmed, manual, today },
  * which the catalog UI shows and the generator preserves on regeneration.
  */
-import { CATEGORY_EXPORTS, emitDataFile, listExistingCategories, readDataFile } from "./catalog-emit";
+import {
+  CATEGORY_EXPORTS,
+  emitDataFile,
+  listExistingCategories,
+  readDataFile,
+  refreshIndexFile,
+} from "./catalog-emit";
 import { PROVENANCE_SECTIONS, type ComponentEntry, type ProvenanceSection } from "../src/resources/catalog/lib/types";
 
 function today(): string {
@@ -59,6 +65,9 @@ function main() {
     }
 
     emitDataFile(category, entries);
+    // The stamp flips CatalogIndexEntry.confirmed, so the card's "Unverified"
+    // badge goes stale unless the index is rebuilt alongside the data file.
+    refreshIndexFile();
     console.log(`${entry.slug} (${CATEGORY_EXPORTS[category]}): confirmed ${stamped.join(", ")} on ${today()}.`);
     return;
   }

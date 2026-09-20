@@ -24,7 +24,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { emitDataFile, listExistingCategories, readDataFile } from "./catalog-emit";
+import { emitDataFile, listExistingCategories, readDataFile, refreshIndexFile } from "./catalog-emit";
 import { slugify } from "../src/resources/catalog/lib/slug";
 import { validateCatalog } from "../src/resources/catalog/lib/validate";
 import type {
@@ -256,8 +256,9 @@ function main() {
     console.log(`${category}: ${entries.length} entries`);
   }
 
-  // Refresh the slug index over every category, including the hand-seeded
-  // cpu/support files this generator does not produce.
+  // Refresh the slug index and the list index over every category, including
+  // the hand-seeded cpu/support files this generator does not produce.
+  refreshIndexFile();
   const allSlugs: string[] = [];
   for (const category of listExistingCategories()) {
     for (const entry of readDataFile<ComponentEntry>(category)) allSlugs.push(entry.slug);
