@@ -10,6 +10,8 @@
  * @module lib/binary-editor/data/romChips
  */
 
+import { CORPUS_ROM_CHIPS } from "@/tools/binary-editor/lib/data/corpusRomChips";
+
 // ============================================================================
 // Type Definitions
 // ============================================================================
@@ -1130,10 +1132,32 @@ const ROM_CHIP_MANUFACTURERS: RomChipManufacturer[] = [
 // Flattened Arrays and Lookup Functions
 // ============================================================================
 
-/** All ROM chips (flattened from all manufacturers) */
-export const GENERAL_ROM_CHIPS: GeneralRomChip[] = ROM_CHIP_MANUFACTURERS.flatMap(
+/** The 59 hand-written chips, flattened from their manufacturers. */
+export const CURATED_ROM_CHIPS: GeneralRomChip[] = ROM_CHIP_MANUFACTURERS.flatMap(
   (m) => m.chips
 );
+
+/** Uppercase alphanumerics: how two spellings of one part number compare. */
+function partKey(part: string): string {
+  return part.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * The curated chips, then everything else the datasheet corpus documents.
+ *
+ * A corpus chip is dropped when any of its part numbers is one a curated chip
+ * already names: the hand-written entries carry commonUses, vouched-for
+ * alternatives and a real introduction year, none of which the corpus has, so
+ * where both describe a part the hand-written one is the better record.
+ */
+function withCorpusChips(curated: GeneralRomChip[], corpus: GeneralRomChip[]): GeneralRomChip[] {
+  const known = new Set(curated.flatMap((chip) => chip.partNumbers.map(partKey)));
+  const extra = corpus.filter((chip) => !chip.partNumbers.some((part) => known.has(partKey(part))));
+  return [...curated, ...extra];
+}
+
+/** All ROM chips: the curated list, extended by the corpus. */
+export const GENERAL_ROM_CHIPS: GeneralRomChip[] = withCorpusChips(CURATED_ROM_CHIPS, CORPUS_ROM_CHIPS);
 
 /**
  * Format chip size for display

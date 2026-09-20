@@ -16,6 +16,7 @@ import path from "node:path";
 import { openCorpus } from "./corpus/open-db";
 import { loadDatabooks } from "./corpus/databooks";
 import { selectCandidates, signalContextFor } from "./corpus/select";
+import { buildRomChips, emitRomChips } from "./corpus/rom-chips";
 import {
   EVIDENCE_DIR,
   OVERLAY_PATH,
@@ -201,6 +202,9 @@ function run(write: boolean): void {
     out.push(`  public/data/corpus/index.json    ${evidence.parts} rows, ${kb(evidence.indexBytes)}`);
     out.push(`  public/data/corpus/parts/*.json  ${evidence.shards} shards, ${kb(evidence.shardBytes)} total`);
     out.push(`  public/data/corpus/footprints.json ${evidence.footprintRows} rows, ${kb(evidence.footprintBytes)}`);
+    const romChips = buildRomChips(parts);
+    emitRomChips(romChips);
+    out.push(`  binary-editor/lib/data/corpusRomChips.ts ${romChips.length} chips`);
   }
 
   const text = out.join("\n");
