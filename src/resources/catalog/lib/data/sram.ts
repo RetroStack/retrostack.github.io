@@ -1211,6 +1211,11 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: RCA GE RCA Intersil CMOS (1987)"
       }
     },
     "pinout": [
@@ -1251,7 +1256,17 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-18"
       }
     ],
-    "howItWorks": "RCA's 256×4 CMOS SRAM for COSMAC (CDP1802) systems: the processor family's wide supply range (to 10 V+) and micro-power standby carried into its memory - the RAM of choice in space-adjacent and battery COSMAC designs (and the ELF hobby line).\n\nSeparate data in/out, chip-selects per the 1800-bus conventions."
+    "howItWorks": "RCA's 256×4 CMOS SRAM for COSMAC (CDP1802) systems: the processor family's wide supply range (to 10 V+) and micro-power standby carried into its memory - the RAM of choice in space-adjacent and battery COSMAC designs (and the ELF hobby line).\n\nSeparate data in/out, chip-selects per the 1800-bus conventions.",
+    "corpusKey": "1822",
+    "citations": [
+      {
+        "id": "1987_GE_RCA_Intersil_CMOS",
+        "title": "GE RCA Intersil CMOS",
+        "publisher": "RCA",
+        "year": 1987,
+        "part": "CDP1822"
+      }
+    ]
   },
   {
     "slug": "tc5514",
@@ -4559,6 +4574,11 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: IDT SRAM Databook (1991)"
       }
     },
     "pinout": [
@@ -4609,7 +4629,17 @@ export const SRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, SOIC-28"
       }
     ],
-    "howItWorks": "IDT's fast 8K×8 (to 20-45 ns): the 6264 class at cache-adjacent speeds for fast buses and video.\n\nStandard class protocol otherwise."
+    "howItWorks": "IDT's fast 8K×8 (to 20-45 ns): the 6264 class at cache-adjacent speeds for fast buses and video.\n\nStandard class protocol otherwise.",
+    "corpusKey": "7164",
+    "citations": [
+      {
+        "id": "1991_IDT_SRAM_Databook",
+        "title": "IDT SRAM Databook",
+        "publisher": "IDT",
+        "year": 1991,
+        "part": "IDT7164"
+      }
+    ]
   },
   {
     "slug": "cy6264-cypress-example",

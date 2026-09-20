@@ -27,6 +27,7 @@ const SECTION_OF_FIELD: Array<[keyof ComponentEntry, ProvenanceSection]> = [
   ["specs", "specs"],
   ["replacements", "replacements"],
   ["datasheets", "datasheets"],
+  ["citations", "citations"],
 ];
 
 function isPresent(value: unknown): boolean {

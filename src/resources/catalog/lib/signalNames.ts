@@ -73,6 +73,8 @@ export interface CanonicalSignal {
   activeLow: true | null;
   /** The name with markers and punctuation stripped, uppercased */
   normalized: string;
+  /** The letters, with the digits taken out: 1A and A1 both stem to A */
+  stem: string;
 }
 
 /**
@@ -186,7 +188,7 @@ export function canonicalSignal(raw: string, context: SignalContext): CanonicalS
   // "R/W" is one signal; "OE/VPP" and "SH/LD" are one pin with two jobs and
   // stay OTHER, so they only ever agree with the same dual-purpose pin.
   if (/^R\s*\/\s*W$/.test(body)) {
-    return { role: "WE", index: null, activeLow, normalized: "RW" };
+    return { role: "WE", index: null, activeLow, normalized: "RW", stem: "RW" };
   }
 
   const digits = (normalized.match(/\d+/g) ?? []).join("");
@@ -194,16 +196,16 @@ export function canonicalSignal(raw: string, context: SignalContext): CanonicalS
   const stem = normalized.replace(/\d+/g, "");
 
   for (const [pattern, role] of LITERAL) {
-    if (pattern.test(normalized)) return { role, index: null, activeLow, normalized };
+    if (pattern.test(normalized)) return { role, index: null, activeLow, normalized, stem };
   }
 
   const table = context === "bus" ? [...UNIVERSAL, ...BUS_STEMS] : [...UNIVERSAL, ...GATE_STEMS];
   for (const [pattern, role] of table) {
     if (pattern.test(stem)) {
-      return { role, index: UNINDEXED.has(role) ? null : index, activeLow, normalized };
+      return { role, index: UNINDEXED.has(role) ? null : index, activeLow, normalized, stem };
     }
   }
-  return { role: "OTHER", index, activeLow, normalized };
+  return { role: "OTHER", index, activeLow, normalized, stem };
 }
 
 /**
@@ -216,7 +218,11 @@ export function canonicalSignal(raw: string, context: SignalContext): CanonicalS
 export function signalsAgree(a: CanonicalSignal, b: CanonicalSignal): boolean {
   if (a.normalized === b.normalized) return true;
   if (a.role !== b.role) return false;
-  if (a.role === "OTHER") return false;
+  // An unrecognised name agrees when the letters and the digits are the same,
+  // whichever order they were printed in: 1A and A1 are gate 1's input A. The
+  // letters still have to match, so a '245's A0 and B0 stay two pins, and the
+  // digits are compared in order, so the '240's 1Y2 and 2Y1 do too.
+  if (a.role === "OTHER") return a.stem === b.stem && a.index === b.index;
   return a.index === b.index;
 }
 

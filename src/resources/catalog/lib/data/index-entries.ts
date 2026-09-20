@@ -1486,6 +1486,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "KM41464",
         "manufacturer": "Samsung"
+      },
+      {
+        "part": "µPD41464",
+        "manufacturer": "NEC",
+        "attested": true
+      },
+      {
+        "part": "MSM41464",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1528,6 +1538,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "MK41256",
         "manufacturer": "STMicroelectronics"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1780,6 +1795,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "GM51256",
         "manufacturer": "Hynix"
+      },
+      {
+        "part": "MSM51256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1801,6 +1821,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "AM41256",
         "manufacturer": "Spansion"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1822,6 +1847,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "MCM41256",
         "manufacturer": "ON Semiconductor"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1889,6 +1919,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "GM41256",
         "manufacturer": "Hynix"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -1927,6 +1962,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "uPD41464",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM41464",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2248,6 +2288,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "HM514400",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM514400",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2307,6 +2352,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "TC514400",
         "manufacturer": "Toshiba"
+      },
+      {
+        "part": "MSM514400",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2404,6 +2454,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS00",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS00",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS00",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2503,6 +2563,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS01",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS01",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2602,6 +2667,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS02",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS02",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS02",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2701,6 +2776,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS03",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS03",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS03",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2800,6 +2885,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS04",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS04",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS04",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -2899,6 +2994,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS05",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS05",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS05",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3196,6 +3301,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS08",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS08",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS08",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS08",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3295,6 +3415,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS09",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS09",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS09",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3394,6 +3524,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS10",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS10",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS10",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3493,6 +3633,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS11",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS11",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS11",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3592,6 +3742,26 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS12",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS12",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS12",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS12",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS12",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3691,6 +3861,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS13",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS13",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS13",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3790,6 +3970,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS14",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS14",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS14",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS14",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -3889,6 +4084,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS15",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS15",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4087,6 +4287,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS20",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS20",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4186,6 +4391,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS21",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS21",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS21",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4285,6 +4500,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS22",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS22",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4483,6 +4703,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS26",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS26",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS26",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4582,6 +4812,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS27",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS27",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4681,6 +4916,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS28",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS28",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4780,6 +5020,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS30",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS30",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -4879,6 +5124,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS32",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS32",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS32",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS32",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -5077,6 +5337,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS37",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS37",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -5176,6 +5441,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS38",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS38",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS38",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS38",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -5275,6 +5555,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS40",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS40",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -5968,6 +6253,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS49",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS49",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -6067,6 +6357,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS51",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS51",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -6760,6 +7055,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS75",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS75",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS75",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7057,6 +7362,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS78",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS78",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7354,6 +7664,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS83A",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS83A",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7453,6 +7768,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS85",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS85",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7552,6 +7872,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS86",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS86",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS86",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7750,6 +8080,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS91",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS91",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7849,6 +8184,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS92",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS92",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -7948,6 +8288,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS93",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS93",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -8146,6 +8491,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS96",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS96",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -8443,6 +8793,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS112",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS112",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -8542,6 +8897,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS113",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS113",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -8641,6 +9001,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS114",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS114",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9037,6 +9402,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS125",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS125",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9136,6 +9506,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS126",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS126",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9235,6 +9610,26 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS132",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS132",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS132",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS132",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS132",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9334,6 +9729,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS133",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS133",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9532,6 +9932,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS136",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS136",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9730,6 +10135,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS138",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS138",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS138",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9829,6 +10244,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS139",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS139",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -9928,6 +10348,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS145",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS145",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS145",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10027,6 +10457,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS147",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS147",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10126,6 +10561,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS148",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS148",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10324,6 +10764,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS151",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS151",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS151",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS151",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10423,6 +10878,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS152",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS152",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS152",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10522,6 +10987,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS153",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS153",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS153",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10621,6 +11096,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS154",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS154",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS154",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10720,6 +11205,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS155",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS155",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS155",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10819,6 +11314,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS156",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS156",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -10918,6 +11418,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS157",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS157",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS157",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS157",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -11017,6 +11532,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS158",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS158",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS158",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -11512,6 +12037,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS164",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS164",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS164",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -11710,6 +12245,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS166",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS166",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -11809,6 +12349,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS168",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS168",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS168",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -11908,6 +12458,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS169",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS169",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -12007,6 +12562,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS170",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS170",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -12106,6 +12666,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS173",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS173",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -12304,6 +12869,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS175",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS175",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -12700,6 +13270,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS181",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS181",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13096,6 +13671,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS190",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS190",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS190",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13195,6 +13780,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS191",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS191",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13294,6 +13884,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS192",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS192",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13393,6 +13988,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS193",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS193",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS193",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13690,6 +14295,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS196",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS196",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -13789,6 +14399,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS197",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS197",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -14383,6 +14998,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS240",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS240",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS240",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -14581,6 +15206,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS242",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS242",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS242",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -14878,6 +15513,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS245",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS245",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS245",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS245",
+        "manufacturer": "MONOLITHIC MEMORIES",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -15175,6 +15825,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS251",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS251",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS251",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS251",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -15274,6 +15939,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS253",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS253",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS253",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS253",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -15571,6 +16251,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS259",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS259",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -15868,6 +16553,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS266",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS266",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS266",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -15967,6 +16662,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS273",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS273",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS273",
+        "manufacturer": "MONOLITHIC MEMORIES",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -16165,6 +16870,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS279",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS279",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS279",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -16363,6 +17078,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS283",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS283",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS283",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS283",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -16660,6 +17390,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS289",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS289",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -16858,6 +17593,21 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS298",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS298",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS298",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS298",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -16957,6 +17707,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS299",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS299",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS299",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -17848,6 +18608,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS373",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS373",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -17947,6 +18712,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS374",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS374",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS374",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -18145,6 +18920,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS377",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS377",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -18244,6 +19024,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS378",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS378",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS378",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -18343,6 +19133,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS379",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS379",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS379",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -18739,6 +19539,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS393",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS393",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -18838,6 +19643,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS399",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS399",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -19234,6 +20044,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS490",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS490",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "SN54LS490",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -20125,6 +20945,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS630",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS630",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -20323,6 +21148,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "CD74LS670",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS670",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS670",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -21605,6 +22440,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "M5L2732B",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "P2732A",
+        "manufacturer": "INTEL",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -21894,6 +22734,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "M5L2764B",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "MSM2764A",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -22104,6 +22954,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "M5L27256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -22209,6 +23064,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "M5L27512",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27512",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -23282,6 +24142,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "M5L27C1024",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27C1024",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -23567,6 +24432,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "HN27256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "27256",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "MSM27256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -24185,6 +25060,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "74S287",
         "manufacturer": "Generic"
+      },
+      {
+        "part": "DM54S188",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "DM54S287",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -24561,6 +25446,11 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "HN28C64",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "µPD28C64",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -24715,6 +25605,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "HN28C256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "µPD28C256",
+        "manufacturer": "NEC",
+        "attested": true
+      },
+      {
+        "part": "KM28C256",
+        "manufacturer": "SAMSUNG",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -25574,6 +26474,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "TMM2764",
         "manufacturer": "Toshiba"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -25591,6 +26501,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "MSM2764",
         "manufacturer": "OKI"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "confirmed": false,
@@ -25699,6 +26619,16 @@ export const CATALOG_INDEX: CatalogIndexEntry[] = [
       {
         "part": "KM2764",
         "manufacturer": "Samsung"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "confirmed": false,

@@ -55,6 +55,8 @@ describe("pin names that must fold", () => {
     ["VSS", "GND", "bus", "one ground, two conventions"],
     ["R/W", "WE", "bus", "a 6116's write strobe"],
     ["PRE", "SD", "gate", "74LS74A - set direct is preset"],
+    ["1A", "A1", "gate", "74LS86 - gate 1's input A, whichever order it is printed"],
+    ["3Y", "Y3", "gate", "and its output"],
   ];
   for (const [a, b, context, why] of cases) {
     it(`${a} = ${b} (${why})`, () => {

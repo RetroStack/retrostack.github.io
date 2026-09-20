@@ -26,6 +26,13 @@ export interface ManufacturerPartNumber {
   /** The manufacturer's part number, e.g. "SN74LS00" */
   part: string;
   manufacturer: string;
+  /**
+   * True when a datasheet in the corpus prints this part number under this
+   * manufacturer. The seed's rows are pattern-expanded guesses - "SN74LS12"
+   * exists because TI's prefix is SN, not because anyone saw the page - and
+   * the two should not look alike.
+   */
+  attested?: boolean;
 }
 
 /** Provenance of one content section. */
@@ -53,6 +60,7 @@ export const PROVENANCE_SECTIONS = [
   "specs",
   "replacements",
   "datasheets",
+  "citations",
 ] as const;
 
 export type ProvenanceSection = (typeof PROVENANCE_SECTIONS)[number];
@@ -85,6 +93,31 @@ export interface Replacement {
   note?: string;
   /** Slug of the catalog entry for this part, when it has one */
   slug?: string;
+  /**
+   * True when the datasheet corpus put this here rather than a person.
+   * Regeneration drops these and the importer re-adds whatever the corpus
+   * still says, so one that stops being documented stops being listed -
+   * hand-authored rows are never touched.
+   */
+  attested?: boolean;
+}
+
+/**
+ * A databook that documents this part.
+ *
+ * The corpus is copyrighted vendor datasheets with no licence, so the site
+ * names the book and never reproduces it. This is the citation, not the
+ * source.
+ */
+export interface DatabookCitation {
+  /** The corpus folder name - stable, and the key the evidence layer uses */
+  id: string;
+  title: string;
+  publisher: string;
+  /** Three of the 74 books carry no year, including the largest */
+  year?: number;
+  /** The part number as that book prints it */
+  part: string;
 }
 
 /** One display-ready specification line. */
@@ -135,6 +168,10 @@ export interface ComponentEntry {
   availability?: string;
   /** Device id in the logic simulator, for the deep link */
   simulatorDeviceId?: string;
+  /** Databooks that document this part, from the datasheet corpus */
+  citations?: DatabookCitation[];
+  /** The corpus's part key, for the evidence layer and the substitution search */
+  corpusKey?: string;
   provenance: ComponentProvenance;
 }
 

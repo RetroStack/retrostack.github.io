@@ -25,6 +25,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { emitDataFile, listExistingCategories, readDataFile, refreshIndexFile } from "./catalog-emit";
+import { readOverlay } from "./corpus/emit";
+import { mergeOverlay } from "./corpus/reconcile";
+import { writeConflictReport } from "./corpus/conflict-report";
 import { slugify } from "../src/resources/catalog/lib/slug";
 import { validateCatalog } from "../src/resources/catalog/lib/validate";
 import type {
@@ -70,6 +73,9 @@ const GROUP_TO_CATEGORY: Record<string, ComponentCategory> = {
   sram: "sram",
   dram: "dram",
 };
+
+/** Categories with no group in the seed: their committed file is the seed. */
+const HAND_SEEDED: ComponentCategory[] = ["cpu", "support"];
 
 const FAMILY_MARKERS = /family|generic|variants?|compatibles?|various|xxx|e\.g\./i;
 
@@ -191,6 +197,7 @@ function preserveConfirmations(fresh: ComponentEntry[], previous: ComponentEntry
     specs: "specs",
     replacements: "replacements",
     datasheets: "datasheets",
+    citations: "citations",
   };
 
   for (const entry of fresh) {
@@ -205,8 +212,12 @@ function preserveConfirmations(fresh: ComponentEntry[], previous: ComponentEntry
       entry.functionTable = old.functionTable;
       entry.provenance.functionTable = old.provenance.functionTable;
     }
-    if (old.replacements.length > 0 && entry.replacements.length === 0) {
-      entry.replacements = old.replacements;
+    // Hand-authored replacements only. The corpus's own rows are re-derived
+    // on every run, so carrying them forward here would make one it stopped
+    // documenting impossible to retract.
+    const handAuthored = old.replacements.filter((r) => !r.attested);
+    if (handAuthored.length > 0 && entry.replacements.length === 0) {
+      entry.replacements = handAuthored;
       entry.provenance.replacements = old.provenance.replacements;
     }
     for (const section of Object.keys(old.provenance) as ProvenanceSection[]) {
@@ -242,6 +253,38 @@ function main() {
     }
     byCategory.set(categoryName, entries);
     all.push(...entries);
+  }
+
+  // cpu and support are hand-seeded: unified_ic_catalog.json has no group for
+  // them, so their committed file IS their seed. Reading them back in is what
+  // puts the Z80 and the 6502 within reach of the corpus merge below; without
+  // it 22 of 423 entries were unreachable by this generator entirely.
+  for (const categoryName of HAND_SEEDED) {
+    if (!existing.has(categoryName)) continue;
+    const entries = readDataFile<ComponentEntry>(categoryName);
+    byCategory.set(categoryName, entries);
+    all.push(...entries);
+  }
+
+  // The datasheet corpus, through its committed overlay. Absent on a clone
+  // that has never run the importer, which is fine - it only ever adds.
+  const overlay = readOverlay();
+  if (overlay) {
+    const { stats, conflicts } = mergeOverlay(all, overlay);
+    writeConflictReport(conflicts, overlay);
+    console.log(
+      `corpus: ${stats.matched} entries matched, +${stats.partNumbersAdded} attested part numbers, ` +
+        `+${stats.replacementsAdded} replacements, ${stats.citationsAdded} citations`,
+    );
+    console.log(
+      `        pinouts: ${stats.pinoutsConfirmed} corroborated, ${stats.pinoutsReplaced} replaced, ` +
+        `${stats.pinoutsSupplied} supplied, ${stats.conflicts} conflicts -> docs/pinout-conflicts.md`,
+    );
+    console.log(
+      `        specs: ${stats.supplyRangesWritten} supply ranges, ${stats.specsFilled} speeds filled`,
+    );
+  } else {
+    console.log("corpus: no overlay committed - run `npm run import:corpus` with the corpus present.");
   }
 
   const problems = validateCatalog(all);

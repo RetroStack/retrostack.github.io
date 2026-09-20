@@ -62,5 +62,10 @@ export function loadDatabooks(root: string, db: DatabaseSync): Databook[] {
  */
 export function citeDatabook(book: Databook | undefined, id: string): string {
   if (!book) return id;
-  return book.year ? `${book.publisher} ${book.title} (${book.year})` : `${book.publisher} ${book.title}`;
+  // Most folder names already start with the publisher, so naming it again
+  // reads "SGS-THOMSON SGS-THOMSON Low Power Schottky TTL...".
+  const head = book.title.toLowerCase().startsWith(book.publisher.toLowerCase())
+    ? book.title
+    : `${book.publisher} ${book.title}`;
+  return book.year ? `${head} (${book.year})` : head;
 }

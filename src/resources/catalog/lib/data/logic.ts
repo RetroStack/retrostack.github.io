@@ -101,6 +101,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS00",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS00",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS00",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -142,6 +152,72 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7400",
         "kind": "functional",
         "note": "original standard-TTL version; more power, similar speed"
+      },
+      {
+        "part": "74AC00",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT00",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS00",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS00A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS00",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F00",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS00",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC00A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L00",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S00",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H00",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS10 (3‑input NAND), 74LS20 (dual 4‑input NAND), 74HC00/74HCT00 (CMOS, faster/lower power)",
@@ -155,13 +231,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -182,6 +258,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -203,7 +284,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -254,7 +335,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS00",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS00"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS00"
+      }
+    ]
   },
   {
     "slug": "74ls01",
@@ -348,6 +446,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS01",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS01",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -376,6 +479,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT03",
         "kind": "functional",
         "note": "open-drain CMOS equivalent ('03 pinout, not '01)"
+      },
+      {
+        "part": "74AHCT01",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS01",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS01",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS01",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7401",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H01",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -393,8 +532,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -415,6 +554,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -436,7 +580,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -487,7 +631,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS01",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS01"
+      }
+    ]
   },
   {
     "slug": "74ls02",
@@ -581,6 +735,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS02",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS02",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS02",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -617,6 +781,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7402",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AC02",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT02",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS02",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS02",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F02",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS02",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC02A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L02",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S02",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS04 (inverters), 74LS32 (OR); 74HC02/74HCT02 CMOS equivalents",
@@ -635,8 +853,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -657,6 +875,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -678,7 +901,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -729,7 +952,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A+B)"
-    }
+    },
+    "corpusKey": "74LS02",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS02"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS02"
+      }
+    ]
   },
   {
     "slug": "74ls03",
@@ -823,6 +1063,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS03",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS03",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS03",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -859,6 +1109,54 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS00",
         "kind": "functional",
         "note": "totem-pole version when wired logic is not needed"
+      },
+      {
+        "part": "74HCTLS03",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS03",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS03",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7403",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S03",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L03",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS03A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS03B",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -872,12 +1170,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -898,6 +1196,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -919,7 +1222,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -970,7 +1273,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS03",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS03"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS03"
+      }
+    ]
   },
   {
     "slug": "74ls04",
@@ -1064,6 +1384,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS04",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS04",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS04",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -1113,13 +1443,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -1140,6 +1470,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -1161,7 +1496,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -1200,7 +1535,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per inverter. Y = /A"
-    }
+    },
+    "corpusKey": "74LS04",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS04"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS04"
+      }
+    ]
   },
   {
     "slug": "74ls05",
@@ -1294,6 +1646,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS05",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS05",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS05",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -1338,13 +1700,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -1365,6 +1727,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -1386,7 +1753,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -1425,7 +1792,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per inverter. Y = /A"
-    }
+    },
+    "corpusKey": "74LS05",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS05"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS05"
+      }
+    ]
   },
   {
     "slug": "74ls06",
@@ -1979,6 +2363,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS08",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS08",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS08",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS08",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -2015,6 +2414,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7408",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AC08",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT08",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS08",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS08",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS08",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F08",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS08",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC08A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S08",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H08",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS11 (3‑input AND), 74LS21 (dual 4‑input AND), 74HC08/74HCT08",
@@ -2029,12 +2488,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); TEXAS INSTRUMENTS TI"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2055,6 +2514,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -2076,7 +2540,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -2127,7 +2591,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = A·B"
-    }
+    },
+    "corpusKey": "74LS08",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS08"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS08"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS08"
+      }
+    ]
   },
   {
     "slug": "74ls09",
@@ -2221,6 +2708,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS09",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS09",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS09",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -2252,6 +2749,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT09",
         "kind": "drop-in",
         "note": "open-drain CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74AHCT09",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS09",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS09",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS09",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7409",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S09",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -2269,8 +2802,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2291,6 +2824,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -2312,7 +2850,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -2363,7 +2901,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = A·B"
-    }
+    },
+    "corpusKey": "74LS09",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS09"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS09"
+      }
+    ]
   },
   {
     "slug": "74ls10",
@@ -2457,6 +3011,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS10",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS10",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS10",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -2493,6 +3057,78 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7410",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AC10",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT10",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS10",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS10A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS10",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS10",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F10",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS10",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC10A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L10",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S10",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H10",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00 (quad 2‑input NAND), 74LS20 (dual 4‑input NAND)",
@@ -2511,8 +3147,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2533,6 +3169,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -2554,7 +3195,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -2593,7 +3234,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A3)"
-    }
+    },
+    "corpusKey": "74LS10",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS10"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS10"
+      }
+    ]
   },
   {
     "slug": "74ls11",
@@ -2687,6 +3345,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS11",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS11",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS11",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -2718,6 +3386,72 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS10",
         "kind": "functional",
         "note": "inverting version; follow with an inverter if needed"
+      },
+      {
+        "part": "74AHCT11",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS11",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS11A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS11",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS11",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS11",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC11A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC11",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S11",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H11",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7411",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS08 (2‑input AND), 74LS21 (dual 4‑input AND)",
@@ -2736,8 +3470,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2758,6 +3492,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -2779,7 +3518,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -2818,7 +3557,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = A1·…·A3"
-    }
+    },
+    "corpusKey": "74LS11",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS11"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS11"
+      }
+    ]
   },
   {
     "slug": "74ls12",
@@ -2912,6 +3668,26 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS12",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS12",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS12",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS12",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS12",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -2937,6 +3713,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT12",
         "kind": "drop-in",
         "note": "open-drain CMOS where available"
+      },
+      {
+        "part": "74AHCT12",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS12",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS12",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS12",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7412",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS12A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS10 (totem‑pole), OC outputs allow wired‑OR/pull‑ups",
@@ -2955,8 +3767,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2977,6 +3789,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       }
     },
     "pinout": [
@@ -2998,7 +3815,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -3037,7 +3854,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A3)"
-    }
+    },
+    "corpusKey": "74LS12",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS12"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS12"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS12"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS12"
+      }
+    ]
   },
   {
     "slug": "74ls13",
@@ -3131,6 +3978,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS13",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS13",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS13",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -3156,6 +4013,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT13",
         "kind": "drop-in",
         "note": "CMOS Schmitt version where available"
+      },
+      {
+        "part": "74ALS13",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F13",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7413",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS20 (no Schmitt), 74LS132 (Schmitt NAND 2‑input)",
@@ -3174,8 +4049,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -3196,6 +4071,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -3217,7 +4097,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -3256,7 +4136,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A4)"
-    }
+    },
+    "corpusKey": "74LS13",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS13"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS13"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS13"
+      }
+    ]
   },
   {
     "slug": "74ls14",
@@ -3350,6 +4254,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS14",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS14",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS14",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS14",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -3386,6 +4305,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS04",
         "kind": "functional",
         "note": "plain inverter where edges are already fast and clean"
+      },
+      {
+        "part": "74AC14",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT14",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS14",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F14",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7414",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS04 (plain inverter), 74HC14/74HCT14 CMOS Schmitt",
@@ -3399,13 +4348,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -3426,6 +4375,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       }
     },
     "pinout": [
@@ -3447,7 +4401,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -3486,7 +4440,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per inverter. Y = /A"
-    }
+    },
+    "corpusKey": "74LS14",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS14"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS14"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS14"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS14"
+      }
+    ]
   },
   {
     "slug": "74ls15",
@@ -3580,6 +4564,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS15",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS15",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -3600,6 +4589,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS11",
         "kind": "functional",
         "note": "totem-pole version"
+      },
+      {
+        "part": "74ALS15",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS15",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS15A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H15",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS11 (totem‑pole), OC useful for wired‑AND with pull‑ups",
@@ -3618,8 +4631,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -3640,6 +4653,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -3661,7 +4679,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -3700,7 +4718,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = A1·…·A3"
-    }
+    },
+    "corpusKey": "74LS15",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS15"
+      }
+    ]
   },
   {
     "slug": "74ls17",
@@ -4013,6 +5041,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS20",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS20",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -4049,6 +5082,72 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7420",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AC20",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT20",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS20",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS20A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS20",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS20",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F20",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS20",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC20A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S20",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H20",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00/74LS10 NAND family; 74HC20/74HCT20",
@@ -4063,12 +5162,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -4089,6 +5188,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -4110,7 +5214,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -4149,7 +5253,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A4)"
-    }
+    },
+    "corpusKey": "74LS20",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS20"
+      }
+    ]
   },
   {
     "slug": "74ls21",
@@ -4243,6 +5357,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS21",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS21",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS21",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -4274,6 +5398,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS20",
         "kind": "functional",
         "note": "inverting version"
+      },
+      {
+        "part": "74AHCT21",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS21",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS21",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS21",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS21",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC21A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H21",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7421",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS21A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS08/74LS11 AND family; 74HC21/74HCT21",
@@ -4292,8 +5470,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -4314,6 +5492,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -4335,7 +5518,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -4374,7 +5557,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = A1·…·A4"
-    }
+    },
+    "corpusKey": "74LS21",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS21"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS21"
+      }
+    ]
   },
   {
     "slug": "74ls22",
@@ -4468,6 +5668,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS22",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS22",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -4493,6 +5698,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS40",
         "kind": "functional",
         "note": "open-collector NAND buffer with higher drive"
+      },
+      {
+        "part": "74AHCT22",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS22",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS22",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS22",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H22",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS22B",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS20 (totem‑pole outputs), OC outputs allow wired‑OR with pull‑ups",
@@ -4511,8 +5752,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -4533,6 +5774,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -4554,7 +5800,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -4593,7 +5839,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A4)"
-    }
+    },
+    "corpusKey": "74LS22",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS22"
+      }
+    ]
   },
   {
     "slug": "74ls24",
@@ -4873,6 +6129,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS26",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS26",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS26",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -4901,6 +6167,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS06",
         "kind": "functional",
         "note": "30 V inverting driver when only inversion is needed"
+      },
+      {
+        "part": "DN74LS26",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7426",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -4914,12 +6192,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -4940,6 +6218,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -4961,7 +6244,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -5012,7 +6295,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS26",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS26"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS26"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS26"
+      }
+    ]
   },
   {
     "slug": "74ls27",
@@ -5106,6 +6413,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS27",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS27",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -5142,6 +6454,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7427",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AHCT27",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS27",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS27",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS27",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F27",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS27",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC27A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS02 (2‑input NOR), 74HC27/74HCT27",
@@ -5182,6 +6536,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -5242,7 +6601,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1+…+A3)"
-    }
+    },
+    "corpusKey": "74LS27",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS27"
+      }
+    ]
   },
   {
     "slug": "74ls28",
@@ -5336,6 +6705,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS28",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS28",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -5361,6 +6735,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS33",
         "kind": "functional",
         "note": "open-collector NOR buffer variant"
+      },
+      {
+        "part": "74ALS28",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS28",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -5400,6 +6786,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -5472,7 +6863,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A+B)"
-    }
+    },
+    "corpusKey": "74LS28",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS28"
+      }
+    ]
   },
   {
     "slug": "74ls30",
@@ -5566,6 +6967,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS30",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS30",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -5602,6 +7008,72 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS688",
         "kind": "modern",
         "note": "8-bit comparator for switch-selectable decode"
+      },
+      {
+        "part": "74AHCT30",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS30",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS30A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS30",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS30",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F30",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS30",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC30",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7430",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S30",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H30",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00+glue logic; handy for decode; 74HC30/74HCT30",
@@ -5616,12 +7088,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -5642,6 +7114,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -5663,7 +7140,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -5702,7 +7179,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A8)"
-    }
+    },
+    "corpusKey": "74LS30",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS30"
+      }
+    ]
   },
   {
     "slug": "74ls32",
@@ -5796,6 +7283,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS32",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS32",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS32",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS32",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -5832,6 +7334,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "7432",
         "kind": "functional",
         "note": "standard-TTL original"
+      },
+      {
+        "part": "74AC32",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT32",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS32",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS32",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS32",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F32",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS32",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC32A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S32",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS02 (NOR), 74LS08 (AND), 74HC32/74HCT32",
@@ -5846,12 +7402,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -5872,6 +7428,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -5893,7 +7454,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -5944,7 +7505,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = A+B"
-    }
+    },
+    "corpusKey": "74LS32",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS32"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS32"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS32"
+      }
+    ]
   },
   {
     "slug": "74ls33",
@@ -6272,6 +7857,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS37",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS37",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -6308,6 +7898,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT37",
         "kind": "drop-in",
         "note": "CMOS buffer NAND, TTL-compatible inputs"
+      },
+      {
+        "part": "74F37",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS37",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7437",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -6321,12 +7929,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6347,6 +7955,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -6368,7 +7981,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -6419,7 +8032,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS37",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS37"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS37"
+      }
+    ]
   },
   {
     "slug": "74ls38",
@@ -6513,9 +8143,26 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS38",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS38",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS38",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS38",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "4×2",
+    "capacityBits": 8,
     "pinCount": 14,
     "packages": [
       "DIP-14"
@@ -6544,6 +8191,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT38",
         "kind": "drop-in",
         "note": "open-drain CMOS, TTL-compatible inputs"
+      },
+      {
+        "part": "74ALS38",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F38",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS38",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00 (totem‑pole), 74LS10 (3‑input)",
@@ -6558,12 +8223,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6584,6 +8249,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -6605,7 +8275,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -6656,7 +8326,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS38",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS38"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS38"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS38"
+      }
+    ]
   },
   {
     "slug": "74ls40",
@@ -6750,6 +8444,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS40",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS40",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -6789,12 +8488,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6815,6 +8514,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -6836,7 +8540,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -6875,7 +8579,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A4)"
-    }
+    },
+    "corpusKey": "74LS40",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS40"
+      }
+    ]
   },
   {
     "slug": "74ls42",
@@ -7791,6 +9505,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "CD4511",
         "kind": "modern",
         "note": "CMOS latch/decoder/driver for common-cathode"
+      },
+      {
+        "part": "7447A",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS48 (common‑cathode variant), also 74HC4511 (CMOS latch/driver)",
@@ -7809,8 +9529,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7831,6 +9551,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -7854,7 +9579,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -7911,7 +9636,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "active-low segments"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS47",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS47"
+      }
+    ]
   },
   {
     "slug": "74ls48",
@@ -8056,8 +9791,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -8073,6 +9808,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -8096,7 +9836,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -8108,7 +9848,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS48",
-    "howItWorks": "BCD-to-7-segment decoder with active-HIGH outputs and internal pull-ups - the common-cathode counterpart of the '47, with the same lamp-test, blanking and ripple-blanking controls.\n\nIts outputs source only a few milliamps, so bright displays want external segment drivers; for direct common-cathode LED drive the CMOS CD4511 became the usual successor."
+    "howItWorks": "BCD-to-7-segment decoder with active-HIGH outputs and internal pull-ups - the common-cathode counterpart of the '47, with the same lamp-test, blanking and ripple-blanking controls.\n\nIts outputs source only a few milliamps, so bright displays want external segment drivers; for direct common-cathode LED drive the CMOS CD4511 became the usual successor.",
+    "corpusKey": "74LS48",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS48"
+      }
+    ]
   },
   {
     "slug": "74ls49",
@@ -8202,6 +9952,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS49",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS49",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -8239,8 +9994,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -8256,6 +10011,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -8277,7 +10037,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -8289,7 +10049,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS49",
-    "howItWorks": "BCD-to-7-segment decoder with open-collector outputs in a 14-pin package - the stripped version: blanking input only, no lamp test or ripple blanking.\n\nThe pin savings cost the display niceties; it appears where board space beat features."
+    "howItWorks": "BCD-to-7-segment decoder with open-collector outputs in a 14-pin package - the stripped version: blanking input only, no lamp test or ripple blanking.\n\nThe pin savings cost the display niceties; it appears where board space beat features.",
+    "corpusKey": "74LS49",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS49"
+      }
+    ]
   },
   {
     "slug": "74ls51",
@@ -8383,6 +10153,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS51",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS51",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -8414,6 +10189,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS00",
         "kind": "functional",
         "note": "build the same function from discrete NANDs (slower, more packages)"
+      },
+      {
+        "part": "74F51",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC51A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7451",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H51",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS54 (larger AOI), can replace small glue networks",
@@ -8432,8 +10231,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -8454,6 +10253,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -8475,7 +10279,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -8526,7 +10330,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per section. Y = /(A·B + C·D); a product term is H when all its inputs are H"
-    }
+    },
+    "corpusKey": "74LS51",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS51"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS51"
+      }
+    ]
   },
   {
     "slug": "74ls54",
@@ -9989,6 +11810,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS75",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS75",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS75",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -10025,6 +11856,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS373",
         "kind": "functional",
         "note": "octal, 3-state, single enable"
+      },
+      {
+        "part": "DN74LS75",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC75A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7475",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L75",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS373/374 (octal latches/FF with tri‑state), 74LS373 adds tri‑state outputs",
@@ -10038,13 +11893,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -10065,30 +11920,35 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
-      "1Q",
-      "1QB",
+      "/Q0",
+      "D0",
       "1D",
-      "2D",
-      "2QB",
-      "2Q",
-      "E12",
+      "E2-3",
+      "VCC",
+      "D2",
+      "D3",
+      "/Q3",
+      "Q3",
+      "Q2",
+      "/Q2",
       "GND",
-      "E34",
-      "3Q",
-      "3QB",
-      "3D",
-      "4D",
-      "4QB",
-      "4Q",
-      "VCC"
+      "E0-1",
+      "/Q1",
+      "Q1",
+      "Q0"
     ],
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -10141,7 +12001,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "latched"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS75",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS75"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS75"
+      }
+    ]
   },
   {
     "slug": "74ls76",
@@ -10756,6 +12633,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS78",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS78",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -10781,6 +12663,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS114",
         "kind": "functional",
         "note": "very similar pooled-control dual JK"
+      },
+      {
+        "part": "74AHCT78",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS78",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74H78",
+        "kind": "functional",
+        "note": "same function code, 74H family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -10820,6 +12720,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -10945,7 +12850,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "toggle"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS78",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS78"
+      }
+    ]
   },
   {
     "slug": "74ls82",
@@ -11442,6 +13357,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS83A",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS83A",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -11467,6 +13387,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS83",
         "kind": "drop-in",
         "note": "pre-A part"
+      },
+      {
+        "part": "DN74LS83A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F83",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7483A",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7483",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS83A",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
+      },
+      {
+        "part": "283",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS283; check carry‑in/out pinout and speed",
@@ -11485,8 +13441,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -11502,6 +13458,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -11525,7 +13486,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -11534,9 +13495,22 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "23 ns"
       }
     ],
-    "howItWorks": "The 'A' revision of the 4-bit adder - the production version through the LS era, functionally identical to the '83 (same mid-package power pins, same add behaviour, tightened timing).\n\nInterchangeable with any 74LS83 socket; design timing against the A datasheet."
+    "howItWorks": "The 'A' revision of the 4-bit adder - the production version through the LS era, functionally identical to the '83 (same mid-package power pins, same add behaviour, tightened timing).\n\nInterchangeable with any 74LS83 socket; design timing against the A datasheet.",
+    "corpusKey": "74LS83A",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS83A"
+      }
+    ]
   },
   {
     "slug": "74ls85",
@@ -11630,6 +13604,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS85",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS85",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -11661,6 +13640,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS684",
         "kind": "functional",
         "note": "8-bit magnitude comparison in one package"
+      },
+      {
+        "part": "74F85",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC85A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7485",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS85",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS688 (8‑bit equality), cascade for wider compares",
@@ -11679,8 +13682,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -11701,6 +13704,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -11733,6 +13741,10 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "23 ns"
       }
     ],
     "simulatorDeviceId": "74LS85",
@@ -11783,7 +13795,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "equal nibbles defer to cascade"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS85",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS85"
+      }
+    ]
   },
   {
     "slug": "74ls86",
@@ -11877,6 +13899,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS86",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS86",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS86",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -11910,6 +13942,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS280",
         "kind": "functional",
         "note": "9-bit parity generator when that is the actual job"
+      },
+      {
+        "part": "74AC86",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT86",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS86",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS86",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS86",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F86",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS86",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7486",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S86",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS266 (XNOR/OC variants), 74HC86/74HCT86",
@@ -11923,13 +14009,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -11950,6 +14036,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -11971,7 +14062,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -12031,7 +14122,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = A⊕B"
-    }
+    },
+    "corpusKey": "74LS86",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS86"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS86"
+      }
+    ]
   },
   {
     "slug": "74ls90",
@@ -12373,6 +14481,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS91",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS91",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -12393,6 +14506,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS164",
         "kind": "functional",
         "note": "8-bit shifter with all stages brought out"
+      },
+      {
+        "part": "7491A",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -12410,8 +14529,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -12427,6 +14546,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -12448,7 +14572,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -12460,7 +14584,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS91",
-    "howItWorks": "8-bit serial-in serial-out shift register: data enters through a gated pair of inputs (A·B ANDed - one can serve as an enable), shifts one place per rising clock, and emerges eight clocks later at Q and /Q.\n\nA pure delay line: bit streams are delayed by exactly eight clock periods, historically used in serial arithmetic and display refresh loops."
+    "howItWorks": "8-bit serial-in serial-out shift register: data enters through a gated pair of inputs (A·B ANDed - one can serve as an enable), shifts one place per rising clock, and emerges eight clocks later at Q and /Q.\n\nA pure delay line: bit streams are delayed by exactly eight clock periods, historically used in serial arithmetic and display refresh loops.",
+    "corpusKey": "74LS91",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS91"
+      }
+    ]
   },
   {
     "slug": "74ls92",
@@ -12554,6 +14688,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS92",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS92",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -12585,6 +14724,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS90",
         "kind": "functional",
         "note": "decade sibling"
+      },
+      {
+        "part": "74AHCT92",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS92",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS92",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7492",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS90 (decade), 74LS93 (4‑bit ripple)",
@@ -12625,6 +14788,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -12689,7 +14857,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "QA→CKB cascade"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS92",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS92"
+      }
+    ]
   },
   {
     "slug": "74ls93",
@@ -12783,6 +14961,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS93",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS93",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -12819,6 +15002,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT393",
         "kind": "modern",
         "note": "CMOS dual 4-bit"
+      },
+      {
+        "part": "74AHCT93",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS93",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS93",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L93",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "7493",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS161/163 (synchronous binary), 74HC93",
@@ -12859,6 +15072,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -12923,7 +15141,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "QA→CKB cascade"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS93",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS93"
+      }
+    ]
   },
   {
     "slug": "74ls95",
@@ -13207,6 +15435,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS96",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS96",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -13266,6 +15499,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -13301,7 +15539,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS96",
-    "howItWorks": "5-bit shift register with parallel preset: serial input shifts on the clock, and individual preset inputs can force ones into any stage through a preset-enable strobe (presets only set - clearing is via the common clear line).\n\nAn oddball width from the early TTL years, mostly met in legacy instrument designs."
+    "howItWorks": "5-bit shift register with parallel preset: serial input shifts on the clock, and individual preset inputs can force ones into any stage through a preset-enable strobe (presets only set - clearing is via the common clear line).\n\nAn oddball width from the early TTL years, mostly met in legacy instrument designs.",
+    "corpusKey": "74LS96",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS96"
+      }
+    ]
   },
   {
     "slug": "74ls107",
@@ -13957,6 +16205,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS112",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS112",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -13990,6 +16243,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS73",
         "kind": "functional",
         "note": "drop the presets"
+      },
+      {
+        "part": "74AHCT112",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS112A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS112A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F112",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS112",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC112",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S112",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS112",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS112",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS76 (positive‑edge JK), 74LS109 (JK)",
@@ -14008,8 +16315,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -14030,6 +16337,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -14053,7 +16365,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -14157,7 +16469,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "toggle"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS112",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS112"
+      }
+    ]
   },
   {
     "slug": "74ls113",
@@ -14251,6 +16573,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS113",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS113",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -14276,6 +16603,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT113",
         "kind": "drop-in",
         "note": "CMOS version where available"
+      },
+      {
+        "part": "74LS113A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F113",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS113",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC113",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S113",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS113A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS113",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -14293,8 +16662,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -14315,6 +16684,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -14336,7 +16710,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -14421,7 +16795,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "toggle"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS113",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS113"
+      }
+    ]
   },
   {
     "slug": "74ls114",
@@ -14515,6 +16899,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS114",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS114",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -14540,6 +16929,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS73",
         "kind": "functional",
         "note": "independent clocks, no presets"
+      },
+      {
+        "part": "74LS114A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F114",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS114",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS114",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -14557,8 +16970,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -14579,6 +16992,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -14600,7 +17018,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -14704,7 +17122,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "toggle"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS114",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS114"
+      }
+    ]
   },
   {
     "slug": "74ls121",
@@ -15062,6 +17490,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT123",
         "kind": "modern",
         "note": "CMOS dual retriggerable"
+      },
+      {
+        "part": "74122",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -15079,8 +17513,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -15096,6 +17530,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -15117,7 +17556,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -15129,7 +17568,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS122",
-    "howItWorks": "Single RETRIGGERABLE one-shot with clear: each qualifying trigger edge restarts the timing interval, so a pulse train faster than the period holds Q high continuously - the missing-pulse / watchdog behaviour.\n\nInternal timing resistor optional, external R·C for real designs. Use for activity detectors ('data still arriving'), pulse stretching that must follow bursts, and watchdogs; use the non-retriggerable '121 when one fixed pulse per event is the contract."
+    "howItWorks": "Single RETRIGGERABLE one-shot with clear: each qualifying trigger edge restarts the timing interval, so a pulse train faster than the period holds Q high continuously - the missing-pulse / watchdog behaviour.\n\nInternal timing resistor optional, external R·C for real designs. Use for activity detectors ('data still arriving'), pulse stretching that must follow bursts, and watchdogs; use the non-retriggerable '121 when one fixed pulse per event is the contract.",
+    "corpusKey": "74LS122",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS122"
+      }
+    ]
   },
   {
     "slug": "74ls123",
@@ -15254,6 +17703,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS221",
         "kind": "functional",
         "note": "non-retriggerable dual with Schmitt triggers"
+      },
+      {
+        "part": "74AHCT123",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS123",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC123",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74123",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS221 (non‑retriggerable), CMOS 74HC123",
@@ -15272,8 +17745,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -15294,6 +17767,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -15317,7 +17795,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -15384,7 +17862,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "clear ends pulse"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS123",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS123"
+      }
+    ]
   },
   {
     "slug": "74ls125",
@@ -15478,6 +17966,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS125",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS125",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -15511,6 +18004,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS244",
         "kind": "functional",
         "note": "octal with grouped enables"
+      },
+      {
+        "part": "54LS125",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS126 (non‑inverting, opposite enable polarity in some families), 74LS244 (octal)",
@@ -15529,8 +18028,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -15551,6 +18050,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -15572,7 +18076,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -15623,7 +18127,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "floating"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS125",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS125"
+      }
+    ]
   },
   {
     "slug": "74ls126",
@@ -15717,6 +18231,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS126",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS126",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -15763,8 +18282,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -15785,6 +18304,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -15806,7 +18330,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -15857,7 +18381,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "floating"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS126",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS126"
+      }
+    ]
   },
   {
     "slug": "74ls132",
@@ -15951,6 +18485,26 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS132",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS132",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS132",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS132",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS132",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -15987,6 +18541,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS00",
         "kind": "functional",
         "note": "plain NAND where inputs are already clean"
+      },
+      {
+        "part": "74AHCT132",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS132",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS132",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F132",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74132",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S132",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00 (no Schmitt), 74LS14 (Schmitt inverter)",
@@ -16001,12 +18591,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -16027,6 +18617,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       }
     },
     "pinout": [
@@ -16048,7 +18643,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -16099,7 +18694,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A·B)"
-    }
+    },
+    "corpusKey": "74LS132",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS132"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS132"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS132"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS132"
+      }
+    ]
   },
   {
     "slug": "74ls133",
@@ -16193,6 +18818,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS133",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS133",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -16218,6 +18848,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS688",
         "kind": "modern",
         "note": "8-bit comparator decodes an exact address more flexibly"
+      },
+      {
+        "part": "74AHCT133",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS133",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS133",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F133",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC133A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S133",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -16235,8 +18901,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -16257,6 +18923,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -16280,7 +18951,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -16319,7 +18990,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Y = /(A1·…·A13)"
-    }
+    },
+    "corpusKey": "74LS133",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS133"
+      }
+    ]
   },
   {
     "slug": "74ls134",
@@ -16637,6 +19318,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS136",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS136",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -16668,6 +19354,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT86",
         "kind": "modern",
         "note": "CMOS totem-pole XOR"
+      },
+      {
+        "part": "74ALS136",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS136",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS136",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS86 (totem‑pole XOR), OC for wired‑OR/pull‑ups",
@@ -16682,12 +19386,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -16708,6 +19412,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -16729,7 +19438,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -16789,7 +19498,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = A⊕B"
-    }
+    },
+    "corpusKey": "74LS136",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS136"
+      }
+    ]
   },
   {
     "slug": "74ls137",
@@ -17074,6 +19793,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS138",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS138",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS138",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -17110,6 +19839,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS139",
         "kind": "functional",
         "note": "two independent 2-to-4 decoders"
+      },
+      {
+        "part": "74AC138",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT138",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS138",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS138",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F138",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS138",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT138",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCT138A",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC138A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S138",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS139 (dual 2‑to‑4), 74LS154 (4‑to‑16); note enable polarity and active‑low outputs",
@@ -17128,8 +19917,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -17150,6 +19939,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -17173,7 +19967,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -17228,7 +20022,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS138",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS138"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS138"
+      }
+    ]
   },
   {
     "slug": "74ls139",
@@ -17322,6 +20133,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS139",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS139",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -17355,6 +20171,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS155",
         "kind": "functional",
         "note": "dual 2-to-4 with shared select lines"
+      },
+      {
+        "part": "74AC139",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT139",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS139",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS139",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F139",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS139",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT139",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT139T",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC139A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS139A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS138 (3‑to‑8), 74LS155 (dual 1‑of‑4)",
@@ -17373,8 +20249,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -17395,6 +20271,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -17418,7 +20299,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -17460,7 +20341,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS139",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS139"
+      }
+    ]
   },
   {
     "slug": "74ls145",
@@ -17554,6 +20445,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS145",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS145",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS145",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -17585,6 +20486,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS45",
         "kind": "functional",
         "note": "30 V-rated sibling"
+      },
+      {
+        "part": "DN74LS145",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "42",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -17602,8 +20515,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -17624,6 +20537,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -17647,7 +20565,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -17686,7 +20604,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS145",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS145"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS145"
+      }
+    ]
   },
   {
     "slug": "74ls147",
@@ -17780,6 +20714,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS147",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS147",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -17808,6 +20747,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS148",
         "kind": "functional",
         "note": "8-to-3 with enable/group signals for cascading"
+      },
+      {
+        "part": "74HC147",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74147",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "TIM9907",
+        "kind": "functional",
+        "note": "functional equivalent, stated by TEXAS INSTRUMENTS TI",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS148 (8‑to‑3); check active‑low conventions",
@@ -17848,6 +20805,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -17910,7 +20872,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS147",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS147"
+      }
+    ]
   },
   {
     "slug": "74ls148",
@@ -18004,6 +20975,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS148",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS148",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -18035,6 +21011,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS147",
         "kind": "functional",
         "note": "10-input, no cascading"
+      },
+      {
+        "part": "74AHCT148",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS148",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F148",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC148",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74148",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS147 (10‑to‑4), 74HC148; mind active‑low conventions",
@@ -18053,8 +21059,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -18075,6 +21081,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -18098,7 +21109,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -18158,7 +21169,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS148",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS148"
+      }
+    ]
   },
   {
     "slug": "74ls150",
@@ -18484,6 +21505,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS151",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS151",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS151",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS151",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -18520,6 +21556,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS153",
         "kind": "functional",
         "note": "two 4-to-1s when the split fits"
+      },
+      {
+        "part": "74AC151",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT151",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS151",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS151",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F151",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS151",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT151T",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC151A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S151",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "251",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS153 (dual 4‑to‑1), 74LS157/158 (quad 2‑to‑1)",
@@ -18538,8 +21634,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -18560,6 +21656,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -18583,7 +21684,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -18592,6 +21693,10 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "12.5 ns"
       }
     ],
     "simulatorDeviceId": "74LS151",
@@ -18628,7 +21733,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS151",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS151"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS151"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS151"
+      }
+    ]
   },
   {
     "slug": "74ls152",
@@ -18722,6 +21850,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS152",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS152",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS152",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -18742,6 +21880,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS151",
         "kind": "functional",
         "note": "adds strobe and true output"
+      },
+      {
+        "part": "74152A",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS151",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -18759,8 +21909,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -18776,6 +21926,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -18797,7 +21952,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -18806,10 +21961,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-14"
+      },
+      {
+        "label": "Speed",
+        "value": "21 ns"
       }
     ],
     "simulatorDeviceId": "74LS152",
-    "howItWorks": "8-to-1 multiplexer in 14 pins: the '151 stripped to essentials - inverted output only (W), no strobe.\n\nThe pin diet made it a niche part; most designs paid two pins for the '151's strobe and true output."
+    "howItWorks": "8-to-1 multiplexer in 14 pins: the '151 stripped to essentials - inverted output only (W), no strobe.\n\nThe pin diet made it a niche part; most designs paid two pins for the '151's strobe and true output.",
+    "corpusKey": "74LS152",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS152"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS152"
+      }
+    ]
   },
   {
     "slug": "74ls153",
@@ -18903,6 +22079,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS153",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS153",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS153",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -18939,6 +22125,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS352",
         "kind": "functional",
         "note": "inverting outputs"
+      },
+      {
+        "part": "74AC153",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT153",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS153",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS153",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F153",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS153",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC153",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74153",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S153",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L153",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS151 (single 8‑to‑1), 74LS157 (quad 2‑to‑1)",
@@ -18957,8 +22203,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -18979,6 +22225,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -19002,7 +22253,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -19045,7 +22296,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "selected input"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS153",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS153"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS153"
+      }
+    ]
   },
   {
     "slug": "74ls154",
@@ -19139,6 +22407,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS154",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS154",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS154",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -19167,6 +22445,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS138",
         "kind": "functional",
         "note": "two of them, top address bit into the enables"
+      },
+      {
+        "part": "74AHCT154",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS154",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F154",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC154A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74154",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L154",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS138; larger decode; often used for memory chip‑selects",
@@ -19181,12 +22495,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -19207,6 +22521,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -19238,7 +22557,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -19280,7 +22599,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS154",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS154"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS154"
+      }
+    ]
   },
   {
     "slug": "74ls155",
@@ -19374,6 +22710,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS155",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS155",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS155",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -19402,6 +22748,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS138",
         "kind": "functional",
         "note": "native 3-to-8"
+      },
+      {
+        "part": "74AHCT155",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS155",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC155A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74155",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS155A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS139; compare enable/output polarity",
@@ -19420,8 +22796,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -19442,6 +22818,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -19465,7 +22846,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -19507,7 +22888,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS155",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS155"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS155"
+      }
+    ]
   },
   {
     "slug": "74ls156",
@@ -19601,6 +22999,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS156",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS156",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -19632,6 +23035,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS139",
         "kind": "functional",
         "note": "independent dual decoder"
+      },
+      {
+        "part": "DN74LS156",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS155 (totem‑pole), OC allows higher‑voltage loads/pull‑ups",
@@ -19667,6 +23076,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -19702,7 +23116,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS156",
-    "howItWorks": "The '155 with open-collector outputs: dual 2-to-4 decode/demux, shared selects, wired-logic-capable outputs.\n\nOpen collectors let decoded terms from several packages share lines (wired-AND decode matrices); pull-ups required as usual."
+    "howItWorks": "The '155 with open-collector outputs: dual 2-to-4 decode/demux, shared selects, wired-logic-capable outputs.\n\nOpen collectors let decoded terms from several packages share lines (wired-AND decode matrices); pull-ups required as usual.",
+    "corpusKey": "74LS156",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS156"
+      }
+    ]
   },
   {
     "slug": "74ls157",
@@ -19796,6 +23220,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS157",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS157",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS157",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS157",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -19832,6 +23271,84 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS257",
         "kind": "functional",
         "note": "3-state outputs for direct bus drive"
+      },
+      {
+        "part": "74AC157",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS157",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS157",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F157A",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS157",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F157",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT157T",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC157A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74157",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S157",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L157",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "93L22",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
+      },
+      {
+        "part": "257",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS158 (inverting outputs), 74LS257 (tri‑state outputs)",
@@ -19850,8 +23367,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -19872,6 +23389,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -19895,7 +23417,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -19948,7 +23470,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "B inputs pass"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS157",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS157"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS157"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS157"
+      }
+    ]
   },
   {
     "slug": "74ls158",
@@ -20042,6 +23588,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS158",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS158",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS158",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -20073,6 +23629,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS258",
         "kind": "functional",
         "note": "3-state inverting version"
+      },
+      {
+        "part": "DN74LS158",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC158",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "157",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS157 (non‑inverting), choose based on polarity needs",
@@ -20091,8 +23665,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -20113,6 +23687,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -20136,7 +23715,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -20188,7 +23767,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "complement of B"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS158",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS158"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS158"
+      }
+    ]
   },
   {
     "slug": "74ls160",
@@ -21297,6 +24893,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS164",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS164",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS164",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -21328,6 +24934,66 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HC595",
         "kind": "modern",
         "note": "adds an output latch and 3-state - the usual modern choice"
+      },
+      {
+        "part": "74AC164",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT164",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS164",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS164",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F164",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS164",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC164A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74164",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74L164",
+        "kind": "functional",
+        "note": "same function code, 74L family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS164",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS165 (parallel‑in/serial‑out), 74LS595 (later families add output latches/tri‑state)",
@@ -21346,8 +25012,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -21368,6 +25034,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -21389,7 +25060,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -21445,7 +25116,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS164",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS164"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS164"
+      }
+    ]
   },
   {
     "slug": "74ls165",
@@ -21780,6 +25468,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS166",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS166",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -21808,6 +25501,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS165",
         "kind": "functional",
         "note": "async-load variant"
+      },
+      {
+        "part": "74AHCT166",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS166",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS166",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F166",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC166A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74166",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS165; check clock/load pin differences",
@@ -21826,8 +25555,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -21848,6 +25577,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -21871,7 +25605,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -21942,7 +25676,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS166",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS166"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS166"
+      }
+    ]
   },
   {
     "slug": "74ls168",
@@ -22036,6 +25787,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS168",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS168",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS168",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -22061,6 +25822,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS192",
         "kind": "functional",
         "note": "dual-clock up/down decade with async clear"
+      },
+      {
+        "part": "74AS168",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F168",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC168",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS168A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -22078,8 +25863,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -22100,6 +25885,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -22123,7 +25913,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -22193,7 +25983,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS168",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS168"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS168"
+      }
+    ]
   },
   {
     "slug": "74ls169",
@@ -22287,6 +26094,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS169",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS169",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -22315,6 +26127,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS193",
         "kind": "functional",
         "note": "dual-clock up/down binary with async clear and preset"
+      },
+      {
+        "part": "74LS169A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS169",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -22332,8 +26156,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -22354,6 +26178,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -22377,7 +26206,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -22447,7 +26276,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS169",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "54LS169"
+      }
+    ]
   },
   {
     "slug": "74ls170",
@@ -22541,9 +26380,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS170",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS170",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "4×4",
+    "capacityBits": 16,
     "pinCount": 16,
     "packages": [
       "DIP-16"
@@ -22566,6 +26412,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT670",
         "kind": "modern",
         "note": "CMOS 3-state version"
+      },
+      {
+        "part": "T74LS670",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
+      },
+      {
+        "part": "670",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -22583,8 +26441,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -22605,6 +26463,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -22628,7 +26491,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -22637,6 +26500,10 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "20 ns"
       }
     ],
     "simulatorDeviceId": "74LS170",
@@ -22689,7 +26556,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "no write, outputs released"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS170",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS170"
+      }
+    ]
   },
   {
     "slug": "74ls173",
@@ -22783,6 +26660,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS173",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS173",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -22811,6 +26693,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS374",
         "kind": "functional",
         "note": "octal, single enables"
+      },
+      {
+        "part": "74AHCT173",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS173",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC173",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS174/175 (no tri‑state), 74LS373 (latch)",
@@ -22851,6 +26751,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -22947,7 +26852,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "hold; /OE1·/OE2 gate the pins"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS173",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS173"
+      }
+    ]
   },
   {
     "slug": "74ls174",
@@ -23289,6 +27204,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS175",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS175",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -23325,6 +27245,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS374",
         "kind": "functional",
         "note": "eight flops with 3-state outputs, no clear"
+      },
+      {
+        "part": "74ALS175",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS175",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F175",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS175",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC175A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC175",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS74 (dual), 74LS174 (hex)",
@@ -23365,6 +27321,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -23459,7 +27420,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "hold"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS175",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS175"
+      }
+    ]
   },
   {
     "slug": "74ls178",
@@ -24103,6 +28074,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS181",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS181",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -24134,6 +28110,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT181",
         "kind": "modern",
         "note": "CMOS version where found"
+      },
+      {
+        "part": "74AHCT181",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS181",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS181",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F181",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC181",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74181",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S181",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS381/182 companion lookahead, 74LS283 adder for simpler needs",
@@ -24147,13 +28165,13 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -24174,6 +28192,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -24183,17 +28206,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "S2",
       "S1",
       "S0",
-      "Cn",
+      "CARRY_IN",
       "M",
       "F0",
       "F1",
       "F2",
       "GND",
       "F3",
-      "Cn+4",
-      "G",
-      "P",
       "A=B",
+      "/P",
+      "Cn+4",
+      "/G",
       "B3",
       "A3",
       "B2",
@@ -24205,7 +28228,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -24286,7 +28309,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Active-high data convention; 32 operations in total"
-    }
+    },
+    "corpusKey": "74LS181",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS181"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS181"
+      }
+    ]
   },
   {
     "slug": "74ls182",
@@ -24984,6 +29024,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS190",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS190",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS190",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -25012,6 +29062,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS192",
         "kind": "functional",
         "note": "dual-clock BCD up/down with clear"
+      },
+      {
+        "part": "74AHCT190",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS190",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F190",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS190",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC190",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC190",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74190",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS191 (binary up/down), 74LS192/193 (presettable)",
@@ -25030,8 +29122,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -25052,6 +29144,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -25075,7 +29172,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -25145,7 +29242,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS190",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS190"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS190"
+      }
+    ]
   },
   {
     "slug": "74ls191",
@@ -25239,6 +29353,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS191",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS191",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -25270,6 +29389,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS193",
         "kind": "functional",
         "note": "dual-clock architecture with async clear"
+      },
+      {
+        "part": "74AC191",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT191",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS191",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS191",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS191",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT191",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74191",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS190 (BCD), 74LS193 (async load)",
@@ -25310,6 +29471,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -25403,7 +29569,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS191",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS191"
+      }
+    ]
   },
   {
     "slug": "74ls192",
@@ -25497,6 +29673,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS192",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS192",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -25530,6 +29711,54 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS168",
         "kind": "functional",
         "note": "single-clock, fully synchronous alternative"
+      },
+      {
+        "part": "74AHCT192",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS192",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F192",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS192",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC192",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC192",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74192",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS193",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS193 (binary), 74LS190 (non‑preset)",
@@ -25548,8 +29777,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -25570,6 +29799,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -25593,7 +29827,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -25666,7 +29900,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "/BO pulses at 0→9"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS192",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS192"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS192"
+      }
+    ]
   },
   {
     "slug": "74ls193",
@@ -25760,6 +30011,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS193",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS193",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS193",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -25796,6 +30057,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS169",
         "kind": "functional",
         "note": "single-clock synchronous alternative"
+      },
+      {
+        "part": "74AC193",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT193",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS193",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS193",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS193",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT193T",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FCT193",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74193",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS193",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS191 (up/down, no separate clocks on some variants), 74LS161 (up only)",
@@ -25814,8 +30129,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -25836,6 +30151,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -25859,7 +30179,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -25932,7 +30252,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "/BO at rollover"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS193",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS193"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS193"
+      }
+    ]
   },
   {
     "slug": "74ls194",
@@ -26530,6 +30867,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS196",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS196",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -26558,6 +30900,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS162",
         "kind": "functional",
         "note": "synchronous decade for decode-safe outputs"
+      },
+      {
+        "part": "DN74LS196",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "8290",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: often replaced by 74LS160/190 depending on need",
@@ -26576,8 +30930,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -26593,6 +30947,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -26614,7 +30973,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -26626,7 +30985,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS196",
-    "howItWorks": "Presettable decade ripple counter: a ÷2 and a ÷5 section like the '90, but with a true asynchronous parallel load (/LOAD jams the data inputs into the counter) and an async clear - so it can start a division from any preset value.\n\nBuilt for high-speed prescaling and divide-by-N with jam presets; ripple caveats apply (staggered output settling)."
+    "howItWorks": "Presettable decade ripple counter: a ÷2 and a ÷5 section like the '90, but with a true asynchronous parallel load (/LOAD jams the data inputs into the counter) and an async clear - so it can start a division from any preset value.\n\nBuilt for high-speed prescaling and divide-by-N with jam presets; ripple caveats apply (staggered output settling).",
+    "corpusKey": "74LS196",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS196"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS196"
+      }
+    ]
   },
   {
     "slug": "74ls197",
@@ -26720,6 +31096,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS197",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS197",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -26748,6 +31129,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS163",
         "kind": "functional",
         "note": "synchronous binary counter"
+      },
+      {
+        "part": "DN74LS197",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74197",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS196",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
+      },
+      {
+        "part": "8291",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
+      },
+      {
+        "part": "82S91",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS161/193; check pinout and load behavior",
@@ -26766,8 +31177,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -26783,6 +31194,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -26804,7 +31220,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -26816,7 +31232,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS197",
-    "howItWorks": "Presettable 4-bit binary ripple counter - the '196's binary twin (÷2 plus ÷8 sections, async parallel load, async clear).\n\nUsed as a prescaler and jam-loadable divider; cascade the internal sections for ÷16 and chain packages for wider ratios."
+    "howItWorks": "Presettable 4-bit binary ripple counter - the '196's binary twin (÷2 plus ÷8 sections, async parallel load, async clear).\n\nUsed as a prescaler and jam-loadable divider; cascade the internal sections for ÷16 and chain packages for wider ratios.",
+    "corpusKey": "74LS197",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS197"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS197"
+      }
+    ]
   },
   {
     "slug": "74ls198",
@@ -28023,9 +32456,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS240",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS240",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS240",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "2×4",
+    "capacityBits": 8,
     "pinCount": 20,
     "packages": [
       "DIP-20"
@@ -28059,6 +32504,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS540",
         "kind": "functional",
         "note": "inverting with straight-through pinout"
+      },
+      {
+        "part": "74ALS240A",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS240",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS240",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCT240A",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS244 (non‑inverting), 74LS541 (inverting with different enables)",
@@ -28077,8 +32546,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -28099,6 +32568,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -28126,7 +32600,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -28178,7 +32652,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "per 4-bit group"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS240",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS240"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS240"
+      }
+    ]
   },
   {
     "slug": "74ls241",
@@ -28520,6 +33011,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS242",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS242",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS242",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -28545,6 +33046,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS245",
         "kind": "functional",
         "note": "octal non-inverting transceiver"
+      },
+      {
+        "part": "74ALS242",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F242",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC242",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -28562,8 +33081,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -28579,6 +33098,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -28600,7 +33124,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -28612,7 +33136,23 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS242",
-    "howItWorks": "Quad INVERTING bus transceiver: four bidirectional lines, direction set by two enables of opposite polarity driving the two facing buffer sets; data crosses inverted.\n\nNiche next to the '243/'245; used where the bus polarity flips anyway. Never enable both directions at once."
+    "howItWorks": "Quad INVERTING bus transceiver: four bidirectional lines, direction set by two enables of opposite polarity driving the two facing buffer sets; data crosses inverted.\n\nNiche next to the '243/'245; used where the bus polarity flips anyway. Never enable both directions at once.",
+    "corpusKey": "74LS242",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS242"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS242"
+      }
+    ]
   },
   {
     "slug": "74ls243",
@@ -28754,8 +33294,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -28771,6 +33311,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -28792,7 +33337,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -28804,7 +33349,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS243",
-    "howItWorks": "Quad NON-inverting bus transceiver: four bidirectional lines with separate enable pins for each direction (assert exactly one).\n\nA nibble-wide '245; handy where only four bus bits cross a boundary. Enabling both directions simultaneously latches the lines - avoid."
+    "howItWorks": "Quad NON-inverting bus transceiver: four bidirectional lines with separate enable pins for each direction (assert exactly one).\n\nA nibble-wide '245; handy where only four bus bits cross a boundary. Enabling both directions simultaneously latches the lines - avoid.",
+    "corpusKey": "74LS243",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS243"
+      }
+    ]
   },
   {
     "slug": "74ls244",
@@ -28948,12 +33503,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -28974,6 +33529,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -29001,7 +33561,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -29052,7 +33612,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "per 4-bit group"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS244",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS244"
+      }
+    ]
   },
   {
     "slug": "74ls245",
@@ -29146,6 +33716,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS245",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS245",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS245",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS245",
+        "manufacturer": "MONOLITHIC MEMORIES",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -29177,6 +33762,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS645",
         "kind": "drop-in",
         "note": "same transceiver, slightly different drive spec"
+      },
+      {
+        "part": "74AC245",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS245",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS245",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F245",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS245",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC245A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS245",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS244 (one‑way), 74LS640/641 (inverting/transceiver variants)",
@@ -29195,8 +33822,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); MONOLITHIC MEMORIES MMI Biploar LSI Databook 4ed (1981)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -29217,6 +33844,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); MONOLITHIC MEMORIES MMI Biploar LSI Databook 4ed (1981)"
       }
     },
     "pinout": [
@@ -29244,7 +33876,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -29294,7 +33926,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS245",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS245"
+      },
+      {
+        "id": "1981_MMI_Biploar_LSI_Databook_4ed",
+        "title": "MMI Biploar LSI Databook 4ed",
+        "publisher": "MONOLITHIC MEMORIES",
+        "year": 1981,
+        "part": "SN54LS245"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS245"
+      }
+    ]
   },
   {
     "slug": "74ls247",
@@ -29431,8 +34087,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -29448,6 +34104,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -29471,7 +34132,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -29483,7 +34144,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS247",
-    "howItWorks": "BCD-to-7-segment decoder/driver, '47 family with 15 V open-collector outputs and the same lamp-test/blanking/ripple-blanking controls; the visible difference is the glyph style (6 and 9 gain tails).\n\nDrives common-anode displays; segment current comes from the display supply through external resistors."
+    "howItWorks": "BCD-to-7-segment decoder/driver, '47 family with 15 V open-collector outputs and the same lamp-test/blanking/ripple-blanking controls; the visible difference is the glyph style (6 and 9 gain tails).\n\nDrives common-anode displays; segment current comes from the display supply through external resistors.",
+    "corpusKey": "74LS247",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS247"
+      }
+    ]
   },
   {
     "slug": "74ls248",
@@ -29619,8 +34290,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -29636,6 +34307,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -29659,7 +34335,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -29671,7 +34347,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS248",
-    "howItWorks": "BCD-to-7-segment decoder with active-high outputs and internal 2 kΩ pull-ups - the '48's sibling for common-cathode displays, sourcing modest segment current directly.\n\nSame auxiliary controls (lamp test, blanking, ripple blanking); same drive limitation - bright displays want buffers."
+    "howItWorks": "BCD-to-7-segment decoder with active-high outputs and internal 2 kΩ pull-ups - the '48's sibling for common-cathode displays, sourcing modest segment current directly.\n\nSame auxiliary controls (lamp test, blanking, ripple blanking); same drive limitation - bright displays want buffers.",
+    "corpusKey": "74LS248",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS248"
+      }
+    ]
   },
   {
     "slug": "74ls251",
@@ -29765,6 +34451,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS251",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS251",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS251",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS251",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -29796,6 +34497,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS151",
         "kind": "functional",
         "note": "always-driven outputs"
+      },
+      {
+        "part": "74AC251",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT251",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS251",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS251",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F251",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS251",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC251A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S251",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS251A",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS151 (non‑3‑state), 74LS257 (quad 2‑to‑1 3‑state)",
@@ -29814,8 +34569,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -29836,6 +34591,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -29859,7 +34619,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -29868,6 +34628,10 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "17 ns"
       }
     ],
     "simulatorDeviceId": "74LS251",
@@ -29904,7 +34668,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS251",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS251"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS251"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS251"
+      }
+    ]
   },
   {
     "slug": "74ls253",
@@ -29998,6 +34785,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS253",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS253",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS253",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS253",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -30034,6 +34836,54 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS353",
         "kind": "functional",
         "note": "inverting 3-state sibling"
+      },
+      {
+        "part": "74AC253",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT253",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS253",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS253",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F253",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS253",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S253",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS153",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -30051,8 +34901,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -30073,6 +34923,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -30096,7 +34951,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -30138,7 +34993,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS253",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS253"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS253"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS253"
+      }
+    ]
   },
   {
     "slug": "74ls257",
@@ -30704,6 +35582,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS259",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS259",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -30732,6 +35615,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS273",
         "kind": "functional",
         "note": "write all eight bits at once instead"
+      },
+      {
+        "part": "74HCTLS259",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F259",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC259",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74LS259B",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "9334",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS273 (octal register), 74LS373 (octal latch)",
@@ -30750,8 +35663,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -30772,6 +35685,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -30795,7 +35713,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -30867,7 +35785,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "demux mode"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS259",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS259"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS259"
+      }
+    ]
   },
   {
     "slug": "74ls260",
@@ -31366,6 +36301,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS266",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS266",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS266",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -31402,6 +36347,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS688",
         "kind": "modern",
         "note": "8-bit equality comparator with enable"
+      },
+      {
+        "part": "74AHCT266",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS266",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS266",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC266A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS86 (XOR), OC allows wired‑OR with pull‑ups",
@@ -31416,12 +36385,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -31442,6 +36411,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -31463,7 +36437,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -31523,7 +36497,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         }
       ],
       "note": "Per gate. Y = /(A⊕B)"
-    }
+    },
+    "corpusKey": "74LS266",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS266"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS266"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS266"
+      }
+    ]
   },
   {
     "slug": "74ls273",
@@ -31617,6 +36615,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS273",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS273",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS273",
+        "manufacturer": "MONOLITHIC MEMORIES",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -31653,6 +36661,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS574",
         "kind": "functional",
         "note": "3-state outputs for read-back ports"
+      },
+      {
+        "part": "74AC273",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT273",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS273",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS273",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F273",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC273A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "377",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
+      },
+      {
+        "part": "373",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
+      },
+      {
+        "part": "374",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS374 (adds 3‑state outputs), 74LS174 (hex)",
@@ -31671,8 +36733,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); MONOLITHIC MEMORIES MMI Biploar LSI Databook 4ed (1981) and 1 more"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -31693,6 +36755,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); MONOLITHIC MEMORIES MMI Biploar LSI Databook 4ed (1981) and 1 more"
       }
     },
     "pinout": [
@@ -31720,7 +36787,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -31775,7 +36842,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS273",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS273"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS273"
+      },
+      {
+        "id": "1981_MMI_Biploar_LSI_Databook_4ed",
+        "title": "MMI Biploar LSI Databook 4ed",
+        "publisher": "MONOLITHIC MEMORIES",
+        "year": 1981,
+        "part": "SN54LS273"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS273"
+      }
+    ]
   },
   {
     "slug": "74ls274",
@@ -32053,6 +37150,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS279",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS279",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS279",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -32081,6 +37188,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS00",
         "kind": "functional",
         "note": "two cross-coupled NANDs per latch"
+      },
+      {
+        "part": "74HC279",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74279",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS279",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS00/02 can form latches; dedicated device simplifies wiring",
@@ -32099,8 +37224,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -32121,6 +37246,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -32144,7 +37274,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -32207,7 +37337,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "both asserted - avoid releasing together"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS279",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS279"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS279"
+      }
+    ]
   },
   {
     "slug": "74ls280",
@@ -32528,6 +37675,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS283",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS283",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS283",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "SN54LS283",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -32564,6 +37726,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS181",
         "kind": "functional",
         "note": "full ALU when more than addition is needed"
+      },
+      {
+        "part": "74F283",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS283",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC283A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74283",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S283",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS283",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS83; 74HC283 CMOS; ripple‑carry vs look‑ahead options",
@@ -32582,8 +37780,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -32604,6 +37802,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -32627,7 +37830,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -32664,7 +37867,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "full 4-bit binary add"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS283",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS283"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS283"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS283"
+      }
+    ]
   },
   {
     "slug": "74ls284",
@@ -33121,9 +38347,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS289",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS289",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "16×4",
+    "capacityBits": 64,
     "pinCount": 16,
     "packages": [
       "DIP-16"
@@ -33146,6 +38379,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS219",
         "kind": "functional",
         "note": "3-state, inverted"
+      },
+      {
+        "part": "3101A",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -33180,6 +38419,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -33215,7 +38459,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS289",
-    "howItWorks": "16×4 static RAM with open-collector outputs and NON-inverted reads - the '189's straight-data sibling.\n\nSame timing class and expansion tricks; check which of the '189/'219/'289 family a board actually used before substituting, since the read polarity differs."
+    "howItWorks": "16×4 static RAM with open-collector outputs and NON-inverted reads - the '189's straight-data sibling.\n\nSame timing class and expansion tricks; check which of the '189/'219/'289 family a board actually used before substituting, since the read polarity differs.",
+    "corpusKey": "74LS289",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS289"
+      }
+    ]
   },
   {
     "slug": "74ls295",
@@ -33495,6 +38749,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS298",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS298",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS298",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS298",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -33523,6 +38792,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS157",
         "kind": "functional",
         "note": "mux into a '175, two packages"
+      },
+      {
+        "part": "74F298",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC298A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74298",
+        "kind": "functional",
+        "note": "same function code, 74 family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -33540,8 +38827,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -33562,6 +38849,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978) and 1 more"
       }
     },
     "pinout": [
@@ -33585,7 +38877,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -33635,7 +38927,37 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS298",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS298"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS298"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS298"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS298"
+      }
+    ]
   },
   {
     "slug": "74ls299",
@@ -33729,6 +39051,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS299",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS299",
+        "manufacturer": "SIGNETICS",
+        "attested": true
+      },
+      {
+        "part": "SN54LS299",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -33760,6 +39092,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS323",
         "kind": "functional",
         "note": "same part with synchronous clear"
+      },
+      {
+        "part": "74AC299",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT299",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS299",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F299",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC299A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S299",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS299",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS194 (4‑bit universal), 74LS595 (serial‑in with latch in HC family)",
@@ -33778,8 +39152,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -33800,6 +39174,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -33827,7 +39206,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -33903,7 +39282,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "outputs must be disabled"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS299",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS299"
+      },
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS299"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS299"
+      }
+    ]
   },
   {
     "slug": "74ls322",
@@ -34017,6 +39419,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS299",
         "kind": "functional",
         "note": "universal shifter; add external sign feedback"
+      },
+      {
+        "part": "74AHCT322",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F322",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -34034,8 +39448,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -34051,6 +39465,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -34078,7 +39497,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -34090,7 +39509,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS322",
-    "howItWorks": "8-bit shift register with sign extend: a serial/parallel register whose shift-in source can be the current MSB (arithmetic shift right - the sign bit replicates), plus 3-state outputs sharing the parallel pins.\n\nBuilt for serial arithmetic units: shifting a two's-complement value right while preserving its sign without external gating."
+    "howItWorks": "8-bit shift register with sign extend: a serial/parallel register whose shift-in source can be the current MSB (arithmetic shift right - the sign bit replicates), plus 3-state outputs sharing the parallel pins.\n\nBuilt for serial arithmetic units: shifting a two's-complement value right while preserving its sign without external gating.",
+    "corpusKey": "74LS322",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS322"
+      }
+    ]
   },
   {
     "slug": "74ls323",
@@ -34209,6 +39638,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT323",
         "kind": "drop-in",
         "note": "CMOS version where available"
+      },
+      {
+        "part": "74F323",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC323",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -34226,8 +39667,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -34243,6 +39684,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -34270,7 +39716,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -34282,7 +39728,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS323",
-    "howItWorks": "8-bit universal shift/storage register with bidirectional 3-state I/O pins - the '299 with its clear made SYNCHRONOUS: /CLR low zeroes the register on the next rising edge, keeping every state change clock-aligned.\n\nChoose it over the '299 exactly as the '163 over the '161: when the design treats the register as a fully synchronous element."
+    "howItWorks": "8-bit universal shift/storage register with bidirectional 3-state I/O pins - the '299 with its clear made SYNCHRONOUS: /CLR low zeroes the register on the next rising edge, keeping every state change clock-aligned.\n\nChoose it over the '299 exactly as the '163 over the '161: when the design treats the register as a fully synchronous element.",
+    "corpusKey": "74LS323",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS323"
+      }
+    ]
   },
   {
     "slug": "74ls352",
@@ -34625,6 +40081,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS352",
         "kind": "functional",
         "note": "always-driven inverting version"
+      },
+      {
+        "part": "74AHCT353",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS353",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS353",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F353",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC353",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "T74LS253",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
+      },
+      {
+        "part": "LS253",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -34642,8 +40140,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -34664,6 +40162,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -34687,7 +40190,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -34729,7 +40232,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS353",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS353"
+      }
+    ]
   },
   {
     "slug": "74ls365",
@@ -35766,9 +41279,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS373",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS373",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "8×1",
+    "capacityBits": 8,
     "pinCount": 20,
     "packages": [
       "DIP-20"
@@ -35802,6 +41322,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS374",
         "kind": "functional",
         "note": "edge-triggered where transparency is unwanted"
+      },
+      {
+        "part": "74ALS373",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS373",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F373",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS373",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FBT373",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC373A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74S373",
+        "kind": "functional",
+        "note": "same function code, 74S family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS374 (edge‑triggered FF), 74LS573 (same function, different pinout)",
@@ -35816,12 +41378,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -35842,6 +41404,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       }
     },
     "pinout": [
@@ -35869,7 +41436,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -35937,7 +41504,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "outputs floating; latch still follows LE"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS373",
+    "citations": [
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS373"
+      }
+    ]
   },
   {
     "slug": "74ls374",
@@ -36031,9 +41608,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS374",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS374",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "DM54LS374",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "8×1",
+    "capacityBits": 8,
     "pinCount": 20,
     "packages": [
       "DIP-20"
@@ -36067,6 +41656,60 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS377",
         "kind": "functional",
         "note": "clock-enable instead of 3-state outputs"
+      },
+      {
+        "part": "74AC374",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AHCT374",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS374",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS374",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS374",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74FBT374",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCT374A",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC374A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "54LS374",
+        "kind": "drop-in",
+        "note": "second source, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS273 (no 3‑state), 74LS373 (level‑sensitive latch)",
@@ -36081,12 +41724,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -36107,6 +41750,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -36134,7 +41782,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -36200,7 +41848,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "outputs floating; register still clocks"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS374",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS374"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS374"
+      }
+    ]
   },
   {
     "slug": "74ls375",
@@ -36348,8 +42013,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -36370,6 +42035,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -36393,7 +42063,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -36446,7 +42116,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "latched"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS375",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS375"
+      }
+    ]
   },
   {
     "slug": "74ls377",
@@ -36540,9 +42220,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS377",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS377",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "8×1",
+    "capacityBits": 8,
     "pinCount": 20,
     "packages": [
       "DIP-20"
@@ -36576,6 +42263,48 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS273",
         "kind": "functional",
         "note": "clear instead of enable"
+      },
+      {
+        "part": "74HCTLS377",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS377",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F377",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC377",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC377",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "373",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
+      },
+      {
+        "part": "374",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS273 (clear), 74LS374 (tri‑state outputs)",
@@ -36590,12 +42319,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -36616,6 +42345,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -36643,7 +42377,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -36700,7 +42434,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "hold - enable gates the capture"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS377",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS377"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS377"
+      }
+    ]
   },
   {
     "slug": "74ls378",
@@ -36794,9 +42545,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS378",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS378",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS378",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "6×1",
+    "capacityBits": 6,
     "pinCount": 16,
     "packages": [
       "DIP-16"
@@ -36822,6 +42585,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS174",
         "kind": "functional",
         "note": "hex D register with clear instead of enable"
+      },
+      {
+        "part": "74F378",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "T74LS174",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -36839,8 +42614,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -36861,6 +42636,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -36884,7 +42664,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -36941,7 +42721,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "hold"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS378",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS378"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS378"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS378"
+      }
+    ]
   },
   {
     "slug": "74ls379",
@@ -37035,6 +42839,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS379",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS379",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "54LS379",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -37060,6 +42874,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS175",
         "kind": "functional",
         "note": "quad D with clear instead of enable"
+      },
+      {
+        "part": "74F379",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC379",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "T74LS175",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -37077,8 +42909,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -37099,6 +42931,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -37122,7 +42959,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -37183,7 +43020,31 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "hold"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS379",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS379"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS379"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS379"
+      }
+    ]
   },
   {
     "slug": "74ls381",
@@ -37819,6 +43680,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS90",
         "kind": "functional",
         "note": "single decade"
+      },
+      {
+        "part": "74AHCT390",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS390",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS390",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC390A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS90",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS90 + 74LS90; 74LS160 (synchronous decade)",
@@ -37837,8 +43728,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -37859,6 +43750,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -37882,7 +43778,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -37925,7 +43821,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "QA→CKB per half"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS390",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS390"
+      }
+    ]
   },
   {
     "slug": "74ls393",
@@ -38019,6 +43925,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS393",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS393",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -38050,6 +43961,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS93",
         "kind": "functional",
         "note": "single 4-bit counter"
+      },
+      {
+        "part": "74AHCT393",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS393",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "DN74LS393",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F393",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HC393A",
+        "kind": "functional",
+        "note": "same function code, 74HC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS93",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS93 (single 4‑bit), 74LS161 (synchronous)",
@@ -38064,12 +44011,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -38090,6 +44037,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -38111,7 +44063,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -38153,7 +44105,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS393",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS393"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS393"
+      }
+    ]
   },
   {
     "slug": "74ls399",
@@ -38247,6 +44216,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS399",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "54LS399",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -38275,6 +44249,18 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS157",
         "kind": "functional",
         "note": "mux into a '175 register, two packages"
+      },
+      {
+        "part": "74AHCT399",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "298",
+        "kind": "functional",
+        "note": "cross reference, stated by Signetics TTL Data Manual (1978)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: often replaced by 74LS174/175/273 in modern builds",
@@ -38315,6 +44301,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -38379,7 +44370,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS399",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS399"
+      }
+    ]
   },
   {
     "slug": "74ls465",
@@ -39047,6 +45048,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS490",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "T74LS490",
+        "manufacturer": "SGS-THOMSON",
+        "attested": true
+      },
+      {
+        "part": "SN54LS490",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -39072,6 +45083,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS90",
         "kind": "functional",
         "note": "single decade with set-to-9"
+      },
+      {
+        "part": "DN74LS490",
+        "kind": "functional",
+        "note": "same function code, 74LS family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -39089,8 +45106,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -39106,6 +45123,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991); NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -39129,7 +45151,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -39141,7 +45163,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS490",
-    "howItWorks": "Two independent decade counters, each a complete ÷10 with its own clock, clear and set-to-9 input - unlike the '390, no external ÷2/÷5 cascading is needed.\n\nThe set-to-9 inputs suit nines-complement BCD arithmetic; otherwise it is the convenience version of the dual decade counter."
+    "howItWorks": "Two independent decade counters, each a complete ÷10 with its own clock, clear and set-to-9 input - unlike the '390, no external ÷2/÷5 cascading is needed.\n\nThe set-to-9 inputs suit nines-complement BCD arithmetic; otherwise it is the convenience version of the dual decade counter.",
+    "corpusKey": "74LS490",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS490"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS490"
+      },
+      {
+        "id": "1991_SGS-THOMSON_Low_Power_Schottky_TTL_Ics_Databook_1st_Ed",
+        "title": "SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1991,
+        "part": "T74LS490"
+      }
+    ]
   },
   {
     "slug": "74ls521",
@@ -39496,6 +45541,42 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT533",
         "kind": "drop-in",
         "note": "CMOS version where available"
+      },
+      {
+        "part": "74AHCT533",
+        "kind": "functional",
+        "note": "same function code, 74AHCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74HCTLS533",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS533",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC533",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS373",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
+      },
+      {
+        "part": "LS374",
+        "kind": "functional",
+        "note": "functional equivalent, stated by SGS-THOMSON Low Power Schottky TTL Ics Databook 1st Ed (1991)",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -39513,8 +45594,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -39535,6 +45616,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -39562,7 +45648,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -39628,7 +45714,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS533",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS533"
+      }
+    ]
   },
   {
     "slug": "74ls534",
@@ -39747,6 +45843,30 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74HCT534",
         "kind": "drop-in",
         "note": "CMOS version where available"
+      },
+      {
+        "part": "74HCTLS534",
+        "kind": "functional",
+        "note": "same function code, 74HCT family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS534",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS534",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AC534",
+        "kind": "functional",
+        "note": "same function code, 74AC family - a functional substitute, not a drop-in",
+        "attested": true
       }
     ],
     "commonality": "N",
@@ -39764,8 +45884,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -39786,6 +45906,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -39813,7 +45938,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -39869,7 +45994,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "register still clocks"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS534",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS534"
+      }
+    ]
   },
   {
     "slug": "74ls540",
@@ -40017,8 +46152,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -40039,6 +46174,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -40066,7 +46206,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -40116,7 +46256,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           ]
         }
       ]
-    }
+    },
+    "corpusKey": "74LS540",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS540"
+      }
+    ]
   },
   {
     "slug": "74ls541",
@@ -40480,6 +46630,36 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "part": "74LS373",
         "kind": "functional",
         "note": "same latch, interleaved pinout"
+      },
+      {
+        "part": "74ALS573B",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74ALS573",
+        "kind": "functional",
+        "note": "same function code, 74ALS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74AS573",
+        "kind": "functional",
+        "note": "same function code, 74AS family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "74F573",
+        "kind": "functional",
+        "note": "same function code, 74F family - a functional substitute, not a drop-in",
+        "attested": true
+      },
+      {
+        "part": "LS373",
+        "kind": "functional",
+        "note": "functional equivalent, stated by NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)",
+        "attested": true
       }
     ],
     "similarParts": "Similar: 74LS373 (same function different pinout), 74LS374 (edge‑triggered)",
@@ -40494,12 +46674,12 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -40520,6 +46700,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989)"
       }
     },
     "pinout": [
@@ -40547,7 +46732,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Era",
@@ -40614,7 +46799,17 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "outputs floating"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS573",
+    "citations": [
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM74LS573"
+      }
+    ]
   },
   {
     "slug": "74ls574",
@@ -41228,6 +47423,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS630",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "SN54LS630",
+        "manufacturer": "TEXAS INSTRUMENTS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
@@ -41265,8 +47465,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -41282,6 +47482,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -41309,7 +47514,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -41321,7 +47526,16 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       }
     ],
     "simulatorDeviceId": "74LS630",
-    "howItWorks": "16-bit error detection and correction (EDAC) unit: generates a 6-bit modified-Hamming check word alongside 16 data bits on write; on read, recomputes and compares, correcting any single-bit error in data or check bits and flagging double-bit errors on its syndrome/error outputs.\n\nBuilt for DRAM arrays that had to survive soft errors - minicomputer and industrial memory boards. Operating modes select generate / check-correct via control pins; 3-state data latches sit on the memory bus."
+    "howItWorks": "16-bit error detection and correction (EDAC) unit: generates a 6-bit modified-Hamming check word alongside 16 data bits on write; on read, recomputes and compares, correcting any single-bit error in data or check bits and flagging double-bit errors on its syndrome/error outputs.\n\nBuilt for DRAM arrays that had to survive soft errors - minicomputer and industrial memory boards. Operating modes select generate / check-correct via control pins; 3-state data latches sit on the memory bus.",
+    "corpusKey": "74LS630",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "SN54LS630"
+      }
+    ]
   },
   {
     "slug": "74ls636",
@@ -41602,9 +47816,21 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "part": "CD74LS670",
         "manufacturer": "Harris"
+      },
+      {
+        "part": "DM54LS670",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "54LS670",
+        "manufacturer": "SIGNETICS",
+        "attested": true
       }
     ],
     "era": "1970s-present",
+    "organization": "4×4",
+    "capacityBits": 16,
     "pinCount": 16,
     "packages": [
       "DIP-16"
@@ -41648,8 +47874,8 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -41670,6 +47896,11 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR National LS S TTL Logic Databook (1989); Signetics TTL Data Manual (1978)"
       }
     },
     "pinout": [
@@ -41693,7 +47924,7 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Era",
@@ -41702,6 +47933,10 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Packages",
         "value": "DIP-16"
+      },
+      {
+        "label": "Speed",
+        "value": "24 ns"
       }
     ],
     "simulatorDeviceId": "74LS670",
@@ -41754,7 +47989,24 @@ export const LOGIC_COMPONENTS: ComponentEntry[] = [
           "note": "idle"
         }
       ]
-    }
+    },
+    "corpusKey": "74LS670",
+    "citations": [
+      {
+        "id": "1978_Signetics_TTL_Data_Manual",
+        "title": "Signetics TTL Data Manual",
+        "publisher": "SIGNETICS",
+        "year": 1978,
+        "part": "54LS670"
+      },
+      {
+        "id": "1989_National_LS_S_TTL_Logic_Databook",
+        "title": "National LS S TTL Logic Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1989,
+        "part": "DM54LS670"
+      }
+    ]
   },
   {
     "slug": "74ls682",

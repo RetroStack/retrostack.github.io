@@ -894,6 +894,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Memory Products 2nd Ed (1992)"
       }
     },
     "pinout": [
@@ -944,7 +949,17 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "howItWorks": "The 2K×8 EPROM that set the standard: single +5 V read supply, +25 V VPP only when programming, 24-pin pinout that the whole 27-series ladder and the 6116 SRAM echo. 450 ns typical access.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nEverything from Apple II peripheral cards to arcade sound boards used 2716s. Watch for the TI TMS2716 trap: despite the number it is a three-supply 2708-style part - the single-supply TI part is the TMS2516. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "The 2K×8 EPROM that set the standard: single +5 V read supply, +25 V VPP only when programming, 24-pin pinout that the whole 27-series ladder and the 6116 SRAM echo. 450 ns typical access.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nEverything from Apple II peripheral cards to arcade sound boards used 2716s. Watch for the TI TMS2716 trap: despite the number it is a three-supply 2708-style part - the single-supply TI part is the TMS2516. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "M2716",
+    "citations": [
+      {
+        "id": "1992_SGS-THOMSON_Memory_Products_2nd_Ed",
+        "title": "SGS-THOMSON Memory Products 2nd Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1992,
+        "part": "M2716"
+      }
+    ]
   },
   {
     "slug": "2732",
@@ -1230,6 +1245,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "M5L2732B",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "P2732A",
+        "manufacturer": "INTEL",
+        "attested": true
       }
     ],
     "era": "late 1970s–mid 1980s",
@@ -1265,6 +1285,12 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "28C32",
         "kind": "modern",
         "note": "EEPROM equivalent where available"
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -1275,8 +1301,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SGS-THOMSON Memory Products Databook Jun88; SGS-THOMSON Memory Products 2nd Ed (1992)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -1297,6 +1323,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SGS-THOMSON Memory Products Databook Jun88"
       }
     },
     "pinout": [
@@ -1317,9 +1348,9 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "D5",
       "D6",
       "D7",
-      "/OE",
-      "A10",
       "/CE",
+      "A10",
+      "/VPP",
       "A11",
       "A9",
       "A8",
@@ -1347,7 +1378,23 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "howItWorks": "4K×8 EPROM in the same 24-pin outline as the 2716 - A11 takes the pin the '16 used for VPP, and VPP shares the /OE pin (raised to 21-25 V during programming; the 'A' parts program at 21 V, earlier at 25 V - programming at the wrong voltage kills parts).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nUbiquitous in 8-bit computers and arcade boards (Galaga-era ROM sets are 2732 farms). For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "4K×8 EPROM in the same 24-pin outline as the 2716 - A11 takes the pin the '16 used for VPP, and VPP shares the /OE pin (raised to 21-25 V during programming; the 'A' parts program at 21 V, earlier at 25 V - programming at the wrong voltage kills parts).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nUbiquitous in 8-bit computers and arcade boards (Galaga-era ROM sets are 2732 farms). For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "2732A",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M2732A"
+      },
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "P2732A"
+      }
+    ]
   },
   {
     "slug": "2764",
@@ -1633,6 +1680,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "M5L2764B",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "MSM2764A",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "early–mid 1980s",
@@ -1669,6 +1726,12 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "27128",
         "kind": "functional",
         "note": "double density in the same socket (A13 jumper)"
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -1679,8 +1742,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990); OKI Memory Data Book (1990) and 2 more"
       },
       "specs": {
         "status": "unconfirmed",
@@ -1701,6 +1764,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990); OKI Memory Data Book (1990) and 1 more"
       }
     },
     "pinout": [
@@ -1755,7 +1823,44 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "8K×8 EPROM, first of the 28-pin ladder: dedicated VPP and /PGM pins return, A12 joins the bus, and the pinout becomes the template every larger 27-series part extends - which is why 2764 sockets accept bigger parts with only a jumper or two.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. Programming uses 50 ms pulses (or fast algorithms on later parts) at 21 V (12.5 V for 'A' parts - check the suffix before programming).\n\nTHE workhorse: C64 cartridges, arcade sets, printer firmware, BIOS chips. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "8K×8 EPROM, first of the 28-pin ladder: dedicated VPP and /PGM pins return, A12 joins the bus, and the pinout becomes the template every larger 27-series part extends - which is why 2764 sockets accept bigger parts with only a jumper or two.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. Programming uses 50 ms pulses (or fast algorithms on later parts) at 21 V (12.5 V for 'A' parts - check the suffix before programming).\n\nTHE workhorse: C64 cartridges, arcade sets, printer firmware, BIOS chips. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "2764",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M2764A"
+      },
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "P2764"
+      },
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "2764A"
+      },
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM2764A"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "2764"
+      }
+    ]
   },
   {
     "slug": "27128",
@@ -1893,6 +1998,18 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "27256",
         "kind": "functional",
         "note": "next size up, same socket with A14 jumper"
+      },
+      {
+        "part": "2764",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -1904,7 +2021,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: Intel Memory Components Handbook (1984)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -1925,6 +2042,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984)"
       }
     },
     "pinout": [
@@ -1979,7 +2101,17 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "16K×8 EPROM extending the 2764 pinout with A13. Everything else - read protocol, programming style, package - follows the 28-pin family recipe.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nCommon for mid-80s firmware and banked ROM schemes where 8K pages switched into a CPU window. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "16K×8 EPROM extending the 2764 pinout with A13. Everything else - read protocol, programming style, package - follows the 28-pin family recipe.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nCommon for mid-80s firmware and banked ROM schemes where 8K pages switched into a CPU window. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "27128",
+    "citations": [
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "27128"
+      }
+    ]
   },
   {
     "slug": "27256",
@@ -2081,6 +2213,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "M5L27256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "mid 1980s",
@@ -2117,6 +2254,12 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "W27C512",
         "kind": "modern",
         "note": "electrically erasable, double density (tie A15)"
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -2127,8 +2270,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88 and 1 more"
       },
       "specs": {
         "status": "unconfirmed",
@@ -2149,6 +2292,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88"
       }
     },
     "pinout": [
@@ -2203,7 +2351,30 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "32K×8 EPROM - the late-80s default firmware size, filling half a 64K address space. 28-pin family pinout with A14; VPP 12.5 V programming.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nBIOS chips, arcade conversions, synth firmware - if a late-80s board has one EPROM, odds are it is a 27256. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "32K×8 EPROM - the late-80s default firmware size, filling half a 64K address space. 28-pin family pinout with A14; VPP 12.5 V programming.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nBIOS chips, arcade conversions, synth firmware - if a late-80s board has one EPROM, odds are it is a 27256. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "27256",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M27256"
+      },
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "27256"
+      },
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM27256"
+      }
+    ]
   },
   {
     "slug": "27512",
@@ -2305,6 +2476,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "M5L27512",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27512",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "mid/late 1980s",
@@ -2351,13 +2527,13 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88; SGS-THOMSON Memory Products 2nd Ed (1992)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -2373,6 +2549,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88"
       }
     },
     "pinout": [
@@ -2397,7 +2578,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "D7",
       "/CE",
       "A10",
-      "/OE/VPP",
+      "/VPP",
       "A11",
       "A9",
       "A8",
@@ -2408,7 +2589,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.75–5.25 V"
       },
       {
         "label": "Programming voltage",
@@ -2427,7 +2608,23 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "64K×8 EPROM completing the 28-pin ladder: A15 displaces /PGM (programming is gated through /OE/VPP like the 2732 trick, one generation up).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nFull-address-space images for 8-bit machines, big option ROMs, multi-game arcade sets. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "64K×8 EPROM completing the 28-pin ladder: A15 displaces /PGM (programming is gated through /OE/VPP like the 2732 trick, one generation up).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\nFull-address-space images for 8-bit machines, big option ROMs, multi-game arcade sets. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "27512",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M27512"
+      },
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM27512"
+      }
+    ]
   },
   {
     "slug": "27010",
@@ -2667,7 +2864,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -2688,6 +2885,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       }
     },
     "pinout": [
@@ -2746,7 +2948,17 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-32, PLCC"
       }
     ],
-    "howItWorks": "1 Mbit (128K×8) EPROM moving to 32 pins: the 28-pin family's signals plus A16, VPP and /PGM regain dedicated pins.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\n386-era BIOS chips, laser-printer firmware, later arcade platforms. The 32-pin pinout previews the 27C020/040/080 ladder. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes."
+    "howItWorks": "1 Mbit (128K×8) EPROM moving to 32 pins: the 28-pin family's signals plus A16, VPP and /PGM regain dedicated pins.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.\n\n386-era BIOS chips, laser-printer firmware, later arcade platforms. The 32-pin pinout previews the 27C020/040/080 ladder. For modern replacement, the W27C512/W27E257 electrically-erasable parts and SST39SF flash (with adapter wiring for the top pins) cover most 27-series sockets; genuine NOS EPROMs remain plentiful for the common sizes.",
+    "corpusKey": "NMC27C010",
+    "citations": [
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "NMC27C010"
+      }
+    ]
   },
   {
     "slug": "27c64",
@@ -2891,7 +3103,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -2912,6 +3124,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       }
     },
     "pinout": [
@@ -2966,7 +3183,17 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "CMOS 8K×8 EPROM: the 2764's function at a fraction of the power (micro-amp standby), usually faster bins, same 28-pin pinout and programming style (12.5 V VPP).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. In restorations 27C64 and 2764 interchange freely for reads; programmers treat them as distinct parts for voltage selection."
+    "howItWorks": "CMOS 8K×8 EPROM: the 2764's function at a fraction of the power (micro-amp standby), usually faster bins, same 28-pin pinout and programming style (12.5 V VPP).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. In restorations 27C64 and 2764 interchange freely for reads; programmers treat them as distinct parts for voltage selection.",
+    "corpusKey": "NMC27C64",
+    "citations": [
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "NMC27C64"
+      }
+    ]
   },
   {
     "slug": "27c128",
@@ -3335,8 +3562,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SEEQ Data Book (1990); NATIONAL SEMICONDUCTOR Memory Databook (1990); Macronix Memory Data Book (1993)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -3357,6 +3584,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SEEQ Data Book (1990); NATIONAL SEMICONDUCTOR Memory Databook (1990); Macronix Memory Data Book (1993)"
       }
     },
     "pinout": [
@@ -3411,7 +3643,31 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "CMOS 32K×8 EPROM - the definitive late-80s firmware chip: 27256 pinout, CMOS power, speed grades to 90 ns.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. The part modern programmers and NOS stock support best in the whole family."
+    "howItWorks": "CMOS 32K×8 EPROM - the definitive late-80s firmware chip: 27256 pinout, CMOS power, speed grades to 90 ns.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. The part modern programmers and NOS stock support best in the whole family.",
+    "corpusKey": "27C256",
+    "citations": [
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "NMC27C256"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "27C256"
+      },
+      {
+        "id": "1993_Macronix_Memory_Data_Book",
+        "title": "Macronix Memory Data Book",
+        "publisher": "MACRONIX",
+        "year": 1993,
+        "part": "MX27C256"
+      }
+    ]
   },
   {
     "slug": "27c512",
@@ -3555,8 +3811,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Memory Products 2nd Ed (1992); Macronix Memory Data Book (1993)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -3577,6 +3833,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Memory Products 2nd Ed (1992); Macronix Memory Data Book (1993)"
       }
     },
     "pinout": [
@@ -3601,7 +3862,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "D7",
       "/CE",
       "A10",
-      "/OE/VPP",
+      "/VPP",
       "A11",
       "A9",
       "A8",
@@ -3631,7 +3892,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "CMOS 64K×8 EPROM: the 27512's function in CMOS, the biggest of the 28-pin ladder.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. The Winbond W27C512 (electrically erasable, no window) is its de-facto modern incarnation and programs in seconds."
+    "howItWorks": "CMOS 64K×8 EPROM: the 27512's function in CMOS, the biggest of the 28-pin ladder.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. The Winbond W27C512 (electrically erasable, no window) is its de-facto modern incarnation and programs in seconds.",
+    "corpusKey": "M27C512",
+    "citations": [
+      {
+        "id": "1992_SGS-THOMSON_Memory_Products_2nd_Ed",
+        "title": "SGS-THOMSON Memory Products 2nd Ed",
+        "publisher": "SGS-THOMSON",
+        "year": 1992,
+        "part": "M27C512"
+      },
+      {
+        "id": "1993_Macronix_Memory_Data_Book",
+        "title": "Macronix Memory Data Book",
+        "publisher": "MACRONIX",
+        "year": 1993,
+        "part": "MX27C512"
+      }
+    ]
   },
   {
     "slug": "27c020",
@@ -4413,6 +4691,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "M5L27C1024",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM27C1024",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "late 1980s",
@@ -4454,8 +4737,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88; NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -4476,48 +4759,53 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990); SGS-THOMSON Memory Products Databook Jun88; NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       }
     },
     "pinout": [
-      "A15",
-      "A14",
-      "A13",
-      "A12",
-      "A11",
-      "A10",
-      "A9",
-      "A8",
-      "A7",
-      "A6",
-      "A5",
-      "A4",
-      "A3",
-      "A2",
-      "A1",
-      "A0",
-      "/CE",
-      "GND",
-      "/OE",
-      "D0",
-      "D8",
-      "D1",
-      "D9",
-      "D2",
-      "D10",
-      "D3",
-      "D11",
-      "D4",
-      "D12",
-      "D5",
-      "D13",
-      "D6",
-      "D14",
-      "D7",
-      "D15",
-      "GND",
-      "/BYTE",
       "VPP",
+      "/CE",
+      "Q15",
+      "Q14",
+      "Q13",
+      "Q12",
+      "Q11",
+      "Q10",
+      "Q9",
+      "Q8",
+      "VSS",
+      "Q7",
+      "Q6",
+      "Q5",
+      "Q4",
+      "Q3",
+      "Q2",
+      "Q1",
+      "Q0",
+      "/OE",
+      "A0",
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A7",
+      "A8",
+      "VSS",
+      "A9",
+      "A10",
+      "A11",
+      "A12",
+      "A13",
+      "A14",
+      "A15",
       "NC",
+      "/PGM",
       "VCC"
     ],
     "specs": [
@@ -4542,7 +4830,30 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-40, PLCC"
       }
     ],
-    "howItWorks": "1 Mbit EPROM organised 64K×16 in a 40-pin package - the 16-bit-wide branch of the family for 68000/80186-class systems that wanted firmware without byte-lane pairs.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. (16 data pins; /CE//OE/VPP as usual)."
+    "howItWorks": "1 Mbit EPROM organised 64K×16 in a 40-pin package - the 16-bit-wide branch of the family for 68000/80186-class systems that wanted firmware without byte-lane pairs.\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures. (16 data pins; /CE//OE/VPP as usual).",
+    "corpusKey": "27C1024",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M27C1024"
+      },
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "NMC27C1024"
+      },
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM27C1024"
+      }
+    ]
   },
   {
     "slug": "27c2048",
@@ -4946,6 +5257,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Macronix Memory Data Book (1993)"
       }
     },
     "pinout": [
@@ -5012,7 +5328,17 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-40, PLCC"
       }
     ],
-    "howItWorks": "4 Mbit ×16 EPROM (256K×16) - common as arcade program ROM for 68000 platforms (Neo-Geo-adjacent boards and many 90s fighters).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures."
+    "howItWorks": "4 Mbit ×16 EPROM (256K×16) - common as arcade program ROM for 68000 platforms (Neo-Geo-adjacent boards and many 90s fighters).\n\nReading is standard EPROM protocol: address the cell, assert /CE (power/select) and /OE (drive the bus), data appears after the access time. Erasure floods the die with UV through the quartz window (20-30 minutes under a proper eraser) restoring all bits to 1; programming pulses selected bits to 0 with a raised VPP voltage - bits only go one way between erasures.",
+    "corpusKey": "MX27C4096",
+    "citations": [
+      {
+        "id": "1993_Macronix_Memory_Data_Book",
+        "title": "Macronix Memory Data Book",
+        "publisher": "MACRONIX",
+        "year": 1993,
+        "part": "MX27C4096"
+      }
+    ]
   },
   {
     "slug": "tms2716",
@@ -5292,6 +5618,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "HN27256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "27256",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "MSM27256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "1980s",
@@ -5311,6 +5647,12 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "27C256 + adapter",
         "kind": "modern",
         "note": "image on EPROM; check /CE//OE polarity straps"
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -5321,8 +5663,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); OKI Memory Data Book (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -5343,6 +5685,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -5397,7 +5744,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28"
       }
     ],
-    "howItWorks": "Hitachi mask-ROM/EPROM-class marking in the 27256 footprint: HN46xxx parts are usually MASK ROMs programmed at the factory for a specific product, sitting in EPROM-compatible pinouts (chip-select polarity may be customer-configured).\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences."
+    "howItWorks": "Hitachi mask-ROM/EPROM-class marking in the 27256 footprint: HN46xxx parts are usually MASK ROMs programmed at the factory for a specific product, sitting in EPROM-compatible pinouts (chip-select polarity may be customer-configured).\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences.",
+    "corpusKey": "27256",
+    "citations": [
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "27256"
+      },
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM27256"
+      }
+    ]
   },
   {
     "slug": "d2764",
@@ -5975,6 +6339,18 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "part": "2532 + adapter",
         "kind": "functional",
         "note": "TI arrangement is nearer for some boards"
+      },
+      {
+        "part": "2532",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by SGS-THOMSON Memory Products Databook Jun88",
+        "attested": true
+      },
+      {
+        "part": "2732",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by SGS-THOMSON Memory Products Databook Jun88",
+        "attested": true
       }
     ],
     "provenance": {
@@ -6007,6 +6383,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Memory Products Databook Jun88"
       }
     },
     "pinout": [
@@ -6053,7 +6434,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "howItWorks": "4K×8 mask ROM, famous in Commodore PET and 8-bit family ROM sets: 24 pins, TWO chip selects with per-machine polarity options.\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences. The 2732 EPROM's pinout differs (selects vs address lines) - adapters or careful jumper mods bridge it; purpose-made '2332 adapter' boards are a retro-community staple."
+    "howItWorks": "4K×8 mask ROM, famous in Commodore PET and 8-bit family ROM sets: 24 pins, TWO chip selects with per-machine polarity options.\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences. The 2732 EPROM's pinout differs (selects vs address lines) - adapters or careful jumper mods bridge it; purpose-made '2332 adapter' boards are a retro-community staple.",
+    "corpusKey": "M2332",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M2332"
+      }
+    ]
   },
   {
     "slug": "2364",
@@ -6205,6 +6595,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SGS-THOMSON Memory Products Databook Jun88"
       }
     },
     "pinout": [
@@ -6251,7 +6646,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-24"
       }
     ],
-    "howItWorks": "8K×8 mask ROM - the C64's BASIC/KERNAL/character ROMs and countless Commodore siblings: 24 pins (one select), which is the catch - the 2764 EPROM is 28 pins, so substitution always needs an adapter dropping the four extra pins' worth of signals.\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences. Modern replacement boards (2364 adapters carrying 2764/27C64/28C64) are ubiquitous in the Commodore world."
+    "howItWorks": "8K×8 mask ROM - the C64's BASIC/KERNAL/character ROMs and countless Commodore siblings: 24 pins (one select), which is the catch - the 2764 EPROM is 28 pins, so substitution always needs an adapter dropping the four extra pins' worth of signals.\n\nMask ROMs are factory-programmed - the contents are fixed at manufacture - so 'replacement' means an EPROM or EEPROM carrying the original image, usually on a small adapter that reconciles the chip-select polarities and the pinout differences. Modern replacement boards (2364 adapters carrying 2764/27C64/28C64) are ubiquitous in the Commodore world.",
+    "corpusKey": "M2364",
+    "citations": [
+      {
+        "id": "Memory_Products_Databook_Jun88",
+        "title": "Memory Products Databook Jun88",
+        "publisher": "SGS-THOMSON",
+        "part": "M2364"
+      }
+    ]
   },
   {
     "slug": "2516",
@@ -6999,6 +7403,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "74S287",
         "manufacturer": "Generic"
+      },
+      {
+        "part": "DM54S188",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
+      },
+      {
+        "part": "DM54S287",
+        "manufacturer": "NATIONAL SEMICONDUCTOR",
+        "attested": true
       }
     ],
     "era": "1970s–1980s",
@@ -7041,8 +7455,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7058,6 +7472,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NATIONAL SEMICONDUCTOR Memory Databook (1990)"
       }
     },
     "pinout": [
@@ -7081,7 +7500,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7096,7 +7515,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "32×8 bipolar PROM in the 74-series numbering (open-collector; the 74S288 is its 3-state twin) - electrically the 82S23/82S123 class under another name.\n\nMicrocode, character snippets, decode tables in TTL-era designs; fusible-link OTP with all the same handling rules."
+    "howItWorks": "32×8 bipolar PROM in the 74-series numbering (open-collector; the 74S288 is its 3-state twin) - electrically the 82S23/82S123 class under another name.\n\nMicrocode, character snippets, decode tables in TTL-era designs; fusible-link OTP with all the same handling rules.",
+    "corpusKey": "74S188",
+    "citations": [
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "DM54S188"
+      },
+      {
+        "id": "1990_Memory_Databook",
+        "title": "Memory Databook",
+        "publisher": "NATIONAL SEMICONDUCTOR",
+        "year": 1990,
+        "part": "DM54S287"
+      }
+    ]
   },
   {
     "slug": "74s471",
@@ -7740,6 +8176,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "HN28C64",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "µPD28C64",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "era": "mid–late 1980s",
@@ -7779,12 +8220,12 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993); SEEQ Data Book (1990)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: SEEQ Data Book (1990); NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7800,6 +8241,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: SEEQ Data Book (1990); NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993)"
       }
     },
     "pinout": [
@@ -7835,7 +8281,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Programming voltage",
@@ -7854,7 +8300,31 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "8K×8 EEPROM in the 2764 socket: reads like the EPROM, writes in-circuit.\n\nAs an EEPROM it erases and writes in-circuit at 5 V: byte writes (and page writes on most parts) take a few milliseconds each, with /WE-controlled cycles and polling (DATA toggle or /DATA7) to detect completion. Later parts add software data protection - a magic address sequence - to guard against accidental writes at power-up. Page-write details vary by vendor generation - some early 2864s emulate byte-write only.\n\nThe classic 'ROM you can update in the field' for 2764-class sockets."
+    "howItWorks": "8K×8 EEPROM in the 2764 socket: reads like the EPROM, writes in-circuit.\n\nAs an EEPROM it erases and writes in-circuit at 5 V: byte writes (and page writes on most parts) take a few milliseconds each, with /WE-controlled cycles and polling (DATA toggle or /DATA7) to detect completion. Later parts add software data protection - a magic address sequence - to guard against accidental writes at power-up. Page-write details vary by vendor generation - some early 2864s emulate byte-write only.\n\nThe classic 'ROM you can update in the field' for 2764-class sockets.",
+    "corpusKey": "2864",
+    "citations": [
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "2864"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "28C64"
+      },
+      {
+        "id": "1993_NEC_Memory_Products_Volume_2_SRAMs_ASMs_EEPROMs",
+        "title": "NEC Memory Products Volume 2 SRAMs ASMs EEPROMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD28C64"
+      }
+    ]
   },
   {
     "slug": "28c128",
@@ -8116,6 +8586,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "HN28C256",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "µPD28C256",
+        "manufacturer": "NEC",
+        "attested": true
+      },
+      {
+        "part": "KM28C256",
+        "manufacturer": "SAMSUNG",
+        "attested": true
       }
     ],
     "era": "late 1980s",
@@ -8162,13 +8642,13 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993); SEEQ Data Book (1990); Samsung MOS Memory EEPROM Mask ROM (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993); SEEQ Data Book (1990); Samsung MOS Memory EEPROM Mask ROM (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -8184,6 +8664,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 2 SRAMs ASMs EEPROMs (1993); SEEQ Data Book (1990); Samsung MOS Memory EEPROM Mask ROM (1993)"
       }
     },
     "pinout": [
@@ -8219,7 +8704,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Programming voltage",
@@ -8238,7 +8723,31 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "32K×8 EEPROM - the beloved development ROM: 27256-compatible reads, in-circuit 5 V writes with 64-byte page mode, software data protection, ~10k-100k write endurance.\n\nAs an EEPROM it erases and writes in-circuit at 5 V: byte writes (and page writes on most parts) take a few milliseconds each, with /WE-controlled cycles and polling (DATA toggle or /DATA7) to detect completion. Later parts add software data protection - a magic address sequence - to guard against accidental writes at power-up.\n\nThe homebrew-computer community's default 'ROM' (Ben Eater-style builds included): burn, test, re-burn in seconds without UV. Atmel's AT28C256 is the canonical part."
+    "howItWorks": "32K×8 EEPROM - the beloved development ROM: 27256-compatible reads, in-circuit 5 V writes with 64-byte page mode, software data protection, ~10k-100k write endurance.\n\nAs an EEPROM it erases and writes in-circuit at 5 V: byte writes (and page writes on most parts) take a few milliseconds each, with /WE-controlled cycles and polling (DATA toggle or /DATA7) to detect completion. Later parts add software data protection - a magic address sequence - to guard against accidental writes at power-up.\n\nThe homebrew-computer community's default 'ROM' (Ben Eater-style builds included): burn, test, re-burn in seconds without UV. Atmel's AT28C256 is the canonical part.",
+    "corpusKey": "28C256",
+    "citations": [
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "28C256"
+      },
+      {
+        "id": "1993_NEC_Memory_Products_Volume_2_SRAMs_ASMs_EEPROMs",
+        "title": "NEC Memory Products Volume 2 SRAMs ASMs EEPROMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD28C256"
+      },
+      {
+        "id": "1993_Samsung_MOS_Memory_EEPROM_Mask_ROM",
+        "title": "Samsung MOS Memory EEPROM Mask ROM",
+        "publisher": "SAMSUNG",
+        "year": 1993,
+        "part": "KM28C256"
+      }
+    ]
   },
   {
     "slug": "28c512",
@@ -9906,8 +10415,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -9923,6 +10432,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: TEXAS INSTRUMENTS TI"
       }
     },
     "pinout": [
@@ -9946,7 +10460,7 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -9961,7 +10475,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "TI's 32×8 bipolar PROM (open-collector; the 18SA030 is 3-state) - the TI marking of the 82S23/123 class.\n\nSmall lookup tables and decode; OTP fusible-link handling as with all bipolar PROMs."
+    "howItWorks": "TI's 32×8 bipolar PROM (open-collector; the 18SA030 is 3-state) - the TI marking of the 82S23/123 class.\n\nSmall lookup tables and decode; OTP fusible-link handling as with all bipolar PROMs.",
+    "corpusKey": "TBP18S030",
+    "citations": [
+      {
+        "id": "TI",
+        "title": "TI",
+        "publisher": "TEXAS INSTRUMENTS",
+        "part": "TBP18S030"
+      }
+    ]
   },
   {
     "slug": "tbp24s10",
@@ -10485,6 +11008,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "TMM2764",
         "manufacturer": "Toshiba"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "era": "1980s",
@@ -10506,6 +11039,18 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "2764",
         "kind": "drop-in"
+      },
+      {
+        "part": "27128",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -10516,8 +11061,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -10538,6 +11083,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       }
     },
     "pinout": [
@@ -10592,7 +11142,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28"
       }
     ],
-    "howItWorks": "Toshiba's 2764 second source: standard 28-pin EPROM family behaviour under the TMM prefix.\n\nSee the 2764 entry; verify VPP grade per suffix."
+    "howItWorks": "Toshiba's 2764 second source: standard 28-pin EPROM family behaviour under the TMM prefix.\n\nSee the 2764 entry; verify VPP grade per suffix.",
+    "corpusKey": "2764",
+    "citations": [
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "P2764"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "2764"
+      }
+    ]
   },
   {
     "slug": "msm2764",
@@ -10606,6 +11173,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "MSM2764",
         "manufacturer": "OKI"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "era": "1980s",
@@ -10627,6 +11204,18 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "2764",
         "kind": "drop-in"
+      },
+      {
+        "part": "27128",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -10637,8 +11226,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -10659,6 +11248,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       }
     },
     "pinout": [
@@ -10713,7 +11307,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28"
       }
     ],
-    "howItWorks": "OKI's 2764 second source (MSM prefix), frequent in Japanese hardware; standard family behaviour.\n\nSee the 2764 entry."
+    "howItWorks": "OKI's 2764 second source (MSM prefix), frequent in Japanese hardware; standard family behaviour.\n\nSee the 2764 entry.",
+    "corpusKey": "2764",
+    "citations": [
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "P2764"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "2764"
+      }
+    ]
   },
   {
     "slug": "hn27xxx-mask-rom-variants",
@@ -11202,6 +11813,16 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "KM2764",
         "manufacturer": "Samsung"
+      },
+      {
+        "part": "P2764",
+        "manufacturer": "INTEL",
+        "attested": true
+      },
+      {
+        "part": "2764",
+        "manufacturer": "SEEQ",
+        "attested": true
       }
     ],
     "era": "late 1980s",
@@ -11221,6 +11842,18 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "2764",
         "kind": "drop-in"
+      },
+      {
+        "part": "27128",
+        "kind": "drop-in",
+        "note": "pin compatible, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
+      },
+      {
+        "part": "8051",
+        "kind": "functional",
+        "note": "functional equivalent, stated by Intel Memory Components Handbook (1984)",
+        "attested": true
       }
     ],
     "provenance": {
@@ -11231,8 +11864,8 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
       },
       "pinout": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       },
       "specs": {
         "status": "unconfirmed",
@@ -11253,6 +11886,11 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: Intel Memory Components Handbook (1984); SEEQ Data Book (1990)"
       }
     },
     "pinout": [
@@ -11307,7 +11945,24 @@ export const ROM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-28, PLCC"
       }
     ],
-    "howItWorks": "Samsung-lineage (KM prefix) 2764-class second source from the late-80s wave; standard family behaviour.\n\nSee the 2764 entry."
+    "howItWorks": "Samsung-lineage (KM prefix) 2764-class second source from the late-80s wave; standard family behaviour.\n\nSee the 2764 entry.",
+    "corpusKey": "2764",
+    "citations": [
+      {
+        "id": "1984_Intel_Memory_Components_Handbook",
+        "title": "Intel Memory Components Handbook",
+        "publisher": "INTEL",
+        "year": 1984,
+        "part": "P2764"
+      },
+      {
+        "id": "1990_SEEQ_Data_Book",
+        "title": "SEEQ Data Book",
+        "publisher": "SEEQ",
+        "year": 1990,
+        "part": "2764"
+      }
+    ]
   },
   {
     "slug": "pal16l8-tables-decodes",

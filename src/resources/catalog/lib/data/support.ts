@@ -157,6 +157,10 @@ export const SUPPORT_COMPONENTS: ComponentEntry[] = [
       {
         "label": "Used in",
         "value": "Apple II"
+      },
+      {
+        "label": "Speed",
+        "value": "450 ns"
       }
     ],
     "howItWorks": "A character generator: addressed by character code plus scan-row lines, it streams one row of glyph pixels per video line - the chip that turns codes into visible text.\n\nPin-compatible with Signetics 2513, used in Apple II clones.\n\nDumps of this generator's font can be opened and edited in this site's Character ROM Editor.",
@@ -173,10 +177,25 @@ export const SUPPORT_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "core systems reference (CHIPS)"
+        "confidence": "high",
+        "source": "ic_database: GENERAL INSTRUMENT GI Microelectronics Data Catalog (1982)"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: GENERAL INSTRUMENT GI Microelectronics Data Catalog (1982)"
       }
-    }
+    },
+    "corpusKey": "RO32513",
+    "citations": [
+      {
+        "id": "1982_GI_Microelectronics_Data_Catalog",
+        "title": "GI Microelectronics Data Catalog",
+        "publisher": "GENERAL INSTRUMENT",
+        "year": 1982,
+        "part": "RO-3-2513"
+      }
+    ]
   },
   {
     "slug": "intellivision-grom",

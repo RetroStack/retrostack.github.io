@@ -5695,6 +5695,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "KM41464",
         "manufacturer": "Samsung"
+      },
+      {
+        "part": "µPD41464",
+        "manufacturer": "NEC",
+        "attested": true
+      },
+      {
+        "part": "MSM41464",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -5734,8 +5744,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993); OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -5751,6 +5761,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993); OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -5776,7 +5791,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -5791,7 +5806,24 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-18"
       }
     ],
-    "howItWorks": "Samsung's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Samsung's marking of the 4464 64K×4 class.\n\nSee the TMS4464 entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41464",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM41464"
+      },
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41464"
+      }
+    ]
   },
   {
     "slug": "41256-generic",
@@ -5926,6 +5958,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "MK41256",
         "manufacturer": "STMicroelectronics"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -5958,12 +5995,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -5979,6 +6016,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       }
     },
     "pinout": [
@@ -6002,7 +6044,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -6017,7 +6059,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "Mostek's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Mostek's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41256",
+    "citations": [
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41256"
+      }
+    ]
   },
   {
     "slug": "tms4256",
@@ -6178,12 +6230,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6199,6 +6251,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       }
     },
     "pinout": [
@@ -6222,7 +6279,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -6237,7 +6294,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "NEC's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "NEC's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41256",
+    "citations": [
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41256"
+      }
+    ]
   },
   {
     "slug": "hm50256-hm51256",
@@ -6623,8 +6690,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6640,6 +6707,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -6663,7 +6735,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -6678,7 +6750,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "OKI's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "OKI's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "51256",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM51256"
+      }
+    ]
   },
   {
     "slug": "tc55257",
@@ -6906,6 +6988,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "GM51256",
         "manufacturer": "Hynix"
+      },
+      {
+        "part": "MSM51256",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -6945,8 +7032,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -6962,6 +7049,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -6985,7 +7077,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7000,7 +7092,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "Intel (51256 numbering)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Intel (51256 numbering)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "51256",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM51256"
+      }
+    ]
   },
   {
     "slug": "am41256",
@@ -7018,6 +7120,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "AM41256",
         "manufacturer": "Spansion"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -7050,12 +7157,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7071,6 +7178,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       }
     },
     "pinout": [
@@ -7094,7 +7206,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7109,7 +7221,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "AMD's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "AMD's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41256",
+    "citations": [
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41256"
+      }
+    ]
   },
   {
     "slug": "mcm41256",
@@ -7127,6 +7249,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "MCM41256",
         "manufacturer": "ON Semiconductor"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -7162,12 +7289,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7183,6 +7310,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       }
     },
     "pinout": [
@@ -7206,7 +7338,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7221,7 +7353,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "Motorola's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Motorola's marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41256",
+    "citations": [
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41256"
+      }
+    ]
   },
   {
     "slug": "hyb41256",
@@ -7464,6 +7606,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "GM41256",
         "manufacturer": "Hynix"
+      },
+      {
+        "part": "µPD41256",
+        "manufacturer": "NEC",
+        "attested": true
       }
     ],
     "era": "mid-1980s",
@@ -7496,12 +7643,12 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       "pinout": {
         "status": "unconfirmed",
         "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7517,6 +7664,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "low",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993)"
       }
     },
     "pinout": [
@@ -7540,7 +7692,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7555,7 +7707,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-16"
       }
     ],
-    "howItWorks": "Goldstar (LG)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Goldstar (LG)'s marking of the 41256 256K×1 class.\n\nSee the 41256-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41256",
+    "citations": [
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41256"
+      }
+    ]
   },
   {
     "slug": "41464-generic",
@@ -7686,6 +7848,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "uPD41464",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM41464",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "late-1980s",
@@ -7725,8 +7892,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993); OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -7742,6 +7909,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs (1993); OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -7769,7 +7941,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "single +5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -7784,7 +7956,24 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "DIP-20"
       }
     ],
-    "howItWorks": "NEC's marking of the 41464 256K×4 class.\n\nSee the 41464-generic family entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "NEC's marking of the 41464 256K×4 class.\n\nSee the 41464-generic family entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "41464",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM41464"
+      },
+      {
+        "id": "1993_NEC_Memory_Products_Volume_1_DRAM_DRAM_Modules_Video_RAMs",
+        "title": "NEC Memory Products Volume 1 DRAM DRAM Modules Video RAMs",
+        "publisher": "NEC",
+        "year": 1993,
+        "part": "µPD41464"
+      }
+    ]
   },
   {
     "slug": "tms44256",
@@ -9603,6 +9792,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "HM514400",
         "manufacturer": "Renesas"
+      },
+      {
+        "part": "MSM514400",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "late-1980s",
@@ -9644,8 +9838,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -9661,6 +9855,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -9688,7 +9887,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "+5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -9703,7 +9902,17 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "SOJ, ZIP"
       }
     ],
-    "howItWorks": "Hitachi's 1M×4 (4Mbit) fast-page DRAM - the 44256's successor width filling 4MB 30-pin and early 72-pin SIMMs at the 80s/90s boundary.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter. The class marks the practical end of this catalog's era."
+    "howItWorks": "Hitachi's 1M×4 (4Mbit) fast-page DRAM - the 44256's successor width filling 4MB 30-pin and early 72-pin SIMMs at the 80s/90s boundary.\n\nLike all classic DRAMs it multiplexes its address: the row half is latched by /RAS falling, the column half by /CAS, halving the address pins. Each bit is a capacitor that leaks, so every row must be refreshed within the retention window (2 ms on early parts, 4 ms later) - by normal accesses, /RAS-only refresh cycles from the system's refresh logic, or (on later generations) CAS-before-RAS refresh with the on-chip row counter. The class marks the practical end of this catalog's era.",
+    "corpusKey": "514400",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM514400"
+      }
+    ]
   },
   {
     "slug": "upd414400",
@@ -9948,6 +10157,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       {
         "part": "TC514400",
         "manufacturer": "Toshiba"
+      },
+      {
+        "part": "MSM514400",
+        "manufacturer": "OKI",
+        "attested": true
       }
     ],
     "era": "late-1980s",
@@ -9988,8 +10202,8 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
       },
       "specs": {
         "status": "unconfirmed",
-        "confidence": "medium",
-        "source": "unified_ic_catalog.json"
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       },
       "datasheets": {
         "status": "unconfirmed",
@@ -10005,6 +10219,11 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "status": "unconfirmed",
         "confidence": "medium",
         "source": "hand-authored replacement guidance"
+      },
+      "citations": {
+        "status": "unconfirmed",
+        "confidence": "high",
+        "source": "ic_database: OKI Memory Data Book (1990)"
       }
     },
     "pinout": [
@@ -10032,7 +10251,7 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
     "specs": [
       {
         "label": "Supply voltage",
-        "value": "+5V"
+        "value": "4.5–5.5 V"
       },
       {
         "label": "Speed",
@@ -10047,6 +10266,16 @@ export const DRAM_COMPONENTS: ComponentEntry[] = [
         "value": "SOJ, ZIP"
       }
     ],
-    "howItWorks": "Toshiba's marking of the 514400 1M×4 class.\n\nSee the HM514400 entry for the generation's behaviour; parts interchange within speed grades."
+    "howItWorks": "Toshiba's marking of the 514400 1M×4 class.\n\nSee the HM514400 entry for the generation's behaviour; parts interchange within speed grades.",
+    "corpusKey": "514400",
+    "citations": [
+      {
+        "id": "1990_OKI_Memory_Data_Book",
+        "title": "OKI Memory Data Book",
+        "publisher": "OKI",
+        "year": 1990,
+        "part": "MSM514400"
+      }
+    ]
   }
 ];
