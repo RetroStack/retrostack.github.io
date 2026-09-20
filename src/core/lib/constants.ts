@@ -116,6 +116,13 @@ export const NAV_ITEMS: NavItem[] = [
         group: "rom",
       },
       {
+        label: "Substitution Finder",
+        href: "/tools/substitute-finder",
+        description: "What else fits this socket, and what has to change to make it work",
+        enabled: true,
+        group: "rom",
+      },
+      {
         label: "ROM Export",
         href: "/tools/rom-export",
         description: "Export ROMs in various formats",

@@ -4,6 +4,14 @@ import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompilerError } from "@/tools/gal/lib/compiler/types";
 
 /**
+ * The parser recovery cases each compile a whole equation set and walk the
+ * diagnostics. Alone the suite runs in about 12 s; under whole-repo contention
+ * it exceeds Jest's 5 s per-test default. Raising the ceiling rather than
+ * thinning the fixtures - the error positions are the point of the suite.
+ */
+jest.setTimeout(30_000);
+
+/**
  * Every case compiles in a child process with a hard timeout. The bug these
  * tests pin was a parser that never advanced past a malformed output pin:
  * in-process, that is a synchronous infinite loop Jest cannot time out, so

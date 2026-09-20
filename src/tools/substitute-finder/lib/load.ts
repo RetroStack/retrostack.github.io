@@ -1,0 +1,115 @@
+/**
+ * Loading the footprint table.
+ *
+ * Fetched from public/ rather than imported, for the same reason the evidence
+ * layer exists at all: 2,595 rows is 871 KB, and bundling it would put it in
+ * the client graph of a page most visitors never open. Follows the pattern
+ * src/tools/ide/lib/rom-loader.ts uses for machine ROMs - fetch, then hold it
+ * in a module-level promise so a second visit costs nothing.
+ *
+ * @module tools/substitute-finder/lib/load
+ */
+import type { SubstitutionCandidate, Socket } from "@/resources/catalog/lib/substitution/search";
+
+/** One row as the importer writes it. */
+export interface FootprintRow {
+  key: string;
+  part: string;
+  pins: number;
+  /** Canonical pin names, pin 1 first, "|"-joined */
+  names: string;
+  category: string;
+  categoryClass: string;
+  description?: string;
+  code?: string;
+  depth?: number;
+  width?: number;
+  tier: "unanimous" | "single" | "contested" | "split";
+  vendors: string;
+}
+
+export const FOOTPRINTS_URL = "/data/corpus/footprints.json";
+
+export function toCandidate(row: FootprintRow): SubstitutionCandidate {
+  return {
+    key: row.key,
+    part: row.part,
+    pinCount: row.pins,
+    names: row.names.split("|"),
+    category: row.category,
+    categoryClass: row.categoryClass,
+    tier: row.tier,
+    vendors: row.vendors ? row.vendors.split(",") : [],
+    ...(row.description ? { description: row.description } : {}),
+    ...(row.code ? { functionCode: row.code } : {}),
+    ...(row.depth !== undefined ? { memDepth: row.depth } : {}),
+    ...(row.width !== undefined ? { memWidthBits: row.width } : {}),
+  };
+}
+
+export function toSocket(row: FootprintRow): Socket {
+  return {
+    part: row.part,
+    pinCount: row.pins,
+    names: row.names.split("|"),
+    category: row.category,
+    ...(row.code ? { functionCode: row.code } : {}),
+    ...(row.depth !== undefined ? { memDepth: row.depth } : {}),
+    ...(row.width !== undefined ? { memWidthBits: row.width } : {}),
+  };
+}
+
+let pending: Promise<FootprintRow[]> | null = null;
+
+/**
+ * The table, fetched once per page load.
+ *
+ * A failed fetch clears the cached promise so a retry can succeed - the table
+ * is a static file, and the usual reason to miss it is being offline.
+ */
+export function loadFootprints(fetcher: typeof fetch = fetch): Promise<FootprintRow[]> {
+  if (!pending) {
+    pending = fetcher(FOOTPRINTS_URL)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+        return response.json() as Promise<FootprintRow[]>;
+      })
+      .catch((error) => {
+        pending = null;
+        throw error;
+      });
+  }
+  return pending;
+}
+
+/** Test seam: forget what was loaded. */
+export function resetFootprints(): void {
+  pending = null;
+}
+
+/**
+ * Rows matching what someone typed, best first.
+ *
+ * Exact part number, then prefix, then anywhere in the part number or the
+ * description. A part with several packages appears once per package, because
+ * which socket is on the board is the question being asked.
+ */
+export function searchRows(rows: readonly FootprintRow[], query: string, limit = 25): FootprintRow[] {
+  const q = query.trim().toUpperCase();
+  if (q.length < 2) return [];
+  const scored: Array<{ row: FootprintRow; score: number }> = [];
+  for (const row of rows) {
+    const part = row.part.toUpperCase();
+    let score: number;
+    if (part === q || row.key === q) score = 0;
+    else if (part.startsWith(q) || row.key.startsWith(q)) score = 1;
+    else if (part.includes(q)) score = 2;
+    else if ((row.description ?? "").toUpperCase().includes(q)) score = 3;
+    else continue;
+    scored.push({ row, score });
+  }
+  scored.sort(
+    (a, b) => a.score - b.score || a.row.part.localeCompare(b.row.part) || a.row.pins - b.row.pins,
+  );
+  return scored.slice(0, limit).map((s) => s.row);
+}

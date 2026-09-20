@@ -7,6 +7,15 @@ import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 
+/**
+ * Each test renders the whole Files browser over a real virtual file system and
+ * drives it with userEvent, which types a character at a time. That is seconds
+ * of work alone and several times that under whole-repo contention, where Jest's
+ * 5 s default started failing a different test each run once the corpus suites
+ * joined the pass. The work is genuinely slow, not hung.
+ */
+jest.setTimeout(30_000);
+
 const push = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: (href: string) => push(href) }),

@@ -1,0 +1,49 @@
+import { test, expect } from "@playwright/test";
+
+/**
+ * The Substitution Finder runs entirely in the browser over a fetched table,
+ * so the thing worth asserting end to end is that the fetch, the search and
+ * the wiring instructions all survive the round trip.
+ */
+test.describe("Substitution Finder", () => {
+  test("finds a drop-in for a 2764 socket", async ({ page }) => {
+    await page.goto("/tools/substitute-finder/");
+    await expect(page.getByRole("heading", { name: "Substitution Finder", level: 1 })).toBeVisible();
+
+    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    await search.fill("2764");
+    await page.getByRole("button", { name: /^2764\s/ }).first().click();
+
+    await expect(page.getByRole("heading", { name: /Drop-in/i })).toBeVisible({ timeout: 20000 });
+    const first = page.locator("article").first();
+    await expect(first).toContainText(/Pins that match\s*28\/28/);
+  });
+
+  test("works out the adapter for a bigger part in a smaller socket", async ({ page }) => {
+    await page.goto("/tools/substitute-finder/");
+
+    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    await search.fill("6116");
+    await page.getByRole("button", { name: /^6116\s/ }).first().click();
+    await expect(page.locator("article").first()).toBeVisible({ timeout: 20000 });
+
+    // A 32K SRAM in a 2K socket: two rows down, with the address lines the
+    // socket does not drive pulled low.
+    const carried = page.locator("article", { hasText: "Tie off" }).first();
+    await expect(carried).toContainText(/rows down/);
+    await expect(carried).toContainText(/→\s*GND/);
+    await expect(carried).toContainText(/Cut and rewire/i);
+  });
+
+  test("says where the answers come from", async ({ page }) => {
+    await page.goto("/tools/substitute-finder/");
+    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    await search.fill("74LS00");
+    await page.getByRole("button", { name: /^74LS00\s/ }).first().click();
+    await expect(page.locator("article").first()).toBeVisible({ timeout: 20000 });
+
+    // The output is wiring instructions, so the page has to say it is derived
+    // rather than vetted.
+    await expect(page.getByText(/Check it against the datasheet before you cut anything/i)).toBeVisible();
+  });
+});
