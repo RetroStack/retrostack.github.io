@@ -14,7 +14,7 @@
  *
  * @module resources/catalog/lib/substitution/search
  */
-import { canonicalSignal, signalsAgree, type SignalContext } from "../signalNames";
+import { canonicalSignal, signalsAgree, type SignalContext } from "@/resources/catalog/lib/signalNames";
 import { offsetsFor, placePin } from "./geometry";
 
 /** A part the search can consider, as the evidence layer stores it. */

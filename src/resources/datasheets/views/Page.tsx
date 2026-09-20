@@ -1,0 +1,359 @@
+/**
+ * Datasheets - what the databooks say.
+ *
+ * 6,414 datasheets were cut out of 72 semiconductor databooks and read into a
+ * structured form. This browses the result: which books exist, which parts
+ * they document, and for one part, every vendor's reading of its pinout side
+ * by side - including where those readings disagree, which they do for 140 of
+ * the parts here and partly for 16 more.
+ *
+ * The books themselves are copyrighted vendor material and are not reproduced.
+ * What this publishes is the citation and the extracted facts.
+ *
+ * @module resources/datasheets/views/Page
+ */
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { PageLayout } from "@/layout/PageLayout";
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
+import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
+import {
+  citeDatabook,
+  filterParts,
+  loadIndex,
+  loadShard,
+  type CorpusIndex,
+  type CorpusIndexRow,
+  type CorpusPart,
+} from "@/resources/datasheets/lib/load";
+
+const ALL = "all" as const;
+
+const CLASS_LABELS: Record<string, string> = {
+  logic: "Logic",
+  memory: "Memory",
+  interface: "Interface",
+  processor: "Processors",
+  programmable_logic: "Programmable logic",
+};
+
+const TIER_NOTE: Record<CorpusIndexRow["tier"], string> = {
+  unanimous: "Two or more vendors read this pinout the same way.",
+  single: "One datasheet. Nothing corroborates it.",
+  contested: "Most sheets agree; at least one does not.",
+  split: "The sheets disagree and none of them wins. Read the page.",
+};
+
+const TIER_CLASS: Record<CorpusIndexRow["tier"], string> = {
+  unanimous: "bg-retro-cyan/15 text-retro-cyan",
+  single: "bg-retro-navy text-gray-300",
+  contested: "bg-retro-amber/15 text-retro-amber-text",
+  split: "bg-retro-pink/15 text-retro-pink",
+};
+
+function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
+  const books = useMemo(() => new Map(index.databooks.map((b) => [b.id, b])), [index.databooks]);
+  const slug = part.key.toLowerCase();
+  const inCatalog = CATALOG_SLUGS.has(slug);
+
+  const bySize = useMemo(() => {
+    const groups = new Map<number, CorpusPart["footprints"]>();
+    for (const footprint of part.footprints) {
+      const list = groups.get(footprint.pinCount) ?? [];
+      list.push(footprint);
+      groups.set(footprint.pinCount, list);
+    }
+    return [...groups].sort((a, b) => a[0] - b[0]);
+  }, [part.footprints]);
+
+  return (
+    <div className="space-y-4">
+      <div className="card-retro p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="font-mono text-lg text-retro-cyan">{part.displayPart}</h2>
+            {part.canonDescription && <p className="text-sm text-gray-300 mt-0.5">{part.canonDescription}</p>}
+          </div>
+          <span className={`px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded ${TIER_CLASS[part.tier]}`}>
+            {part.tier}
+          </span>
+        </div>
+        <p className="text-xs text-gray-400 mt-2">{TIER_NOTE[part.tier]}</p>
+
+        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-gray-400">
+          <span>
+            Category <span className="text-gray-300">{part.category}</span>
+          </span>
+          {part.technology && (
+            <span>
+              Technology <span className="text-gray-300">{part.technology}</span>
+            </span>
+          )}
+          {part.supplyMinV !== undefined && (
+            <span>
+              Supply{" "}
+              <span className="text-gray-300">
+                {part.supplyMinV}–{part.supplyMaxV} V
+              </span>
+            </span>
+          )}
+          {part.speedNs !== undefined && (
+            <span>
+              Speed <span className="text-gray-300">{part.speedNs} ns</span>
+            </span>
+          )}
+          {part.memDepth !== undefined && (
+            <span>
+              Organisation{" "}
+              <span className="text-gray-300">
+                {part.memDepth}×{part.memWidthBits}
+              </span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2 mt-3">
+          {inCatalog && (
+            <Link
+              href={`/resources/components/${slug}`}
+              className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
+            >
+              Open in the component catalogue →
+            </Link>
+          )}
+          <Link
+            href={`/tools/substitute-finder?part=${encodeURIComponent(part.key)}`}
+            className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
+          >
+            What else fits this socket →
+          </Link>
+        </div>
+      </div>
+
+      {bySize.map(([pinCount, footprints]) => (
+        <section key={pinCount} className="card-retro p-4">
+          <h3 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">
+            DIP-{pinCount} <span className="text-gray-400">({footprints.length} reading{footprints.length === 1 ? "" : "s"})</span>
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="text-sm min-w-full">
+              <thead>
+                <tr className="text-[10px] uppercase tracking-wider text-gray-400">
+                  <th className="text-right py-1 pr-3 font-normal">Pin</th>
+                  {footprints.map((f, i) => (
+                    <th key={i} className="text-left py-1 pr-4 font-normal">
+                      <span className="font-mono text-gray-300">{f.part}</span>
+                      <span className="block text-gray-400">{f.vendor}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: pinCount }, (_, i) => {
+                  const names = footprints.map((f) => f.names[i] ?? "");
+                  const agree = names.every((n) => n === names[0]);
+                  return (
+                    <tr key={i} className="border-t border-retro-grid/30">
+                      <td className="text-right py-1 pr-3 text-gray-400">{i + 1}</td>
+                      {names.map((name, j) => (
+                        <td
+                          key={j}
+                          className={`py-1 pr-4 font-mono ${agree ? "text-gray-200" : "text-retro-amber-text"}`}
+                        >
+                          {name}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 max-w-40">
+            <DipPackageView
+              table={dipPinTableFromNames(pinCount, footprints[0].names)}
+              label={part.displayPart}
+              title={`${part.displayPart} DIP-${pinCount} pinout`}
+            />
+          </div>
+          <p className="mt-3 text-xs text-gray-400">
+            From: {[...new Set(footprints.map((f) => f.databook))].map((id) => citeDatabook(books.get(id), id)).join("; ")}
+          </p>
+        </section>
+      ))}
+
+      <section className="card-retro p-4">
+        <h3 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">Part numbers</h3>
+        <ul className="text-sm space-y-1">
+          {part.partNumbers.map((pn, i) => (
+            <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-mono text-gray-200">{pn.part}</span>
+              <span className="text-gray-300">{pn.vendorRaw || pn.vendor}</span>
+              {pn.vendorSource === "databook" && (
+                <span className="text-xs text-gray-400" title="The sheet named no vendor; this is the book's publisher">
+                  · from the book, not the sheet
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function Page() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const selectedKey = params.get("part");
+
+  const [index, setIndex] = useState<CorpusIndex | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Keyed by the part it belongs to, so switching parts shows nothing rather
+  // than the previous one - and without a synchronous setState in the effect.
+  const [loaded, setLoaded] = useState<{ key: string; part: CorpusPart } | null>(null);
+  const [query, setQuery] = useState("");
+  const [categoryClass, setCategoryClass] = useState<string>(ALL);
+
+  useEffect(() => {
+    let live = true;
+    loadIndex()
+      .then((loaded) => live && setIndex(loaded))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!index || !selectedKey) return;
+    const row = index.parts.find((p) => p.key === selectedKey);
+    if (!row) return;
+    let live = true;
+    loadShard(row.shard)
+      .then((shard) => {
+        const found = shard[selectedKey];
+        if (live && found) setLoaded({ key: selectedKey, part: found });
+      })
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [index, selectedKey]);
+
+  const part = loaded && loaded.key === selectedKey ? loaded.part : null;
+
+  const results = useMemo(
+    () =>
+      index
+        ? filterParts(index.parts, {
+            query,
+            categoryClass: categoryClass === ALL ? null : categoryClass,
+          })
+        : [],
+    [index, query, categoryClass],
+  );
+
+  return (
+    <PageLayout
+      title="Datasheets"
+      titleColor="cyan"
+      description="6,414 datasheets from 72 semiconductor databooks, read into a structured form"
+      backUrl="/resources"
+      backText="Back to Resources"
+    >
+      {error && (
+        <p className="card-retro p-4 mb-6 text-sm text-retro-pink">
+          The corpus index could not be loaded ({error}). Reload to try again.
+        </p>
+      )}
+
+      {selectedKey && part ? (
+        <>
+          <button
+            type="button"
+            onClick={() => router.push("/resources/datasheets")}
+            className="text-sm text-retro-cyan hover:text-retro-pink transition-colors mb-4"
+          >
+            ← Back to all parts
+          </button>
+          {index && <PartDetail part={part} index={index} />}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col lg:flex-row gap-3 mb-6">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search parts, descriptions, vendors..."
+              aria-label="Search the datasheet corpus"
+              className="flex-1 px-3 py-2 bg-retro-navy/50 border border-retro-grid/50 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:border-retro-cyan/60 focus:outline-none"
+            />
+            <SingleSelectDropdown
+              options={[
+                { value: ALL, label: "All kinds" },
+                ...Object.entries(CLASS_LABELS).map(([value, label]) => ({ value, label })),
+              ]}
+              value={categoryClass}
+              onChange={setCategoryClass}
+              ariaLabel="Filter by kind"
+            />
+          </div>
+
+          {index === null && !error && <p className="text-sm text-gray-400">Loading the corpus index…</p>}
+
+          {index && (
+            <>
+              <p className="text-xs text-gray-400 mb-4">
+                {results.length === index.parts.length
+                  ? `${index.parts.length} parts`
+                  : `${results.length} of ${index.parts.length} parts`}{" "}
+                · {index.databooks.length} databooks
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-10">
+                {results.map((row) => (
+                  <Link
+                    key={row.key}
+                    href={`/resources/datasheets?part=${encodeURIComponent(row.key)}`}
+                    className="card-retro p-3 hover:border-retro-cyan/60 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-retro-cyan truncate">{row.part}</span>
+                      <span className="text-[10px] text-gray-400 flex-shrink-0">
+                        {row.pins.map((p) => `DIP-${p}`).join(" ")}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-300 mt-1 line-clamp-2">{row.description}</p>
+                    <p className="text-[11px] text-gray-400 mt-1 truncate">{row.vendors.join(", ")}</p>
+                  </Link>
+                ))}
+              </div>
+
+              <section>
+                <h2 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">The databooks</h2>
+                <p className="text-xs text-gray-400 mb-3">
+                  Scanned vendor databooks. They are not reproduced here - this says which book documents a part,
+                  so you know what to look for.
+                </p>
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+                  {index.databooks.map((book) => (
+                    <li key={book.id} className="flex items-baseline justify-between gap-2 border-t border-retro-grid/30 py-1">
+                      <span className="text-gray-300 truncate">{citeDatabook(book, book.id)}</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{book.devices} parts</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          )}
+        </>
+      )}
+    </PageLayout>
+  );
+}

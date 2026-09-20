@@ -1,28 +1,21 @@
-import { Metadata } from "next";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { Page as DatasheetsView } from "@/resources/datasheets/views/Page";
 
 export const metadata: Metadata = {
   title: "Datasheets - RetroStack",
-  description: "Component datasheets for vintage ICs, CPUs, memory chips, and peripheral controllers.",
+  description:
+    "6,414 datasheets from 72 semiconductor databooks, read into a structured form: pinouts per vendor, part numbers, and which book documents which part.",
 };
 
 export default function DatasheetsPage() {
   return (
-    <PlaceholderPage
-      title="Datasheets"
-      description="A comprehensive library of component datasheets for vintage ICs including CPUs (Z80, 6502, 8080), memory chips, peripheral controllers, and support logic."
-      backLink="/resources"
-      backLabel="Back to Resources"
-      icon={
-        <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
-      }
-    />
+    <ErrorBoundary>
+      {/* useSearchParams needs a boundary under static export. */}
+      <Suspense fallback={null}>
+        <DatasheetsView />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

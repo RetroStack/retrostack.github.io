@@ -206,7 +206,12 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Vintage ICs with pinouts, datasheets and replacements",
         enabled: true,
       },
-      { label: "Datasheets", href: "/resources/datasheets", description: "Component datasheets", enabled: false },
+      {
+        label: "Datasheets",
+        href: "/resources/datasheets",
+        description: "Pinouts and part numbers read out of 72 scanned semiconductor databooks",
+        enabled: true,
+      },
       { label: "Documentation", href: "/resources/documentation", description: "Guides and manuals", enabled: false },
     ],
   },
