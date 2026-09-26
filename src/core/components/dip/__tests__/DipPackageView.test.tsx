@@ -66,3 +66,64 @@ describe("DipPackageView", () => {
     expect(container.querySelectorAll("g[data-pin]")).toHaveLength(14);
   });
 });
+
+describe("DipPackageView annotations", () => {
+  const widthOf = (container: HTMLElement) =>
+    Number(container.querySelector("svg")!.getAttribute("viewBox")!.split(" ")[2]);
+
+  it("draws nothing extra and keeps its width when no pin is annotated", () => {
+    const { container } = render(<DipPackageView table={dipPinTableFromNames(14, NAMES_14)} />);
+
+    expect(container.querySelectorAll("[data-mark]")).toHaveLength(0);
+    expect(widthOf(container)).toBe(232);
+  });
+
+  it("marks a pin that has to be tied off, and prints where to tie it", () => {
+    const { container } = render(
+      <DipPackageView
+        table={dipPinTableFromNames(14, NAMES_14)}
+        annotations={new Map([[3, { mark: "tie-gnd" as const, note: "▼ GND" }]])}
+      />,
+    );
+
+    expect(container.querySelector('g[data-pin="3"]')).toHaveAttribute("data-mark", "tie-gnd");
+    const texts = Array.from(container.querySelectorAll("text")).map((t) => t.textContent);
+    expect(texts).toContain("▼ GND");
+  });
+
+  it("marks a pin that has to be cut, and prints what the board carries there", () => {
+    const { container } = render(
+      <DipPackageView
+        table={dipPinTableFromNames(14, NAMES_14)}
+        annotations={new Map([[5, { mark: "cut" as const, note: "PGM" }]])}
+      />,
+    );
+
+    expect(container.querySelector('g[data-pin="5"]')).toHaveAttribute("data-mark", "cut");
+    expect(Array.from(container.querySelectorAll("text")).map((t) => t.textContent)).toContain("PGM");
+  });
+
+  it("rings a pin hanging outside the socket without widening the drawing", () => {
+    const { container } = render(
+      <DipPackageView
+        table={dipPinTableFromNames(14, NAMES_14)}
+        annotations={new Map([[1, { mark: "outside" as const }]])}
+      />,
+    );
+
+    expect(container.querySelector('g[data-pin="1"]')).toHaveAttribute("data-mark", "outside");
+    // A mark alone costs no width - only a note needs a column to print in.
+    expect(widthOf(container)).toBe(232);
+  });
+
+  it("widens the drawing only when a note needs a column", () => {
+    const { container } = render(
+      <DipPackageView
+        table={dipPinTableFromNames(14, NAMES_14)}
+        annotations={new Map([[5, { mark: "cut" as const, note: "PGM" }]])}
+      />,
+    );
+
+    expect(widthOf(container)).toBe(232 + 2 * 52);
+  });
+});
