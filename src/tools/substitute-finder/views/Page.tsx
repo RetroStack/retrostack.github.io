@@ -55,6 +55,7 @@ function catalogHref(key: string): string | null {
 function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
   const href = catalogHref(fit.candidate.key);
   const annotations = annotationsFor(fit);
+  const [mapOpen, setMapOpen] = useState(false);
   return (
     <article className="card-retro p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -151,20 +152,28 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
         </div>
       )}
 
-      <details className="mt-3">
+      {/*
+        Built on open, not on render. A DIP-28 map is ~120 SVG elements and a
+        result page carries up to 60 cards, so drawing them all up front cost
+        more DOM than the rest of the page put together - for maps nobody had
+        asked to see.
+      */}
+      <details className="mt-3" onToggle={(e) => setMapOpen(e.currentTarget.open)}>
         <summary className="text-[11px] text-gray-400 cursor-pointer hover:text-retro-cyan">
           {annotations.size > 0 ? "Pin map — what to cut and connect" : "Pin map"}
         </summary>
-        <div className="mt-2">
-          <DipPackageView
-            className="w-full max-w-md mx-auto"
-            table={dipPinTableFromNames(fit.candidate.pinCount, fit.candidate.names)}
-            label={fit.candidate.part}
-            annotations={annotations}
-            title={`${fit.candidate.part} in a ${socket.part} socket`}
-          />
-          <PinMapLegend annotations={annotations} />
-        </div>
+        {mapOpen && (
+          <div className="mt-2">
+            <DipPackageView
+              className="w-full max-w-md mx-auto"
+              table={dipPinTableFromNames(fit.candidate.pinCount, fit.candidate.names)}
+              label={fit.candidate.part}
+              annotations={annotations}
+              title={`${fit.candidate.part} in a ${socket.part} socket`}
+            />
+            <PinMapLegend annotations={annotations} />
+          </div>
+        )}
       </details>
     </article>
   );
