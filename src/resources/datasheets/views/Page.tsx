@@ -173,8 +173,9 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
               </tbody>
             </table>
           </div>
-          <div className="mt-3 max-w-40">
+          <div className="mt-3">
             <DipPackageView
+              className="w-full max-w-72 mx-auto"
               table={dipPinTableFromNames(pinCount, footprints[0].names)}
               label={part.displayPart}
               title={`${part.displayPart} DIP-${pinCount} pinout`}

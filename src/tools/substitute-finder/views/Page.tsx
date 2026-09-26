@@ -150,8 +150,9 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
 
       <details className="mt-3">
         <summary className="text-[11px] text-gray-400 cursor-pointer hover:text-retro-cyan">Pin map</summary>
-        <div className="mt-2 max-w-40">
+        <div className="mt-2">
           <DipPackageView
+            className="w-full max-w-md mx-auto"
             table={dipPinTableFromNames(fit.candidate.pinCount, fit.candidate.names)}
             label={fit.candidate.part}
             title={`${fit.candidate.part} DIP-${fit.candidate.pinCount} pinout`}
@@ -256,8 +257,9 @@ export function Page() {
               <h2 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">In the socket</h2>
               <p className="font-mono text-retro-cyan">{socket.part}</p>
               <p className="text-sm text-gray-300 mt-0.5">{socket.description}</p>
-              <div className="mt-3 max-w-40">
+              <div className="mt-3">
                 <DipPackageView
+                  className="w-full max-w-72 mx-auto"
                   table={dipPinTableFromNames(socket.pins, socket.names.split("|"))}
                   label={socket.part}
                   title={`${socket.part} DIP-${socket.pins} pinout`}
