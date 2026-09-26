@@ -143,10 +143,10 @@ export function DipPackageView({
           </g>
         )}
         {annotation && (annotation.mark === "tie-gnd" || annotation.mark === "tie-vcc") && (
-          <g stroke={MARK_COLOR[annotation.mark]} strokeWidth={1.25}>
-            <line x1={tipX} y1={y} x2={tipX + outward * 10} y2={y} />
-            <circle cx={tipX + outward * 10} cy={y} r={2} fill={MARK_COLOR[annotation.mark]} stroke="none" />
-          </g>
+          // A junction dot on the leg tip, and nothing beyond it: the signal
+          // name starts 4 units out, so a lead long enough to see would be
+          // drawn straight through it.
+          <circle cx={tipX} cy={y} r={2.5} fill={MARK_COLOR[annotation.mark]} />
         )}
         {annotation && annotation.mark === "outside" && (
           <circle cx={tipX + outward * 5} cy={y} r={3.5} fill="none" stroke={MARK_COLOR.outside} strokeWidth={1.25} />
