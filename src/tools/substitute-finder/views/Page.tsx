@@ -21,6 +21,8 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { findSubstitutes, type Fit, type FitOutcome } from "@/resources/catalog/lib/substitution/search";
 import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
+import { PinMapLegend } from "@/tools/substitute-finder/components/PinMapLegend";
+import { annotationsFor } from "@/tools/substitute-finder/lib/annotations";
 import {
   loadFootprints,
   searchRows,
@@ -52,6 +54,7 @@ function catalogHref(key: string): string | null {
 
 function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
   const href = catalogHref(fit.candidate.key);
+  const annotations = annotationsFor(fit);
   return (
     <article className="card-retro p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -149,14 +152,18 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
       )}
 
       <details className="mt-3">
-        <summary className="text-[11px] text-gray-400 cursor-pointer hover:text-retro-cyan">Pin map</summary>
+        <summary className="text-[11px] text-gray-400 cursor-pointer hover:text-retro-cyan">
+          {annotations.size > 0 ? "Pin map — what to cut and connect" : "Pin map"}
+        </summary>
         <div className="mt-2">
           <DipPackageView
             className="w-full max-w-md mx-auto"
             table={dipPinTableFromNames(fit.candidate.pinCount, fit.candidate.names)}
             label={fit.candidate.part}
-            title={`${fit.candidate.part} DIP-${fit.candidate.pinCount} pinout`}
+            annotations={annotations}
+            title={`${fit.candidate.part} in a ${socket.part} socket`}
           />
+          <PinMapLegend annotations={annotations} />
         </div>
       </details>
     </article>

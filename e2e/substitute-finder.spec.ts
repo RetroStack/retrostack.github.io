@@ -35,6 +35,22 @@ test.describe("Substitution Finder", () => {
     await expect(carried).toContainText(/Cut and rewire/i);
   });
 
+  test("marks the pins to cut and tie on the package", async ({ page }) => {
+    await page.goto("/tools/substitute-finder/");
+
+    const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
+    await search.fill("6116");
+    await page.getByRole("button", { name: /^6116\s/ }).first().click();
+
+    // The prose says what to do; the drawing has to say where.
+    const carried = page.locator("article", { hasText: "Tie off" }).first();
+    await expect(carried).toBeVisible({ timeout: 20000 });
+    await carried.getByRole("group").click();
+
+    await expect(carried.locator("[data-mark]").first()).toBeVisible();
+    await expect(carried.getByText(/tie this leg to ground/i)).toBeVisible();
+  });
+
   test("says where the answers come from", async ({ page }) => {
     await page.goto("/tools/substitute-finder/");
     const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
