@@ -27,10 +27,11 @@ test.describe("Substitution Finder", () => {
     await page.getByRole("button", { name: /^6116\s/ }).first().click();
     await expect(page.locator("article").first()).toBeVisible({ timeout: 20000 });
 
-    // A 32K SRAM in a 2K socket: two rows down, with the address lines the
-    // socket does not drive pulled low.
+    // A 32K SRAM in a 2K socket: the bigger part overhangs, so socket pin 1
+    // meets a part pin further down, with the address lines the socket does
+    // not drive pulled low.
     const carried = page.locator("article", { hasText: "Tie off" }).first();
-    await expect(carried).toContainText(/rows down/);
+    await expect(carried).toContainText(/socket pin 1 → part pin \d+/);
     await expect(carried).toContainText(/→\s*GND/);
     await expect(carried).toContainText(/Cut and rewire/i);
   });

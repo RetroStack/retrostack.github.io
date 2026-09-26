@@ -52,6 +52,22 @@ function catalogHref(key: string): string | null {
   return CATALOG_SLUGS.has(slug) ? `/resources/components/${slug}` : null;
 }
 
+/**
+ * Which pins meet when the part goes in, said in both directions.
+ *
+ * `Fit.offset` positions the *smaller* package inside the larger, and the
+ * candidate is never the smaller one - a part short of the socket spends the
+ * rework budget on uncovered pins and never ranks. So a bigger part overhangs
+ * the socket upward, and "sits N rows down" described the wrong package.
+ */
+function socketPinOne(socketPins: number, candidatePins: number, offset: number): number {
+  return candidatePins >= socketPins ? 1 : 1 + offset;
+}
+
+function partPinOne(socketPins: number, candidatePins: number, offset: number): number {
+  return candidatePins >= socketPins ? 1 + offset : 1;
+}
+
 function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
   const href = catalogHref(fit.candidate.key);
   const annotations = annotationsFor(fit);
@@ -85,9 +101,10 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
         </div>
         {fit.needsCarrier && (
           <div>
-            <dt className="inline">Sits </dt>
+            <dt className="inline">Lines up </dt>
             <dd className="inline text-gray-300">
-              {fit.offset} row{fit.offset === 1 ? "" : "s"} down
+              socket pin {socketPinOne(socket.pins, fit.candidate.pinCount, fit.offset)} → part pin{" "}
+              {partPinOne(socket.pins, fit.candidate.pinCount, fit.offset)}
             </dd>
           </div>
         )}
