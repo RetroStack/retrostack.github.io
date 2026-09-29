@@ -2,6 +2,7 @@
   "formatVersion": 1,
   "kind": "index",
   "projects": [
+    {"id":"trs80-model-i-a-e1","name":"TRS80_Model_I_A_E1","title":"TRS-80 Model I Rev A","revision":"E1A-A","source":{"kind":"git","repository":"RetroStack/TRS-80-Model-I-A-E1","commit":"6edea7cc2badf88ed66177750cbe9b253256a692","path":"KiCAD"},"stats":{"sheets":21,"schematicFiles":21,"parts":221,"nets":375,"buses":12,"footprints":221,"pads":1582,"tracks":8286,"vias":335,"zones":12}},
     {"id":"trs80-model-i-keyboard-alps","name":"TRS80_Model_I_Keyboard_ALPS_E1","title":"TRS-80 Model I Keyboard ALPS","revision":"E1B","source":{"kind":"git","repository":"RetroStack/TRS-80-Model-I-Keyboard-ALPS","commit":"7875a894dc3f9baab52a3cc655c8e9aa23c9a98a","path":"KiCAD"},"stats":{"sheets":1,"schematicFiles":1,"parts":75,"nets":55,"buses":0,"footprints":75,"pads":227,"tracks":1263,"vias":140,"zones":5}},
     {"id":"trs80-model-i-xrx-iii","name":"XRX_Mod","title":"XRX","revision":"III","source":{"kind":"git","repository":"RetroStack/TRS-80-Model-I-XRX-III","commit":"045b0b1082a302045ec2e49d1b22f7d794e4e243","path":"KiCAD"},"stats":{"sheets":1,"schematicFiles":1,"parts":11,"nets":22,"buses":0,"footprints":11,"pads":42,"tracks":75,"vias":0,"zones":0}}
   ]
