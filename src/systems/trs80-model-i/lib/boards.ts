@@ -31,9 +31,16 @@ export interface HostedBoard {
   id: string;
   title: string;
   revision?: string;
-  stats: { sheets: number; parts: number; nets: number; footprints?: number };
+  /** Its size, as the viewer's library puts it: "21 sheets · 230 parts · …". */
+  statsLine: string;
   /** Where the design comes from: the repository at the imported commit. */
   source: { label: string; href?: string };
+}
+
+/** A board on the page, with its hosted project. */
+export interface ListedBoard {
+  board: ModelIBoard;
+  project: HostedBoard;
 }
 
 /** Where the KiCad Viewer shows a hosted project. */

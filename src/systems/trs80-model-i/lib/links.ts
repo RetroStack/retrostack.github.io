@@ -124,12 +124,12 @@ export const PROJECT_LINK_GROUPS: readonly LinkGroup[] = [
     title: "ROMs and character generator",
     links: [
       { label: "System ROMs", url: repo("TRS-80-Model-I-System-ROMs"), description: "System ROM binaries and bundles, for use with the adapters below" },
-      { label: "2332 & 2364 ROM Adapter", url: repo("2332_2364-ROM_Adapter"), description: "Replaces the original system ROMs", note: LOW_PROFILE },
+      { label: "2332 & 2364 ROM Adapter", url: repo("2332_2364-ROM_Adapter"), description: "Replaces the original system ROMs", note: `${LOW_PROFILE}.` },
       {
         label: "Character Generator Adapter",
         url: repo("MCM776x_CharGen_Adapter"),
         description: "Replaces the original character generator chip",
-        note: `${LOW_PROFILE}, and chips sit right in front of this one`,
+        note: `${LOW_PROFILE}, and chips sit right in front of this one.`,
       },
       { label: "Character Generator ROMs", url: repo("Character_Generator_ROMs"), description: "Dumps of many character generators" },
       {
@@ -173,20 +173,20 @@ export const REFERENCE_REPOSITORY: ExternalLink = {
 };
 
 const REFERENCE_DOCUMENTS = {
-  "docs/revisions.md": ["Which machine are we talking about?", "The four US main boards, the two Japanese ones, and every wiring difference between them"],
-  "docs/video.md": ["The video system", "Seven bits stored and the eighth rebuilt, block graphics, the character generators and 32-column mode"],
-  "docs/keyboard.md": ["The keyboard", "The matrix, why a read is the OR of the selected rows, and the ROM scan timing that drops emulated keys"],
-  "docs/cassette.md": ["The cassette interface", "A two-bit DAC that rests at 0.46 V, an input flip-flop any port FF write clears, and the motor relay"],
-  "docs/floppy.md": ["The floppy disk system", "The FD1771, a motor one-shot that clears drive select, a synthesised READY, and two ways to add double density"],
-  "docs/rs232.md": ["The serial interface", "Four ports on E8–EB, two baud rates at once, and why Model I serial software polls"],
-  "docs/sources.md": ["Sources", "Every source, how much it can carry, and where each has been caught being wrong"],
+  "docs/revisions.md": ["Revisions", "The four US main boards, the two Japanese ones, and every wiring difference between them"],
+  "docs/video.md": ["Video", "Seven bits stored and the eighth rebuilt, block graphics, the character generators and 32-column mode"],
+  "docs/keyboard.md": ["Keyboard", "The matrix, why a read is the OR of the selected rows, and the ROM scan timing that drops emulated keys"],
+  "docs/cassette.md": ["Cassette", "A two-bit DAC that rests at 0.46 V, an input flip-flop any port FF write clears, and the motor relay"],
+  "docs/floppy.md": ["Floppy disk", "The FD1771, a motor one-shot that clears drive select, a synthesised READY, and two ways to add double density"],
+  "docs/rs232.md": ["Serial", "Four ports on E8–EB, two baud rates at once, and why Model I serial software polls"],
+  "docs/sources.md": ["The evidence", "Every source, how much it can carry, and where each has been caught being wrong"],
   "docs/schematics-model-1-rev-g.md": ["Rev G, sheet by sheet", "A reading of the Rev G main board's schematics"],
-  "docs/schematics-japanese-model-1.md": ["The Japanese board", "Two character generators, the port FF flip-flop that picks one, and PAL"],
-  "docs/schematics-model-1-ei-rev-d.md": ["Expansion Interface Rev D, sheet by sheet", "The 37Ex decode, the 40 Hz timer, the FD1771, the printer and the RAM banks"],
-  "docs/schematics-percom-doubler.md": ["The Percom Doubler", "Two controllers on one board, and the 37EC write that chooses between them"],
-  "docs/schematics-model-1-rs232.md": ["The RS-232-C card", "An HD6402 and a COM8116 on ports E8–EB"],
+  "docs/schematics-japanese-model-1.md": ["Japanese board, sheet by sheet", "Two character generators, the port FF flip-flop that picks one, and PAL"],
+  "docs/schematics-model-1-ei-rev-d.md": ["Expansion Interface, sheet by sheet", "The 37Ex decode, the 40 Hz timer, the FD1771, the printer and the RAM banks"],
+  "docs/schematics-percom-doubler.md": ["Percom Doubler", "Two controllers on one board, and the 37EC write that chooses between them"],
+  "docs/schematics-model-1-rs232.md": ["RS-232-C card", "An HD6402 and a COM8116 on ports E8–EB"],
   "netlists/README.md": ["Netlists", "All eleven boards as text: every component, pin and connection"],
-  "verify/README.md": ["The verification harness", "One assertion per claim, and mutation tests proving the assertions can fail"],
+  "verify/README.md": ["Verification harness", "One assertion per claim, and mutation tests proving the assertions can fail"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type ReferenceDocument = keyof typeof REFERENCE_DOCUMENTS;

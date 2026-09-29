@@ -20,44 +20,44 @@ export const AT_A_GLANCE: readonly Fact[] = [
   {
     label: "Released",
     value: "1977",
-    detail: "Revision A was the first board",
+    detail: "Revision A was the first board.",
     sources: [REV_A_BOARD],
   },
   {
     label: "Processor",
     value: "Zilog Z80 at 1.77408 MHz",
-    detail: "The 10.6445 MHz crystal divided by six",
+    detail: "The 10.6445 MHz crystal divided by six.",
     sources: [referenceDoc("docs/keyboard.md"), referenceDoc("docs/schematics-japanese-model-1.md")],
   },
   {
     label: "ROM",
     value: "12K Level II BASIC",
     detail:
-      "At 0000–2FFF. The first machines had Level I BASIC in two 2K ROMs; Level II came on a piggyback board, then moved into the main board's two ROM sockets",
+      "At 0000–2FFF. The first machines had Level I BASIC in two 2K ROMs; Level II came on a piggyback board, then moved into the main board's two ROM sockets.",
     sources: [referenceDoc("docs/sources.md"), referenceDoc("docs/revisions.md")],
   },
   {
     label: "RAM",
     value: "4K, 8K or 16K; 48K with the Expansion Interface",
-    detail: "Eight DRAMs on the main board, strapped for their size at Z71; the Expansion Interface adds 32K",
+    detail: "Eight DRAMs on the main board, strapped for their size at Z71; the Expansion Interface adds 32K.",
     sources: [referenceDoc("docs/revisions.md"), referenceDoc("docs/schematics-model-1-ei-rev-d.md")],
   },
   {
     label: "Text",
     value: "64 × 16 characters",
-    detail: "Or 32 × 16 with double-width characters. Each cell is 6 × 12 dots, holding a 5 × 8 glyph",
+    detail: "Or 32 × 16 with double-width characters. Each cell is 6 × 12 dots, holding a 5 × 8 glyph.",
     sources: [referenceDoc("docs/video.md")],
   },
   {
     label: "Graphics",
     value: "128 × 48 blocks",
-    detail: "Each character cell splits into 2 × 3 blocks",
+    detail: "Each character cell splits into 2 × 3 blocks.",
     sources: [referenceDoc("docs/video.md")],
   },
   {
     label: "Lower case",
     value: "None on the US boards",
-    detail: "Video RAM keeps seven bits and rebuilds bit 6 as NOR(D5, D7), so lower-case codes cannot be stored. The Japanese boards keep all eight",
+    detail: "Video RAM keeps seven bits and rebuilds bit 6 as NOR(D5, D7), so lower-case codes cannot be stored. The Japanese boards keep all eight.",
     sources: [referenceDoc("docs/video.md"), referenceDoc("docs/revisions.md")],
   },
 ];
@@ -101,7 +101,7 @@ export const SUBSYSTEMS: readonly Subsystem[] = [
     summary:
       "The RS-232-C card answers on ports E8–EB: modem status and control, a write-only baud rate port with separate receive and transmit rates, UART status and format, and data. Its interrupt cannot be told apart from the others, so Model I serial software polls.",
     sources: [referenceDoc("docs/rs232.md"), referenceDoc("docs/schematics-model-1-rs232.md")],
-    credit: "Read from Roger Murley / BYTESHiFT's Rev 2.1 rebuild of the 26-1145 card, which programs identically",
+    credit: "Read from Roger Murley / BYTESHiFT's Rev 2.1 rebuild of the 26-1145 card, which programs identically.",
   },
 ];
 

@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { COMPUTER_PAGES } from "@/systems/lib/systemPages";
 
 export const metadata: Metadata = {
   title: "Computers - RetroStack",
@@ -13,6 +14,7 @@ export default function ComputersPage() {
       description="Explore our vintage computer replicas including the TRS-80, Exidy Sorcerer, Apple I, and other classic systems from the golden age of personal computing."
       backLink="/systems"
       backLabel="Back to Systems"
+      subPages={COMPUTER_PAGES}
       icon={
         <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
