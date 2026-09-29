@@ -151,6 +151,9 @@ describe("proposeTypeId", () => {
   it("prefers the longer extension over the shorter one", () => {
     expect(proposeTypeId("intro.rsong.json", "/")).toBe("song");
     expect(proposeTypeId("circuit.wgl.json", "/")).toBe("schematic");
+    // A KiCad project is JSON too, but never a Logic Simulator schematic.
+    expect(proposeTypeId("TRS-80 Model I Rev G.kicad.json", "/")).toBe("kicad-project");
+    expect(proposeTypeId("board.kicad.json", "/Schematics")).toBe("kicad-project");
   });
 
   it("proposes the only claimant for an unambiguous extension, wherever it sits", () => {
@@ -176,6 +179,7 @@ describe("resolveExtension", () => {
     // meaningless "json".
     expect(resolveExtension("intro.rsong.json")).toBe("rsong.json");
     expect(resolveExtension("circuit.wgl.json")).toBe("wgl.json");
+    expect(resolveExtension("TRS-80 Model I Rev G.kicad.json")).toBe("kicad.json");
   });
 
   it("reads an ordinary extension", () => {
@@ -205,6 +209,10 @@ describe("openHrefFor", () => {
     expect(openHrefFor({ id: "a b&c", typeId: "song" })).toBe(
       "/tools/chiptune-studio/edit/?file=a%20b%26c",
     );
+  });
+
+  it("opens a KiCad project in the viewer's file route", () => {
+    expect(openHrefFor({ id: "abc", typeId: "kicad-project" })).toBe("/tools/schematics/view/?file=abc");
   });
 
   it("returns null for an unknown type, so the card offers no dead link", () => {

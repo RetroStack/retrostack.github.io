@@ -12,7 +12,7 @@
 "use client";
 
 import { FileIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
-import { ChipIcon, CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
+import { ChipIcon, CircuitBoardIcon, CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { CharacterRomGridIcon } from "@/core/components/icons/EditorIcons";
 import type { IconProps } from "@/core/components/icons/types";
@@ -28,6 +28,7 @@ const ICONS: Record<VfsFileTypeIcon, IconComponent> = {
   assembly: CodeIcon,
   gal: ChipIcon,
   schematic: MicrochipIcon,
+  pcb: CircuitBoardIcon,
   unknown: FileIcon,
 };
 
@@ -40,6 +41,7 @@ const COLORS: Record<VfsFileTypeIcon, string> = {
   assembly: "text-retro-cyan",
   gal: "text-retro-violet",
   schematic: "text-retro-amber",
+  pcb: "text-retro-cyan",
   unknown: "text-gray-500",
 };
 

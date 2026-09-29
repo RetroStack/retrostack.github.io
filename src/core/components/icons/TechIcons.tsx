@@ -62,3 +62,19 @@ export function CodeIcon({ className, size, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * Circuit board icon - a board with traces and pads, for PCB and KiCad projects
+ */
+export function CircuitBoardIcon({ className, size, ...props }: IconProps) {
+  return (
+    <svg className={getIconClass(size, className)} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth={1.5} />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.5 7.5h3l3.5 3.5v5.5M8.5 12v4.5M17 7.5v1" />
+      <circle cx="7.5" cy="7.5" r="1" strokeWidth={1.5} />
+      <circle cx="17" cy="10" r="1" strokeWidth={1.5} />
+      <circle cx="15" cy="17.5" r="1" strokeWidth={1.5} />
+      <circle cx="8.5" cy="17.5" r="1" strokeWidth={1.5} />
+    </svg>
+  );
+}

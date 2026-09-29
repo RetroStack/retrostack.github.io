@@ -37,6 +37,7 @@ export type VfsFileTypeIcon =
   | "assembly"
   | "gal"
   | "schematic"
+  | "pcb"
   | "unknown";
 
 /** One kind of file the app knows how to open. */
@@ -155,6 +156,19 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     openRoute: "/tools/logic",
     openParam: "file",
     icon: "schematic",
+  },
+  {
+    id: "kicad-project",
+    label: "KiCad Project",
+    pluralLabel: "KiCad Projects",
+    description: "A KiCad schematic and board, imported for the read-only KiCad Viewer.",
+    primaryExtension: "kicad.json",
+    extensions: ["kicad.json"],
+    encoding: "json",
+    defaultFolder: "/KiCad Projects",
+    openRoute: "/tools/schematics/view",
+    openParam: "file",
+    icon: "pcb",
   },
 ] as const;
 
