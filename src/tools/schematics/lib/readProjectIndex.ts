@@ -1,0 +1,12 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { BUNDLE_FORMAT_VERSION, checkBundleFile, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+
+/**
+ * The imported projects, read at build time from public/data/schematics/index.json.
+ * Node only: import it from route files and scripts, never from client code.
+ */
+export function readProjectIndex(file = path.join(process.cwd(), "public", "data", "schematics", "index.json")): ProjectIndexFile {
+  if (!existsSync(file)) return { formatVersion: BUNDLE_FORMAT_VERSION, kind: "index", projects: [] };
+  return checkBundleFile(JSON.parse(readFileSync(file, "utf8")), "index");
+}

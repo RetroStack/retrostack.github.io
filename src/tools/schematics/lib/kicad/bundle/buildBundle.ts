@@ -1,0 +1,174 @@
+import { checkAnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
+import { createAnchorResolver, findOrphans } from "@/tools/schematics/lib/annotations/resolveAnchors";
+import { stableJson } from "@/tools/schematics/lib/stableJson";
+import { parseBoard } from "@/tools/schematics/lib/kicad/board/parseBoard";
+import {
+  BOARD_PRECISION,
+  BUNDLE_FORMAT_VERSION,
+  crossRefToFile,
+  netlistToFile,
+  SCHEMATIC_PRECISION,
+  shareLibSymbols,
+  sheetSlug,
+  sheetToFile,
+  type BundleSource,
+  type ImportReportFile,
+  type ProjectFile,
+  type ProjectIndexEntry,
+  type ProjectIndexFile,
+  type SourceFile,
+} from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { expandTextVariables } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
+import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
+import { buildCrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
+import { parseKicadPro } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
+import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
+
+export interface BundleInput {
+  id: string;
+  /** The `.kicad_pro` file name without extension. */
+  name: string;
+  source: BundleSource;
+  /** Reads a file relative to the project folder; undefined when it does not exist. */
+  read(path: string): string | undefined;
+  /** KiCad's default drawing sheet, for projects that name none. */
+  defaultDrawingSheet: string;
+  /** Text of the project's annotations/index.json, whose anchors are checked against the new import. */
+  annotations?: string;
+}
+
+export interface ProjectBundle {
+  /** File contents by path below `generated/`. */
+  files: Map<string, string>;
+  entry: ProjectIndexEntry;
+  report: ImportReportFile;
+}
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Imports one KiCad project: the root schematic and every sheet it uses, the board,
+ * the drawing sheet, connectivity and the schematic/board cross-reference. Output is
+ * the bundle described in README.md next to this file; the same input always gives the same bytes.
+ */
+export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
+  const warnings: string[] = [];
+  const sources: SourceFile[] = [];
+  const skipped: Record<string, Record<string, number>> = {};
+  const record = async (path: string, text: string, kind: SourceFile["kind"], parsed?: { version?: number; generator?: string; skipped?: Record<string, number> }) => {
+    sources.push({ path, sha256: await sha256(text), kind, ...(parsed?.version !== undefined ? { version: parsed.version } : {}), ...(parsed?.generator ? { generator: parsed.generator } : {}) });
+    if (parsed?.skipped && Object.keys(parsed.skipped).length > 0) skipped[path] = parsed.skipped;
+  };
+
+  const proPath = `${input.name}.kicad_pro`;
+  const proText = input.read(proPath);
+  if (proText === undefined) throw new Error(`${proPath} not found`);
+  const settings = parseKicadPro(proText, input.name);
+  await record(proPath, proText, "project");
+
+  const rootFile = `${input.name}.kicad_sch`;
+  const files = new Map<string, SchematicFile>();
+  const queue = [rootFile];
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    if (files.has(path)) continue;
+    const text = input.read(path);
+    if (text === undefined) {
+      if (path === rootFile) throw new Error(`${rootFile} not found`);
+      continue;
+    }
+    const file = parseSchematic(text, path);
+    files.set(path, file);
+    await record(path, text, "schematic", file);
+    queue.push(...file.sheets.map((sheet) => sheet.file));
+  }
+  const root = files.get(rootFile)!;
+  const { instances, issues: hierarchy } = buildSheetHierarchy(files, rootFile);
+
+  const wksPath = settings.schematicDrawingSheetFile?.replace(/^\$\{KIPRJMOD\}\//, "");
+  const wksText = wksPath ? input.read(wksPath) : undefined;
+  if (wksPath && wksText === undefined) warnings.push(`Drawing sheet ${wksPath} not found; using KiCad's default`);
+  const drawingSheet = parseWks(wksText ?? input.defaultDrawingSheet);
+  if (wksPath && wksText !== undefined) await record(wksPath, wksText, "drawing-sheet", drawingSheet);
+
+  const boardPath = `${input.name}.kicad_pcb`;
+  const boardText = input.read(boardPath);
+  const board = boardText === undefined ? undefined : parseBoard(boardText);
+  if (boardText !== undefined && board) await record(boardPath, boardText, "board", board);
+  else warnings.push(`${boardPath} not found; the project has no board view`);
+
+  const legacyInstances = legacyInstanceMap(root);
+  const naming = { separator: settings.subpartIdSeparator, firstId: settings.subpartFirstId };
+  const expandText = (text: string) => expandTextVariables(text, (name) => settings.textVariables[name]);
+  const netlist = buildNetlist(buildConnectionGraph(files, instances, { naming, legacyInstances, expandText }), instances);
+
+  const refs = new Set<string>();
+  for (const instance of instances) {
+    for (const symbol of files.get(instance.file)?.symbols ?? []) {
+      const { reference } = resolveSymbolInstance(symbol, instance.path, legacyInstances);
+      if (symbol.onBoard && !reference.startsWith("#")) refs.add(reference);
+    }
+  }
+  const crossRef = board && buildCrossRef(netlist, board, refs);
+
+  const ordered = [...files.values()];
+  const { symbols, refs: libRefs } = shareLibSymbols(ordered);
+  const taken = new Set<string>();
+  const sheets = ordered.map((file) => {
+    const slug = sheetSlug(file.file, taken);
+    taken.add(slug);
+    return { file: file.file, slug };
+  });
+  const stats: Record<string, number> = {
+    sheets: instances.length,
+    schematicFiles: files.size,
+    parts: refs.size,
+    nets: netlist.nets.filter((net) => net.name && !net.members).length,
+    buses: netlist.nets.filter((net) => net.members).length,
+    ...(board && {
+      footprints: board.footprints.length,
+      pads: board.footprints.reduce((n, fp) => n + fp.pads.length, 0),
+      tracks: board.tracks.length,
+      vias: board.vias.length,
+      zones: board.zones.length,
+    }),
+  };
+  let annotations: ImportReportFile["annotations"];
+  if (input.annotations !== undefined) {
+    try {
+      const file = checkAnnotationsFile(JSON.parse(input.annotations));
+      annotations = { items: file.items.length, orphans: findOrphans(file, createAnchorResolver({ netlist, board, crossRef })) };
+    } catch (error) {
+      warnings.push(`annotations/index.json was not checked: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  const header = { formatVersion: BUNDLE_FORMAT_VERSION } as const;
+  const project: ProjectFile = { ...header, kind: "project", id: input.id, name: input.name, source: input.source, files: sources, settings, drawingSheet, sheets, instances, board: board && boardPath, stats };
+  const report: ImportReportFile = { ...header, kind: "import-report", warnings, skipped, hierarchy, crossref: crossRef?.issues ?? [], ...(annotations && { annotations }) };
+
+  const out = new Map<string, string>();
+  out.set("project.json", stableJson(project, SCHEMATIC_PRECISION));
+  out.set("lib-symbols.json", stableJson({ ...header, kind: "lib-symbols", symbols }, SCHEMATIC_PRECISION));
+  sheets.forEach(({ slug }, i) => out.set(`sheets/${slug}.json`, stableJson(sheetToFile(ordered[i]!, libRefs[i]!), SCHEMATIC_PRECISION)));
+  out.set("netlist.json", stableJson(netlistToFile(netlist), SCHEMATIC_PRECISION));
+  if (board) out.set("board.json", stableJson({ ...header, kind: "board", file: boardPath, ...board }, BOARD_PRECISION));
+  if (crossRef) out.set("crossref.json", stableJson(crossRefToFile(crossRef), SCHEMATIC_PRECISION));
+  out.set("import-report.json", stableJson(report, SCHEMATIC_PRECISION));
+
+  const entry: ProjectIndexEntry = { id: input.id, name: input.name, title: root.titleBlock.title, revision: root.titleBlock.rev, source: input.source, stats };
+  return { files: out, entry, report };
+}
+
+/** Adds or replaces a project in the index, keeping entries sorted by id. */
+export function upsertProjectIndex(index: ProjectIndexFile | undefined, entry: ProjectIndexEntry): ProjectIndexFile {
+  const projects = [...(index?.projects ?? []).filter((p) => p.id !== entry.id), entry].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { formatVersion: BUNDLE_FORMAT_VERSION, kind: "index", projects };
+}
