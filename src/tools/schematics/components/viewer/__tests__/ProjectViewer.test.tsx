@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 /** The mini fixture as a .kicad.json file keeps it: every bundle file's text by path. */
-async function miniReader(withBoard = false): Promise<ProjectReader> {
+async function buildMiniReader(withBoard: boolean): Promise<ProjectReader> {
   const bundle = await buildBundle({
     id: "mini",
     name: "mini",
@@ -45,6 +45,16 @@ async function miniReader(withBoard = false): Promise<ProjectReader> {
     defaultDrawingSheet: DEFAULT_DRAWING_SHEET,
   });
   return embeddedReader(Object.fromEntries(bundle.files));
+}
+
+// Building the bundle is the slow part, slower still under coverage, so each kind is built once.
+const readers = new Map<boolean, ProjectReader>();
+beforeAll(async () => {
+  for (const withBoard of [false, true]) readers.set(withBoard, await buildMiniReader(withBoard));
+}, 60_000);
+
+async function miniReader(withBoard = false): Promise<ProjectReader> {
+  return readers.get(withBoard)!;
 }
 
 describe("ProjectViewer", () => {
