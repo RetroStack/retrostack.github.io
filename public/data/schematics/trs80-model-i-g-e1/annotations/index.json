@@ -1,0 +1,125 @@
+{
+  "formatVersion": 1,
+  "kind": "annotations",
+  "items": [
+    {
+      "id": "z80-clock-input",
+      "kind": "note",
+      "title": "Z80 clock input",
+      "text": "The Z80 runs from the 10.6445 MHz master oscillator divided by 6, about 1.774 MHz. Z72E (74LS367) buffers the clock, and R64 (330 Ω) pulls it up for a faster rise time.",
+      "anchors": [
+        {
+          "ref": "Z40",
+          "pin": "6"
+        },
+        {
+          "ref": "R64",
+          "pin": "2"
+        }
+      ]
+    },
+    {
+      "id": "z80-clock",
+      "kind": "waveform",
+      "title": "Z80 clock at Z40 pin 6",
+      "text": "Simulated example, not a measurement. Z56 (74LS92) divides the 10.6445 MHz master clock by 6: 1.774 MHz with a 50 % duty cycle. Z72 (74LS367) buffers it and R64 (330 Ω) pulls the high level up to about 4.8 V, as the Z80's clock input needs more than a TTL high (at least VCC − 0.6 V). The pull-up gives the rising edge its slower tail.",
+      "capture": "captures/z80-clock.json",
+      "provenance": "synthetic",
+      "channels": [
+        {
+          "name": "C1",
+          "anchor": {
+            "ref": "Z40",
+            "pin": "6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "master-oscillator",
+      "kind": "waveform",
+      "title": "Master oscillator and ÷6 divider",
+      "text": "Simulated example, not a measurement. C1: the 10.6445 MHz crystal oscillator (Y1 with Z42, 74LS04) at its output inverter, Z42 pin 6. C2: output Q3 of Z56 (74LS92), which divides it by 6 for the Z80. The 74LS92 counts on falling edges, so Q3 changes a few tens of nanoseconds after every third falling edge of C1.",
+      "capture": "captures/master-oscillator.json",
+      "provenance": "synthetic",
+      "channels": [
+        {
+          "name": "C1",
+          "anchor": {
+            "ref": "Z42",
+            "pin": "6"
+          }
+        },
+        {
+          "name": "C2",
+          "anchor": {
+            "ref": "Z56",
+            "pin": "8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "z80-opcode-fetch",
+      "kind": "waveform",
+      "title": "Z80 opcode fetch",
+      "text": "Simulated example, not a measurement. Timed after Zilog's Z80 data sheet: an opcode fetch (M1 cycle) between two memory reads. /M1 is low for T1 and T2; /MREQ and /RD go low halfway through T1 and rise at the start of T3, when the Z80 reads the opcode. /MREQ then goes low once more in T3 and T4 for the DRAM refresh while /RD stays high. On this board the /MREQ net is named ~ZRAS.",
+      "capture": "captures/z80-opcode-fetch.json",
+      "provenance": "synthetic",
+      "channels": [
+        {
+          "name": "C1",
+          "anchor": {
+            "ref": "Z40",
+            "pin": "6"
+          }
+        },
+        {
+          "name": "C2",
+          "anchor": {
+            "ref": "Z40",
+            "pin": "27"
+          }
+        },
+        {
+          "name": "C3",
+          "anchor": {
+            "ref": "Z40",
+            "pin": "19"
+          }
+        },
+        {
+          "name": "C4",
+          "anchor": {
+            "ref": "Z40",
+            "pin": "21"
+          }
+        }
+      ]
+    },
+    {
+      "id": "video-sync",
+      "kind": "waveform",
+      "title": "Horizontal sync",
+      "text": "Simulated example, not a measurement. C2: HDRV from the video counter (Z50 pin 11), high for 288 of the 672 master clock periods of a line; the other 384 carry the 64 characters of 6 dots. C1: composite sync from Z5 pin 8. Its pulse starts after a delay set with R20 and lasts about 5 µs (C21 with R43). Lines repeat at 10.6445 MHz / 672 = 15.84 kHz.",
+      "capture": "captures/video-sync.json",
+      "provenance": "synthetic",
+      "channels": [
+        {
+          "name": "C1",
+          "anchor": {
+            "ref": "Z5",
+            "pin": "8"
+          }
+        },
+        {
+          "name": "C2",
+          "anchor": {
+            "ref": "Z50",
+            "pin": "11"
+          }
+        }
+      ]
+    }
+  ]
+}
