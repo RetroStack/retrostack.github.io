@@ -10,7 +10,7 @@ export function PrintReport({ loaded, title }: { loaded: LoadedProject; title: s
   if (reports.length === 0) return null;
   const { source } = loaded.project;
   return (
-    <section className="hidden bg-white p-4 text-black print:block">
+    <section className="hidden bg-white p-4 font-sans text-black print:block">
       <h1 className="text-base font-semibold">{title}</h1>
       <p className="mb-3 text-xs text-neutral-600">{source.kind === "git" ? `${source.repository} @ ${source.commit.slice(0, 12)} · ${source.path}` : source.name}</p>
       {reports.map(({ item, report }) => (

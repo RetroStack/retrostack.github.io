@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Group, Panel, Separator } from "react-resizable-panels";
+import { useStore } from "zustand";
+import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
+import { ToolLayout } from "@/layout/ToolLayout";
+import { BoardPane } from "@/tools/schematics/components/viewer/BoardPane";
+import { Inspector } from "@/tools/schematics/components/viewer/Inspector";
+import { PrintReport } from "@/tools/schematics/components/viewer/PrintReport";
+import { SchematicPane } from "@/tools/schematics/components/viewer/SchematicPane";
+import { SearchBox } from "@/tools/schematics/components/viewer/SearchBox";
+import { ViewerHeader } from "@/tools/schematics/components/viewer/ViewerHeader";
+import { useLoadedProject } from "@/tools/schematics/hooks/useLoadedProject";
+import { useUrlSync } from "@/tools/schematics/hooks/useUrlSync";
+import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
+import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
+import type { LoadedProject, ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { readLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
+import { createViewerStore, type PaneId } from "@/tools/schematics/lib/viewer/viewerStore";
+
+const PANE_LABELS: Record<PaneId, string> = { schematic: "Schematic", board: "PCB" };
+const TOGGLE =
+  "rounded border border-retro-grid px-2 py-0.5 text-xs text-text-secondary hover:text-text-primary aria-pressed:border-retro-cyan aria-pressed:bg-retro-cyan/15 aria-pressed:text-text-primary";
+const SEPARATOR = "bg-retro-grid/60 data-[separator=active]:bg-retro-cyan data-[separator=focus]:bg-retro-cyan/70 data-[separator=hover]:bg-retro-cyan/70";
+
+/** The name a project goes by: its root sheet's title, else the KiCad project name. */
+function projectTitle(loaded: LoadedProject): { title: string; revision?: string } {
+  const root = loaded.sheets.get(loaded.project.instances[0]!.file);
+  return { title: root?.titleBlock.title || loaded.project.name, revision: root?.titleBlock.rev || undefined };
+}
+
+interface ProjectViewerProps {
+  /** Where the project's files come from; keep it stable across renders. */
+  reader: ProjectReader;
+  /** What to call the project until it has loaded. */
+  name: string;
+  /** The query pair naming the project on routes whose path does not (see useUrlSync). */
+  identity?: string;
+}
+
+/** The viewer for one project: loads its bundle, then shows schematic, board and inspector. */
+export function ProjectViewer({ reader, name, identity }: ProjectViewerProps) {
+  const state = useLoadedProject(reader);
+  const title = state.status === "ready" ? projectTitle(state.project).title : name;
+  return (
+    <ToolLayout
+      title={title}
+      toolName="KiCad Viewer"
+      toolNameShort="KiCad"
+      printable
+      /* The viewer brings its own header row, so no toolbar takes the height `tool-canvas` reserves for one. */
+      className="!h-[calc(100dvh-var(--header-height))]"
+    >
+      {state.status === "ready" ? (
+        <ProjectView loaded={state.project} identity={identity} />
+      ) : (
+        <div className="flex h-full flex-col font-sans">
+          <ViewerHeader title={name} />
+          <p role={state.status === "error" ? "alert" : "status"} className={`m-auto px-4 text-sm ${state.status === "error" ? "text-status-error" : "text-text-muted"}`}>
+            {state.status === "error" ? state.message : "Loading project…"}
+          </p>
+        </div>
+      )}
+    </ToolLayout>
+  );
+}
+
+function ProjectView({ loaded, identity }: { loaded: LoadedProject; identity?: string }) {
+  const { project, board } = loaded;
+  // A link's view is read once, when the project opens; after that the address bar follows the view.
+  const [{ store, link }] = useState(() => {
+    const link: LinkContext = { instances: project.instances, netlist: loaded.netlist, crossRef: loaded.crossRef, board, devices: buildDeviceIndex(loaded) };
+    const { state, pin } = readLink(window.location.search, link);
+    const store = createViewerStore({ ...link, initial: state });
+    if (pin) store.getState().locate(pin);
+    return { store, link };
+  });
+  useUrlSync(store, link, identity);
+  const panes = useStore(store, (state) => state.panes);
+  const togglePane = useStore(store, (state) => state.togglePane);
+  const inspectorOpen = useStore(store, (state) => state.panels.inspector);
+  const togglePanel = useStore(store, (state) => state.togglePanel);
+  // Below lg the two views stack, as side by side neither would be wide enough to use.
+  const stacked = useIsSmallScreen();
+  const { title, revision } = projectTitle(loaded);
+  useEffect(() => {
+    document.title = `${title} - KiCad Viewer - RetroStack`;
+  }, [title]);
+  const available: PaneId[] = board ? ["schematic", "board"] : ["schematic"];
+  const paneMinSize = stacked ? 120 : 200;
+  return (
+    <ViewerStoreContext value={store}>
+      <div className="flex h-full flex-col font-sans print:hidden">
+        <ViewerHeader title={title} revision={revision}>
+          <SearchBox loaded={loaded} />
+          {available.map((pane) => (
+            <button key={pane} type="button" aria-pressed={panes[pane]} onClick={() => togglePane(pane)} className={TOGGLE}>
+              {PANE_LABELS[pane]}
+            </button>
+          ))}
+          <button type="button" aria-pressed={inspectorOpen} onClick={() => togglePanel("inspector")} className={TOGGLE}>
+            Inspector
+          </button>
+        </ViewerHeader>
+        <Group orientation="vertical" className="min-h-0 flex-1">
+          <Panel id="views" minSize={160}>
+            {/* Keyed by orientation: the layout of one direction means nothing in the other. */}
+            <Group key={stacked ? "stacked" : "side-by-side"} orientation={stacked ? "vertical" : "horizontal"} className="h-full">
+              {panes.schematic && (
+                <Panel key="schematic" id="schematic" minSize={paneMinSize}>
+                  <SchematicPane loaded={loaded} />
+                </Panel>
+              )}
+              {panes.schematic && panes.board && <Separator key="separator" className={`${stacked ? "h-1" : "w-1"} ${SEPARATOR}`} />}
+              {panes.board && (
+                <Panel key="board" id="board" minSize={paneMinSize}>
+                  <BoardPane loaded={loaded} />
+                </Panel>
+              )}
+            </Group>
+          </Panel>
+          {inspectorOpen && <Separator key="inspector-separator" className={`h-1 ${SEPARATOR}`} />}
+          {inspectorOpen && (
+            <Panel key="inspector" id="inspector" defaultSize="30%" minSize={100}>
+              <Inspector loaded={loaded} />
+            </Panel>
+          )}
+        </Group>
+      </div>
+      <PrintReport loaded={loaded} title={`${title}${revision ? ` · Rev ${revision}` : ""}`} />
+    </ViewerStoreContext>
+  );
+}

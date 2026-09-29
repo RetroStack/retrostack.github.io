@@ -33,7 +33,7 @@ jest.mock("@/tools/ide/lib/use-emulator-worker", () => ({
   useEmulatorWorker: () => ({}),
 }));
 
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
 
@@ -196,5 +196,39 @@ describe("the component catalog's dynamic route", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "not-a-part" }) });
 
     expect(metadata.title).toBe("Component - RetroStack");
+  });
+});
+
+describe("the KiCad Viewer's project route", () => {
+  const FILE = "src/app/tools/schematics/[projectId]/page.tsx";
+  type ProjectMetadata = (args: { params: Promise<{ projectId: string }> }) => Promise<Metadata>;
+  const index = (JSON.parse(readFileSync(path.join(root, "public/data/schematics/index.json"), "utf8")) as { projects: { id: string; stats: Record<string, number> }[] }).projects;
+
+  it("generates a page for every hosted project and refuses the rest", () => {
+    const route = load(FILE);
+    expect(route.dynamicParams).toBe(false);
+    const params = route.generateStaticParams!() as { projectId: string }[];
+    expect(params.map((entry) => entry.projectId).sort()).toEqual(index.map((project) => project.id).sort());
+    // The folder names the viewer's own routes use can never be project ids.
+    expect(params.map((entry) => entry.projectId)).not.toContain("view");
+    expect(params.map((entry) => entry.projectId)).not.toContain("import");
+  });
+
+  it("titles each project page after the project, distinctly", async () => {
+    const generateMetadata = load(FILE).generateMetadata as ProjectMetadata;
+    const pages = await Promise.all(index.map(async (project) => ({ project, metadata: await generateMetadata({ params: Promise.resolve({ projectId: project.id }) }) })));
+    for (const { project, metadata } of pages) {
+      expect(metadata.title).toMatch(/ - KiCad Viewer - RetroStack$/);
+      // A board is described as one; a keyboard matrix without a PCB would not be.
+      expect(metadata.description).toMatch(project.stats.footprints ? /schematic and PCB/ : /^The schematic of/);
+    }
+    const titles = pages.map(({ metadata }) => metadata.title);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it("falls back to a generic title for an id the index does not have", async () => {
+    const generateMetadata = load(FILE).generateMetadata as ProjectMetadata;
+    const metadata = await generateMetadata({ params: Promise.resolve({ projectId: "not-a-project" }) });
+    expect(metadata.title).toBe("KiCad Project - RetroStack");
   });
 });

@@ -192,7 +192,13 @@ export const NAV_ITEMS: NavItem[] = [
         enabled: true,
         group: "logic",
       },
-      { label: "PCB Viewer", href: "/tools/pcb-viewer", description: "PCB layout viewer", enabled: false, group: "logic" },
+      {
+        label: "KiCad Viewer",
+        href: "/tools/schematics",
+        description: "KiCad schematics and PCBs, cross-probed",
+        enabled: false,
+        group: "logic",
+      },
     ],
   },
   {
