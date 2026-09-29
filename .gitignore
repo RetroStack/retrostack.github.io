@@ -19,6 +19,9 @@
 # Importer reports: read once, regenerated on every run
 /reports/
 
+# Importer caches: pinned KiCad sources, font sources, example captures (scripts/schematics)
+/.cache/
+
 # playwright
 /playwright-report/
 /test-results/

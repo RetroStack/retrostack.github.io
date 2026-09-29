@@ -30,7 +30,7 @@ import nextTs from "eslint-config-next/typescript";
  * It does NOT see dynamic `import()`. The `no-restricted-syntax` rule below
  * covers that; both are needed.
  */
-const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic", "chiptune"];
+const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic", "chiptune", "schematics"];
 
 const CORE_MSG =
   "src/core/ must not import from src/tools/. Core is shared infrastructure; " +
@@ -100,6 +100,10 @@ const CHIPTUNE_AUDIO_MSG =
   "They must also stay deterministic: the same song has to render identically in playback and in export.";
 
 
+const SCHEMATICS_WORKER_MSG =
+  "src/tools/schematics/lib/kicad, lib/annotations, lib/scope and worker/ run in the import worker and in the " +
+  "Node importer (scripts/schematics) — keep them React- and DOM-free.";
+
 const NON_TOOL_MSG =
   "Page code outside src/tools/ must not import from src/tools/. " +
   "Promote the shared piece into src/core/ instead.";
@@ -116,10 +120,19 @@ const layering = [
     },
   },
   {
-    // Non-tool page code: the home page, dev showcases and the resources
-    // section. Without this block a new top-level folder escapes the
-    // layering rules entirely.
-    files: ["src/home/**/*.ts", "src/home/**/*.tsx", "src/dev/**/*.ts", "src/dev/**/*.tsx", "src/resources/**/*.ts", "src/resources/**/*.tsx"],
+    // Non-tool page code: the home page, dev showcases, the resources section
+    // and the system pages. Without this block a new top-level folder escapes
+    // the layering rules entirely.
+    files: [
+      "src/home/**/*.ts",
+      "src/home/**/*.tsx",
+      "src/dev/**/*.ts",
+      "src/dev/**/*.tsx",
+      "src/resources/**/*.ts",
+      "src/resources/**/*.tsx",
+      "src/systems/**/*.ts",
+      "src/systems/**/*.tsx",
+    ],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: NON_TOOL_MSG }] }],
       "no-restricted-syntax": [
@@ -160,6 +173,27 @@ const layering = [
     ],
     message: CHIPTUNE_AUDIO_MSG,
   }),
+  {
+    ...workerGuard({
+      tool: "schematics",
+      files: [
+        "src/tools/schematics/lib/kicad/**/*.ts",
+        "src/tools/schematics/lib/annotations/**/*.ts",
+        "src/tools/schematics/lib/scope/**/*.ts",
+        "src/tools/schematics/lib/stableJson.ts",
+        "src/tools/schematics/worker/**/*.ts",
+      ],
+      mainThreadGroups: [
+        "@/tools/schematics/components/**",
+        "@/tools/schematics/hooks/**",
+        "@/tools/schematics/views/**",
+        "@/app/**",
+      ],
+      message: SCHEMATICS_WORKER_MSG,
+    }),
+    // Suites may reach for the viewer to check what an import produces.
+    ignores: ["src/tools/schematics/**/__tests__/**"],
+  },
   {
     // Cross-directory imports go through `@/`; same-directory `./name` is fine.
     // `../` is the form that silently breaks when a folder moves, so it warns.
@@ -248,6 +282,8 @@ const eslintConfig = defineConfig([
     // carries its own throwaway scripts) and the staged Monaco bundle.
     "research/**",
     "public/monaco/**",
+    // Importer caches: pinned KiCad sources and font sources (gitignored).
+    ".cache/**",
   ]),
   ...layering,
 ]);
