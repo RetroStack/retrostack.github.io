@@ -12,6 +12,13 @@ for that behaviour, and kicad-cli produced the golden netlists the tests compare
 against. No KiCad source files are included in this repository. The colours of
 the "KiCad Default" themes are taken from KiCad's built-in theme values.
 
+## Hosted designs
+
+The bundles in `public/data/schematics/<id>/generated/` and the golden netlists
+in `test-fixtures/schematics/kicad/goldens/` are derived from the RetroStack
+repositories pinned in `scripts/schematics/projects.json`, which records each
+one's licence. All are MIT licensed, © RetroStack LLC (Marcel Erz).
+
 ## KiCad default drawing sheet
 
 `src/tools/schematics/lib/kicad/wks/defaultDrawingSheet.ts` holds the default

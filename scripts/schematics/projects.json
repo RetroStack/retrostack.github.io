@@ -1,0 +1,5 @@
+{
+  "projects": [
+    { "id": "trs80-model-i-xrx-iii", "repository": "RetroStack/TRS-80-Model-I-XRX-III", "commit": "045b0b1082a302045ec2e49d1b22f7d794e4e243", "folder": "KiCAD", "license": "MIT" }
+  ]
+}

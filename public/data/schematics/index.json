@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "kind": "index",
+  "projects": [
+    {"id":"trs80-model-i-xrx-iii","name":"XRX_Mod","title":"XRX","revision":"III","source":{"kind":"git","repository":"RetroStack/TRS-80-Model-I-XRX-III","commit":"045b0b1082a302045ec2e49d1b22f7d794e4e243","path":"KiCAD"},"stats":{"sheets":1,"schematicFiles":1,"parts":11,"nets":22,"buses":0,"footprints":11,"pads":42,"tracks":75,"vias":0,"zones":0}}
+  ]
+}
