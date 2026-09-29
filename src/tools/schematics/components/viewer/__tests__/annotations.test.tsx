@@ -1,0 +1,124 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { AnnotationCard } from "@/tools/schematics/components/viewer/AnnotationCard";
+import { CaptureView } from "@/tools/schematics/components/viewer/CaptureView";
+import { Inspector } from "@/tools/schematics/components/viewer/Inspector";
+import type { Annotation, WaveformAnnotation } from "@/tools/schematics/lib/annotations/annotationTypes";
+import { createAnchorResolver } from "@/tools/schematics/lib/annotations/resolveAnchors";
+import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
+import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
+import { loadProject } from "@/tools/schematics/lib/viewer/loadProject";
+import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMiniProject, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
+
+const REV_G_ANNOTATIONS = path.join(process.cwd(), "public/data/schematics/trs80-model-i-g-e1/annotations");
+const revG = (file: string): unknown => JSON.parse(readFileSync(path.join(REV_G_ANNOTATIONS, file), "utf8"));
+
+const NOTE: Annotation = { id: "clock", kind: "note", title: "Clock source", text: "Divided\nby six", date: "2026-09-26", anchors: [{ ref: "R11", pin: "1" }] };
+
+/** The mini project with an annotations folder served from memory. */
+async function loadWithAnnotations(items: Annotation[], files: Record<string, unknown> = {}) {
+  const bundle = await buildBundle({ id: "mini", name: "mini", source: { kind: "directory", name: "mini" }, read: readMini, defaultDrawingSheet: DEFAULT_DRAWING_SHEET });
+  return loadProject({
+    bundle: async (file) => JSON.parse(bundle.files.get(file)!) as unknown,
+    annotations: {
+      read: async (file) => (file === "index.json" ? { formatVersion: 1, kind: "annotations", items } : files[file]),
+      url: (file) => `/data/schematics/mini/annotations/${file}`,
+    },
+  });
+}
+
+describe("AnnotationCard", () => {
+  it("labels the kind, title and date, keeping the text's line breaks", () => {
+    render(<AnnotationCard annotation={NOTE} anchors={[{ anchor: NOTE.anchors[0]! }]} />);
+    expect(screen.getByText("Note")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Clock source" })).toBeInTheDocument();
+    expect(screen.getByText("2026-09-26")).toBeInTheDocument();
+    expect(screen.getByText(/Divided/)).toHaveClass("whitespace-pre-line");
+    expect(screen.queryByText("synthetic")).not.toBeInTheDocument();
+  });
+
+  it("marks made-up data as synthetic", () => {
+    const capture = { id: "c", kind: "waveform", title: "Clock", capture: "captures/c.json", provenance: "synthetic", channels: [] } satisfies Annotation;
+    render(<AnnotationCard annotation={capture} anchors={[]} />);
+    expect(screen.getByText("synthetic")).toBeInTheDocument();
+  });
+
+  it("selects an anchor's net when it is clicked, and cannot be clicked without a handler", () => {
+    const onAnchor = jest.fn();
+    const { rerender } = render(<AnnotationCard annotation={NOTE} anchors={[{ anchor: NOTE.anchors[0]!, channel: "C1" }]} onAnchor={onAnchor} />);
+    fireEvent.click(screen.getByRole("button", { name: "C1 → R11:1" }));
+    expect(onAnchor).toHaveBeenCalledWith({ ref: "R11", pin: "1" });
+    rerender(<AnnotationCard annotation={NOTE} anchors={[{ anchor: NOTE.anchors[0]! }]} />);
+    expect(screen.getByRole("button", { name: "R11:1" })).toBeDisabled();
+  });
+
+  it("shows a picture from the project's own files, and none when the project keeps none", () => {
+    const picture = { id: "p", kind: "image", title: "Scope screen", image: "images/p.png", provenance: "measured", anchors: [] } satisfies Annotation;
+    const { rerender } = render(<AnnotationCard annotation={picture} anchors={[]} imageUrl={(file) => `/data/schematics/x/annotations/${file}`} />);
+    expect(screen.getByRole("img", { name: "Scope screen" })).toHaveAttribute("src", "/data/schematics/x/annotations/images/p.png");
+    rerender(<AnnotationCard annotation={picture} anchors={[]} />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+});
+
+describe("CaptureView", () => {
+  const capture = (revG("index.json") as { items: Annotation[] }).items.find((item): item is WaveformAnnotation => item.id === "z80-clock")!;
+
+  it("draws a capture read through the project's reader, naming a probe the design lacks", async () => {
+    const loaded = await loadWithAnnotations([capture], { [capture.capture]: revG(capture.capture) });
+    renderInView(<CaptureView loaded={loaded} annotation={capture} resolve={createAnchorResolver(loaded)} />, storeFor(loaded));
+    expect(await screen.findByRole("img", { name: `Oscilloscope capture: ${capture.title}` })).toBeInTheDocument();
+    expect(screen.getByText(/Simulated example/)).toBeInTheDocument();
+    expect(screen.getByText(/is not in the design/)).toBeInTheDocument();
+  });
+
+  it("says so when the project keeps no captures", async () => {
+    const loaded = await loadMiniProject();
+    renderInView(<CaptureView loaded={loaded} annotation={capture} resolve={createAnchorResolver(loaded)} />, storeFor(loaded));
+    expect(await screen.findByText("This project keeps no captures")).toBeInTheDocument();
+  });
+});
+
+describe("Inspector", () => {
+  beforeAll(() => {
+    // jsdom has no layout, so it has no scrollIntoView either.
+    Element.prototype.scrollIntoView = jest.fn();
+  });
+
+  it("explains how to select while nothing is, and lists the project's notes", async () => {
+    const loaded = await loadWithAnnotations([NOTE]);
+    renderInView(<Inspector loaded={loaded} />, storeFor(loaded));
+    expect(screen.getByText(/Click a pin, wire, label, pad or track/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Notes and captures in this project" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Clock source" })).toBeInTheDocument();
+  });
+
+  it("lists the selection, and the notes on it beside the tables", async () => {
+    const loaded = await loadWithAnnotations([NOTE]);
+    const store = storeFor(loaded);
+    renderInView(<Inspector loaded={loaded} />, store);
+    const net = loaded.netlist.nets.find((candidate) => candidate.nodes.some((node) => node.ref === "R11" && node.pin === "1"))!;
+    act(() => store.getState().pickNet("schematic", net.id, "replace", "external"));
+    const inspector = screen.getByRole("region", { name: "Net inspector" });
+    expect(within(inspector).getByText("1 item selected")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Notes and captures")).getByRole("heading", { name: "Clock source" })).toBeInTheDocument();
+  });
+
+  it("copies the tables as tab-separated text, and prints them", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const print = jest.spyOn(window, "print").mockImplementation(() => undefined);
+    const loaded = await loadMiniProject();
+    const store = storeFor(loaded);
+    renderInView(<Inspector loaded={loaded} />, store);
+    act(() => store.getState().pickDevice("schematic", "R11", "replace", "external"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(writeText.mock.calls[0]![0]).toMatch(/^Net\tRef\tUnit\tPin\tPin name\tType\tSheet/);
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+    expect(print).toHaveBeenCalled();
+    print.mockRestore();
+  });
+});

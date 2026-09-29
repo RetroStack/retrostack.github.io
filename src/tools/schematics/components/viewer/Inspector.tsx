@@ -1,0 +1,69 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnnotationIndex, AttachedAnnotations } from "@/tools/schematics/components/viewer/AnnotationsPanel";
+import { SelectionSection } from "@/tools/schematics/components/viewer/SelectionSection";
+import { useAnnotations } from "@/tools/schematics/hooks/useAnnotations";
+import { itemKey, useSelectionReports } from "@/tools/schematics/hooks/useSelectionReports";
+import { useViewer } from "@/tools/schematics/hooks/useViewer";
+import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
+import { netReportTsv } from "@/tools/schematics/lib/viewer/netReport";
+
+const BUTTON = "rounded border border-retro-grid px-2 py-0.5 text-xs text-text-secondary hover:bg-retro-grid/30 hover:text-text-primary";
+
+/** Every pin of each selected net or device, with where each one lands on the board. */
+export function Inspector({ loaded }: { loaded: LoadedProject }) {
+  const { reports } = useSelectionReports(loaded);
+  const { resolve, attached } = useAnnotations(loaded);
+  const locate = useViewer((state) => state.locate);
+  const showSheet = useViewer((state) => state.showSheet);
+  const focus = useViewer((state) => state.focus);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const tables = useRef<HTMLDivElement>(null);
+  // Each pin shown brings its row into view; where several sections list it, the first.
+  useEffect(() => {
+    tables.current?.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [focus?.id]);
+  if (reports.length === 0) {
+    return (
+      <div className="h-full overflow-auto">
+        <p className="p-3 text-xs text-text-muted">
+          Click a pin, wire, label, pad or track to list every pin on its net, or a symbol or footprint for its device. Shift+click adds to the selection, Ctrl+click (Cmd+click on a Mac) toggles.
+        </p>
+        <AnnotationIndex loaded={loaded} resolve={resolve} />
+      </div>
+    );
+  }
+  const copy = () => {
+    navigator.clipboard.writeText(netReportTsv(loaded, reports.map(({ report }) => report))).then(
+      () => setCopyState("copied"),
+      () => setCopyState("failed"),
+    );
+    setTimeout(() => setCopyState("idle"), 2000);
+  };
+  return (
+    <section aria-label="Net inspector" className="flex h-full flex-col lg:flex-row">
+      <div ref={tables} className="min-w-0 flex-1 overflow-auto">
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-retro-grid/50 bg-retro-dark px-3 py-1 text-xs text-text-muted">
+          <span className="flex-1">{reports.length === 1 ? "1 item selected" : `${reports.length} items selected`}</span>
+          <button type="button" onClick={copy} title="Copy the tables as tab-separated text" className={BUTTON}>
+            {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
+          </button>
+          <button type="button" onClick={() => window.print()} className={BUTTON}>
+            Print
+          </button>
+        </div>
+        {reports.map(({ item, report }) => (
+          <div key={itemKey(item)} className="border-b border-retro-grid/50">
+            <SelectionSection loaded={loaded} item={item} report={report} onShowSheet={showSheet} onLocate={(row) => locate({ ref: row.ref, pin: row.pin, sheet: row.sheet, symbol: row.symbol })} marked={focus} />
+          </div>
+        ))}
+      </div>
+      {attached.length > 0 && (
+        <aside className="max-h-[50%] shrink-0 overflow-auto border-t border-retro-grid/50 lg:max-h-none lg:w-[26rem] lg:border-t-0 lg:border-l">
+          <AttachedAnnotations loaded={loaded} attached={attached} resolve={resolve} />
+        </aside>
+      )}
+    </section>
+  );
+}
