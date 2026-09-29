@@ -134,6 +134,10 @@ export interface LibraryCardBaseProps<T extends LibraryItemBase> extends Library
   renderFooterBadges: (item: T) => ReactNode;
   /** Callback when edit is clicked (for the Edit button in footer) */
   onEdit?: () => void;
+  /** Label of the footer's action button, for tools whose items open rather than edit (default "Edit") */
+  actionLabel?: string;
+  /** Whether the footer shows the created and modified dates; off where they mean nothing (default true) */
+  showDates?: boolean;
   /** Custom class name for the preview container */
   previewClassName?: string;
 }

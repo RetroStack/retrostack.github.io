@@ -39,6 +39,8 @@ export function LibraryCardBase<T extends LibraryItemBase>({
   renderHeaderExtra,
   renderFooterBadges,
   onEdit,
+  actionLabel = "Edit",
+  showDates = true,
   previewClassName = "bg-black/30",
 }: LibraryCardBaseProps<T>) {
   // Handle card click - only toggle selection in selection mode
@@ -114,20 +116,22 @@ export function LibraryCardBase<T extends LibraryItemBase>({
               }}
               className="px-2 py-1 text-xs bg-retro-amber/20 text-retro-amber rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)]"
             >
-              Edit
+              {actionLabel}
             </button>
           )}
         </div>
 
         {/* Dates */}
-        <div className="flex items-center justify-between text-gray-400">
-          <span title={`Created: ${formatDateWithTime(item.createdAt)}`}>
-            <span className="text-[8px] text-gray-600">Created:</span> {formatRelativeTime(item.createdAt)}
-          </span>
-          <span title={`Modified: ${formatDateWithTime(item.updatedAt)}`}>
-            <span className="text-[8px] text-gray-600">Modified:</span> {formatRelativeTime(item.updatedAt)}
-          </span>
-        </div>
+        {showDates && (
+          <div className="flex items-center justify-between text-gray-400">
+            <span title={`Created: ${formatDateWithTime(item.createdAt)}`}>
+              <span className="text-[8px] text-gray-600">Created:</span> {formatRelativeTime(item.createdAt)}
+            </span>
+            <span title={`Modified: ${formatDateWithTime(item.updatedAt)}`}>
+              <span className="text-[8px] text-gray-600">Modified:</span> {formatRelativeTime(item.updatedAt)}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

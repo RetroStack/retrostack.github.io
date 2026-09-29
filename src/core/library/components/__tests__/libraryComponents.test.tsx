@@ -225,6 +225,32 @@ describe("LibraryCardBase", () => {
     expect(onEdit).toHaveBeenCalled();
   });
 
+  it("names its action button after what the tool does with an item", () => {
+    const { onEdit } = mount({ actionLabel: "Open" });
+
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows when an item was created and modified", () => {
+    mount({ item: item({ createdAt: Date.now() - 3 * 86_400_000, updatedAt: Date.now() }) });
+
+    expect(screen.getByText("Created:")).toBeInTheDocument();
+    expect(screen.getByText("Modified:")).toBeInTheDocument();
+    expect(screen.getByText("Created:").parentElement).toHaveAttribute("title", expect.stringMatching(/^Created: /));
+  });
+
+  it("leaves the dates off where they mean nothing", () => {
+    mount({ showDates: false });
+
+    expect(screen.queryByText("Created:")).toBeNull();
+    expect(screen.queryByText("Modified:")).toBeNull();
+    // The badges and the action stay.
+    expect(screen.getByText("8×8")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
   it("hides the overflow menu when there is nothing in it", () => {
     render(
       <LibraryCardBase
