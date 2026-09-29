@@ -1,0 +1,188 @@
+# KiCad Viewer
+
+A read-only viewer for KiCad projects: the schematic, with all its hierarchical
+sheets, and the PCB side by side in KiCad's own style. Clicking a pin, wire,
+label, pad or track lights its whole net in both views, and the inspector lists
+every pin on the selection, to copy or print. Notes and oscilloscope captures
+attached to pins are shown where they were measured.
+
+The tool is a port of the standalone KiCad viewer, with its internal structure
+kept so the two can be diffed. The importer that builds the hosted projects
+lives in `scripts/schematics/`; its README covers importing, goldens, notes and
+captures.
+
+## Routes
+
+| Route | What it shows |
+| --- | --- |
+| `/tools/schematics/` | The library: every project file in this browser's files |
+| `/tools/schematics/<id>/` | A hosted project, one static page each |
+| `/tools/schematics/view/?file=<id>` | A project file opened from Files. A hosted one redirects to its own page |
+| `/tools/schematics/import/` | Import a project from a `.zip`, a folder or a `.kicad.json` |
+
+The ids `view` and `import` are reserved, so no hosted project can take them.
+
+## Project files
+
+A project is a `.kicad.json` file (type `kicad-project`) in `/KiCad Projects`,
+and comes in two kinds.
+
+**Hosted.** The file is a read-only link:
+`{ formatVersion: 1, kind: "kicad-project", bundle: { location: "hosted", projectId } }`.
+The library seeds one for every hosted project when it opens. A card's details
+come from `public/data/schematics/index.json`, never from the file.
+
+**Embedded.** An imported project carries its whole bundle,
+`bundle: { location: "embedded", entry, files }`, where `files` holds each
+bundle file's stable-JSON text by its path. The title, revision and counts are
+also stored as facets, so the library never reads the payload. Imported
+projects have no notes or captures, so an imported copy of a hosted board never
+shows the hosted board's notes.
+
+The code:
+- `lib/storage/projectDocument.ts` checks a file at the boundary and gives the
+  viewer a `ProjectReader` for it.
+- `lib/storage/projectFiles.ts` seeds the hosted links and saves imports.
+
+## Using the viewer
+
+**Views.** The schematic and the PCB sit side by side, with the inspector
+below. Below the `lg` breakpoint they stack.
+- Close a pane with its ✕ and bring it back from the header. The last open
+  pane cannot close.
+- Drag the separators to resize.
+- On the board, text too small to read at the current zoom appears as you zoom
+  in: pad numbers, net names, silkscreen and fab text.
+
+**Selecting.**
+- A click on a pin, wire, label, junction, pad, via, track or zone selects its
+  net.
+- A click on a bus selects all its member nets.
+- A click on a symbol body or footprint selects the part. A power symbol stands
+  for its net.
+- Shift+click adds to the selection, and Ctrl+click (Cmd+click on a Mac) adds or
+  removes.
+- A click on empty space clears the selection.
+
+**Cross-probing.** Whatever you select lights up in both views, and the other
+view follows.
+- The schematic switches to the sheet with the most pins of the net.
+- A click on a pin or pad goes further, as in KiCad: the other view shows that
+  very pin, and the schematic opens the pin's own sheet.
+- Each pane's bar has two icon toggles in its centre:
+  - **Follow** brings picks from the other view into view.
+  - **Zoom to fit** zooms to those picks, rather than only centring them.
+- Searches, links and notes always bring their selection into view.
+
+**Inspector.** Each selected net lists its pins:
+- the reference and unit, the pin and its name, the type, the sheet;
+- the board net, or why the pin has none.
+
+Click a row to show that pin. The row of the pin last shown is outlined and
+scrolled into view. A banner points out where the board and schematic disagree.
+**Copy** puts the list on the clipboard as tab-separated text, and **Print**
+prints a report of it.
+
+**Sheets and layers.**
+- **Sheets** sits right after the sheet path and opens the hierarchy navigator.
+  Double-click a sheet symbol to enter it.
+- **Layers** sits by the PCB pane's close button, on the side its list opens.
+- **View back** (the icon after "PCB · Front") flips the board, as pcbnew does.
+
+**Search.** Type a net name, a reference (`Z40`) or a pin (`Z40:6` or `Z40 6`).
+
+**Notes and captures.** Pins with something recorded on them carry a marker in
+both views: coloured like the scope channel for captures, white for notes.
+Select the net or part to read them.
+
+### Mouse and keyboard
+
+| Input | Action |
+| --- | --- |
+| Wheel | Zoom at the pointer; the picture sharpens once the wheel rests |
+| Zoom in and Zoom out buttons (lower right of each view) | Zoom in or out at the centre |
+| Drag | Pan |
+| Click, Shift+click, Ctrl/Cmd+click | Select, add, add or remove |
+| Double-click a sheet symbol | Enter the sheet |
+| Alt+Backspace | Leave the sheet (schematic focused) |
+| Home, or the Fit view button | Fit the view |
+| Esc | Clear the selection |
+
+### Links
+
+The address bar always holds the current view, and every part of it is
+optional. A project file's address keeps its `file=<id>` first.
+
+| Parameter | Meaning |
+| --- | --- |
+| `sheet=/CPU/` | Schematic sheet, by its path |
+| `select=net:/CPU/ZCLK` | Select a schematic net by name; repeat for several items |
+| `select=pcb:/D6` | Select a board net by name |
+| `select=ref:Z40` | Select a part |
+| `pin=Z40:6` | Show this pin, and select its net if nothing else is selected |
+| `side=back` | View the board from the back |
+| `hide=F.SilkS,B.SilkS` | Hidden board layers |
+| `panes=schematic` | Open panes (`schematic`, `board`) |
+| `panels=inspector,layers` | Open panels (`inspector`, `sheets`, `layers`) |
+| `follow=board` | Panes that follow the other view |
+| `fit=schematic` | Panes that zoom to fit what they follow |
+
+For example, `/tools/schematics/trs80-model-i-g-e1/?select=ref:Z40&pin=Z40:6&side=back`.
+Without `sheet`, a selection opens the sheet that shows it.
+
+## Importing in the browser
+
+The import page reads its input in `lib/import/readProjectFiles.ts`. It takes a
+zip (through fflate), a folder, or a `.kicad.json` saved from the viewer, and
+asks which project to import when there are several.
+
+It then builds the bundle in a Web Worker (`worker/`), using the same
+`prepareBundleInput` and `buildBundle` as the Node importer. So a browser import
+of a pinned folder equals the committed bundle, apart from `source`, and a test
+pins that. The build needs `crypto.subtle`, which only a secure context (https
+or localhost) has.
+
+The project is saved to `/KiCad Projects`. A clean import opens straight away.
+One the importer has notes on (warnings, skipped tokens, schematic and board
+disagreements) stops to show them first.
+
+## The code
+
+- **`lib/kicad/`** is the file model: S-expressions, the schematic and board
+  parsers, connectivity, the netlist, cross-referencing, and the bundle format
+  and builder (`lib/kicad/bundle/README.md` describes every file). It is React-
+  and DOM-free, which ESLint enforces, because the Node importer and the import
+  worker run it too.
+- **`lib/render/`** covers display lists, the camera, the Canvas2D renderer, the
+  schematic and board painters, the Newstroke stroke font and the drawing
+  sheet.
+- **`lib/viewer/`** covers loading a bundle through a `ProjectReader`,
+  selection, cross-probing, the viewer store, URL state, net search and hover
+  text.
+- **`lib/scope/` and `lib/annotations/`** hold captures and notes;
+  `lib/scope/README.md` explains recording captures.
+- **`lib/library/`, `lib/storage/` and `lib/import/`** hold the library,
+  project files and in-browser import.
+- **`components/`, `hooks/` and `views/`** are the UI, and **`worker/`** is the
+  import worker.
+
+## Conventions
+
+- **Literal colours.** The canvases draw in KiCad's "KiCad Default" colours.
+  Those colours, the layer swatches, the scope channel colours, the scope
+  screen and the print report's paper stay literal. The chrome takes the site's
+  design tokens.
+- **Printing.** `ToolLayout printable` and the print rules in `globals.css`
+  hide the site and the viewer, so only the print report prints, across as many
+  pages as it needs.
+- **Fonts.** The viewer sets `font-sans`, so its dense tables are not set in
+  the site's display font.
+
+## Tests
+
+`npx jest src/tools/schematics scripts/schematics` runs the unit tests,
+including the committed bundles against KiCad's own netlists.
+
+The golden connectivity suites re-read each project's KiCad files from
+`.cache/schematics/projects/`. Until `npm run schematics:fetch` has downloaded
+them, they skip and say so.
