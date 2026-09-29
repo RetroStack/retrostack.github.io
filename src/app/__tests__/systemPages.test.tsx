@@ -26,7 +26,7 @@ describe("the TRS-80 Model I route", () => {
       "href",
       "https://github.com/RetroStack/TRS-80-Model-I-G-E1/tree/4f668f433abf0a06fecc2df054064d2e61a5aa2a/KiCAD",
     );
-    expect(revG.getByRole("link", { name: /Open in the KiCad Viewer/ }).getAttribute("href")).toMatch(/^\/tools\/schematics\/trs80-model-i-g-e1\/?$/);
+    expect(revG.getByRole("link", { name: "Open in the KiCad Viewer: TRS-80 Model I Rev G" }).getAttribute("href")).toMatch(/^\/tools\/schematics\/trs80-model-i-g-e1\/?$/);
   });
 
   it("fails the build rather than publish a card for a board the viewer does not host", async () => {

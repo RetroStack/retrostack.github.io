@@ -120,6 +120,16 @@ const CONTRAST_TARGETS = [
   { path: "/tools/logic", text: "No selection" },
   { path: "/tools/assembly-converter", text: "Source" },
   { path: "/tools/disassembler", text: "No file loaded" },
+
+  /*
+   * The KiCad Viewer and the TRS-80 Model I page: two badges on translucent
+   * fills, and the muted labels of the viewer's header and the spec sheet. The
+   * library's cards arrive after the page, once its files are read.
+   */
+  { path: "/tools/schematics", text: "Built-in" },
+  { path: "/tools/schematics/trs80-model-i-g-e1", text: "← Projects" },
+  { path: "/systems/computers/trs80-model-i", text: "Preferred" },
+  { path: "/systems/computers/trs80-model-i", text: "Released" },
 ] as const;
 
 /** Runs in the page: the composited contrast ratio for the first exact match. */
@@ -217,6 +227,8 @@ test.describe("small text contrast", () => {
 
       for (const target of CONTRAST_TARGETS) {
         await gotoSettled(page, target.path);
+        // Content a page renders after it loads, such as library cards, gets a moment to arrive.
+        await page.getByText(target.text, { exact: true }).first().waitFor({ timeout: 10_000 }).catch(() => undefined);
         await setTheme(page, theme);
 
         const ratio = await page.evaluate(contrastOf, target.text);

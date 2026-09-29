@@ -58,7 +58,7 @@ describe("the TRS-80 Model I page", () => {
     expect(revG.getByText("Rev E1C")).toBeInTheDocument();
     expect(revG.getByText("21 sheets · 230 parts · 373 nets · 230 footprints")).toBeInTheDocument();
     expect(revG.getByRole("link", { name: /RetroStack\/TRS-80-Model-I-G-E1 @ 4f668f4/ })).toHaveAttribute("href", BOARDS[1]!.project.source.href);
-    expect(revG.getByRole("link", { name: /Open in the KiCad Viewer/ }).getAttribute("href")).toMatch(/^\/tools\/schematics\/trs80-model-i-g-e1\/?$/);
+    expect(revG.getByRole("link", { name: "Open in the KiCad Viewer: TRS-80 Model I Rev G" }).getAttribute("href")).toMatch(/^\/tools\/schematics\/trs80-model-i-g-e1\/?$/);
   });
 
   it("marks only the preferred builds", () => {

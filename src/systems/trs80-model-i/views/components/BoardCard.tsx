@@ -17,9 +17,13 @@ export function BoardCard({ board, project }: ListedBoard) {
         {project.source.href ? <ExternalAnchor href={project.source.href}>{project.source.label}</ExternalAnchor> : <span className="text-text-muted">{project.source.label}</span>}
       </p>
       <div className="mt-auto pt-4">
-        <Link href={viewerHref(project.id)} className="inline-block rounded bg-retro-cyan/15 px-3 py-1.5 text-sm text-retro-cyan transition-colors hover:bg-retro-cyan/25">
+        {/* Every card says the same, so the name adds which board; it starts with the visible words, so voice control finds it by them. */}
+        <Link
+          href={viewerHref(project.id)}
+          aria-label={`Open in the KiCad Viewer: ${project.title}`}
+          className="inline-block rounded bg-retro-cyan/15 px-3 py-1.5 text-sm text-retro-cyan transition-colors hover:bg-retro-cyan/25"
+        >
           Open in the KiCad Viewer
-          <span className="sr-only">: {project.title}</span>
         </Link>
       </div>
     </article>
