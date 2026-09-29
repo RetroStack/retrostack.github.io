@@ -39,6 +39,12 @@ interface ToolLayoutProps {
   toolName?: string;
   /** Shorter tool name for small screens (falls back to toolName if not provided) */
   toolNameShort?: string;
+  /**
+   * The tool prints a report of its own. When printing, the site header is left off
+   * and the viewport lock is released (see `.tool-printable` in globals.css), so the
+   * report runs over as many pages as it needs instead of being clipped to one.
+   */
+  printable?: boolean;
 }
 
 export function ToolLayout({
@@ -50,10 +56,12 @@ export function ToolLayout({
   className = "",
   toolName,
   toolNameShort,
+  printable = false,
 }: ToolLayoutProps) {
+  const header = <Header toolName={toolName} toolNameShort={toolNameShort} />;
   return (
-    <div className={`flex flex-col safe-top ${fullHeight ? "viewport-locked" : "min-h-screen"}`}>
-      <Header toolName={toolName} toolNameShort={toolNameShort} />
+    <div className={`flex flex-col safe-top ${fullHeight ? "viewport-locked" : "min-h-screen"} ${printable ? "tool-printable" : ""}`}>
+      {printable ? <div className="print:hidden">{header}</div> : header}
 
       {/* Toolbar */}
       {toolbar && toolbar.length > 0 && (

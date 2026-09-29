@@ -175,6 +175,20 @@ describe("ToolLayout", () => {
     expect(container.firstElementChild!.className).toMatch(/min-h-screen/);
   });
 
+  it("marks a tool that prints its own report, and keeps the site header off the paper", () => {
+    const { container, rerender } = render(<ToolLayout title="Tool">x</ToolLayout>);
+    expect(container.firstElementChild!.className).not.toMatch(/tool-printable/);
+    expect(screen.getByTestId("header").closest(".print\\:hidden")).toBeNull();
+
+    rerender(
+      <ToolLayout title="Tool" printable>
+        x
+      </ToolLayout>,
+    );
+    expect(container.firstElementChild!.className).toMatch(/tool-printable/);
+    expect(screen.getByTestId("header").closest(".print\\:hidden")).not.toBeNull();
+  });
+
   it("renders a toolbar when it is given one, and reserves header height when it is not", () => {
     const { container: without } = render(<ToolLayout title="Tool">x</ToolLayout>);
     expect(without.querySelector("main")!.className).toMatch(/mt-\[var\(--header-height\)\]/);

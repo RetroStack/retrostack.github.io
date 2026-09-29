@@ -955,6 +955,38 @@ body:has(.viewport-locked) {
   height: 100%;
 }
 
+/*
+ * A printable tool (ToolLayout printable) prints its own report. Everything above
+ * pins the page to the viewport, which would clip that report to one sheet, so on
+ * paper the lock is released and the page is white, as the report expects.
+ */
+@media print {
+  body:has(.tool-printable) {
+    position: static;
+    overflow: visible;
+    width: auto;
+    height: auto;
+    background: white;
+    color: black;
+  }
+
+  .tool-printable.viewport-locked {
+    position: static;
+    overflow: visible;
+    height: auto;
+  }
+
+  /*
+   * Important, because tools without a toolbar size their canvas with an !important
+   * height utility (`!h-[calc(100dvh-var(--header-height))]`, as Logic and the IDE do).
+   */
+  .tool-printable .tool-canvas {
+    height: auto !important;
+    overflow: visible;
+    margin-top: 0;
+  }
+}
+
 /* iOS Safari keyboard handling - use visual viewport */
 @supports (-webkit-touch-callout: none) {
   .viewport-locked {
