@@ -222,6 +222,8 @@ test.describe("small text contrast", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`clears 4.5:1 in the ${theme} theme`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "chromium", "colours do not vary by device");
+      // Fifteen pages, one after another; beside a full run's other workers each can take seconds.
+      test.setTimeout(180_000);
 
       const failures: string[] = [];
 
