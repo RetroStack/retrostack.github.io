@@ -1,0 +1,63 @@
+import type { VfsNode } from "@/core/vfs/lib/types";
+import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { projectItems } from "@/tools/schematics/lib/library/projectItems";
+import { importFacets } from "@/tools/schematics/lib/storage/projectFiles";
+
+const REV_G: ProjectIndexEntry = {
+  id: "trs80-model-i-g-e1",
+  name: "TRS80_Model_I_G_E1",
+  title: "TRS-80 Model I Rev G",
+  revision: "E1C",
+  source: { kind: "git", repository: "RetroStack/TRS-80-Model-I-G-E1", commit: "4f668f433abf0a06fecc2df054064d2e61a5aa2a", path: "KiCAD" },
+  stats: { sheets: 21, parts: 230, nets: 373, footprints: 230, pads: 1604 },
+};
+const INDEX: ProjectIndexFile = { formatVersion: 1, kind: "index", projects: [REV_G] };
+
+function node(overrides: Partial<VfsNode>): VfsNode {
+  return {
+    id: "n1", parentId: "p", kind: "file", name: "TRS-80 Model I Rev G.kicad.json", path: "/KiCad Projects/TRS-80 Model I Rev G.kicad.json",
+    ext: "kicad.json", typeId: "kicad-project", toolId: "schematics", size: 100, createdAt: 1, updatedAt: 2, readOnly: true, locked: false,
+    origin: "builtin", builtinKey: REV_G.id, builtinVersion: 1, isPinned: false, tags: [], facets: {},
+    ...overrides,
+  };
+}
+
+describe("projectItems", () => {
+  it("describes a built-in from the hosted index and opens it at its own address", () => {
+    const [item] = projectItems([node({})], INDEX);
+    expect(item).toMatchObject({
+      id: "n1", name: "TRS-80 Model I Rev G", origin: "built-in", isBuiltIn: true, projectId: REV_G.id, projectName: REV_G.name,
+      title: REV_G.title, revision: "E1C", source: REV_G.source, stats: REV_G.stats, hasBoard: true, href: "/tools/schematics/trs80-model-i-g-e1/",
+    });
+  });
+
+  it("describes an import from its facets and opens it by its file", () => {
+    const imported = node({ id: "a b", origin: "user", readOnly: false, builtinKey: "", name: "My board.kicad.json", facets: importFacets({ ...REV_G, id: "my-board", source: { kind: "directory", name: "board.zip" }, stats: { sheets: 1, parts: 5, nets: 9, footprints: 0 } }) });
+    const [item] = projectItems([imported], INDEX);
+    expect(item).toMatchObject({ name: "My board", origin: "imported", isBuiltIn: false, projectId: "my-board", source: { kind: "directory", name: "board.zip" }, hasBoard: false, href: "/tools/schematics/view/?file=a%20b" });
+    expect(item!.stats).toEqual({ sheets: 1, parts: 5, nets: 9, footprints: 0 });
+  });
+
+  it("lists a built-in project once, preferring the copy in the projects folder", () => {
+    const moved = node({ id: "old", path: "/Boards/TRS-80 Model I Rev G.kicad.json" });
+    const current = node({ id: "new" });
+    expect(projectItems([moved, current], INDEX).map((item) => item.id)).toEqual(["new"]);
+    expect(projectItems([current, moved], INDEX).map((item) => item.id)).toEqual(["new"]);
+    // Without a copy in the folder, the first one stands.
+    expect(projectItems([moved, node({ id: "other", path: "/Elsewhere/x.kicad.json" })], INDEX).map((item) => item.id)).toEqual(["old"]);
+  });
+
+  it("hides a built-in the hosted index no longer lists, once the index is known", () => {
+    const gone = node({ id: "gone", builtinKey: "retired-board" });
+    expect(projectItems([node({}), gone], INDEX).map((item) => item.id)).toEqual(["n1"]);
+    // Until then every built-in is listed, without details.
+    const unknown = projectItems([node({}), gone], undefined);
+    expect(unknown.map((item) => item.id)).toEqual(["n1", "gone"]);
+    expect(unknown[0]).toMatchObject({ projectId: REV_G.id, hasBoard: false });
+    expect(unknown[0]!.stats).toBeUndefined();
+  });
+
+  it("carries the user's pin", () => {
+    expect(projectItems([node({ isPinned: true })], INDEX)[0]!.isPinned).toBe(true);
+  });
+});
