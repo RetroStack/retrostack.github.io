@@ -70,13 +70,13 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Systems",
     href: "/systems",
-    enabled: false,
+    enabled: true,
     children: [
       {
         label: "Computers",
         href: "/systems/computers",
         description: "TRS-80, Sorcerer, Apple I, and more",
-        enabled: false,
+        enabled: true,
       },
       { label: "Game Consoles", href: "/systems/game-consoles", description: "Classic gaming systems", enabled: false },
       { label: "SDKs", href: "/systems/sdks", description: "System Development Kits", enabled: false },
@@ -196,7 +196,7 @@ export const NAV_ITEMS: NavItem[] = [
         label: "KiCad Viewer",
         href: "/tools/schematics",
         description: "KiCad schematics and PCBs, cross-probed",
-        enabled: false,
+        enabled: true,
         group: "logic",
       },
     ],
@@ -251,9 +251,9 @@ export const FEATURED_SYSTEMS: FeaturedSystem[] = [
     name: "TRS-80",
     category: "Computers",
     description: "The legendary Tandy/RadioShack computer that launched the home computing revolution.",
-    href: "/systems/computers",
+    href: "/systems/computers/trs80-model-i",
     icon: "80",
-    enabled: false,
+    enabled: true,
   },
   {
     name: "Apple I",

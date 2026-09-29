@@ -8,6 +8,16 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { Navigation } from "@/layout/menu/Navigation";
 import { NAV_ITEMS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
 
+/**
+ * Every real top-level section is live, so this file adds one that is not: the enabled flag is
+ * what keeps a half-built section out of the navigation, and it has to stay honoured.
+ */
+jest.mock("@/core/lib/constants", () => {
+  const actual = jest.requireActual<typeof import("@/core/lib/constants")>("@/core/lib/constants");
+  const unreleased = { label: "Unreleased", href: "/unreleased", enabled: false, children: [{ label: "Unreleased Page", href: "/unreleased/page", description: "Not yet", enabled: false }] };
+  return { ...actual, NAV_ITEMS: [...actual.NAV_ITEMS, unreleased] };
+});
+
 jest.mock("next/link", () => {
   const Link = ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -98,19 +108,21 @@ describe("Navigation dropdown grouping", () => {
 });
 
 /**
- * The Systems section is half-built: the parent, all five children and all
- * three `FEATURED_SYSTEMS` entries are `enabled: false`. Nothing was asserting
- * that the flag is honoured, so a nav that started rendering disabled entries
- * would leak the whole section to every visitor with no test to catch it.
+ * A half-built section stays `enabled: false` until it goes live, as Systems did, and Systems
+ * still carries four disabled categories. A nav that started rendering disabled entries would
+ * leak them to every visitor, so the flag is pinned both ways.
  */
 describe("the enabled flag", () => {
-  it("renders no disabled top-level section", () => {
+  it("renders every enabled top-level section and no disabled one", () => {
     render(<Navigation />);
 
     const disabled = NAV_ITEMS.filter((item) => !item.enabled);
-    expect(disabled.length).toBeGreaterThan(0);
+    expect(disabled.map((item) => item.label)).toEqual(["Unreleased"]);
     for (const item of disabled) {
       expect(screen.queryByText(item.label)).not.toBeInTheDocument();
+    }
+    for (const item of NAV_ITEMS.filter((entry) => entry.enabled)) {
+      expect(screen.getAllByText(item.label).length).toBeGreaterThan(0);
     }
   });
 

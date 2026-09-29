@@ -21,6 +21,16 @@ import { ThemeButton } from "@/layout/menu/ThemeButton";
 import { useInstallPrompt, type BeforeInstallPromptEvent } from "@/layout/menu/hooks/useInstallPrompt";
 import { NAV_ITEMS } from "@/core/lib/constants";
 
+/**
+ * Every real top-level section is live, so this file adds one that is not: the enabled flag is
+ * what keeps a half-built section out of the menu, and it has to stay honoured.
+ */
+jest.mock("@/core/lib/constants", () => {
+  const actual = jest.requireActual<typeof import("@/core/lib/constants")>("@/core/lib/constants");
+  const unreleased = { label: "Unreleased", href: "/unreleased", enabled: false, children: [{ label: "Unreleased Page", href: "/unreleased/page", description: "Not yet", enabled: false }] };
+  return { ...actual, NAV_ITEMS: [...actual.NAV_ITEMS, unreleased] };
+});
+
 jest.mock("next/link", () => {
   const Link = ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -302,10 +312,9 @@ describe("MobileMenu", () => {
     render(<MobileMenu isOpen onClose={jest.fn()} />);
 
     const disabled = NAV_ITEMS.filter((item) => !item.enabled);
-    expect(disabled.length).toBeGreaterThan(0);
+    expect(disabled.map((item) => item.label)).toEqual(["Unreleased"]);
     for (const item of disabled) {
-      // The Systems section is a half-built area; a nav that renders disabled
-      // entries leaks it to every visitor.
+      // A half-built section; a menu that renders disabled entries leaks it to every visitor.
       expect(screen.queryByText(item.label)).toBeNull();
     }
     for (const item of NAV_ITEMS.filter((entry) => entry.enabled)) {

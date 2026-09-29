@@ -15,17 +15,23 @@ test.describe('Home Page', () => {
     await expect(page.getByText(/Vintage Computing, Modern Tools/i)).toBeVisible();
 
     // Tools leads; the Systems CTA is gated on its section being enabled,
-    // which it is not yet (see NAV_ITEMS).
+    // which it is (see NAV_ITEMS).
     await expect(page.getByRole('link', { name: /Try Our Tools/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Explore Systems/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Explore Systems/i })).toBeVisible();
   });
 
-  test('tools preview and community sections are visible', async ({ page }) => {
-    // The home page leads with the tools preview and closes with the
-    // community call to action; the systems preview is gated off together
-    // with the Systems nav section (see NAV_ITEMS).
+  test('systems and tools previews and community sections are visible', async ({ page }) => {
+    // The systems preview is gated together with the Systems nav section
+    // (see NAV_ITEMS), and shows the featured systems that are enabled.
+    await expect(page.getByRole('heading', { name: /Featured Systems/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Development Tools/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Join the Community/i })).toBeVisible();
+  });
+
+  test('the featured TRS-80 opens its system page', async ({ page }) => {
+    await page.getByRole('link', { name: /TRS-80/ }).first().click();
+    await expect(page).toHaveURL(/\/systems\/computers\/trs80-model-i\/?$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'TRS-80 Model I' })).toBeVisible();
   });
 
   test('Try Our Tools CTA navigates to tools page', async ({ page }) => {
@@ -45,13 +51,12 @@ test.describe('Navigation', () => {
 
     await gotoSettled(page, '/');
 
-    // Enabled sections only: Systems is enabled: false in NAV_ITEMS and
-    // must not render at all.
+    // Enabled sections only; every one of them is enabled in NAV_ITEMS.
     const nav = page.locator('header').locator('nav');
     await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(nav.getByText('Systems')).toBeVisible();
     await expect(nav.getByText('Tools')).toBeVisible();
     await expect(nav.getByText('Resources')).toBeVisible();
-    await expect(nav.getByText('Systems')).toHaveCount(0);
   });
 
   test('desktop dropdown menus show on hover', async ({ page, isMobile }) => {
@@ -71,12 +76,24 @@ test.describe('Navigation', () => {
     // Logic Simulator.
     await expect(page.locator('header').getByRole('link', { name: /^Logic Simulator/i })).toBeVisible();
 
-    // The grouped panel is two columns wide and hangs off the right edge. This
-    // pins the last group on-screen: the flat panel used to run past the
-    // bottom of the viewport with no way to scroll to it.
-    const audio = page.locator('header').getByText('Audio', { exact: true });
+    // The grouped panel is two columns wide, hangs off the right edge, and
+    // scrolls when it is taller than the window. This pins every entry inside
+    // the panel's width and the last group within reach: the flat panel once
+    // ran past the bottom of the viewport with no way to scroll to it, and a
+    // height-limited column layout once pushed its overflow into columns past
+    // its right edge, where nothing could reach them.
+    const toggle = page.locator('header').getByRole('button', { name: /Tools menu/i });
+    const panel = page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`);
+    const bounds = (await panel.boundingBox())!;
+    for (const link of await panel.getByRole('link').all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+    }
+    const audio = panel.getByText('Audio', { exact: true });
+    await audio.scrollIntoViewIfNeeded();
     await expect(audio).toBeInViewport();
-    await expect(page.locator('header').getByRole('link', { name: /^Chiptune Studio/i })).toBeInViewport();
+    await expect(panel.getByRole('link', { name: /^Chiptune Studio/i })).toBeInViewport();
   });
 
   test('navigation from dropdown to subpage works', async ({ page, isMobile }) => {
@@ -136,12 +153,22 @@ test.describe('Systems Page', () => {
   });
 
   test('page displays heading and description', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /Systems/i })).toBeVisible();
+    // The footer lists the Systems section under a heading of its own now.
+    await expect(page.getByRole('heading', { level: 1, name: /Systems/i })).toBeVisible();
     await expect(page.getByText(/vintage computer systems/i)).toBeVisible();
   });
 
-  test('coming soon badge is displayed', async ({ page }) => {
-    await expect(page.getByText(/Coming Soon/i)).toBeVisible();
+  test('lists Computers instead of a coming-soon badge', async ({ page }) => {
+    const main = page.locator('main');
+    await expect(main.getByRole('link', { name: /Computers/ })).toHaveAttribute('href', /\/systems\/computers\/?$/);
+    await expect(main.getByText(/Coming Soon/i)).toHaveCount(0);
+  });
+
+  test('Computers leads on to the TRS-80 Model I', async ({ page }) => {
+    await page.locator('main').getByRole('link', { name: /Computers/ }).click();
+    await expect(page).toHaveURL(/\/systems\/computers\/?$/);
+    await page.locator('main').getByRole('link', { name: /TRS-80 Model I/ }).click();
+    await expect(page).toHaveURL(/\/systems\/computers\/trs80-model-i\/?$/);
   });
 
   test('back to home link works', async ({ page }) => {

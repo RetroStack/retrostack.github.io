@@ -88,36 +88,41 @@ export function Navigation() {
                 <div
                   className={`glass rounded-md py-3 shadow-lg shadow-retro-purple/20 ${
                     groups
-                      ? "w-[min(38rem,calc(100vw-2rem))] columns-2 gap-2 max-h-[calc(100vh-var(--header-height)-1rem)] overflow-y-auto"
+                      ? "w-[min(38rem,calc(100vw-2rem))] max-h-[calc(100vh-var(--header-height)-1rem)] overflow-y-auto"
                       : "min-w-[220px] xl:min-w-[260px] py-2"
                   }`}
                 >
-                  {/* Spacing between groups is a bottom margin, never a top one:
-                      a top margin on the first group of the second column is
-                      trimmed at the column break, which left the two columns
-                      starting at different heights. */}
-                  {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
-                    <div key={section.group ?? "all"} className="break-inside-avoid mb-4 last:mb-0">
-                      {section.group && (
-                        // The violet *text* token, which the light theme darkens;
-                        // cyan is the link colour in this panel and unreadable on
-                        // the near-white glass light mode paints.
-                        <div className="mx-4 mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet-text">
-                          {TOOL_GROUP_LABELS[section.group]}
-                        </div>
-                      )}
-                      {section.items.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          className="block px-4 py-3 rounded-sm hover:bg-retro-violet/20 transition-colors duration-200 touch-target"
-                        >
-                          <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
-                          <span className="block text-xs text-gray-400 mt-1">{child.description}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
+                  {/* The columns sit inside the scroller, not on it: a height-limited
+                      multi-column box grows sideways, adding columns past its right
+                      edge where nothing can reach them, instead of scrolling. */}
+                  <div className={groups ? "columns-2 gap-2" : undefined}>
+                    {/* Spacing between groups is a bottom margin, never a top one:
+                        a top margin on the first group of the second column is
+                        trimmed at the column break, which left the two columns
+                        starting at different heights. */}
+                    {(groups ?? [{ group: null, items: enabledChildren }]).map((section) => (
+                      <div key={section.group ?? "all"} className="break-inside-avoid mb-4 last:mb-0">
+                        {section.group && (
+                          // The violet *text* token, which the light theme darkens;
+                          // cyan is the link colour in this panel and unreadable on
+                          // the near-white glass light mode paints.
+                          <div className="mx-4 mb-1 pb-1 border-b border-retro-violet/30 font-ui text-xs font-semibold uppercase tracking-widest text-retro-violet-text">
+                            {TOOL_GROUP_LABELS[section.group]}
+                          </div>
+                        )}
+                        {section.items.map((child) => (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            className="block px-4 py-3 rounded-sm hover:bg-retro-violet/20 transition-colors duration-200 touch-target"
+                          >
+                            <span className="block font-ui text-sm text-retro-cyan">{child.label}</span>
+                            <span className="block text-xs text-gray-400 mt-1">{child.description}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

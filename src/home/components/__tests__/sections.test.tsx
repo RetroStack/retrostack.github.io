@@ -98,15 +98,32 @@ describe("GridBackground", () => {
 });
 
 describe("SystemsPreview", () => {
-  it("renders nothing at all while the whole section is disabled", () => {
-    // Every `FEATURED_SYSTEMS` entry is `enabled: false` today, because the
-    // Systems area is half-built. An empty heading over an empty grid would
-    // advertise it anyway.
-    expect(FEATURED_SYSTEMS.some((system) => system.enabled)).toBe(false);
+  it("shows a card per enabled system, linking to its page, and none for a disabled one", () => {
+    render(<SystemsPreview />);
 
-    const { container } = render(<SystemsPreview />);
+    const enabled = FEATURED_SYSTEMS.filter((system) => system.enabled);
+    expect(enabled.length).toBeGreaterThan(0);
+    for (const system of enabled) {
+      expect(screen.getByRole("link", { name: new RegExp(system.name) })).toHaveAttribute("href", system.href);
+    }
+    for (const system of FEATURED_SYSTEMS.filter((entry) => !entry.enabled)) {
+      expect(screen.queryByText(system.name)).not.toBeInTheDocument();
+    }
+  });
 
-    expect(container).toBeEmptyDOMElement();
+  it("renders nothing at all while no system is enabled", async () => {
+    // An empty heading over an empty grid would advertise a section with nothing in it.
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/core/lib/constants", () => {
+        const actual = jest.requireActual<typeof import("@/core/lib/constants")>("@/core/lib/constants");
+        return { ...actual, FEATURED_SYSTEMS: actual.FEATURED_SYSTEMS.map((system) => ({ ...system, enabled: false })) };
+      });
+      const { SystemsPreview: WithNoneEnabled } = await import("../SystemsPreview");
+
+      const { container } = render(<WithNoneEnabled />);
+
+      expect(container).toBeEmptyDOMElement();
+    });
   });
 });
 
