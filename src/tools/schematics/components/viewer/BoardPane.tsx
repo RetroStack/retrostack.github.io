@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
+import { FlipHorizontalIcon } from "@/core/components/icons/TransformIcons";
 import { inflateBounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import type { Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer";
 import { CanvasView } from "@/tools/schematics/components/viewer/CanvasView";
 import { FollowToggles } from "@/tools/schematics/components/viewer/FollowToggles";
 import { LayerPanel } from "@/tools/schematics/components/viewer/LayerPanel";
 import { PaneFrame } from "@/tools/schematics/components/viewer/PaneFrame";
+import { PaneToggle } from "@/tools/schematics/components/viewer/PaneToggle";
 import { useViewer } from "@/tools/schematics/hooks/useViewer";
 import { describeBoardHit } from "@/tools/schematics/lib/viewer/hoverText";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
@@ -69,19 +71,19 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
     return move && pad && { id: focus.id, bounds: pad, zoom: move.zoom };
   }, [focus, followSelection, zoomToFit, pad]);
   if (!scene || !loaded.board) return null;
-  const tools = (
-    <>
-      <FollowToggles pane="board" />
-      <button type="button" onClick={flipBoard} title="View the board from the other side, as pcbnew's Flip Board View" className={TOOL}>
-        {side === "front" ? "View back" : "View front"}
-      </button>
-      <button type="button" aria-pressed={showLayers} onClick={() => togglePanel("layers")} className={TOOL}>
-        Layers
-      </button>
-    </>
+  // Beside the side it names; the layer list opens on the right, so its toggle sits by Close.
+  const viewBack = (
+    <PaneToggle label="View back" tooltip="View the board from the back, as pcbnew's Flip Board View" pressed={side === "back"} onToggle={flipBoard}>
+      <FlipHorizontalIcon size="sm" aria-hidden="true" />
+    </PaneToggle>
+  );
+  const layersToggle = (
+    <button type="button" aria-pressed={showLayers} onClick={() => togglePanel("layers")} className={TOOL}>
+      Layers
+    </button>
   );
   return (
-    <PaneFrame pane="board" title={`PCB · ${side === "front" ? "Front" : "Back"}`} tools={tools}>
+    <PaneFrame pane="board" title={`PCB · ${side === "front" ? "Front" : "Back"}`} leading={viewBack} center={<FollowToggles pane="board" />} trailing={layersToggle}>
       <div className="flex h-full">
         <div className="relative min-w-0 flex-1">
           <CanvasView

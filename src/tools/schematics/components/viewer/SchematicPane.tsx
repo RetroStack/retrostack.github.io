@@ -90,16 +90,14 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
     const bounds = move && scene.hits.locate((hit) => hit.kind === "pin" && hit.key === key);
     return bounds && { id: focus.id, bounds, zoom: move.zoom };
   }, [focus, followSelection, zoomToFit, scene, instance.path]);
-  const tools = (
-    <>
-      <FollowToggles pane="schematic" />
-      <button type="button" aria-pressed={showTree} onClick={() => togglePanel("sheets")} className="rounded px-1.5 text-text-muted hover:bg-retro-grid/30 hover:text-text-primary aria-pressed:text-text-primary">
-        Sheets
-      </button>
-    </>
+  // The sheet tree opens on the left, so its toggle follows the sheet path.
+  const sheetsToggle = (
+    <button type="button" aria-pressed={showTree} onClick={() => togglePanel("sheets")} className="rounded px-1.5 text-text-muted hover:bg-retro-grid/30 hover:text-text-primary aria-pressed:text-text-primary">
+      Sheets
+    </button>
   );
   return (
-    <PaneFrame pane="schematic" title={<SheetBreadcrumb instances={instances} />} tools={tools}>
+    <PaneFrame pane="schematic" title={<SheetBreadcrumb instances={instances} />} leading={sheetsToggle} center={<FollowToggles pane="schematic" />}>
       <div className="flex h-full">
         {showTree && (
           <div className="w-44 shrink-0 border-r border-retro-grid/50 bg-retro-navy">
