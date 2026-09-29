@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
-import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
+import { useIsSmallScreen, useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { BoardPane } from "@/tools/schematics/components/viewer/BoardPane";
 import { Inspector } from "@/tools/schematics/components/viewer/Inspector";
@@ -92,12 +92,14 @@ function ProjectView({ loaded, identity }: { loaded: LoadedProject; identity?: s
   const togglePanel = useStore(store, (state) => state.togglePanel);
   // Below lg the two views stack, as side by side neither would be wide enough to use.
   const stacked = useIsSmallScreen();
+  const touch = useIsTouchScreen();
   const { title, revision } = projectTitle(loaded);
   useEffect(() => {
     document.title = `${title} - KiCad Viewer - RetroStack`;
   }, [title]);
   const available: PaneId[] = board ? ["schematic", "board"] : ["schematic"];
-  const paneMinSize = stacked ? 120 : 200;
+  // Side by side, a pane stays as wide as its bar needs, and a touch screen's 44 px toggles need more than a mouse's 28 px ones.
+  const paneMinSize = stacked ? 120 : touch ? 260 : 200;
   return (
     <ViewerStoreContext value={store}>
       <div className="flex h-full flex-col font-sans print:hidden">
