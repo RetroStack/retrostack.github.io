@@ -73,3 +73,13 @@ export function projectItems(nodes: readonly VfsNode[], index: ProjectIndexFile 
   for (const [key, node] of builtIns) items.push(itemFor(node, hosted.get(key)));
   return items;
 }
+
+/** "1 part", "230 parts". */
+export const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+/** The size of a project as the card shows it; footprints only for a project with a board. */
+export function projectStatsLine(item: Pick<ProjectListItem, "stats" | "hasBoard">): string | undefined {
+  if (!item.stats) return undefined;
+  const { sheets = 0, parts = 0, nets = 0, footprints = 0 } = item.stats;
+  return [countOf(sheets, "sheet"), countOf(parts, "part"), countOf(nets, "net"), ...(item.hasBoard ? [countOf(footprints, "footprint")] : [])].join(" · ");
+}

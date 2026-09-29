@@ -1,6 +1,6 @@
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
-import { projectItems } from "@/tools/schematics/lib/library/projectItems";
+import { projectItems, projectStatsLine } from "@/tools/schematics/lib/library/projectItems";
 import { importFacets } from "@/tools/schematics/lib/storage/projectFiles";
 
 const REV_G: ProjectIndexEntry = {
@@ -59,5 +59,17 @@ describe("projectItems", () => {
 
   it("carries the user's pin", () => {
     expect(projectItems([node({ isPinned: true })], INDEX)[0]!.isPinned).toBe(true);
+  });
+});
+
+describe("projectStatsLine", () => {
+  it("counts sheets, parts, nets and, with a board, footprints, in the singular where it is one", () => {
+    expect(projectStatsLine({ stats: { sheets: 21, parts: 230, nets: 373, footprints: 230 }, hasBoard: true })).toBe("21 sheets · 230 parts · 373 nets · 230 footprints");
+    expect(projectStatsLine({ stats: { sheets: 1, parts: 1, nets: 1, footprints: 1 }, hasBoard: true })).toBe("1 sheet · 1 part · 1 net · 1 footprint");
+    expect(projectStatsLine({ stats: { sheets: 2, parts: 5, nets: 9, footprints: 0 }, hasBoard: false })).toBe("2 sheets · 5 parts · 9 nets");
+  });
+
+  it("says nothing while the counts are unknown", () => {
+    expect(projectStatsLine({ stats: undefined, hasBoard: false })).toBeUndefined();
   });
 });
