@@ -47,6 +47,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@monaco-editor/react": "^4.7.0",
     "fflate": "^0.8.3",
+    "flatbush": "^4.6.2",
     "flexlayout-react": "^0.8.19",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",

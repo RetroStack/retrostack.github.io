@@ -20,6 +20,9 @@ module.exports = {
     // satisfy through the package's exports map; point straight at the file and let the
     // transform below turn it into CommonJS.
     "^flexlayout-react$": "<rootDir>/node_modules/flexlayout-react/dist/index.js",
+    // flatbush's exports map offers only its ESM index; its UMD build (flatqueue
+    // inlined) loads under CommonJS as it is, so no transform is needed.
+    "^flatbush$": "<rootDir>/node_modules/flatbush/flatbush.js",
   },
   // Everything under node_modules is left untransformed except the ESM-only package above.
   transformIgnorePatterns: ["/node_modules/(?!flexlayout-react/)"],
