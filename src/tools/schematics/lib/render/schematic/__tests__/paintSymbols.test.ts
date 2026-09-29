@@ -1,0 +1,97 @@
+/** @jest-environment node */
+import { pointsBounds } from "@/tools/schematics/lib/kicad/common/geometry";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
+import type { DisplayList } from "@/tools/schematics/lib/render/core/displayList";
+import { hierLabelShape } from "@/tools/schematics/lib/render/schematic/paintLabels";
+import { paintSchematicPage } from "@/tools/schematics/lib/render/schematic/paintSchematicPage";
+import { schematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
+
+const font = `(effects (font (size 1.27 1.27)))`;
+const SHEET = parseSchematic(
+  `(kicad_sch (version 20231120) (generator "eeschema") (uuid "root") (paper "A4")
+  (lib_symbols
+    (symbol "T:G" (pin_names (offset 0.254)) (in_bom yes) (on_board yes)
+      (property "Reference" "U" (at 0 0 0) ${font})
+      (symbol "G_0_1" (rectangle (start -2.54 2.54) (end 2.54 -2.54) (stroke (width 0.254) (type default)) (fill (type background))))
+      (symbol "G_1_1" (pin input inverted (at -5.08 0 0) (length 2.54) (name "A" ${font}) (number "1" ${font})))
+      (symbol "G_2_1" (pin output line (at 5.08 0 180) (length 2.54) (name "Y" ${font}) (number "2" ${font})))))
+  (symbol (lib_id "T:G") (at 100 50 0) (unit 2) (in_bom yes) (on_board yes) (dnp no) (uuid "s2")
+    (property "Reference" "U7" (at 100 45 0) ${font})
+    (property "Value" "G" (at 100 55 0) ${font})
+    (pin "2" (uuid "p2"))
+    (instances (project "p" (path "/root" (reference "U7") (unit 2)))))
+  (symbol (lib_id "T:G") (at 100 80 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "s1")
+    (property "Reference" "U7" (at 100 75 0) ${font})
+    (property "Value" "G" (at 100 85 0) ${font})
+    (pin "1" (uuid "p1"))
+    (instances (project "p" (path "/root" (reference "U7") (unit 1)))))
+  (sheet (at 150 20) (size 20 10) (stroke (width 0.1524) (type solid)) (fill (color 255 255 194 1)) (uuid "sh1")
+    (property "Sheetname" "CPU" (at 150 19.3 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheetfile" "cpu.kicad_sch" (at 150 30.6 0) (effects (font (size 1.27 1.27)) (justify left top)))
+    (pin "CLK" input (at 150 25 180) (effects (font (size 1.27 1.27)) (justify left)) (uuid "sp1"))))`,
+  "t.kicad_sch",
+);
+
+const page = () =>
+  paintSchematicPage(SHEET, { style: schematicStyle(), sheetPath: "/root", netOf: (key) => (key === "p:s2/2" ? 9 : -1) });
+const layerPoints = (list: DisplayList, layer: string): Vec2[] =>
+  (list.layers.get(layer) ?? []).flatMap((b) => b.shapes.flatMap((s) => (s.kind === "polyline" ? s.points : [])));
+
+describe("paintSchematicPage symbols", () => {
+  const { list, hits } = page();
+
+  it("draws only the placed unit's pins and makes them pickable with their net", () => {
+    expect(hits.pick([103.8, 50], 0.1)?.data).toEqual({ kind: "pin", key: "p:s2/2", net: 9 });
+    expect(hits.pick([98.5, 48], 0.1)?.data.kind).toBe("symbol");
+  });
+
+  it("puts inside pin names past the root and numbers above the pin line", () => {
+    const names = pointsBounds(layerPoints(list, "pin_name").filter(([, y]) => y < 60))!;
+    // Output pin at (105.08, 50) pointing left; body edge at 102.54, name offset 0.254.
+    expect(names.maxX).toBeLessThan(102.54 - 0.254);
+    expect(names.minY).toBeLessThan(50);
+    expect(names.maxY).toBeGreaterThan(50);
+    const numbers = pointsBounds(layerPoints(list, "pin_number").filter(([, y]) => y < 60))!;
+    expect(numbers.maxY).toBeLessThan(50 - 0.1016);
+    expect((numbers.minX + numbers.maxX) / 2).toBeCloseTo(103.81, 1);
+  });
+
+  it("draws the inversion bubble of an inverted pin with the pin symbol size", () => {
+    const circles = (list.layers.get("device") ?? []).flatMap((b) => b.shapes.filter((s) => s.kind === "circle"));
+    expect(circles).toEqual([{ kind: "circle", center: [97.46 - 0.635, 80], radius: 0.635 }].map((c) => ({ ...c, center: expect.anything() })));
+    const bubble = circles[0]!;
+    expect(bubble.kind === "circle" && bubble.center[0]).toBeCloseTo(97.46 - 0.635, 9);
+  });
+
+  it("adds the unit letter to references of multi-unit symbols", () => {
+    const refs = (list.layers.get("reference") ?? []).flatMap((b) => b.shapes);
+    // "U7B" and "U7A" have three glyphs each, more strokes than a bare "U7" would give.
+    expect(refs.length).toBeGreaterThan(4);
+  });
+});
+
+describe("paintSchematicPage sheets", () => {
+  const { list, hits } = page();
+
+  it("draws sheet pins with the opposite hierarchical flag, pointing into the sheet, in the sheet-label colour", () => {
+    const batches = list.layers.get("sheet_label") ?? [];
+    expect(new Set(batches.map((b) => b.role))).toEqual(new Set(["sheet_label"]));
+    const outline = batches.flatMap((b) => b.shapes).find((s) => s.kind === "polyline" && s.points.length === 6)!;
+    expect(outline.kind === "polyline" && outline.points).toEqual(hierLabelShape("output", "right", [150, 25], 1.27));
+    expect(hits.pick([151, 25], 0.05)?.data).toEqual({ kind: "sheetPin", key: "sp:sp1", net: -1 });
+  });
+
+  it("colours a bus sheet pin's name like a bus but keeps its shape in the sheet-label colour", () => {
+    const bus = paintSchematicPage(SHEET, { style: schematicStyle(), sheetPath: "/root", isBus: (key) => key === "sp:sp1" }).list;
+    const roles = (bus.layers.get("sheet_label") ?? []).map((b) => [b.role, b.shapes.some((s) => s.kind === "polyline" && s.points.length === 6)]);
+    expect(roles).toContainEqual(["sheet_label", true]);
+    expect(roles).toContainEqual(["bus", false]);
+  });
+
+  it("fills the sheet with its colour and labels the file name", () => {
+    expect((list.layers.get("sheet_background") ?? []).map((b) => b.role)).toEqual(["rgba:255,255,194,1"]);
+    expect(layerPoints(list, "sheet_filename").length).toBeGreaterThan(layerPoints(list, "sheet_name").length);
+    expect(hits.pick([160, 27], 0.05)?.data).toEqual({ kind: "sheet", key: "sh1", net: -1 });
+  });
+});
