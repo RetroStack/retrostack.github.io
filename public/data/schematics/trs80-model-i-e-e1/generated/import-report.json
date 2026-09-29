@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "kind": "import-report",
+  "warnings": [],
+  "skipped": {},
+  "hierarchy": [],
+  "crossref": [
+    {"kind":"split","sch":82,"pcb":[76,69,344]}
+  ]
+}
