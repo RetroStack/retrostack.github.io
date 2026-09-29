@@ -18,6 +18,8 @@ import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilte
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
 
+const IMPORT_PATH = "/tools/schematics/import/";
+
 /** Alphabetical: the library is a shelf of designs, not a list of work in progress. */
 const DEFAULT_SORT_FIELD: ProjectSortField = "name";
 
@@ -76,6 +78,8 @@ export function Page() {
     <LibraryPageLayout
       title="KiCad Viewer"
       description="Schematics and boards side by side, read-only. Click any pin, wire, pad or track to follow its net across both."
+      importButton={{ href: IMPORT_PATH }}
+      importTooltip="Import a KiCad project from a zip or a folder"
       renderFilters={() => (
         <ProjectFilters
           filters={filters}
@@ -123,6 +127,7 @@ export function Page() {
               onRename={itemActions.handleRename}
               onDelete={itemActions.handleDelete}
               onTogglePinned={itemActions.handleTogglePinned}
+              onImport={() => router.push(IMPORT_PATH)}
             />
           )}
         </>

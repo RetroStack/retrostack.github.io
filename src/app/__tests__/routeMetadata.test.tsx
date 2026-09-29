@@ -14,10 +14,10 @@
  * so a new page is held to the same rules the day it is added.
  */
 /*
- * Three modules construct a Worker from `new URL(..., import.meta.url)`, which
- * ts-jest's CommonJS output cannot compile — the reason two of them exist as
+ * Four modules construct a Worker from `new URL(..., import.meta.url)`, which
+ * ts-jest's CommonJS output cannot compile — the reason three of them exist as
  * separate factory modules in the first place. Walking the route tree imports
- * every page, so it reaches all three transitively. Nothing here calls them.
+ * every page, so it reaches all four transitively. Nothing here calls them.
  */
 jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
   createRenderWorker: () => {
@@ -31,6 +31,11 @@ jest.mock("@/tools/character-editor/lib/import/fontImportWorkerFactory", () => (
 }));
 jest.mock("@/tools/ide/lib/use-emulator-worker", () => ({
   useEmulatorWorker: () => ({}),
+}));
+jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
+  createImportWorker: () => {
+    throw new Error("not reachable from a metadata test");
+  },
 }));
 
 import { globSync, readFileSync } from "node:fs";
