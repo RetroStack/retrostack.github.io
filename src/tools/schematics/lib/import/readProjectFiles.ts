@@ -4,6 +4,8 @@ import { checkProjectDocument, type ProjectDocument } from "@/tools/schematics/l
 
 /** One KiCad project found among the files: a .kicad_pro and the folder around it. */
 export interface ProjectCandidate {
+  /** The .kicad_pro's path among the files, which names this project to the import worker. */
+  path: string;
   /** The .kicad_pro's name without extension. */
   name: string;
   /** Where the .kicad_pro sits, relative to the top of the zip or folder; "" at the top. */
@@ -13,7 +15,7 @@ export interface ProjectCandidate {
 
 /** What the user picked, read: KiCad projects to import, or a project file to keep as it is. */
 export type ProjectSourceFiles =
-  | { kind: "projects"; sourceName: string; candidates: ProjectCandidate[] }
+  | { kind: "projects"; sourceName: string; texts: ReadonlyMap<string, string>; candidates: ProjectCandidate[] }
   | { kind: "document"; name: string; document: ProjectDocument };
 
 /** The files the importer reads; nothing else in a zip or folder is decompressed or read. */
@@ -53,6 +55,7 @@ export function projectCandidates(texts: ReadonlyMap<string, string>): ProjectCa
     .map((pro) => {
       const dir = dirOf(pro);
       return {
+        path: pro,
         name: baseOf(pro).replace(/\.kicad_pro$/i, ""),
         dir,
         folder: {
@@ -69,7 +72,7 @@ export function projectCandidates(texts: ReadonlyMap<string, string>): ProjectCa
 function projectsFrom(sourceName: string, texts: Map<string, string>): ProjectSourceFiles {
   const candidates = projectCandidates(texts);
   if (candidates.length === 0) throw new Error(`No KiCad project (.kicad_pro) in ${sourceName}.`);
-  return { kind: "projects", sourceName, candidates };
+  return { kind: "projects", sourceName, texts, candidates };
 }
 
 async function readZip(file: File): Promise<ProjectSourceFiles> {

@@ -42,7 +42,8 @@ describe("reading a zip", () => {
     expect(read.sourceName).toBe("board-main.zip");
     expect(read.candidates).toHaveLength(1);
     const [mini] = read.candidates as [ReturnType<typeof projectCandidates>[number]];
-    expect(mini).toMatchObject({ name: "mini", dir: "board-main/KiCAD" });
+    expect(mini).toMatchObject({ path: "board-main/KiCAD/mini.kicad_pro", name: "mini", dir: "board-main/KiCAD" });
+    expect([...read.texts.keys()].sort()).toEqual(miniFiles().map((name) => `board-main/KiCAD/${name}`).sort());
     // Only KiCad's own files are kept; the gerber and the README were never decompressed.
     expect([...mini.folder.names].sort()).toEqual(miniFiles().sort());
     expect(mini.folder.read("sub.kicad_sch")).toBe(readFileSync(path.join(MINI, "sub.kicad_sch"), "utf8"));
