@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
@@ -31,17 +31,20 @@ function projectTitle(loaded: LoadedProject): { title: string; revision?: string
 }
 
 interface ProjectViewerProps {
-  /** Where the project's files come from; keep it stable across renders. */
-  reader: ProjectReader;
+  /** Where the project's files come from; keep it stable across renders. Absent while it is still being found. */
+  reader?: ProjectReader;
   /** What to call the project until it has loaded. */
   name: string;
   /** The query pair naming the project on routes whose path does not (see useUrlSync). */
   identity?: string;
+  /** Why there is no project to show, in place of loading one. */
+  problem?: ReactNode;
 }
 
 /** The viewer for one project: loads its bundle, then shows schematic, board and inspector. */
-export function ProjectViewer({ reader, name, identity }: ProjectViewerProps) {
-  const state = useLoadedProject(reader);
+export function ProjectViewer({ reader, name, identity, problem }: ProjectViewerProps) {
+  const loaded = useLoadedProject(problem ? undefined : reader);
+  const state: typeof loaded | { status: "problem" } = problem ? { status: "problem" } : loaded;
   const title = state.status === "ready" ? projectTitle(state.project).title : name;
   return (
     <ToolLayout
@@ -57,9 +60,15 @@ export function ProjectViewer({ reader, name, identity }: ProjectViewerProps) {
       ) : (
         <div className="flex h-full flex-col font-sans">
           <ViewerHeader title={name} />
-          <p role={state.status === "error" ? "alert" : "status"} className={`m-auto px-4 text-sm ${state.status === "error" ? "text-status-error" : "text-text-muted"}`}>
-            {state.status === "error" ? state.message : "Loading project…"}
-          </p>
+          {state.status === "loading" ? (
+            <p role="status" className="m-auto px-4 text-sm text-text-muted">
+              Loading project…
+            </p>
+          ) : (
+            <div role="alert" className="m-auto max-w-lg px-4 text-center text-sm text-status-error">
+              {state.status === "error" ? state.message : problem}
+            </div>
+          )}
         </div>
       )}
     </ToolLayout>

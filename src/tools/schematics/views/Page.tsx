@@ -1,0 +1,159 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/core/components/toast/useToast";
+import { paginateItems } from "@/core/lib/pagination/paginationUtils";
+import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
+import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
+import { RenameModal } from "@/core/library/components/RenameModal";
+import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
+import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
+import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
+import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
+import { ProjectFilters } from "@/tools/schematics/components/library/ProjectFilters";
+import { ProjectGrid } from "@/tools/schematics/components/library/ProjectGrid";
+import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
+import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField } from "@/tools/schematics/lib/library/filters";
+import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
+
+/** Alphabetical: the library is a shelf of designs, not a list of work in progress. */
+const DEFAULT_SORT_FIELD: ProjectSortField = "name";
+
+/** The project library, the KiCad Viewer's landing page. */
+export function Page() {
+  const router = useRouter();
+  const toast = useToast();
+  const { items, loading, error, hostedProblem, togglePinned, rename, remove } = useProjectLibrary();
+  const pageState = useLibraryPageState({ initialViewMode: "grid" });
+  const sortPagination = useLibrarySortPagination<ProjectSortField>({
+    defaultSortField: DEFAULT_SORT_FIELD,
+    defaultSortDirection: "asc",
+    storageKeys: { sortField: SCHEMATICS_STORAGE_KEY_SORT_FIELD, sortDirection: SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, pageSize: SCHEMATICS_STORAGE_KEY_PAGE_SIZE },
+  });
+  const [filters, setFilters] = useState<ProjectFilterState>(createEmptyProjectFilters);
+
+  const filtered = useMemo(
+    () => filterAndSortProjects(items, filters, sortPagination.sortField, sortPagination.sortDirection),
+    [items, filters, sortPagination.sortField, sortPagination.sortDirection],
+  );
+  const page = useMemo(() => paginateItems(filtered, sortPagination.currentPage, sortPagination.pageSize), [filtered, sortPagination.currentPage, sortPagination.pageSize]);
+
+  const itemActions = useLibraryItemActions<ProjectListItem, never>({
+    pageState,
+    toast,
+    items,
+    getItemId: (item) => item.id,
+    getItemName: (item) => item.name,
+    deleteItem: remove,
+    renameItem: rename,
+    // A project's details come from its design; there is nothing to edit.
+    updateMetadata: async () => {},
+    togglePinned,
+    itemLabel: "project",
+  });
+
+  // A narrowed list can leave the current page empty; go back to the first one.
+  useEffect(() => {
+    sortPagination.resetToFirstPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
+
+  const open = useCallback(
+    (id: string) => {
+      const item = items.find((candidate) => candidate.id === id);
+      if (item) router.push(item.href);
+    },
+    [items, router],
+  );
+  // Only imports can be deleted, so only they are selected by Select all.
+  const selectAll = useCallback(() => itemActions.handleSelectAll(page.items.filter((item) => !item.isBuiltIn).map((item) => item.id)), [page.items, itemActions]);
+  const clearFilters = useCallback(() => setFilters(createEmptyProjectFilters()), []);
+  const toDelete = pageState.deleteId ? items.find((item) => item.id === pageState.deleteId) : undefined;
+
+  return (
+    <LibraryPageLayout
+      title="KiCad Viewer"
+      description="Schematics and boards side by side, read-only. Click any pin, wire, pad or track to follow its net across both."
+      renderFilters={() => (
+        <ProjectFilters
+          filters={filters}
+          onFiltersChange={setFilters}
+          onClearFilters={clearFilters}
+          sortField={sortPagination.sortField}
+          sortDirection={sortPagination.sortDirection}
+          onSortFieldChange={sortPagination.setSortField}
+          onSortDirectionToggle={sortPagination.toggleSortDirection}
+          totalCount={items.length}
+          filteredCount={filtered.length}
+          pagination={page}
+          onPageSizeChange={sortPagination.setPageSize}
+          onPageChange={sortPagination.setCurrentPage}
+          viewMode={pageState.viewMode}
+          onViewModeChange={pageState.setViewMode}
+          selectionMode={pageState.selectionMode}
+          onEnterSelectionMode={itemActions.handleEnterSelectionMode}
+          selectedCount={pageState.selectedIds.size}
+          onSelectAll={selectAll}
+          onCancelSelection={itemActions.handleCancelSelection}
+          onDeleteSelected={itemActions.handleDeleteSelected}
+        />
+      )}
+      renderContent={() => (
+        <>
+          {hostedProblem && (
+            <p role="status" className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber">
+              The hosted projects could not be listed ({hostedProblem}). Projects you imported are still here.
+            </p>
+          )}
+          {error ? (
+            <LibraryGridErrorBase error={error} onRetry={() => window.location.reload()} />
+          ) : hasActiveProjectFilters(filters) && filtered.length === 0 ? (
+            <LibraryGridEmptyResultsBase onClearFilters={clearFilters} />
+          ) : (
+            <ProjectGrid
+              projects={page.items}
+              viewMode={pageState.viewMode}
+              loading={loading && items.length === 0}
+              selectionMode={pageState.selectionMode}
+              selectedIds={pageState.selectedIds}
+              onSelect={itemActions.handleSelect}
+              onOpen={open}
+              onRename={itemActions.handleRename}
+              onDelete={itemActions.handleDelete}
+              onTogglePinned={itemActions.handleTogglePinned}
+            />
+          )}
+        </>
+      )}
+      renderModals={() => (
+        <>
+          <DeleteConfirmModal
+            isOpen={!!toDelete}
+            itemName={toDelete?.name ?? ""}
+            itemLabel="project"
+            onConfirm={itemActions.confirmDelete}
+            onCancel={() => pageState.setDeleteId(null)}
+          />
+          <DeleteMultipleConfirmModal
+            isOpen={pageState.deleteMultipleIds.length > 0}
+            count={pageState.deleteMultipleIds.length}
+            itemLabel="project"
+            onConfirm={itemActions.confirmDeleteMultiple}
+            onCancel={pageState.clearDeleteMultiple}
+          />
+          <RenameModal
+            isOpen={!!pageState.renameId}
+            currentName={pageState.renameName}
+            itemLabel="Project"
+            isLoading={pageState.isRenaming}
+            onNameChange={pageState.setRenameName}
+            onRename={itemActions.confirmRename}
+            onClose={pageState.cancelRename}
+          />
+        </>
+      )}
+    />
+  );
+}
