@@ -38,6 +38,7 @@
     "schematics:capture": "tsx scripts/schematics/addCapture.ts",
     "schematics:note": "tsx scripts/schematics/addNote.ts",
     "schematics:examples": "tsx scripts/schematics/makeExampleCaptures.ts",
+    "schematics:font": "tsx scripts/schematics/buildNewstroke.ts",
     "check:datasheets": "node scripts/check-datasheet-links.mjs",
     "test:visual": "playwright test e2e/visual",
     "test:visual:update": "playwright test e2e/visual --update-snapshots",
