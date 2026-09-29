@@ -69,6 +69,9 @@ src/
 ├── dev/                    # Developer showcases (component & icon galleries)
 │   └── <name>/Page.tsx     # Routed from src/app/dev/<name>/page.tsx
 │
+├── systems/                # System pages; lib/systemPages.ts lists them per category
+│   └── trs80-model-i/      # lib/ (facts, maps, revisions, boards, links; every claim sourced), views/
+│
 ├── tools/                  # TOOL-SPECIFIC code (co-located)
 │   ├── character-editor/
 │   │   ├── components/     # Tool-specific reusable components
@@ -96,7 +99,8 @@ src/
 │   │   └── views/          # Page.tsx (IDE), assembly-converter/, disassembler/, tape-converter/, disk-converter/, icons/
 │   ├── substitute-finder/  # What else fits this socket — runs the offset search in the browser
 │   ├── gal/                # GAL assembler (imported from WebGAL): lib/compiler/, chip-internals under components/hooks/lib
-│   └── logic/              # Logic simulator (imported from WebGAL): lib/ runtime, lib/devices/ (registry index.ts files), components/, hooks/
+│   ├── logic/              # Logic simulator (imported from WebGAL): lib/ runtime, lib/devices/ (registry index.ts files), components/, hooks/
+│   └── schematics/         # KiCad Viewer (ported from the standalone app): lib/kicad/ file model, lib/render/, lib/viewer/, lib/import/, worker/
 ```
 
 Playwright tests live in `e2e/` at the **repository root**, not under `src/`.
@@ -163,6 +167,43 @@ vendor spellings — and is deliberately context-dependent, because `D0` and `Q0
 are one bus on a memory and two different pins on a latch. Part numbers go
 through `src/resources/catalog/lib/partKey.ts`, a mirror of the corpus's own
 `norm_part()`; the two agree on all 23,639 names it stores.
+
+### KiCad Viewer (schematics)
+
+`src/tools/schematics/` is a port of the standalone KiCad viewer, and
+`scripts/schematics/` is its importer. Four things to know before touching it:
+
+1. **One file model, three runtimes.** `lib/kicad/**`, `lib/annotations/**`,
+   `lib/scope/**`, `lib/stableJson.ts` and `worker/**` must stay React-, window-
+   and document-free (ESLint `error`). The Node importer, the import worker and
+   the viewer all run them. `prepareBundleInput` plus `buildBundle` is the one
+   path both importers take.
+2. **Bundles are generated, committed and byte-stable.**
+   `npm run schematics:import:all` rebuilds `public/data/schematics/` from
+   `scripts/schematics/projects.json`. An unchanged manifest re-imports to a
+   clean `git status`. Goldens from `kicad-cli`
+   (`test-fixtures/schematics/kicad/goldens/`) pin the connectivity. Those suites
+   skip loudly until `npm run schematics:fetch` has filled `.cache/schematics/`.
+3. **Two kinds of `.kicad.json`** (VFS type `kicad-project`, in `/KiCad Projects`):
+   - A hosted file is a read-only link, seeded for each hosted project. It opens
+     at the static `/tools/schematics/<id>/`.
+   - An embedded file carries an imported bundle. It opens at
+     `/tools/schematics/view/?file=<id>`.
+
+   The ids `view` and `import` are reserved.
+4. **Literal colours and printing.** The canvases (KiCad Default), layer
+   swatches, scope colours and the print report's paper stay literal; the chrome
+   takes tokens. `ToolLayout printable` plus the print CSS in `globals.css`
+   prints only the report.
+
+The READMEs:
+- `src/tools/schematics/README.md` covers the viewer.
+- `scripts/schematics/README.md` covers the importer.
+- `lib/kicad/bundle/README.md` covers the bundle format.
+
+The TRS-80 Model I system page (`src/systems/trs80-model-i/`) shows the hosted
+Model I boards. `src/systems/` may not import tools, so its route reads the
+viewer's index at build time and passes plain props.
 
 ### Imported tools (ide, gal, logic)
 

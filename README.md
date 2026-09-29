@@ -52,6 +52,13 @@ Live at [retrostack.github.io](https://retrostack.github.io).
 
 - **Device Showcase** - Interactive gallery that runs every simulator device live, with links into the component catalog
 
+- **KiCad Viewer** - Read KiCad schematics and PCBs side by side, cross-probed. Features include:
+  - Eight hosted TRS-80 Model I boards (Rev A, D, E and G, both Japanese boards, the ALPS keyboard and the XRX-III mod), each at its own address
+  - Click any pin, wire, pad or track to follow its net across both views; search nets, parts and `REF:PIN`
+  - An inspector with net tables (copy as TSV, print a report), board layers, a front/back view, and deep links to any view
+  - Probe notes and oscilloscope captures on the boards that have them
+  - Import your own project from a `.zip`, a folder or a `.kicad.json`, built in the browser by the same importer that produces the hosted boards, and saved as a `.kicad.json` in Files
+
 ### Resources
 
 - **Component Catalog** (`/resources/components`) - A reference for 423 chips of the retro era across six categories: 74LS logic, ROM/EPROM, static RAM, dynamic RAM, CPUs and support chips. Each part page carries:
@@ -62,11 +69,14 @@ Live at [retrostack.github.io](https://retrostack.github.io).
   - Datasheet links, and a deep link into the logic simulator for parts it can run
   - **Provenance on every section**: content is either manually confirmed (dated) or explicitly marked unconfirmed with a confidence level and source, and the UI shows which is which — you always know how much to trust a page
 
+### Systems
+
+- **TRS-80 Model I** (`/systems/computers/trs80-model-i`) - The machine at a glance, its memory and I/O map, how its video, keyboard, cassette, Expansion Interface and RS-232 work, how its board revisions differ, a card for each hosted board, and every related link. Facts are summarised from RetroStack's [TRS-80 Model I hardware reference](https://github.com/RetroStack/TRS-80-Model-I-Info), each with its source.
+
 ### Coming Soon
 
-- **PCB Viewer** - PCB layout visualization (route stub exists; the nav entry is disabled)
 - **Datasheets** and **Documentation** resource sections
-- **Systems** pages (computers, game consoles, SDKs, trainer boards)
+- More **Systems** pages (game consoles, SDKs, trainer boards, and more computers)
 
 ## 🏛️ Architecture
 
@@ -79,6 +89,7 @@ The site is a **static export** (`output: "export"` with `trailingSlash: true`) 
 - **Strict CSP, no `unsafe-eval`.** Production pages emit a meta Content-Security-Policy; Monaco and the emulator worker run within it.
 - **Monaco is self-hosted.** `scripts/copy-monaco.mjs` stages `node_modules/monaco-editor/min/vs` into `public/monaco/vs` (gitignored) on `predev`/`prebuild` — no CDN.
 - **Machine ROMs are user-supplied.** Copyrighted ROMs are not in the repo; `public/roms/` is gitignored, the IDE prompts for missing files, and ROM-gated tests skip loudly when they are absent.
+- **KiCad bundles are generated, then committed.** `npm run schematics:import:all` rebuilds the hosted boards under `public/data/schematics/` from the repositories pinned in `scripts/schematics/projects.json`. An unchanged manifest re-imports byte for byte, so the build never needs KiCad or the network.
 - **Research corpus.** `research/` (gitignored) holds the imported apps' reference material, including the seed list the component catalog is generated from. The generated catalog data is committed, so a fresh clone builds without it; only regeneration needs the corpus.
 - **Community features ride GitHub.** Submissions arrive as pull requests, feedback as issues.
 
@@ -130,6 +141,15 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 | `npm run generate:catalog`       | Regenerate component-catalog data from the research corpus              |
 | `npm run confirm:component`      | Mark a catalog section manually confirmed (freezes it for regeneration) |
 | `npm run check:datasheets`       | Probe every catalog datasheet link and report dead ones                 |
+| `npm run schematics:import:all`  | Fetch the pinned KiCad projects and rebuild every hosted bundle         |
+| `npm run schematics:fetch`       | Download the pinned KiCad folders into `.cache/schematics/projects/`    |
+| `npm run schematics:import`      | Import one KiCad project, pinned or from a folder                       |
+| `npm run schematics:golden`      | Write a golden netlist with `kicad-cli`, for the connectivity tests     |
+| `npm run schematics:capture`     | Add an oscilloscope capture to a hosted project                         |
+| `npm run schematics:note`        | Add a probe note to a hosted project                                    |
+| `npm run schematics:examples`    | Regenerate the simulated example captures                               |
+| `npm run schematics:font`        | Rebuild the Newstroke stroke font the renderer draws text with          |
+| `npm run schematics:compare-svg` | Compare the renderer against `kicad-cli` SVG exports                    |
 | `npm run validate`               | typecheck + lint + coverage + e2e + visual tests                        |
 | `npm run test:all`               | typecheck + lint + unit + e2e + visual tests                            |
 | `npm run deploy`                 | Build and deploy to GitHub Pages                                        |
@@ -148,7 +168,9 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 - **flexlayout-react** - Dockable panel layout for the IDE
 - **zustand** - IDE state stores
 - **@dnd-kit** - Drag and drop functionality
-- **fflate / jszip** - Compression for exports and disk/tape containers
+- **fflate / jszip** - Compression for exports and disk/tape containers, and reading KiCad zips
+- **flatbush** - The KiCad Viewer's spatial index for hit testing
+- **react-resizable-panels** - The KiCad Viewer's resizable panes
 - **jspdf** - PDF generation
 - **opentype.js** - Font file parsing
 - **qrcode.react** - QR code generation for sharing
@@ -164,9 +186,9 @@ src/
 │   │   ├── character-rom-editor/, binary-rom-editor/, rom-export/
 │   │   ├── ide/, assembly-converter/, disassembler/, tape-converter/, disk-converter/
 │   │   ├── gal/, logic/
-│   │   └── pcb-viewer/   # Placeholder route (nav-disabled)
+│   │   └── schematics/   # KiCad Viewer: library, [projectId], view (files), import
 │   ├── resources/        # Resource pages, including components/[slug]
-│   ├── systems/          # System documentation pages (nav-disabled)
+│   ├── systems/          # System pages: the categories and computers/trs80-model-i
 │   └── dev/              # Component & icon showcases
 ├── core/                 # Shared code (reusable across the app)
 │   ├── components/       # Reusable UI primitives (incl. dip/ package renderer)
@@ -178,19 +200,22 @@ src/
 ├── home/                 # Homepage-specific components
 ├── resources/            # Resource-specific code
 │   └── catalog/          # Component catalog: lib (types, data, search), views
+├── systems/              # System pages: content data under lib/, views
 └── tools/                # Tool-specific code (co-located)
     ├── character-editor/ # components, hooks, lib, views
     ├── binary-editor/    # components, hooks, lib, views
     ├── ide/              # Assembly IDE suite: lib/{core,cpu,machines,types}, store, views per tool
     ├── gal/              # GAL assembler: lib/compiler, chip-internals
-    └── logic/            # Logic simulator: lib/{devices,testing}, components, hooks
+    ├── logic/            # Logic simulator: lib/{devices,testing}, components, hooks
+    └── schematics/       # KiCad Viewer: lib/{kicad,render,viewer,scope,annotations}, import worker
 
 e2e/                      # Playwright tests (repository root, not under src/)
-scripts/                  # Build & maintenance scripts (Monaco staging, SW stamping, catalog)
+scripts/                  # Build & maintenance scripts (Monaco staging, SW stamping, catalog, KiCad importer)
+public/data/schematics/   # The hosted KiCad bundles, generated by the importer and committed
 docs/                     # Follow-ups ledger and engineering notes
 ```
 
-Two layering rules are lint-enforced: tools never import from other tools, and `src/resources/` never imports from tools. The IDE's `lib/{core,cpu,types}` ship inside the Web Worker and must stay React- and DOM-free (also lint-enforced).
+Two layering rules are lint-enforced: tools never import from other tools, and page code outside `src/tools/` (`src/resources/`, `src/systems/`, the home page) never imports from tools. The IDE's `lib/{core,cpu,types}` ship inside the Web Worker and must stay React- and DOM-free (also lint-enforced), as must the KiCad Viewer's file model, which the Node importer and the import worker share.
 
 ## 🧪 Testing
 
@@ -233,7 +258,7 @@ For catalog content, edit via the scripts rather than the generated files direct
 
 ## 📄 License
 
-This project is part of the [RetroStack](https://github.com/RetroStack) organization.
+This project is part of the [RetroStack](https://github.com/RetroStack) organization. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the third-party material the KiCad Viewer carries (the Newstroke font, KiCad's default drawing sheet, a sample capture), the hosted designs' licence, the hardware reference the TRS-80 Model I page summarises, and the trademarks.
 
 ## 🔗 Links
 
