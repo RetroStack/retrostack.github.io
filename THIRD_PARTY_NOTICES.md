@@ -23,6 +23,33 @@ the "KiCad Default" themes are taken from KiCad's built-in theme values.
 - Only codepoints up to U+2BFF are generated; the CJK glyphs, which KiCad
   derives from differently licensed sources, are not included.
 
+## SigFyCSV sample export
+
+`test-fixtures/schematics/siglent/sigfycsv-sds1104x-e.csv` holds the header and first
+samples of an SDS1104X-E CSV export, copied verbatim from the SigFyCSV README.
+
+- Source: https://github.com/MartinCowen/SigFyCSV
+- Licence: MIT
+
+> Copyright (c) 2020 Martin Cowen
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this
+> software and associated documentation files (the "Software"), to deal in the Software
+> without restriction, including without limitation the rights to use, copy, modify,
+> merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+> permit persons to whom the Software is furnished to do so, subject to the following
+> conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies
+> or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+> INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+> PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+> HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+> CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+> THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## Hosted designs
 
 The bundles in `public/data/schematics/<id>/generated/` and the golden netlists
