@@ -1,0 +1,82 @@
+/** @jest-environment node */
+import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+
+const sheet = (uuid: string, name: string, file: string, parentPath: string, page: string) =>
+  `(sheet (at 0 0) (size 10 10) (uuid "${uuid}")
+     (property "Sheetname" "${name}" (at 0 0 0)) (property "Sheetfile" "${file}" (at 0 0 0))
+     (instances (project "P" (path "${parentPath}" (page "${page}")))))`;
+
+function project(docs: Record<string, string>): Map<string, SchematicFile> {
+  return new Map(Object.entries(docs).map(([file, text]) => [file, parseSchematic(text, file)]));
+}
+
+describe("buildSheetHierarchy", () => {
+  const files = project({
+    "root.kicad_sch": `(kicad_sch (version 20231120) (uuid "R")
+      ${sheet("V", "Video", "video.kicad_sch", "/R", "11")}
+      ${sheet("C", "Clock", "clock.kicad_sch", "/R", "2")}
+      (sheet_instances (path "/" (page "1"))))`,
+    "video.kicad_sch": `(kicad_sch (version 20231120) (uuid "VF") ${sheet("L", "Video Latch", "Video Latch.kicad_sch", "/R/V", "15")})`,
+    "Video Latch.kicad_sch": `(kicad_sch (version 20231120) (uuid "LF"))`,
+    "clock.kicad_sch": `(kicad_sch (version 20231120) (uuid "CF"))`,
+  });
+
+  it("builds KIID and human paths, pages and parents in page order", () => {
+    const { instances, issues } = buildSheetHierarchy(files, "root.kicad_sch");
+    expect(issues).toEqual([]);
+    expect(instances.map((i) => [i.page, i.path, i.humanPath, i.file, i.depth, i.parentPath])).toEqual([
+      ["1", "/R", "/", "root.kicad_sch", 0, undefined],
+      ["2", "/R/C", "/Clock/", "clock.kicad_sch", 1, "/R"],
+      ["11", "/R/V", "/Video/", "video.kicad_sch", 1, "/R"],
+      ["15", "/R/V/L", "/Video/Video Latch/", "Video Latch.kicad_sch", 2, "/R/V"],
+    ]);
+  });
+
+  it("reports missing files and recursive sheets instead of failing", () => {
+    const broken = project({
+      "root.kicad_sch": `(kicad_sch (version 20231120) (uuid "R")
+        ${sheet("A", "Missing", "missing.kicad_sch", "/R", "2")}
+        ${sheet("B", "Loop", "loop.kicad_sch", "/R", "3")})`,
+      "loop.kicad_sch": `(kicad_sch (version 20231120) (uuid "LF") ${sheet("B2", "Again", "loop.kicad_sch", "/R/B", "4")})`,
+    });
+    const { instances, issues } = buildSheetHierarchy(broken, "root.kicad_sch");
+    expect(instances.map((i) => i.humanPath)).toEqual(["/", "/Loop/"]);
+    expect(issues.map((i) => i.code)).toEqual(["missing-file", "recursive-sheet"]);
+  });
+});
+
+describe("resolveSymbolInstance", () => {
+  const doc = parseSchematic(
+    `(kicad_sch (version 20231120) (uuid "R")
+      (symbol (lib_id "74xx:74LS00") (at 0 0 0) (unit 5) (uuid "S")
+        (property "Reference" "Z53" (at 0 0 0))
+        (instances
+          (project "Replica" (path "/1de60626" (reference "Z24") (unit 5)))
+          (project "TRS80" (path "/R/CPU" (reference "Z53") (unit 1))))))`,
+    "cpu.kicad_sch",
+  );
+  const symbol = doc.symbols[0]!;
+
+  it("selects the entry for the exact sheet path, ignoring other projects", () => {
+    expect(resolveSymbolInstance(symbol, "/R/CPU")).toEqual({ reference: "Z53", unit: 1 });
+    expect(resolveSymbolInstance(symbol, "/1de60626")).toEqual({ reference: "Z24", unit: 5 });
+  });
+
+  it("falls back to KiCad 6 symbol_instances, then to the Reference field", () => {
+    const legacy = new Map([["/CPU/S", { reference: "U7", unit: 2 }]]);
+    expect(resolveSymbolInstance(symbol, "/R/CPU2", new Map([["/CPU2/S", { reference: "U7", unit: 2 }]]))).toEqual({ reference: "U7", unit: 2 });
+    expect(resolveSymbolInstance(symbol, "/X/Y", legacy)).toEqual({ reference: "Z53", unit: 5 });
+  });
+});
+
+describe("legacyInstanceMap", () => {
+  const root = (version: number) =>
+    parseSchematic(`(kicad_sch (version ${version}) (uuid "R") (symbol_instances (path "/CPU/S" (reference "U7") (unit 2) (value "Z80") (footprint ""))))`, "root.kicad_sch");
+
+  it("uses the root's symbol_instances only for files older than KiCad 7", () => {
+    expect(legacyInstanceMap(root(20211123))).toEqual(new Map([["/CPU/S", { reference: "U7", unit: 2 }]]));
+    expect(legacyInstanceMap(root(20231120))).toBeUndefined();
+  });
+});
