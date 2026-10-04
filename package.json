@@ -67,6 +67,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@mcp-b/webmcp-polyfill": "5.1.0",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
