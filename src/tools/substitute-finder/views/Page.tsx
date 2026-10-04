@@ -20,9 +20,10 @@ import { PageLayout } from "@/layout/PageLayout";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { findSubstitutes, type Fit, type FitOutcome } from "@/resources/catalog/lib/substitution/search";
-import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import { PinMapLegend } from "@/tools/substitute-finder/components/PinMapLegend";
 import { annotationsFor } from "@/tools/substitute-finder/lib/annotations";
+import { catalogHref, FIT_LIMIT, groupFits, OUTCOME_LABEL, partPinOne, socketPinOne } from "@/tools/substitute-finder/lib/fits";
+import { useFinderAgentTools } from "@/tools/substitute-finder/views/useFinderAgentTools";
 import {
   loadFootprints,
   searchRows,
@@ -31,42 +32,12 @@ import {
   type FootprintRow,
 } from "@/tools/substitute-finder/lib/load";
 
-const OUTCOME_LABEL: Record<FitOutcome, string> = {
-  "drop-in": "Drop-in",
-  "tie-off": "Tie off a pin or two",
-  adapter: "Needs a carrier",
-  rework: "Needs cuts",
-};
-
 const OUTCOME_CLASS: Record<FitOutcome, string> = {
   "drop-in": "bg-retro-cyan/15 text-retro-cyan",
   "tie-off": "bg-retro-violet/20 text-retro-violet-text",
   adapter: "bg-retro-amber/15 text-retro-amber-text",
   rework: "bg-retro-pink/15 text-retro-pink",
 };
-
-const OUTCOME_ORDER: FitOutcome[] = ["drop-in", "tie-off", "adapter", "rework"];
-
-function catalogHref(key: string): string | null {
-  const slug = key.toLowerCase();
-  return CATALOG_SLUGS.has(slug) ? `/resources/components/${slug}` : null;
-}
-
-/**
- * Which pins meet when the part goes in, said in both directions.
- *
- * `Fit.offset` positions the *smaller* package inside the larger, and the
- * candidate is never the smaller one - a part short of the socket spends the
- * rework budget on uncovered pins and never ranks. So a bigger part overhangs
- * the socket upward, and "sits N rows down" described the wrong package.
- */
-function socketPinOne(socketPins: number, candidatePins: number, offset: number): number {
-  return candidatePins >= socketPins ? 1 : 1 + offset;
-}
-
-function partPinOne(socketPins: number, candidatePins: number, offset: number): number {
-  return candidatePins >= socketPins ? 1 + offset : 1;
-}
 
 function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
   const href = catalogHref(fit.candidate.key);
@@ -219,18 +190,27 @@ export function Page() {
     if (!rows || !socket) return [];
     return findSubstitutes(toSocket(socket), rows.map(toCandidate), {
       includeDifferentFunction,
-      limit: 60,
+      limit: FIT_LIMIT,
     });
   }, [rows, socket, includeDifferentFunction]);
 
-  const grouped = useMemo(
-    () =>
-      OUTCOME_ORDER.map((outcome) => ({
-        outcome,
-        fits: fits.filter((f) => f.outcome === outcome),
-      })).filter((group) => group.fits.length > 0),
-    [fits],
-  );
+  const grouped = useMemo(() => groupFits(fits), [fits]);
+
+  const search = (text: string) => {
+    setQuery(text);
+    setSocket(null);
+  };
+
+  useFinderAgentTools({
+    rows,
+    loadError: error,
+    socket,
+    includeDifferentFunction,
+    fits,
+    search,
+    choose: setSocket,
+    setIncludeDifferentFunction,
+  });
 
   return (
     <PageLayout
@@ -248,10 +228,7 @@ export function Page() {
           id="socket-search"
           type="search"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setSocket(null);
-          }}
+          onChange={(e) => search(e.target.value)}
           placeholder="2764, 6116, 74LS00..."
           aria-label="Search for the part in the socket"
           className="w-full px-3 py-2 bg-retro-navy/50 border border-retro-grid/50 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:border-retro-cyan/60 focus:outline-none"

@@ -54,7 +54,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/schematics/[projectId]",
   "/tools/schematics/import",
   "/tools/schematics/view",
-  "/tools/substitute-finder",
 ];
 
 const root = process.cwd();
