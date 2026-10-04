@@ -25,6 +25,10 @@ import type { Song } from "@/tools/chiptune/lib/types";
  */
 export const EXPORT_SAMPLE_RATE = 44100;
 
+/** The formats the Export page offers: one mix, one file per track, the notes, the register log. */
+export const EXPORT_FORMATS = ["wav", "stems", "midi", "vgm"] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
 export interface ExportFile {
   name: string;
   mime: string;

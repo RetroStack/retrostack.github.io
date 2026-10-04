@@ -10,9 +10,7 @@ import { PageLayout } from "@/layout/PageLayout";
 import { SONG_TEMPLATES, type SongTemplate } from "@/tools/chiptune/lib/content/templates";
 import { createSongFromTemplate } from "@/tools/chiptune/lib/library/songActions";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
-
-/** A tempo anyone can tap along to, and the one most tutorials assume. */
-const DEFAULT_BPM = 120;
+import { DEFAULT_NEW_SONG_BPM, useNewSongAgentTools } from "@/tools/chiptune/views/new/useNewSongAgentTools";
 
 /**
  * Start a new song.
@@ -26,8 +24,10 @@ export function Page() {
 
   const [templateId, setTemplateId] = useState<string>("simple-loop");
   const [name, setName] = useState("Untitled Song");
-  const [bpm, setBpm] = useState(DEFAULT_BPM);
+  const [bpm, setBpm] = useState(DEFAULT_NEW_SONG_BPM);
   const [isCreating, setIsCreating] = useState(false);
+
+  useNewSongAgentTools(router.push);
 
   const handleCreate = useCallback(
     async (template: SongTemplate) => {

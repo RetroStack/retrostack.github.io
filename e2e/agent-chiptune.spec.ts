@@ -61,3 +61,39 @@ test("copies a built-in song, renames the copy and deletes it once the user conf
   expect(await deleting).toEqual({ ok: true, result: { deleted: [id] } });
   await expect(page.getByText("Agent Copy II")).toHaveCount(0);
 });
+
+test("creates a song from a template on the New Song page, and opens it", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/");
+  await waitForAgentTools(page, LIBRARY_TOOLS);
+
+  const goTo = await callAgentTool(page, "chiptune_go_to", { page: "new" });
+  expect(goTo).toMatchObject({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/new/" } });
+  await waitForAgentTools(page, ["chiptune_create_song", "chiptune_list_templates"]);
+
+  const templates = await callAgentTool(page, "chiptune_list_templates");
+  const [template] = templates.result as { id: string }[];
+  const created = await callAgentTool(page, "chiptune_create_song", { template: template.id, name: "Agent Tune", bpm: 132 });
+  const { id } = created.result as { id: string };
+  expect(created).toMatchObject({ ok: true, result: { navigatingTo: `/tools/chiptune-studio/edit/?id=${id}` } });
+  await expect(page).toHaveURL(new RegExp(`/edit/\\?id=${id}`));
+
+  await gotoSettled(page, "/tools/chiptune-studio/");
+  await waitForAgentTools(page, LIBRARY_TOOLS);
+  expect((await listSongs(page)).find((song) => song.id === id)).toMatchObject({ name: "Agent Tune", builtIn: false });
+});
+
+test("exports a song's MIDI as a download, as the Export button does", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/");
+  await waitForAgentTools(page, LIBRARY_TOOLS);
+  const [song] = (await listSongs(page)).filter((entry) => entry.builtIn);
+
+  await callAgentTool(page, "chiptune_go_to", { page: "export", id: song.id });
+  await waitForAgentTools(page, ["chiptune_export_song"]);
+  const options = await callAgentTool(page, "chiptune_get_export_options");
+  expect(options).toMatchObject({ ok: true, result: { song: { name: song.name }, sampleRate: 44100 } });
+
+  const download = page.waitForEvent("download");
+  const call = await callAgentTool(page, "chiptune_export_song", { format: "midi", download: true });
+  expect(call).toEqual({ ok: true, result: { format: "midi", downloaded: true } });
+  expect((await download).suggestedFilename()).toMatch(/\.mid$/);
+});

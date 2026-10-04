@@ -1,20 +1,28 @@
 /** @jest-environment jsdom */
 
 /**
- * The agent tools on Chiptune Studio's song library, run against the real
- * page over an in-memory library: what a call returns, what it stored, and
- * what the page shows afterwards.
+ * The agent tools on Chiptune Studio's pages around the editor, run against
+ * the real pages over an in-memory library: what a call returns, what it
+ * stored, and what the page shows afterwards.
  */
 import { screen, waitFor } from "@testing-library/react";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
-import { LIBRARY_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
+import { triggerDownload } from "@/core/lib/download";
+import { EXPORT_SPECS, IMPORT_SPECS, LIBRARY_SPECS, NEW_SONG_SPECS, SHARED_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
 import { BUILTIN_SONGS_VERSION } from "@/tools/chiptune/lib/content/builtinSongs";
+import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
+import { encodeShareUrl, encodeSongFile } from "@/tools/chiptune/lib/export/songFile";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
-import { ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { audibleSong, ayTrack, sidTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION } from "@/tools/chiptune/lib/storage/keys";
 import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { Page as LibraryPage } from "@/tools/chiptune/views/Page";
+import { Page as ExportPage } from "@/tools/chiptune/views/export/Page";
+import { Page as ImportPage } from "@/tools/chiptune/views/import/Page";
+import { Page as NewPage } from "@/tools/chiptune/views/new/Page";
+import { Page as SharedPage } from "@/tools/chiptune/views/shared/Page";
 import { createStorageDouble, toStored } from "./storageDouble";
 
 const push = jest.fn();
@@ -31,6 +39,37 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
     return storageRef.current;
   },
   StorageInitError: class StorageInitError extends Error {},
+}));
+
+jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
+
+/**
+ * A render worker that answers at once with a tenth of a second of silence.
+ *
+ * The renderer's own suites prove the audio; these tests are about the
+ * export's path through the page, which a real render would only slow down.
+ */
+const worker = { fails: false };
+jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
+  createRenderWorker: (): EngineWorker => {
+    const instance: EngineWorker = {
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      terminate: () => {},
+      postMessage: (message: unknown) => {
+        const { type, generation, chunkId, frames } = message as { type: string; generation: number; chunkId: number; frames: number };
+        const reply = (data: unknown) => queueMicrotask(() => instance.onmessage?.({ data } as MessageEvent));
+        if (worker.fails) reply({ type: "error", generation, message: "The render worker ran out of memory" });
+        else if (type === "load") reply({ type: "loaded", generation, totalFrames: 4410, sampleRate: 44100, frameRate: 50, ticksPerRow: 6, trackIds: [] });
+        else if (type === "render") {
+          const silence = () => new Float32Array(frames);
+          reply({ type: "chunk", generation, chunkId, startFrame: 0, left: silence(), right: silence(), trackPeaks: [], finished: true, renderMs: 0 });
+        }
+      },
+    };
+    return instance;
+  },
 }));
 
 const stored = (id: string, name: string, overrides: Partial<Song> = {}, metadata: Partial<Song["metadata"]> = {}): SerializedSong =>
@@ -56,6 +95,8 @@ const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ?
 
 beforeEach(() => {
   push.mockClear();
+  jest.mocked(triggerDownload).mockClear();
+  worker.fails = false;
   searchParams.current = new URLSearchParams();
   storageRef.current = createStorageDouble(library());
   // The built-ins count as seeded, so the songs above are the whole library.
@@ -254,6 +295,279 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
           expect(push).not.toHaveBeenCalled();
         },
+      },
+    ],
+  },
+});
+
+runAgentContracts({
+  surface: "/tools/chiptune-studio/new",
+  specs: NEW_SONG_SPECS,
+  render: () => <NewPage />,
+  snapshot: () => songs().size,
+  cases: {
+    chiptune_list_templates: [
+      {
+        name: "lists every template the page offers",
+        input: {},
+        assert: (result) =>
+          expect(resultOf<{ id: string }[]>(result).map((template) => template.id)).toEqual(SONG_TEMPLATES.map((template) => template.id)),
+      },
+    ],
+    chiptune_create_song: [
+      {
+        name: "creates a named song at the tempo asked for, and opens it",
+        input: { template: SONG_TEMPLATES[1].id, name: "Harbour Lights", bpm: 150 },
+        assert: async (result) => {
+          const created = [...songs().values()].find((song) => song.metadata.name === "Harbour Lights");
+          expect(created?.tempo.bpm).toBe(150);
+          expect(result).toEqual({
+            ok: true,
+            result: { id: created?.metadata.id, navigatingTo: `/tools/chiptune-studio/edit/?id=${created?.metadata.id}` },
+          });
+          await navigatedTo(`/tools/chiptune-studio/edit/?id=${created?.metadata.id}`);
+        },
+      },
+    ],
+    chiptune_go_to: [
+      {
+        name: "goes back to the library",
+        input: { page: "library" },
+        assert: async () => navigatedTo("/tools/chiptune-studio/"),
+      },
+    ],
+  },
+});
+
+const fileOf = (song: Song) => ({ name: "song.rsong.json", text: encodeSongFile(song) });
+/** A song file without a tempo, which the validator repairs with the default one. */
+const needsRepair = () => {
+  const file = JSON.parse(encodeSongFile(audibleSong())) as { song: Partial<Song> };
+  delete file.song.tempo;
+  return { name: "old.rsong.json", text: JSON.stringify(file) };
+};
+
+runAgentContracts({
+  surface: "/tools/chiptune-studio/import",
+  specs: IMPORT_SPECS,
+  render: () => <ImportPage />,
+  snapshot: () => songs().size,
+  cases: {
+    chiptune_import_song: [
+      {
+        name: "saves a song file as a new song and opens it",
+        input: { file: fileOf(audibleSong()) },
+        assert: async (result) => {
+          const { id } = resultOf<{ id: string }>(result);
+          expect(result).toMatchObject({ ok: true, result: { imported: true, navigatingTo: `/tools/chiptune-studio/edit/?id=${id}` } });
+          expect(songs().has(id)).toBe(true);
+          expect(await screen.findByText("Song imported")).toBeInTheDocument();
+          await navigatedTo(`/tools/chiptune-studio/edit/?id=${id}`);
+        },
+      },
+      {
+        name: "takes a share link",
+        input: { link: encodeShareUrl(twoChipSong(), "https://example.test", "/tools/chiptune-studio/shared/").url },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { imported: true } });
+          expect(songs().get(resultOf<{ id: string }>(result).id)?.tracks).toHaveLength(2);
+        },
+      },
+      {
+        name: "holds a song that needed repairs, and shows them as the page does",
+        input: { file: needsRepair() },
+        assert: async (result) => {
+          expect(result).toEqual({
+            ok: true,
+            result: { imported: false, repairs: [{ path: "tempo", message: "Missing tempo; used the default." }] },
+          });
+          expect(songs().size).toBe(25);
+          expect(await screen.findByText(/needed repairing/)).toBeInTheDocument();
+          expect(screen.getByRole("button", { name: "Open it anyway" })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "imports the repaired song when told to",
+        input: { file: needsRepair(), repair: true },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { imported: true } });
+          expect(songs().size).toBe(26);
+        },
+      },
+      {
+        name: "says what is wrong with a file it cannot read, on the page too",
+        input: { file: { name: "broken.json", text: "{ not json" } },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: "That file is not valid JSON." } });
+          expect(await screen.findByRole("alert")).toHaveTextContent("That file is not valid JSON.");
+        },
+      },
+      {
+        name: "takes a file or a link, not both",
+        input: { file: fileOf(audibleSong()), link: "https://example.test/#x" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_go_to: [
+      {
+        name: "goes back to the library",
+        input: { page: "library" },
+        assert: async () => navigatedTo("/tools/chiptune-studio/"),
+      },
+    ],
+  },
+});
+
+const postcard = makeSong({
+  metadata: { id: "s1", name: "Postcard", author: "A Friend", createdAt: 0, updatedAt: 0 },
+  tracks: [ayTrack()],
+});
+
+runAgentContracts({
+  surface: "/tools/chiptune-studio/shared",
+  specs: SHARED_SPECS,
+  render: () => {
+    const { payload } = encodeShareUrl(postcard, "https://example.test", "/tools/chiptune-studio/shared/");
+    window.history.replaceState(null, "", `/tools/chiptune-studio/shared/#${payload}`);
+    return <SharedPage />;
+  },
+  snapshot: () => songs().size,
+  cases: {
+    chiptune_get_shared_song: [
+      {
+        name: "reads the song the link carries",
+        input: {},
+        assert: (result) =>
+          expect(result).toMatchObject({ ok: true, result: { name: "Postcard", author: "A Friend", chips: "AY", tracks: 1, bpm: 120 } }),
+      },
+    ],
+    chiptune_save_shared_song: [
+      {
+        name: "adds the song to the library and opens it",
+        input: {},
+        assert: async (result) => {
+          const { id } = resultOf<{ id: string }>(result);
+          expect(songs().get(id)?.metadata.name).toBe("Postcard");
+          expect(await screen.findByText("Song added to your library")).toBeInTheDocument();
+          await navigatedTo(`/tools/chiptune-studio/edit/?id=${id}`);
+        },
+      },
+    ],
+    chiptune_go_to: [
+      {
+        name: "declines the song by going back to the library",
+        input: { page: "library" },
+        assert: async () => {
+          await navigatedTo("/tools/chiptune-studio/");
+          expect(songs().size).toBe(25);
+        },
+      },
+    ],
+  },
+});
+
+const duet = { ...twoChipSong(), metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0 } };
+const downloads = () => jest.mocked(triggerDownload).mock.calls.map(([, name]) => name);
+
+/** The export hook logs a failed render; the case that causes one keeps it out of the output. */
+let quiet: jest.SpyInstance | undefined;
+afterEach(() => {
+  quiet?.mockRestore();
+  quiet = undefined;
+});
+
+runAgentContracts({
+  surface: "/tools/chiptune-studio/export",
+  specs: EXPORT_SPECS,
+  render: () => {
+    storageRef.current = createStorageDouble([toStored(duet)]);
+    searchParams.current = new URLSearchParams("id=duet");
+    return <ExportPage />;
+  },
+  snapshot: () => downloads(),
+  cases: {
+    chiptune_get_export_options: [
+      {
+        name: "says how long the file runs, how big each WAV is and what a VGM leaves out",
+        input: {},
+        assert: (result) => {
+          const options = resultOf<{
+            seconds: number;
+            wavBytes: Record<string, number>;
+            stemFiles: number;
+            vgm: { includedTracks: string[]; excludedTracks: { name: string; reason: string }[] };
+          }>(result);
+          expect(options.seconds).toBeGreaterThan(2.56);
+          // The data doubles from 8 to 16 bits; only the 44-byte header does not.
+          expect(options.wavBytes[16] - 44).toBe(2 * (options.wavBytes[8] - 44));
+          expect(options.stemFiles).toBe(2);
+          expect(options.vgm.includedTracks).toEqual([duet.tracks[0].name]);
+          expect(options.vgm.excludedTracks).toEqual([{ name: duet.tracks[1].name, reason: expect.stringMatching(/SID/) }]);
+        },
+      },
+    ],
+    chiptune_export_song: [
+      {
+        name: "hands back the MIDI file instead of downloading it, and shows MIDI chosen",
+        input: { format: "midi" },
+        assert: (result) => {
+          const { files } = resultOf<{ files: { name: string; base64: string }[] }>(result);
+          expect(files).toEqual([expect.objectContaining({ name: "Duet.mid", downloaded: false })]);
+          expect(atob(files[0].base64).slice(0, 4)).toBe("MThd");
+          expect(downloads()).toEqual([]);
+          expect(screen.getByText(/Notes and timing only/)).toBeInTheDocument();
+        },
+      },
+      {
+        name: "downloads the VGM and a register dump per SID track, as the button does",
+        input: { format: "vgm", download: true },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { format: "vgm", downloaded: true } });
+          expect(downloads()).toEqual(["Duet.vgm", `Duet-${duet.tracks[1].name}-sid.csv`]);
+        },
+      },
+      {
+        name: "renders a WAV at the bit depth asked for and downloads it",
+        input: { format: "wav", bitDepth: "8", download: true },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { format: "wav", bitDepth: 8, files: 1, downloaded: true } });
+          expect(downloads()).toEqual(["Duet.wav"]);
+          const [[blob]] = jest.mocked(triggerDownload).mock.calls;
+          // 4,410 stereo frames at one byte a sample, after the header.
+          expect(blob.size).toBe(44 + 4410 * 2);
+        },
+      },
+      {
+        name: "renders one WAV per track for stems",
+        input: { format: "stems", download: true },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { files: 2 } });
+          expect(downloads()).toEqual(duet.tracks.map((track) => `Duet-${track.name}.wav`));
+        },
+      },
+      {
+        name: "reports a render that fails, as the page does",
+        input: { format: "wav", download: true },
+        arrange: () => {
+          worker.fails = true;
+          quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "failed", message: "The render worker ran out of memory" } });
+          expect(await screen.findByRole("alert")).toHaveTextContent("ran out of memory");
+        },
+      },
+      {
+        name: "will not return a WAV, which is too big",
+        input: { format: "wav" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_go_to: [
+      {
+        name: "goes back to the song's editor",
+        input: { page: "edit", id: "duet" },
+        assert: async () => navigatedTo("/tools/chiptune-studio/edit/?id=duet"),
       },
     ],
   },

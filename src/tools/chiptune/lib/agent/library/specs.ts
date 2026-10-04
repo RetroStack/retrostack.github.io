@@ -1,17 +1,22 @@
 /**
- * The agent tools on Chiptune Studio's song library.
+ * The agent tools on Chiptune Studio's pages around the editor: the song
+ * library, a new song, import, a shared link and export.
  *
  * @module tools/chiptune/lib/agent/library/specs
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
+import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
+import { EXPORT_FORMATS } from "@/tools/chiptune/lib/export/build";
 import { SONG_SORT_OPTIONS } from "@/tools/chiptune/lib/library/filters";
 
 const SORT_FIELDS = SONG_SORT_OPTIONS.map((option) => option.value) as [string, ...string[]];
+const TEMPLATE_IDS = SONG_TEMPLATES.map((template) => template.id) as [string, ...string[]];
 
 /** What narrows and orders the library, shared by the list and the view. */
 const libraryQuery = {
@@ -97,6 +102,83 @@ export const chiptuneDeleteSongs = defineAgentTool({
   }),
 });
 
+export const chiptuneListTemplates = defineAgentTool({
+  name: "chiptune_list_templates",
+  title: "List the templates",
+  description: "List the templates a new song can start from, with what each arrangement holds.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
+export const chiptuneCreateSong = defineAgentTool({
+  name: "chiptune_create_song",
+  title: "Create a song",
+  description: "Create a song from a template, as the New Song page does, and open it in the editor.",
+  inputSchema: s.object(
+    {
+      template: s.enumOf(TEMPLATE_IDS),
+      name: s.string({ description: 'The song\'s name (default "Untitled Song")', maxLength: 80 }),
+      bpm: s.integer({ description: "Tempo in beats per minute (default 120)", minimum: 40, maximum: 300 }),
+    },
+    { required: ["template"] },
+  ),
+  effect: "edit",
+});
+
+export const chiptuneImportSong = defineAgentTool({
+  name: "chiptune_import_song",
+  title: "Import a song",
+  description:
+    "Import a .rsong.json file or a share link as a new song, and open it. A song that needed repairing is held back with the list of repairs until repair is true.",
+  inputSchema: s.object({
+    file: fileArgument("The .rsong.json file"),
+    link: s.string({ description: "A share link, instead of a file", minLength: 1 }),
+    repair: s.boolean({ description: "Import a song that needed repairing (default false)" }),
+  }),
+  effect: "edit",
+});
+
+export const chiptuneGetSharedSong = defineAgentTool({
+  name: "chiptune_get_shared_song",
+  title: "Read the shared song",
+  description: "Read the song carried in this page's share link: its name, chips, tracks and length.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const chiptuneSaveSharedSong = defineAgentTool({
+  name: "chiptune_save_shared_song",
+  title: "Save the shared song",
+  description: "Add the song from this page's share link to the library, and open it in the editor.",
+  inputSchema: s.object({}),
+  effect: "edit",
+});
+
+export const chiptuneGetExportOptions = defineAgentTool({
+  name: "chiptune_get_export_options",
+  title: "Read the export options",
+  description: "Read what exporting this song would produce: its length, each WAV size, and what a VGM holds.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
+export const chiptuneExportSong = defineAgentTool({
+  name: "chiptune_export_song",
+  title: "Export the song",
+  description:
+    "Export the song as WAV, WAV stems, MIDI or VGM (plus SID register dumps), as the Export button does. WAV needs download: true; MIDI and VGM come back as files unless downloaded.",
+  inputSchema: s.object(
+    {
+      format: s.enumOf(EXPORT_FORMATS),
+      bitDepth: s.enumOf(["8", "16", "24"], { description: "WAV only (default 16)" }),
+      download: downloadArgument,
+    },
+    { required: ["format"] },
+  ),
+  effect: "export",
+});
+
 export const LIBRARY_SPECS = [
   chiptuneListSongs,
   chiptuneSetLibraryView,
@@ -106,7 +188,15 @@ export const LIBRARY_SPECS = [
   chiptuneDeleteSongs,
   chiptuneGoTo,
 ] as const;
+export const NEW_SONG_SPECS = [chiptuneListTemplates, chiptuneCreateSong, chiptuneGoTo] as const;
+export const IMPORT_SPECS = [chiptuneImportSong, chiptuneGoTo] as const;
+export const SHARED_SPECS = [chiptuneGetSharedSong, chiptuneSaveSharedSong, chiptuneGoTo] as const;
+export const EXPORT_SPECS = [chiptuneGetExportOptions, chiptuneExportSong, chiptuneGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/chiptune-studio": LIBRARY_SPECS,
+  "/tools/chiptune-studio/new": NEW_SONG_SPECS,
+  "/tools/chiptune-studio/import": IMPORT_SPECS,
+  "/tools/chiptune-studio/shared": SHARED_SPECS,
+  "/tools/chiptune-studio/export": EXPORT_SPECS,
 } satisfies AgentSurfaces;

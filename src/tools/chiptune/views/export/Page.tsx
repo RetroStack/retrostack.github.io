@@ -8,7 +8,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { estimateWavBytes, type WavBitDepth } from "@/core/lib/audio/wav";
 import { PageLayout } from "@/layout/PageLayout";
 import { useSongExport } from "@/tools/chiptune/hooks/useSongExport";
-import { EXPORT_SAMPLE_RATE } from "@/tools/chiptune/lib/export/build";
+import { EXPORT_SAMPLE_RATE, type ExportFormat } from "@/tools/chiptune/lib/export/build";
 import { logSongRegisters, type LoggedTrack } from "@/tools/chiptune/lib/export/registerLog";
 import { vgmCoverage, type ExcludedTrack } from "@/tools/chiptune/lib/export/vgm";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
@@ -20,14 +20,13 @@ import { fromSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { useExportAgentTools } from "@/tools/chiptune/views/export/useExportAgentTools";
 
 const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 16, label: "16-bit (standard)" },
   { value: 8, label: "8-bit (period-accurate, noisier)" },
   { value: 24, label: "24-bit (largest)" },
 ];
-
-type ExportFormat = "wav" | "stems" | "midi" | "vgm";
 
 const FORMAT_OPTIONS: { value: ExportFormat; label: string }[] = [
   { value: "wav", label: "WAV — one audio file" },
@@ -75,7 +74,8 @@ export function Page() {
   const [bitDepth, setBitDepth] = useState<WavBitDepth>(16);
   const [format, setFormat] = useState<ExportFormat>("wav");
 
-  const { isExporting, progress, error, exportWav, exportMidi, exportVgm, cancel } = useSongExport();
+  const exporter = useSongExport();
+  const { isExporting, progress, error, exportWav, exportMidi, exportVgm, cancel } = exporter;
   const stems = format === "stems";
   const isAudio = format === "wav" || format === "stems";
 
@@ -123,6 +123,8 @@ export function Page() {
   // A missing id is knowable during render, so it is derived rather than
   // written into state from an effect.
   const displayedError = songId ? loadError : "No song was chosen to export.";
+
+  useExportAgentTools({ song, error: displayedError, setFormat, setBitDepth, exporter, push: router.push });
 
   const estimate = useMemo(() => {
     if (!song) return null;

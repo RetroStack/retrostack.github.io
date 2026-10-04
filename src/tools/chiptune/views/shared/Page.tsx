@@ -15,6 +15,7 @@ import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
 
 /** The URL cannot change without a navigation that remounts this page. */
 const subscribeNever = () => () => {};
@@ -46,6 +47,8 @@ export function Page() {
       return { song: null, error: caught instanceof Error ? caught.message : "That link could not be opened." };
     }
   }, [href]);
+
+  useSharedSongAgentTools({ song, error, push: router.push, toast });
 
   const handleSave = useCallback(async () => {
     if (!song) return;

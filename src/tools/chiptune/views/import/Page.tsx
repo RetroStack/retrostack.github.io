@@ -12,6 +12,7 @@ import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgentTools";
 
 /**
  * Bring a song in from a file or a link.
@@ -66,6 +67,16 @@ export function Page() {
     },
     [save],
   );
+
+  useImportAgentTools({
+    show: (outcome) => {
+      setError(outcome.error);
+      setIssues(outcome.issues);
+      setRepaired(outcome.repaired);
+    },
+    push: router.push,
+    toast,
+  });
 
   const handleFiles = useCallback(
     async (files: FileList | null) => {
