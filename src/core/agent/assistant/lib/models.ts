@@ -46,6 +46,13 @@ export interface AssistantModel {
 
 export const ASSISTANT_MODELS = PINNED_MODELS;
 
+/**
+ * The model the picker offers first: the smallest that passes the
+ * evaluation in `eval/`. Until that has run, the smallest the plan expects
+ * to pass.
+ */
+export const DEFAULT_MODEL_ID = "qwen3-1.7b";
+
 /** Where the files come from, for the picker to name before anything downloads. */
 export const MODEL_HOSTS = ["huggingface.co", "raw.githubusercontent.com"] as const;
 

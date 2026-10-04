@@ -24,6 +24,12 @@ export const CORE_STORAGE_KEY_STORAGE_INFO_SHOWN = "retrostack-storage-info-show
 /** Screensaver preferences: enabled, timeout, drive letter (see core/screensaver) */
 export const CORE_STORAGE_KEY_SCREENSAVER = "retrostack-screensaver";
 
+/** The assistant's chosen model, by id (see core/agent/assistant) */
+export const CORE_STORAGE_KEY_ASSISTANT_MODEL = "retrostack-assistant-model";
+
+/** WebLLM ids of the assistant builds this browser downloaded, so the panel knows without starting the worker */
+export const CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED = "retrostack-assistant-downloaded";
+
 // =============================================================================
 // sessionStorage (page-to-page hand-off within one tab)
 // =============================================================================

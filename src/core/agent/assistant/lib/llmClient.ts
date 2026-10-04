@@ -9,18 +9,9 @@
  * @module core/agent/assistant/lib/llmClient
  */
 
-import type { Completion, CompletionRequest, LlmCommand, LlmErrorCode, LlmEvent, LlmResults } from "@/core/agent/assistant/lib/protocol";
+import { LlmError } from "@/core/agent/assistant/lib/llmError";
+import type { Completion, CompletionRequest, LlmCommand, LlmEvent, LlmResults } from "@/core/agent/assistant/lib/protocol";
 import { createLlmWorker } from "@/core/agent/assistant/worker/llmWorkerFactory";
-
-export class LlmError extends Error {
-  constructor(
-    readonly code: LlmErrorCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = "LlmError";
-  }
-}
 
 export interface SendOptions {
   signal?: AbortSignal;

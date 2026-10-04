@@ -1,4 +1,5 @@
-import { LlmClient, LlmError } from "@/core/agent/assistant/lib/llmClient";
+import { LlmClient } from "@/core/agent/assistant/lib/llmClient";
+import { LlmError } from "@/core/agent/assistant/lib/llmError";
 import type { LlmCommand, LlmEvent } from "@/core/agent/assistant/lib/protocol";
 
 jest.mock("@/core/agent/assistant/worker/llmWorkerFactory", () => ({ createLlmWorker: jest.fn() }));
