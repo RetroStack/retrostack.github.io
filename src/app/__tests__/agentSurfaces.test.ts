@@ -3,8 +3,9 @@
  *
  * It walks the route tree rather than a list, so a new tool page is held to
  * the rule the day it is added, and loads every tool's agent surfaces
- * (`src/tools/<tool>/lib/agent/specs.ts`) and coverage maps
- * (`lib/agent/coverage.ts`). For each served route it checks the rules in
+ * (every `specs.ts` under `src/tools/<tool>/lib/agent/`) and the coverage
+ * maps beside them (`coverage.ts`). A folder that holds several nav tools,
+ * as the IDE's does, keeps one `specs.ts` per nav tool. For each served route it checks the rules in
  * CLAUDE.md's "Agent interface" section: names, descriptions, schemas,
  * confirmations, coverage and a contract test. It runs in CI and in the
  * commit gate.
@@ -24,7 +25,6 @@ import { NAV_ITEMS } from "@/core/lib/constants";
 
 /** Tool routes whose agent tools are not written yet. Remove a route in the commit that serves it. */
 const PENDING_AGENT_ROUTES: readonly string[] = [
-  "/tools/assembly-converter",
   "/tools/binary-rom-editor",
   "/tools/binary-rom-editor/add",
   "/tools/binary-rom-editor/compare",
@@ -88,14 +88,14 @@ interface ToolAgentModules {
   coverage: Readonly<Record<string, Readonly<Record<string, AgentCoverage<string>>>>>;
 }
 
-const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/specs.ts", { cwd: root })
+const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/**/specs.ts", { cwd: root })
   .sort()
   .map((file) => {
     const specsModule = load(file);
     const coverageFile = path.join(path.dirname(file), "coverage.ts");
     const coverageModule = globSync(coverageFile, { cwd: root }).length ? load(coverageFile) : {};
     return {
-      tool: file.split("/")[2],
+      tool: path.dirname(path.relative("src/tools", file)).replace("/lib/agent", ""),
       surfaces: (specsModule.AGENT_SURFACES ?? {}) as AgentSurfaces,
       exported: Object.values(specsModule).filter(isSpec),
       coverage: (coverageModule.AGENT_COVERAGE ?? {}) as ToolAgentModules["coverage"],
