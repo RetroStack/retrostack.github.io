@@ -550,7 +550,9 @@ export function Page() {
     selectClip: setSelectedClipId,
     defaultInstrumentId,
     defaultNoteLength,
+    rememberInstrumentChoice: setChosenInstrument,
     push: router.push,
+    toast,
   });
 
   const getPositionRow = useCallback(

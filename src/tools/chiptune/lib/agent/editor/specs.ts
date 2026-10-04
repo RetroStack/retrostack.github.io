@@ -10,8 +10,10 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import { INSTRUMENT_CHANGES } from "@/tools/chiptune/lib/agent/editor/instrument";
 import { DRUM_LANE_IDS } from "@/tools/chiptune/lib/agent/editor/notes";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
@@ -191,6 +193,93 @@ export const chiptuneSetSong = defineAgentTool({
   effect: "edit",
 });
 
+export const chiptuneGetInstrument = defineAgentTool({
+  name: "chiptune_get_instrument",
+  title: "Read an instrument",
+  description: "Read an instrument's settings as the Sound tab shows them. Default: the one the open clip draws with.",
+  inputSchema: s.object({ instrumentId: s.string({ minLength: 1 }) }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const chiptuneListPresets = defineAgentTool({
+  name: "chiptune_list_presets",
+  title: "List the presets",
+  description: "List the preset sounds for a chip, by category, as the Sound tab's picker groups them.",
+  inputSchema: s.object({ chip: s.enumOf(["ay", "sid"], { description: "Default: both" }) }),
+  effect: "read",
+});
+
+export const chiptuneSetInstrument = defineAgentTool({
+  name: "chiptune_set_instrument",
+  title: "Change an instrument",
+  description: "Change an instrument's settings with the Sound tab's controls, at their ranges. Fields left out keep their values.",
+  inputSchema: s.object(
+    { instrumentId: s.string({ minLength: 1, description: "Default: the one the open clip draws with" }), changes: INSTRUMENT_CHANGES },
+    { required: ["changes"] },
+  ),
+  effect: "edit",
+});
+
+export const chiptuneChoosePreset = defineAgentTool({
+  name: "chiptune_choose_preset",
+  title: "Choose a preset",
+  description: "Give a pattern a preset sound, as picking one in the Sound tab does. The song gets its own copy, which the notes then play.",
+  inputSchema: s.object({ presetId: s.string({ minLength: 1 }), patternId }, { required: ["presetId"] }),
+  effect: "edit",
+});
+
+export const chiptuneHistory = defineAgentTool({
+  name: "chiptune_history",
+  title: "Undo, redo or jump",
+  description: "Undo or redo a change, or jump to any point in the history, as the toolbar and history slider do.",
+  inputSchema: s.object(
+    {
+      action: s.enumOf(["undo", "redo", "jump"]),
+      index: s.integer({ minimum: 0, description: "For jump: an entry of chiptune_get_song's history" }),
+    },
+    { required: ["action"] },
+  ),
+  effect: "edit",
+});
+
+export const chiptuneClearHistory = defineAgentTool({
+  name: "chiptune_clear_history",
+  title: "Clear the history",
+  description: "Clear the undo history, keeping the song as it is, as the history slider's bin does. The user confirms first.",
+  inputSchema: s.object({}),
+  effect: "destructive",
+  confirm: () => ({
+    title: "Clear the undo history?",
+    message: "The song stays as it is, but none of its changes can be undone afterwards.",
+    confirmLabel: "Clear",
+  }),
+});
+
+export const chiptuneSave = defineAgentTool({
+  name: "chiptune_save",
+  title: "Save the song",
+  description: "Save the song to the library, as Save does. A built-in song cannot be saved; duplicate it in the library first.",
+  inputSchema: s.object({}),
+  effect: "edit",
+});
+
+export const chiptuneSaveFile = defineAgentTool({
+  name: "chiptune_save_file",
+  title: "Save as a file",
+  description: "Get the song as a .rsong.json file, as Save as file does: its text a page at a time, or downloaded.",
+  inputSchema: s.object({ ...pageArguments, download: downloadArgument }),
+  effect: "export",
+});
+
+export const chiptuneShareLink = defineAgentTool({
+  name: "chiptune_share_link",
+  title: "Get the share link",
+  description: "Get a link that carries the whole song, as Share does, and whether it is short enough to send.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
 export const EDITOR_SPECS = [
   chiptuneGetSong,
   chiptuneGetPattern,
@@ -202,6 +291,15 @@ export const EDITOR_SPECS = [
   chiptuneEditTrack,
   chiptuneEditChords,
   chiptuneSetSong,
+  chiptuneGetInstrument,
+  chiptuneListPresets,
+  chiptuneSetInstrument,
+  chiptuneChoosePreset,
+  chiptuneHistory,
+  chiptuneClearHistory,
+  chiptuneSave,
+  chiptuneSaveFile,
+  chiptuneShareLink,
   chiptuneGoTo,
 ] as const;
 

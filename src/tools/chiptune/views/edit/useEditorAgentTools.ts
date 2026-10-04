@@ -10,16 +10,21 @@
  */
 
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import type { ToastContextType } from "@/core/components/toast/ToastProvider";
 import { describePattern, describeSongStructure, drumSteps } from "@/tools/chiptune/lib/agent/editor/describe";
-import { editNotes, setDrumSteps, writeNotes } from "@/tools/chiptune/lib/agent/editor/notes";
+import { applyInstrumentChanges } from "@/tools/chiptune/lib/agent/editor/instrument";
+import { chipOfPattern, editNotes, setDrumSteps, writeNotes } from "@/tools/chiptune/lib/agent/editor/notes";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
+import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
 import { nextChordSlot } from "@/tools/chiptune/lib/model/chordTrack";
-import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { addClipWithNewPattern, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
+import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptune/lib/model/defaultInstrument";
+import { generateId } from "@/tools/chiptune/lib/model/defaults";
+import { addClipWithNewPattern, choosePreset, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
 import {
   addChord,
@@ -37,15 +42,36 @@ import {
   updateClip,
   updatePattern,
   updateTrack,
+  upsertInstrument,
   type SongEdit,
 } from "@/tools/chiptune/lib/model/reducers";
+import { encodeSongFile, shareLinkFor, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
+import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { commonChords } from "@/tools/chiptune/lib/theory/chords";
 import { NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
 
 export interface EditorAgentState {
-  editor: Pick<UseSongEditorResult, "song" | "loading" | "error" | "isReadOnly" | "isDirty" | "edit">;
+  editor: Pick<
+    UseSongEditorResult,
+    | "song"
+    | "loading"
+    | "error"
+    | "isReadOnly"
+    | "isDirty"
+    | "edit"
+    | "undo"
+    | "redo"
+    | "canUndo"
+    | "canRedo"
+    | "history"
+    | "historyIndex"
+    | "jumpToHistory"
+    | "clearHistory"
+    | "save"
+  >;
   /** The open clip and the track it is on, which the pattern editor follows. */
   clipLocation: { track: Track; clip: Clip } | null;
   selectedTrackId: TrackId | null;
@@ -55,7 +81,9 @@ export interface EditorAgentState {
   defaultInstrumentId: string | null;
   /** The pattern toolbar's note length. */
   defaultNoteLength: number;
+  rememberInstrumentChoice(choice: InstrumentChoice): void;
   push(href: string): void;
+  toast: ToastContextType;
 }
 
 const DOCUMENT_SPECS = EDITOR_SPECS.filter((spec) => spec.name !== chiptuneGoTo.name) as unknown as readonly Exclude<
@@ -141,6 +169,13 @@ export function useEditorAgentTools(state: EditorAgentState): void {
     }
   };
 
+  const instrumentIdOf = (given: string | undefined): string => {
+    const id = given ?? state.defaultInstrumentId;
+    if (!id) throw new AgentToolError("invalid-input", "No clip or track is open to take the instrument from; give instrumentId.");
+    if (!song().instruments[id]) throw new AgentToolError("not-found", `No instrument "${id}" in this song (see chiptune_get_song).`);
+    return id;
+  };
+
   useAgentTools(
     DOCUMENT_SPECS,
     {
@@ -150,6 +185,13 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           ...describeSongStructure(current),
           readOnly: editor.isReadOnly,
           dirty: editor.isDirty,
+          // The history slider: one entry per change, and where the song stands.
+          history: {
+            index: editor.historyIndex,
+            canUndo: editor.canUndo,
+            canRedo: editor.canRedo,
+            entries: editor.history.map((entry) => entry.label ?? null),
+          },
           open: {
             trackId: state.selectedTrackId,
             clipId: state.clipLocation?.clip.id ?? null,
@@ -298,6 +340,102 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           }),
         );
         return { bpm: made.song.tempo.bpm, masterVolume: made.song.master.volume, change: made.label };
+      },
+      chiptune_get_instrument: ({ instrumentId }) => {
+        const current = song();
+        const id = instrumentIdOf(instrumentId);
+        const usedBy = Object.values(current.patterns)
+          .filter((pattern) => pattern.notes.some((note) => note.instrumentId === id))
+          .map((pattern) => pattern.id);
+        return { ...current.instruments[id], usedBy };
+      },
+      chiptune_list_presets: ({ chip }) =>
+        (chip ? presetsForChip(chip) : ALL_PRESETS).map(({ id, name, chip: presetChip, category }) => ({ id, name, chip: presetChip, category })),
+      chiptune_set_instrument: ({ instrumentId, changes }) => {
+        const id = instrumentIdOf(instrumentId);
+        let changed = song().instruments[id];
+        apply((current) => {
+          changed = applyInstrumentChanges(current.instruments[id], changes);
+          return upsertInstrument(current, changed);
+        });
+        return changed;
+      },
+      chiptune_choose_preset: ({ presetId, patternId }) => {
+        const preset = findPreset(presetId);
+        if (!preset) throw new AgentToolError("not-found", `No preset "${presetId}" (see chiptune_list_presets).`);
+        const id = patternIdOf(patternId);
+        const chip = chipOfPattern(song(), id);
+        if (chip && chip !== preset.chip) {
+          throw new AgentToolError("conflict", `"${preset.name}" is for the ${preset.chip.toUpperCase()} chip; this pattern plays on ${chip.toUpperCase()}.`);
+        }
+        const instrumentId = generateId();
+        apply((current) => choosePreset(current, preset, id, instrumentId));
+        // Remembered, as the Sound tab remembers it, so new notes in this pattern use the copy.
+        state.rememberInstrumentChoice({ patternId: id, instrumentId });
+        return { instrumentId, name: preset.name, patternId: id };
+      },
+      chiptune_history: ({ action, index }) => {
+        song();
+        let to: number;
+        if (action === "undo") {
+          if (!editor.canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
+          to = editor.historyIndex - 1;
+          editor.undo();
+        } else if (action === "redo") {
+          if (!editor.canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
+          to = editor.historyIndex + 1;
+          editor.redo();
+        } else {
+          if (index === undefined || index >= editor.history.length) {
+            throw new AgentToolError("invalid-input", `Give index, from 0 to ${editor.history.length - 1}.`);
+          }
+          to = index;
+          editor.jumpToHistory(index);
+        }
+        return { index: to, label: editor.history[to]?.label ?? null, entries: editor.history.length };
+      },
+      chiptune_clear_history: {
+        run: () => {
+          song();
+          editor.clearHistory();
+          return { cleared: true };
+        },
+        // Nothing is lost when there is nothing to undo or redo.
+        needsConfirm: () => editor.history.length > 1,
+      },
+      chiptune_save: async () => {
+        const current = song();
+        if (editor.isReadOnly) throw new AgentToolError("conflict", "Built-in songs are read-only. Duplicate it to make changes.");
+        try {
+          await editor.save();
+        } catch (caught) {
+          state.toast.error("Failed to save song");
+          throw new AgentToolError("failed", caught instanceof Error ? caught.message : "The song could not be saved.");
+        }
+        state.toast.success("Song saved");
+        return { saved: current.metadata.name };
+      },
+      chiptune_save_file: ({ offset, limit, download }) => {
+        const current = song();
+        const file = textOutput(encodeSongFile(current), {
+          name: toFileName(current.metadata.name, SONG_FILE_EXTENSION),
+          type: SONG_FILE_MIME,
+          download,
+          offset,
+          limit,
+        });
+        if (download) state.toast.success("Song file saved");
+        return file;
+      },
+      chiptune_share_link: () => {
+        const { url, status, tooBig } = shareLinkFor(song(), window.location.origin, SHARE_PATH);
+        return {
+          url,
+          characters: url.length,
+          status,
+          tooBig,
+          ...(tooBig ? { advice: "Too large for a link: save it as a file (chiptune_save_file) and send that." } : {}),
+        };
       },
     },
     { enabled: editor.song !== null, ready: !editor.loading },

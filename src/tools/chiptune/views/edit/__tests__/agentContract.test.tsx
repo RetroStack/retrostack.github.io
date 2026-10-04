@@ -10,7 +10,9 @@ import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { triggerDownload } from "@/core/lib/download";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
+import { decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { makeClip, makeNote, makePattern, makeSong, makeTrack } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
@@ -41,6 +43,7 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
 }));
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
 beforeAll(() => {
   class ResizeObserverStub {
@@ -102,8 +105,16 @@ type Described = { notes: { id: string; pitch: string; startRow: number; lengthR
 
 beforeEach(() => {
   push.mockClear();
+  jest.mocked(triggerDownload).mockClear();
   window.localStorage.clear();
 });
+
+const tempo = () => screen.getByLabelText("Tempo in beats per minute");
+/** Where the history slider stands, and how far it reaches. */
+const historySlider = () => {
+  const slider = screen.getByRole("slider", { name: "History timeline" });
+  return [slider.getAttribute("aria-valuenow"), slider.getAttribute("aria-valuemax")];
+};
 
 runAgentContracts({
   surface: "/tools/chiptune-studio/edit",
@@ -113,7 +124,7 @@ runAgentContracts({
     searchParams.current = new URLSearchParams("id=duet");
     return <Page />;
   },
-  snapshot: () => [...stored().values()],
+  snapshot: () => ({ stored: [...stored().values()], history: historySlider() }),
   cases: {
     chiptune_get_song: [
       {
@@ -322,6 +333,151 @@ runAgentContracts({
         assert: (result) => {
           expect(result).toEqual({ ok: true, result: { bpm: 150, masterVolume: 0.5, change: "Set tempo to 150 BPM; Changed master volume" } });
           expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150);
+        },
+      },
+    ],
+    chiptune_get_instrument: [
+      {
+        name: "reads an instrument's settings and the patterns that play it",
+        input: { instrumentId: "lead" },
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { id: "lead", chip: "ay", usedBy: ["p1"], toneEnabled: true } }),
+      },
+      {
+        name: "needs an instrument when nothing is open",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_list_presets: [
+      {
+        name: "lists a chip's presets with their categories",
+        input: { chip: "sid" },
+        assert: (result) => {
+          const presets = resultOf<{ id: string; chip: string; category: string }[]>(result);
+          expect(presets.every((preset) => preset.chip === "sid")).toBe(true);
+          expect(presets).toEqual(expect.arrayContaining([{ id: "sid-kick", name: "Kick", chip: "sid", category: "drum" }]));
+        },
+      },
+    ],
+    chiptune_set_instrument: [
+      {
+        name: "changes an AY instrument with the Sound tab's controls",
+        input: { instrumentId: "lead", changes: { noiseEnabled: true, volume: { steps: [15, 10, 5], loop: true } } },
+        assert: (result) =>
+          expect(result).toMatchObject({ ok: true, result: { id: "lead", noiseEnabled: true, volume: { steps: [15, 10, 5], loopStart: 0 } } }),
+      },
+      {
+        name: "refuses a SID setting on an AY instrument",
+        input: { instrumentId: "lead", changes: { waveform: { pulse: true } } },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_choose_preset: [
+      {
+        name: "gives a pattern its own copy of a preset, which its notes then play",
+        input: { presetId: "ay-bell", patternId: "p1" },
+        assert: async (result, { call }) => {
+          const { instrumentId } = resultOf<{ instrumentId: string }>(result);
+          expect(instrumentId).not.toBe("ay-bell");
+          const pattern = resultOf<Described>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          expect(pattern.notes.map((note) => note.instrumentId)).toEqual([instrumentId, instrumentId]);
+        },
+      },
+      {
+        name: "refuses a preset for the other chip",
+        input: { presetId: "sid-pulse-lead", patternId: "p1" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    chiptune_history: [
+      {
+        name: "undoes a change and redoes it, as the toolbar does",
+        input: { action: "undo" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 150 });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { index: 0, label: expect.anything(), entries: 2 } });
+          expect(tempo()).toHaveValue(120);
+          await call("chiptune_history", { action: "redo" });
+          expect(tempo()).toHaveValue(150);
+        },
+      },
+      {
+        name: "jumps to any point, as the history slider does",
+        input: { action: "jump", index: 1 },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 130 });
+          await call("chiptune_set_song", { bpm: 140 });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { index: 1, label: "Set tempo to 130 BPM" } });
+          expect(tempo()).toHaveValue(130);
+        },
+      },
+      {
+        name: "says when there is nothing to undo",
+        input: { action: "undo" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    chiptune_clear_history: [
+      {
+        name: "clears the history once the user confirms, and keeps the song",
+        input: {},
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 150 });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { cleared: true } });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { history: { canUndo: false, entries: [expect.anything()] }, tempo: { bpm: 150 } } });
+        },
+      },
+    ],
+    chiptune_save: [
+      {
+        name: "saves the song to the library, and it is no longer unsaved",
+        input: {},
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 150 });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { saved: "Duet" } });
+          expect(stored().get("duet")?.tempo.bpm).toBe(150);
+          expect(await screen.findByText("Song saved")).toBeInTheDocument();
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { dirty: false } });
+        },
+      },
+    ],
+    chiptune_save_file: [
+      {
+        name: "hands back the song file's text",
+        input: {},
+        assert: (result) => {
+          const file = resultOf<{ name: string; text: string; downloaded: boolean }>(result);
+          expect(file).toMatchObject({ name: "Duet.rsong.json", downloaded: false });
+          expect(JSON.parse(file.text)).toMatchObject({ song: { metadata: { name: "Duet" } } });
+        },
+      },
+      {
+        name: "downloads it when asked, as Save as file does",
+        input: { download: true },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: true, result: { downloaded: true } });
+          expect(jest.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual(["Duet.rsong.json"]);
+          expect(await screen.findByText("Song file saved")).toBeInTheDocument();
+        },
+      },
+    ],
+    chiptune_share_link: [
+      {
+        name: "gives the link Share shows, which opens this song",
+        input: {},
+        assert: (result) => {
+          const link = resultOf<{ url: string; tooBig: boolean; status: string }>(result);
+          expect(link).toMatchObject({ tooBig: false, status: "ok" });
+          expect(link.url).toMatch(/\/tools\/chiptune-studio\/shared\/#/);
+          expect(decodeShareUrl(link.url).song.metadata.name).toBe("Duet");
         },
       },
     ],
