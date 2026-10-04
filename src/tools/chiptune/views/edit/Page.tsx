@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
@@ -18,8 +19,6 @@ import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
 import { readQualityPreference, QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import {
   addChord,
-  addClip,
-  addPattern,
   addTrack,
   removeChord,
   removeClip,
@@ -32,9 +31,16 @@ import {
   updateClip,
   updateTrack,
 } from "@/tools/chiptune/lib/model/reducers";
+import {
+  addClipWithNewPattern,
+  addDrumHit,
+  choosePreset,
+  toggleTrackFlag,
+} from "@/tools/chiptune/lib/model/editorActions";
 import { resolveDefaultInstrument } from "@/tools/chiptune/lib/model/defaultInstrument";
 import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { ChordLane, ChordRailHeader } from "@/tools/chiptune/views/edit/components/ChordLane";
@@ -88,6 +94,13 @@ import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { PREVIEW_PITCH } from "@/tools/chiptune/lib/instrumentPreview";
 import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
+
+/** What leaving with unsaved changes asks, from the back button or an agent. */
+const UNSAVED_WARNING = {
+  title: "Leave without saving?",
+  message: "This song has changes that have not been saved.",
+  confirmLabel: "Leave",
+};
 
 /**
  * Chiptune Studio's editor.
@@ -144,6 +157,7 @@ export function Page() {
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("clip");
 
   // Snap off still has to mean *something* to an arrow key, so the keyboard
   // layer falls back to one row — the finest move the model allows.
@@ -177,44 +191,23 @@ export function Page() {
   // Mute and solo are reachable from both the track rail and the mixer, so the
   // two share one handler rather than each toggling the flag its own way.
   const handleToggleMute = useCallback(
-    (trackId: TrackId) =>
-      edit((current) => {
-        const track = current.tracks.find((entry) => entry.id === trackId);
-        return updateTrack(current, trackId, { muted: !track?.muted }, track?.muted ? "Unmuted track" : "Muted track");
-      }),
+    (trackId: TrackId) => edit((current) => toggleTrackFlag(current, trackId, "muted")),
     [edit],
   );
 
   const handleToggleSolo = useCallback(
-    (trackId: TrackId) =>
-      edit((current) => {
-        const track = current.tracks.find((entry) => entry.id === trackId);
-        return updateTrack(
-          current,
-          trackId,
-          { soloed: !track?.soloed },
-          track?.soloed ? "Unsoloed track" : "Soloed track",
-        );
-      }),
+    (trackId: TrackId) => edit((current) => toggleTrackFlag(current, trackId, "soloed")),
     [edit],
   );
 
-  /**
-   * A new clip gets a new pattern rather than reusing the last one.
-   *
-   * Reuse is the point of patterns, but it has to be asked for: silently
-   * pointing a second clip at the first one's notes would mean editing one part
-   * of the song changed another, with nothing on screen saying so. The pattern
-   * bin is where deliberate reuse lives.
-   */
+  /** A new clip on a pattern of its own; see `addClipWithNewPattern`. */
   const handleCreateClip = useCallback(
     (trackId: TrackId, startRow: number) => {
       edit((current) => {
-        const created = addPattern(current);
-        const placed = addClip(created.song, trackId, created.patternId, startRow);
+        const placed = addClipWithNewPattern(current, trackId, startRow);
         setSelectedTrackId(trackId);
-        setSelectedClipId(placed.song.tracks.find((entry) => entry.id === trackId)?.clips.find((clip) => clip.startRow === startRow)?.id ?? null);
-        return { song: placed.song, label: "Added clip" };
+        setSelectedClipId(placed.clipId);
+        return placed;
       });
     },
     [edit],
@@ -366,33 +359,11 @@ export function Page() {
     [edit, selectedPattern, defaultInstrumentId, applyHarmony],
   );
 
-  /**
-   * A drum hit names its own instrument.
-   *
-   * Unlike the roll, where a new note inherits whatever the pattern already
-   * uses, each drum lane is a specific sound — a kick placed with the snare's
-   * instrument would be a snare on the kick's row. The preset is copied into
-   * the song the first time it is used, for the same reason choosing one is:
-   * editing a shared constant in place would change every song that used it.
-   */
+  /** A drum hit names its own instrument; see `addDrumHit`. */
   const handleAddDrumHit = useCallback(
     (startRow: number, pitch: number, lengthRows: number, instrumentId: string) => {
       if (!selectedPattern) return;
-      edit((current) => {
-        const existing = current.instruments[instrumentId];
-        const withInstrument = existing
-          ? { song: current }
-          : (() => {
-              const preset = findPreset(instrumentId);
-              return preset ? upsertInstrument(current, preset) : { song: current };
-            })();
-
-        return addNote(
-          withInstrument.song,
-          selectedPattern.id,
-          createNote({ startRow, pitch, lengthRows, instrumentId }),
-        );
-      });
+      edit((current) => addDrumHit(current, selectedPattern.id, { startRow, pitch, lengthRows }, instrumentId));
     },
     [edit, selectedPattern],
   );
@@ -510,14 +481,7 @@ export function Page() {
   );
 
   /**
-   * Choosing a preset copies it into the song under a new id.
-   *
-   * Presets are shared constants; editing one in place would change every song
-   * that ever used it, and the copy is what makes "start from this and tweak it"
-   * safe. Notes already pointing at the old instrument are repointed.
-   */
-  /**
-   * Take a preset from the Sound panel.
+   * Take a preset from the Sound panel; `choosePreset` copies it into the song.
    *
    * No `!selectedPattern` guard. It used to bail there, so with a track
    * selected but no clip open a preset click did nothing at all — no history
@@ -527,31 +491,14 @@ export function Page() {
    */
   const handleSelectPreset = useCallback(
     (preset: Instrument) => {
-      const copy = { ...preset, id: generateId() } as Instrument;
-
-      edit((current) => {
-        const withInstrument = upsertInstrument(current, copy);
-        const pattern = selectedPattern ? withInstrument.song.patterns[selectedPattern.id] : undefined;
-        if (!pattern) return { ...withInstrument, label: `Chose ${preset.name}` };
-        return {
-          song: {
-            ...withInstrument.song,
-            patterns: {
-              ...withInstrument.song.patterns,
-              [pattern.id]: {
-                ...pattern,
-                notes: pattern.notes.map((note) => ({ ...note, instrumentId: copy.id })),
-              },
-            },
-          },
-          label: `Chose ${preset.name}`,
-        };
-      });
+      const patternId = selectedPattern?.id ?? null;
+      const id = generateId();
+      edit((current) => choosePreset(current, preset, patternId, id));
 
       // Remember it, or an empty pattern forgets the choice the instant it is
       // made: nothing references the copy, so reading it back off `notes[0]`
       // returns whatever the track used before.
-      setChosenInstrument({ patternId: selectedPattern?.id ?? null, instrumentId: copy.id });
+      setChosenInstrument({ patternId, instrumentId: id });
     },
     [edit, selectedPattern],
   );
@@ -591,6 +538,8 @@ export function Page() {
     },
     readOnly: isReadOnly,
   });
+
+  useAgentLeaveGuard(isDirty, UNSAVED_WARNING);
 
   const getPositionRow = useCallback(
     () => playback.frameToRow(playback.getPositionFrame()),
@@ -657,8 +606,8 @@ export function Page() {
         backPath={`${CHIPTUNE_BASE_PATH}/`}
         backLabel="Back to Songs"
         showUnsavedWarning={isDirty}
-        unsavedWarningTitle="Leave without saving?"
-        unsavedWarningMessage="This song has changes that have not been saved."
+        unsavedWarningTitle={UNSAVED_WARNING.title}
+        unsavedWarningMessage={UNSAVED_WARNING.message}
         toolbarItems={toolbarItems}
         leftSidebar={
           <TrackRail
@@ -683,7 +632,7 @@ export function Page() {
             tabs={[
               {
                 id: "clip",
-                label: "Clip",
+                label: INSPECTOR_TAB_LABELS.clip,
                 content: (
                   <ClipInspector
             song={song}
@@ -713,7 +662,7 @@ export function Page() {
               },
               {
                 id: "instrument",
-                label: "Sound",
+                label: INSPECTOR_TAB_LABELS.instrument,
                 content: (
                   <InstrumentInspector
                     track={selectedTrack}
@@ -729,11 +678,12 @@ export function Page() {
               },
               {
                 id: "scope",
-                label: "Scope",
+                label: INSPECTOR_TAB_LABELS.scope,
                 content: <Scope analyser={playback.analyser} isPlaying={playback.isPlaying} className="h-64" />,
               },
-            ]}
-            defaultTab="clip"
+            ] satisfies { id: InspectorTab; label: string; content: React.ReactNode }[]}
+            activeTab={inspectorTab}
+            onTabChange={(id) => setInspectorTab(id as InspectorTab)}
           />
         }
         rightSidebarWidth="260px"

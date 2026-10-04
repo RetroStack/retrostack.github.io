@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
 import { MAX_URL_LENGTH } from "@/core/lib/storage/sharingUtils";
-import { encodeShareUrl, fitsInShareLink } from "@/tools/chiptune/lib/export/songFile";
+import { shareLinkFor } from "@/tools/chiptune/lib/export/songFile";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 
@@ -15,7 +15,8 @@ export interface ShareModalProps {
   onClose: () => void;
 }
 
-const SHARE_PATH = `${CHIPTUNE_BASE_PATH}/shared/`;
+/** Where a share link opens. */
+export const SHARE_PATH = `${CHIPTUNE_BASE_PATH}/shared/`;
 
 /**
  * A link that contains the whole song.
@@ -30,10 +31,10 @@ export function ShareModal({ song, isOpen, onClose }: ShareModalProps) {
   const encoded = useMemo(() => {
     if (!isOpen) return null;
     const origin = typeof window === "undefined" ? "" : window.location.origin;
-    return encodeShareUrl(song, origin, SHARE_PATH);
+    return shareLinkFor(song, origin, SHARE_PATH);
   }, [song, isOpen]);
 
-  const tooBig = encoded ? !fitsInShareLink(encoded.byteLength) || encoded.status === "error" : false;
+  const tooBig = encoded?.tooBig ?? false;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="lg">

@@ -246,7 +246,7 @@ The rules:
 1. **Register with `useAgentTools`**, from the component that owns the state. Only `src/core/agent/lib/webmcp.ts` touches `modelContext` (`retrostack/no-model-context`).
 2. **Call what the UI calls.** A binding runs the same reducer, hook or store action as the button. If that logic lives in a view, lift it into `lib/` or a hook first; never duplicate it.
 3. **Read the latest state; await real completion.** Bindings run inside `flushSync`. An async binding changes state with `ctx.commit(fn)` and waits with `ctx.waitFor(predicate)` (a worker's reply, a loaded document). Zustand stores are read with `getState()`.
-4. **Never navigate inside a call.** Return `{ navigatingTo }` and navigate on the next task. Only `site_navigate` (in `AgentHost`) navigates.
+4. **Never navigate inside a call.** Return `{ navigatingTo }` and navigate on the next task. Only `site_navigate` (in `AgentHost`) navigates. A page holding unsaved work calls `useAgentLeaveGuard(isDirty, …)`, so a call that would leave it asks the user first.
 5. **No user activation.**
    - Files come in through `fileArgument()`: base64, text or a Files path, up to 16 MB.
    - Files go out through `textOutput` or `fileOutput`: paged text, inline up to 64 KB, and a download only when the call passes `download: true`.

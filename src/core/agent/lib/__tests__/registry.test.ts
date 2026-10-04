@@ -364,6 +364,62 @@ describe("AgentRegistry readiness", () => {
   });
 });
 
+describe("AgentRegistry leave guards", () => {
+  const leave = defineAgentTool({
+    name: "test_leave",
+    title: "Leave",
+    description: "Open another page.",
+    inputSchema: s.object({}),
+    effect: "navigate",
+  });
+  const unsaved = { title: "Leave without saving?", message: "This song has changes that have not been saved.", confirmLabel: "Leave" };
+
+  function guarded(answer: boolean) {
+    const asked: AgentConfirmRequest[] = [];
+    const registry = new AgentRegistry({
+      confirm: async (request) => {
+        asked.push(request);
+        return answer;
+      },
+    });
+    const left: string[] = [];
+    registry.register({ spec: leave, execute: () => left.push("left") });
+    return { registry, asked, left };
+  }
+
+  it("asks before a call leaves a page with unsaved work, and leaves once the user agrees", async () => {
+    const { registry, asked, left } = guarded(true);
+    registry.guardLeave(unsaved);
+    await expect(registry.call("test_leave", {}, { caller: "browser" })).resolves.toMatchObject({ ok: true });
+    expect(asked.map((request) => request.confirmation)).toEqual([unsaved]);
+    expect(left).toEqual(["left"]);
+  });
+
+  it("stays when the user declines", async () => {
+    const { registry, left } = guarded(false);
+    registry.guardLeave(unsaved);
+    await expect(registry.call("test_leave", {}, { caller: "browser" })).resolves.toMatchObject({ ok: false, error: { code: "declined" } });
+    expect(left).toEqual([]);
+  });
+
+  it("leaves without asking once the work is saved", async () => {
+    const { registry, asked, left } = guarded(false);
+    const release = registry.guardLeave(unsaved);
+    release();
+    await registry.call("test_leave", {}, { caller: "browser" });
+    expect(asked).toEqual([]);
+    expect(left).toEqual(["left"]);
+  });
+
+  it("does not ask before calls that stay on the page", async () => {
+    const { registry, list, asked } = setup();
+    registry.guardLeave(unsaved);
+    await registry.call("test_append", { value: 1 }, { caller: "browser" });
+    expect(asked).toEqual([]);
+    expect(list).toEqual([1]);
+  });
+});
+
 describe("AgentRegistry results", () => {
   function returning(value: () => unknown) {
     const registry = new AgentRegistry({ confirm: async () => true });

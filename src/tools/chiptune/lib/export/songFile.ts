@@ -147,6 +147,17 @@ export function fitsInShareLink(byteLength: number): boolean {
 }
 
 /**
+ * A song's share link and whether it can be sent, as the Share dialog shows it.
+ *
+ * Too big means over the compressed ceiling or over the URL length browsers
+ * accept: either way the link would arrive broken.
+ */
+export function shareLinkFor(song: Song, origin: string, path: string): ShareEncoding & { tooBig: boolean } {
+  const encoded = encodeShareUrl(song, origin, path);
+  return { ...encoded, tooBig: !fitsInShareLink(encoded.byteLength) || encoded.status === "error" };
+}
+
+/**
  * Unpack a share URL or a bare fragment.
  *
  * Every failure is a message a person can act on, because the input is a link

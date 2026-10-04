@@ -5,10 +5,11 @@ import {
   encodeShareUrl,
   encodeSongFile,
   fitsInShareLink,
+  shareLinkFor,
   SONG_FILE_EXTENSION,
 } from "../songFile";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
-import { createSong } from "@/tools/chiptune/lib/model/defaults";
+import { createNote, createPattern, createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
 
 const lullaby = builtinSongs().find((song) => song.metadata.name === "SID Lullaby")!;
@@ -143,6 +144,17 @@ describe("share links", () => {
   it("explains a damaged link rather than throwing a parser error", () => {
     expect(() => decodeShareUrl("https://retrostack.org/x#not-a-real-payload")).toThrow(/damaged or incomplete/);
     expect(() => decodeShareUrl("https://retrostack.org/x")).toThrow(/no song in it/);
+  });
+
+  it("says whether the link can be sent, as the Share dialog does", () => {
+    const small = shareLinkFor(lullaby, ORIGIN, PATH);
+    expect(small).toMatchObject({ tooBig: false, url: expect.stringMatching(/^https:\/\/retrostack\.org\/tools\/chiptune-studio\/shared\/#/) });
+
+    // Thousands of notes with their own ids barely compress, so the link breaks.
+    const notes = Array.from({ length: 3000 }, (_, index) => createNote({ startRow: index % 64, pitch: 36 + (index % 48), instrumentId: "i" }));
+    const pattern = createPattern({ lengthRows: 64, notes });
+    const huge = { ...createSong("Huge"), patterns: { [pattern.id]: pattern } };
+    expect(shareLinkFor(huge, ORIGIN, PATH).tooBig).toBe(true);
   });
 
   it("carries an edit made just before sharing", () => {

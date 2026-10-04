@@ -229,6 +229,8 @@ type Listener = () => void;
 export class AgentRegistry {
   private readonly tools = new Map<string, AgentToolHandler<unknown>>();
   private readonly running = new Map<AbortController, AgentToolHandler<unknown>>();
+  /** What to ask before leaving a page with unsaved work; the latest guard speaks. */
+  private readonly leaveGuards = new Set<{ confirmation: AgentConfirmation }>();
   private readonly surfaces = new Map<string, { ready: number; loading: number }>();
   private readonly listeners = new Set<Listener>();
   private readonly options: Required<AgentRegistryOptions>;
@@ -274,6 +276,18 @@ export class AgentRegistry {
         if (running === entry) controller.abort(new AgentToolError("aborted", "The page closed during the call."));
       }
       this.emit();
+    };
+  }
+
+  /**
+   * Hold a page's unsaved work: until the returned release, a call that would
+   * navigate away asks the user first, with this confirmation.
+   */
+  guardLeave(confirmation: AgentConfirmation): () => void {
+    const guard = { confirmation };
+    this.leaveGuards.add(guard);
+    return () => {
+      this.leaveGuards.delete(guard);
     };
   }
 
@@ -328,6 +342,10 @@ export class AgentRegistry {
     try {
       const ready = handler.ready?.bind(handler);
       if (ready && !ready()) await waitFor(ready, controller.signal, { timeoutMs: READY_TIMEOUT_MS, what: "the page to finish loading" });
+      const guard = spec.effect === "navigate" ? [...this.leaveGuards].at(-1) : undefined;
+      if (guard && !(await this.ask(caller, spec, guard.confirmation, controller.signal))) {
+        return failure("declined", "The user chose to stay on the page, so nothing changed.");
+      }
       if (spec.effect === "destructive" && (handler.needsConfirm?.(input) ?? true)) {
         const confirmed = await this.ask(caller, spec, spec.confirm(input), controller.signal);
         if (!confirmed) return failure("declined", "The user did not confirm, so nothing changed.");

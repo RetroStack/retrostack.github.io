@@ -11,7 +11,11 @@
  * Playback builds its engine lazily on the first play, so nothing here starts
  * an AudioContext — the transport's state is asserted, never its sound.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry, type AgentConfirmRequest } from "@/core/agent/lib/registry";
+import { s } from "@/core/agent/lib/schema";
+import { defineAgentTool } from "@/core/agent/lib/types";
 
 // `import.meta.url` in the real factory cannot be parsed by Jest.
 jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
@@ -192,6 +196,36 @@ describe("the studio", () => {
     await open(song);
 
     expect(screen.getByText("Built-in")).toBeInTheDocument();
+  });
+
+  it("asks before an agent leaves unsaved changes, with the back button's warning", async () => {
+    const asked: AgentConfirmRequest[] = [];
+    const registry = new AgentRegistry({
+      confirm: async (request) => {
+        asked.push(request);
+        return false;
+      },
+    });
+    const leave = defineAgentTool({ name: "test_leave", title: "Leave", description: "Open another page.", inputSchema: s.object({}), effect: "navigate" });
+    registry.register({ spec: leave, execute: () => "left" });
+    const song = audibleSong();
+    storageRef.current = createStorageDouble([toStored(song)]);
+    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText(song.metadata.name);
+
+    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "150" } });
+    let result: unknown;
+    await act(async () => {
+      result = await registry.call("test_leave", {}, { caller: "browser" });
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+    expect(asked[0].confirmation).toMatchObject({ title: "Leave without saving?" });
   });
 
   it("will not write over a built-in", async () => {

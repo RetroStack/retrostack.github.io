@@ -76,6 +76,9 @@ useAgentTools(GAL_SPECS, {
   `await`, and wait for the effect with `ctx.waitFor(() => latest.loaded)`.
 - **Leaving the page.** A tool that leads elsewhere returns
   `{ navigatingTo }` and navigates on the next task.
+- **Unsaved work.** `useAgentLeaveGuard(isDirty, confirmation)` makes every
+  `navigate` call ask the user first, in the agent dialog, while the page
+  holds work that leaving would lose.
 - **Loading.** Pass `{ ready: !isLoading }` while the page loads what it
   needs. `site_navigate` waits for the full set of tools, and a call that
   arrives before then waits too: it is confirmed and run against what the

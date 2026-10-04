@@ -1,0 +1,88 @@
+/**
+ * The editor's compound edits, which its handlers and its agent tools share.
+ */
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { addClipWithNewPattern, addDrumHit, choosePreset, setTrackFlag, toggleTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
+import { makeNote, makePattern, makeSong, makeTrack, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+
+beforeEach(() => resetTestIds());
+
+function songWithPattern(): { song: Song; patternId: string; trackId: string } {
+  const pattern = makePattern({ lengthRows: 16, notes: [makeNote({ id: "a", instrumentId: "old" }), makeNote({ id: "b", startRow: 4, instrumentId: "old" })] });
+  const track = makeTrack({ chip: "ay" });
+  return { song: makeSong({ tracks: [track], patterns: { [pattern.id]: pattern } }), patternId: pattern.id, trackId: track.id };
+}
+
+describe("addClipWithNewPattern", () => {
+  it("places a clip on a pattern of its own and says which", () => {
+    const { song, trackId, patternId: existing } = songWithPattern();
+
+    const placed = addClipWithNewPattern(song, trackId, 16);
+
+    expect(placed.label).toBe("Added clip");
+    expect(placed.patternId).not.toBe(existing);
+    expect(placed.song.patterns[placed.patternId].notes).toEqual([]);
+    const clip = placed.song.tracks[0].clips.find((entry) => entry.id === placed.clipId);
+    expect(clip).toMatchObject({ startRow: 16, patternId: placed.patternId });
+  });
+});
+
+describe("track flags", () => {
+  it("mutes and unmutes, labelled for the history", () => {
+    const { song, trackId } = songWithPattern();
+
+    const muted = toggleTrackFlag(song, trackId, "muted");
+    const unmuted = toggleTrackFlag(muted.song, trackId, "muted");
+
+    expect([muted.label, muted.song.tracks[0].muted]).toEqual(["Muted track", true]);
+    expect([unmuted.label, unmuted.song.tracks[0].muted]).toEqual(["Unmuted track", false]);
+  });
+
+  it("sets a flag to the value asked for, whatever it was", () => {
+    const { song, trackId } = songWithPattern();
+
+    const soloed = setTrackFlag(setTrackFlag(song, trackId, "soloed", true).song, trackId, "soloed", true);
+
+    expect([soloed.label, soloed.song.tracks[0].soloed]).toEqual(["Soloed track", true]);
+  });
+});
+
+describe("choosePreset", () => {
+  const bell = findPreset("ay-bell") as Instrument;
+
+  it("copies the preset in under a new id and points the pattern's notes at the copy", () => {
+    const { song, patternId } = songWithPattern();
+
+    const chosen = choosePreset(song, bell, patternId, "copy-1");
+
+    expect(chosen).toMatchObject({ label: `Chose ${bell.name}`, instrumentId: "copy-1" });
+    expect(chosen.song.instruments["copy-1"]).toEqual({ ...bell, id: "copy-1" });
+    expect(chosen.song.patterns[patternId].notes.map((note) => note.instrumentId)).toEqual(["copy-1", "copy-1"]);
+    // The shared preset is never edited in place.
+    expect(findPreset("ay-bell")?.id).toBe("ay-bell");
+  });
+
+  it("only adds the instrument when no pattern is open", () => {
+    const { song, patternId } = songWithPattern();
+
+    const chosen = choosePreset(song, bell, null, "copy-1");
+
+    expect(chosen.song.instruments["copy-1"]).toBeDefined();
+    expect(chosen.song.patterns[patternId].notes.map((note) => note.instrumentId)).toEqual(["old", "old"]);
+  });
+});
+
+describe("addDrumHit", () => {
+  it("copies the lane's preset into the song the first time, then reuses it", () => {
+    const { song, patternId } = songWithPattern();
+
+    const first = addDrumHit(song, patternId, { startRow: 0, pitch: 36, lengthRows: 1 }, "ay-kick");
+    const second = addDrumHit(first.song, patternId, { startRow: 8, pitch: 36, lengthRows: 1 }, "ay-kick");
+
+    expect(first.song.instruments["ay-kick"]).toEqual(findPreset("ay-kick"));
+    const kicks = second.song.patterns[patternId].notes.filter((note) => note.instrumentId === "ay-kick");
+    expect(kicks.map((note) => note.startRow)).toEqual([0, 8]);
+    expect(Object.keys(second.song.instruments)).toEqual(Object.keys(first.song.instruments));
+  });
+});
