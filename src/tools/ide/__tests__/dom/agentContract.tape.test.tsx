@@ -1,0 +1,219 @@
+/**
+ * The Tape Converter's agent tools, run against the real page and store.
+ */
+import "./setup";
+import { screen } from "@testing-library/react";
+import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { TAPE_SPECS } from "@/tools/ide/lib/agent/tape/specs";
+import { detectAndParse, ensureFormatsRegistered, transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
+import { encodingAdapters, getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
+import { hexDumpText } from "@/tools/ide/lib/tape-converter/hex-dump";
+import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
+import { Page } from "@/tools/ide/views/tape-converter/Page";
+
+const downloads: { blob: Blob; name: string }[] = [];
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
+}));
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+// jsdom draws no canvas; the waveform is a picture, and nothing here reads it.
+jest.mock("@/tools/ide/views/tape-converter/components/WaveformPreview", () => ({ __esModule: true, default: () => null }));
+
+ensureFormatsRegistered();
+
+beforeEach(() => {
+  downloads.length = 0;
+});
+
+/** A WAV of these bytes in this encoding, base64-encoded, as an agent hands it over. */
+function wav(encoding: string, bytes: Uint8Array): string {
+  const adapter = getEncodingAdapter(encoding)!;
+  return Buffer.from(transitionsToWav(adapter.encode(bytes, adapter.referenceClockHz), adapter.referenceClockHz)).toString("base64");
+}
+
+/** Bytes no BASIC detector claims; the Commodore one takes most data, letters included. */
+const PAYLOAD = new Uint8Array(Array.from({ length: 16 }, (_, index) => 0xff - index));
+/** BBC BASIC: 10 PRINT "HI" (a line of ten bytes), then the end of the program. */
+const BBC_PROGRAM = new Uint8Array([0x0d, 0x00, 0x0a, 0x0a, 0xf1, ...Buffer.from(' "HI"'), 0x0d, 0xff]);
+
+const openKcs = async ({ call }: AgentContractContext) => {
+  await call("tape_open_file", { file: { name: "data.wav", base64: wav("kcs", PAYLOAD) } });
+};
+const decodeKcs = async (ctx: AgentContractContext) => {
+  await openKcs(ctx);
+  await ctx.call("tape_set_encoding", { encoding: "kcs" });
+};
+const decodeBasic = async ({ call }: AgentContractContext) => {
+  await call("tape_open_file", { file: { name: "hello.wav", base64: wav("bbc-micro", BBC_PROGRAM) } });
+  await call("tape_set_encoding", { encoding: "bbc-micro" });
+};
+
+const resultOf = (outcome: { ok: boolean; result?: unknown }) => outcome.result as Record<string, unknown>;
+
+runAgentContracts({
+  surface: "/tools/tape-converter",
+  specs: TAPE_SPECS,
+  render: () => <Page />,
+  snapshot: () => ({ ...useTapeConverterStore.getState() }),
+  callTimeoutMs: 30_000,
+  cases: {
+    tape_open_file: [
+      {
+        name: "opens a WAV and the page shows it, waiting for an encoding, as a WAV implies none",
+        input: { file: { name: "data.wav", base64: wav("kcs", PAYLOAD) } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "wav" }, encoding: null, decodedBytes: null, tabs: ["waveform"] } });
+          expect((resultOf(outcome).transitions as number) > 0).toBe(true);
+          expect(screen.getByText("data.wav")).toBeInTheDocument();
+          expect(screen.getByText(/Select a source encoding/)).toBeInTheDocument();
+        },
+      },
+      {
+        name: "says why a file is not a tape, as the page does",
+        input: { file: { name: "notes.tap", text: "not a tape" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(screen.getByText(useTapeConverterStore.getState().parseError!)).toBeInTheDocument();
+        },
+      },
+    ],
+    tape_get_tape: [
+      {
+        name: "reads the input panel and the decode, once an encoding is chosen",
+        input: {},
+        arrange: decodeKcs,
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { open: true, name: "data.wav", format: { id: "wav" }, encoding: "kcs", decodedBytes: 16, error: null, tabs: ["waveform", "hex"], conversions: [] },
+          }),
+      },
+      {
+        name: "says when no tape is open",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { open: false, name: null, format: null, tabs: [] } }),
+      },
+    ],
+    tape_list_formats: [
+      {
+        name: "lists the reference's formats, every encoding, the clocks and the two outputs",
+        input: {},
+        assert: (outcome) => {
+          const { inputs, encodings, clocks, outputs } = resultOf(outcome) as Record<string, { id?: string }[]>;
+          expect(inputs).toHaveLength(9);
+          expect(encodings.map((encoding) => encoding.id)).toEqual(encodingAdapters.map((adapter) => adapter.id));
+          expect(clocks.length).toBeGreaterThan(0);
+          expect(outputs.map((output) => output.id)).toEqual(["wav", "csw"]);
+        },
+      },
+    ],
+    tape_set_encoding: [
+      {
+        name: "decodes the tape in the chosen encoding, as the dropdown does",
+        input: { encoding: "kcs" },
+        arrange: openKcs,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { encoding: "kcs", decodedBytes: 16, decodeError: null, tabs: ["waveform", "hex"] } });
+          expect(Array.from(useTapeConverterStore.getState().decodedBytes ?? [])).toEqual(Array.from(PAYLOAD));
+          expect(screen.getByRole("button", { name: "Hex Dump" })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "decodes nothing for none, as the dropdown's empty choice does",
+        input: { encoding: "none" },
+        arrange: decodeKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { encoding: null, decodedBytes: null, tabs: ["waveform"] } }),
+      },
+      {
+        name: "refuses when no tape is open",
+        input: { encoding: "kcs" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    tape_get_content: [
+      {
+        name: "reads the decoded bytes as the Hex Dump tab lists them",
+        input: { tab: "hex" },
+        arrange: decodeKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { bytes: 16, text: hexDumpText(PAYLOAD), nextOffset: null } }),
+      },
+      {
+        name: "reads the BASIC listing the tape decoded to",
+        input: { tab: "basic" },
+        arrange: decodeBasic,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { variant: "BBC BASIC", text: '10 PRINT "HI"' } }),
+      },
+      {
+        name: "says when the data holds no BASIC",
+        input: { tab: "basic" },
+        arrange: decodeKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    tape_set_view: [
+      {
+        name: "shows the hex dump, as its tab does",
+        input: { tab: "hex" },
+        arrange: decodeKcs,
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { tab: "hex" } });
+          expect(screen.getByText("16 bytes")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "refuses a tab the page does not offer",
+        input: { tab: "basic" },
+        arrange: decodeKcs,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("waveform, hex") } });
+          expect(useTapeConverterStore.getState().activeTab).toBe("waveform");
+        },
+      },
+    ],
+    tape_convert_tape: [
+      {
+        name: "converts to CSW as it is, returns the file, and the page notes its size",
+        input: { to: "csw" },
+        arrange: openKcs,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "data.csw", downloaded: false } });
+          const bytes = new Uint8Array(Buffer.from(resultOf(outcome).base64 as string, "base64"));
+          const parsed = detectAndParse(bytes, "data.csw");
+          expect("error" in parsed ? parsed.error : parsed.formatId).toBe("csw");
+          expect(useTapeConverterStore.getState().conversionCache.get("direct-csw")).toEqual({ filename: "data.csw", size: bytes.length });
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "re-encodes the decoded data for another system and saves it, as its button does",
+        input: { to: "wav", encoding: "c64", download: true },
+        arrange: decodeKcs,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "data_c64.wav", downloaded: true } });
+          expect(downloads.map((download) => download.name)).toEqual(["data_c64.wav"]);
+        },
+      },
+      {
+        name: "refuses to re-encode before anything is decoded",
+        input: { to: "wav", encoding: "c64" },
+        arrange: openKcs,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    tape_convert_all: [
+      {
+        name: "makes every conversion the page offers, and lists each size",
+        input: {},
+        arrange: decodeKcs,
+        assert: (outcome) => {
+          const made = resultOf(outcome).conversions as { to: string; encoding: string | null; size?: number; error?: string }[];
+          expect(made).toHaveLength(2 + encodingAdapters.length * 2);
+          expect(made).toContainEqual({ to: "wav", encoding: null, name: "data.wav", size: expect.any(Number) });
+          expect(made.every((conversion) => conversion.size !== undefined || conversion.error !== undefined)).toBe(true);
+          expect(downloads).toEqual([]);
+        },
+      },
+    ],
+  },
+});

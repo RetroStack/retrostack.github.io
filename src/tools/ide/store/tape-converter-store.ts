@@ -51,6 +51,8 @@ interface TapeConverterState {
 
   // Actions
   loadFile: (file: File) => void;
+  /** Parse a tape from its bytes: what `loadFile` does once the file is read. */
+  openTape: (name: string, data: Uint8Array) => void;
   setSourceEncoding: (id: string | null) => void;
   setActiveTab: (tab: "waveform" | "hex" | "basic") => void;
   runConversion: (key: string) => void;
@@ -149,81 +151,83 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
   },
 
   loadFile: (file: File) => {
-    ensureFormatsRegistered();
-    readFileBytes(file).then((data) => {
-      const result = detectAndParse(data, file.name);
-
-      if ("error" in result) {
-        set({
-          inputFileName: file.name,
-          inputFileSize: data.length,
-          formatId: null,
-          formatName: null,
-          parseError: result.error,
-          transitionCount: 0,
-          estimatedDurationSec: 0,
-          parsedClockHz: 0,
-          sourceEncodingId: null,
-          decodedBytes: null,
-          decodeError: null,
-          basicListing: null,
-          basicVariant: null,
-          conversionCache: new Map(),
-          conversionErrors: new Map(),
-          _transitions: null,
-          _inputData: data,
-          activeTab: "waveform",
-        });
-        return;
-      }
-
-      const implied = getImpliedEncoding(result.formatId);
-      let decoded: Uint8Array | null = null;
-      let decError: string | null = null;
-
-      if (implied) {
-        const decResult = decodeWithEncoding(result.transitions, implied, result.clockHz);
-        if (decResult instanceof Uint8Array) {
-          decoded = decResult;
-        } else {
-          decError = decResult.error;
-        }
-      }
-
-      let basicListing: string | null = null;
-      let basicVariant: string | null = null;
-      if (decoded && decoded.length > 0) {
-        const basicResult = detectAndDetokenize(decoded, implied);
-        if (basicResult) {
-          basicListing = basicResult.listing;
-          basicVariant = basicResult.name;
-        }
-      }
-
-      set({
-        inputFileName: file.name,
-        inputFileSize: data.length,
-        formatId: result.formatId,
-        formatName: result.formatName,
-        parseError: null,
-        transitionCount: result.transitions.length,
-        estimatedDurationSec: estimateDuration(result.transitions, result.clockHz),
-        parsedClockHz: result.clockHz,
-        sourceEncodingId: implied,
-        decodedBytes: decoded,
-        decodeError: decError,
-        basicListing,
-        basicVariant,
-        conversionCache: new Map(),
-        conversionErrors: new Map(),
-        _transitions: result.transitions,
-        _inputData: data,
-        activeTab: "waveform",
-      });
-    }, (e: Error) => {
+    readFileBytes(file).then((data) => get().openTape(file.name, data), (e: Error) => {
       // The read itself failed: the file's name and the reason are all there is to show.
       get().reset();
       set({ inputFileName: file.name, parseError: e.message });
+    });
+  },
+
+  openTape: (name: string, data: Uint8Array) => {
+    ensureFormatsRegistered();
+    const result = detectAndParse(data, name);
+
+    if ("error" in result) {
+      set({
+        inputFileName: name,
+        inputFileSize: data.length,
+        formatId: null,
+        formatName: null,
+        parseError: result.error,
+        transitionCount: 0,
+        estimatedDurationSec: 0,
+        parsedClockHz: 0,
+        sourceEncodingId: null,
+        decodedBytes: null,
+        decodeError: null,
+        basicListing: null,
+        basicVariant: null,
+        conversionCache: new Map(),
+        conversionErrors: new Map(),
+        _transitions: null,
+        _inputData: data,
+        activeTab: "waveform",
+      });
+      return;
+    }
+
+    const implied = getImpliedEncoding(result.formatId);
+    let decoded: Uint8Array | null = null;
+    let decError: string | null = null;
+
+    if (implied) {
+      const decResult = decodeWithEncoding(result.transitions, implied, result.clockHz);
+      if (decResult instanceof Uint8Array) {
+        decoded = decResult;
+      } else {
+        decError = decResult.error;
+      }
+    }
+
+    let basicListing: string | null = null;
+    let basicVariant: string | null = null;
+    if (decoded && decoded.length > 0) {
+      const basicResult = detectAndDetokenize(decoded, implied);
+      if (basicResult) {
+        basicListing = basicResult.listing;
+        basicVariant = basicResult.name;
+      }
+    }
+
+    set({
+      inputFileName: name,
+      inputFileSize: data.length,
+      formatId: result.formatId,
+      formatName: result.formatName,
+      parseError: null,
+      transitionCount: result.transitions.length,
+      estimatedDurationSec: estimateDuration(result.transitions, result.clockHz),
+      parsedClockHz: result.clockHz,
+      sourceEncodingId: implied,
+      decodedBytes: decoded,
+      decodeError: decError,
+      basicListing,
+      basicVariant,
+      conversionCache: new Map(),
+      conversionErrors: new Map(),
+      _transitions: result.transitions,
+      _inputData: data,
+      activeTab: "waveform",
     });
   },
 

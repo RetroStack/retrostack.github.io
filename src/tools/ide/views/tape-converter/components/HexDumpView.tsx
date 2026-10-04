@@ -1,21 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { BYTES_PER_ROW, hexDumpRows, hexOffset } from "@/tools/ide/lib/tape-converter/hex-dump";
 
-const BYTES_PER_ROW = 16;
 const MAX_VISIBLE_ROWS = 32;
-
-function hexByte(b: number): string {
-  return b.toString(16).padStart(2, "0").toUpperCase();
-}
-
-function hexOffset(offset: number): string {
-  return offset.toString(16).padStart(8, "0").toUpperCase();
-}
-
-function printableAscii(b: number): string {
-  return b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : ".";
-}
 
 export default function HexDumpView({ data }: { data: Uint8Array }) {
   const totalRows = Math.ceil(data.length / BYTES_PER_ROW);
@@ -25,28 +13,7 @@ export default function HexDumpView({ data }: { data: Uint8Array }) {
 
   const rows = useMemo(() => {
     const startRow = page * rowsPerPage;
-    const endRow = Math.min(startRow + rowsPerPage, totalRows);
-    const result: { offset: number; hex: string[]; ascii: string }[] = [];
-
-    for (let r = startRow; r < endRow; r++) {
-      const offset = r * BYTES_PER_ROW;
-      const hex: string[] = [];
-      let ascii = "";
-
-      for (let i = 0; i < BYTES_PER_ROW; i++) {
-        const idx = offset + i;
-        if (idx < data.length) {
-          hex.push(hexByte(data[idx]));
-          ascii += printableAscii(data[idx]);
-        } else {
-          hex.push("  ");
-          ascii += " ";
-        }
-      }
-
-      result.push({ offset, hex, ascii });
-    }
-    return result;
+    return hexDumpRows(data, startRow, Math.min(startRow + rowsPerPage, totalRows));
   }, [data, page, rowsPerPage, totalRows]);
 
   return (

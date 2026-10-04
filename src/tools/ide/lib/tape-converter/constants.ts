@@ -41,3 +41,22 @@ export const FORMAT_TO_ENCODING: Record<string, string> = {
  * "Unrecognized file format" — the tool advertised support it does not have.
  */
 export const ACCEPTED_EXTENSIONS = ".tzx,.tap,.cas,.uef,.csw,.wav,.ddp,.svi";
+
+/** The file formats the converter reads, as its format reference lists them. */
+export const INPUT_FORMATS: readonly { format: string; extensions: string; systems: string }[] = [
+  { format: "TZX", extensions: ".tzx", systems: "ZX Spectrum 48K/128K/+2/+3" },
+  { format: "TAP (Spectrum)", extensions: ".tap", systems: "ZX Spectrum" },
+  { format: "TAP (Commodore)", extensions: ".tap", systems: "C64, VIC-20, C16, Plus/4" },
+  { format: "CAS (Atari/FUJI)", extensions: ".cas", systems: "Atari 400/800/XL/XE" },
+  { format: "CAS (MSX/SVI)", extensions: ".cas, .svi", systems: "MSX, MSX2, SVI-318/328" },
+  { format: "UEF", extensions: ".uef", systems: "BBC Micro, Acorn Electron" },
+  { format: "CSW", extensions: ".csw", systems: "Cross-platform" },
+  { format: "WAV", extensions: ".wav", systems: "Any (PCM audio)" },
+  { format: "DDP", extensions: ".ddp", systems: "Coleco Adam" },
+];
+
+/** What the converter writes, as its Direct Conversion panel describes them. */
+export const OUTPUT_FORMATS = {
+  wav: "44.1 kHz, 16-bit PCM",
+  csw: "RLE-compressed transitions",
+} as const;

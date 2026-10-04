@@ -55,7 +55,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/schematics/import",
   "/tools/schematics/view",
   "/tools/substitute-finder",
-  "/tools/tape-converter",
 ];
 
 const root = process.cwd();

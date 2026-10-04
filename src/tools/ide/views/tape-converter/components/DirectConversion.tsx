@@ -2,6 +2,7 @@
 
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
+import { OUTPUT_FORMATS } from "@/tools/ide/lib/tape-converter/constants";
 
 const btnClass =
   "px-3 py-1.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
@@ -40,7 +41,7 @@ export default function DirectConversion() {
         <div className="flex items-center justify-between">
           <div>
             <span className="text-sm text-text-secondary">WAV</span>
-            <span className="text-xs text-text-muted ml-2">44.1 kHz, 16-bit PCM</span>
+            <span className="text-xs text-text-muted ml-2">{OUTPUT_FORMATS.wav}</span>
             {wavResult && (
               <span className="text-xs text-text-muted ml-2">{formatSize(wavResult.size)}</span>
             )}
@@ -58,7 +59,7 @@ export default function DirectConversion() {
         <div className="flex items-center justify-between">
           <div>
             <span className="text-sm text-text-secondary">CSW</span>
-            <span className="text-xs text-text-muted ml-2">RLE-compressed transitions</span>
+            <span className="text-xs text-text-muted ml-2">{OUTPUT_FORMATS.csw}</span>
             {cswResult && (
               <span className="text-xs text-text-muted ml-2">{formatSize(cswResult.size)}</span>
             )}

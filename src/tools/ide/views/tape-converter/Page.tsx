@@ -7,12 +7,14 @@ import InputFileInfo from "./components/InputFileInfo";
 import DirectConversion from "./components/DirectConversion";
 import CrossEncodingPanel from "./components/CrossEncodingPanel";
 import FormatReference from "./components/FormatReference";
+import { useTapeConverterAgentTools } from "@/tools/ide/views/tape-converter/useTapeConverterAgentTools";
 
 export function Page() {
   const inputFileName = useTapeConverterStore((s) => s.inputFileName);
   const formatId = useTapeConverterStore((s) => s.formatId);
   const parseError = useTapeConverterStore((s) => s.parseError);
   const decodedBytes = useTapeConverterStore((s) => s.decodedBytes);
+  useTapeConverterAgentTools();
 
   return (
     <PageLayout

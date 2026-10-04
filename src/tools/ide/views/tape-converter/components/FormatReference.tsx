@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
-import { REFERENCE_CLOCKS } from "@/tools/ide/lib/tape-converter/constants";
+import { INPUT_FORMATS, REFERENCE_CLOCKS } from "@/tools/ide/lib/tape-converter/constants";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export default function FormatReference() {
         Format Reference
       </h2>
 
-      <Section title="Supported Input Formats (9)">
+      <Section title={`Supported Input Formats (${INPUT_FORMATS.length})`}>
         <table className="w-full text-xs">
           <thead>
             <tr className="text-text-muted">
@@ -37,15 +37,13 @@ export default function FormatReference() {
             </tr>
           </thead>
           <tbody className="text-text-muted">
-            <tr><td className="py-0.5">TZX</td><td>.tzx</td><td>ZX Spectrum 48K/128K/+2/+3</td></tr>
-            <tr><td className="py-0.5">TAP (Spectrum)</td><td>.tap</td><td>ZX Spectrum</td></tr>
-            <tr><td className="py-0.5">TAP (Commodore)</td><td>.tap</td><td>C64, VIC-20, C16, Plus/4</td></tr>
-            <tr><td className="py-0.5">CAS (Atari/FUJI)</td><td>.cas</td><td>Atari 400/800/XL/XE</td></tr>
-            <tr><td className="py-0.5">CAS (MSX/SVI)</td><td>.cas, .svi</td><td>MSX, MSX2, SVI-318/328</td></tr>
-            <tr><td className="py-0.5">UEF</td><td>.uef</td><td>BBC Micro, Acorn Electron</td></tr>
-            <tr><td className="py-0.5">CSW</td><td>.csw</td><td>Cross-platform</td></tr>
-            <tr><td className="py-0.5">WAV</td><td>.wav</td><td>Any (PCM audio)</td></tr>
-            <tr><td className="py-0.5">DDP</td><td>.ddp</td><td>Coleco Adam</td></tr>
+            {INPUT_FORMATS.map(({ format, extensions, systems }) => (
+              <tr key={format}>
+                <td className="py-0.5">{format}</td>
+                <td>{extensions}</td>
+                <td>{systems}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </Section>
