@@ -17,9 +17,10 @@
 
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { estimateTokens, ROUTER_BUDGET_TOKENS, routerSystemPrompt } from "@/core/agent/assistant/lib/prompt";
 import { checkCoverage, type AgentCoverage, type AgentSurfaces } from "@/core/agent/lib/coverage";
 import { checkSchema } from "@/core/agent/lib/schema";
-import { SITE_PREFIX } from "@/core/agent/lib/siteTools";
+import { SITE_PREFIX, SITE_TOOLS } from "@/core/agent/lib/siteTools";
 import { checkToolName, firstSentence, MAX_FIRST_SENTENCE_LENGTH, type AgentToolSpec } from "@/core/agent/lib/types";
 import { NAV_ITEMS } from "@/core/lib/constants";
 
@@ -152,6 +153,15 @@ describe("agent surfaces", () => {
       .map((spec) => [spec.name, firstSentence(spec.description)] as const)
       .filter(([, sentence]) => sentence.length > MAX_FIRST_SENTENCE_LENGTH || sentence.length === 0);
     expect(long).toEqual([]);
+  });
+
+  it("fit every page's tools, with the site's, in the assistant's route prompt", () => {
+    // The assistant picks its next tool from one line per tool in a 4K context;
+    // a page over the budget needs shorter first sentences or fewer tools.
+    const over = SURFACES.map(({ route, specs }) => ({ route, tokens: estimateTokens(routerSystemPrompt([...SITE_TOOLS, ...specs], route)) })).filter(
+      ({ tokens }) => tokens > ROUTER_BUDGET_TOKENS,
+    );
+    expect(over).toEqual([]);
   });
 
   it("keep every input schema inside the subset both consumers accept", () => {
