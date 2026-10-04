@@ -186,14 +186,17 @@ export class LlmSession {
       return completion(choice?.message.content ?? "", choice?.finish_reason, reply.usage);
     }
     let text = "";
+    let sent = 0;
     let finish: string | null = null;
     let usage: Usage | undefined;
     for await (const chunk of reply) {
       const [choice] = chunk.choices;
-      const delta = choice?.delta.content;
-      if (delta) {
-        text += delta;
-        this.options.post({ type: "delta", id, text: delta });
+      text += choice?.delta.content ?? "";
+      // Hold the start back until it is clear whether it is the thinking block.
+      const shown = withoutThinking(text);
+      if (!opensThinking(text) && shown.length > sent) {
+        this.options.post({ type: "delta", id, text: shown.slice(sent) });
+        sent = shown.length;
       }
       finish = choice?.finish_reason ?? finish;
       usage = chunk.usage ?? usage;
@@ -202,9 +205,24 @@ export class LlmSession {
   }
 }
 
+/**
+ * The thinking block at the start of an answer. With thinking off, WebLLM
+ * still writes an empty one into the answer: it puts the block's tokens in
+ * the output to stop the model thinking.
+ */
+const THINKING = /^\s*<think>[\s\S]*?<\/think>\s*/;
+
+const withoutThinking = (text: string) => text.replace(THINKING, "");
+
+/** Whether the text so far may still be an unfinished thinking block. */
+function opensThinking(text: string): boolean {
+  const start = text.trimStart();
+  return start.length < "<think>".length ? "<think>".startsWith(start) : start.startsWith("<think>") && !start.includes("</think>");
+}
+
 function completion(text: string, reason: string | null | undefined, usage: Usage | undefined): Completion {
   return {
-    text,
+    text: withoutThinking(text),
     finish: reason === "length" ? "length" : reason === "abort" ? "abort" : "stop",
     promptTokens: usage?.prompt_tokens ?? 0,
     completionTokens: usage?.completion_tokens ?? 0,

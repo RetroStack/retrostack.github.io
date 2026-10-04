@@ -125,6 +125,21 @@ describe("LlmSession: completing", () => {
     ]);
   });
 
+  it("leaves out the empty thinking block WebLLM writes into the answer when thinking is off", async () => {
+    const { send, answer, next, events } = setup();
+    next.reply = { choices: [{ message: { content: '<think>\n\n</think>\n\n{"action":"reply"}' }, finish_reason: "stop" }] };
+    await send({ type: "load", id: 1, modelId: OURS });
+    await send(complete(2));
+    expect(answer(2)).toMatchObject({ result: { text: '{"action":"reply"}' } });
+
+    next.reply = (async function* () {
+      for (const text of ["<think>", "\n\n</", "think>\n", "\nOpened", " the editor."]) yield { choices: [{ delta: { content: text }, finish_reason: null }] };
+    })();
+    await send(complete(3, { stream: true }));
+    expect(events.filter((event) => event.id === 3 && event.type === "delta").map((event) => (event as { text: string }).text)).toEqual(["Opened", " the editor."]);
+    expect(answer(3)).toMatchObject({ result: { text: "Opened the editor." } });
+  });
+
   it("says when an answer was cut off", async () => {
     const { send, answer, next } = setup();
     next.reply = { choices: [{ message: { content: '{"act' }, finish_reason: "length" }] };
