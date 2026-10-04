@@ -8,7 +8,7 @@
  * Shows the chip package with pins connecting to the AND-OR array and OLMCs.
  */
 
-import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react';
 import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
 import { getChipConfig } from '@/tools/gal/lib/compiler/constants';
 import { useZoomPan } from '@/core/hooks/useZoomPan';
@@ -20,12 +20,25 @@ import { OLMCBlock } from './OLMCBlock';
 import { ChipPackage } from './ChipPackage';
 import { ZoomControls } from './ZoomControls';
 
+/** The zoom controls, for a caller that drives the view without its buttons. */
+export interface InternalsZoomHandle {
+  /** The first fit to the view has happened, so a zoom will not be undone by it. */
+  ready: boolean;
+  scale: number;
+  zoomIn(): void;
+  zoomOut(): void;
+  reset(): void;
+  fit(): void;
+}
+
 export interface ChipInternalsViewerProps {
   galType: GalType;
   mode?: OperatingMode;
   jedec: JedecData;
   pinInfo: PinInfo[];
   olmcConfigs: OLMCConfig[];
+  /** Receives the zoom controls while the view is mounted. */
+  zoomRef?: RefObject<InternalsZoomHandle | null>;
 }
 
 export function ChipInternalsViewer({
@@ -34,6 +47,7 @@ export function ChipInternalsViewer({
   jedec,
   pinInfo,
   olmcConfigs,
+  zoomRef,
 }: ChipInternalsViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const hasInitializedRef = useRef(false);
@@ -73,6 +87,31 @@ export function ChipInternalsViewer({
   });
 
   const detailLevel = getDetailLevel(zoomPan.scale);
+
+  // The handle reads through refs, so it reports what is on screen now even
+  // when nothing has re-rendered since (the first fit sets a ref, not state).
+  const latestZoom = useRef({ scale: zoomPan.scale, actions, layout });
+  useLayoutEffect(() => {
+    latestZoom.current = { scale: zoomPan.scale, actions, layout };
+  });
+  useEffect(() => {
+    if (!zoomRef) return;
+    zoomRef.current = {
+      get ready() {
+        return hasInitializedRef.current;
+      },
+      get scale() {
+        return latestZoom.current.scale;
+      },
+      zoomIn: () => latestZoom.current.actions.zoomIn(),
+      zoomOut: () => latestZoom.current.actions.zoomOut(),
+      reset: () => latestZoom.current.actions.resetZoom(),
+      fit: () => latestZoom.current.actions.fitToView(latestZoom.current.layout.totalWidth, latestZoom.current.layout.totalHeight),
+    };
+    return () => {
+      zoomRef.current = null;
+    };
+  }, [zoomRef]);
 
   // Fit to view only on initial mount
   useEffect(() => {

@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { triggerDownload } from '@/core/lib/download';
+import { jedecFileName } from '@/tools/gal/lib/files';
 
 interface JedecViewerProps {
   jedecText: string;
@@ -26,15 +27,9 @@ export function JedecViewer({
   fileChecksum,
   galType,
 }: JedecViewerProps) {
-  /**
-   * Download the JEDEC file, named after the device it targets.
-   *
-   * Every download was `output.jed`, so a second one landed as
-   * `output (1).jed` and a folder of them said nothing about which was which.
-   */
+  /** Download the JEDEC file, named after the device it targets. */
   const handleDownload = useCallback(() => {
-    const name = galType ? `${galType.toLowerCase()}.jed` : 'output.jed';
-    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), name);
+    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), jedecFileName(galType));
   }, [jedecText, galType]);
 
   /**

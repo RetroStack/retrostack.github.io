@@ -19,10 +19,9 @@ import type {
   OLMCDisplayInfo,
   HoverTarget,
   DetailLevel,
-  FuseCellInfo,
   ProductTermInfo,
 } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
-import { getSignalName } from '@/tools/gal/lib/chip-internals/layoutCalculator';
+import { fuseCellInfo, fuseState, productTermInfos as listProductTerms } from '@/tools/gal/lib/chip-internals/fuseDetails';
 import { FuseCell } from './FuseCell';
 
 interface ANDArrayProps {
@@ -61,76 +60,22 @@ export const ANDArray = memo(function ANDArray({
   } = layout;
 
   const getFuseState = useCallback(
-    (row: number, col: number): 'intact' | 'blown' => {
-      const fuseIndex = row * numColumns + col;
-      if (fuseIndex >= 0 && fuseIndex < jedec.fuseMatrix.length) {
-        // 0 is intact, 1 is blown. See fusePathTracer.ts.
-        return jedec.fuseMatrix[fuseIndex] === 0 ? 'intact' : 'blown';
-      }
-      return 'blown';
-    },
+    (row: number, col: number) => fuseState(jedec.fuseMatrix, numColumns, row, col),
     [jedec.fuseMatrix, numColumns]
   );
 
-  const getFuseIndex = useCallback(
-    (row: number, col: number): number => row * numColumns + col,
-    [numColumns]
+  /** Every product term, active or not; the hover details read the same list. */
+  const productTermInfos = useMemo(
+    () => listProductTerms(jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions),
+    [jedec.fuseMatrix, numColumns, olmcDisplayInfos, termExpressions]
   );
-
-  /**
-   * Build product term info.
-   */
-  const productTermInfos = useMemo(() => {
-    const terms: ProductTermInfo[] = [];
-
-    for (const olmc of olmcDisplayInfos) {
-      for (let termIdx = 0; termIdx < olmc.numProductTerms; termIdx++) {
-        const globalRow = olmc.startRow + termIdx;
-
-        let hasBlownFuse = false;
-        let hasIntactFuse = false;
-
-        for (let col = 0; col < numColumns; col++) {
-          const state = getFuseState(globalRow, col);
-          if (state === 'intact') hasIntactFuse = true;
-          else hasBlownFuse = true;
-        }
-
-        // Active if some fuses are blown (programmed) but not all
-        const isActive = hasBlownFuse && hasIntactFuse;
-
-        terms.push({
-          olmcIndex: olmc.index,
-          termIndex: termIdx,
-          globalRow,
-          numFuses: numColumns,
-          isActive,
-          booleanExpression: termExpressions?.get(globalRow),
-        });
-      }
-    }
-
-    return terms;
-  }, [olmcDisplayInfos, numColumns, getFuseState, termExpressions]);
 
   const createFuseHoverHandler = useCallback(
     (row: number, col: number) => {
-      const fuseIndex = getFuseIndex(row, col);
-      const state = getFuseState(row, col);
-      const { name, isComplement } = getSignalName(col, inputColumns);
-
-      const info: FuseCellInfo = {
-        row,
-        column: col,
-        state,
-        fuseIndex,
-        signalName: name,
-        isComplement,
-      };
-
+      const info = fuseCellInfo(jedec.fuseMatrix, numColumns, inputColumns, row, col);
       return () => onHover({ type: 'fuse', info });
     },
-    [getFuseIndex, getFuseState, inputColumns, onHover]
+    [jedec.fuseMatrix, numColumns, inputColumns, onHover]
   );
 
   const createTermHoverHandler = useCallback(

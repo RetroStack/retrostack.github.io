@@ -11,31 +11,34 @@
  * - Chip: Visual chip diagram
  */
 
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import type { CompileResult, CompileFailure } from '@/tools/gal/lib/compiler/types';
+import { GAL_OUTPUT_TAB_IDS, GAL_OUTPUT_TAB_LABELS, type GalOutputTab } from '@/tools/gal/lib/outputTabs';
 import { JedecViewer } from './JedecViewer';
 import { FuseMatrixViewer } from './FuseMatrixViewer';
 import { PinTable } from './PinTable';
 import { ChipVisualizer } from '@/tools/gal/components/Visualizer/ChipVisualizer';
-import { ChipInternalsViewer } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
+import { ChipInternalsViewer, type InternalsZoomHandle } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
 
 interface OutputPanelProps {
   result: CompileResult | CompileFailure | null;
   isCompiling: boolean;
+  /** The tab to show, for a page that drives it; otherwise the panel keeps its own. */
+  activeTab?: GalOutputTab;
+  onTabChange?: (tab: GalOutputTab) => void;
+  /** Receives the internals view's zoom controls while that view is shown. */
+  internalsZoomRef?: RefObject<InternalsZoomHandle | null>;
 }
 
-type TabId = 'jedec' | 'fuse' | 'pin' | 'chip' | 'internals';
+const TABS = GAL_OUTPUT_TAB_IDS.map((id) => ({ id, label: GAL_OUTPUT_TAB_LABELS[id] }));
 
-const TABS: Array<{ id: TabId; label: string }> = [
-  { id: 'jedec', label: 'JEDEC' },
-  { id: 'fuse', label: 'Fuse Table' },
-  { id: 'pin', label: 'Pin Table' },
-  { id: 'chip', label: 'Chip Diagram' },
-  { id: 'internals', label: 'Internals' },
-];
-
-export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('jedec');
+export function OutputPanel({ result, isCompiling, activeTab: controlledTab, onTabChange, internalsZoomRef }: OutputPanelProps) {
+  const [ownTab, setOwnTab] = useState<GalOutputTab>('jedec');
+  const activeTab = controlledTab ?? ownTab;
+  const setActiveTab = (tab: GalOutputTab) => {
+    setOwnTab(tab);
+    onTabChange?.(tab);
+  };
 
   /**
    * Render error messages.
@@ -170,6 +173,7 @@ export function OutputPanel({ result, isCompiling }: OutputPanelProps) {
             jedec={result.jedec}
             pinInfo={result.pinInfo}
             olmcConfigs={result.olmcConfigs}
+            zoomRef={internalsZoomRef}
           />
         );
 
