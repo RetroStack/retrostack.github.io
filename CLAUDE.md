@@ -45,6 +45,7 @@ src/
 │           └── page.tsx    # Imports view from src/tools/
 │
 ├── core/                   # SHARED code (reusable across entire app)
+│   ├── agent/              # Agent interface: registry, WebMCP bridge, useAgentTools, AgentHost (see its README)
 │   ├── components/         # Reusable UI primitives (Button, Modal, icons/)
 │   ├── editor/             # Editor system (co-located layout, sections, components, hooks, lib)
 │   │   ├── layout/         # EditorPageLayout + large/small-screen compositions
@@ -232,6 +233,40 @@ These arrived as copies of standalone apps and keep their internal structure. No
 4. **Views mirror routes**: The `views/` folder structure mirrors `app/` routes. Main views should be named `Page.tsx`.
 
 5. **Page-specific code in views**: Modals, hooks, or components used only by one view live in that view's folder.
+
+## Agent interface (WebMCP, with WebLLM)
+
+**Every tool serves every feature to AI agents.** A feature an agent cannot use is unfinished, like one with no UI. Two consumers call the same tools:
+
+- **The browser's own agent, through WebMCP** (`document.modelContext`; Chrome 149 on). Where the browser has no WebMCP, nothing is registered with it.
+- **The on-device assistant**: a WebLLM model in a worker, for browsers without an agent of their own.
+
+The rules:
+
+1. **Register with `useAgentTools`**, from the component that owns the state. Only `src/core/agent/lib/webmcp.ts` touches `modelContext` (`retrostack/no-model-context`).
+2. **Call what the UI calls.** A binding runs the same reducer, hook or store action as the button. If that logic lives in a view, lift it into `lib/` or a hook first; never duplicate it.
+3. **Read the latest state; await real completion.** Bindings run inside `flushSync`. An async binding changes state with `ctx.commit(fn)` and waits with `ctx.waitFor(predicate)` (a worker's reply, a loaded document). Zustand stores are read with `getState()`.
+4. **Never navigate inside a call.** Return `{ navigatingTo }` and navigate on the next task. Only `site_navigate` (in `AgentHost`) navigates.
+5. **No user activation.**
+   - Files come in through `fileArgument()`: base64, text or a Files path, up to 16 MB.
+   - Files go out through `textOutput` or `fileOutput`: paged text, inline up to 64 KB, and a download only when the call passes `download: true`.
+   - Copy returns the text; print returns the report text.
+   - Audio that cannot start without a click returns `needs-user-gesture`.
+6. **Specs** live in `src/tools/<tool>/lib/agent/specs.ts` as data, with `AGENT_SURFACES` mapping each route to its specs:
+   - **Names** are `<agentPrefix>_<verb>_<noun>`: snake_case, at most 40 characters, with the prefix from `NavChild.agentPrefix`.
+   - **Descriptions** open with a first sentence of at most 100 characters that says what the tool is for on its own; it is all the assistant sees when choosing.
+   - **Shape:** one tool per verb on a noun, with operations as enums, and one `set_view` per surface.
+   - **Effects** are `read`, `view`, `edit`, `destructive`, `navigate` or `export`. `destructive` means anything undo cannot restore; it carries a `confirm`, and the user answers in the agent dialog. Use `needsConfirm` when a call is only sometimes destructive.
+   - **`untrustedOutput`** marks results that carry text the site did not write.
+   - **Never tools:** tips, tours and shortcut sheets, and opening a modal. The modal's confirm action is the tool.
+7. **Coverage.** `lib/agent/coverage.ts` maps every entry of the tool's catalogues (modal unions, shortcut tables, reducer and command catalogues) to the tool that serves it, or to a reason it is not an agent feature. A new entry fails typecheck until it is mapped.
+8. **Tests.**
+   - `__tests__/agentContract.test.tsx` calls `runAgentContracts` for each surface, with cases that assert business results.
+   - The runner adds the declined-confirmation case for every destructive tool.
+   - `e2e/agent-<tool>.spec.ts` drives the tools through WebMCP (`e2e/support/webmcp.ts`).
+9. **Same commit.** A new feature's agent tool lands in the commit that adds the feature.
+
+`src/app/__tests__/agentSurfaces.test.ts` enforces the names, descriptions, schemas, confirmations, coverage and contract tests. It also checks that every tool route is served, and runs in CI and the commit gate. `src/core/agent/README.md` covers the design.
 
 ## Coding Conventions
 
@@ -504,6 +539,13 @@ const responsiveConfig: EditorResponsiveConfig = {
 2. Create route pages in `src/app/tools/my-tool/` that import from `src/tools/my-tool/views/`
 3. Add to navigation in `/src/core/lib/constants.ts`, including a `group` (`ToolGroup`) — an untagged tool fails the completeness check in `src/core/lib/__tests__/navGroups.test.ts`
 4. Create storage keys in `src/tools/my-tool/lib/storage/keys.ts`
+5. Serve it to agents (see "Agent interface"):
+   - set `agentPrefix` on its nav entry;
+   - write `lib/agent/specs.ts` with `AGENT_SURFACES`, and `lib/agent/coverage.ts`;
+   - bind the tools with `useAgentTools` in each view;
+   - add `__tests__/agentContract.test.tsx` and `e2e/agent-my-tool.spec.ts`.
+
+   `agentSurfaces.test.ts` fails until every route of the tool is served.
 
 ### New UI Component
 
@@ -524,6 +566,8 @@ const responsiveConfig: EditorResponsiveConfig = {
 | `/src/core/hooks/useDropdown.ts`           | Dropdown state          |
 | `/src/core/hooks/useModalManager.ts`       | Modal management        |
 | `/src/core/components/DropdownPrimitives.tsx` | Shared dropdown UI   |
+| `/src/core/agent/README.md`                | The agent interface (WebMCP, WebLLM) |
+| `/src/app/__tests__/agentSurfaces.test.ts` | Every tool route serves agents |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

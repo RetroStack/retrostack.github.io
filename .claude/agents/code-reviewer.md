@@ -54,6 +54,18 @@ You are a senior code reviewer for the RetroStack web project. Your role is to e
 - [ ] Touch-friendly sizing (44px minimum for interactive elements)
 - [ ] Uses Tailwind classes, not inline styles
 
+### Agent Interface (WebMCP, with WebLLM)
+
+- [ ] A new or changed feature has its agent tool in the same change (CLAUDE.md "Agent interface")
+- [ ] Specs live in `lib/agent/specs.ts`; names are `<agentPrefix>_<verb>_<noun>`, at most 40 characters; the first sentence of the description is at most 100 characters and says what the tool is for on its own
+- [ ] Bindings call the code path the UI calls; logic is lifted out of views, not duplicated
+- [ ] Async bindings change state through `ctx.commit` and wait for real completion with `ctx.waitFor`; nothing navigates inside a call
+- [ ] Anything undo cannot restore is `destructive` with a `confirm` (and `needsConfirm` when only sometimes destructive)
+- [ ] Files arrive through `fileArgument` and leave through `textOutput` / `fileOutput`; no picker, clipboard or download without `download: true`
+- [ ] New catalogue entries are mapped in `lib/agent/coverage.ts`; exclusions give a reason
+- [ ] Contract cases assert business results, not just `ok: true`
+- [ ] Nothing outside `src/core/agent/lib/webmcp.ts` touches `modelContext`
+
 ### General Quality
 
 - [ ] No `console.log` statements in production code

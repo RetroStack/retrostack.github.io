@@ -1,0 +1,205 @@
+/**
+ * Every tool, with every feature, serves AI agents. This keeps it so.
+ *
+ * It walks the route tree rather than a list, so a new tool page is held to
+ * the rule the day it is added, and loads every tool's agent surfaces
+ * (`src/tools/<tool>/lib/agent/specs.ts`) and coverage maps
+ * (`lib/agent/coverage.ts`). For each served route it checks the rules in
+ * CLAUDE.md's "Agent interface" section: names, descriptions, schemas,
+ * confirmations, coverage and a contract test. It runs in CI and in the
+ * commit gate.
+ *
+ * `PENDING_AGENT_ROUTES` lists the tool routes whose tools are not written
+ * yet. It only shrinks: a route on it that already serves agents fails, as
+ * does a route on neither list.
+ */
+
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { checkCoverage, type AgentCoverage, type AgentSurfaces } from "@/core/agent/lib/coverage";
+import { checkSchema } from "@/core/agent/lib/schema";
+import { SITE_PREFIX } from "@/core/agent/lib/siteTools";
+import { checkToolName, firstSentence, MAX_FIRST_SENTENCE_LENGTH, type AgentToolSpec } from "@/core/agent/lib/types";
+import { NAV_ITEMS } from "@/core/lib/constants";
+
+/** Tool routes whose agent tools are not written yet. Remove a route in the commit that serves it. */
+const PENDING_AGENT_ROUTES: readonly string[] = [
+  "/tools/assembly-converter",
+  "/tools/binary-rom-editor",
+  "/tools/binary-rom-editor/add",
+  "/tools/binary-rom-editor/compare",
+  "/tools/binary-rom-editor/edit",
+  "/tools/binary-rom-editor/export",
+  "/tools/binary-rom-editor/import",
+  "/tools/binary-rom-editor/shared",
+  "/tools/character-rom-editor",
+  "/tools/character-rom-editor/add",
+  "/tools/character-rom-editor/edit",
+  "/tools/character-rom-editor/export-all",
+  "/tools/character-rom-editor/import",
+  "/tools/character-rom-editor/import/bdf",
+  "/tools/character-rom-editor/import/binary",
+  "/tools/character-rom-editor/import/font",
+  "/tools/character-rom-editor/import/image",
+  "/tools/character-rom-editor/import/psf",
+  "/tools/character-rom-editor/import/text",
+  "/tools/character-rom-editor/shared",
+  "/tools/chiptune-studio",
+  "/tools/chiptune-studio/edit",
+  "/tools/chiptune-studio/export",
+  "/tools/chiptune-studio/import",
+  "/tools/chiptune-studio/new",
+  "/tools/chiptune-studio/shared",
+  "/tools/disassembler",
+  "/tools/disk-converter",
+  "/tools/files",
+  "/tools/gal",
+  "/tools/ide",
+  "/tools/logic",
+  "/tools/logic/devices",
+  "/tools/rom-export",
+  "/tools/schematics",
+  "/tools/schematics/[projectId]",
+  "/tools/schematics/import",
+  "/tools/schematics/view",
+  "/tools/substitute-finder",
+  "/tools/tape-converter",
+];
+
+const root = process.cwd();
+
+const TOOL_ROUTES = globSync("src/app/tools/**/page.tsx", { cwd: root })
+  .map((file) => `/${path.dirname(path.relative("src/app", file)).split(path.sep).join("/")}`)
+  .filter((route) => route !== "/tools")
+  .sort();
+
+function load(file: string): Record<string, unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the whole point is to walk a directory at runtime
+  return require(path.join(root, file)) as Record<string, unknown>;
+}
+
+const isSpec = (value: unknown): value is AgentToolSpec =>
+  typeof value === "object" && value !== null && "name" in value && "inputSchema" in value && "effect" in value;
+
+interface ToolAgentModules {
+  tool: string;
+  surfaces: AgentSurfaces;
+  /** Every spec the specs module exports, published or not. */
+  exported: AgentToolSpec[];
+  coverage: Readonly<Record<string, Readonly<Record<string, AgentCoverage<string>>>>>;
+}
+
+const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/specs.ts", { cwd: root })
+  .sort()
+  .map((file) => {
+    const specsModule = load(file);
+    const coverageFile = path.join(path.dirname(file), "coverage.ts");
+    const coverageModule = globSync(coverageFile, { cwd: root }).length ? load(coverageFile) : {};
+    return {
+      tool: file.split("/")[2],
+      surfaces: (specsModule.AGENT_SURFACES ?? {}) as AgentSurfaces,
+      exported: Object.values(specsModule).filter(isSpec),
+      coverage: (coverageModule.AGENT_COVERAGE ?? {}) as ToolAgentModules["coverage"],
+    };
+  });
+
+const SURFACES = TOOLS.flatMap(({ tool, surfaces }) => Object.entries(surfaces).map(([route, specs]) => ({ tool, route, specs })));
+const SERVED_ROUTES = SURFACES.map((surface) => surface.route).sort();
+
+/** The nav tool a route belongs to: the one whose href is the longest prefix of it. */
+const NAV_TOOLS = (NAV_ITEMS.find((item) => item.href === "/tools")?.children ?? []).filter((child) => child.enabled);
+function navToolFor(route: string) {
+  return NAV_TOOLS.filter((child) => route === child.href || route.startsWith(`${child.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+const CONTRACT_SOURCES = globSync("src/tools/**/__tests__/**/*.test.tsx", { cwd: root })
+  .map((file) => readFileSync(path.join(root, file), "utf8"))
+  .filter((source) => source.includes("runAgentContracts("));
+
+describe("agent surfaces", () => {
+  it("serve or list as pending every tool route, and nothing else", () => {
+    const pending = new Set(PENDING_AGENT_ROUTES);
+    expect(TOOL_ROUTES.filter((route) => !pending.has(route) && !SERVED_ROUTES.includes(route))).toEqual([]);
+    expect(SERVED_ROUTES.filter((route) => pending.has(route))).toEqual([]);
+    expect(PENDING_AGENT_ROUTES.filter((route) => !TOOL_ROUTES.includes(route))).toEqual([]);
+    expect(SERVED_ROUTES.filter((route) => !TOOL_ROUTES.includes(route))).toEqual([]);
+    expect(new Set(SERVED_ROUTES).size).toBe(SERVED_ROUTES.length);
+  });
+
+  it("belong to a tool in the navigation that has an agent prefix", () => {
+    expect(SURFACES.filter(({ route }) => !navToolFor(route)?.agentPrefix).map(({ route }) => route)).toEqual([]);
+  });
+
+  it("name every tool <prefix>_<verb>_<noun> with their tool's prefix, once per page", () => {
+    const problems = SURFACES.flatMap(({ route, specs }) => {
+      const prefix = navToolFor(route)?.agentPrefix ?? "";
+      const names = specs.map((spec) => spec.name);
+      const duplicates = names.filter((name, index) => names.indexOf(name) !== index).map((name) => `${route}: "${name}" twice`);
+      return [...duplicates, ...specs.flatMap((spec) => checkToolName(spec.name, prefix).map((problem) => `${route}: ${problem}`))];
+    });
+    expect(problems).toEqual([]);
+    expect(SURFACES.flatMap(({ specs }) => specs.filter((spec) => spec.name.startsWith(`${SITE_PREFIX}_`)).map((spec) => spec.name))).toEqual([]);
+  });
+
+  it("use one spec for one name, wherever it is registered", () => {
+    const byName = new Map<string, AgentToolSpec>();
+    const clashes: string[] = [];
+    for (const { route, specs } of SURFACES) {
+      for (const spec of specs) {
+        const seen = byName.get(spec.name);
+        if (seen && seen !== spec) clashes.push(`${spec.name} differs on ${route}`);
+        byName.set(spec.name, spec);
+      }
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  it("open every description with a first sentence of at most 100 characters", () => {
+    const long = SURFACES.flatMap(({ specs }) => specs)
+      .map((spec) => [spec.name, firstSentence(spec.description)] as const)
+      .filter(([, sentence]) => sentence.length > MAX_FIRST_SENTENCE_LENGTH || sentence.length === 0);
+    expect(long).toEqual([]);
+  });
+
+  it("keep every input schema inside the subset both consumers accept", () => {
+    const problems = SURFACES.flatMap(({ specs }) => specs).flatMap((spec) =>
+      checkSchema(spec.inputSchema).map((error) => `${spec.name}${error.path}: ${error.message}`),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it("give every destructive tool the confirmation the user sees", () => {
+    // The types already demand it; this catches a spec cast past them.
+    const unconfirmed = SURFACES.flatMap(({ specs }) => specs).filter(
+      (spec): boolean => spec.effect === "destructive" && typeof spec.confirm !== "function",
+    );
+    expect(unconfirmed.map((spec) => spec.name)).toEqual([]);
+  });
+
+  it("publish every spec their tools declare", () => {
+    const orphans = TOOLS.flatMap(({ surfaces, exported }) => {
+      const published = new Set(Object.values(surfaces).flat());
+      return exported.filter((spec) => !published.has(spec)).map((spec) => spec.name);
+    });
+    expect(orphans).toEqual([]);
+  });
+
+  it("map every catalogued feature to a tool their tool publishes, or say why not", () => {
+    const problems = TOOLS.flatMap(({ tool, surfaces, coverage }) => {
+      const published = new Set(Object.values(surfaces).flatMap((specs) => specs.map((spec) => spec.name)));
+      return checkCoverage(coverage, published).map(({ catalogue, key, problem }) => `${tool} ${catalogue}.${key}: ${problem}`);
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it("each have a contract test that runs their cases", () => {
+    const untested = SERVED_ROUTES.filter((route) => !CONTRACT_SOURCES.some((source) => source.includes(`surface: "${route}"`)));
+    expect(untested).toEqual([]);
+  });
+
+  it("use every served tool's prefix", () => {
+    const servedTools = new Set(SURFACES.map(({ route }) => navToolFor(route)?.agentPrefix));
+    const fullyServed = NAV_TOOLS.filter((child) => !PENDING_AGENT_ROUTES.some((route) => navToolFor(route) === child));
+    expect(fullyServed.filter((child) => !servedTools.has(child.agentPrefix)).map((child) => child.label)).toEqual([]);
+  });
+});
