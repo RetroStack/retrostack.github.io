@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
 import type { HistoryEntry } from "@/core/editor/lib/types";
@@ -155,8 +155,23 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     };
   }, [songId, storage, kvStorage, resetState]);
 
+  /**
+   * The song as of the last edit, which can be ahead of the render.
+   *
+   * `edit` used to read the song from its render, so two edits made before
+   * React rendered in between (an agent's calls, a fast double click) both
+   * started from the same song and the second silently dropped the first.
+   * Each edit now builds on the one before it, and undo, redo and loading
+   * bring the ref back to what is on screen.
+   */
+  const latestSong = useRef<Song | null>(song);
+  useLayoutEffect(() => {
+    latestSong.current = song;
+  }, [song]);
+
   const apply = useCallback(
     (edit: SongEdit) => {
+      latestSong.current = edit.song;
       setState(edit.song, edit.label);
       setIsDirty(edit.song !== savedRef.current);
     },
@@ -165,10 +180,11 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
 
   const edit = useCallback(
     (produce: (song: Song) => SongEdit) => {
-      if (!song) return;
-      apply(produce(song));
+      const current = latestSong.current;
+      if (!current) return;
+      apply(produce(current));
     },
-    [song, apply],
+    [apply],
   );
 
   const rename = useCallback((name: string) => edit((current) => renameSong(current, name)), [edit]);

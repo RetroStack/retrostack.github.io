@@ -70,6 +70,32 @@ async function openEditor(seedSong = toSerializedSong(createSong("Neon Arcade"))
   return { ...view, storage, seedSong };
 }
 
+
+describe("useSongEditor - edits made faster than renders", () => {
+  it("applies two edits made in one tick in order, the second building on the first", async () => {
+    const { result } = await openEditor();
+    const before = result.current.song?.tracks.length ?? 0;
+    act(() => {
+      result.current.edit((song) => addTrack(song, "ay"));
+      result.current.edit((song) => addTrack(song, "sid"));
+    });
+    const tracks = result.current.song?.tracks ?? [];
+    expect(tracks).toHaveLength(before + 2);
+    expect(tracks.slice(-2).map((track) => track.chip)).toEqual(["ay", "sid"]);
+  });
+
+  it("builds an edit after undo on the song undo restored", async () => {
+    const { result } = await openEditor();
+    act(() => result.current.edit((song) => setTempo(song, 90)));
+    act(() => {
+      result.current.undo();
+    });
+    act(() => result.current.edit((song) => addTrack(song, "ay")));
+    expect(result.current.song?.tempo.bpm).not.toBe(90);
+    expect(result.current.song?.tracks.at(-1)?.chip).toBe("ay");
+  });
+});
+
 describe("loading", () => {
   it("opens the stored song without its storage index", async () => {
     const { result } = await openEditor();

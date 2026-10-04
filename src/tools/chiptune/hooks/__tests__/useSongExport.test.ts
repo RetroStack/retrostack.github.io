@@ -20,7 +20,8 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
   },
 }));
 
-import { EXPORT_SAMPLE_RATE, useSongExport } from "@/tools/chiptune/hooks/useSongExport";
+import { useSongExport } from "@/tools/chiptune/hooks/useSongExport";
+import { EXPORT_SAMPLE_RATE } from "@/tools/chiptune/lib/export/build";
 import { FakeWorker } from "@/tools/chiptune/lib/playback/__tests__/fakes";
 import { makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
