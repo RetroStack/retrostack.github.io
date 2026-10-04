@@ -108,6 +108,67 @@ const NON_TOOL_MSG =
   "Page code outside src/tools/ must not import from src/tools/. " +
   "Promote the shared piece into src/core/ instead.";
 
+/**
+ * Local rules, one plugin object: flat config refuses a second definition of
+ * the `retrostack` namespace unless it is the same object, so every block
+ * that enables one of these rules references this.
+ */
+const retrostack = {
+  rules: {
+    "no-parent-imports": {
+      meta: {
+        type: "suggestion",
+        docs: { description: "Disallow ../ import specifiers; import via the @/ alias instead" },
+        schema: [],
+      },
+      create(context) {
+        const report = (node, value) => {
+          if (typeof value === "string" && value.startsWith("..")) {
+            context.report({
+              node,
+              message: "Import via the @/ alias - parent-relative paths break when folders move.",
+            });
+          }
+        };
+        return {
+          ImportDeclaration: (n) => report(n.source, n.source.value),
+          ExportNamedDeclaration: (n) => n.source && report(n.source, n.source.value),
+          ExportAllDeclaration: (n) => report(n.source, n.source.value),
+          ImportExpression: (n) => n.source.type === "Literal" && report(n.source, n.source.value),
+          TSImportType: (n) => {
+            const lit = n.argument?.literal ?? n.argument;
+            if (lit?.type === "Literal") report(lit, lit.value);
+          },
+        };
+      },
+    },
+    "no-model-context": {
+      meta: {
+        type: "problem",
+        docs: { description: "Reach WebMCP's modelContext only through src/core/agent/lib/webmcp.ts" },
+        schema: [],
+      },
+      create(context) {
+        const message =
+          "Register agent tools with useAgentTools. Only src/core/agent/lib/webmcp.ts talks to WebMCP's modelContext, " +
+          "so every call is validated, queued and confirmed.";
+        const named = (node) =>
+          (node.type === "Identifier" && node.name === "modelContext") ||
+          (node.type === "Literal" && node.value === "modelContext");
+        return {
+          MemberExpression: (n) => {
+            if (n.computed ? n.property.type === "Literal" && named(n.property) : named(n.property)) {
+              context.report({ node: n.property, message });
+            }
+          },
+          // const { modelContext } = document
+          "ObjectPattern > Property": (n) => !n.computed && named(n.key) && context.report({ node: n.key, message }),
+        };
+      },
+    },
+  },
+};
+
 const layering = [
   {
     files: ["src/core/**/*.ts", "src/core/**/*.tsx"],
@@ -205,40 +266,18 @@ const layering = [
     // force a `../` pattern into every layering block above.
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: ["src/**/__tests__/**"],
-    plugins: {
-      retrostack: {
-        rules: {
-          "no-parent-imports": {
-            meta: {
-              type: "suggestion",
-              docs: { description: "Disallow ../ import specifiers; import via the @/ alias instead" },
-              schema: [],
-            },
-            create(context) {
-              const report = (node, value) => {
-                if (typeof value === "string" && value.startsWith("..")) {
-                  context.report({
-                    node,
-                    message: "Import via the @/ alias - parent-relative paths break when folders move.",
-                  });
-                }
-              };
-              return {
-                ImportDeclaration: (n) => report(n.source, n.source.value),
-                ExportNamedDeclaration: (n) => n.source && report(n.source, n.source.value),
-                ExportAllDeclaration: (n) => report(n.source, n.source.value),
-                ImportExpression: (n) => n.source.type === "Literal" && report(n.source, n.source.value),
-                TSImportType: (n) => {
-                  const lit = n.argument?.literal ?? n.argument;
-                  if (lit?.type === "Literal") report(lit, lit.value);
-                },
-              };
-            },
-          },
-        },
-      },
-    },
+    plugins: { retrostack },
     rules: { "retrostack/no-parent-imports": "warn" },
+  },
+  {
+    // WebMCP is reached through one adapter, so no page can register a tool
+    // that skips the registry's validation, queue and confirmation. The rule
+    // sees `.modelContext`, `["modelContext"]` and destructuring; a key held in
+    // a variable gets past it, and is left to review.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/core/agent/lib/webmcp.ts"],
+    plugins: { retrostack },
+    rules: { "retrostack/no-model-context": "error" },
   },
   {
     // A tool's views/<view>/components/ is private to that view. Route files and
