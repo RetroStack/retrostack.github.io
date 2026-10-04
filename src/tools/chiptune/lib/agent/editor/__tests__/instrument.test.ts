@@ -1,0 +1,70 @@
+/**
+ * Changing an instrument with the Sound tab's controls.
+ */
+import { applyInstrumentChanges } from "@/tools/chiptune/lib/agent/editor/instrument";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import type { AyInstrument, SidInstrument } from "@/tools/chiptune/lib/types";
+
+const ay = findPreset("ay-square-lead") as AyInstrument;
+const sid = findPreset("sid-pulse-lead") as SidInstrument;
+
+describe("applyInstrumentChanges", () => {
+  it("changes an AY instrument's settings and leaves the rest", () => {
+    const changed = applyInstrumentChanges(ay, {
+      noiseEnabled: true,
+      noisePeriod: 7,
+      hardwareEnvelope: { enabled: true, shape: 12 },
+      vibrato: { depthCents: 20 },
+    }) as AyInstrument;
+
+    expect(changed).toMatchObject({ noiseEnabled: true, noisePeriod: 7, toneEnabled: ay.toneEnabled, id: ay.id });
+    expect(changed.hardwareEnvelope).toEqual({ ...ay.hardwareEnvelope, enabled: true, shape: 12 });
+    expect(changed.vibrato).toEqual({ ...ay.vibrato, depthCents: 20 });
+  });
+
+  it("changes a SID instrument's waveform and envelope a field at a time", () => {
+    const changed = applyInstrumentChanges(sid, { waveform: { sawtooth: true, pulse: false }, adsr: { attack: 3 }, ringMod: true }) as SidInstrument;
+
+    expect(changed.waveform).toEqual({ ...sid.waveform, sawtooth: true, pulse: false });
+    expect(changed.adsr).toEqual({ ...sid.adsr, attack: 3 });
+    expect(changed.ringMod).toBe(true);
+  });
+
+  it("refuses a setting the instrument's chip does not have, naming it", () => {
+    expect(() => applyInstrumentChanges(ay, { waveform: { noise: true }, adsr: { attack: 1 } })).toThrow(
+      /waveform, adsr are SID settings; "Square Lead" is an AY instrument/,
+    );
+    expect(() => applyInstrumentChanges(sid, { noisePeriod: 3 })).toThrow(/^noisePeriod is an AY setting; "Pulse Lead" is a SID instrument\.$/);
+  });
+
+  it("moves the rate in the slider's half-hertz steps", () => {
+    expect(applyInstrumentChanges(ay, { vibrato: { rateHz: 5.3 } }).vibrato.rateHz).toBe(5.5);
+  });
+
+  describe("macros, as the macro editor's buttons set them", () => {
+    it("loops from the first step and releases from the last", () => {
+      const changed = applyInstrumentChanges(ay, { volume: { steps: [15, 12, 9, 6], loop: true, release: true } }) as AyInstrument;
+
+      expect(changed.volume).toEqual({ steps: [15, 12, 9, 6], loopStart: 0, releaseStart: 3 });
+    });
+
+    it("drops a marker the new table no longer reaches", () => {
+      const looped = applyInstrumentChanges(ay, { arpeggio: { steps: [0, 4, 7], release: true } });
+      const shorter = applyInstrumentChanges(looped, { arpeggio: { steps: [0, 12] } });
+
+      expect(shorter.arpeggio).toEqual({ steps: [0, 12], loopStart: null, releaseStart: null });
+    });
+
+    it("clears an optional macro to none, as the panel's Clear does", () => {
+      const withNoise = applyInstrumentChanges(ay, { noiseMacro: { steps: [1, 2, 3] } }) as AyInstrument;
+      expect(withNoise.noiseMacro).toEqual({ steps: [1, 2, 3], loopStart: null, releaseStart: null });
+
+      expect((applyInstrumentChanges(withNoise, { noiseMacro: { steps: [] } }) as AyInstrument).noiseMacro).toBeNull();
+      expect((applyInstrumentChanges(ay, { volume: { steps: [] } }) as AyInstrument).volume).toEqual({ steps: [], loopStart: null, releaseStart: null });
+    });
+
+    it("needs a step for a release to start on", () => {
+      expect(() => applyInstrumentChanges(ay, { arpeggio: { steps: [], release: true } })).toThrow(/no steps for a release/);
+    });
+  });
+});
