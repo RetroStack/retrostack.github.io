@@ -49,6 +49,12 @@ export interface NavChild {
   enabled: boolean;
   /** Tools only - the domain group this entry is listed under. */
   group?: ToolGroup;
+  /**
+   * Tools only - the prefix of every agent tool the tool registers
+   * (`<prefix>_<verb>_<noun>`): lowercase letters and digits, unique, and short
+   * because it is repeated in every tool name an agent reads.
+   */
+  agentPrefix?: string;
 }
 
 export interface NavItem {
@@ -100,6 +106,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Browse, search and organise everything the tools have saved",
         enabled: true,
         group: "storage",
+        agentPrefix: "files",
       },
       {
         label: "Character ROM Editor",
@@ -107,6 +114,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Edit character ROM data",
         enabled: true,
         group: "rom",
+        agentPrefix: "charrom",
       },
       {
         label: "Binary ROM Editor",
@@ -114,6 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Hex editor for viewing and editing ROM files",
         enabled: true,
         group: "rom",
+        agentPrefix: "binrom",
       },
       {
         label: "Substitution Finder",
@@ -121,6 +130,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "What else fits this socket, and what has to change to make it work",
         enabled: true,
         group: "rom",
+        agentPrefix: "finder",
       },
       {
         label: "ROM Export",
@@ -128,6 +138,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Export ROMs in various formats",
         enabled: true,
         group: "rom",
+        agentPrefix: "romexport",
       },
       {
         label: "Assembly IDE",
@@ -135,6 +146,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Assembly IDE with emulator and debugger for Z80, 8080, 8085, 6502 and 6800 machines",
         enabled: true,
         group: "assembly",
+        agentPrefix: "ide",
       },
       {
         label: "Assembly Converter",
@@ -142,6 +154,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Convert assembly source between CPU syntax conventions",
         enabled: true,
         group: "assembly",
+        agentPrefix: "asmconv",
       },
       {
         label: "Disassembler",
@@ -149,6 +162,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Disassemble binaries for retro CPUs with syntax-aware export",
         enabled: true,
         group: "assembly",
+        agentPrefix: "disasm",
       },
       {
         label: "Tape Converter",
@@ -156,6 +170,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Convert between cassette tape formats and encodings",
         enabled: true,
         group: "storage",
+        agentPrefix: "tape",
       },
       {
         label: "Disk Converter",
@@ -163,6 +178,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Convert between floppy disk image formats",
         enabled: true,
         group: "storage",
+        agentPrefix: "disk",
       },
       {
         label: "GAL Assembler",
@@ -170,6 +186,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Compile GAL logic equations to JEDEC fuse maps",
         enabled: true,
         group: "logic",
+        agentPrefix: "gal",
       },
       {
         label: "Logic Simulator",
@@ -177,6 +194,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Draw and simulate digital logic schematics",
         enabled: true,
         group: "logic",
+        agentPrefix: "logic",
       },
       {
         label: "Chiptune Studio",
@@ -184,6 +202,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Compose 8-bit music for AY and SID chips",
         enabled: true,
         group: "audio",
+        agentPrefix: "chiptune",
       },
       {
         label: "Device Showcase",
@@ -191,6 +210,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "Every Logic Simulator device with a runnable showcase schematic",
         enabled: true,
         group: "logic",
+        agentPrefix: "devices",
       },
       {
         label: "KiCad Viewer",
@@ -198,6 +218,7 @@ export const NAV_ITEMS: NavItem[] = [
         description: "KiCad schematics and PCBs, cross-probed",
         enabled: true,
         group: "logic",
+        agentPrefix: "kicad",
       },
     ],
   },

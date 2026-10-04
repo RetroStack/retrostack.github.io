@@ -1,0 +1,117 @@
+/**
+ * The tab's agent interface, mounted once at the root of the app.
+ *
+ * It owns everything that must outlive a page:
+ * - the registry every tool registers with and every call goes through;
+ * - the bridge that mirrors the registry into the browser's WebMCP;
+ * - the queue of confirmations agents are waiting on, shown one at a time;
+ * - the screensaver hold while a call runs or waits for the user;
+ * - the two site tools, which list the pages and open one.
+ *
+ * Pages reach it through `AgentContext`, by calling `useAgentTools`.
+ *
+ * @module core/agent/components/AgentHost
+ */
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AgentConfirmDialog } from "@/core/agent/components/AgentConfirmDialog";
+import { AgentContext, type AgentContextValue } from "@/core/agent/hooks/agentContext";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { AgentRegistry, normalisePath, type AgentConfirmRequest } from "@/core/agent/lib/registry";
+import { servesTools, SITE_TOOLS, sitePages } from "@/core/agent/lib/siteTools";
+import { findModelContext, mirrorToWebMcp } from "@/core/agent/lib/webmcp";
+import { useToast } from "@/core/components/toast/useToast";
+import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
+
+/** How long site_navigate waits for the new page's tools; a timeout returns `ready: false`. */
+const SURFACE_TIMEOUT_MS = 5_000;
+/** How long site_navigate waits for the route to change at all; the first visit compiles in dev. */
+const ROUTE_TIMEOUT_MS = 30_000;
+
+interface PendingConfirmation {
+  id: number;
+  request: AgentConfirmRequest;
+  resolve: (confirmed: boolean) => void;
+}
+
+/** The site tools, registered like any page's so they go through the same queue. */
+function SiteAgentTools({ registry, pathname }: AgentContextValue) {
+  const router = useRouter();
+  const path = useRef(pathname);
+  useLayoutEffect(() => {
+    path.current = pathname;
+  });
+
+  useAgentTools(SITE_TOOLS, {
+    site_list_tools: () => ({ currentRoute: normalisePath(path.current), pages: sitePages() }),
+    // A site tool lives at the root, so unlike a page's tools it can navigate
+    // inside the call: the page that unmounts is not its own.
+    site_navigate: async ({ route }, ctx) => {
+      if (normalisePath(path.current) !== normalisePath(route)) {
+        router.push(route);
+        await ctx.waitFor(() => normalisePath(path.current) === normalisePath(route), {
+          timeoutMs: ROUTE_TIMEOUT_MS,
+          what: `${route} to open`,
+        });
+      }
+      const ready = servesTools(route) ? await registry.whenReady(route, { timeoutMs: SURFACE_TIMEOUT_MS, signal: ctx.signal }) : true;
+      return { route, ready, tools: registry.list().map((spec) => spec.name) };
+    },
+  });
+  return null;
+}
+
+export function AgentHost({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "/";
+  const { success } = useToast();
+  const [pending, setPending] = useState<PendingConfirmation[]>([]);
+  const [registry] = useState(() => {
+    let nextId = 0;
+    return new AgentRegistry({
+      confirm: (request) =>
+        new Promise<boolean>((resolve) => {
+          const entry: PendingConfirmation = { id: nextId++, request, resolve };
+          setPending((queue) => [...queue, entry]);
+          request.signal.addEventListener(
+            "abort",
+            () => {
+              setPending((queue) => queue.filter((item) => item !== entry));
+              resolve(false);
+            },
+            { once: true },
+          );
+        }),
+    });
+  });
+
+  useEffect(() => {
+    const modelContext = findModelContext();
+    if (!modelContext) return;
+    return mirrorToWebMcp(registry, modelContext);
+  }, [registry]);
+
+  const busy = useSyncExternalStore(
+    (listener) => registry.subscribe(listener),
+    () => registry.isBusy(),
+    () => false,
+  );
+  useScreensaverInhibit("agent", busy || pending.length > 0);
+
+  const answer = (entry: PendingConfirmation, confirmed: boolean) => {
+    setPending((queue) => queue.filter((item) => item !== entry));
+    entry.resolve(confirmed);
+    if (confirmed) success(`${entry.request.tool.title}: allowed`);
+  };
+
+  const value = useMemo(() => ({ registry, pathname }), [registry, pathname]);
+  const current = pending[0];
+  return (
+    <AgentContext.Provider value={value}>
+      {children}
+      <SiteAgentTools registry={registry} pathname={pathname} />
+      {current && <AgentConfirmDialog key={current.id} request={current.request} onAnswer={(confirmed) => answer(current, confirmed)} />}
+    </AgentContext.Provider>
+  );
+}

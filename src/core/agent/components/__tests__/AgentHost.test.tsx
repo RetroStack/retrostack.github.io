@@ -1,0 +1,228 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { AgentHost } from "@/core/agent/components/AgentHost";
+import { ARM_DELAY_MS } from "@/core/agent/components/AgentConfirmDialog";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { s } from "@/core/agent/lib/schema";
+import { sitePages } from "@/core/agent/lib/siteTools";
+import { defineAgentTool } from "@/core/agent/lib/types";
+import type { WebMcpTool } from "@/core/agent/lib/webmcp";
+import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { isScreensaverInhibited, resetScreensaverStoreForTests } from "@/core/screensaver/lib/store";
+
+let mockPathname = "/tools/test/";
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({ push: mockPush }),
+}));
+
+/** The browser's WebMCP, as the draft has it; the host finds it on the document. */
+class FakeModelContext {
+  readonly tools = new Map<string, WebMcpTool>();
+  registerTool(tool: WebMcpTool, options: { signal?: AbortSignal } = {}) {
+    this.tools.set(tool.name, tool);
+    options.signal?.addEventListener("abort", () => this.tools.delete(tool.name));
+    return Promise.resolve();
+  }
+  call(name: string, input: unknown = {}, signal?: AbortSignal) {
+    const tool = this.tools.get(name);
+    if (!tool) throw new Error(`no tool ${name}`);
+    return tool.execute(input, { signal }) as Promise<{ ok: boolean; result?: unknown; error?: { code: string } }>;
+  }
+}
+
+const discard = defineAgentTool({
+  name: "test_discard",
+  title: "Discard the draft",
+  description: "Discard the draft.",
+  inputSchema: s.object({}),
+  effect: "destructive",
+  confirm: () => ({ title: "Discard the draft?", message: "Its text is lost.", confirmLabel: "Discard" }),
+});
+
+function DraftPage() {
+  const [draft, setDraft] = useState("hello");
+  useAgentTools([discard] as const, { test_discard: () => setDraft("") });
+  return <p data-testid="draft">{draft}</p>;
+}
+
+let browser: FakeModelContext;
+
+type CallResult = Awaited<ReturnType<FakeModelContext["call"]>>;
+
+/** Start a call as an agent would, inside act so React sees the updates it causes. */
+function start(name: string, input: unknown = {}, signal?: AbortSignal): Promise<CallResult> {
+  let call!: Promise<CallResult>;
+  act(() => {
+    call = browser.call(name, input, signal);
+  });
+  return call;
+}
+
+/**
+ * Wait for a call to finish. Through waitFor rather than an async act: a
+ * navigating call waits for the re-render the route change causes, which an
+ * enclosing act would hold back until the call finished.
+ */
+async function settle(call: Promise<CallResult>): Promise<CallResult> {
+  let result: CallResult | undefined;
+  void call.then((value) => (result = value));
+  await waitFor(() => expect(result).toBeDefined(), { timeout: 10_000 });
+  return result as CallResult;
+}
+
+function renderHost(page = <DraftPage />) {
+  const tree = () => (
+    <ToastProvider>
+      <AgentHost>{page}</AgentHost>
+    </ToastProvider>
+  );
+  const view = render(tree());
+  mockPush.mockImplementation((route: string) => {
+    mockPathname = route;
+    setTimeout(() => view.rerender(tree()), 0);
+  });
+  return view;
+}
+
+beforeEach(() => {
+  mockPathname = "/tools/test/";
+  mockPush.mockReset();
+  resetScreensaverStoreForTests();
+  browser = new FakeModelContext();
+  Object.defineProperty(document, "modelContext", { value: browser, configurable: true });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(document, "modelContext");
+});
+
+describe("AgentHost", () => {
+  it("publishes the site tools and the page's tools to the browser's WebMCP", () => {
+    renderHost();
+    expect([...browser.tools.keys()].sort()).toEqual(["site_list_tools", "site_navigate", "test_discard"]);
+  });
+
+  it("does without WebMCP in a browser that has none", () => {
+    Reflect.deleteProperty(document, "modelContext");
+    expect(() => renderHost()).not.toThrow();
+  });
+
+  it("lists the site's pages and where the agent is", async () => {
+    renderHost();
+    await expect(settle(start("site_list_tools"))).resolves.toEqual({
+      ok: true,
+      result: { currentRoute: "/tools/test", pages: sitePages() },
+    });
+  });
+
+  it("opens a tool page and returns once its tools are registered", async () => {
+    function Arriving() {
+      const [ready, setReady] = useState(false);
+      useAgentTools([discard] as const, { test_discard: () => null }, { ready });
+      return (
+        <button type="button" onClick={() => setReady(true)}>
+          loaded
+        </button>
+      );
+    }
+    renderHost(<Arriving />);
+    let settled = false;
+    const call = start("site_navigate", { route: "/tools/gal" }).then((result) => {
+      settled = true;
+      return result;
+    });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/gal"));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(settled).toBe(false);
+    fireEvent.click(screen.getByText("loaded"));
+    await expect(settle(call)).resolves.toEqual({
+      ok: true,
+      result: { route: "/tools/gal", ready: true, tools: ["test_discard", "site_list_tools", "site_navigate"] },
+    });
+  });
+
+  it("opens a page without tools of its own as soon as the route changes", async () => {
+    renderHost(<p>Systems</p>);
+    await expect(settle(start("site_navigate", { route: "/systems" }))).resolves.toMatchObject({ ok: true, result: { route: "/systems", ready: true } });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not navigate to the page it is already on", async () => {
+    mockPathname = "/tools/gal/";
+    renderHost(<p>GAL</p>);
+    await settle(start("site_navigate", { route: "/systems" }));
+    mockPush.mockClear();
+    await settle(start("site_navigate", { route: "/systems" }));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("refuses a route the site does not have", async () => {
+    renderHost();
+    await expect(settle(start("site_navigate", { route: "https://example.com" }))).resolves.toMatchObject({
+      ok: false,
+      error: { code: "invalid-input" },
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+describe("AgentHost confirmations", () => {
+  it("asks before a destructive call, naming the caller, with Cancel focused and Confirm armed only after a pause", async () => {
+    renderHost();
+    const call = start("test_discard");
+    const dialog = await screen.findByRole("dialog", { name: "Discard the draft?" });
+    expect(dialog).toHaveTextContent("An AI agent in your browser asks");
+    expect(dialog).toHaveTextContent("Its text is lost.");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    const confirm = screen.getByRole("button", { name: "Discard" });
+    expect(confirm).toBeDisabled();
+    await waitFor(() => expect(confirm).toBeEnabled(), { timeout: ARM_DELAY_MS * 3 });
+    fireEvent.click(confirm);
+    await expect(settle(call)).resolves.toEqual({ ok: true, result: null });
+    expect(screen.getByTestId("draft")).toHaveTextContent("");
+    expect(await screen.findByText("Discard the draft: allowed")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("changes nothing and shows no toast when the user cancels", async () => {
+    renderHost();
+    const call = start("test_discard");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await expect(settle(call)).resolves.toMatchObject({ ok: false, error: { code: "declined" } });
+    expect(screen.getByTestId("draft")).toHaveTextContent("hello");
+    expect(screen.queryByText(/allowed/)).not.toBeInTheDocument();
+  });
+
+  it("declines on Escape", async () => {
+    renderHost();
+    const call = start("test_discard");
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    await expect(settle(call)).resolves.toMatchObject({ ok: false, error: { code: "declined" } });
+  });
+
+  it("closes the question when the agent gives up on the call", async () => {
+    renderHost();
+    const controller = new AbortController();
+    const call = start("test_discard", {}, controller.signal);
+    await screen.findByRole("dialog");
+    act(() => controller.abort());
+    await expect(settle(call)).resolves.toMatchObject({ ok: false, error: { code: "aborted" } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByTestId("draft")).toHaveTextContent("hello");
+  });
+
+  it("holds the screensaver off while a call waits for the user", async () => {
+    renderHost();
+    expect(isScreensaverInhibited()).toBe(false);
+    const call = start("test_discard");
+    await screen.findByRole("dialog");
+    expect(isScreensaverInhibited()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await settle(call);
+    await waitFor(() => expect(isScreensaverInhibited()).toBe(false));
+  });
+});

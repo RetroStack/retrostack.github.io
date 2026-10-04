@@ -252,6 +252,27 @@ describe("public/sw.js", () => {
     expect((await caches.keys()).sort()).toEqual([`retrostack-pages-${cacheVersion(source)}`, "retrostack-static"].sort());
   });
 
+  it("leaves caches it did not create alone, such as the assistant's downloaded model", async () => {
+    const { source } = loadWorker();
+    for (const name of ["webllm/config", "webllm/wasm", "webllm/model"]) caches.seed(name);
+    caches.seed("retrostack-pages-oldbuild");
+
+    await activate();
+
+    expect((await caches.keys()).sort()).toEqual(["webllm/config", "webllm/model", "webllm/wasm"].sort());
+    expect(cacheVersion(source)).toBeTruthy();
+  });
+
+  it("leaves requests to other origins, such as model downloads, to the network", async () => {
+    loadWorker();
+    const request = { ...makeRequest("/"), url: "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f32_1-MLC/resolve/main/params_shard_0.bin" };
+
+    const { response } = await dispatchFetch(request);
+
+    expect(response).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("hands cache writes to waitUntil and survives a failing write", async () => {
     loadWorker();
     caches.putFailure = new Error("QuotaExceededError");

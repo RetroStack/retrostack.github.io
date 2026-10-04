@@ -5,6 +5,7 @@
  * - Font loading (VT323 for terminal, Press Start 2P for headings, Orbitron for UI)
  * - Global CSS via globals.css
  * - ToastProvider for notifications
+ * - AgentHost, through which every tool serves its features to AI agents
  * - HydrationMarker so end-to-end tests can wait for hydration
  * - SEO metadata
  *
@@ -21,6 +22,8 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { Screensaver } from "@/core/screensaver/Screensaver";
 import { ServiceWorkerRegistration } from "@/core/components/ServiceWorkerRegistration";
 import { description, title } from "@/core/lib/constants";
+import { CONTENT_SECURITY_POLICY } from "@/core/lib/contentSecurityPolicy";
+import { AgentHost } from "@/core/agent/components/AgentHost";
 
 const vt323 = VT323({
   weight: "400",
@@ -41,40 +44,6 @@ const orbitron = Orbitron({
   subsets: ["latin"],
   display: "swap",
 });
-
-/**
- * Content Security Policy for the static export.
- *
- * GitHub Pages cannot send response headers, so the policy ships as a meta
- * tag (which is why there is no frame-ancestors: meta CSP ignores it).
- * Emitted only for production builds - `next dev` needs eval for HMR.
- *
- * What the directives accommodate, measured against the built export:
- * - script-src 'unsafe-inline': Next inlines its flight data and this layout
- *   inlines the PWA install-prompt hook. No 'unsafe-eval': neither the app,
- *   the self-hosted Monaco AMD build, nor the emulator worker evaluates
- *   strings.
- * - style-src 'unsafe-inline': next/font and Monaco inject style elements.
- * - worker-src blob:: Monaco bootstraps its language workers from blob URLs;
- *   'self' covers the emulator worker and the service worker.
- * - img-src data: blob:: canvas previews and schematic image decorations.
- * - font-src data:: Monaco's codicon font ships as a data URI in its CSS.
- * - connect-src 'self': keeps exfiltration and remote loads off the table;
- *   everything the site fetches is same-origin.
- */
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "worker-src 'self' blob:",
-  "connect-src 'self'",
-  "media-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join("; ");
 
 export const metadata: Metadata = {
   title: title,
@@ -139,7 +108,7 @@ export default function RootLayout({
             adds no box and no visual baseline moves.
           */}
           <div id="app-root" style={{ display: "contents" }}>
-            {children}
+            <AgentHost>{children}</AgentHost>
           </div>
           <ServiceWorkerRegistration />
           <Screensaver />
