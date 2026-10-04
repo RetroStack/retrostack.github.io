@@ -11,6 +11,7 @@ const meta: EvalMeta = {
   webllm: "0.2.85",
   runs: 1,
   loadSeconds: { small: 12, large: 40 },
+  loadErrors: {},
   cspViolations: [],
 };
 
@@ -39,6 +40,12 @@ describe("the evaluation's verdict", () => {
     expect(report).toContain("| t0 | 1/1 | 1/1 |");
     expect(report).toContain("- small, t9, run 2: timed out");
     expect(report).toContain("- **Content Security Policy violations:** none");
+  });
+
+  it("names a model that would not load, and why, and chooses among the rest", () => {
+    const report = formatReport({ ...meta, loadErrors: { huge: "The GPU went away (device-lost)" } }, results, ["small", "huge", "large"]);
+    expect(report).toContain("## Models that did not load\n\n- huge: The GPU went away (device-lost)");
+    expect(report).toContain("**Verdict:** large is the smallest model");
   });
 });
 

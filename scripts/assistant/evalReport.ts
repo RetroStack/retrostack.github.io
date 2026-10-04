@@ -33,6 +33,8 @@ export interface EvalMeta {
   runs: number;
   /** Seconds to load each model from the cache, or to download it. */
   loadSeconds: Record<string, number>;
+  /** Why a model would not load, by model. It has no results. */
+  loadErrors: Record<string, string>;
   /** Content Security Policy violations the pages reported. */
   cspViolations: string[];
 }
@@ -107,6 +109,9 @@ export function formatReport(meta: EvalMeta, results: readonly TaskResult[], ord
         ? `${chosen} is the smallest model that completes at least ${percent(PASS_RATE)} of its tasks.`
         : `no model completes ${percent(PASS_RATE)} of its tasks, so the assistant stays in owner mode.`
     }`,
+    ...(Object.keys(meta.loadErrors).length
+      ? ["", "## Models that did not load", "", ...Object.entries(meta.loadErrors).map(([model, error]) => `- ${model}: ${error}`)]
+      : []),
     "",
     "## By task",
     "",

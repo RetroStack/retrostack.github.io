@@ -154,7 +154,7 @@ async function loadModel(page: Page, modelId: string): Promise<number> {
   } finally {
     clearInterval(progress);
   }
-  if (!(await textbox.isVisible())) throw new Error(`${modelId} did not load: ${await alert.textContent()}`);
+  if (!(await textbox.isVisible())) throw new Error((await alert.textContent()) ?? "The panel showed an error");
   return (Date.now() - started) / 1000;
 }
 
@@ -251,21 +251,9 @@ async function main(): Promise<void> {
 
   const results: TaskResult[] = [];
   const loadSeconds: Record<string, number> = {};
-  try {
-    for (const model of models) {
-      console.log(`${model}: loading`);
-      loadSeconds[model] = await loadModel(page, model);
-      console.log(`${model}: loaded in ${loadSeconds[model].toFixed(0)} s`);
-      for (let run = 1; run <= runs; run++) {
-        for (const task of tasks) {
-          results.push(
-            await runTask(page, task, model, run).catch((error: Error) => ({ model, task: task.id, run, passed: false, seconds: 0, calls: 0, error: error.message.split("\n")[0] })),
-          );
-        }
-      }
-      console.log(summarise(results).find((summary) => summary.model === model));
-    }
-  } finally {
+  const loadErrors: Record<string, string> = {};
+  // Written after every model too: a run of every model takes hours.
+  const save = async () => {
     const gpu = await page
       .evaluate(async () => {
         const adapter = await (navigator as unknown as { gpu?: { requestAdapter(): Promise<{ info?: { vendor: string; architecture: string } } | null> } }).gpu?.requestAdapter();
@@ -280,10 +268,36 @@ async function main(): Promise<void> {
       webllm: JSON.parse(await readFile(join(ROOT, "node_modules/@mlc-ai/web-llm/package.json"), "utf8")).version,
       runs,
       loadSeconds,
+      loadErrors,
       cspViolations,
     };
     await writeFile(join(CACHE, "results.json"), JSON.stringify({ meta, results }, null, 2));
     if (results.length) await writeFile(join(ROOT, "docs", "assistant-eval.md"), formatReport(meta, results, ASSISTANT_MODELS.map((model) => model.id)));
+  };
+  try {
+    for (const model of models) {
+      console.log(`${model}: loading`);
+      try {
+        loadSeconds[model] = await loadModel(page, model);
+      } catch (error) {
+        // A model too big for this GPU should not cost the models after it.
+        loadErrors[model] = (error as Error).message.split("\n")[0];
+        console.log(`${model}: did not load: ${loadErrors[model]}`);
+        continue;
+      }
+      console.log(`${model}: loaded in ${loadSeconds[model].toFixed(0)} s`);
+      for (let run = 1; run <= runs; run++) {
+        for (const task of tasks) {
+          results.push(
+            await runTask(page, task, model, run).catch((error: Error) => ({ model, task: task.id, run, passed: false, seconds: 0, calls: 0, error: error.message.split("\n")[0] })),
+          );
+        }
+      }
+      console.log(summarise(results).find((summary) => summary.model === model));
+      await save();
+    }
+  } finally {
+    await save();
     await context.close();
     server.close();
   }
