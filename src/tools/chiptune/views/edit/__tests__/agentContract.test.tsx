@@ -13,18 +13,34 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { triggerDownload } from "@/core/lib/download";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
 import { decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import { FakeAudioContext } from "@/tools/chiptune/lib/playback/__tests__/fakes";
+import { CHIPTUNE_STORAGE_KEY_AUTOSAVE, CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
+import { ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/tools/chiptune/lib/arrangementGeometry";
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { makeClip, makeNote, makePattern, makeSong, makeTrack } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 import { Page } from "@/tools/chiptune/views/edit/Page";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 
-// `import.meta.url` in the real factory cannot be parsed by Jest.
-jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
-  createRenderWorker: () => {
-    throw new Error("The render worker factory must not be reached from tests");
-  },
-}));
+/**
+ * Playback runs for real over the playback suite's fakes: a render worker
+ * that runs the real renderer in-process, answering on a microtask as a real
+ * one would, and an audio context whose clock only moves when told to.
+ */
+jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => {
+  const { FakeWorker } = jest.requireActual("@/tools/chiptune/lib/playback/__tests__/fakes");
+  return {
+    createRenderWorker: () => {
+      const worker = new FakeWorker();
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message: unknown) => {
+        post(message);
+        queueMicrotask(() => worker.flush());
+      };
+      return worker;
+    },
+  };
+});
 
 const push = jest.fn();
 const searchParams = { current: new URLSearchParams() };
@@ -42,6 +58,22 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
   StorageInitError: class StorageInitError extends Error {},
 }));
 
+/**
+ * What auditions were asked to play. The note itself is rendered by the real
+ * renderer, which takes seconds a note in Jest and has its own suite; what
+ * these cases check is which notes, sound and chip a tool chose.
+ */
+const mockAuditioned: { pitch: number; instrumentId: string; chip: string | undefined }[] = [];
+jest.mock("@/tools/chiptune/lib/playback/audition", () => ({
+  ...jest.requireActual("@/tools/chiptune/lib/playback/audition"),
+  AuditionPlayer: class {
+    play(pitch: number, instrument: { id: string }, chipConfig?: { kind: string }) {
+      mockAuditioned.push({ pitch, instrumentId: instrument.id, chip: chipConfig?.kind });
+    }
+    stop() {}
+  },
+}));
+
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
@@ -55,6 +87,11 @@ beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
   Element.prototype.scrollIntoView ??= function scrollIntoView() {};
   Element.prototype.setPointerCapture ??= function setPointerCapture() {};
+  (globalThis as { AudioContext?: unknown }).AudioContext ??= FakeAudioContext;
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "userActivation");
 });
 
 /**
@@ -103,17 +140,21 @@ const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ?
 
 type Described = { notes: { id: string; pitch: string; startRow: number; lengthRows: number; instrumentId: string }[] };
 
+// Playback renders for real; under a loaded machine a case can take seconds.
+jest.setTimeout(30_000);
+
 beforeEach(() => {
   push.mockClear();
   jest.mocked(triggerDownload).mockClear();
+  mockAuditioned.length = 0;
   window.localStorage.clear();
 });
 
 const tempo = () => screen.getByLabelText("Tempo in beats per minute");
-/** Where the history slider stands, and how far it reaches. */
+/** Where the history slider stands and how far it reaches; it is only shown once there is history. */
 const historySlider = () => {
-  const slider = screen.getByRole("slider", { name: "History timeline" });
-  return [slider.getAttribute("aria-valuenow"), slider.getAttribute("aria-valuemax")];
+  const slider = screen.queryByRole("slider", { name: "History timeline", hidden: true });
+  return slider ? [slider.getAttribute("aria-valuenow"), slider.getAttribute("aria-valuemax")] : null;
 };
 
 runAgentContracts({
@@ -122,9 +163,22 @@ runAgentContracts({
   render: () => {
     storageRef.current = createStorageDouble([toStored(duet())]);
     searchParams.current = new URLSearchParams("id=duet");
+    // The cheapest render tier, read once as the page mounts.
+    window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_QUALITY, "fast");
+    // A previous session left this song unsaved at 99 BPM, for the recovery cases.
+    if (expect.getState().currentTestName?.includes("chiptune_recover")) {
+      const left = { ...duet(), tempo: { ...duet().tempo, bpm: 99 } };
+      window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE, JSON.stringify({ entityId: "duet", song: left, timestamp: 1, isDirty: true }));
+    }
     return <Page />;
   },
-  snapshot: () => ({ stored: [...stored().values()], history: historySlider() }),
+  snapshot: () => ({
+    stored: [...stored().values()],
+    history: historySlider(),
+    tempo: (tempo() as HTMLInputElement).value,
+    crashCopy: window.localStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE),
+  }),
+  callTimeoutMs: 30_000,
   cases: {
     chiptune_get_song: [
       {
@@ -478,6 +532,168 @@ runAgentContracts({
           expect(link).toMatchObject({ tooBig: false, status: "ok" });
           expect(link.url).toMatch(/\/tools\/chiptune-studio\/shared\/#/);
           expect(decodeShareUrl(link.url).song.metadata.name).toBe("Duet");
+        },
+      },
+    ],
+    chiptune_transport: [
+      {
+        name: "plays the song, and stops it",
+        input: { action: "play" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { action: "play" } });
+          expect(await call("chiptune_get_playback")).toMatchObject({ result: { playing: true, started: true } });
+          await call("chiptune_transport", { action: "stop" });
+          await waitFor(async () => expect(await call("chiptune_get_playback")).toMatchObject({ result: { playing: false } }));
+        },
+      },
+      {
+        name: "asks for a click first, as a browser needs one to start audio",
+        input: { action: "play" },
+        arrange: () => {
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "needs-user-gesture" } });
+          expect(await screen.findByText(/wants to play the song/)).toBeInTheDocument();
+          expect(await call("chiptune_get_playback")).toMatchObject({ result: { playing: false, started: false } });
+        },
+      },
+      {
+        name: "turns looping on, as the transport's loop button does",
+        input: { action: "loop", loop: true },
+        assert: async (_result, { call }) => {
+          expect(await call("chiptune_get_playback")).toMatchObject({ result: { loop: true } });
+        },
+      },
+      {
+        name: "moves the playhead only once the audio has started, as the ruler does",
+        input: { action: "seek", row: 8 },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    chiptune_audition: [
+      {
+        name: "plays a chord with the open clip's sound",
+        input: { pitches: ["C-4", "E-4", "G-4"] },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c1" });
+        },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { played: ["C-4", "E-4", "G-4"], instrumentId: "lead" } });
+          // Through the open clip's AY, as the roll's keys play.
+          await waitFor(() =>
+            expect(mockAuditioned).toEqual([60, 64, 67].map((pitch) => ({ pitch, instrumentId: "lead", chip: "ay" }))),
+          );
+        },
+      },
+      {
+        name: "plays a drum lane's preset",
+        input: { pitches: ["36"], instrumentId: "sid-kick" },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { played: ["C-2"], instrumentId: "sid-kick" } });
+          // A SID preset is heard through the song's SID track.
+          await waitFor(() => expect(mockAuditioned).toEqual([{ pitch: 36, instrumentId: "sid-kick", chip: "sid" }]));
+        },
+      },
+      {
+        name: "needs a sound when nothing is open",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_get_playback: [
+      {
+        name: "reads a stopped transport at the start, and the quality it plays at",
+        input: {},
+        assert: (result) =>
+          expect(result).toEqual({
+            ok: true,
+            result: {
+              playing: false,
+              loop: false,
+              started: false,
+              position: { row: 0, at: "001:1:00" },
+              levels: [
+                { trackId: "t-ay", level: 0 },
+                { trackId: "t-sid", level: 0 },
+              ],
+              scope: null,
+              quality: "Fast",
+              stats: expect.objectContaining({ underruns: 0 }),
+            },
+          }),
+      },
+    ],
+    chiptune_get_issues: [
+      {
+        name: "lists what is wrong with fixes, and says why a muted track is silent",
+        input: { trackId: "t-ay" },
+        arrange: async ({ call }) => {
+          await call("chiptune_edit_track", { op: "update", trackId: "t-ay", muted: true });
+        },
+        assert: (result) => {
+          const issues = resultOf<{ issues: { kind: string; fix: string }[]; whySilent: { answer: string } }>(result);
+          expect(issues.issues.map((issue) => issue.kind)).toEqual(expect.arrayContaining(["muted-track", "empty-pattern"]));
+          expect(issues.issues.every((issue) => issue.fix.length > 0)).toBe(true);
+          expect(issues.whySilent.answer).toBe('"Lead" is muted. Unmute it on the track rail.');
+        },
+      },
+      {
+        name: "explains a clip on its own track, whichever track is selected",
+        input: { clipId: "c2" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { trackId: "t-ay" });
+        },
+        assert: (result) =>
+          expect(result).toMatchObject({ ok: true, result: { whySilent: { trackId: "t-sid", clipId: "c2", answer: '"Beat" has no notes in it yet.' } } }),
+      },
+      {
+        name: "refuses a clip that is not on the track asked about",
+        input: { trackId: "t-ay", clipId: "c2" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_set_view: [
+      {
+        name: "opens a clip and sets the roll's tool, note length and zoom",
+        input: { clipId: "c1", tool: "erase", noteLength: 8, zoom: "in" },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { tool: "erase", noteLength: 8, zoom: ZOOM_LEVELS[DEFAULT_ZOOM_INDEX + 1] } });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-ay", clipId: "c1", patternId: "p1" } } });
+          expect(screen.getByRole("button", { name: /^Erase/ })).toHaveAttribute("aria-pressed", "true");
+        },
+      },
+      {
+        name: "opens the first clip that plays a pattern, on the Scope tab",
+        input: { patternId: "p2", inspector: "scope" },
+        assert: async (_result, { call }) => {
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-sid", clipId: "c2" } } });
+          expect(screen.getByRole("tab", { name: "Scope" })).toHaveAttribute("aria-selected", "true");
+        },
+      },
+      {
+        name: "offers only the snaps the status bar offers",
+        input: { snap: 3 },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_recover: [
+      {
+        name: "takes the changes a previous session left, once the user confirms",
+        input: { action: "recover" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { action: "recover" } });
+          expect(tempo()).toHaveValue(99);
+          expect(await screen.findByText("Changes recovered")).toBeInTheDocument();
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { dirty: true } });
+        },
+      },
+      {
+        name: "throws them away instead",
+        input: { action: "discard" },
+        assert: () => {
+          expect(tempo()).toHaveValue(120);
+          expect(window.localStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).toBeNull();
         },
       },
     ],

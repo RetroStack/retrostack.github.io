@@ -117,3 +117,21 @@ test("writes a melody in the editor, and asks before leaving it unsaved", async 
   expect(await leaving).toEqual({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/" } });
   await expect(page).toHaveURL(/\/tools\/chiptune-studio\/$/);
 });
+
+test("plays and stops a song through the real audio path", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/");
+  await waitForAgentTools(page, LIBRARY_TOOLS);
+  const [song] = (await listSongs(page)).filter((entry) => entry.builtIn);
+  await callAgentTool(page, "chiptune_go_to", { page: "edit", id: song.id });
+  await waitForAgentTools(page, ["chiptune_transport", "chiptune_get_playback"]);
+
+  // Playwright evaluates with a user gesture, so the page already counts as
+  // clicked; the refusal before a click is proved in the contract test.
+  expect(await callAgentTool(page, "chiptune_transport", { action: "play" })).toEqual({ ok: true, result: { action: "play" } });
+  await expect
+    .poll(async () => ((await callAgentTool(page, "chiptune_get_playback")).result as { position: { row: number } }).position.row)
+    .toBeGreaterThan(0);
+
+  await callAgentTool(page, "chiptune_transport", { action: "stop" });
+  await expect.poll(async () => ((await callAgentTool(page, "chiptune_get_playback")).result as { playing: boolean }).playing).toBe(false);
+});

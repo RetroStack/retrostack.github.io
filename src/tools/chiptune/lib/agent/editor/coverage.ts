@@ -3,9 +3,10 @@
  * serves it.
  *
  * The catalogues are the reducers every edit is made from, the editor's
- * compound edits, the instruments' settings, the toolbar's document actions
- * and the history slider's controls, so a new one of any fails typecheck
- * until it is mapped.
+ * compound edits, the instruments' settings, the toolbar's document actions,
+ * the keyboard shortcuts, the inspector's tabs and the handler props of
+ * every panel the page renders, so a new one of any fails typecheck until it
+ * is mapped. What none of those name is listed by hand at the end.
  *
  * @module tools/chiptune/lib/agent/editor/coverage
  */
@@ -13,10 +14,29 @@
 import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
 import type { DocumentActionId } from "@/core/editor/lib/types";
 import type { EditorHistorySliderProps } from "@/core/editor/sections/EditorHistorySlider";
+import type { ChiptuneShortcutHandlers } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import type { AGENT_SURFACES } from "@/tools/chiptune/lib/agent/editor/specs";
+import type { InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import type * as EditorActions from "@/tools/chiptune/lib/model/editorActions";
 import type * as Reducers from "@/tools/chiptune/lib/model/reducers";
 import type { AyInstrument, SidInstrument } from "@/tools/chiptune/lib/types";
+import type { ArrangementGridProps } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
+import type { AyInstrumentPanelProps } from "@/tools/chiptune/views/edit/components/AyInstrumentPanel";
+import type { ChordLaneProps } from "@/tools/chiptune/views/edit/components/ChordLane";
+import type { ClipInspectorProps } from "@/tools/chiptune/views/edit/components/ClipInspector";
+import type { DrumGridProps } from "@/tools/chiptune/views/edit/components/DrumGrid";
+import type { HelpPanelProps } from "@/tools/chiptune/views/edit/components/HelpPanel";
+import type { InstrumentInspectorProps } from "@/tools/chiptune/views/edit/components/InstrumentInspector";
+import type { IssuesPanelProps } from "@/tools/chiptune/views/edit/components/IssuesPanel";
+import type { MacroEditorProps } from "@/tools/chiptune/views/edit/components/MacroEditor";
+import type { MixerProps } from "@/tools/chiptune/views/edit/components/Mixer";
+import type { PatternToolbarProps } from "@/tools/chiptune/views/edit/components/PatternToolbar";
+import type { PianoRollProps } from "@/tools/chiptune/views/edit/components/PianoRoll";
+import type { PresetPickerProps } from "@/tools/chiptune/views/edit/components/PresetPicker";
+import type { ShareModalProps } from "@/tools/chiptune/views/edit/components/ShareModal";
+import type { SidInstrumentPanelProps } from "@/tools/chiptune/views/edit/components/SidInstrumentPanel";
+import type { TrackRailProps } from "@/tools/chiptune/views/edit/components/TrackRail";
+import type { TransportControlsProps } from "@/tools/chiptune/views/edit/components/TransportControls";
 
 type EditorToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 type Handlers<Props> = Extract<keyof Props, `on${string}`>;
@@ -115,10 +135,163 @@ const HISTORY_SLIDER: AgentCoverageMap<Handlers<EditorHistorySliderProps>, Edito
   onClear: { tool: "chiptune_clear_history" },
 };
 
+const SHORTCUTS: AgentCoverageMap<keyof ChiptuneShortcutHandlers, EditorToolName> = {
+  playPause: { tool: "chiptune_transport", op: "play or pause" },
+  stop: { tool: "chiptune_transport", op: "stop" },
+  save: { tool: "chiptune_save" },
+  undo: { tool: "chiptune_history", op: "undo" },
+  redo: { tool: "chiptune_history", op: "redo" },
+  help: { excluded: "Opens the help sheet; agents read the tools' descriptions instead" },
+  setTool: { tool: "chiptune_set_view", op: "tool" },
+};
+
+const INSPECTOR_TABS: AgentCoverageMap<InspectorTab, EditorToolName> = {
+  clip: { tool: "chiptune_set_view", op: "inspector" },
+  instrument: { tool: "chiptune_set_view", op: "inspector" },
+  scope: { tool: "chiptune_set_view", op: "inspector" },
+};
+
+/** Closing a panel: agents read and act without opening one. */
+const CLOSES = { excluded: "Closes a panel; agents read and act without opening one" };
+/** A drag is grouped into one undo step; an agent's call is one step already. */
+const DRAG = { excluded: "Groups a drag into one undo step; every agent call is one step already" };
+const INSTRUMENT_CHANGE = { tool: "chiptune_set_instrument" } as const;
+
+const PANELS = {
+  trackRail: {
+    onSelect: { tool: "chiptune_set_view", op: "trackId" },
+    onToggleMute: { tool: "chiptune_edit_track", op: "update muted" },
+    onToggleSolo: { tool: "chiptune_edit_track", op: "update soloed" },
+    onAddTrack: { tool: "chiptune_edit_track", op: "add" },
+  } satisfies AgentCoverageMap<Handlers<TrackRailProps>, EditorToolName>,
+  clipInspector: {
+    onLoopModeChange: { tool: "chiptune_edit_clip", op: "loopMode" },
+    onRepeatsChange: { tool: "chiptune_edit_clip", op: "repeats" },
+    onTransposeChange: { tool: "chiptune_edit_clip", op: "transposeSemitones" },
+    onPatternChange: { tool: "chiptune_edit_clip", op: "patternId" },
+    onRemove: { tool: "chiptune_edit_clip", op: "remove" },
+    onOpenPattern: { tool: "chiptune_set_view", op: "tool: draw" },
+  } satisfies AgentCoverageMap<Handlers<ClipInspectorProps>, EditorToolName>,
+  instrumentInspector: {
+    onChange: INSTRUMENT_CHANGE,
+    onSelectPreset: { tool: "chiptune_choose_preset" },
+    onAudition: { tool: "chiptune_audition" },
+  } satisfies AgentCoverageMap<Handlers<InstrumentInspectorProps>, EditorToolName>,
+  presetPicker: {
+    onSelect: { tool: "chiptune_choose_preset" },
+    onAudition: { tool: "chiptune_audition" },
+  } satisfies AgentCoverageMap<Handlers<PresetPickerProps>, EditorToolName>,
+  ayPanel: { onChange: INSTRUMENT_CHANGE } satisfies AgentCoverageMap<Handlers<AyInstrumentPanelProps>, EditorToolName>,
+  sidPanel: { onChange: INSTRUMENT_CHANGE } satisfies AgentCoverageMap<Handlers<SidInstrumentPanelProps>, EditorToolName>,
+  macroEditor: { onChange: INSTRUMENT_CHANGE } satisfies AgentCoverageMap<Handlers<MacroEditorProps>, EditorToolName>,
+  patternToolbar: {
+    onToolChange: { tool: "chiptune_set_view", op: "tool" },
+    onEditorModeChange: { tool: "chiptune_edit_pattern", op: "editorMode" },
+    onNoteLengthChange: { tool: "chiptune_set_view", op: "noteLength" },
+    onLengthRowsChange: { tool: "chiptune_edit_pattern", op: "lengthRows" },
+    onKeyHeightIndexChange: { tool: "chiptune_set_view", op: "keyHeight" },
+    onSnapToKeyChange: { tool: "chiptune_set_view", op: "inKey" },
+  } satisfies AgentCoverageMap<Handlers<PatternToolbarProps>, EditorToolName>,
+  drumGrid: {
+    onAddNote: { tool: "chiptune_set_drums" },
+    onEraseNote: { tool: "chiptune_set_drums" },
+    onAudition: { tool: "chiptune_audition" },
+  } satisfies AgentCoverageMap<Handlers<DrumGridProps>, EditorToolName>,
+  pianoRoll: {
+    onSelectNotes: { tool: "chiptune_set_view", op: "noteIds" },
+    onAddNote: { tool: "chiptune_edit_notes", op: "add" },
+    onMoveNote: { tool: "chiptune_edit_notes", op: "update" },
+    onResizeNote: { tool: "chiptune_edit_notes", op: "update lengthRows" },
+    onEraseNote: { tool: "chiptune_edit_notes", op: "remove" },
+    onAudition: { tool: "chiptune_audition" },
+    onScrollPitch: { tool: "chiptune_set_view", op: "topPitch" },
+    onDragStart: DRAG,
+    onDragEnd: DRAG,
+  } satisfies AgentCoverageMap<Handlers<PianoRollProps>, EditorToolName>,
+  arrangement: {
+    onSelectClip: { tool: "chiptune_set_view", op: "clipId" },
+    onCreateClip: { tool: "chiptune_edit_clip", op: "add" },
+    onMoveClip: { tool: "chiptune_edit_clip", op: "update startRow" },
+    onDragStart: DRAG,
+    onDragEnd: DRAG,
+    onScrub: { tool: "chiptune_transport", op: "seek" },
+  } satisfies AgentCoverageMap<Handlers<ArrangementGridProps>, EditorToolName>,
+  chordLane: {
+    onAddingChange: { excluded: "Opens the chord picker; chiptune_edit_chords takes the chord directly" },
+    onAddChord: { tool: "chiptune_edit_chords", op: "add" },
+    onChangeChord: { tool: "chiptune_edit_chords", op: "update" },
+    onRemoveChord: { tool: "chiptune_edit_chords", op: "remove" },
+    onAuditionChord: { tool: "chiptune_audition" },
+  } satisfies AgentCoverageMap<Handlers<ChordLaneProps>, EditorToolName>,
+  transport: {
+    onPlay: { tool: "chiptune_transport", op: "play" },
+    onPause: { tool: "chiptune_transport", op: "pause" },
+    onStop: { tool: "chiptune_transport", op: "stop" },
+    onLoopToggle: { tool: "chiptune_transport", op: "loop" },
+    onTempoChange: { tool: "chiptune_set_song", op: "bpm" },
+  } satisfies AgentCoverageMap<Handlers<TransportControlsProps>, EditorToolName>,
+  mixer: {
+    onClose: CLOSES,
+    onTrackVolume: { tool: "chiptune_edit_track", op: "update volume" },
+    onTrackPan: { tool: "chiptune_edit_track", op: "update pan" },
+    onToggleMute: { tool: "chiptune_edit_track", op: "update muted" },
+    onToggleSolo: { tool: "chiptune_edit_track", op: "update soloed" },
+    onMasterVolume: { tool: "chiptune_set_song", op: "masterVolume" },
+  } satisfies AgentCoverageMap<Handlers<MixerProps>, EditorToolName>,
+  issuesPanel: {
+    onClose: CLOSES,
+    onGoTo: { tool: "chiptune_set_view", op: "trackId, clipId, patternId and noteIds" },
+  } satisfies AgentCoverageMap<Handlers<IssuesPanelProps>, EditorToolName>,
+  shareModal: { onClose: CLOSES } satisfies AgentCoverageMap<Handlers<ShareModalProps>, EditorToolName>,
+  helpPanel: { onClose: CLOSES } satisfies AgentCoverageMap<Handlers<HelpPanelProps>, EditorToolName>,
+};
+
+/** What the page shows or does that no catalogue above names. */
+type PageFeature =
+  | "empty-song-chip-choice"
+  | "issues-count"
+  | "why-silent"
+  | "recovery-dialog"
+  | "position-readout"
+  | "playhead"
+  | "level-meters"
+  | "scope-signal"
+  | "scope-mode-and-colour"
+  | "quality-label"
+  | "audio-debug-panel"
+  | "chords-that-fit"
+  | "note-list-keyboard"
+  | "glossary"
+  | "back-to-songs"
+  | "error-screen-back";
+
+const FEATURES: AgentCoverageMap<PageFeature, EditorToolName> = {
+  "empty-song-chip-choice": { tool: "chiptune_edit_track", op: "add" },
+  "issues-count": { tool: "chiptune_get_issues", op: "counts" },
+  "why-silent": { tool: "chiptune_get_issues", op: "whySilent" },
+  "recovery-dialog": { tool: "chiptune_recover" },
+  "position-readout": { tool: "chiptune_get_playback", op: "position" },
+  playhead: { tool: "chiptune_get_playback", op: "position" },
+  "level-meters": { tool: "chiptune_get_playback", op: "levels" },
+  "scope-signal": { tool: "chiptune_get_playback", op: "scope" },
+  "scope-mode-and-colour": { excluded: "The scope's own display preferences; chiptune_get_playback reads the signal it draws" },
+  "quality-label": { tool: "chiptune_get_playback", op: "quality" },
+  "audio-debug-panel": { tool: "chiptune_get_playback", op: "stats" },
+  "chords-that-fit": { tool: "chiptune_get_song", op: "chordsThatFit" },
+  "note-list-keyboard": { tool: "chiptune_edit_notes", op: "the note list's moves, resizes, adds and deletes" },
+  glossary: { excluded: "The glossary of terms; agents read the tools' descriptions instead" },
+  "back-to-songs": { tool: "chiptune_go_to", op: "library" },
+  "error-screen-back": { tool: "chiptune_go_to", op: "library" },
+};
+
 export const AGENT_COVERAGE = {
   reducers: REDUCERS,
   compoundEdits: COMPOUND_EDITS,
   instrumentSettings: INSTRUMENT_SETTINGS,
   toolbar: TOOLBAR,
   historySlider: HISTORY_SLIDER,
+  shortcuts: SHORTCUTS,
+  inspectorTabs: INSPECTOR_TABS,
+  ...PANELS,
+  features: FEATURES,
 };

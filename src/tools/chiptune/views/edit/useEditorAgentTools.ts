@@ -9,18 +9,29 @@
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
+import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { ensureUserActivation } from "@/core/agent/lib/activation";
 import { textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
-import { describePattern, describeSongStructure, drumSteps } from "@/tools/chiptune/lib/agent/editor/describe";
+import type { QualityTier } from "@/core/lib/audio/dsp";
+import { describePattern, describeSongStructure, drumSteps, parsePitch } from "@/tools/chiptune/lib/agent/editor/describe";
 import { applyInstrumentChanges } from "@/tools/chiptune/lib/agent/editor/instrument";
 import { chipOfPattern, editNotes, setDrumSteps, writeNotes } from "@/tools/chiptune/lib/agent/editor/notes";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
+import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
+import { DEFAULT_ZOOM_INDEX, ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
+import { SNAP_DIVISIONS } from "@/tools/chiptune/lib/clipDrag";
+import type { InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
+import { explainSilence, findSongIssues, type IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
+import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
+import { DEFAULT_VISIBLE_PITCHES, HIGHEST_PITCH, KEY_HEIGHTS, LOWEST_PITCH } from "@/tools/chiptune/lib/pianoRollGeometry";
+import { QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import { nextChordSlot } from "@/tools/chiptune/lib/model/chordTrack";
 import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptune/lib/model/defaultInstrument";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
@@ -47,10 +58,11 @@ import {
 } from "@/tools/chiptune/lib/model/reducers";
 import { encodeSongFile, shareLinkFor, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
-import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
+import { NOTE_LENGTH_STEPS, PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { commonChords } from "@/tools/chiptune/lib/theory/chords";
-import { NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
+import { midiToName, NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
 
 export interface EditorAgentState {
@@ -84,6 +96,61 @@ export interface EditorAgentState {
   rememberInstrumentChoice(choice: InstrumentChoice): void;
   push(href: string): void;
   toast: ToastContextType;
+  playback: Pick<
+    UsePlaybackResult,
+    | "isPlaying"
+    | "isReady"
+    | "loop"
+    | "play"
+    | "pause"
+    | "stop"
+    | "setLoop"
+    | "seekRow"
+    | "audition"
+    | "getPositionFrame"
+    | "frameToRow"
+    | "getTrackPeaks"
+    | "analyser"
+    | "stats"
+  >;
+  quality: QualityTier;
+  /** Go where an issue points, as clicking its row does. */
+  goTo(target: IssueTarget): void;
+  selectNotes(ids: string[]): void;
+  view: {
+    zoomIndex: number;
+    setZoomIndex(index: number): void;
+    snapDivision: number;
+    setSnapDivision(rows: number): void;
+    rollTool: RollTool;
+    setRollTool(tool: RollTool): void;
+    setDefaultNoteLength(rows: number): void;
+    keyHeightIndex: number;
+    setKeyHeightIndex(index: number): void;
+    topPitch: number;
+    setTopPitch(pitch: number): void;
+    snapToKey: boolean;
+    setSnapToKey(on: boolean): void;
+    /** What In key follows here, or null when the song gives it nothing. */
+    harmonyLabel: string | null;
+    inspectorTab: InspectorTab;
+    setInspectorTab(tab: InspectorTab): void;
+  };
+  recovery: { available: boolean; recover(): void; discard(): void };
+}
+
+/** What the scope draws, as numbers: the waveform's peak and level, and the loudest frequency. */
+function scopeReading(analyser: AnalyserNode | null) {
+  if (!analyser || typeof analyser.getFloatTimeDomainData !== "function") return null;
+  const wave = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(wave);
+  const peak = wave.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+  const rms = Math.sqrt(wave.reduce((sum, sample) => sum + sample * sample, 0) / Math.max(1, wave.length));
+  const spectrum = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(spectrum);
+  const loudest = spectrum.reduce((best, level, bin) => (level > spectrum[best] ? bin : best), 0);
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { peak: round(peak), rms: round(rms), loudestHz: Math.round((loudest * analyser.context.sampleRate) / analyser.fftSize) };
 }
 
 const DOCUMENT_SPECS = EDITOR_SPECS.filter((spec) => spec.name !== chiptuneGoTo.name) as unknown as readonly Exclude<
@@ -109,6 +176,10 @@ const startingAt = (song: Song, trackId: string, row: number) =>
 
 export function useEditorAgentTools(state: EditorAgentState): void {
   const { editor } = state;
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
 
   const song = (): Song => {
     if (editor.song) return editor.song;
@@ -436,6 +507,136 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           tooBig,
           ...(tooBig ? { advice: "Too large for a link: save it as a file (chiptune_save_file) and send that." } : {}),
         };
+      },
+      chiptune_transport: async ({ action, loop, row }, ctx) => {
+        const current = song();
+        const { playback } = state;
+        if (action === "play") {
+          // The transport is off until the song has a track to play.
+          if (current.tracks.length === 0) throw new AgentToolError("conflict", "The song has no tracks to play; add one with chiptune_edit_track.");
+          ensureUserActivation("play the song", (message) => state.toast.info(message));
+          await playback.play();
+          await ctx.waitFor(() => latest.current.playback.isPlaying, { what: "the song to start" });
+        } else if (action === "pause") {
+          playback.pause();
+        } else if (action === "stop") {
+          playback.stop();
+        } else if (action === "loop") {
+          if (loop === undefined) throw new AgentToolError("invalid-input", "Give loop: true or false.");
+          playback.setLoop(loop);
+        } else {
+          if (row === undefined) throw new AgentToolError("invalid-input", "Give the row to move the playhead to.");
+          // The ruler moves the playhead only once the audio has started.
+          if (!playback.isReady) throw new AgentToolError("conflict", "Play the song first; the playhead moves once the audio has started.");
+          playback.seekRow(row);
+        }
+        return { action };
+      },
+      chiptune_audition: ({ pitches, instrumentId }) => {
+        const current = song();
+        const id = instrumentId ?? state.defaultInstrumentId;
+        if (!id) throw new AgentToolError("invalid-input", "No clip or track is open to take the sound from; give instrumentId.");
+        const instrument = current.instruments[id] ?? findPreset(id);
+        if (!instrument) throw new AgentToolError("not-found", `No instrument or preset "${id}" (see chiptune_get_song and chiptune_list_presets).`);
+        const values = (pitches ?? ["60"]).map(parsePitch);
+        // Heard through the open clip's chip when it is the instrument's, as the roll's keys are.
+        const open = state.clipLocation?.track;
+        const track = open?.chip === instrument.chip ? open : current.tracks.find((entry) => entry.chip === instrument.chip);
+        ensureUserActivation("play notes", (message) => state.toast.info(message));
+        for (const value of values) state.playback.audition(value, instrument, track?.chipConfig);
+        return { played: values.map(midiToName), instrumentId: instrument.id };
+      },
+      chiptune_get_playback: () => {
+        const current = song();
+        const { playback } = state;
+        const position = Math.floor(playback.frameToRow(playback.getPositionFrame()));
+        const peaks = playback.getTrackPeaks();
+        return {
+          playing: playback.isPlaying,
+          loop: playback.loop,
+          started: playback.isReady,
+          position: { row: position, at: formatBarBeat(position, current.tempo) },
+          levels: current.tracks.map((track, index) => ({ trackId: track.id, level: peaks[index] ?? 0 })),
+          scope: scopeReading(playback.analyser),
+          quality: QUALITY_LABELS[state.quality],
+          stats: playback.stats,
+        };
+      },
+      chiptune_get_issues: ({ trackId, clipId }) => {
+        const current = song();
+        if (trackId !== undefined) trackOf(trackId);
+        // A clip is explained on its own track.
+        const clipTrackId = clipId === undefined ? undefined : clipOf(clipId).track.id;
+        if (trackId !== undefined && clipTrackId !== undefined && clipTrackId !== trackId) {
+          throw new AgentToolError("invalid-input", `Clip "${clipId}" is on track "${clipTrackId}", not "${trackId}".`);
+        }
+        const issues = findSongIssues(current);
+        // The panel's "Why can't I hear this?" asks about the selected track and clip.
+        const silent = trackId ?? clipTrackId ?? state.selectedTrackId;
+        const clip = clipId ?? (trackId === undefined ? state.clipLocation?.clip.id : undefined);
+        return {
+          counts: {
+            errors: issues.filter((issue) => issue.severity === "error").length,
+            warnings: issues.filter((issue) => issue.severity === "warning").length,
+            notes: issues.filter((issue) => issue.severity === "info").length,
+          },
+          issues: issues.map(({ kind, severity, message, fix, target }) => ({ kind, severity, message, fix, target })),
+          ...(silent ? { whySilent: { trackId: silent, clipId: clip ?? null, answer: explainSilence(current, silent, clip) } } : {}),
+        };
+      },
+      chiptune_set_view: ({ trackId, clipId, patternId, noteIds, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector }) => {
+        const current = song();
+        const { view } = state;
+        if (trackId !== undefined) trackOf(trackId);
+        // Opening a clip selects its track too, as clicking the clip does.
+        const clipTrackId = clipId === undefined ? undefined : clipOf(clipId).track.id;
+        if (patternId !== undefined && !current.patterns[patternId]) throw new AgentToolError("not-found", `No pattern "${patternId}" in this song.`);
+        if (snap !== undefined && !(SNAP_DIVISIONS as readonly number[]).includes(snap)) {
+          throw new AgentToolError("invalid-input", `Snap is ${SNAP_DIVISIONS.join(", ")} rows; ${snap} is not offered.`);
+        }
+        if (noteLength !== undefined && !(NOTE_LENGTH_STEPS as readonly number[]).includes(noteLength)) {
+          throw new AgentToolError("invalid-input", `A drawn note is ${NOTE_LENGTH_STEPS.join(", ")} rows long; ${noteLength} is not offered.`);
+        }
+        if (inKey && !view.harmonyLabel) {
+          throw new AgentToolError("conflict", "In key follows a chord or the song's key, and there is neither under the open clip.");
+        }
+        const pitchWindow = topPitch === undefined ? view.topPitch : parsePitch(topPitch);
+
+        if (trackId !== undefined || clipId !== undefined || patternId !== undefined) state.goTo({ trackId: trackId ?? clipTrackId, clipId, patternId });
+        if (noteIds !== undefined) state.selectNotes(noteIds);
+        const zoomIndex =
+          zoom === undefined ? view.zoomIndex : zoom === "fit" ? DEFAULT_ZOOM_INDEX : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, view.zoomIndex + (zoom === "in" ? 1 : -1)));
+        const keyHeightIndex =
+          keyHeight === undefined ? view.keyHeightIndex : Math.max(0, Math.min(KEY_HEIGHTS.length - 1, view.keyHeightIndex + (keyHeight === "taller" ? 1 : -1)));
+        // Scrolling stops where the lowest key would leave the window.
+        const top = Math.max(LOWEST_PITCH + DEFAULT_VISIBLE_PITCHES - 1, Math.min(HIGHEST_PITCH, pitchWindow));
+        view.setZoomIndex(zoomIndex);
+        view.setKeyHeightIndex(keyHeightIndex);
+        view.setTopPitch(top);
+        if (snap !== undefined) view.setSnapDivision(snap);
+        if (tool !== undefined) view.setRollTool(tool);
+        if (noteLength !== undefined) view.setDefaultNoteLength(noteLength);
+        if (inKey !== undefined) view.setSnapToKey(inKey);
+        if (inspector !== undefined) view.setInspectorTab(inspector);
+        return {
+          zoom: ZOOM_LEVELS[zoomIndex],
+          snap: snap ?? view.snapDivision,
+          tool: tool ?? view.rollTool,
+          noteLength: noteLength ?? state.defaultNoteLength,
+          keyHeight: KEY_HEIGHTS[keyHeightIndex],
+          topPitch: midiToName(top),
+          inKey: inKey ?? view.snapToKey,
+          inspector: inspector ?? view.inspectorTab,
+        };
+      },
+      chiptune_recover: {
+        run: ({ action }) => {
+          if (!state.recovery.available) throw new AgentToolError("not-found", "No changes from a previous session are waiting to be recovered.");
+          if (action === "recover") state.recovery.recover();
+          else state.recovery.discard();
+          return { action };
+        },
+        needsConfirm: () => state.recovery.available,
       },
     },
     { enabled: editor.song !== null, ready: !editor.loading },

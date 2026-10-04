@@ -16,6 +16,7 @@ import { defineAgentTool } from "@/core/agent/lib/types";
 import { INSTRUMENT_CHANGES } from "@/tools/chiptune/lib/agent/editor/instrument";
 import { DRUM_LANE_IDS } from "@/tools/chiptune/lib/agent/editor/notes";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
+import { INSPECTOR_TAB_IDS } from "@/tools/chiptune/lib/inspectorTabs";
 import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { CHORD_ORDER } from "@/tools/chiptune/lib/theory/chords";
 import type { ChordQuality } from "@/tools/chiptune/lib/types";
@@ -280,6 +281,85 @@ export const chiptuneShareLink = defineAgentTool({
   effect: "read",
 });
 
+export const chiptuneTransport = defineAgentTool({
+  name: "chiptune_transport",
+  title: "Play, pause or stop",
+  description: "Play, pause or stop the song, loop it, or move the playhead, as the transport and the ruler do.",
+  inputSchema: s.object(
+    {
+      action: s.enumOf(["play", "pause", "stop", "loop", "seek"]),
+      loop: s.boolean({ description: "For loop: on or off" }),
+      row: row("For seek: the song row to move the playhead to"),
+    },
+    { required: ["action"] },
+  ),
+  effect: "view",
+});
+
+export const chiptuneAudition = defineAgentTool({
+  name: "chiptune_audition",
+  title: "Hear notes",
+  description: "Play up to three notes now, as a piano key, a chord, a drum lane or the Sound tab's Play does.",
+  inputSchema: s.object({
+    pitches: s.array(pitch, { minItems: 1, maxItems: 3, description: "Default: middle C, as the Sound tab's Play" }),
+    instrumentId: s.string({ minLength: 1, description: "An instrument or preset id; default: the one the open clip draws with" }),
+  }),
+  effect: "view",
+});
+
+export const chiptuneGetPlayback = defineAgentTool({
+  name: "chiptune_get_playback",
+  title: "Read the playback",
+  description: "Read the transport and meters: playing, looping, position, track levels, the scope and the quality.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
+export const chiptuneGetIssues = defineAgentTool({
+  name: "chiptune_get_issues",
+  title: "Read the issues",
+  description: "List what is wrong with the song and how to fix it, as the Issues panel does. Says why a track is silent.",
+  inputSchema: s.object({
+    trackId: s.string({ minLength: 1, description: "Explain why this track is silent; default: the selected track" }),
+    clipId: s.string({ minLength: 1, description: "Explain why this clip of it is silent" }),
+  }),
+  effect: "read",
+});
+
+export const chiptuneSetView = defineAgentTool({
+  name: "chiptune_set_view",
+  title: "Change the view",
+  description:
+    "Select a track, clip or notes, or change how the editor shows them. Covers zoom, snap, the roll's tool, note length, key height, pitch window, In key and the inspector tab.",
+  inputSchema: s.object({
+    trackId: s.string({ minLength: 1, description: "Select a track, as clicking it in the rail does" }),
+    clipId: s.string({ minLength: 1, description: "Open a clip in the pattern editor" }),
+    patternId: s.string({ minLength: 1, description: "Open the first clip that plays a pattern" }),
+    noteIds: s.array(s.string({ minLength: 1 }), { maxItems: 256, description: "Select notes in the open pattern" }),
+    zoom: s.enumOf(["in", "out", "fit"]),
+    snap: s.integer({ minimum: 0, maximum: 16, description: "Rows: 0 (off), 1, 2, 4, 8 or 16" }),
+    tool: s.enumOf(["draw", "select", "erase"]),
+    noteLength: s.integer({ minimum: 1, maximum: 32, description: "Rows a drawn note takes: 1, 2, 4, 8, 16 or 32" }),
+    keyHeight: s.enumOf(["taller", "shorter"]),
+    topPitch: s.string({ minLength: 1, description: "The highest pitch the roll shows, as scrolling sets it" }),
+    inKey: s.boolean({ description: "Keep drawn notes to the chord or key, as the toolbar's In key does" }),
+    inspector: s.enumOf(INSPECTOR_TAB_IDS),
+  }),
+  effect: "view",
+});
+
+export const chiptuneRecover = defineAgentTool({
+  name: "chiptune_recover",
+  title: "Recover unsaved changes",
+  description: "Recover or discard the changes a previous session left unsaved, as the recovery dialog does. The user confirms first.",
+  inputSchema: s.object({ action: s.enumOf(["recover", "discard"]) }, { required: ["action"] }),
+  effect: "destructive",
+  confirm: ({ action }) =>
+    action === "recover"
+      ? { title: "Recover the unsaved changes?", message: "The song in the editor is replaced by the version a previous session left unsaved.", confirmLabel: "Recover" }
+      : { title: "Discard the unsaved changes?", message: "The version a previous session left unsaved is deleted for good.", confirmLabel: "Discard" },
+});
+
 export const EDITOR_SPECS = [
   chiptuneGetSong,
   chiptuneGetPattern,
@@ -300,6 +380,12 @@ export const EDITOR_SPECS = [
   chiptuneSave,
   chiptuneSaveFile,
   chiptuneShareLink,
+  chiptuneTransport,
+  chiptuneAudition,
+  chiptuneGetPlayback,
+  chiptuneGetIssues,
+  chiptuneSetView,
+  chiptuneRecover,
   chiptuneGoTo,
 ] as const;
 
