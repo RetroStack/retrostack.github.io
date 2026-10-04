@@ -183,11 +183,13 @@ export const DRUM_LANE_IDS = DRUM_LANES.map((lane) => lane.id) as [string, ...st
  * lanes not given are left as they are. Hits use the lane's preset for the
  * pattern's chip, copied into the song on first use.
  */
-export function setDrumSteps(song: Song, patternId: string, lanes: Readonly<Record<string, string>>): SongEdit {
+export function setDrumSteps(song: Song, patternId: string, given: Readonly<Record<string, string | undefined>>): SongEdit {
   const pattern = patternOf(song, patternId);
   const rowsPerBeat = song.tempo.rowsPerBeat;
   const steps = stepCount(pattern, rowsPerBeat);
-  for (const [laneId, text] of Object.entries(lanes)) {
+  const lanes = Object.entries(given).filter((entry): entry is [string, string] => entry[1] !== undefined);
+  if (lanes.length === 0) throw new AgentToolError("invalid-input", `Give at least one lane: ${DRUM_LANE_IDS.join(", ")}.`);
+  for (const [laneId, text] of lanes) {
     if (!laneById(laneId)) throw new AgentToolError("invalid-input", `No drum lane "${laneId}"; the lanes are ${DRUM_LANE_IDS.join(", ")}.`);
     if (!/^[x.]*$/.test(text)) throw new AgentToolError("invalid-input", `Lane "${laneId}": write x for a hit and . for none.`);
     if (text.length > steps) throw new AgentToolError("invalid-input", `Lane "${laneId}" has ${text.length} steps; this pattern has ${steps}.`);
@@ -196,7 +198,7 @@ export function setDrumSteps(song: Song, patternId: string, lanes: Readonly<Reco
   const chip = chipOfPattern(song, patternId) ?? "ay";
   const cells = drumGridCells(pattern, rowsPerBeat);
   let working = song;
-  for (const [laneId, text] of Object.entries(lanes)) {
+  for (const [laneId, text] of lanes) {
     const lane = laneById(laneId);
     if (!lane) continue;
     for (let step = 0; step < steps; step++) {

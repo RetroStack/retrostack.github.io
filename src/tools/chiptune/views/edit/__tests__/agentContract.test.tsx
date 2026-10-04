@@ -1,0 +1,376 @@
+/** @jest-environment jsdom */
+
+/**
+ * The editor's agent tools, run against the real editor over an in-memory
+ * library: what a call returns, what the song became, and what the editor
+ * shows afterwards.
+ */
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry } from "@/core/agent/lib/registry";
+import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { makeClip, makeNote, makePattern, makeSong, makeTrack } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+import { Page } from "@/tools/chiptune/views/edit/Page";
+import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
+
+// `import.meta.url` in the real factory cannot be parsed by Jest.
+jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
+  createRenderWorker: () => {
+    throw new Error("The render worker factory must not be reached from tests");
+  },
+}));
+
+const push = jest.fn();
+const searchParams = { current: new URLSearchParams() };
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
+  useSearchParams: () => searchParams.current,
+}));
+
+const storageRef = { current: createStorageDouble() };
+jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
+  __esModule: true,
+  get chiptuneStorage() {
+    return storageRef.current;
+  },
+  StorageInitError: class StorageInitError extends Error {},
+}));
+
+jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+
+beforeAll(() => {
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+  HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
+  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
+});
+
+/**
+ * An AY lead over a SID drum part, in C major with one chord: what every case
+ * below reads and changes. Nothing is open when the editor starts.
+ */
+function duet(overrides: Partial<Song["metadata"]> = {}): Song {
+  const lead = { ...(findPreset("ay-square-lead") as Instrument), id: "lead" };
+  const bass = { ...(findPreset("sid-sub-bass") as Instrument), id: "bass" };
+  const melody = makePattern({
+    id: "p1",
+    name: "Melody",
+    lengthRows: 16,
+    notes: [makeNote({ id: "n1", startRow: 0, pitch: 60, instrumentId: "lead" }), makeNote({ id: "n2", startRow: 4, pitch: 64, instrumentId: "lead" })],
+  });
+  const beat = makePattern({ id: "p2", name: "Beat", lengthRows: 16, editorMode: "drums" });
+  return makeSong({
+    metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0, ...overrides },
+    key: { root: 0, scale: "major" },
+    chords: [{ id: "ch1", startRow: 0, lengthRows: 16, root: 0, quality: "major" }],
+    tracks: [
+      makeTrack({ id: "t-ay", name: "Lead", chip: "ay", clips: [makeClip("p1", { id: "c1", startRow: 0, loopMode: "untilNext" })] }),
+      makeTrack({
+        id: "t-sid",
+        name: "Drums",
+        chip: "sid",
+        chipConfig: {
+          kind: "sid",
+          model: "6581",
+          clockHz: 985248,
+          filterCharacter: "6581-average",
+          filter: { cutoff: 1024, resonance: 0, lowpass: true, bandpass: false, highpass: false },
+          volume: 15,
+        },
+        clips: [makeClip("p2", { id: "c2", startRow: 0, loopMode: "untilNext" })],
+      }),
+    ],
+    patterns: { p1: melody, p2: beat },
+    instruments: { lead, bass },
+  });
+}
+
+const stored = () => storageRef.current.songs;
+const navigatedTo = async (href: string) => waitFor(() => expect(push).toHaveBeenCalledWith(href));
+const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ? result.result : {}) as T;
+
+type Described = { notes: { id: string; pitch: string; startRow: number; lengthRows: number; instrumentId: string }[] };
+
+beforeEach(() => {
+  push.mockClear();
+  window.localStorage.clear();
+});
+
+runAgentContracts({
+  surface: "/tools/chiptune-studio/edit",
+  specs: EDITOR_SPECS,
+  render: () => {
+    storageRef.current = createStorageDouble([toStored(duet())]);
+    searchParams.current = new URLSearchParams("id=duet");
+    return <Page />;
+  },
+  snapshot: () => [...stored().values()],
+  cases: {
+    chiptune_get_song: [
+      {
+        name: "reads the tracks, clips, patterns and chords, and what fits the key",
+        input: {},
+        assert: (result) => {
+          const song = resultOf<{
+            tracks: { id: string; chip: string; clips: { id: string; endRow: number }[] }[];
+            open: { clipId: string | null };
+            chordsThatFit: { label: string }[];
+            chords: { label: string }[];
+          }>(result);
+          expect(song.tracks.map((track) => [track.id, track.chip, track.clips.map((clip) => clip.id)])).toEqual([
+            ["t-ay", "ay", ["c1"]],
+            ["t-sid", "sid", ["c2"]],
+          ]);
+          expect(result).toMatchObject({ ok: true, result: { name: "Duet", readOnly: false, dirty: false, open: { clipId: null } } });
+          expect(song.chordsThatFit.map((chord) => chord.label)).toEqual(["C", "F", "G", "Am"]);
+          expect(song.chords).toEqual([expect.objectContaining({ label: "C", at: "001:1:00" })]);
+        },
+      },
+    ],
+    chiptune_get_pattern: [
+      {
+        name: "reads a pattern's notes by name, with their voices",
+        input: { patternId: "p1" },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { name: "Melody", lengthRows: 16, dropped: [] } });
+          expect(resultOf<Described>(result).notes.map((note) => [note.id, note.pitch])).toEqual([
+            ["n1", "C-4"],
+            ["n2", "E-4"],
+          ]);
+        },
+      },
+      {
+        name: "needs a pattern when no clip is open",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    chiptune_write_notes: [
+      {
+        name: "writes a melody over a pattern's notes, and the song is then unsaved",
+        input: { patternId: "p1", voices: [{ text: "C-4 . E-4 . G-4 . - ." }] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { change: "Wrote 3 notes", notes: 3 } });
+          const pattern = resultOf<Described>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          expect(pattern.notes.map((note) => [note.startRow, note.pitch, note.lengthRows, note.instrumentId])).toEqual([
+            [0, "C-4", 2, "lead"],
+            [2, "E-4", 2, "lead"],
+            [4, "G-4", 2, "lead"],
+          ]);
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { dirty: true } });
+        },
+      },
+      {
+        name: "writes into the clip open in the editor, with the instrument its track plays",
+        input: { voices: [{ text: "A-4 B-4" }] },
+        arrange: async ({ call }) => {
+          await call("chiptune_edit_clip", { op: "add", trackId: "t-ay", startRow: 32 });
+        },
+        assert: async (result, { call }) => {
+          const { patternId } = resultOf<{ patternId: string }>(result);
+          expect(patternId).not.toBe("p1");
+          const pattern = resultOf<Described>(await call("chiptune_get_pattern", { patternId }));
+          expect(pattern.notes.map((note) => [note.pitch, note.instrumentId])).toEqual([
+            ["A-4", "lead"],
+            ["B-4", "lead"],
+          ]);
+        },
+      },
+    ],
+    chiptune_edit_notes: [
+      {
+        name: "adds, moves and deletes notes in one undo step",
+        input: { patternId: "p1", add: [{ startRow: 8, pitch: "G-4" }], update: [{ id: "n2", pitch: "F-4" }], remove: ["n1"] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { change: "Edited 3 notes" } });
+          const pattern = resultOf<Described>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          // A new note takes the toolbar's note length, as drawing one does.
+          expect(pattern.notes.map((note) => [note.startRow, note.pitch, note.lengthRows])).toEqual([
+            [4, "F-4", 1],
+            [8, "G-4", 4],
+          ]);
+        },
+      },
+      {
+        name: "says which note it cannot find, and changes nothing",
+        input: { patternId: "p1", add: [{ startRow: 2, pitch: "D-4" }], remove: ["gone"] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(resultOf<Described>(await call("chiptune_get_pattern", { patternId: "p1" })).notes).toHaveLength(2);
+        },
+      },
+    ],
+    chiptune_set_drums: [
+      {
+        name: "sets drum lanes as the grid does, with the SID track's drum sounds",
+        input: { patternId: "p2", lanes: { kick: "x...x...x...x...", snare: "....x.......x" } },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { drums: { kick: "x...x...x...x...", snare: "....x.......x...", hat: "................" } } });
+          const song = resultOf<{ instruments: { id: string }[] }>(await call("chiptune_get_song"));
+          expect(song.instruments.map((instrument) => instrument.id)).toEqual(expect.arrayContaining(["sid-kick", "sid-snare"]));
+        },
+      },
+    ],
+    chiptune_edit_pattern: [
+      {
+        name: "lengthens a pattern and shows it as a drum grid",
+        input: { patternId: "p1", lengthRows: 32, editorMode: "drums" },
+        assert: (result) => expect(result).toEqual({ ok: true, result: { patternId: "p1", lengthRows: 32, editorMode: "drums", notes: 2 } }),
+      },
+      {
+        name: "offers only the toolbar's lengths",
+        input: { patternId: "p1", lengthRows: 20 },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/4, 8, 16/) } }),
+      },
+    ],
+    chiptune_edit_clip: [
+      {
+        name: "adds a clip on a pattern of its own and opens it",
+        input: { op: "add", trackId: "t-ay", startRow: 16 },
+        assert: async (result, { call }) => {
+          const added = resultOf<{ clipId: string; patternId: string }>(result);
+          expect(added.patternId).not.toBe("p1");
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-ay", clipId: added.clipId, patternId: added.patternId } } });
+        },
+      },
+      {
+        name: "places another clip of a pattern, playing it twice",
+        input: { op: "add", trackId: "t-ay", startRow: 16, patternId: "p1", loopMode: "once", repeats: 2 },
+        assert: async (result, { call }) => {
+          const { clipId } = resultOf<{ clipId: string }>(result);
+          const song = resultOf<{ tracks: { clips: { id: string; patternId: string; repeats: number; endRow: number }[] }[] }>(await call("chiptune_get_song"));
+          expect(song.tracks[0].clips.find((clip) => clip.id === clipId)).toMatchObject({ patternId: "p1", repeats: 2, endRow: 48 });
+        },
+      },
+      {
+        name: "refuses a row another clip already starts on",
+        input: { op: "add", trackId: "t-ay", startRow: 0 },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        name: "moves and transposes a clip in one step",
+        input: { op: "update", clipId: "c1", startRow: 8, transposeSemitones: 12 },
+        assert: (result) =>
+          expect(result).toMatchObject({
+            ok: true,
+            result: { change: "Moved clip to bar 1; Transposed clip", clip: { startRow: 8, transposeSemitones: 12 } },
+          }),
+      },
+      {
+        name: "deletes a clip",
+        input: { op: "remove", clipId: "c2" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { removed: "c2" } });
+          const song = resultOf<{ tracks: { clips: unknown[] }[] }>(await call("chiptune_get_song"));
+          expect(song.tracks[1].clips).toEqual([]);
+        },
+      },
+    ],
+    chiptune_edit_track: [
+      {
+        name: "adds a SID track and selects it",
+        input: { op: "add", chip: "sid" },
+        assert: async (result, { call }) => {
+          const { trackId } = resultOf<{ trackId: string }>(result);
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId } } });
+          expect(screen.getAllByRole("button", { name: /^M$|mute/i }).length).toBeGreaterThanOrEqual(3);
+        },
+      },
+      {
+        name: "mutes, levels and pans a track, as the rail and the mixer do",
+        input: { op: "update", trackId: "t-ay", muted: true, volume: 0.5, pan: -0.5 },
+        assert: (result) =>
+          expect(result).toEqual({
+            ok: true,
+            result: { trackId: "t-ay", change: "Muted track; Changed track level; Changed track pan", volume: 0.5, pan: -0.5, muted: true, soloed: false },
+          }),
+      },
+    ],
+    chiptune_edit_chords: [
+      {
+        name: "adds a chord after the last one, a bar long, as the lane's + does",
+        input: { op: "add", root: "F", quality: "major" },
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { startRow: 16, lengthRows: 16, change: expect.stringMatching(/^Added F at bar 2/) } }),
+      },
+      {
+        name: "changes a chord to minor",
+        input: { op: "update", chordId: "ch1", quality: "minor" },
+        assert: (result) => expect(result).toEqual({ ok: true, result: { chordId: "ch1", change: "Changed chord to Cm" } }),
+      },
+      {
+        name: "removes a chord",
+        input: { op: "remove", chordId: "ch1" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { change: "Removed C" } });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { chords: [] } });
+        },
+      },
+    ],
+    chiptune_set_song: [
+      {
+        name: "sets the tempo the transport shows, and the master level",
+        input: { bpm: 150, masterVolume: 0.5 },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { bpm: 150, masterVolume: 0.5, change: "Set tempo to 150 BPM; Changed master volume" } });
+          expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150);
+        },
+      },
+    ],
+    chiptune_go_to: [
+      {
+        name: "opens the song's export page",
+        input: { page: "export", id: "duet" },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/export/?id=duet" } });
+          await navigatedTo("/tools/chiptune-studio/export/?id=duet");
+        },
+      },
+      {
+        name: "stays when the user will not leave unsaved changes",
+        input: { page: "library" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { bpm: 99 });
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+    ],
+  },
+});
+
+describe("agent tools on a built-in song", () => {
+  it("refuse every change, as its disabled controls do", async () => {
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
+    searchParams.current = new URLSearchParams("id=duet");
+    render(
+      <ToastProvider>
+        <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+          <Page />
+        </AgentContext.Provider>
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(registry.isReady("/tools/chiptune-studio/edit")).toBe(true));
+
+    let result: unknown;
+    await act(async () => {
+      result = await registry.call("chiptune_write_notes", { patternId: "p1", voices: [{ text: "C-4" }] }, { caller: "assistant" });
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/built-in song/) } });
+    expect(stored().get("duet")?.patterns.p1.notes).toHaveLength(2);
+  });
+});

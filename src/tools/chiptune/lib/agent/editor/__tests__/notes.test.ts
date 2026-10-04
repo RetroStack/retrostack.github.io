@@ -149,6 +149,7 @@ describe("drum steps", () => {
     expect(() => setDrumSteps(drums(), "p", { cowbell: "x" })).toThrow(/No drum lane "cowbell"/);
     expect(() => setDrumSteps(drums(), "p", { kick: "x-x" })).toThrow(/x for a hit and \. for none/);
     expect(() => setDrumSteps(drums(), "p", { kick: "x".repeat(17) })).toThrow(/17 steps; this pattern has 16/);
+    expect(() => setDrumSteps(drums(), "p", { kick: undefined })).toThrow(/Give at least one lane/);
   });
 
   it("shows the grid and the voices in the pattern read", () => {

@@ -44,7 +44,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/character-rom-editor/import/psf",
   "/tools/character-rom-editor/import/text",
   "/tools/character-rom-editor/shared",
-  "/tools/chiptune-studio/edit",
   "/tools/disassembler",
   "/tools/disk-converter",
   "/tools/files",

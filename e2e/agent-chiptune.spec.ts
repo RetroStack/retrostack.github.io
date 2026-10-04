@@ -97,3 +97,23 @@ test("exports a song's MIDI as a download, as the Export button does", async ({ 
   expect(call).toEqual({ ok: true, result: { format: "midi", downloaded: true } });
   expect((await download).suggestedFilename()).toMatch(/\.mid$/);
 });
+
+test("writes a melody in the editor, and asks before leaving it unsaved", async ({ page }) => {
+  await gotoSettled(page, "/tools/chiptune-studio/new/");
+  await waitForAgentTools(page, ["chiptune_create_song"]);
+  await callAgentTool(page, "chiptune_create_song", { template: "simple-loop", name: "Agent Melody" });
+  await waitForAgentTools(page, ["chiptune_write_notes", "chiptune_get_song"]);
+
+  const song = await callAgentTool(page, "chiptune_get_song");
+  const [pattern] = (song.result as { patterns: { id: string }[] }).patterns;
+  const written = await callAgentTool(page, "chiptune_write_notes", { patternId: pattern.id, voices: [{ text: "C-4 . E-4 . G-4 . C-5 ." }] });
+  expect(written).toMatchObject({ ok: true, result: { change: "Wrote 4 notes", notes: 4 } });
+
+  // The song is unsaved now, so leaving asks the user first, in the agent dialog.
+  const leaving = callAgentTool(page, "chiptune_go_to", { page: "library" });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Leave without saving?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Leave" }).click();
+  expect(await leaving).toEqual({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/" } });
+  await expect(page).toHaveURL(/\/tools\/chiptune-studio\/$/);
+});

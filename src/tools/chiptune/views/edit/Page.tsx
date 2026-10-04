@@ -42,6 +42,7 @@ import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
+import { useEditorAgentTools } from "@/tools/chiptune/views/edit/useEditorAgentTools";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { ChordLane, ChordRailHeader } from "@/tools/chiptune/views/edit/components/ChordLane";
 import { DrumGrid } from "@/tools/chiptune/views/edit/components/DrumGrid";
@@ -540,6 +541,17 @@ export function Page() {
   });
 
   useAgentLeaveGuard(isDirty, UNSAVED_WARNING);
+
+  useEditorAgentTools({
+    editor,
+    clipLocation,
+    selectedTrackId,
+    selectTrack: setSelectedTrackId,
+    selectClip: setSelectedClipId,
+    defaultInstrumentId,
+    defaultNoteLength,
+    push: router.push,
+  });
 
   const getPositionRow = useCallback(
     () => playback.frameToRow(playback.getPositionFrame()),

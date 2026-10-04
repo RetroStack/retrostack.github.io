@@ -8,6 +8,7 @@ import { ZoomControls } from "@/core/components/ZoomControls";
 import { KEY_HEIGHTS } from "@/tools/chiptune/lib/pianoRollGeometry";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import type { Pattern, PatternEditorMode } from "@/tools/chiptune/lib/types";
+import { NOTE_LENGTH_STEPS, PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 
 export interface PatternToolbarProps {
   pattern: Pattern;
@@ -27,12 +28,6 @@ export interface PatternToolbarProps {
   harmonyLabel: string | null;
   readOnly: boolean;
 }
-
-/** Note lengths offered, as fractions of a beat and multiples of a bar. */
-const NOTE_LENGTH_STEPS = [1, 2, 4, 8, 16, 32];
-
-/** Pattern lengths worth offering: one to eight bars at the usual subdivision. */
-const PATTERN_LENGTHS = [4, 8, 16, 32, 48, 64, 96, 128];
 
 /**
  * The strip above the piano roll.
