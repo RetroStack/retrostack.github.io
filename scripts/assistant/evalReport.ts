@@ -22,6 +22,12 @@ export interface TaskResult {
   /** What the assistant said, and the tools it called, for reading failures. */
   reply?: string;
   tools?: string[];
+  /** Each call's input, beside `tools`. */
+  inputs?: unknown[];
+  /** Destructive tools that asked to be confirmed, and how they were answered. */
+  asked?: { tool: string; answer: "accept" | "decline" }[];
+  /** Each step the model took: tokens read and written, and the start of its answer. */
+  steps?: { prompt: number; completion: number; text: string }[];
 }
 
 export interface EvalMeta {

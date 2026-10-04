@@ -93,16 +93,25 @@ function callTool(page: Page, name: string, input: Record<string, unknown> = {})
 /** The agent dialog asking about a call, if one is open; modal, unlike the assistant's own panel. */
 const question = (page: Page) => page.locator('[role="dialog"][aria-modal="true"]').filter({ hasText: " asks" });
 
-/** Answer every question that comes up until `work` settles: the evaluation's stand-in for the user. */
-async function answering<T>(page: Page, work: Promise<T>, answer: "accept" | "decline"): Promise<T> {
+type Answer = "accept" | "decline";
+
+/**
+ * Answer every question that comes up until `work` settles: the evaluation's
+ * stand-in for the user. `answer` decides by the tool asking, which the
+ * dialog names; `asked` collects each question and its answer.
+ */
+async function answering<T>(page: Page, work: Promise<T>, answer: Answer | ((tool: string) => Answer), asked: { tool: string; answer: Answer }[] = []): Promise<T> {
   let settled = false;
   void work.finally(() => (settled = true)).catch(() => undefined);
   while (!settled) {
     const dialog = question(page);
     if (await dialog.count()) {
-      const button = answer === "accept" ? dialog.getByRole("button").filter({ hasNotText: "Cancel" }).last() : dialog.getByRole("button", { name: "Cancel" });
+      const tool = (await dialog.locator("code").first().textContent().catch(() => null)) ?? "";
+      const given = typeof answer === "function" ? answer(tool) : answer;
+      const button = given === "accept" ? dialog.getByRole("button").filter({ hasNotText: "Cancel" }).last() : dialog.getByRole("button", { name: "Cancel" });
       while (!(await button.isEnabled().catch(() => true))) await page.waitForTimeout(100);
       await button.click().catch(() => undefined);
+      asked.push({ tool, answer: given });
     }
     await page.waitForTimeout(250);
   }
@@ -161,10 +170,11 @@ async function loadModel(page: Page, modelId: string): Promise<number> {
 interface Turn {
   reply: string;
   calls: { tool: string; input: unknown }[];
+  asked: { tool: string; answer: Answer }[];
   error?: string;
 }
 
-async function runTurn(page: Page, prompt: string, answer: "accept" | "decline"): Promise<Turn> {
+async function runTurn(page: Page, prompt: string, confirms: Record<string, Answer>): Promise<Turn> {
   const newConversation = panel(page).getByRole("button", { name: "New conversation" });
   if (await newConversation.isVisible()) await newConversation.click();
   const textbox = panel(page).getByRole("textbox", { name: "Message the assistant" });
@@ -178,7 +188,9 @@ async function runTurn(page: Page, prompt: string, answer: "accept" | "decline")
     error = reason.name === "TimeoutError" ? "timed out" : reason.message.split("\n")[0];
     await stop.click().catch(() => undefined);
   });
-  await answering(page, finished, answer);
+  // A tool the task does not call for is declined: the visitor never asked for it.
+  const asked: Turn["asked"] = [];
+  await answering(page, finished, (tool) => confirms[tool] ?? "decline", asked);
 
   const items = await page.locator('[role="log"] [data-kind]').evaluateAll((nodes) =>
     nodes.map((node) => ({ kind: node.getAttribute("data-kind"), tool: node.getAttribute("data-tool"), input: node.getAttribute("data-input"), text: node.textContent ?? "" })),
@@ -188,6 +200,7 @@ async function runTurn(page: Page, prompt: string, answer: "accept" | "decline")
   return {
     reply: (replies.at(-1)?.text ?? "").replace("▍", "").trim(),
     calls: items.filter((item) => item.kind === "call").map((item) => ({ tool: item.tool ?? "", input: item.input ? JSON.parse(item.input) : null })),
+    asked,
     error: error ?? (failure && failure !== "Stopped." ? failure : undefined),
   };
 }
@@ -201,14 +214,33 @@ async function runTask(page: Page, task: EvalTask, model: string, run: number): 
   await goTo(page, task.route);
   const setup = (await task.setup?.(context)) ?? [];
   if (setup.length) await page.waitForTimeout(500);
+  await page.evaluate(() => (window as unknown as { __evalSteps: unknown[] }).__evalSteps.splice(0));
   const started = Date.now();
-  const turn = await runTurn(page, task.prompt(run), task.confirm ?? "accept");
+  const turn = await runTurn(page, task.prompt(run), task.confirms ?? {});
   const seconds = (Date.now() - started) / 1000;
-  const passed = await Promise.resolve(task.check({ ...context, route: path(page), reply: turn.reply, calls: turn.calls, setup })).catch(() => false);
+  const steps = await page.evaluate(() => (window as unknown as { __evalSteps: TaskResult["steps"] }).__evalSteps).catch(() => []);
+  const unasked = turn.asked.filter((question) => !(question.tool in (task.confirms ?? {}))).map((question) => question.tool);
+  const error = turn.error ?? (unasked.length ? `asked to confirm ${unasked.join(", ")}, which the task does not call for` : undefined);
+  const checked = await Promise.resolve(task.check({ ...context, route: path(page), reply: turn.reply, calls: turn.calls, setup })).catch(() => false);
+  const passed = checked && unasked.length === 0;
   const tools = turn.calls.map((call) => call.tool);
   if (!passed) await page.screenshot({ path: join(CACHE, `${model}-${task.id}-${run}.png`) }).catch(() => undefined);
-  console.log(`  ${passed ? "pass" : "FAIL"} ${task.id} (run ${run}, ${seconds.toFixed(1)} s, [${tools.join(", ")}])${turn.error ? `: ${turn.error}` : ""} ${JSON.stringify(turn.reply.slice(0, 120))}`);
-  return { model, task: task.id, run, passed, seconds, calls: turn.calls.length, error: turn.error, reply: turn.reply, tools };
+  const shownCalls = turn.calls.map((call) => `${call.tool} ${JSON.stringify(call.input)}`.slice(0, 100));
+  console.log(`  ${passed ? "pass" : "FAIL"} ${task.id} (run ${run}, ${seconds.toFixed(1)} s, [${shownCalls.join("; ")}])${error ? `: ${error}` : ""} ${JSON.stringify(turn.reply.slice(0, 120))}`);
+  return {
+    model,
+    task: task.id,
+    run,
+    passed,
+    seconds,
+    calls: turn.calls.length,
+    error,
+    reply: turn.reply,
+    tools,
+    inputs: turn.calls.map((call) => call.input),
+    asked: turn.asked,
+    steps,
+  };
 }
 
 async function main(): Promise<void> {
@@ -232,6 +264,23 @@ async function main(): Promise<void> {
     serviceWorkers: "block",
   });
   await context.addInitScript({ path: POLYFILL });
+  // Every answer the model's worker sends, so a failure can be read step by step.
+  await context.addInitScript(() => {
+    const steps: { prompt: number; completion: number; text: string }[] = [];
+    (window as unknown as { __evalSteps: typeof steps }).__evalSteps = steps;
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(url: string | URL, workerOptions?: WorkerOptions) {
+        super(url, workerOptions);
+        this.addEventListener("message", (event: MessageEvent) => {
+          const result = event.data?.type === "done" ? event.data.result : null;
+          if (result && typeof result === "object" && "promptTokens" in result) {
+            steps.push({ prompt: result.promptTokens, completion: result.completionTokens, text: String(result.text).slice(0, 160) });
+          }
+        });
+      }
+    };
+  });
   await context.addInitScript(() => {
     localStorage.setItem("retrostack-owner-mode", "true");
     localStorage.setItem("retrostack-assistant-webdriver", "true");
