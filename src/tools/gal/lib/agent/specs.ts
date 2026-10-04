@@ -1,0 +1,103 @@
+/**
+ * The GAL Assembler's agent tools.
+ *
+ * Seven tools cover the page: read and write the source, open a .pld, load
+ * an example, read any part of the compiler output, export the JEDEC file,
+ * and change the view. Writing the source is an `edit`, not destructive:
+ * the editor puts every replacement on its undo stack, so Ctrl+Z brings the
+ * previous source back.
+ *
+ * @module tools/gal/lib/agent/specs
+ */
+
+import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
+import { s } from "@/core/agent/lib/schema";
+import { defineAgentTool } from "@/core/agent/lib/types";
+import { GAL_OUTPUT_PARTS } from "@/tools/gal/lib/agent/output";
+import { EXAMPLES } from "@/tools/gal/lib/examples";
+import { GAL_OUTPUT_TAB_IDS } from "@/tools/gal/lib/outputTabs";
+
+const EXAMPLE_NAMES = EXAMPLES.map((example) => example.name) as [string, ...string[]];
+
+export const galGetSource = defineAgentTool({
+  name: "gal_get_source",
+  title: "Read the source",
+  description: "Read the GAL source in the editor, a page at a time; pass nextOffset as offset for the next page.",
+  inputSchema: s.object({ ...pageArguments }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const galSetSource = defineAgentTool({
+  name: "gal_set_source",
+  title: "Write the source",
+  description:
+    "Replace the GAL source in the editor and compile it. Returns the compile summary: device and checksums, or each error with its line. Ctrl+Z in the editor undoes it.",
+  inputSchema: s.object(
+    {
+      text: s.string({
+        description: "The whole .pld source: device line, signature, pin names, equations, then DESCRIPTION",
+        maxLength: 200_000,
+      }),
+    },
+    { required: ["text"] },
+  ),
+  effect: "edit",
+});
+
+export const galOpenFile = defineAgentTool({
+  name: "gal_open_file",
+  title: "Open a .pld file",
+  description: "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary.",
+  inputSchema: s.object({ file: fileArgument("The .pld file") }, { required: ["file"] }),
+  effect: "edit",
+});
+
+export const galLoadExample = defineAgentTool({
+  name: "gal_load_example",
+  title: "Load an example",
+  description: `Replace the source with a built-in example and compile it. Returns the compile summary. Examples: ${EXAMPLE_NAMES.join(", ")}.`,
+  inputSchema: s.object({ name: s.enumOf(EXAMPLE_NAMES) }, { required: ["name"] }),
+  effect: "edit",
+});
+
+export const galGetOutput = defineAgentTool({
+  name: "gal_get_output",
+  title: "Read the compiler output",
+  description:
+    "Read the compiler output: a summary or errors, JEDEC text, pins, OLMC equations, terms or a fuse. Parts: summary (device and checksums, or each error with its line), jedec (paged), pins, olmcs (with traced equations), terms (active product terms), fuse (one fuse by index). Every part but the summary needs a source that compiles.",
+  inputSchema: s.object(
+    {
+      part: s.enumOf(GAL_OUTPUT_PARTS),
+      fuse: s.integer({ description: 'The fuse index, for part "fuse"', minimum: 0 }),
+      ...pageArguments,
+    },
+    { required: ["part"] },
+  ),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const galExportJedec = defineAgentTool({
+  name: "gal_export_jedec",
+  title: "Export the JEDEC file",
+  description: "Get the compiled JEDEC fuse map as text, named after its device. Pass download: true to also save it as a .jed file.",
+  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  effect: "export",
+});
+
+export const galSetView = defineAgentTool({
+  name: "gal_set_view",
+  title: "Change the view",
+  description: "Show an output tab (jedec, fuse, pin, chip or internals) and zoom the internals view.",
+  inputSchema: s.object({
+    tab: s.enumOf(GAL_OUTPUT_TAB_IDS),
+    zoom: s.enumOf(["in", "out", "reset", "fit"], { description: "Zoom the internals view; shows it first" }),
+  }),
+  effect: "view",
+});
+
+export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportJedec, galSetView] as const;
+
+export const AGENT_SURFACES = { "/tools/gal": GAL_SPECS } satisfies AgentSurfaces;

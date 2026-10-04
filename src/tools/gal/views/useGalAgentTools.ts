@@ -1,0 +1,98 @@
+/**
+ * The GAL Assembler page's agent tools, bound to its state.
+ *
+ * Every tool works on the source the page holds and the compile of it.
+ * Writing the source compiles at once rather than after the editor's
+ * debounce, so a call returns the result of the source it wrote.
+ *
+ * @module tools/gal/views/useGalAgentTools
+ */
+
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
+import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import type { InternalsZoomHandle } from "@/tools/gal/components/chip-internals/ChipInternalsViewer";
+import { compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
+import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
+import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
+import { getExampleByName } from "@/tools/gal/lib/examples";
+import { jedecFileName } from "@/tools/gal/lib/files";
+import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
+
+export interface GalAgentState {
+  source: string;
+  setSource(source: string): void;
+  result: CompilationResult | null;
+  isCompiling: boolean;
+  /** Compile the current source now, skipping the debounce. */
+  compile(): void;
+  outputTab: GalOutputTab;
+  setOutputTab(tab: GalOutputTab): void;
+  internalsZoom: RefObject<InternalsZoomHandle | null>;
+}
+
+export function useGalAgentTools(state: GalAgentState): void {
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+
+  /** The compile of the current source, compiling now if the debounce has not yet. */
+  const current = (ctx: AgentBindingContext): CompilationResult => {
+    if (latest.current.isCompiling || !latest.current.result) ctx.commit(() => latest.current.compile());
+    const { result } = latest.current;
+    if (!result) throw new AgentToolError("failed", "The compiler produced no result.");
+    return result;
+  };
+
+  const compiled = (ctx: AgentBindingContext): CompileResult => {
+    const result = current(ctx);
+    if (result.success) return result;
+    throw new AgentToolError("conflict", "The source does not compile; read the errors with gal_get_output and fix them first.");
+  };
+
+  const replaceSource = (text: string, ctx: AgentBindingContext) => {
+    ctx.commit(() => latest.current.setSource(text));
+    return compileSummary(current(ctx));
+  };
+
+  useAgentTools(GAL_SPECS, {
+    gal_get_source: ({ offset, limit }) => pageText(latest.current.source, { offset, limit }),
+    gal_set_source: ({ text }, ctx) => replaceSource(text, ctx),
+    gal_open_file: async ({ file }, ctx) => {
+      const { name, bytes } = await readFileArgument(file);
+      return { name, ...replaceSource(new TextDecoder().decode(bytes), ctx) };
+    },
+    gal_load_example: ({ name }, ctx) => {
+      const example = getExampleByName(name);
+      if (!example) throw new AgentToolError("not-found", `No example named "${name}".`);
+      return replaceSource(example.code, ctx);
+    },
+    gal_get_output: ({ part, fuse, offset, limit }, ctx) => describeOutput(current(ctx), part, { fuse, offset, limit }),
+    gal_export_jedec: ({ download, offset, limit }, ctx) => {
+      const result = compiled(ctx);
+      return textOutput(result.jedecText, { name: jedecFileName(result.galType), type: "text/plain", download, offset, limit });
+    },
+    gal_set_view: async ({ tab, zoom }, ctx) => {
+      if (zoom && tab && tab !== "internals") {
+        throw new AgentToolError("invalid-input", 'Zoom applies to the internals view; leave out tab or set it to "internals".');
+      }
+      const target = zoom ? "internals" : tab;
+      if (target) ctx.commit(() => latest.current.setOutputTab(target));
+      if (zoom) {
+        // The internals view only renders for a compiled source.
+        compiled(ctx);
+        await ctx.waitFor(() => latest.current.internalsZoom.current?.ready === true, { what: "the internals view to open" });
+        const handle = latest.current.internalsZoom.current as InternalsZoomHandle;
+        ctx.commit(() => {
+          if (zoom === "in") handle.zoomIn();
+          else if (zoom === "out") handle.zoomOut();
+          else if (zoom === "reset") handle.reset();
+          else handle.fit();
+        });
+      }
+      return { tab: latest.current.outputTab, zoom: latest.current.internalsZoom.current?.scale ?? null };
+    },
+  });
+}

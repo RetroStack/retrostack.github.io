@@ -18,6 +18,9 @@ import { Examples } from '@/tools/gal/components/Sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { EXAMPLES } from '@/tools/gal/lib/examples';
+import type { GalOutputTab } from '@/tools/gal/lib/outputTabs';
+import type { InternalsZoomHandle } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
+import { useGalAgentTools } from '@/tools/gal/views/useGalAgentTools';
 import { ToolLayout } from '@/layout/ToolLayout';
 import { EditorStatusBar } from '@/core/editor/sections/EditorStatusBar';
 import { FolderOpenIcon } from '@/core/components/icons/FileIcons';
@@ -50,8 +53,12 @@ function readStoredSource(): string {
 
 export function Page() {
   const [source, setSource] = useState(readStoredSource);
-  const { result, isCompiling } = useCompiler(source, { debounceMs: 300 });
+  const { result, isCompiling, compile } = useCompiler(source, { debounceMs: 300 });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [outputTab, setOutputTab] = useState<GalOutputTab>('jedec');
+  const internalsZoom = useRef<InternalsZoomHandle | null>(null);
+
+  useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom });
 
   /** Persist on every change. */
   useEffect(() => {
@@ -213,7 +220,13 @@ export function Page() {
               Output
             </div>
             <div className="flex-1 min-h-0">
-              <OutputPanel result={result} isCompiling={isCompiling} />
+              <OutputPanel
+                result={result}
+                isCompiling={isCompiling}
+                activeTab={outputTab}
+                onTabChange={setOutputTab}
+                internalsZoomRef={internalsZoom}
+              />
             </div>
           </div>
         </div>

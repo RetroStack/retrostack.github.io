@@ -53,7 +53,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/disassembler",
   "/tools/disk-converter",
   "/tools/files",
-  "/tools/gal",
   "/tools/ide",
   "/tools/logic",
   "/tools/logic/devices",
