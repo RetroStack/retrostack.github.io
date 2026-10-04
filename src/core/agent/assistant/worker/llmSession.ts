@@ -20,25 +20,20 @@ import type {
   LlmResults,
 } from "@/core/agent/assistant/lib/protocol";
 
-/** The OpenAI-style request WebLLM takes, as far as the session uses it. */
+/** The OpenAI-style request WebLLM takes, as far as the session uses it. Always streamed: see `complete`. */
 export interface EngineRequest {
   messages: ChatMessage[];
   max_tokens: number;
   temperature: number;
-  stream: boolean;
-  stream_options?: { include_usage: boolean };
-  response_format?: { type: "json_object"; schema: string };
+  stream: true;
+  stream_options: { include_usage: boolean };
+  response_format?: { type: "json_object"; schema: string } | { type: "grammar"; grammar: string };
   extra_body: { enable_thinking: boolean };
 }
 
 interface Usage {
   prompt_tokens: number;
   completion_tokens: number;
-}
-
-export interface EngineReply {
-  choices: { message: { content: string | null }; finish_reason: string | null }[];
-  usage?: Usage;
 }
 
 export interface EngineChunk {
@@ -52,7 +47,7 @@ export interface Engine {
   reload(modelId: string): Promise<void>;
   unload(): Promise<void>;
   interruptGenerate(): void | Promise<void>;
-  chat: { completions: { create(request: EngineRequest): Promise<EngineReply | AsyncIterable<EngineChunk>> } };
+  chat: { completions: { create(request: EngineRequest): Promise<AsyncIterable<EngineChunk>> } };
 }
 
 /** The downloaded files, by model. */
@@ -167,24 +162,27 @@ export class LlmSession {
     }
   }
 
+  /**
+   * One answer, always streamed from the engine. WebLLM's Stop sets a flag
+   * that only a streamed answer clears when it starts. A non-streamed answer
+   * finds the flag still set, answers nothing, and leaves it set, so after
+   * one Stop every later answer would be empty. Only a request that asked
+   * for streaming has its text passed on as it comes.
+   */
   private async complete(id: number, request: CompletionRequest): Promise<Completion> {
-    const stream = request.stream ?? false;
     const reply = await this.options.engine.chat.completions.create({
       messages: request.messages,
       max_tokens: request.maxTokens,
       temperature: request.temperature ?? 0,
-      stream,
-      ...(stream ? { stream_options: { include_usage: true } } : {}),
+      stream: true,
+      stream_options: { include_usage: true },
       ...(request.schema ? { response_format: { type: "json_object", schema: JSON.stringify(request.schema) } } : {}),
+      ...(request.grammar ? { response_format: { type: "grammar", grammar: request.grammar } } : {}),
       // Qwen3 reasons aloud before it answers unless told not to, and the
       // prompts leave room for answers only.
       extra_body: { enable_thinking: false },
     });
 
-    if (!(Symbol.asyncIterator in reply)) {
-      const [choice] = reply.choices;
-      return completion(choice?.message.content ?? "", choice?.finish_reason, reply.usage);
-    }
     let text = "";
     let sent = 0;
     let finish: string | null = null;
@@ -194,7 +192,7 @@ export class LlmSession {
       text += choice?.delta.content ?? "";
       // Hold the start back until it is clear whether it is the thinking block.
       const shown = withoutThinking(text);
-      if (!opensThinking(text) && shown.length > sent) {
+      if (request.stream && !opensThinking(text) && shown.length > sent) {
         this.options.post({ type: "delta", id, text: shown.slice(sent) });
         sent = shown.length;
       }
@@ -220,9 +218,10 @@ function opensThinking(text: string): boolean {
   return start.length < "<think>".length ? "<think>".startsWith(start) : start.startsWith("<think>") && !start.includes("</think>");
 }
 
-function completion(text: string, reason: string | null | undefined, usage: Usage | undefined): Completion {
+function completion(raw: string, reason: string | null | undefined, usage: Usage | undefined): Completion {
   return {
-    text: withoutThinking(text),
+    text: withoutThinking(raw),
+    raw,
     finish: reason === "length" ? "length" : reason === "abort" ? "abort" : "stop",
     promptTokens: usage?.prompt_tokens ?? 0,
     completionTokens: usage?.completion_tokens ?? 0,

@@ -23,6 +23,8 @@ export interface CompletionRequest {
   messages: ChatMessage[];
   /** A JSON Schema the answer must match, enforced while it is generated. Free text without one. */
   schema?: object;
+  /** An EBNF grammar, with root rule `root`, the answer must match; for an answer that is not JSON. */
+  grammar?: string;
   maxTokens: number;
   /** Default 0: the same prompt gets the same answer. */
   temperature?: number;
@@ -31,7 +33,14 @@ export interface CompletionRequest {
 }
 
 export interface Completion {
+  /** The answer, without the empty thinking block WebLLM writes into it. */
   text: string;
+  /**
+   * The answer exactly as generated. A conversation that repeats it to the
+   * letter lets WebLLM keep its cache, rather than read the whole
+   * conversation again.
+   */
+  raw: string;
   /** `length`: cut off at `maxTokens`. `abort`: stopped by an abort. */
   finish: "stop" | "length" | "abort";
   promptTokens: number;

@@ -1,5 +1,16 @@
 import type { LlmCommand, LlmEvent } from "@/core/agent/assistant/lib/protocol";
-import { describeError, LlmSession, type Engine, type EngineChunk, type EngineReply, type EngineRequest } from "@/core/agent/assistant/worker/llmSession";
+import { describeError, LlmSession, type Engine, type EngineChunk, type EngineRequest } from "@/core/agent/assistant/worker/llmSession";
+
+/** A whole answer, which the fake streams in one chunk as WebLLM streams a short one. */
+interface Answer {
+  choices: { message: { content: string | null }; finish_reason: string | null }[];
+  usage?: { prompt_tokens: number; completion_tokens: number };
+}
+
+async function* streamOf({ choices: [choice], usage }: Answer): AsyncGenerator<EngineChunk> {
+  yield { choices: [{ delta: { content: choice.message.content }, finish_reason: choice.finish_reason }] };
+  if (usage) yield { choices: [], usage };
+}
 
 const OURS = "Qwen3-0.6B-q4f16_1-MLC";
 
@@ -7,7 +18,7 @@ const OURS = "Qwen3-0.6B-q4f16_1-MLC";
 function fakeEngine() {
   let progress: ((report: { progress: number; text: string }) => void) | undefined;
   const requests: EngineRequest[] = [];
-  const next: { reply: EngineReply | AsyncIterable<EngineChunk> } = {
+  const next: { reply: Answer | AsyncIterable<EngineChunk> } = {
     reply: { choices: [{ message: { content: '{"action":"reply"}' }, finish_reason: "stop" }], usage: { prompt_tokens: 120, completion_tokens: 6 } },
   };
   const engine = {
@@ -21,9 +32,9 @@ function fakeEngine() {
     },
     chat: {
       completions: {
-        create: jest.fn(async (request: EngineRequest): Promise<EngineReply | AsyncIterable<EngineChunk>> => {
+        create: jest.fn(async (request: EngineRequest): Promise<AsyncIterable<EngineChunk>> => {
           requests.push(request);
-          return next.reply;
+          return Symbol.asyncIterator in next.reply ? next.reply : streamOf(next.reply);
         }),
       },
     },
@@ -100,11 +111,32 @@ describe("LlmSession: completing", () => {
       messages: [{ role: "user", content: "Hello" }],
       max_tokens: 64,
       temperature: 0,
-      stream: false,
+      stream: true,
+      stream_options: { include_usage: true },
       response_format: { type: "json_object", schema: JSON.stringify(schema) },
       extra_body: { enable_thinking: false },
     });
-    expect(answer(2)).toEqual({ type: "done", id: 2, result: { text: '{"action":"reply"}', finish: "stop", promptTokens: 120, completionTokens: 6 } });
+    expect(answer(2)).toEqual({
+      type: "done",
+      id: 2,
+      result: { text: '{"action":"reply"}', raw: '{"action":"reply"}', finish: "stop", promptTokens: 120, completionTokens: 6 },
+    });
+  });
+
+  it("constrains an answer to a grammar when the request gives one", async () => {
+    const { send, requests } = setup();
+    await send({ type: "load", id: 1, modelId: OURS });
+    await send(complete(2, { grammar: "root ::= [A-Z] [^\\x00]*" }));
+    expect(requests[0].response_format).toEqual({ type: "grammar", grammar: "root ::= [A-Z] [^\\x00]*" });
+  });
+
+  it("streams every answer from the engine, which clears a Stop left over from the last, and passes on only a reply's text", async () => {
+    const { send, events, requests } = setup();
+    await send({ type: "load", id: 1, modelId: OURS });
+    await send(complete(2));
+    // WebLLM's non-streaming path finds the interrupt flag a Stop left set and answers nothing, for good.
+    expect(requests[0].stream).toBe(true);
+    expect(events.filter((event) => event.id === 2).map((event) => event.type)).toEqual(["done"]);
   });
 
   it("streams a reply as it is written, and answers with the whole of it", async () => {
@@ -121,7 +153,7 @@ describe("LlmSession: completing", () => {
     expect(events.filter((event) => event.id === 2)).toEqual([
       { type: "delta", id: 2, text: "Opened " },
       { type: "delta", id: 2, text: "the editor." },
-      { type: "done", id: 2, result: { text: "Opened the editor.", finish: "stop", promptTokens: 300, completionTokens: 4 } },
+      { type: "done", id: 2, result: { text: "Opened the editor.", raw: "Opened the editor.", finish: "stop", promptTokens: 300, completionTokens: 4 } },
     ]);
   });
 
@@ -130,7 +162,8 @@ describe("LlmSession: completing", () => {
     next.reply = { choices: [{ message: { content: '<think>\n\n</think>\n\n{"action":"reply"}' }, finish_reason: "stop" }] };
     await send({ type: "load", id: 1, modelId: OURS });
     await send(complete(2));
-    expect(answer(2)).toMatchObject({ result: { text: '{"action":"reply"}' } });
+    // The answer read and shown loses the block; the one sent back to WebLLM keeps it, as WebLLM stored it.
+    expect(answer(2)).toMatchObject({ result: { text: '{"action":"reply"}', raw: '<think>\n\n</think>\n\n{"action":"reply"}' } });
 
     next.reply = (async function* () {
       for (const text of ["<think>", "\n\n</", "think>\n", "\nOpened", " the editor."]) yield { choices: [{ delta: { content: text }, finish_reason: null }] };
@@ -166,13 +199,13 @@ describe("LlmSession: one command at a time, and stopping", () => {
   it("stops a running completion at the next token", async () => {
     const { send, answer, engine } = setup();
     await send({ type: "load", id: 1, modelId: OURS });
-    let finishReply!: (reply: EngineReply) => void;
+    let finishReply!: (reply: AsyncIterable<EngineChunk>) => void;
     engine.chat.completions.create.mockImplementationOnce(() => new Promise((resolve) => (finishReply = resolve)));
     const running = send(complete(2));
     await new Promise((resolve) => setTimeout(resolve, 0));
     await send({ type: "abort", id: 2 });
     expect(engine.interruptGenerate).toHaveBeenCalled();
-    finishReply({ choices: [{ message: { content: "Partly" }, finish_reason: "abort" }] });
+    finishReply(streamOf({ choices: [{ message: { content: "Partly" }, finish_reason: "abort" }] }));
     await running;
     expect(answer(2)).toMatchObject({ type: "done", result: { text: "Partly", finish: "abort" } });
   });

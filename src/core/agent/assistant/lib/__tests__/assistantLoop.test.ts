@@ -1,5 +1,5 @@
 import { MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent } from "@/core/agent/assistant/lib/assistantLoop";
-import type { TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
+import { argumentsQuestion, replyQuestion, type TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
 import type { Completion } from "@/core/agent/assistant/lib/protocol";
 import { scriptedModel, type ScriptEntry } from "@/core/agent/assistant/testing/scriptedModel";
 import type { AgentResult } from "@/core/agent/lib/registry";
@@ -75,7 +75,12 @@ describe("runTurn", () => {
 
     const outcome = await turn("Hi");
 
-    expect(outcome).toEqual({ transcript: [{ kind: "user", text: "Hi" }, { kind: "reply", text: "Hello! What shall we make?" }] });
+    expect(outcome).toEqual({
+      transcript: [
+        { kind: "user", text: "Hi" },
+        { kind: "reply", text: "Hello! What shall we make?", choice: '{"action":"reply"}', question: replyQuestion("Hi"), raw: "Hello! What shall we make?" },
+      ],
+    });
     expect(calls).toEqual([]);
     expect(events.filter((event) => event.type === "delta").map((event) => (event as { text: string }).text).join("")).toBe("Hello! What shall we make?");
   });
@@ -91,8 +96,22 @@ describe("runTurn", () => {
     expect(calls).toEqual([{ name: "chiptune_list_songs", input: {} }]);
     expect(transcript).toEqual([
       { kind: "user", text: "What songs do I have?" },
-      { kind: "call", tool: "chiptune_list_songs", input: {}, result: { ok: true, result: { songs: [{ id: "s1", name: "Duet" }] } } },
-      { kind: "reply", text: "You have one song, Duet." },
+      {
+        kind: "call",
+        tool: "chiptune_list_songs",
+        input: {},
+        result: { ok: true, result: { songs: [{ id: "s1", name: "Duet" }] } },
+        choice: '{"action":"chiptune_list_songs"}',
+        question: argumentsQuestion(listSongs),
+        answer: "{}",
+      },
+      {
+        kind: "reply",
+        text: "You have one song, Duet.",
+        choice: '{"action":"reply"}',
+        question: replyQuestion("What songs do I have?"),
+        raw: "You have one song, Duet.",
+      },
     ]);
     const secondRoute = model.requests.filter(({ step }) => step === "route")[1].request;
     expect(secondRoute.messages.at(-1)?.content).toContain('<data>\n{"songs":[{"id":"s1","name":"Duet"}]}\n</data>');
@@ -120,20 +139,22 @@ describe("runTurn", () => {
   });
 
   it("explains a call the user declined instead of trying again", async () => {
-    const { turn, calls } = setup({
-      script: [{ route: "chiptune_delete_song" }, { arguments: { id: "s1" } }, { reply: "I left Duet alone, as you asked." }],
+    const { turn, calls, model } = setup({
+      script: [{ route: "chiptune_delete_song" }, { arguments: { id: "s1" } }, { route: "reply" }, { reply: "I left Duet alone, as you asked." }],
       results: { chiptune_delete_song: () => ({ ok: false, error: { code: "declined", message: "The user said no." } }) },
     });
 
     const { transcript } = await turn("Delete Duet");
 
     expect(calls).toHaveLength(1);
-    expect(transcript.at(-1)).toEqual({ kind: "reply", text: "I left Duet alone, as you asked." });
+    // The route step is still asked, so the conversation stays the model's own, but it can only reply.
+    expect(model.requests[2].request.schema).toMatchObject({ properties: { action: { enum: ["reply"] } } });
+    expect(transcript.at(-1)).toMatchObject({ kind: "reply", text: "I left Duet alone, as you asked." });
   });
 
   it("stops calling when the same call comes back the same twice running", async () => {
     const { turn, calls } = setup({
-      script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "chiptune_list_songs" }, { arguments: {} }, { reply: "Duet." }],
+      script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "chiptune_list_songs" }, { arguments: {} }, { route: "reply" }, { reply: "Duet." }],
       results: { chiptune_list_songs: () => ({ ok: true, result: { songs: [] } }) },
     });
 
@@ -146,7 +167,7 @@ describe("runTurn", () => {
     let n = 0;
     const script: ScriptEntry[] = Array.from({ length: MAX_CALLS }, () => [{ route: "chiptune_list_songs" }, { arguments: {} }] as ScriptEntry[]).flat();
     const { turn, calls, events } = setup({
-      script: [...script, { reply: "That took a while." }],
+      script: [...script, { route: "reply" }, { reply: "That took a while." }],
       results: { chiptune_list_songs: () => ({ ok: true, result: { n: n++ } }) },
     });
 
@@ -154,7 +175,7 @@ describe("runTurn", () => {
 
     expect(calls).toHaveLength(MAX_CALLS);
     expect(events).toContainEqual({ type: "capped" });
-    expect(outcome.transcript.at(-1)).toEqual({ kind: "reply", text: "That took a while." });
+    expect(outcome.transcript.at(-1)).toMatchObject({ kind: "reply", text: "That took a while." });
   });
 
   it("does not call a tool whose arguments did not parse, and tells the model why", async () => {
@@ -167,17 +188,18 @@ describe("runTurn", () => {
     ];
     env.complete = async () => {
       const [text, finish] = answers.shift()!;
-      return { text, finish, promptTokens: 0, completionTokens: 0 };
+      return { text, raw: text, finish, promptTokens: 0, completionTokens: 0 };
     };
 
     const { transcript } = await turn("Open s1");
 
     expect(calls).toEqual([]);
-    expect(transcript[1]).toEqual({
+    expect(transcript[1]).toMatchObject({
       kind: "call",
       tool: "chiptune_go_to",
       input: null,
       result: { ok: false, error: { code: "invalid-input", message: "The arguments ran too long to finish." } },
+      answer: '{"id":"s',
     });
   });
 
@@ -206,7 +228,7 @@ describe("runTurn", () => {
     env.complete = async (request, options) => {
       if (options.step !== "reply") return answer(request, options);
       controller.abort();
-      return { text: "Half a", finish: "abort", promptTokens: 0, completionTokens: 0 };
+      return { text: "Half a", raw: "Half a", finish: "abort", promptTokens: 0, completionTokens: 0 };
     };
 
     const outcome = await turn("Hi");
@@ -227,12 +249,18 @@ describe("runTurn", () => {
     const { turn, model } = setup({ script: [{ route: "reply" }, { reply: "Still Duet." }] });
     const earlier: TranscriptEntry[] = [
       { kind: "user", text: "Which song is open?" },
-      { kind: "reply", text: "Duet." },
+      { kind: "reply", text: "Duet.", choice: '{"action":"reply"}', question: replyQuestion("Which song is open?"), raw: "Duet." },
     ];
 
     const { transcript } = await turn("And now?", earlier);
 
     expect(transcript.slice(0, 2)).toEqual(earlier);
-    expect(model.requests[0].request.messages.map((message) => message.content).slice(1)).toEqual(["Which song is open?", "Duet.", "And now?"]);
+    expect(model.requests[0].request.messages.map((message) => message.content).slice(1)).toEqual([
+      "Which song is open?",
+      '{"action":"reply"}',
+      replyQuestion("Which song is open?"),
+      "Duet.",
+      "And now?",
+    ]);
   });
 });

@@ -14,10 +14,12 @@
  */
 
 import {
+  argumentsQuestion,
   argumentsRequest,
   parseArguments,
   parseRoute,
   REPLY,
+  replyQuestion,
   replyRequest,
   routerRequest,
   type TranscriptEntry,
@@ -59,6 +61,14 @@ export const MAX_CALLS = 10;
 
 class Stopped extends Error {}
 
+/** Where the calls left the turn: the page, its tools, and the answer that led to the reply. */
+interface CallsDone {
+  route: string;
+  tools: readonly AgentToolSpec[];
+  choice: string;
+  capped: boolean;
+}
+
 export async function runTurn(
   env: AssistantEnvironment,
   transcript: readonly TranscriptEntry[],
@@ -75,9 +85,11 @@ export async function runTurn(
   };
 
   try {
-    if (!(await callTools(env, entries, signal, ask, onEvent))) onEvent({ type: "capped" });
-    const reply = await ask("reply", replyRequest(env.route(), entries));
-    entries.push({ kind: "reply", text: reply.text.trim() });
+    const { route, tools, choice, capped } = await callTools(env, entries, signal, ask, onEvent);
+    if (capped) onEvent({ type: "capped" });
+    const question = replyQuestion(text);
+    const reply = await ask("reply", replyRequest(tools, route, entries, choice, question));
+    entries.push({ kind: "reply", text: reply.text.trim(), choice, question, raw: reply.raw });
     return { transcript: entries };
   } catch (error) {
     if (error instanceof Stopped || signal.aborted) return { transcript: entries, ended: { reason: "stopped" } };
@@ -85,21 +97,24 @@ export async function runTurn(
   }
 }
 
-/** Run the calls the model chooses. False when they ran out rather than ended. */
+/** Run the calls the model chooses, until it chooses to reply, or the loop ends the calls. */
 async function callTools(
   env: AssistantEnvironment,
   entries: TranscriptEntry[],
   signal: AbortSignal,
   ask: (step: TurnStep, request: CompletionRequest) => Promise<Completion>,
   onEvent: (event: TurnEvent) => void,
-): Promise<boolean> {
-  for (let calls = 0; calls < MAX_CALLS; calls++) {
+): Promise<CallsDone> {
+  for (let calls = 1; ; calls++) {
+    // Each step of one call sees the same page and tools, so the conversation only grows.
+    const route = env.route();
     const tools = env.tools();
-    const action = parseRoute((await ask("route", routerRequest(tools, env.route(), entries))).text, tools);
+    const choice = await ask("route", routerRequest(tools, route, entries));
+    const action = parseRoute(choice.text, tools);
     const tool = tools.find((spec) => spec.name === action);
-    if (action === REPLY || !tool) return true;
+    if (action === REPLY || !tool) return { route, tools, choice: choice.raw, capped: false };
 
-    const answer = await ask("arguments", argumentsRequest(tool, env.route(), entries));
+    const answer = await ask("arguments", argumentsRequest(tools, route, entries, choice.raw, tool));
     const input = parseArguments(answer.text);
     onEvent({ type: "call", tool: tool.name, title: tool.title, input });
     const result: AgentResult =
@@ -109,15 +124,18 @@ async function callTools(
     onEvent({ type: "result", tool: tool.name, result });
 
     const previous = entries.at(-1);
-    entries.push({ kind: "call", tool: tool.name, input, result });
+    entries.push({ kind: "call", tool: tool.name, input, result, choice: choice.raw, question: argumentsQuestion(tool), answer: answer.raw });
     if (signal.aborted) throw new Stopped();
-    if (!result.ok && result.error.code === "declined") return true;
-    if (previous?.kind === "call" && previous.tool === tool.name && same(previous.input, input) && same(previous.result, result)) return true;
+    // The loop ends the calls by asking the route step anyway, limited to a reply: an answer the model
+    // never gave would break the conversation WebLLM holds, and it would read the whole of it again.
+    const end = async (capped: boolean): Promise<CallsDone> => ({ route, tools, capped, choice: (await ask("route", routerRequest(tools, route, entries, [REPLY]))).raw });
+    if (!result.ok && result.error.code === "declined") return end(false);
+    if (previous?.kind === "call" && previous.tool === tool.name && same(previous.input, input) && same(previous.result, result)) return end(false);
+    if (calls === MAX_CALLS) return end(true);
 
     const target = navigatingTo(result);
     if (target) await env.whenReady(target, signal);
   }
-  return false;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

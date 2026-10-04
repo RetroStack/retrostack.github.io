@@ -35,7 +35,7 @@ function setup() {
   return { client, workers, worker: () => workers.at(-1)! };
 }
 
-const completion = { text: "Hi", finish: "stop" as const, promptTokens: 10, completionTokens: 1 };
+const completion = { text: "Hi", raw: "Hi", finish: "stop" as const, promptTokens: 10, completionTokens: 1 };
 
 describe("LlmClient", () => {
   it("starts no worker until the first command", async () => {

@@ -111,7 +111,14 @@ structured answer is constrained to a JSON Schema while it is generated:
 1. Which tool next, or a reply? Each tool on the page is one line: its name
    and first sentence.
 2. The chosen tool's arguments, against its input schema.
-3. Then the next tool, until it replies.
+3. Then the next tool, until it replies. The reply is prose, held to a
+   grammar, since a model that has answered in JSON all turn replies in it.
+
+The questions and answers form one conversation that only grows, with the
+model's answers kept exactly as generated. WebLLM then keeps its cache and
+reads only what is new: tens of tokens a step on one page, where reading the
+whole conversation again took most of a step's time. A new page's system
+prompt is read once.
 
 After a call that leaves the page, the loop waits for the next page's tools.
 Each of these ends the calls:

@@ -21,14 +21,14 @@ export function scriptedModel(script: readonly ScriptEntry[]) {
 
   const complete: AssistantEnvironment["complete"] = async (request, { step, signal, onDelta }): Promise<Completion> => {
     requests.push({ step, request });
-    if (signal.aborted) return { text: "", finish: "abort", promptTokens: 0, completionTokens: 0 };
+    if (signal.aborted) return { text: "", raw: "", finish: "abort", promptTokens: 0, completionTokens: 0 };
     const entry = remaining.shift();
     if (!entry || stepOf(entry) !== step) {
       throw new Error(`The script expected ${entry ? stepOf(entry) : "nothing more"}, and the loop asked for ${step}`);
     }
     const text = "route" in entry ? JSON.stringify({ action: entry.route }) : "arguments" in entry ? JSON.stringify(entry.arguments) : entry.reply;
     if ("reply" in entry) for (const word of text.split(/(?<= )/)) onDelta?.(word);
-    return { text, finish: "stop", promptTokens: 0, completionTokens: 0 };
+    return { text, raw: text, finish: "stop", promptTokens: 0, completionTokens: 0 };
   };
 
   return { complete, requests, remaining };
