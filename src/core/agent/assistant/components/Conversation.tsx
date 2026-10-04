@@ -39,7 +39,7 @@ function CallCard({ item }: { item: Extract<ChatItem, { kind: "call" }> }) {
     <ErrorIcon className="h-3.5 w-3.5 text-retro-pink" />
   );
   return (
-    <details className="rounded border border-retro-grid/50 bg-retro-navy/50 text-xs">
+    <details data-kind="call" data-tool={item.tool} data-input={JSON.stringify(item.input)} className="rounded border border-retro-grid/50 bg-retro-navy/50 text-xs">
       <summary className="flex cursor-pointer items-center gap-2 px-2 py-1.5">
         {icon}
         <span className="font-semibold text-gray-200">{item.title}</span>
@@ -61,10 +61,14 @@ function CallCard({ item }: { item: Extract<ChatItem, { kind: "call" }> }) {
 function ChatItemView({ item }: { item: ChatItem }) {
   switch (item.kind) {
     case "user":
-      return <p className="ml-8 whitespace-pre-wrap rounded bg-retro-violet/20 px-3 py-2 text-sm text-gray-200">{item.text}</p>;
+      return (
+        <p data-kind="user" className="ml-8 whitespace-pre-wrap rounded bg-retro-violet/20 px-3 py-2 text-sm text-gray-200">
+          {item.text}
+        </p>
+      );
     case "reply":
       return (
-        <p className="mr-8 whitespace-pre-wrap text-sm text-gray-200">
+        <p data-kind="reply" className="mr-8 whitespace-pre-wrap text-sm text-gray-200">
           {item.text}
           {!item.done && <span className="ml-0.5 animate-pulse text-retro-cyan">▍</span>}
         </p>
@@ -72,7 +76,11 @@ function ChatItemView({ item }: { item: ChatItem }) {
     case "call":
       return <CallCard item={item} />;
     case "notice":
-      return <p className={`text-xs italic ${item.tone === "error" ? "text-retro-pink" : "text-gray-400"}`}>{item.text}</p>;
+      return (
+        <p data-kind="notice" className={`text-xs italic ${item.tone === "error" ? "text-retro-pink" : "text-gray-400"}`}>
+          {item.text}
+        </p>
+      );
   }
 }
 

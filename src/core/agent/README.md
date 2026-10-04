@@ -99,6 +99,66 @@ nothing extra. The e2e specs install `@mcp-b/webmcp-polyfill` (a
 devDependency) with `addInitScript`, so the app registers through the same
 path it takes in Chrome.
 
+## The on-device assistant
+
+`assistant/` runs a language model on the visitor's GPU, for browsers that
+have no agent of their own. It calls the same tools, through the same
+registry, so every call is validated, queued and confirmed as a browser
+agent's is. Confirmations name it "The RetroStack assistant".
+
+**A turn.** The model is asked one narrow question at a time, and each
+structured answer is constrained to a JSON Schema while it is generated:
+1. Which tool next, or a reply? Each tool on the page is one line: its name
+   and first sentence.
+2. The chosen tool's arguments, against its input schema.
+3. Then the next tool, until it replies.
+
+After a call that leaves the page, the loop waits for the next page's tools.
+Each of these ends the calls:
+- a declined call;
+- the same call twice running;
+- the tenth call.
+
+Results go back fenced as data, not instructions.
+
+**Who is offered it.** It needs a browser with WebGPU. It is never offered
+under `navigator.webdriver`, unless a spec sets
+`retrostack-assistant-webdriver`. It is offered in owner mode only while
+`OWNER_MODE_ONLY` holds, which the evaluation decides.
+
+**Downloads.**
+- Nothing is fetched before the user presses Download or Start. Until then
+  not even the worker exists.
+- The picker names the size, the video memory, the licence and the hosts
+  first, and checks the browser will store the download.
+- Every model is pinned by `npm run assistant:pin`: its files to a Hugging
+  Face commit, its WebGPU library to a GitHub commit, and its config,
+  tokenizer and library to hashes WebLLM verifies.
+- The page's CSP does not apply in the worker, a same-origin script whose
+  own headers carry none. The page itself still connects only to its
+  origin.
+
+| File | What it is |
+| --- | --- |
+| `lib/models.ts`, `lib/pinnedModels.ts` | The five models and their pins; the worker refuses any other |
+| `lib/capabilities.ts` | GPU, storage headroom, and whether to offer the assistant at all |
+| `lib/protocol.ts`, `worker/llmSession.ts`, `worker/llm.worker.ts` | The worker. `llm.worker.ts` is the one module that imports WebLLM (`retrostack/webllm-in-worker`) |
+| `lib/llmClient.ts` | The page's side of the worker; starts it on the first command |
+| `lib/prompt.ts` | The steps' prompts, the token estimate and the route budget `agentSurfaces.test.ts` holds every page to |
+| `lib/assistantLoop.ts` | One turn |
+| `lib/assistantStore.ts` | Model, download and conversation; created once per tab by `AgentHost` |
+| `components/` | The launcher, the panel (`SlideOver`, or `BottomSheet` on small screens), the picker and the conversation |
+| `testing/scriptedModel.ts` | A model that answers from a script, for tests |
+
+**Evaluation.** `npm run build && npm run assistant:eval` measures every
+model on the tasks in `scripts/assistant/evalTasks.ts`.
+- It drives the real panel, in an installed Chrome on this machine's GPU,
+  against the static export.
+- It writes `docs/assistant-eval.md`.
+- Its verdict sets `DEFAULT_MODEL_ID`: the smallest model that completes
+  80% of the tasks.
+- That same bar decides `OWNER_MODE_ONLY`.
+
 ## Testing
 
 - **Unit:** `src/core/agent/**/__tests__`.
@@ -108,4 +168,5 @@ path it takes in Chrome.
   routes, names, descriptions, schemas, coverage and contract tests. It runs
   in CI and the commit gate.
 - **Browser:** `e2e/agent-<tool>.spec.ts`, Chromium only, through
-  `e2e/support/webmcp.ts`.
+  `e2e/support/webmcp.ts`. `e2e/assistant.spec.ts` covers the panel where
+  no model can run: no GPU, and a failed download.

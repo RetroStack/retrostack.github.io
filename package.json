@@ -42,6 +42,7 @@
     "schematics:compare-svg": "tsx scripts/schematics/compareSvg.ts",
     "check:datasheets": "node scripts/check-datasheet-links.mjs",
     "assistant:pin": "node scripts/assistant/pin-models.mjs",
+    "assistant:eval": "tsx scripts/assistant/eval.ts",
     "test:visual": "playwright test e2e/visual",
     "test:visual:update": "playwright test e2e/visual --update-snapshots",
     "test:all": "npm run typecheck && npm run lint && npm run test && npm run test:e2e && npm run test:visual",

@@ -254,7 +254,7 @@ The rules:
    - Audio that cannot start without a click returns `needs-user-gesture`.
 6. **Specs** live in `src/tools/<tool>/lib/agent/specs.ts` as data, with `AGENT_SURFACES` mapping each route to its specs:
    - **Names** are `<agentPrefix>_<verb>_<noun>`: snake_case, at most 40 characters, with the prefix from `NavChild.agentPrefix`.
-   - **Descriptions** open with a first sentence of at most 100 characters that says what the tool is for on its own; it is all the assistant sees when choosing.
+   - **Descriptions** open with a first sentence of at most 100 characters that says what the tool is for on its own; it is all the assistant sees when choosing. A page's first sentences, with the site's, must fit the assistant's route budget.
    - **Shape:** one tool per verb on a noun, with operations as enums, and one `set_view` per surface.
    - **Effects** are `read`, `view`, `edit`, `destructive`, `navigate` or `export`. `destructive` means anything undo cannot restore; it carries a `confirm`, and the user answers in the agent dialog. Use `needsConfirm` when a call is only sometimes destructive.
    - **`untrustedOutput`** marks results that carry text the site did not write.
