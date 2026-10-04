@@ -3,7 +3,9 @@
 import { useCallback } from "react";
 import { PageLayout } from "@/layout/PageLayout";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
-import { detectAndParse, convertDisk, formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
+import { formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
+import { convertOpenImage, openDiskImage } from "@/tools/ide/lib/disk-converter/session";
+import { useDiskConverterAgentTools } from "@/tools/ide/views/disk-converter/useDiskConverterAgentTools";
 import DropZone from "./components/DropZone";
 import { triggerDownload } from "@/core/lib/download";
 
@@ -16,46 +18,21 @@ export function Page() {
   const parseError = useDiskConverterStore((s) => s.parseError);
 
   const handleFile = useCallback((name: string, data: Uint8Array) => {
-    const store = useDiskConverterStore.getState();
-    store.loadFile(name, data);
-
-    try {
-      const result = detectAndParse(data, name);
-      // A file that is not a disk image reports why rather than being parsed
-      // into a plausible-looking zero-track disk and offered for conversion.
-      if ("error" in result) {
-        store.setParseError(result.error);
-        return;
-      }
-      store.setInputFormat(result.formatId, result.formatName, result.info);
-    } catch (e) {
-      store.setParseError(e instanceof Error ? e.message : String(e));
-    }
+    openDiskImage(name, data);
   }, []);
 
   const handleConvert = useCallback((targetId: string) => {
-    const store = useDiskConverterStore.getState();
-    const data = store._inputData;
-    const sourceFormat = store.inputFormatId;
-    if (!data || !sourceFormat) return;
-
-    try {
-      const converted = convertDisk(data, sourceFormat, targetId);
-      const target = DISK_FORMATS.find((f) => f.id === targetId);
-      const baseName = store.inputFileName?.replace(/\.[^.]+$/, "") ?? "disk";
-      const fileName = baseName + (target?.extension ?? ".bin");
-
-      // Download
-      // See persistence.downloadBinary — BlobPart needs an ArrayBuffer-backed view.
-      triggerDownload(new Blob([new Uint8Array(converted)], { type: "application/octet-stream" }), fileName);
-    } catch (e) {
-      useDiskConverterStore.getState().setParseError(e instanceof Error ? e.message : String(e));
-    }
+    const converted = convertOpenImage(targetId);
+    if (!converted) return;
+    // See persistence.downloadBinary — BlobPart needs an ArrayBuffer-backed view.
+    triggerDownload(new Blob([new Uint8Array(converted.bytes)], { type: "application/octet-stream" }), converted.fileName);
   }, []);
 
   const handleReset = useCallback(() => {
     useDiskConverterStore.getState().reset();
   }, []);
+
+  useDiskConverterAgentTools();
 
   return (
     <PageLayout

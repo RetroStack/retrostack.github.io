@@ -23,6 +23,7 @@ import {
 import { convertDisk, detectAndParse as detectDisk } from "@/tools/ide/lib/disk-converter/convert";
 import { Page as TapePage } from "@/tools/ide/views/tape-converter/Page";
 import { Page as DiskPage } from "@/tools/ide/views/disk-converter/Page";
+import { openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 
 const downloads: { blob: Blob; name: string }[] = [];
 jest.mock("@/core/lib/download", () => ({
@@ -253,15 +254,9 @@ describe("the disk converter, before a file", () => {
 });
 
 describe("the disk converter, with a disk", () => {
-  /** Seed the store the way `handleFile` does once the read completes. */
+  /** Open the disk as `handleFile` does once the read completes. */
   function seedDisk(data: Uint8Array, name: string) {
-    const parsed = detectDisk(data, name);
-    act(() => {
-      const store = useDiskConverterStore.getState();
-      store.loadFile(name, data);
-      if ("error" in parsed) store.setParseError(parsed.error);
-      else store.setInputFormat(parsed.formatId, parsed.formatName, parsed.info);
-    });
+    act(() => openDiskImage(name, data));
   }
 
   it("names the format and the geometry it read", () => {
