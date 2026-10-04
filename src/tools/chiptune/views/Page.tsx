@@ -32,6 +32,7 @@ import {
 } from "@/tools/chiptune/lib/storage/keys";
 import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { SongMetadata } from "@/tools/chiptune/lib/types";
+import { useLibraryAgentTools } from "@/tools/chiptune/views/useLibraryAgentTools";
 
 /** Most recently touched first — a song library is a work-in-progress list. */
 const DEFAULT_SORT_FIELD: SongSortField = "updatedAt";
@@ -140,6 +141,27 @@ export function Page() {
   }, [paginatedResult.items, itemActions]);
 
   const handleClearFilters = useCallback(() => setFilters(createEmptySongFilters()), []);
+
+  useLibraryAgentTools({
+    songs,
+    loading,
+    error,
+    storageBackend,
+    library: { getById, saveAs, rename, togglePinned, deleteSong, refresh },
+    filters,
+    setFilters,
+    sortField: sortPagination.sortField,
+    sortDirection: sortPagination.sortDirection,
+    setSortField: sortPagination.setSortField,
+    setSortDirection: sortPagination.setSortDirection,
+    setCurrentPage: sortPagination.setCurrentPage,
+    setPageSize: sortPagination.setPageSize,
+    setViewMode: pageState.setViewMode,
+    visible: paginatedResult.items,
+    totalFiltered: filteredSongs.length,
+    push: router.push,
+    toast,
+  });
 
   const songToDelete = pageState.deleteId ? songs.find((song) => song.id === pageState.deleteId) : null;
   const filtersActive = hasActiveSongFilters(filters);
