@@ -12,58 +12,18 @@ import type { SyntaxProfile, SyntaxVariant } from "@/tools/ide/lib/types/assembl
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { downloadSource } from "@/tools/ide/lib/persistence";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
+import {
+  asmFileName,
+  disassembleBinary,
+  exportAsm,
+  formatForSyntax,
+  MAX_INSTRUCTIONS,
+  parseAddress,
+} from "@/tools/ide/lib/disassembler/disassembly";
+import { useDisassemblerAgentTools } from "@/tools/ide/views/disassembler/useDisassemblerAgentTools";
 
 // Ensure CPUs are registered on load
 registerAllCpus();
-
-// ---------------------------------------------------------------------------
-// Syntax formatting helpers
-// ---------------------------------------------------------------------------
-
-/** Format a hex address value according to the syntax profile's preferred hex format. */
-function formatHexValue(value: number, width: 2 | 4, profile: SyntaxProfile): string {
-  const raw = width === 4
-    ? (value & 0xffff).toString(16).toUpperCase().padStart(4, "0")
-    : (value & 0xff).toString(16).toUpperCase().padStart(2, "0");
-  const fmt = profile.hexFormats[0];
-  if (!fmt) return `0x${raw}`;
-  if (fmt.prefix) return `${fmt.prefix}${raw}`;
-  if (fmt.suffix) {
-    // Leading zero if starts with A-F (standard assembler convention)
-    const needs0 = /^[A-F]/.test(raw);
-    return `${needs0 ? "0" : ""}${raw}${fmt.suffix}`;
-  }
-  return `0x${raw}`;
-}
-
-/**
- * Post-process disassembler operand text to match the selected syntax profile.
- * Transforms hex formats and indirect addressing syntax.
- */
-function formatForSyntax(text: string, profile: SyntaxProfile): string {
-  if (!text) return text;
-  let result = text;
-
-  const fmt = profile.hexFormats[0];
-  if (fmt) {
-    // Transform 0xNN and 0xNNNN hex values
-    result = result.replace(/0x([0-9A-F]{1,4})/g, (_, hex: string) => {
-      if (fmt.prefix) return `${fmt.prefix}${hex}`;
-      if (fmt.suffix) {
-        const needs0 = /^[A-F]/.test(hex);
-        return `${needs0 ? "0" : ""}${hex}${fmt.suffix}`;
-      }
-      return `0x${hex}`;
-    });
-  }
-
-  // Transform indirect syntax: (REG) → [REG] for bracket-style profiles
-  if (profile.indirectSyntax === "brackets") {
-    result = result.replace(/\(([A-Z]{2,3}(?:[+-]\d+)?)\)/g, "[$1]");
-  }
-
-  return result;
-}
 
 // ---------------------------------------------------------------------------
 // Main Component
@@ -110,38 +70,25 @@ export function Page() {
   }, []);
 
   // Disassemble binary data
-  const disassembly: DisassembledInstruction[] = useMemo(() => {
-    if (!binaryData || binaryData.length === 0) return [];
-    const addr = parseInt(startAddress, 16) || 0;
-    try {
-      const readByte = (a: number): number => {
-        const offset = (a & 0xffff) - addr;
-        return offset >= 0 && offset < binaryData.length ? binaryData[offset] : 0;
-      };
-      const maxInstructions = Math.min(binaryData.length, 100_000);
-      const result = cpuDef.disassemble(addr, maxInstructions, readByte);
-      const endAddr = (addr + binaryData.length) & 0xffff;
-      // Handle address wrapping: if endAddr <= addr, we've wrapped, include all
-      if (endAddr <= addr && binaryData.length < 0x10000) {
-        return result.filter(instr => instr.address >= addr || instr.address < endAddr);
-      }
-      return result.filter(instr => instr.address < endAddr);
-    } catch {
-      return [];
-    }
-  }, [binaryData, cpuDef, startAddress]);
+  const disassembly: DisassembledInstruction[] = useMemo(
+    () => (binaryData ? disassembleBinary(binaryData, cpuDef, parseAddress(startAddress)) : []),
+    [binaryData, cpuDef, startAddress],
+  );
+
+  const openBinary = useCallback((name: string, data: Uint8Array) => {
+    setLoadError(null);
+    setBinaryData(data);
+    setFileName(name);
+  }, []);
 
   // File loading
   const loadFile = useCallback((file: File) => {
     setLoadError(null);
     readFileBytes(file).then(
-      (data) => {
-        setBinaryData(data);
-        setFileName(file.name);
-      },
+      (data) => openBinary(file.name, data),
       (e: Error) => setLoadError(e.message),
     );
-  }, []);
+  }, [openBinary]);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -167,47 +114,40 @@ export function Page() {
     setDragging(false);
   }, []);
 
-  // Address input handler — only accept hex chars
-  const handleAddressChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/[^0-9A-Fa-f]/g, "").slice(0, 4);
-    setStartAddress(val);
+  // Address input — only accept hex chars
+  const changeAddress = useCallback((text: string) => {
+    setStartAddress(text.replace(/[^0-9A-Fa-f]/g, "").slice(0, 4));
   }, []);
+
+  const handleAddressChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    changeAddress(e.target.value);
+  }, [changeAddress]);
 
   // Export as .asm
   const handleExport = useCallback(() => {
     if (disassembly.length === 0) return;
-    const comment = syntaxProfile.commentPrefixes[0] || ";";
-    const dp = syntaxProfile.directivePrefix;
-    const addr = parseInt(startAddress, 16) || 0;
-    const lines: string[] = [];
-
-    lines.push(`${comment} Disassembly of ${fileName || "binary"}`);
-    lines.push(`${comment} CPU: ${cpuDef.name}`);
-    lines.push(`${comment} Syntax: ${syntaxProfile.label}`);
-    lines.push(`${comment} Generated by Retro Assembly IDE`);
-    lines.push("");
-    lines.push(`        ${dp}ORG     ${formatHexValue(addr, 4, syntaxProfile)}`);
-    lines.push("");
-
-    for (const instr of disassembly) {
-      const mnemonic = instr.mnemonic;
-      const operands = formatForSyntax(instr.operands, syntaxProfile);
-      const asm = operands
-        ? `${mnemonic.padEnd(8)}${operands}`
-        : mnemonic;
-      const bytesStr = instr.bytes.map(b => hexByte(b)).join(" ");
-      lines.push(
-        `        ${asm.padEnd(24)}${comment} ${hexWord(instr.address)}: ${bytesStr}`
-      );
-    }
-
-    lines.push("");
-    const text = lines.join("\n");
-    const exportName = fileName
-      ? fileName.replace(/\.[^.]+$/, ".asm")
-      : "disassembly.asm";
-    downloadSource(text, exportName);
+    const text = exportAsm({
+      instructions: disassembly,
+      profile: syntaxProfile,
+      address: parseAddress(startAddress),
+      fileName,
+      cpuName: cpuDef.name,
+    });
+    downloadSource(text, asmFileName(fileName));
   }, [disassembly, syntaxProfile, startAddress, fileName, cpuDef.name]);
+
+  useDisassemblerAgentTools({
+    binary: binaryData,
+    fileName,
+    cpu: cpuDef,
+    profile: syntaxProfile,
+    address: startAddress,
+    instructions: disassembly,
+    openBinary,
+    changeCpu: handleCpuChange,
+    changeSyntax: setSyntaxVariant,
+    changeAddress,
+  });
 
   /**
    * Toolbar entries.
@@ -381,7 +321,7 @@ export function Page() {
                   <span className="text-text-muted">
                     {disassembly.length.toLocaleString()} instructions
                   </span>
-                  {binaryData.length > 100_000 && (
+                  {binaryData.length > MAX_INSTRUCTIONS && (
                     <span className="text-status-warn">(capped at 100,000)</span>
                   )}
                 </>

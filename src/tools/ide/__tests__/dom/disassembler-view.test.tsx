@@ -7,8 +7,9 @@
  * converter also has. That duplication is exactly where the two can drift, and
  * neither copy was tested.
  *
- * Both are module-private, so they are exercised the way a user reaches them —
- * by loading a binary and switching the syntax dropdown.
+ * They now live in `lib/disassembler/disassembly.ts`, with tests of their own;
+ * here they are exercised the way a user reaches them — by loading a binary
+ * and switching the syntax dropdown.
  */
 import "./setup";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
