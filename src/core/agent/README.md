@@ -77,7 +77,9 @@ useAgentTools(GAL_SPECS, {
 - **Leaving the page.** A tool that leads elsewhere returns
   `{ navigatingTo }` and navigates on the next task.
 - **Loading.** Pass `{ ready: !isLoading }` while the page loads what it
-  needs, so `site_navigate` waits for the full set of tools.
+  needs. `site_navigate` waits for the full set of tools, and a call that
+  arrives before then waits too: it is confirmed and run against what the
+  page loaded, never against the empty state before it.
 - **Conditional tools.** Pass `{ enabled }` for tools that only make sense
   in some states.
 

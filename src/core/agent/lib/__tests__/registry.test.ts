@@ -312,6 +312,58 @@ describe("AgentRegistry confirmation", () => {
   });
 });
 
+describe("AgentRegistry readiness", () => {
+  /** A page that loads its list a moment after its tools appear, as a library reading storage does. */
+  function loadingPage() {
+    const page = { loaded: false, list: [] as number[] };
+    const asked: AgentConfirmRequest[] = [];
+    const registry = new AgentRegistry({
+      confirm: async (request) => {
+        asked.push(request);
+        return true;
+      },
+    });
+    registry.register<AgentToolInput<typeof clear>>({
+      spec: clear,
+      execute: () => ({ cleared: page.list.splice(0).length }),
+      needsConfirm: () => page.list.length > 0,
+      ready: () => page.loaded,
+    });
+    const load = () => {
+      page.list.push(1, 2, 3);
+      page.loaded = true;
+    };
+    return { registry, page, asked, load };
+  }
+
+  it("holds a call until its page has loaded, then asks and runs it on what loaded", async () => {
+    const { registry, asked, load } = loadingPage();
+    const call = registry.call("test_clear", {}, { caller: "browser" });
+    await sleep(40);
+    // Asked before the load, the binding would see nothing to lose and skip the question.
+    expect(asked).toEqual([]);
+    load();
+    await expect(call).resolves.toEqual({ ok: true, result: { cleared: 3 } });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("runs at once when the page is already loaded", async () => {
+    const { registry, load } = loadingPage();
+    load();
+    await expect(registry.call("test_clear", {}, { caller: "browser" })).resolves.toEqual({ ok: true, result: { cleared: 3 } });
+  });
+
+  it("stops waiting when the call is cancelled", async () => {
+    const { registry, page } = loadingPage();
+    const controller = new AbortController();
+    const call = registry.call("test_clear", {}, { caller: "browser", signal: controller.signal });
+    await sleep(20);
+    controller.abort();
+    await expect(call).resolves.toMatchObject({ ok: false, error: { code: "aborted" } });
+    expect(page.list).toEqual([]);
+  });
+});
+
 describe("AgentRegistry results", () => {
   function returning(value: () => unknown) {
     const registry = new AgentRegistry({ confirm: async () => true });

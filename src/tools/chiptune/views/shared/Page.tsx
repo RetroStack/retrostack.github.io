@@ -7,12 +7,12 @@ import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { SongPreview } from "@/tools/chiptune/components/library/SongPreview";
-import { asImportedSong, decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import { decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import { formatChips, formatDuration } from "@/tools/chiptune/lib/library/listItem";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 
@@ -51,8 +51,7 @@ export function Page() {
     if (!song) return;
     setIsSaving(true);
     try {
-      await chiptuneStorage.initialize();
-      const id = await chiptuneStorage.save(toSerializedSong(asImportedSong(song)));
+      const id = await saveImportedSong(song);
       toast.success("Song added to your library");
       router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
     } catch (caught) {

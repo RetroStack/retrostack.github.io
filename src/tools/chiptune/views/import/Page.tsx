@@ -7,10 +7,9 @@ import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { PageLayout } from "@/layout/PageLayout";
-import { asImportedSong, decodeShareUrl, decodeSongFile, SONG_FILE_EXTENSION } from "@/tools/chiptune/lib/export/songFile";
+import { decodeShareUrl, decodeSongFile, SONG_FILE_EXTENSION } from "@/tools/chiptune/lib/export/songFile";
+import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
-import { toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 
@@ -41,9 +40,7 @@ export function Page() {
 
   const save = useCallback(
     async (song: Song) => {
-      await chiptuneStorage.initialize();
-      const imported = asImportedSong(song);
-      const id = await chiptuneStorage.save(toSerializedSong(imported));
+      const id = await saveImportedSong(song);
       toast.success("Song imported");
       router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
     },

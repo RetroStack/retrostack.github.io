@@ -93,6 +93,12 @@ export interface AgentToolHandler<I = never> {
   execute(input: I, ctx: AgentCallContext): unknown;
   /** Destructive tools only: whether this call would lose anything now. Defaults to always. */
   needsConfirm?(input: I): boolean;
+  /**
+   * Whether the page has loaded what the tool acts on. A call that arrives
+   * before then waits, so it is confirmed and run against the loaded page
+   * rather than an empty one. Defaults to always ready.
+   */
+  ready?(): boolean;
 }
 
 export interface AgentConfirmRequest {
@@ -120,6 +126,8 @@ export const MAX_RESULT_CHARS = 256 * 1024;
 const DEFAULT_CALL_TIMEOUT_MS = 120_000;
 const DEFAULT_CONFIRM_TIMEOUT_MS = 55_000;
 const DEFAULT_WAIT_TIMEOUT_MS = 5_000;
+/** How long a call waits for its page to load, as long as `site_navigate` waits for a page to open. */
+const READY_TIMEOUT_MS = 30_000;
 const WAIT_INTERVAL_MS = 16;
 
 const failure = (code: AgentErrorCode, message: string): AgentResult => ({ ok: false, error: { code, message } });
@@ -318,6 +326,8 @@ export class AgentRegistry {
     this.running.set(controller, handler);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      const ready = handler.ready?.bind(handler);
+      if (ready && !ready()) await waitFor(ready, controller.signal, { timeoutMs: READY_TIMEOUT_MS, what: "the page to finish loading" });
       if (spec.effect === "destructive" && (handler.needsConfirm?.(input) ?? true)) {
         const confirmed = await this.ask(caller, spec, spec.confirm(input), controller.signal);
         if (!confirmed) return failure("declined", "The user did not confirm, so nothing changed.");

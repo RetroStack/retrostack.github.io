@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * WebMCP in the test browser, and an agent's side of it.
@@ -26,11 +26,11 @@ export async function installWebMcp(page: Page): Promise<void> {
   await page.addInitScript({ path: POLYFILL });
 }
 
-/** The names of the tools registered right now, sorted. */
+/** The names of the tools registered right now, sorted; none while a page is still loading. */
 export async function listAgentTools(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
-    const context = (document as unknown as { modelContext: { getTools(): Promise<{ name: string }[]> } }).modelContext;
-    return (await context.getTools()).map((tool) => tool.name).sort();
+    const context = (document as unknown as { modelContext?: { getTools(): Promise<{ name: string }[]> } }).modelContext;
+    return context ? (await context.getTools()).map((tool) => tool.name).sort() : [];
   });
 }
 
@@ -55,16 +55,16 @@ export async function callAgentTool(page: Page, name: string, input: Record<stri
   );
 }
 
-/** Wait until the registered tools include every name given. */
+/**
+ * Wait until the registered tools include every name given.
+ *
+ * Polled from the test, not with `page.waitForFunction`: listing is async,
+ * and `waitForFunction` takes the promise an async predicate returns as a
+ * truthy answer, so it would return at once. A navigation in progress
+ * destroys the page's context, which counts as no tools yet.
+ */
 export async function waitForAgentTools(page: Page, names: readonly string[], timeout = 15_000): Promise<void> {
-  await page.waitForFunction(
-    async (wanted) => {
-      const context = (document as unknown as { modelContext?: { getTools(): Promise<{ name: string }[]> } }).modelContext;
-      if (!context) return false;
-      const have = new Set((await context.getTools()).map((tool) => tool.name));
-      return wanted.every((name) => have.has(name));
-    },
-    names,
-    { timeout },
-  );
+  await expect
+    .poll(() => listAgentTools(page).catch(() => []), { timeout, message: `waiting for the agent tools ${names.join(", ")}` })
+    .toEqual(expect.arrayContaining([...names]));
 }

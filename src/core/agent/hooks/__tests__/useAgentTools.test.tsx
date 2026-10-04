@@ -196,6 +196,21 @@ describe("useAgentTools", () => {
     expect(registry.isReady("/tools/test")).toBe(false);
   });
 
+  it("holds a call made while its page is loading, and runs it on the page that loaded", async () => {
+    const { view, wrap, call } = setup(<ListPage ready={false} />);
+    let result: unknown;
+    await act(async () => {
+      void call("test_read").then((value) => (result = value));
+      await sleep(40);
+    });
+    expect(result).toBeUndefined();
+    act(() => view.rerender(wrap(<ListPage ready />)));
+    await act(async () => {
+      await sleep(40);
+    });
+    expect(result).toEqual({ ok: true, result: { list: [], doc: null } });
+  });
+
   it("does nothing outside an agent host", () => {
     expect(() => render(<ListPage />)).not.toThrow();
   });

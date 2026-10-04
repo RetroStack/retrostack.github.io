@@ -8,9 +8,7 @@ import { Slider } from "@/core/components/Slider";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { SONG_TEMPLATES, type SongTemplate } from "@/tools/chiptune/lib/content/templates";
-import { setTempo } from "@/tools/chiptune/lib/model/reducers";
-import { toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
+import { createSongFromTemplate } from "@/tools/chiptune/lib/library/songActions";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 
 /** A tempo anyone can tap along to, and the one most tutorials assume. */
@@ -35,11 +33,7 @@ export function Page() {
     async (template: SongTemplate) => {
       setIsCreating(true);
       try {
-        const built = template.build(name.trim() || "Untitled Song");
-        const song = bpm === built.tempo.bpm ? built : setTempo(built, bpm).song;
-
-        await chiptuneStorage.initialize();
-        const id = await chiptuneStorage.save(toSerializedSong(song));
+        const id = await createSongFromTemplate(template, name, bpm);
         router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
       } catch (caught) {
         console.error("Failed to create song:", caught);

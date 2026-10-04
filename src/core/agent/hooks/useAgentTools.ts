@@ -22,8 +22,9 @@
  *
  * Registration follows the specs' names and `enabled`, not every render, so
  * the browser's tool list does not churn. `ready: false` reports the page as
- * still loading, so an agent that navigated here waits for the full set of
- * tools.
+ * still loading: an agent that navigated here waits for the full set of
+ * tools, and a call that arrives meanwhile waits to be confirmed and run
+ * until the page has loaded what it acts on.
  *
  * @module core/agent/hooks/useAgentTools
  */
@@ -86,9 +87,11 @@ export function useAgentTools<const Specs extends readonly AgentToolSpec[]>(
 
   const latest = useRef(bindings as unknown as Record<string, Entry>);
   const specsRef = useRef<readonly AgentToolSpec[]>(specs);
+  const readyRef = useRef(ready);
   useLayoutEffect(() => {
     latest.current = bindings as unknown as Record<string, Entry>;
     specsRef.current = specs;
+    readyRef.current = ready;
   });
 
   const names = specs.map((spec) => spec.name).join(",");
@@ -106,6 +109,7 @@ export function useAgentTools<const Specs extends readonly AgentToolSpec[]>(
           const entry = latest.current[spec.name];
           return typeof entry === "function" ? true : (entry.needsConfirm?.(input) ?? true);
         },
+        ready: () => readyRef.current,
       }),
     );
     return () => {
