@@ -5,6 +5,7 @@
  * - RetroStack logo with neon flicker effect
  * - Desktop navigation (hidden on mobile/tablet)
  * - Tablet navigation (compact pills, hidden on mobile)
+ * - The on-device assistant's launcher, where it is offered
  * - Theme toggle and bug report link
  * - Hamburger menu trigger for mobile
  *
@@ -26,6 +27,7 @@ import { Container } from "@/core/components/Container";
 import { SITE_CONFIG } from "@/core/lib/constants";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 import { RootButtons } from "@/layout/menu/RootButtons";
+import { AssistantLauncher } from "@/core/agent/assistant/components/AssistantLauncher";
 
 interface HeaderProps {
   /** Optional tool name to display next to the logo (e.g., "Character ROM Editor") */
@@ -110,8 +112,9 @@ export function Header({ toolName, toolNameShort }: HeaderProps = {}) {
             {/* Desktop Navigation */}
             {!isSmallScreen && <Navigation />}
 
-            {/* Theme toggle, Install App, Bug Report, and Mobile Menu Button */}
+            {/* Assistant, Theme toggle, Install App, Bug Report, and Mobile Menu Button */}
             <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+              <AssistantLauncher />
               <RootButtons />
 
               {isSmallScreen && <HamburgerButton onClick={() => setMobileMenuOpen(true)} />}

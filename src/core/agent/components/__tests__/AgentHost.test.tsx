@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { AssistantLauncher } from "@/core/agent/assistant/components/AssistantLauncher";
+import type { AssistantDeps } from "@/core/agent/assistant/lib/assistantStore";
+import { scriptedModel } from "@/core/agent/assistant/testing/scriptedModel";
 import { AgentHost } from "@/core/agent/components/AgentHost";
 import { ARM_DELAY_MS } from "@/core/agent/components/AgentConfirmDialog";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -8,7 +11,11 @@ import { sitePages } from "@/core/agent/lib/siteTools";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { WebMcpTool } from "@/core/agent/lib/webmcp";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
 import { isScreensaverInhibited, resetScreensaverStoreForTests } from "@/core/screensaver/lib/store";
+
+// The host builds the assistant's client, whose factory Jest cannot compile; nothing here starts its worker.
+jest.mock("@/core/agent/assistant/worker/llmWorkerFactory", () => ({ createLlmWorker: jest.fn() }));
 
 let mockPathname = "/tools/test/";
 const mockPush = jest.fn();
@@ -72,10 +79,10 @@ async function settle(call: Promise<CallResult>): Promise<CallResult> {
   return result as CallResult;
 }
 
-function renderHost(page = <DraftPage />) {
+function renderHost(page: ReactNode = <DraftPage />, llmClient?: AssistantDeps["client"]) {
   const tree = () => (
     <ToastProvider>
-      <AgentHost>{page}</AgentHost>
+      <AgentHost llmClient={llmClient}>{page}</AgentHost>
     </ToastProvider>
   );
   const view = render(tree());
@@ -223,6 +230,54 @@ describe("AgentHost confirmations", () => {
     expect(isScreensaverInhibited()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await settle(call);
+    await waitFor(() => expect(isScreensaverInhibited()).toBe(false));
+  });
+});
+
+describe("AgentHost assistant", () => {
+  const gpu = { requestAdapter: async () => ({ features: new Set(["shader-f16"]), limits: { maxBufferSize: 2 ** 30 } }) };
+
+  beforeEach(() => {
+    localStorage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
+    Object.defineProperty(navigator, "gpu", { value: gpu, configurable: true });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    Reflect.deleteProperty(navigator, "gpu");
+  });
+
+  it("runs the assistant's calls through the registry, so the user is asked as for any agent", async () => {
+    const model = scriptedModel([{ route: "test_discard" }, { arguments: {} }, { route: "reply" }, { reply: "Discarded the draft." }]);
+    const client = {
+      load: jest.fn(async (modelId: string) => ({ modelId })),
+      complete: model.complete as unknown as AssistantDeps["client"]["complete"],
+      cached: jest.fn(async (modelIds: string[]) => modelIds),
+      delete: jest.fn(async () => null),
+    };
+    renderHost(
+      <>
+        <AssistantLauncher />
+        <DraftPage />
+      </>,
+      client,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    const input = await screen.findByRole("textbox", { name: "Message the assistant" });
+    fireEvent.change(input, { target: { value: "Throw the draft away" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    const question = await screen.findByRole("dialog", { name: "Discard the draft?" });
+    expect(question).toHaveTextContent("The RetroStack assistant asks");
+    expect(isScreensaverInhibited()).toBe(true);
+    const confirm = screen.getByRole("button", { name: "Discard" });
+    await waitFor(() => expect(confirm).toBeEnabled(), { timeout: ARM_DELAY_MS * 3 });
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText("Discarded the draft.")).toBeInTheDocument();
+    expect(screen.getByTestId("draft")).toHaveTextContent("");
     await waitFor(() => expect(isScreensaverInhibited()).toBe(false));
   });
 });

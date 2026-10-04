@@ -9,6 +9,8 @@
  */
 
 import type { ModelVariant } from "@/core/agent/assistant/lib/models";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { CORE_STORAGE_KEY_ASSISTANT_UNDER_WEBDRIVER } from "@/core/lib/storage/keys";
 
 /** The parts of WebGPU asked about here; TypeScript's DOM library has no WebGPU types yet. */
 export interface GpuLike {
@@ -67,4 +69,14 @@ export function checkStorage(variant: Pick<ModelVariant, "downloadBytes">, headr
   if (headroom === null) return { ok: true };
   const needBytes = Math.ceil(variant.downloadBytes * STORAGE_MARGIN);
   return headroom >= needBytes ? { ok: true } : { ok: false, needBytes, freeBytes: headroom };
+}
+
+/**
+ * Whether to offer the assistant at all: the browser has WebGPU, and it is
+ * not an automated one. Tests and screenshots then never see it, unless a
+ * spec asks for it through `CORE_STORAGE_KEY_ASSISTANT_UNDER_WEBDRIVER`.
+ */
+export function offersAssistant(nav: Pick<Navigator, "webdriver"> & { gpu?: unknown }, storage: IKeyValueStorage): boolean {
+  if (!("gpu" in nav) || !nav.gpu) return false;
+  return !nav.webdriver || storage.getItem(CORE_STORAGE_KEY_ASSISTANT_UNDER_WEBDRIVER) === "true";
 }

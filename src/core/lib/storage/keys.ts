@@ -30,6 +30,9 @@ export const CORE_STORAGE_KEY_ASSISTANT_MODEL = "retrostack-assistant-model";
 /** WebLLM ids of the assistant builds this browser downloaded, so the panel knows without starting the worker */
 export const CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED = "retrostack-assistant-downloaded";
 
+/** "true" offers the assistant in an automated browser, which otherwise never sees it; set by the e2e specs that test it */
+export const CORE_STORAGE_KEY_ASSISTANT_UNDER_WEBDRIVER = "retrostack-assistant-webdriver";
+
 // =============================================================================
 // sessionStorage (page-to-page hand-off within one tab)
 // =============================================================================

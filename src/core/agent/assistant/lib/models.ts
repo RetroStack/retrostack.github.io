@@ -60,9 +60,15 @@ export function findModel(id: string): AssistantModel | undefined {
   return ASSISTANT_MODELS.find((model) => model.id === id);
 }
 
+/** The model a build with this WebLLM id belongs to, if it is one of ours. */
+export function modelOf(modelId: string): AssistantModel | undefined {
+  return ASSISTANT_MODELS.find(({ variants }) => variants.f16.modelId === modelId || variants.f32.modelId === modelId);
+}
+
 /** The build with this WebLLM id, if it is one of ours. */
 export function findVariant(modelId: string): ModelVariant | undefined {
-  return ASSISTANT_MODELS.flatMap((model) => [model.variants.f16, model.variants.f32]).find((variant) => variant.modelId === modelId);
+  const model = modelOf(modelId);
+  return model && (model.variants.f16.modelId === modelId ? model.variants.f16 : model.variants.f32);
 }
 
 /** The build this GPU runs: 16-bit shaders where it has them, which are smaller and faster. */

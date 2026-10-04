@@ -6,9 +6,11 @@
  * - the bridge that mirrors the registry into the browser's WebMCP;
  * - the queue of confirmations agents are waiting on, shown one at a time;
  * - the screensaver hold while a call runs or waits for the user;
- * - the two site tools, which list the pages and open one.
+ * - the two site tools, which list the pages and open one;
+ * - the on-device assistant: its model client, its store and its panel.
  *
- * Pages reach it through `AgentContext`, by calling `useAgentTools`.
+ * Pages reach it through `AgentContext`, by calling `useAgentTools`. The
+ * header's launcher reaches the assistant through `AssistantContext`.
  *
  * @module core/agent/components/AgentHost
  */
@@ -16,13 +18,20 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useStore } from "zustand";
+import { AssistantPanel } from "@/core/agent/assistant/components/AssistantPanel";
+import { AssistantContext } from "@/core/agent/assistant/hooks/assistantContext";
+import { createAssistantStore, type AssistantDeps } from "@/core/agent/assistant/lib/assistantStore";
+import { probeGpu, storageHeadroom } from "@/core/agent/assistant/lib/capabilities";
+import { LlmClient } from "@/core/agent/assistant/lib/llmClient";
 import { AgentConfirmDialog } from "@/core/agent/components/AgentConfirmDialog";
 import { AgentContext, type AgentContextValue } from "@/core/agent/hooks/agentContext";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { AgentRegistry, normalisePath, type AgentConfirmRequest } from "@/core/agent/lib/registry";
+import { AgentRegistry, AgentToolError, normalisePath, waitFor, type AgentConfirmRequest } from "@/core/agent/lib/registry";
 import { servesTools, SITE_TOOLS, sitePages } from "@/core/agent/lib/siteTools";
 import { findModelContext, mirrorToWebMcp } from "@/core/agent/lib/webmcp";
 import { useToast } from "@/core/components/toast/useToast";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
 
 /** How long site_navigate waits for the new page's tools; a timeout returns `ready: false`. */
@@ -63,10 +72,20 @@ function SiteAgentTools({ registry, pathname }: AgentContextValue) {
   return null;
 }
 
-export function AgentHost({ children }: { children: ReactNode }) {
+interface AgentHostProps {
+  children: ReactNode;
+  /** The assistant's model, for tests; by default a client of the model worker. */
+  llmClient?: AssistantDeps["client"];
+}
+
+export function AgentHost({ children, llmClient }: AgentHostProps) {
   const pathname = usePathname() ?? "/";
   const { success } = useToast();
   const [pending, setPending] = useState<PendingConfirmation[]>([]);
+  const path = useRef(pathname);
+  useLayoutEffect(() => {
+    path.current = pathname;
+  });
   const [registry] = useState(() => {
     let nextId = 0;
     return new AgentRegistry({
@@ -86,6 +105,34 @@ export function AgentHost({ children }: { children: ReactNode }) {
     });
   });
 
+  // Constructing the client starts nothing: its worker starts on the first command.
+  const [client] = useState(() => llmClient ?? new LlmClient());
+  useEffect(() => () => (client instanceof LlmClient ? client.dispose() : undefined), [client]);
+
+  const [assistant] = useState(() =>
+    createAssistantStore({
+      client,
+      storage: createLocalStorageWrapper(),
+      probeGpu: () => probeGpu(),
+      storageHeadroom: () => storageHeadroom(),
+      page: {
+        tools: () => registry.list(),
+        call: (name, input, signal) => registry.call(name, input, { caller: "assistant", signal }),
+        route: () => normalisePath(path.current),
+        // After a call that leaves the page: the next page open, and its tools registered.
+        whenReady: async (route, signal) => {
+          try {
+            await waitFor(() => normalisePath(path.current) === normalisePath(route), signal, { timeoutMs: ROUTE_TIMEOUT_MS });
+          } catch (error) {
+            if (error instanceof AgentToolError && error.code === "timeout") return false;
+            throw error;
+          }
+          return servesTools(route) ? registry.whenReady(route, { timeoutMs: SURFACE_TIMEOUT_MS, signal }) : true;
+        },
+      },
+    }),
+  );
+
   useEffect(() => {
     const modelContext = findModelContext();
     if (!modelContext) return;
@@ -97,7 +144,8 @@ export function AgentHost({ children }: { children: ReactNode }) {
     () => registry.isBusy(),
     () => false,
   );
-  useScreensaverInhibit("agent", busy || pending.length > 0);
+  const assistantWorking = useStore(assistant, (state) => state.step !== null || state.status.kind === "loading");
+  useScreensaverInhibit("agent", busy || pending.length > 0 || assistantWorking);
 
   const answer = (entry: PendingConfirmation, confirmed: boolean) => {
     setPending((queue) => queue.filter((item) => item !== entry));
@@ -109,9 +157,12 @@ export function AgentHost({ children }: { children: ReactNode }) {
   const current = pending[0];
   return (
     <AgentContext.Provider value={value}>
-      {children}
-      <SiteAgentTools registry={registry} pathname={pathname} />
-      {current && <AgentConfirmDialog key={current.id} request={current.request} onAnswer={(confirmed) => answer(current, confirmed)} />}
+      <AssistantContext.Provider value={assistant}>
+        {children}
+        <SiteAgentTools registry={registry} pathname={pathname} />
+        <AssistantPanel />
+        {current && <AgentConfirmDialog key={current.id} request={current.request} onAnswer={(confirmed) => answer(current, confirmed)} />}
+      </AssistantContext.Provider>
     </AgentContext.Provider>
   );
 }
