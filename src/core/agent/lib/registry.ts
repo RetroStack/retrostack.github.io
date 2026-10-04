@@ -221,7 +221,7 @@ type Listener = () => void;
 export class AgentRegistry {
   private readonly tools = new Map<string, AgentToolHandler<unknown>>();
   private readonly running = new Map<AbortController, AgentToolHandler<unknown>>();
-  private readonly ready = new Map<string, number>();
+  private readonly surfaces = new Map<string, { ready: number; loading: number }>();
   private readonly listeners = new Set<Listener>();
   private readonly options: Required<AgentRegistryOptions>;
   private tail: Promise<unknown> = Promise.resolve();
@@ -362,27 +362,32 @@ export class AgentRegistry {
   }
 
   /**
-   * Mark `path`'s tools as registered and its page settled. A page marks
-   * itself once whatever it loads on arrival has loaded, so an agent that just
-   * navigated there sees the full set of tools rather than the first few.
+   * Report one group of `path`'s tools as settled (`ready`) or still loading.
+   * A page reports ready once whatever it loads on arrival has loaded, so an
+   * agent that just navigated there sees the full set of tools rather than
+   * the first few. The path is ready while at least one group is and none is
+   * still loading. Returns the report's withdrawal.
    */
-  markReady(path: string): () => void {
+  markSurface(path: string, ready: boolean): () => void {
     const key = normalisePath(path);
-    this.ready.set(key, (this.ready.get(key) ?? 0) + 1);
+    const field = ready ? "ready" : "loading";
+    const surface = this.surfaces.get(key) ?? { ready: 0, loading: 0 };
+    surface[field]++;
+    this.surfaces.set(key, surface);
     this.emit();
     let marked = true;
     return () => {
       if (!marked) return;
       marked = false;
-      const count = (this.ready.get(key) ?? 1) - 1;
-      if (count > 0) this.ready.set(key, count);
-      else this.ready.delete(key);
+      surface[field]--;
+      if (surface.ready === 0 && surface.loading === 0) this.surfaces.delete(key);
       this.emit();
     };
   }
 
   isReady(path: string): boolean {
-    return this.ready.has(normalisePath(path));
+    const surface = this.surfaces.get(normalisePath(path));
+    return surface !== undefined && surface.ready > 0 && surface.loading === 0;
   }
 
   /** Resolves true once `path` is ready, false if it is not within the timeout. */

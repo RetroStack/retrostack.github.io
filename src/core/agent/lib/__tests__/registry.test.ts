@@ -390,20 +390,36 @@ describe("AgentRegistry registration", () => {
 });
 
 describe("AgentRegistry surfaces", () => {
-  it("is ready for a path once a page marks it, whatever the trailing slash or query", () => {
+  it("is ready for a path once a page reports it, whatever the trailing slash or query", () => {
     const registry = new AgentRegistry({ confirm: async () => true });
-    const unmark = registry.markReady("/tools/gal/");
+    const withdraw = registry.markSurface("/tools/gal/", true);
     expect(registry.isReady("/tools/gal")).toBe(true);
     expect(registry.isReady("/tools/gal/?file=1")).toBe(true);
-    unmark();
-    unmark();
+    withdraw();
+    withdraw();
     expect(registry.isReady("/tools/gal")).toBe(false);
   });
 
-  it("stays ready while any of a page's marks remain", () => {
+  it("is not ready while any group of the page's tools is still loading", () => {
     const registry = new AgentRegistry({ confirm: async () => true });
-    const first = registry.markReady("/tools/ide");
-    const second = registry.markReady("/tools/ide");
+    registry.markSurface("/tools/chiptune-studio/edit", true);
+    const loading = registry.markSurface("/tools/chiptune-studio/edit", false);
+    expect(registry.isReady("/tools/chiptune-studio/edit")).toBe(false);
+    loading();
+    registry.markSurface("/tools/chiptune-studio/edit", true);
+    expect(registry.isReady("/tools/chiptune-studio/edit")).toBe(true);
+  });
+
+  it("is not ready when the only report is loading", () => {
+    const registry = new AgentRegistry({ confirm: async () => true });
+    registry.markSurface("/tools/ide", false);
+    expect(registry.isReady("/tools/ide")).toBe(false);
+  });
+
+  it("stays ready while any of a page's ready reports remain", () => {
+    const registry = new AgentRegistry({ confirm: async () => true });
+    const first = registry.markSurface("/tools/ide", true);
+    const second = registry.markSurface("/tools/ide", true);
     first();
     expect(registry.isReady("/tools/ide")).toBe(true);
     second();
@@ -413,7 +429,7 @@ describe("AgentRegistry surfaces", () => {
   it("waits for a page to become ready, or gives up", async () => {
     const registry = new AgentRegistry({ confirm: async () => true });
     const waiting = registry.whenReady("/tools/logic", { timeoutMs: 1_000 });
-    setTimeout(() => registry.markReady("/tools/logic/"), 10);
+    setTimeout(() => registry.markSurface("/tools/logic/", true), 10);
     await expect(waiting).resolves.toBe(true);
     await expect(registry.whenReady("/tools/disk", { timeoutMs: 20 })).resolves.toBe(false);
   });
