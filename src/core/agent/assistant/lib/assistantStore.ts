@@ -126,7 +126,12 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
           break;
         }
         case "capped":
-          add({ id: nextId++, kind: "notice", tone: "info", text: "Stopped after ten tool calls." });
+          add({
+            id: nextId++,
+            kind: "notice",
+            tone: "info",
+            text: event.reason === "calls" ? "Stopped after ten tool calls." : "Stopped calling tools: their results fill the model's memory.",
+          });
           break;
         case "delta":
           if (last?.kind === "reply" && !last.done) update(last.id, (item) => ({ ...item, text: (item as { text: string }).text + event.text }) as ChatItem);

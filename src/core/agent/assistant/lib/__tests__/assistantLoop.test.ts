@@ -1,6 +1,6 @@
 import { MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent } from "@/core/agent/assistant/lib/assistantLoop";
-import { argumentsQuestion, replyQuestion, type TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
-import type { Completion } from "@/core/agent/assistant/lib/protocol";
+import { argumentsQuestion, CONTEXT_TOKENS, estimateTokens, replyQuestion, type TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
+import type { Completion, CompletionRequest } from "@/core/agent/assistant/lib/protocol";
 import { scriptedModel, type ScriptEntry } from "@/core/agent/assistant/testing/scriptedModel";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { s } from "@/core/agent/lib/schema";
@@ -35,6 +35,13 @@ const getSong = defineAgentTool({
   inputSchema: s.object({}),
   effect: "read",
 });
+const duplicateSong = defineAgentTool({
+  name: "chiptune_duplicate_song",
+  title: "Duplicate a song",
+  description: "Copy a song in the library.",
+  inputSchema: s.object({ id: s.string({ minLength: 1 }) }, { required: ["id"] }),
+  effect: "edit",
+});
 
 const LIBRARY = "/tools/chiptune-studio";
 const EDITOR = "/tools/chiptune-studio/edit";
@@ -45,7 +52,7 @@ interface Setup {
   pages?: Record<string, AgentToolSpec[]>;
 }
 
-function setup({ script, results = {}, pages = { [LIBRARY]: [listSongs, openSong, deleteSong], [EDITOR]: [getSong] } }: Setup) {
+function setup({ script, results = {}, pages = { [LIBRARY]: [listSongs, openSong, deleteSong, duplicateSong], [EDITOR]: [getSong] } }: Setup) {
   const model = scriptedModel(script);
   let route = LIBRARY;
   const calls: { name: string; input: unknown }[] = [];
@@ -104,6 +111,7 @@ describe("runTurn", () => {
         choice: '{"action":"chiptune_list_songs"}',
         question: argumentsQuestion(listSongs),
         answer: "{}",
+        shown: expect.stringContaining('<data>\n{"songs":[{"id":"s1","name":"Duet"}]}\n</data>'),
       },
       {
         kind: "reply",
@@ -152,7 +160,7 @@ describe("runTurn", () => {
     expect(transcript.at(-1)).toMatchObject({ kind: "reply", text: "I left Duet alone, as you asked." });
   });
 
-  it("stops calling when the same call comes back the same twice running", async () => {
+  it("stops calling when a read returns what it returned before", async () => {
     const { turn, calls } = setup({
       script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "chiptune_list_songs" }, { arguments: {} }, { route: "reply" }, { reply: "Duet." }],
       results: { chiptune_list_songs: () => ({ ok: true, result: { songs: [] } }) },
@@ -174,8 +182,76 @@ describe("runTurn", () => {
     const outcome = await turn("Keep listing");
 
     expect(calls).toHaveLength(MAX_CALLS);
-    expect(events).toContainEqual({ type: "capped" });
+    expect(events).toContainEqual({ type: "capped", reason: "calls" });
     expect(outcome.transcript.at(-1)).toMatchObject({ kind: "reply", text: "That took a while." });
+  });
+
+  it("does not make a change twice in one turn, and tells the model it was not made again", async () => {
+    const { turn, calls, model } = setup({
+      script: [
+        { route: "chiptune_duplicate_song" },
+        { arguments: { id: "s1" } },
+        { route: "chiptune_duplicate_song" },
+        { arguments: { id: "s1" } },
+        { route: "reply" },
+        { reply: "I copied Duet." },
+      ],
+    });
+
+    const { transcript } = await turn("Copy Duet");
+
+    expect(calls).toEqual([{ name: "chiptune_duplicate_song", input: { id: "s1" } }]);
+    expect(transcript[2]).toMatchObject({ kind: "call", result: { ok: false, error: { code: "conflict", message: expect.stringContaining("not made again") } } });
+    expect(model.requests.at(-2)?.request.schema).toMatchObject({ properties: { action: { enum: ["reply"] } } });
+  });
+
+  it("reads again when a change came in between, since the read can tell it something new", async () => {
+    let songs = 1;
+    const { turn, calls } = setup({
+      script: [
+        { route: "chiptune_list_songs" },
+        { arguments: {} },
+        { route: "chiptune_duplicate_song" },
+        { arguments: { id: "s1" } },
+        { route: "chiptune_list_songs" },
+        { arguments: {} },
+        { route: "reply" },
+        { reply: "Two songs now." },
+      ],
+      results: {
+        chiptune_list_songs: () => ({ ok: true, result: { songs } }),
+        chiptune_duplicate_song: () => ({ ok: true, result: { songs: ++songs } }),
+      },
+    });
+
+    await turn("Copy Duet and count my songs");
+
+    expect(calls.map((call) => call.name)).toEqual(["chiptune_list_songs", "chiptune_duplicate_song", "chiptune_list_songs"]);
+  });
+
+  it("stops calling before the results overflow the model's context, and says so", async () => {
+    let n = 0;
+    const { turn, calls, events, env } = setup({
+      script: [],
+      results: { chiptune_list_songs: () => ({ ok: true, result: Array.from({ length: 1500 }, (_, index) => `word${index}`).join(" ") + n++ }) },
+    });
+    // A model that lists for ever, when it may.
+    const requests: CompletionRequest[] = [];
+    env.complete = async (request, { step }) => {
+      requests.push(request);
+      const only = (request.schema as { properties?: { action?: { enum?: string[] } } } | undefined)?.properties?.action?.enum;
+      const text = step === "reply" ? "That is a lot of songs." : step === "arguments" ? "{}" : JSON.stringify({ action: only?.length === 1 ? "reply" : "chiptune_list_songs" });
+      return { text, raw: text, finish: "stop", promptTokens: 0, completionTokens: 0 };
+    };
+
+    await turn("List everything");
+
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.length).toBeLessThan(MAX_CALLS);
+    expect(events).toContainEqual({ type: "capped", reason: "room" });
+    for (const request of requests) {
+      expect(request.messages.reduce((sum, message) => sum + estimateTokens(message.content) + 4, 0) + request.maxTokens).toBeLessThanOrEqual(CONTEXT_TOKENS);
+    }
   });
 
   it("does not call a tool whose arguments did not parse, and tells the model why", async () => {

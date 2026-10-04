@@ -6,7 +6,10 @@
  * the same way. The loop adds what only a loop needs:
  * - after a call that leaves the page, it waits for the next page's tools;
  * - a call the user declined ends the calls, so the model explains rather
- *   than tries again; so does the same call twice running, and the tenth;
+ *   than tries again;
+ * - so does a loop: a change the turn already made is not made again, and
+ *   a read that returns what it returned before ends the calls too;
+ * - so do the tenth call, and a turn whose results have filled the context;
  * - Stop aborts the generation or the call in flight, and the calls already
  *   made stay in the transcript, since they changed things.
  *
@@ -21,7 +24,10 @@ import {
   REPLY,
   replyQuestion,
   replyRequest,
+  roomLeft,
   routerRequest,
+  showResult,
+  type PendingCall,
   type TranscriptEntry,
 } from "@/core/agent/assistant/lib/prompt";
 import type { Completion, CompletionRequest } from "@/core/agent/assistant/lib/protocol";
@@ -47,8 +53,8 @@ export type TurnEvent =
   | { type: "thinking"; step: TurnStep }
   | { type: "call"; tool: string; title: string; input: unknown }
   | { type: "result"; tool: string; result: AgentResult }
-  /** The calls ran out; the reply comes next. */
-  | { type: "capped" }
+  /** The calls ran out, or the room for their results did; the reply comes next. */
+  | { type: "capped"; reason: "calls" | "room" }
   | { type: "delta"; text: string };
 
 export interface TurnOutcome {
@@ -66,7 +72,7 @@ interface CallsDone {
   route: string;
   tools: readonly AgentToolSpec[];
   choice: string;
-  capped: boolean;
+  capped?: "calls" | "room";
 }
 
 export async function runTurn(
@@ -86,7 +92,7 @@ export async function runTurn(
 
   try {
     const { route, tools, choice, capped } = await callTools(env, entries, signal, ask, onEvent);
-    if (capped) onEvent({ type: "capped" });
+    if (capped) onEvent({ type: "capped", reason: capped });
     const question = replyQuestion(text);
     const reply = await ask("reply", replyRequest(tools, route, entries, choice, question));
     entries.push({ kind: "reply", text: reply.text.trim(), choice, question, raw: reply.raw });
@@ -105,6 +111,8 @@ async function callTools(
   ask: (step: TurnStep, request: CompletionRequest) => Promise<Completion>,
   onEvent: (event: TurnEvent) => void,
 ): Promise<CallsDone> {
+  const turn = entries.length - 1;
+  const made = () => entries.slice(turn).filter((entry): entry is Extract<TranscriptEntry, { kind: "call" }> => entry.kind === "call");
   for (let calls = 1; ; calls++) {
     // Each step of one call sees the same page and tools, so the conversation only grows.
     const route = env.route();
@@ -112,26 +120,37 @@ async function callTools(
     const choice = await ask("route", routerRequest(tools, route, entries));
     const action = parseRoute(choice.text, tools);
     const tool = tools.find((spec) => spec.name === action);
-    if (action === REPLY || !tool) return { route, tools, choice: choice.raw, capped: false };
+    if (action === REPLY || !tool) return { route, tools, choice: choice.raw };
 
     const answer = await ask("arguments", argumentsRequest(tools, route, entries, choice.raw, tool));
     const input = parseArguments(answer.text);
+    // A change already made this turn is a loop, and making it again would do it twice.
+    const repeated = tool.effect !== "read" && made().some((earlier) => earlier.tool === tool.name && same(earlier.input, input));
     onEvent({ type: "call", tool: tool.name, title: tool.title, input });
     const result: AgentResult =
       input === null
         ? { ok: false, error: { code: "invalid-input", message: answer.finish === "length" ? "The arguments ran too long to finish." : "The arguments were not a JSON object." } }
-        : await env.call(tool.name, input, signal);
+        : repeated
+          ? { ok: false, error: { code: "conflict", message: "This turn already made this call, so it was not made again." } }
+          : await env.call(tool.name, input, signal);
     onEvent({ type: "result", tool: tool.name, result });
 
-    const previous = entries.at(-1);
-    entries.push({ kind: "call", tool: tool.name, input, result, choice: choice.raw, question: argumentsQuestion(tool), answer: answer.raw });
+    const reread = tool.effect === "read" && made().some((earlier) => earlier.tool === tool.name && same(earlier.input, input) && same(earlier.result, result));
+    const call: PendingCall = { tool: tool.name, input, result, choice: choice.raw, question: argumentsQuestion(tool), answer: answer.raw };
+    entries.push({ kind: "call", ...call, shown: showResult(tools, route, entries, call) });
     if (signal.aborted) throw new Stopped();
     // The loop ends the calls by asking the route step anyway, limited to a reply: an answer the model
     // never gave would break the conversation WebLLM holds, and it would read the whole of it again.
-    const end = async (capped: boolean): Promise<CallsDone> => ({ route, tools, capped, choice: (await ask("route", routerRequest(tools, route, entries, [REPLY]))).raw });
-    if (!result.ok && result.error.code === "declined") return end(false);
-    if (previous?.kind === "call" && previous.tool === tool.name && same(previous.input, input) && same(previous.result, result)) return end(false);
-    if (calls === MAX_CALLS) return end(true);
+    const end = async (capped?: "calls" | "room"): Promise<CallsDone> => ({
+      route,
+      tools,
+      capped,
+      choice: (await ask("route", routerRequest(tools, route, entries, [REPLY]))).raw,
+    });
+    if (!result.ok && result.error.code === "declined") return end();
+    if (repeated || reread) return end();
+    if (calls === MAX_CALLS) return end("calls");
+    if (roomLeft(tools, route, entries) < 0) return end("room");
 
     const target = navigatingTo(result);
     if (target) await env.whenReady(target, signal);
