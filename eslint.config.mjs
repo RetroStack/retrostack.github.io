@@ -59,13 +59,16 @@ const toolPatterns = (tool) => {
  * `no-restricted-imports` needs restating — `no-restricted-syntax` and
  * `retrostack/no-parent-imports` are different rules and still apply.
  *
- * @param tool - Tool id, used to restate the cross-tool import ban.
+ * @param tool - Tool id, used to restate the cross-tool import ban. Omitted
+ *   for a worker in src/core/, which restates core's ban on src/tools/.
  * @param files - Globs for the tree that ships in the worker.
  * @param mainThreadGroups - Import groups that only exist on the main thread.
  * @param message - What to tell someone who imports React into it.
  */
 const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
-  const patterns = toolPatterns(tool);
+  const layer = tool
+    ? { group: toolPatterns(tool).group, message: toolMsg(tool) }
+    : { group: ["@/tools/*", "@/tools/**"], message: CORE_MSG };
   return {
     files,
     rules: {
@@ -76,10 +79,7 @@ const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
             { name: "react", message },
             { name: "react-dom", message },
           ],
-          patterns: [
-            { group: patterns.group, message: toolMsg(tool) },
-            { group: mainThreadGroups, message },
-          ],
+          patterns: [layer, { group: mainThreadGroups, message }],
         },
       ],
       "no-restricted-globals": [
@@ -103,6 +103,10 @@ const CHIPTUNE_AUDIO_MSG =
 const SCHEMATICS_WORKER_MSG =
   "src/tools/schematics/lib/kicad, lib/annotations, lib/scope and worker/ run in the import worker and in the " +
   "Node importer (scripts/schematics) — keep them React- and DOM-free.";
+
+const ASSISTANT_WORKER_MSG =
+  "src/core/agent/assistant/worker/ and the modules it loads (lib/models, lib/pinnedModels, lib/protocol) run in the " +
+  "assistant's model worker — keep them React- and DOM-free.";
 
 const NON_TOOL_MSG =
   "Page code outside src/tools/ must not import from src/tools/. " +
@@ -163,6 +167,28 @@ const retrostack = {
           },
           // const { modelContext } = document
           "ObjectPattern > Property": (n) => !n.computed && named(n.key) && context.report({ node: n.key, message }),
+        };
+      },
+    },
+    "webllm-in-worker": {
+      meta: {
+        type: "problem",
+        docs: { description: "Import WebLLM only in the assistant's model worker" },
+        schema: [],
+      },
+      create(context) {
+        const message =
+          "WebLLM is several megabytes and runs the model on the GPU: only src/core/agent/assistant/worker/llm.worker.ts " +
+          "imports it. The page talks to it through LlmClient.";
+        const report = (node, value) =>
+          typeof value === "string" &&
+          (value === "@mlc-ai/web-llm" || value.startsWith("@mlc-ai/web-llm/")) &&
+          context.report({ node, message });
+        return {
+          ImportDeclaration: (n) => report(n.source, n.source.value),
+          ExportNamedDeclaration: (n) => n.source && report(n.source, n.source.value),
+          ExportAllDeclaration: (n) => report(n.source, n.source.value),
+          ImportExpression: (n) => n.source.type === "Literal" && report(n.source, n.source.value),
         };
       },
     },
@@ -254,6 +280,24 @@ const layering = [
     }),
     // Suites may reach for the viewer to check what an import produces.
     ignores: ["src/tools/schematics/**/__tests__/**"],
+  },
+  workerGuard({
+    files: [
+      "src/core/agent/assistant/worker/**/*.ts",
+      "src/core/agent/assistant/lib/models.ts",
+      "src/core/agent/assistant/lib/pinnedModels.ts",
+      "src/core/agent/assistant/lib/protocol.ts",
+    ],
+    mainThreadGroups: ["@/core/components/**", "@/core/hooks/**", "@/core/agent/components/**", "@/core/agent/hooks/**", "@/app/**"],
+    message: ASSISTANT_WORKER_MSG,
+  }),
+  {
+    // WebLLM stays out of every page chunk: the worker is the one module that
+    // loads it, so the main thread never pays for it before it is used.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/core/agent/assistant/worker/llm.worker.ts"],
+    plugins: { retrostack },
+    rules: { "retrostack/webllm-in-worker": "error" },
   },
   {
     // Cross-directory imports go through `@/`; same-directory `./name` is fine.

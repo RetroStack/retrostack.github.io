@@ -1,0 +1,231 @@
+/**
+ * What the model worker does, without the worker.
+ *
+ * `llm.worker.ts` binds this to the worker's port and to WebLLM's engine;
+ * tests drive it with a fake. It keeps the engine to one command at a time,
+ * so a completion that arrives while a model loads waits for it. It refuses
+ * any model that is not one of ours before anything is fetched.
+ *
+ * @module core/agent/assistant/worker/llmSession
+ */
+
+import type {
+  ChatMessage,
+  Completion,
+  CompletionRequest,
+  LlmCommand,
+  LlmErrorCode,
+  LlmErrorInfo,
+  LlmEvent,
+  LlmResults,
+} from "@/core/agent/assistant/lib/protocol";
+
+/** The OpenAI-style request WebLLM takes, as far as the session uses it. */
+export interface EngineRequest {
+  messages: ChatMessage[];
+  max_tokens: number;
+  temperature: number;
+  stream: boolean;
+  stream_options?: { include_usage: boolean };
+  response_format?: { type: "json_object"; schema: string };
+  extra_body: { enable_thinking: boolean };
+}
+
+interface Usage {
+  prompt_tokens: number;
+  completion_tokens: number;
+}
+
+export interface EngineReply {
+  choices: { message: { content: string | null }; finish_reason: string | null }[];
+  usage?: Usage;
+}
+
+export interface EngineChunk {
+  choices: { delta: { content?: string | null }; finish_reason: string | null }[];
+  usage?: Usage;
+}
+
+/** WebLLM's `MLCEngine`, as far as the session uses it. */
+export interface Engine {
+  setInitProgressCallback(callback: (report: { progress: number; text: string }) => void): void;
+  reload(modelId: string): Promise<void>;
+  unload(): Promise<void>;
+  interruptGenerate(): void | Promise<void>;
+  chat: { completions: { create(request: EngineRequest): Promise<EngineReply | AsyncIterable<EngineChunk>> } };
+}
+
+/** The downloaded files, by model. */
+export interface ModelCache {
+  has(modelId: string): Promise<boolean>;
+  remove(modelId: string): Promise<void>;
+}
+
+export interface LlmSessionOptions {
+  engine: Engine;
+  cache: ModelCache;
+  /** Whether a model id is one of the assistant's. */
+  allows(modelId: string): boolean;
+  post(event: LlmEvent): void;
+}
+
+type QueuedCommand = Exclude<LlmCommand, { type: "abort" }>;
+
+class SessionError extends Error {
+  constructor(
+    readonly code: LlmErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const unknownModel = (modelId: string) => new SessionError("unknown-model", `${modelId} is not one of the assistant's models.`);
+
+export class LlmSession {
+  private queue: Promise<void> = Promise.resolve();
+  private readonly queued = new Set<number>();
+  private readonly cancelled = new Set<number>();
+  private running: QueuedCommand | null = null;
+  private loaded: string | null = null;
+
+  constructor(private readonly options: LlmSessionOptions) {}
+
+  /** Take a command. The promise settles once it has been answered, for tests. */
+  handle(command: LlmCommand): Promise<void> {
+    if (command.type === "abort") {
+      this.abort(command.id);
+      return Promise.resolve();
+    }
+    this.queued.add(command.id);
+    this.queue = this.queue.then(() => this.run(command));
+    return this.queue;
+  }
+
+  private abort(id: number): void {
+    if (this.queued.has(id)) {
+      this.cancelled.add(id);
+    } else if (this.running?.id === id) {
+      this.cancelled.add(id);
+      // A completion stops at the next token and answers with what it has;
+      // a load is torn down, which makes it fail.
+      if (this.running.type === "complete") void this.options.engine.interruptGenerate();
+      if (this.running.type === "load") void this.options.engine.unload();
+    }
+  }
+
+  private async run(command: QueuedCommand): Promise<void> {
+    const { post } = this.options;
+    this.queued.delete(command.id);
+    if (this.cancelled.delete(command.id)) {
+      post({ type: "error", id: command.id, error: { code: "aborted", message: "Stopped before it started." } });
+      return;
+    }
+    this.running = command;
+    try {
+      post({ type: "done", id: command.id, result: await this.execute(command) });
+    } catch (error) {
+      const aborted = this.cancelled.has(command.id);
+      post({ type: "error", id: command.id, error: aborted ? { code: "aborted", message: "Stopped." } : describeError(error) });
+    } finally {
+      this.cancelled.delete(command.id);
+      this.running = null;
+    }
+  }
+
+  private async execute(command: QueuedCommand): Promise<LlmResults[keyof LlmResults]> {
+    const { engine, cache, allows, post } = this.options;
+    switch (command.type) {
+      case "load": {
+        if (!allows(command.modelId)) throw unknownModel(command.modelId);
+        engine.setInitProgressCallback(({ progress, text }) => post({ type: "progress", id: command.id, progress, text }));
+        this.loaded = null;
+        await engine.reload(command.modelId);
+        this.loaded = command.modelId;
+        return { modelId: command.modelId };
+      }
+      case "complete":
+        if (!this.loaded) throw new SessionError("not-loaded", "No model is loaded.");
+        return this.complete(command.id, command.request);
+      case "unload":
+        await engine.unload();
+        this.loaded = null;
+        return null;
+      case "cached": {
+        const ours = command.modelIds.filter((modelId) => allows(modelId));
+        const present = await Promise.all(ours.map((modelId) => cache.has(modelId)));
+        return { modelIds: ours.filter((_, index) => present[index]) };
+      }
+      case "delete":
+        if (!allows(command.modelId)) throw unknownModel(command.modelId);
+        if (this.loaded === command.modelId) {
+          await engine.unload();
+          this.loaded = null;
+        }
+        await cache.remove(command.modelId);
+        return null;
+    }
+  }
+
+  private async complete(id: number, request: CompletionRequest): Promise<Completion> {
+    const stream = request.stream ?? false;
+    const reply = await this.options.engine.chat.completions.create({
+      messages: request.messages,
+      max_tokens: request.maxTokens,
+      temperature: request.temperature ?? 0,
+      stream,
+      ...(stream ? { stream_options: { include_usage: true } } : {}),
+      ...(request.schema ? { response_format: { type: "json_object", schema: JSON.stringify(request.schema) } } : {}),
+      // Qwen3 reasons aloud before it answers unless told not to, and the
+      // prompts leave room for answers only.
+      extra_body: { enable_thinking: false },
+    });
+
+    if (!(Symbol.asyncIterator in reply)) {
+      const [choice] = reply.choices;
+      return completion(choice?.message.content ?? "", choice?.finish_reason, reply.usage);
+    }
+    let text = "";
+    let finish: string | null = null;
+    let usage: Usage | undefined;
+    for await (const chunk of reply) {
+      const [choice] = chunk.choices;
+      const delta = choice?.delta.content;
+      if (delta) {
+        text += delta;
+        this.options.post({ type: "delta", id, text: delta });
+      }
+      finish = choice?.finish_reason ?? finish;
+      usage = chunk.usage ?? usage;
+    }
+    return completion(text, finish, usage);
+  }
+}
+
+function completion(text: string, reason: string | null | undefined, usage: Usage | undefined): Completion {
+  return {
+    text,
+    finish: reason === "length" ? "length" : reason === "abort" ? "abort" : "stop",
+    promptTokens: usage?.prompt_tokens ?? 0,
+    completionTokens: usage?.completion_tokens ?? 0,
+  };
+}
+
+const CODES_BY_NAME: Record<string, LlmErrorCode> = {
+  WebGPUNotAvailableError: "no-webgpu",
+  WebGPUNotFoundError: "no-webgpu",
+  ShaderF16SupportError: "gpu-feature",
+  FeatureSupportError: "gpu-feature",
+  IntegrityError: "integrity",
+  DeviceLostError: "device-lost",
+  QuotaExceededError: "quota",
+  AbortError: "aborted",
+};
+
+/** What went wrong, in the protocol's terms. WebLLM names its errors; a failed download is a TypeError from the cache. */
+export function describeError(error: unknown): LlmErrorInfo {
+  if (error instanceof SessionError) return { code: error.code, message: error.message };
+  const { name = "", message = String(error) } = typeof error === "object" && error !== null ? (error as { name?: string; message?: string }) : {};
+  const download = (name === "TypeError" && /fetch|network|request failed|load failed/i.test(message)) || message.startsWith("Cannot fetch");
+  return { code: CODES_BY_NAME[name] ?? (download ? "network" : "failed"), message };
+}
