@@ -126,6 +126,40 @@ const EXPORT_ALL_FEATURES: AgentCoverageMap<ExportAllFeature, ToolName> = {
   "empty-results-clear": { tool: "charrom_list_sets", op: "clearFilters" },
 };
 
+/** What every importer page has: its metadata step, its preview, and its two save buttons. */
+type ImporterCommon = "metadata-step" | "preview" | "save-to-library" | "save-and-edit" | "back-to-hub";
+
+const importerCommon = (tool: ToolName): AgentCoverageMap<ImporterCommon, ToolName> => ({
+  "metadata-step": { tool, op: "name and details" },
+  preview: { tool, op: "preview" },
+  "save-to-library": { tool, op: "open: false" },
+  "save-and-edit": { tool },
+  "back-to-hub": { tool: "charrom_go_to", op: "import" },
+});
+
+const encoding = (tool: ToolName) => ({
+  dimensions: { tool, op: "width, height" },
+  "dimension-presets": { tool, op: "width, height" },
+  padding: { tool, op: "padding" },
+  "bit-direction": { tool, op: "bitDirection" },
+  "byte-order": { tool, op: "byteOrder" },
+});
+
+const BINARY_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "example" | "binary-editor-handoff" | "dimensions" | "dimension-presets" | "padding" | "bit-direction" | "byte-order", ToolName> = {
+  ...importerCommon("charrom_import_binary"),
+  ...encoding("charrom_import_binary"),
+  upload: { tool: "charrom_import_binary", op: "file" },
+  example: { tool: "charrom_import_binary", op: "example" },
+  "binary-editor-handoff": { tool: "charrom_import_binary", op: "file left out" },
+};
+
+const TEXT_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "paste" | "parse-status" | "dimensions" | "dimension-presets" | "padding" | "bit-direction" | "byte-order", ToolName> = {
+  ...importerCommon("charrom_import_text"),
+  ...encoding("charrom_import_text"),
+  paste: { tool: "charrom_import_text", op: "text" },
+  "parse-status": { tool: "charrom_import_text", op: "detectedFormat, invalidValues" },
+};
+
 export const AGENT_COVERAGE = {
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
@@ -133,4 +167,6 @@ export const AGENT_COVERAGE = {
   importHubFeatures: IMPORT_HUB_FEATURES,
   sharedFeatures: SHARED_FEATURES,
   exportAllFeatures: EXPORT_ALL_FEATURES,
+  binaryImportFeatures: BINARY_IMPORT_FEATURES,
+  textImportFeatures: TEXT_IMPORT_FEATURES,
 };

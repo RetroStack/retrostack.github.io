@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { CharacterSetConfig, Character, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
+import { CharacterSetConfig, Character, CharacterSet, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
 
 export type WizardStep = 1 | 2 | 3;
 
@@ -69,6 +69,8 @@ export interface UseImportWizardStateResult {
    * @param openEditor - Whether to open the editor after saving
    */
   handleSave: (characters: Character[], config: CharacterSetConfig, openEditor?: boolean) => Promise<void>;
+  /** The library's save, for an import that does not go through the wizard's steps. */
+  save: (characterSet: CharacterSet) => Promise<string>;
 
   // URLs
   importHubUrl: string;
@@ -224,6 +226,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
     saveError,
     setSaveError,
     handleSave,
+    save,
 
     // URLs
     importHubUrl,

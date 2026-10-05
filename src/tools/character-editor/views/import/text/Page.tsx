@@ -10,6 +10,10 @@ import { PaddingDirectionSelector } from "@/tools/character-editor/components/se
 import { BitDirectionSelector } from "@/tools/character-editor/components/selectors/BitDirectionSelector";
 import { ByteOrderSelector } from "@/tools/character-editor/components/selectors/ByteOrderSelector";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { importText } from "@/tools/character-editor/lib/agent/imports";
+import { IMPORT_TEXT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import {
   TextImportOptions,
@@ -43,9 +47,16 @@ export function Page() {
     handleSave,
     importHubUrl,
     isMetadataValid,
+    save,
+    router,
   } = useImportWizardState({
     origin: "text",
     initialName: "Imported Character Set",
+  });
+
+  useAgentTools(IMPORT_TEXT_SPECS, {
+    charrom_import_text: (input) => importText(input, { save, push: router.push }),
+    charrom_go_to: charromGoToBinding(router.push),
   });
 
   const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();

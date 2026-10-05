@@ -28,6 +28,10 @@ import {
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile } from "@/tools/character-editor/lib/import/importFiles";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { importBinary, type HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
+import { IMPORT_BINARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { calculateCharacterCount, formatFileSize } from "@/tools/character-editor/lib/utils";
 import {
   getCharacterEditorNavData,
@@ -58,6 +62,14 @@ export function Page() {
     offset: number;
     endOffset: number;
   } | null>(null);
+
+  // What the Binary ROM Editor sent, kept for the agent's import call
+  const [handedOff, setHandedOff] = useState<HandedOffBytes | null>(null);
+
+  useAgentTools(IMPORT_BINARY_SPECS, {
+    charrom_import_binary: (input) => importBinary(input, { save, push: router.push, handedOff }),
+    charrom_go_to: charromGoToBinding(router.push),
+  });
 
   // Current step
   const [step, setStep] = useState<WizardStep>(1);
@@ -101,6 +113,7 @@ export function Page() {
 
           setFile(virtualFile);
           setFileData(arrayBuffer);
+          setHandedOff({ bytes: arrayBuffer, name: navData.fileName, width: navData.width, height: navData.height });
           setFromBinaryEditor(true);
           setSourceInfo({
             offset: navData.sourceOffset,
