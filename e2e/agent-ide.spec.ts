@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { ide } from "./support/importedTools";
+import { gotoSettled } from "./support/settle";
+import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+
+/**
+ * The Assembly IDE's agent tools in the browser, called through WebMCP as a
+ * browser's agent calls them, against the real emulator worker and Monaco.
+ * The Altair 8800 boots without ROMs, so the suite runs on it.
+ */
+
+const IDE_TOOLS = IDE_SPECS.map((spec) => spec.name);
+
+/** MVI A,42H · STA 0100H · HLT */
+const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", "    HLT", ""].join("\n");
+
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  await installWebMcp(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("retro-asm-ide:settings")) {
+      localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
+    }
+  });
+});
+
+test("registers every IDE tool, and site_navigate waits for them", async ({ page }) => {
+  await gotoSettled(page, "/");
+  await waitForAgentTools(page, ["site_navigate"]);
+  const call = await callAgentTool(page, "site_navigate", { route: "/tools/ide" });
+  expect(call).toMatchObject({ ok: true, result: { route: "/tools/ide", ready: true } });
+  const listed = (await listAgentTools(page)).filter((name) => name.startsWith("ide_"));
+  expect(listed.sort()).toEqual([...IDE_TOOLS].sort());
+});
+
+test.describe("on the IDE", () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoSettled(page, "/tools/ide/");
+    await waitForAgentTools(page, IDE_TOOLS, 30_000);
+  });
+
+  test("writes a program into the editor, assembles it and steps it in the worker", async ({ page }) => {
+    expect(await callAgentTool(page, "ide_write_source", { text: PROGRAM })).toMatchObject({ ok: true, result: { lines: 6 } });
+    await expect(page.locator(".monaco-editor").getByText("MVI A,42H")).toBeVisible();
+
+    expect(await callAgentTool(page, "ide_build", {})).toMatchObject({ ok: true, result: { ok: true, bytes: 6 } });
+    const step = await callAgentTool(page, "ide_control", { op: "step" });
+    expect(step).toMatchObject({ ok: true, result: { runState: "paused", pc: "0002" } });
+
+    const state = await callAgentTool(page, "ide_get_state", {});
+    expect((state.result as { registers: { a: number } }).registers.a).toBe(0x42);
+
+    const memory = await callAgentTool(page, "ide_read_memory", { address: 0, length: 6 });
+    expect((memory.result as { rows: string[] }).rows[0]).toMatch(/^0000: 3E 42 32 00 01 76/);
+  });
+
+  test("stops at a breakpoint it sets, and the Breakpoints panel lists it", async ({ page }) => {
+    await callAgentTool(page, "ide_write_source", { text: PROGRAM });
+    await callAgentTool(page, "ide_build", {});
+    await callAgentTool(page, "ide_edit_breakpoints", { op: "add", kind: "address", address: 2 });
+    await callAgentTool(page, "ide_set_view", { open: ["breakpoints"] });
+    await expect(page.locator(".flexlayout__layout").getByText("0002").first()).toBeVisible();
+
+    const run = await callAgentTool(page, "ide_control", { op: "run" });
+    expect(run).toMatchObject({ ok: true, result: { runState: "paused", pc: "0002" } });
+  });
+
+  test("replaces the user's program only once they confirm", async ({ page }) => {
+    // The user writes a program of their own in the editor.
+    await ide.setSource(page, "; my own program\n");
+    await expect(page.locator(".monaco-editor").getByText("; my own program")).toBeVisible();
+
+    const pending = callAgentTool(page, "ide_load_example", { example: 0 });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Replace the program?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Replace" }).click();
+    expect(await pending).toMatchObject({ ok: true, result: { title: "Altair 8800 — LED Pattern" } });
+    await expect(page.locator(".monaco-editor").getByText("Rotating LED Pattern")).toBeVisible();
+  });
+});
