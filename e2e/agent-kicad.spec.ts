@@ -2,11 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { zipSync } from "fflate";
-import { prepareViewer } from "./support/schematics";
+import { inspector, param, prepareViewer, REV_G, schematicCanvas } from "./support/schematics";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
 
-/** The KiCad Viewer's library and import pages through WebMCP, over the browser's own storage. */
+/** The KiCad Viewer's library, import and viewer pages through WebMCP, over the browser's own storage. */
 
 const LIBRARY_TOOLS = [
   "kicad_delete_projects",
@@ -19,6 +19,16 @@ const LIBRARY_TOOLS = [
 ];
 
 const IMPORT_TOOLS = ["kicad_go_to", "kicad_import_project"];
+const VIEWER_TOOLS = [
+  "kicad_find_items",
+  "kicad_get_notes",
+  "kicad_get_project",
+  "kicad_get_selection",
+  "kicad_get_sheet",
+  "kicad_go_to",
+  "kicad_select_items",
+  "kicad_set_view",
+];
 
 /** The mini fixture's KiCad files, zipped inside a folder as GitHub's Download ZIP packs a repository. */
 function miniZip(): string {
@@ -82,4 +92,25 @@ test("imports a project, then renames and deletes it in the library, the delete 
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toMatchObject({ ok: true, result: { deleted: [expect.any(String)] } });
   await expect(cards(page).filter({ hasText: "Mini renamed" })).toHaveCount(0);
+});
+
+test("finds and selects a pin's net on a hosted board, reads its pins, and turns the board over", async ({ page }) => {
+  await page.goto(REV_G);
+  await waitForAgentTools(page, VIEWER_TOOLS, 60_000);
+  await expect(schematicCanvas(page)).toBeVisible({ timeout: 60_000 });
+
+  expect(await callAgentTool(page, "kicad_get_project")).toMatchObject({ ok: true, result: { title: expect.stringContaining("TRS-80"), board: { footprints: expect.any(Number) } } });
+  const found = await callAgentTool(page, "kicad_find_items", { query: "Z40:6" });
+  expect(found).toMatchObject({ ok: true, result: { results: [{ kind: "pin", pin: "Z40:6", net: "/CPU/ZCLK", select: "pin:Z40:6" }] } });
+
+  // The pin's net is selected, as the search box selects it, and the address bar follows.
+  expect(await callAgentTool(page, "kicad_select_items", { items: ["pin:Z40:6"] })).toMatchObject({ ok: true, result: { selected: [{ name: "/CPU/ZCLK" }] } });
+  await expect(inspector(page).getByText("1 item selected")).toBeVisible();
+  await expect.poll(() => param(page, "select")).toBe("net:/CPU/ZCLK");
+  const pins = await callAgentTool(page, "kicad_get_selection", { format: "tsv" });
+  expect((pins.result as { text: string }).text).toContain("\tZ40\t");
+
+  expect(await callAgentTool(page, "kicad_set_view", { boardSide: "back" })).toMatchObject({ ok: true, result: { boardSide: "back" } });
+  await expect(page.getByRole("region", { name: "PCB" })).toContainText("PCB · Back");
+  await expect.poll(() => param(page, "side")).toBe("back");
 });

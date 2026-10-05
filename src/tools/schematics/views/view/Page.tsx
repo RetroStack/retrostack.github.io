@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
@@ -52,24 +51,12 @@ export function Page() {
     };
   }, [fs, fileId, router]);
 
-  const problem = error ? error.message : state.status === "problem" ? state.message : undefined;
   return (
     <ProjectViewer
       reader={state.status === "ready" ? state.reader : undefined}
       name={state.status === "ready" ? state.name : "KiCad project"}
       identity={fileId ? `file=${encodeURIComponent(fileId)}` : undefined}
-      problem={
-        problem && (
-          <>
-            <p>{problem}</p>
-            <p className="mt-3">
-              <Link href="/tools/schematics" className="text-retro-cyan hover:underline">
-                Back to the projects
-              </Link>
-            </p>
-          </>
-        )
-      }
+      problem={error ? error.message : state.status === "problem" ? state.message : undefined}
     />
   );
 }

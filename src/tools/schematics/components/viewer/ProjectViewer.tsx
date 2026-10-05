@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useStore } from "zustand";
 import { useIsSmallScreen, useIsTouchScreen } from "@/core/hooks/useMediaQuery";
@@ -14,6 +16,7 @@ import { ViewerHeader } from "@/tools/schematics/components/viewer/ViewerHeader"
 import { useLoadedProject } from "@/tools/schematics/hooks/useLoadedProject";
 import { useUrlSync } from "@/tools/schematics/hooks/useUrlSync";
 import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
+import { useViewerAgentTools, type OpenedProject } from "@/tools/schematics/hooks/useViewerAgentTools";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject, ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { projectTitle } from "@/tools/schematics/lib/viewer/summaries";
@@ -33,14 +36,17 @@ interface ProjectViewerProps {
   /** The query pair naming the project on routes whose path does not (see useUrlSync). */
   identity?: string;
   /** Why there is no project to show, in place of loading one. */
-  problem?: ReactNode;
+  problem?: string;
 }
 
 /** The viewer for one project: loads its bundle, then shows schematic, board and inspector. */
 export function ProjectViewer({ reader, name, identity, problem }: ProjectViewerProps) {
+  const router = useRouter();
   const loaded = useLoadedProject(problem ? undefined : reader);
   const state: typeof loaded | { status: "problem" } = problem ? { status: "problem" } : loaded;
   const title = state.status === "ready" ? projectTitle(state.project).title : name;
+  const viewRef = useRef<OpenedProject | null>(null);
+  useViewerAgentTools({ viewRef, settled: state.status !== "loading", problem: state.status === "error" ? state.message : problem, identity, push: router.push });
   return (
     <ToolLayout
       title={title}
@@ -51,7 +57,7 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
       className="!h-[calc(100dvh-var(--header-height))]"
     >
       {state.status === "ready" ? (
-        <ProjectView loaded={state.project} identity={identity} />
+        <ProjectView loaded={state.project} identity={identity} viewRef={viewRef} />
       ) : (
         <div className="flex h-full flex-col font-sans">
           <ViewerHeader title={name} />
@@ -61,7 +67,18 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
             </p>
           ) : (
             <div role="alert" className="m-auto max-w-lg px-4 text-center text-sm text-status-error">
-              {state.status === "error" ? state.message : problem}
+              {state.status === "error" ? (
+                state.message
+              ) : (
+                <>
+                  <p>{problem}</p>
+                  <p className="mt-3">
+                    <Link href="/tools/schematics" className="text-retro-cyan hover:underline">
+                      Back to the projects
+                    </Link>
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -70,7 +87,7 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
   );
 }
 
-function ProjectView({ loaded, identity }: { loaded: LoadedProject; identity?: string }) {
+function ProjectView({ loaded, identity, viewRef }: { loaded: LoadedProject; identity?: string; viewRef: RefObject<OpenedProject | null> }) {
   const { project, board } = loaded;
   // A link's view is read once, when the project opens; after that the address bar follows the view.
   const [{ store, link }] = useState(() => {
@@ -81,6 +98,13 @@ function ProjectView({ loaded, identity }: { loaded: LoadedProject; identity?: s
     return { store, link };
   });
   useUrlSync(store, link, identity);
+  // The agent tools act on this view while it is open.
+  useLayoutEffect(() => {
+    viewRef.current = { loaded, store, link };
+    return () => {
+      viewRef.current = null;
+    };
+  }, [viewRef, loaded, store, link]);
   const panes = useStore(store, (state) => state.panes);
   const togglePane = useStore(store, (state) => state.togglePane);
   const inspectorOpen = useStore(store, (state) => state.panels.inspector);

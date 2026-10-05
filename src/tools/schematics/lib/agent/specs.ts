@@ -1,16 +1,17 @@
 /**
  * The KiCad Viewer's agent tools.
  *
- * The viewer is read-only: nothing it shows can be changed. What can be
- * lost is in the library: deleting an imported project, which the user
- * confirms. Renaming and pinning are as easily undone as done, and an
- * import adds a file without replacing one.
+ * The viewer is read-only: nothing it shows can be changed, so its tools
+ * read and change the view alone. What can be lost is in the library:
+ * deleting an imported project, which the user confirms. Renaming and
+ * pinning are as easily undone as done, and an import adds a file without
+ * replacing one.
  *
  * @module tools/schematics/lib/agent/specs
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { fileArgument } from "@/core/agent/lib/files";
+import { fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
@@ -126,6 +127,110 @@ export const kicadImportProject = defineAgentTool({
   effect: "edit",
 });
 
+const SHEET = s.string({ minLength: 1, maxLength: 300, description: 'A sheet\'s path ("/ChanA/") or name, or "root"' });
+const PANES = { schematic: s.boolean(), board: s.boolean() };
+
+export const kicadGetProject = defineAgentTool({
+  name: "kicad_get_project",
+  title: "Read the project",
+  description:
+    "Read the open project: its title, source, sheets, board and notes, and what the viewer shows. Fails with the reason when the project could not be opened.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const kicadFindItems = defineAgentTool({
+  name: "kicad_find_items",
+  title: "Find nets, parts and pins",
+  description:
+    "Find nets by name, parts by reference and pins as REF:PIN, as the search box does. Each result carries the token kicad_select_items takes.",
+  inputSchema: s.object(
+    {
+      query: s.string({ minLength: 1, maxLength: 200, description: 'A net name, a reference, or REF:PIN ("Z40:6", also "Z40 6")' }),
+      limit: s.integer({ minimum: 1, maximum: 50, description: "Results to return (default 12)" }),
+    },
+    { required: ["query"] },
+  ),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const kicadSelectItems = defineAgentTool({
+  name: "kicad_select_items",
+  title: "Select nets, parts or pins",
+  description:
+    "Select nets, parts or pins, as clicking them does, lighting them in both views. A pin is also brought into view. Returns what is selected.",
+  inputSchema: s.object({
+    items: s.array(s.string({ minLength: 1, maxLength: 300 }), {
+      minItems: 1,
+      maxItems: 50,
+      description: 'Each a net name, a reference ("U1"), a pin ("U1:5"), or a token such as "net:/D0", "pcb:GND", "ref:H1" or "pin:U1:5"',
+    }),
+    mode: s.enumOf(["replace", "add", "toggle"], { description: "replace (default) starts over, as a click; add, as Shift+click; toggle, as Ctrl+click" }),
+    clear: s.boolean({ description: "Clear the selection first, as Esc does" }),
+  }),
+  effect: "view",
+  untrustedOutput: true,
+});
+
+export const kicadGetSelection = defineAgentTool({
+  name: "kicad_get_selection",
+  title: "Read the selection",
+  description:
+    "Read the inspector: each selected net's or part's summary and pins, and the notes on them. Format tsv is what Copy gives, report what Print prints.",
+  inputSchema: s.object({
+    format: s.enumOf(["data", "tsv", "report"], { description: "data (default): summaries and the first 50 pins of each; tsv and report: paged text of every pin" }),
+    ...pageArguments,
+  }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const kicadSetView = defineAgentTool({
+  name: "kicad_set_view",
+  title: "Change the view",
+  description:
+    "Change what the viewer shows: sheet, panes, panels, board side, layers, cross-probing or zoom. It also brings a pin into view. Returns the view.",
+  inputSchema: s.object({
+    sheet: s.string({ minLength: 1, maxLength: 300, description: 'A sheet\'s path ("/ChanA/") or name, "root", or "up" for the parent sheet' }),
+    locate: s.string({ minLength: 3, maxLength: 100, description: "A pin as REF:PIN to show on its sheet and board, as clicking its inspector row does" }),
+    panes: s.object(PANES, { description: "Which views are open; the last open one stays open" }),
+    panels: s.object({ inspector: s.boolean(), sheets: s.boolean(), layers: s.boolean() }, { description: "The inspector, the sheet tree and the layer list" }),
+    follow: s.object(PANES, { description: "Per view: bring what is picked in the other view into view here" }),
+    zoomToFit: s.object(PANES, { description: "Per view: zoom to fit what is followed, not only centre it" }),
+    boardSide: s.enumOf(["front", "back"]),
+    showLayers: s.array(s.string({ minLength: 1 }), { maxItems: 100, description: 'Board layers to show, by name ("F.Cu")' }),
+    hideLayers: s.array(s.string({ minLength: 1 }), { maxItems: 100, description: "Board layers to hide, by name" }),
+    zoom: s.object({ schematic: s.enumOf(["in", "out", "fit"]), board: s.enumOf(["in", "out", "fit"]) }, { description: "Zoom a view in or out a step, or fit it, as its buttons do" }),
+  }),
+  effect: "view",
+});
+
+export const kicadGetSheet = defineAgentTool({
+  name: "kicad_get_sheet",
+  title: "Read a sheet",
+  description: "Read what a schematic sheet holds: its parts, the nets drawn on it, its sub-sheets and title block. Defaults to the sheet on screen.",
+  inputSchema: s.object({ sheet: SHEET }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const kicadGetNotes = defineAgentTool({
+  name: "kicad_get_notes",
+  title: "Read the notes and captures",
+  description:
+    "Read the project's notes, pictures and scope captures, or only those on the selection. With id, one of them; a capture's samples with samples.",
+  inputSchema: s.object({
+    selected: s.boolean({ description: "Only those on the selected nets and parts, as the inspector shows them" }),
+    id: s.string({ minLength: 1, maxLength: 100, description: "One note, picture or capture, by its id" }),
+    samples: s.boolean({ description: "With the id of a capture: its samples, as the capture file's JSON text, paged" }),
+    ...pageArguments,
+  }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
 export const LIBRARY_SPECS = [
   kicadListProjects,
   kicadSetLibraryView,
@@ -138,7 +243,10 @@ export const LIBRARY_SPECS = [
 
 export const IMPORT_SPECS = [kicadImportProject, kicadGoTo] as const;
 
+export const VIEWER_SPECS = [kicadGetProject, kicadFindItems, kicadSelectItems, kicadGetSelection, kicadSetView, kicadGetSheet, kicadGetNotes, kicadGoTo] as const;
+
 export const AGENT_SURFACES = {
   "/tools/schematics": LIBRARY_SPECS,
   "/tools/schematics/import": IMPORT_SPECS,
+  "/tools/schematics/[projectId]": VIEWER_SPECS,
 } satisfies AgentSurfaces;

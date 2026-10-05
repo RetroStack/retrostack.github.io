@@ -1,0 +1,420 @@
+/**
+ * The KiCad Viewer's agent tools, run against the viewer's route for a
+ * hosted project. The project is the mini fixture with a board that differs
+ * from its schematic, and it keeps notes and a capture. Only the canvases'
+ * controllers are stood in for, as jsdom cannot draw; each records the zooms
+ * asked of it.
+ */
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
+import { VIEWER_SPECS } from "@/tools/schematics/lib/agent/specs";
+import type { Annotation } from "@/tools/schematics/lib/annotations/annotationTypes";
+import { buildBundle, type ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
+import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
+import { captureJson, type CaptureFile } from "@/tools/schematics/lib/scope/captureTypes";
+import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { Page as HostedPage } from "@/tools/schematics/views/project/Page";
+import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
+
+jest.setTimeout(30_000);
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+const push = jest.fn();
+const mockSearch = new URLSearchParams();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => mockSearch }));
+
+/** Each canvas's controller by its view, with the zooms asked of it. */
+const mockViews = new Map<string, { zoom: jest.Mock; fit: jest.Mock }>();
+jest.mock("@/tools/schematics/lib/viewer/viewController", () => ({
+  ViewController: jest.fn().mockImplementation((canvas: HTMLCanvasElement) => {
+    const view = { zoom: jest.fn(), fit: jest.fn(), setScene: jest.fn(), setHighlight: jest.fn(), setOverlays: jest.fn(), setEvents: jest.fn(), dispose: jest.fn() };
+    mockViews.set(canvas.getAttribute("aria-label")!.startsWith("Schematic") ? "schematic" : "board", view);
+    return view;
+  }),
+  ViewRequests: jest.fn().mockImplementation(() => ({ update: jest.fn() })),
+}));
+
+let mockHosted: ProjectReader;
+jest.mock("@/tools/schematics/lib/viewer/projectReader", () => ({
+  ...jest.requireActual("@/tools/schematics/lib/viewer/projectReader"),
+  hostedReader: () => mockHosted,
+}));
+
+const NOTES: Annotation[] = [
+  { id: "clock", kind: "note", title: "Clock source", text: "Divided by six", date: "2026-09-26", anchors: [{ ref: "U1", pin: "5" }] },
+  { id: "scope", kind: "image", title: "Scope screen", image: "images/scope.png", provenance: "measured", anchors: [{ net: "/D0" }] },
+  {
+    id: "d0",
+    kind: "waveform",
+    title: "D0 at J2",
+    capture: "captures/d0.json",
+    provenance: "synthetic",
+    channels: [
+      { name: "C1", anchor: { ref: "J2", pin: "1" } },
+      { name: "C2", anchor: { ref: "Z99", pin: "1" } },
+    ],
+  },
+];
+const CAPTURE: CaptureFile = {
+  formatVersion: 1,
+  kind: "capture",
+  start: -2e-8,
+  sampleInterval: 1e-8,
+  recordLength: 4,
+  secondsPerDiv: 1e-6,
+  channels: [{ name: "C1", unit: "V", voltsPerDiv: 2, samples: { kind: "raw", values: [0, 5, 0.25, 4.75] } }],
+};
+
+let bundle: ProjectBundle;
+
+beforeAll(async () => {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
+  Element.prototype.scrollIntoView = () => {};
+  bundle = await buildBundle({
+    id: "mini",
+    name: "mini",
+    source: { kind: "directory", name: "mini" },
+    read: (file) => (file === "mini.kicad_pcb" ? SPLIT_BOARD : readMini(file)),
+    defaultDrawingSheet: DEFAULT_DRAWING_SHEET,
+  });
+  mockHosted = {
+    bundle: async (file) => JSON.parse(bundle.files.get(file)!) as unknown,
+    annotations: {
+      read: async (file) => (file === "index.json" ? { formatVersion: 1, kind: "annotations", items: NOTES } : file === "captures/d0.json" ? CAPTURE : undefined),
+      url: (file) => `/data/schematics/mini/annotations/${file}`,
+    },
+  };
+}, 60_000);
+
+beforeEach(() => {
+  push.mockReset();
+  mockViews.clear();
+});
+
+const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
+const inspector = () => screen.queryByRole("region", { name: "Net inspector" });
+type Cases = Parameters<typeof runAgentContracts<typeof VIEWER_SPECS>>[0]["cases"];
+type NoteCases = Cases["kicad_get_notes"];
+
+/** Selects for a case's arrangement, as an agent would first. */
+const selecting =
+  (...items: string[]) =>
+  async ({ call }: AgentContractContext) => {
+    expect(await call("kicad_select_items", { items })).toMatchObject({ ok: true });
+  };
+
+/** The cases every viewer route shares; `linkPattern` is what each route's links look like. */
+function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
+  return {
+    kicad_get_project: [
+      {
+        name: "reads the title, source, sheets and board, and the view as it opened, with its link",
+        input: {},
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: {
+              title: "Mini fixture",
+              name: "mini",
+              source: "mini",
+              sheets: [{ sheet: "Root" }, { sheet: "/ChanA/" }, { sheet: "/ChanB/" }],
+              board: { footprints: 4, layers: [{ name: "F.Cu", visible: true }, { name: "B.Cu", visible: true }] },
+              view: { sheet: "Root", panes: { schematic: true, board: true }, boardSide: "front", selected: [] },
+            },
+          });
+          expect(result<{ view: { link: string } }>(outcome).view.link).toMatch(linkPattern);
+        },
+      },
+    ],
+    kicad_find_items: [
+      {
+        name: "finds a pin as REF PIN, as the search box does, with the token that selects it",
+        input: { query: "u1 5" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { results: [{ kind: "pin", pin: "U1:5", net: "CLK", select: "pin:U1:5" }] } }),
+      },
+      {
+        name: "lists parts by the start of their reference, to the limit",
+        input: { query: "R1", limit: 2 },
+        assert: (outcome) =>
+          expect(result<{ results: unknown[] }>(outcome).results).toEqual([
+            { kind: "part", ref: "R10", value: "R", select: "ref:R10" },
+            { kind: "part", ref: "R11", value: "R", select: "ref:R11" },
+          ]),
+      },
+    ],
+    kicad_select_items: [
+      {
+        name: "selects a net by name, as a click does, and the inspector lists it",
+        input: { items: ["/D0"] },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { selected: [{ kind: "net", name: "/D0", select: "net:/D0", pins: 3, boardNames: ["/D0", "/D6"] }] } });
+          expect(await screen.findByText("1 item selected")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "adds a part to the selection, as Shift+click does",
+        input: { items: ["U1"], mode: "add" },
+        arrange: selecting("/D0"),
+        assert: (outcome) => {
+          expect(result<{ selected: { select: string }[] }>(outcome).selected.map((item) => item.select)).toEqual(["net:/D0", "ref:U1"]);
+          expect(screen.getByText("2 items selected")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "selects a pin's net and opens the sheet the pin is on",
+        input: { items: ["pin:R20:1"] },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { selected: [{ name: "/ChanB/IN" }], sheet: "/ChanB/" } }),
+      },
+      {
+        name: "selects a part only the board has, and says so",
+        input: { items: ["H1"] },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { selected: [{ kind: "part", ref: "H1", warning: "Only the board has this part; the schematic does not." }] } }),
+      },
+      {
+        name: "refuses a name two nets share, selecting nothing",
+        input: { items: ["CLK", "OUT"] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("net:/ChanA/OUT, net:/ChanB/OUT") } });
+          expect(inspector()).toBeNull();
+        },
+      },
+      {
+        name: "clears the selection, as Esc does",
+        input: { clear: true },
+        arrange: selecting("/D0"),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { selected: [] } });
+          expect(inspector()).toBeNull();
+        },
+      },
+    ],
+    kicad_get_selection: [
+      {
+        name: "reads each selected item's summary and pins, marking the pin the board moved",
+        input: {},
+        arrange: selecting("/D0", "J2"),
+        assert: (outcome) => {
+          const { items } = result<{ items: { select: string; rows: { pin: string; differs?: true }[]; warning?: string }[] }>(outcome);
+          expect(items.map((item) => item.select)).toEqual(["net:/D0", "ref:J2"]);
+          expect(items[0]!.rows.filter((row) => row.differs).map((row) => row.pin)).toEqual(["R21:1"]);
+          expect(items[1]!.warning).toBe("The footprint has no pad for pin 4.");
+        },
+      },
+      {
+        name: "gives the tables as Copy copies them",
+        input: { format: "tsv" },
+        arrange: selecting("CLK"),
+        assert: (outcome) => {
+          const { text, nextOffset } = result<{ text: string; nextOffset: number | null }>(outcome);
+          expect(text.split("\n")[0]).toBe("Net\tRef\tUnit\tPin\tPin name\tType\tSheet\tPCB net");
+          expect(text).toContain("CLK\tU1\tB\t5\t");
+          expect(nextOffset).toBeNull();
+        },
+      },
+      {
+        name: "gives the printout as text",
+        input: { format: "report" },
+        arrange: selecting("CLK"),
+        assert: (outcome) => expect(result<{ text: string }>(outcome).text).toMatch(/^Mini fixture.*\nmini\n\nNet CLK · 3 pins · 3 sheets\n/),
+      },
+      {
+        name: "refuses Copy with nothing selected, as the inspector offers none",
+        input: { format: "tsv" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        name: "says when nothing is selected",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { selected: 0, items: [], note: expect.stringContaining("kicad_select_items") } }),
+      },
+    ],
+    kicad_set_view: [
+      {
+        name: "opens a sub-sheet by name, then goes up to its parent",
+        input: { sheet: "up" },
+        arrange: async ({ call }) => {
+          expect(await call("kicad_set_view", { sheet: "chana" })).toMatchObject({ ok: true, result: { sheet: "/ChanA/" } });
+          expect(screen.getByRole("navigation", { name: "Sheet path" })).toHaveTextContent("Root›ChanA");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { sheet: "Root" } });
+          expect(screen.getByRole("navigation", { name: "Sheet path" })).toHaveTextContent(/^Root$/);
+        },
+      },
+      {
+        name: "closes the board view and the inspector, but never the last view",
+        input: { panes: { board: false }, panels: { inspector: false } },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { panes: { schematic: true, board: false }, panels: { inspector: false } } });
+          expect(screen.queryByRole("region", { name: "PCB" })).toBeNull();
+          expect(await call("kicad_set_view", { panes: { schematic: false } })).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(screen.getByRole("region", { name: "Schematic" })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "views the board from the back with a layer hidden, as View back and the layer list do",
+        input: { boardSide: "back", hideLayers: ["F.Cu"] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { boardSide: "back", hiddenLayers: ["F.Cu"], link: expect.stringContaining("side=back") } });
+          expect(screen.getByRole("region", { name: "PCB" })).toHaveTextContent("PCB · Back");
+        },
+      },
+      {
+        name: "shows a pin on its own sheet, as its inspector row does",
+        input: { locate: "R20:1" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { sheet: "/ChanB/" } }),
+      },
+      {
+        name: "zooms each view as its buttons do, a view it opens included",
+        input: { panes: { board: true }, zoom: { schematic: "in", board: "fit" } },
+        arrange: async ({ call }) => {
+          await call("kicad_set_view", { panes: { board: false } });
+        },
+        assert: () => {
+          expect(mockViews.get("schematic")!.zoom.mock.calls).toEqual([[1]]);
+          expect(mockViews.get("board")!.fit).toHaveBeenCalledTimes(1);
+        },
+      },
+      {
+        name: "refuses to zoom a closed view or hide a layer the board lacks, changing nothing",
+        input: { boardSide: "back", hideLayers: ["X.Cu"] },
+        arrange: async ({ call }) => {
+          expect(await call("kicad_set_view", { panes: { board: false }, zoom: { board: "in" } })).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(screen.getByRole("region", { name: "PCB" })).toBeInTheDocument();
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(screen.getByRole("region", { name: "PCB" })).toHaveTextContent("PCB · Front");
+        },
+      },
+    ],
+    kicad_get_sheet: [
+      {
+        name: "reads the sheet on screen: its title block and sub-sheets",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { sheet: "Root", titleBlock: { title: "Mini fixture" }, sheets: ["/ChanA/", "/ChanB/"] } }),
+      },
+      {
+        name: "reads another sheet by its path: its parent, parts and nets",
+        input: { sheet: "/ChanB/" },
+        assert: (outcome) => {
+          const sheet = result<{ parent: string; parts: { ref: string }[]; nets: string[] }>(outcome);
+          expect(sheet.parent).toBe("Root");
+          expect(sheet.parts.map((part) => part.ref)).toContain("R20");
+          expect(sheet.nets).toContain("/ChanB/IN");
+        },
+      },
+      {
+        name: "names the sheets there are for one it does not have",
+        input: { sheet: "Video" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found", message: expect.stringContaining("Root, /ChanA/, /ChanB/") } }),
+      },
+    ],
+    kicad_go_to: [
+      {
+        name: "opens the project library, after returning",
+        input: { page: "library" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/schematics/" } }),
+      },
+    ],
+  };
+}
+
+const HOSTED_NOTES: NoteCases = [
+  {
+    name: "lists every note, picture and capture, with where each anchor lands",
+    input: {},
+    assert: (outcome) =>
+      expect(outcome).toMatchObject({
+        ok: true,
+        result: {
+          notes: [
+            { id: "clock", kind: "note", text: "Divided by six", anchors: [{ anchor: "U1:5", net: "CLK", select: "pin:U1:5" }] },
+            { id: "scope", kind: "picture", picture: "/data/schematics/mini/annotations/images/scope.png", anchors: [{ anchor: "/D0", select: "net:/D0" }] },
+            { id: "d0", kind: "capture", anchors: [{ channel: "C1", net: "/D0" }, { channel: "C2", missing: "no pin Z99:1 in the schematic or on the board" }] },
+          ],
+        },
+      }),
+  },
+  {
+    name: "lists those on the selection, as the inspector shows them",
+    input: { selected: true },
+    arrange: selecting("/D0"),
+    assert: (outcome) => expect(result<{ notes: { id: string }[] }>(outcome).notes.map((note) => note.id)).toEqual(["scope", "d0"]),
+  },
+  {
+    name: "reads a capture's timing and channels, as its scope screen shows them",
+    input: { id: "d0" },
+    assert: (outcome) =>
+      expect(outcome).toMatchObject({ ok: true, result: { id: "d0", recordLength: 4, sampleInterval: 1e-8, channels: [{ name: "C1", unit: "V", samples: 4, min: 0, max: 5 }] } }),
+  },
+  {
+    name: "reads a capture's samples as its file's text",
+    input: { id: "d0", samples: true },
+    assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { id: "d0", text: captureJson(CAPTURE), nextOffset: null } }),
+  },
+  {
+    name: "refuses samples of a note",
+    input: { id: "clock", samples: true },
+    assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+  },
+];
+
+describe("a hosted project", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/tools/schematics/mini/");
+  });
+
+  runAgentContracts({
+    surface: "/tools/schematics/[projectId]",
+    specs: VIEWER_SPECS,
+    render: () => <HostedPage projectId="mini" title="Mini fixture" />,
+    snapshot: () => window.location.search,
+    callTimeoutMs: 20_000,
+    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/), kicad_get_notes: HOSTED_NOTES },
+  });
+});
+
+describe("the viewer's agent tools before and without a project", () => {
+  /** Mounts a viewer with its agent tools; `call` waits for the result as the contract runner does. */
+  function mount(ui: React.ReactElement) {
+    const registry = new AgentRegistry({ confirm: async () => false });
+    render(<AgentContext.Provider value={{ registry, pathname: "/tools/schematics/view" }}>{ui}</AgentContext.Provider>);
+    const call = async (name: string, input: unknown = {}) => {
+      let outcome: AgentResult | undefined;
+      act(() => {
+        void registry.call(name, input, { caller: "assistant" }).then((value) => (outcome = value));
+      });
+      await waitFor(() => expect(outcome).toBeDefined(), { timeout: 10_000 });
+      return outcome!;
+    };
+    return { registry, call };
+  }
+
+  it("registers its tools while the project loads, and a call waits for it", async () => {
+    let release!: () => void;
+    const loading = new Promise<void>((resolve) => (release = resolve));
+    const reader: ProjectReader = { bundle: async (file) => (await loading, JSON.parse(bundle.files.get(file)!)) };
+    const { registry, call } = mount(<ProjectViewer reader={reader} name="mini" />);
+    expect(registry.list().map((spec) => spec.name)).toContain("kicad_get_project");
+    expect(registry.isReady("/tools/schematics/view")).toBe(false);
+    const reading = call("kicad_get_project");
+    release();
+    expect(await reading).toMatchObject({ ok: true, result: { title: "Mini fixture" } });
+  });
+
+  it("says why a project cannot be opened", async () => {
+    const { call } = mount(<ProjectViewer reader={{ bundle: async () => ({ formatVersion: 0, kind: "project" }) }} name="Old board" />);
+    expect(await call("kicad_get_project")).toMatchObject({ ok: false, error: { code: "unavailable", message: expect.stringContaining("Unsupported bundle format 0") } });
+    expect(await call("kicad_go_to", { page: "library" })).toMatchObject({ ok: true });
+  });
+});

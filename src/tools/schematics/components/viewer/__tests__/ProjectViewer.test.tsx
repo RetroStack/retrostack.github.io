@@ -8,6 +8,7 @@ import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
 import { MINI_BOARD } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => <div data-testid="site-header" /> }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }) }));
 // jsdom has no 2D canvas; the view's own behaviour is covered by the view controller's tests.
 jest.mock("@/tools/schematics/components/viewer/CanvasView", () => ({
   CanvasView: ({ label }: { label: string }) => <canvas aria-label={label} />,

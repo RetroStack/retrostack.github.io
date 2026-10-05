@@ -1,9 +1,10 @@
 /**
  * Every KiCad Viewer feature, and the agent tool that serves it.
  *
- * The library's actions, the import's actions and the import's states are
- * catalogues the compiler sees: one added fails typecheck here until it is
- * mapped. The library page's controls are listed by hand.
+ * The library's actions, the import's actions and states, and the viewer
+ * store's actions are catalogues the compiler sees: one added fails
+ * typecheck here until it is mapped. The pages' controls and gestures are
+ * listed by hand.
  *
  * @module tools/schematics/lib/agent/coverage
  */
@@ -11,6 +12,7 @@
 import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
 import type { UseProjectLibraryResult } from "@/tools/schematics/hooks/useProjectLibrary";
 import type { AGENT_SURFACES } from "@/tools/schematics/lib/agent/specs";
+import type { ViewerState } from "@/tools/schematics/lib/viewer/viewerStore";
 import type { ImportState, useProjectImport } from "@/tools/schematics/views/import/useProjectImport";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
@@ -71,9 +73,104 @@ const IMPORT_STEPS: AgentCoverageMap<ImportState["step"], ToolName> = {
   failed: { tool: "kicad_import_project", op: "the error" },
 };
 
+const VIEWER_ACTIONS: AgentCoverageMap<ActionsOf<ViewerState>, ToolName> = {
+  togglePane: { tool: "kicad_set_view", op: "panes" },
+  togglePanel: { tool: "kicad_set_view", op: "panels" },
+  showSheet: { tool: "kicad_set_view", op: "sheet" },
+  enterSheet: { tool: "kicad_set_view", op: "sheet" },
+  leaveSheet: { tool: "kicad_set_view", op: "sheet up" },
+  setFollowSelection: { tool: "kicad_set_view", op: "follow" },
+  setZoomToFit: { tool: "kicad_set_view", op: "zoomToFit" },
+  flipBoard: { tool: "kicad_set_view", op: "boardSide" },
+  toggleLayer: { tool: "kicad_set_view", op: "showLayers, hideLayers" },
+  pickNet: { tool: "kicad_select_items", op: "net:, pcb:" },
+  pickPin: { tool: "kicad_select_items", op: "pin:" },
+  pickDevice: { tool: "kicad_select_items", op: "ref:" },
+  clearSelection: { tool: "kicad_select_items", op: "clear" },
+  locate: { tool: "kicad_set_view", op: "locate" },
+  zoomPane: { tool: "kicad_set_view", op: "zoom" },
+};
+
+type ViewerFeature =
+  | "title-and-source"
+  | "loading-or-problem"
+  | "projects-link"
+  | "address-bar-link"
+  | "search"
+  | "search-choose"
+  | "canvas-click"
+  | "canvas-double-click"
+  | "hover-tooltip"
+  | "drag-pan"
+  | "wheel-zoom"
+  | "zoom-buttons"
+  | "home-key"
+  | "escape-key"
+  | "leave-sheet-key"
+  | "sheet-tree"
+  | "sheet-breadcrumb"
+  | "sheet-contents"
+  | "pane-toggles"
+  | "inspector-toggle"
+  | "follow-toggles"
+  | "view-back"
+  | "layer-list"
+  | "resize-separators"
+  | "inspector-summary"
+  | "inspector-pin-row"
+  | "inspector-sheet-links"
+  | "copy"
+  | "print"
+  | "notes-index"
+  | "attached-notes"
+  | "note-anchor"
+  | "capture-screen"
+  | "picture"
+  | "probe-markers";
+
+const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
+  "title-and-source": { tool: "kicad_get_project" },
+  "loading-or-problem": { tool: "kicad_get_project", op: "waits while loading; the reason it failed" },
+  "projects-link": { tool: "kicad_go_to", op: "library" },
+  "address-bar-link": { tool: "kicad_get_project", op: "view.link" },
+  search: { tool: "kicad_find_items" },
+  "search-choose": { tool: "kicad_select_items" },
+  "canvas-click": { tool: "kicad_select_items", op: "mode" },
+  "canvas-double-click": { tool: "kicad_set_view", op: "sheet" },
+  "hover-tooltip": { excluded: "Hovering names the item under the pointer; kicad_get_sheet, kicad_find_items and kicad_get_selection name the same items." },
+  "drag-pan": { excluded: "Dragging moves the camera by hand; kicad_set_view brings a pin into view or fits the sheet instead." },
+  "wheel-zoom": { tool: "kicad_set_view", op: "zoom" },
+  "zoom-buttons": { tool: "kicad_set_view", op: "zoom" },
+  "home-key": { tool: "kicad_set_view", op: "zoom fit" },
+  "escape-key": { tool: "kicad_select_items", op: "clear" },
+  "leave-sheet-key": { tool: "kicad_set_view", op: "sheet up" },
+  "sheet-tree": { tool: "kicad_set_view", op: "sheet" },
+  "sheet-breadcrumb": { tool: "kicad_set_view", op: "sheet" },
+  "sheet-contents": { tool: "kicad_get_sheet" },
+  "pane-toggles": { tool: "kicad_set_view", op: "panes" },
+  "inspector-toggle": { tool: "kicad_set_view", op: "panels" },
+  "follow-toggles": { tool: "kicad_set_view", op: "follow, zoomToFit" },
+  "view-back": { tool: "kicad_set_view", op: "boardSide" },
+  "layer-list": { tool: "kicad_set_view", op: "showLayers, hideLayers" },
+  "resize-separators": { excluded: "Dragging a separator only sizes the panes on screen; what each shows is unchanged." },
+  "inspector-summary": { tool: "kicad_get_selection" },
+  "inspector-pin-row": { tool: "kicad_set_view", op: "locate" },
+  "inspector-sheet-links": { tool: "kicad_set_view", op: "sheet" },
+  copy: { tool: "kicad_get_selection", op: "tsv" },
+  print: { tool: "kicad_get_selection", op: "report" },
+  "notes-index": { tool: "kicad_get_notes" },
+  "attached-notes": { tool: "kicad_get_notes", op: "selected" },
+  "note-anchor": { tool: "kicad_select_items", op: "an anchor's select token" },
+  "capture-screen": { tool: "kicad_get_notes", op: "id, samples" },
+  picture: { tool: "kicad_get_notes", op: "picture" },
+  "probe-markers": { tool: "kicad_get_notes", op: "anchors" },
+};
+
 export const AGENT_COVERAGE = {
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
   importActions: IMPORT_ACTIONS,
   importSteps: IMPORT_STEPS,
+  viewerActions: VIEWER_ACTIONS,
+  viewerFeatures: VIEWER_FEATURES,
 };
