@@ -11,6 +11,7 @@ import { BankedOptions } from "./BankedOptions";
 import { InterleavedOptions } from "./InterleavedOptions";
 import { MirroredOptions } from "./MirroredOptions";
 import { SplitOptions } from "./SplitOptions";
+import { toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { isBinaryFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
 import { LayoutMode, LayoutOptions, getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
@@ -20,31 +21,13 @@ interface BinaryOptionsPanelProps {
 }
 
 /**
- * Convert WizardRomEntry to RomEntry for the layout option components
- */
-function toRomEntries(wizard: UseExportWizardReturn) {
-  return wizard.roms.map((rom, index) => {
-    const characterSet = wizard.loadedCharacterSets.get(rom.id);
-    return {
-      id: rom.id,
-      characterSetId: rom.id,
-      name: rom.name,
-      characters: characterSet?.characters ?? [],
-      config: characterSet?.config ?? { width: 8, height: 8, padding: "right" as const, bitDirection: "msb" as const },
-      size: rom.size,
-      color: `hsl(${(index * 137.5) % 360}, 70%, 60%)`,
-    };
-  });
-}
-
-/**
  * Binary format options panel
  */
 export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
   const { formatOptions, updateBinaryOptions, isMultiRom, roms, loadedCharacterSets } = wizard;
 
   // All hooks must be called before any conditional returns
-  const romEntries = useMemo(() => toRomEntries(wizard), [wizard]);
+  const romEntries = useMemo(() => toRomEntries(roms, loadedCharacterSets), [roms, loadedCharacterSets]);
 
   // Get max character width for byte order visibility
   const maxCharacterWidth = useMemo(() => {

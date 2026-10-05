@@ -46,22 +46,7 @@ import {
 } from "@/tools/character-editor/lib/exports/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { generateBinaryByMode } from "@/tools/character-editor/lib/exports/multiModes";
-import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/exports/jsonExport";
-import {
-  exportToCombinedCHeader,
-  exportToCombinedAssembly,
-  exportToSourceCodeZip,
-  createSourceCodeBlob,
-} from "@/tools/character-editor/lib/exports/sourceCodeMulti";
-import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
-import {
-  exportToMultiPagePdf,
-  exportToReferenceSheetZip,
-} from "@/tools/character-editor/lib/exports/referenceSheetMulti";
-import { exportToReferenceSheet, exportToReferenceSheetPdf } from "@/tools/character-editor/lib/exports/referenceSheet";
-import { exportToPng } from "@/tools/character-editor/lib/exports/png";
-import type { MultiBinaryOptions, RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import { buildRomExport, sourceCodeText } from "@/tools/character-editor/lib/exports/buildRomExport";
 
 /**
  * Options for useExportWizard hook
@@ -633,22 +618,6 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     return roms.map((rom) => loadedCharacterSets.get(rom.id)).filter((cs): cs is CharacterSet => cs !== undefined);
   }, [roms, loadedCharacterSets]);
 
-  // Convert to RomEntry for binary export
-  const getRomEntries = useCallback((): RomEntry[] => {
-    return roms.map((rom, index) => {
-      const cs = loadedCharacterSets.get(rom.id);
-      return {
-        id: rom.id,
-        characterSetId: rom.id,
-        name: rom.name,
-        characters: cs?.characters ?? [],
-        config: cs?.config ?? { width: 8, height: 8, padding: "right" as const, bitDirection: "msb" as const },
-        size: rom.size,
-        color: `hsl(${(index * 137.5) % 360}, 70%, 60%)`,
-      };
-    });
-  }, [roms, loadedCharacterSets]);
-
   // Export execution
   const executeExport = useCallback(async () => {
     if (roms.length === 0 || !filename) {
@@ -659,123 +628,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     setExporting(true);
 
     try {
-      let blob: Blob;
-      let exportFilename = filename;
-      const characterSets = getCharacterSetsArray();
-
-      if (characterSets.length === 0) {
-        throw new Error("No character sets loaded");
-      }
-
-      switch (formatOptions.format) {
-        case "binary": {
-          const romEntries = getRomEntries();
-          const binaryOptions: MultiBinaryOptions = {
-            padding: formatOptions.padding,
-            bitDirection: formatOptions.bitDirection,
-            byteOrder: formatOptions.byteOrder,
-          };
-          const binary = generateBinaryByMode(romEntries, binaryOptions, formatOptions.layoutOptions);
-          blob = new Blob([new Uint8Array(binary)], { type: "application/octet-stream" });
-          if (!exportFilename.endsWith(".bin")) {
-            exportFilename += ".bin";
-          }
-          break;
-        }
-
-        case "json": {
-          const jsonContent =
-            roms.length === 1
-              ? exportToJson(characterSets[0], formatOptions)
-              : exportMultipleToJson(characterSets, formatOptions);
-          blob = createJsonBlob(jsonContent);
-          if (!exportFilename.endsWith(".json")) {
-            exportFilename += ".json";
-          }
-          break;
-        }
-
-        case "source-code": {
-          if (roms.length > 1 && formatOptions.multiRomOutput === "separate-zip") {
-            blob = await exportToSourceCodeZip(characterSets, formatOptions);
-            if (!exportFilename.endsWith(".zip")) {
-              exportFilename = exportFilename.replace(/\.(h|asm)$/, "") + ".zip";
-            }
-          } else {
-            const content =
-              formatOptions.language === "c-header"
-                ? exportToCombinedCHeader(characterSets, formatOptions)
-                : exportToCombinedAssembly(characterSets, formatOptions);
-            blob = createSourceCodeBlob(content, formatOptions.language === "c-header");
-            const ext = formatOptions.language === "c-header" ? ".h" : ".asm";
-            if (!exportFilename.endsWith(ext)) {
-              exportFilename = exportFilename.replace(/\.(h|asm)$/, "") + ext;
-            }
-          }
-          break;
-        }
-
-        case "png": {
-          if (roms.length > 1 && formatOptions.multiRomOutput === "separate-zip") {
-            blob = await exportToPngZip(characterSets, formatOptions);
-            if (!exportFilename.endsWith(".zip")) {
-              exportFilename = exportFilename.replace(/\.png$/, "") + ".zip";
-            }
-          } else if (roms.length > 1) {
-            blob = await exportToCombinedPng(characterSets, formatOptions);
-            if (!exportFilename.endsWith(".png")) {
-              exportFilename += ".png";
-            }
-          } else {
-            blob = await exportToPng(characterSets[0].characters, characterSets[0].config, formatOptions.pngOptions);
-            if (!exportFilename.endsWith(".png")) {
-              exportFilename += ".png";
-            }
-          }
-          break;
-        }
-
-        case "reference-sheet": {
-          if (roms.length > 1) {
-            if (formatOptions.referenceSheetOptions.outputFormat === "pdf") {
-              blob = await exportToMultiPagePdf(characterSets, formatOptions);
-              if (!exportFilename.endsWith(".pdf")) {
-                exportFilename = exportFilename.replace(/\.(png|pdf)$/, "") + ".pdf";
-              }
-            } else {
-              blob = await exportToReferenceSheetZip(characterSets, formatOptions);
-              if (!exportFilename.endsWith(".zip")) {
-                exportFilename = exportFilename.replace(/\.(png|pdf)$/, "") + ".zip";
-              }
-            }
-          } else {
-            const cs = characterSets[0];
-            const sheetOptions = {
-              ...formatOptions.referenceSheetOptions,
-              title: formatOptions.referenceSheetOptions.title || cs.metadata.name,
-            };
-            if (formatOptions.referenceSheetOptions.outputFormat === "pdf") {
-              blob = await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions);
-              if (!exportFilename.endsWith(".pdf")) {
-                exportFilename = exportFilename.replace(/\.(png|pdf)$/, "") + ".pdf";
-              }
-            } else {
-              blob = await exportToReferenceSheet(cs.characters, cs.config, sheetOptions);
-              if (!exportFilename.endsWith(".png")) {
-                exportFilename = exportFilename.replace(/\.(png|pdf)$/, "") + ".png";
-              }
-            }
-          }
-          break;
-        }
-
-        default: {
-          // TypeScript narrowing - this should never be reached
-          const exhaustiveCheck: never = formatOptions;
-          throw new Error(`Unsupported format: ${(exhaustiveCheck as FormatOptions).format}`);
-        }
-      }
-
+      const { blob, filename: exportFilename } = await buildRomExport(roms, loadedCharacterSets, formatOptions, filename);
       triggerDownload(blob, exportFilename);
       toast.success(`Exported ${roms.length} ROM${roms.length !== 1 ? "s" : ""}`);
       options?.onExportComplete?.();
@@ -785,7 +638,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     } finally {
       setExporting(false);
     }
-  }, [roms, filename, formatOptions, toast, options, getCharacterSetsArray, getRomEntries]);
+  }, [roms, loadedCharacterSets, filename, formatOptions, toast, options]);
 
   const copyToClipboard = useCallback(async (): Promise<boolean> => {
     // Only applicable for source code format
@@ -800,12 +653,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         return false;
       }
 
-      const content =
-        formatOptions.language === "c-header"
-          ? exportToCombinedCHeader(characterSets, formatOptions)
-          : exportToCombinedAssembly(characterSets, formatOptions);
-
-      await navigator.clipboard.writeText(content);
+      await navigator.clipboard.writeText(sourceCodeText(characterSets, formatOptions));
       toast.success("Copied to clipboard");
       return true;
     } catch (e) {
