@@ -18,11 +18,11 @@ import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { EXPORT_EXCLUDE_ATTR, EXPORT_ROOT_ATTR } from "@/tools/logic/lib/svg-export";
 import type { Bounds } from "@/tools/logic/lib/content-bounds";
 
-const save = jest.fn();
+const output = jest.fn(() => new Blob(["%PDF"], { type: "application/pdf" }));
 const addImage = jest.fn();
 jest.mock("jspdf", () => ({
   jsPDF: jest.fn().mockImplementation(function jsPDF(this: Record<string, unknown>, options: unknown) {
-    Object.assign(this, { options, addImage, save });
+    Object.assign(this, { options, addImage, output });
   }),
 }));
 
@@ -243,7 +243,9 @@ describe("exporting PDF", () => {
     expect(jsPDF).toHaveBeenCalledWith(
       expect.objectContaining({ orientation: "landscape", unit: "mm", format: "a4" }),
     );
-    expect(save).toHaveBeenCalledWith("schematic.pdf");
+    expect(output).toHaveBeenCalledWith("blob");
+    expect(downloaded!.filename).toBe("schematic.pdf");
+    expect(await downloaded!.blob.text()).toBe("%PDF");
   });
 
   it("uses the page size it is given", async () => {

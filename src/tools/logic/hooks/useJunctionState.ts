@@ -31,6 +31,8 @@ export interface UseJunctionStateReturn {
   createJunctionOnWire: (clickPoint: Point, targetWireId: WireId) => { junctionId: JunctionId; position: Point } | null;
   getJunctionAtPoint: (point: Point) => Junction | null;
   rebuildConnectionsForJunction: (junctionId: JunctionId) => void;
+  /** Whether junction rebuilds are still queued for the next tick, so the runtime's connections are not final yet. */
+  junctionOpsPending: () => boolean;
 }
 
 export interface UseJunctionStateDeps {
@@ -568,6 +570,8 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
     [wires, setWires, generateNextWireId, addJunction, removeJunction, runtime, schedulePendingJunctionOp, setJunctionWires]
   );
 
+  const junctionOpsPending = useCallback(() => pendingJunctionOpsRef.current.size > 0, []);
+
   const junctionState = useMemo<UseJunctionStateReturn>(
     () => ({
       junctions,
@@ -580,8 +584,9 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
       createJunctionOnWire,
       getJunctionAtPoint,
       rebuildConnectionsForJunction,
+      junctionOpsPending,
     }),
-    [junctions, nextJunctionId, addJunction, removeJunction, deleteJunction, addWireToJunction, removeWireFromJunction, createJunctionOnWire, getJunctionAtPoint, rebuildConnectionsForJunction]
+    [junctions, nextJunctionId, addJunction, removeJunction, deleteJunction, addWireToJunction, removeWireFromJunction, createJunctionOnWire, getJunctionAtPoint, rebuildConnectionsForJunction, junctionOpsPending]
   );
 
   return { junctionState, schedulePendingJunctionOp, replaceJunctions };

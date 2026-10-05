@@ -6,36 +6,15 @@
  */
 
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
-import type { DeviceId, SignalValue } from "@/tools/logic/lib/types";
+import type { SignalValue } from "@/tools/logic/lib/types";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-
-/**
- * A row in the test script table
- * Maps input labels to boolean values at a specific tick
- */
-export interface TestScriptRow {
-  tick: number;
-  inputs: Record<string, boolean>;
-}
-
-/**
- * An entry in the output change log
- */
-export interface OutputChangeEntry {
-  tick: number;
-  outputLabel: string;
-  oldValue: SignalValue;
-  newValue: SignalValue;
-  timestamp: number;
-}
-
-/**
- * Sheet device info
- */
-export interface SheetDeviceInfo {
-  deviceId: DeviceId;
-  label: string;
-}
+import {
+  applySheetInputs,
+  sheetOutputChanges,
+  type OutputChangeEntry,
+  type SheetDeviceInfo,
+  type TestScriptRow,
+} from "@/tools/logic/lib/sheet-test";
 
 export interface UseSheetTestOptions {
   runtime: LogicRuntime;
@@ -190,24 +169,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
   // Record output changes
   const recordOutputChanges = useCallback(
     (tick: number) => {
-      const changes: OutputChangeEntry[] = [];
-
-      for (const output of sheetOutputs) {
-        const currentValue = runtime.getSheetOutputValue(output.deviceId);
-        const previousValue = previousOutputsRef.current[output.label];
-
-        if (currentValue !== previousValue) {
-          changes.push({
-            tick,
-            outputLabel: output.label,
-            oldValue: previousValue,
-            newValue: currentValue,
-            timestamp: Date.now(),
-          });
-          previousOutputsRef.current[output.label] = currentValue;
-        }
-      }
-
+      const changes = sheetOutputChanges(runtime, sheetOutputs, previousOutputsRef.current, tick);
       if (changes.length > 0) {
         setOutputLog((prev) => [...prev, ...changes]);
       }
@@ -217,18 +179,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
 
   // Apply inputs for a given tick
   const applyInputsForTick = useCallback(
-    (tick: number) => {
-      // Find all rows for this tick
-      const rowsForTick = testScript.filter((row) => row.tick === tick);
-
-      // Apply each matching row's inputs (last one wins if duplicates)
-      for (const row of rowsForTick) {
-        for (const input of sheetInputs) {
-          const value = row.inputs[input.label] ?? false;
-          runtime.setSheetInputValue(input.deviceId, value);
-        }
-      }
-    },
+    (tick: number) => applySheetInputs(runtime, testScript, sheetInputs, tick),
     [testScript, sheetInputs, runtime]
   );
 

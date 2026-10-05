@@ -8,7 +8,7 @@
  * Supports device drag-and-drop with wire following.
  */
 
-import { memo, useRef, useCallback, useMemo, useState, useEffect, type ComponentType } from "react";
+import { memo, useRef, useCallback, useMemo, useState, useEffect, useLayoutEffect, type ComponentType } from "react";
 import type { Point, DeviceId, WireId, DecorationId, SelectionModifier, DeviceTransform } from "@/tools/logic/lib/types";
 import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
 import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
@@ -29,11 +29,23 @@ import { GRID_SIZE } from "@/tools/logic/lib/wire-utils";
 /** Tolerance for considering mouse positions equal (avoids unnecessary updates for sub-pixel movement) */
 const MOUSE_POSITION_TOLERANCE = 0.5;
 
+/** The canvas's zoom, as the zoom controls drive it, for whatever else needs to. */
+export interface SchematicViewport {
+  zoomIn(): void;
+  zoomOut(): void;
+  zoomTo(scale: number): void;
+  fitToContent(): void;
+  /** The current scale, 1 being 100%. */
+  scale(): number;
+}
+
 export interface SchematicCanvasProps {
   width?: number;
   height?: number;
   /** Whether to show zoom controls (default: true) */
   showZoomControls?: boolean;
+  /** Filled with the canvas's zoom while it is mounted. */
+  viewportRef?: React.RefObject<SchematicViewport | null>;
 }
 
 /**
@@ -43,6 +55,7 @@ function SchematicCanvasComponent({
   width = 800,
   height = 600,
   showZoomControls = true,
+  viewportRef,
 }: SchematicCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { mode, editMouseMode, touchSelectMode } = useSchematicMode();
@@ -122,6 +135,24 @@ function SchematicCanvasComponent({
   const handleFitToContent = useCallback(() => {
     zoomActions.fitToContent(getContentBounds() ?? { minX: 0, minY: 0, maxX: 200, maxY: 200 });
   }, [getContentBounds, zoomActions]);
+
+  const scaleRef = useRef(zoomState.scale);
+  useLayoutEffect(() => {
+    scaleRef.current = zoomState.scale;
+  });
+  useLayoutEffect(() => {
+    if (!viewportRef) return;
+    viewportRef.current = {
+      zoomIn: zoomActions.zoomIn,
+      zoomOut: zoomActions.zoomOut,
+      zoomTo: zoomActions.zoomTo,
+      fitToContent: handleFitToContent,
+      scale: () => scaleRef.current,
+    };
+    return () => {
+      viewportRef.current = null;
+    };
+  }, [viewportRef, zoomActions, handleFitToContent]);
 
   // Threshold for starting rectangle selection (pixels moved)
   const RECT_SELECT_THRESHOLD = 5;

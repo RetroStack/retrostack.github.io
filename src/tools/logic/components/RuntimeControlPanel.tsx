@@ -8,7 +8,7 @@
  * - Debug mode: Step-by-step execution, tick count, queue visualization
  */
 
-import { memo, useState, useCallback, useRef } from "react";
+import { memo, useState, useCallback } from "react";
 import type { PinName, LogicValue, SignalValue, DeviceId } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
@@ -16,6 +16,15 @@ import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import type { QueueItem } from "@/tools/logic/lib/LogicRuntime";
 import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import {
+  FREQUENCY_PRESETS,
+  getQueueItemKey,
+  pauseRuntime,
+  playRuntime,
+  resetRuntime,
+  STEP_SIZE_PRESETS,
+  stepTicks,
+} from "@/tools/logic/lib/runtime-controls";
 
 export interface RuntimeControlPanelProps {
   /** Whether panel starts collapsed */
@@ -23,30 +32,6 @@ export interface RuntimeControlPanelProps {
   /** Display mode - "run" for automated, "debug" for step-by-step */
   mode?: "run" | "debug";
 }
-
-/** Clock frequency presets for debug mode (in Hz) */
-const FREQUENCY_PRESETS = [
-  { label: "0.25 Hz", value: 4000 },
-  { label: "0.5 Hz", value: 2000 },
-  { label: "1 Hz", value: 1000 },
-  { label: "2 Hz", value: 500 },
-  { label: "5 Hz", value: 200 },
-  { label: "10 Hz", value: 100 },
-  { label: "20 Hz", value: 50 },
-  { label: "60 Hz", value: 16 },
-  { label: "Max", value: 0 },
-];
-
-/** Step size presets (number of ticks per step) */
-const STEP_SIZE_PRESETS = [
-  { label: "1", value: 1 },
-  { label: "2", value: 2 },
-  { label: "5", value: 5 },
-  { label: "10", value: 10 },
-  { label: "25", value: 25 },
-  { label: "50", value: 50 },
-  { label: "100", value: 100 },
-];
 
 /**
  * RuntimeControlPanel component
@@ -72,52 +57,21 @@ function RuntimeControlPanelComponent({
   const [showAllQueueItems, setShowAllQueueItems] = useState(false);
   const [stepSize, setStepSize] = useState(1);
 
-  // Track queue items from before the last step (to identify newly added items)
-  const prevQueueItemsRef = useRef<Set<string>>(new Set());
   const [newItemKeys, setNewItemKeys] = useState<Set<string>>(() => new Set());
 
   const handleStep = useCallback(() => {
-    // Before stepping, record current queue items
-    const debugInfo = runtime.getQueueDebugInfo();
-    const currentKeys = new Set(debugInfo.items.map((item) => getQueueItemKey(item)));
-    prevQueueItemsRef.current = currentKeys;
-
-    // Execute the configured number of steps
-    for (let i = 0; i < stepSize; i++) {
-      runtime.step();
-      // Record sniffer values after each step
-      recordSnifferValues();
-    }
-
-    // After stepping, identify new items
-    const newDebugInfo = runtime.getQueueDebugInfo();
-    const newKeys = new Set<string>();
-    for (const item of newDebugInfo.items) {
-      const key = getQueueItemKey(item);
-      if (!prevQueueItemsRef.current.has(key)) {
-        newKeys.add(key);
-      }
-    }
-    setNewItemKeys(newKeys);
+    setNewItemKeys(stepTicks(runtime, stepSize, recordSnifferValues));
   }, [runtime, recordSnifferValues, stepSize]);
 
   const handleReset = useCallback(() => {
-    runtime.reset();
-    prevQueueItemsRef.current.clear();
+    resetRuntime(runtime, clearSnifferHistory);
     setNewItemKeys(new Set());
-    clearSnifferHistory();
   }, [runtime, clearSnifferHistory]);
 
   // Handle play/pause for debug mode
-  const handlePlay = useCallback(() => {
-    runtime.setStepMode(false);
-    runtime.start();
-  }, [runtime]);
+  const handlePlay = useCallback(() => playRuntime(runtime), [runtime]);
 
-  const handlePause = useCallback(() => {
-    runtime.stop();
-    runtime.setStepMode(true);
-  }, [runtime]);
+  const handlePause = useCallback(() => pauseRuntime(runtime), [runtime]);
 
   const handleFrequencyChange = useCallback(
     (value: number) => {
@@ -332,14 +286,6 @@ function RuntimeControlPanelComponent({
       )}
     </>
   );
-}
-
-/**
- * Generate a unique key for a queue item
- */
-function getQueueItemKey(item: QueueItem): string {
-  const outputKeys = item.output ? Object.keys(item.output).sort().join(",") : "";
-  return `${item.deviceId}-${item.ticks}-${outputKeys}`;
 }
 
 /**

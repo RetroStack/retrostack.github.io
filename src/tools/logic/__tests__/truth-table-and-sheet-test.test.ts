@@ -1,0 +1,79 @@
+/**
+ * The truth table and the sheet test, run straight against a runtime, as the
+ * panels and the agent tools both run them.
+ */
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { runSheetScript } from "@/tools/logic/lib/sheet-test";
+import { detectOscillation, evaluateTruthTable, rowInputValues, truthTableProblem } from "@/tools/logic/lib/truth-table";
+import type { DeviceId, Sniffer, SnifferId } from "@/tools/logic/lib/types";
+
+const pin = (deviceId: DeviceId, pinName: string) => ({ deviceId, pinName });
+
+/** Two Truth Table Inputs into an AND gate, its output sniffed. */
+function andCircuit() {
+  const runtime = new LogicRuntime();
+  const b = runtime.addDevice("TRUTH_TABLE_INPUT", { label: "B" });
+  const a = runtime.addDevice("TRUTH_TABLE_INPUT", { label: "A" });
+  const and = runtime.addDevice("AND");
+  runtime.addConnection(pin(a, "OUT"), pin(and, "IN0"));
+  runtime.addConnection(pin(b, "OUT"), pin(and, "IN1"));
+  const sniffers = new Map<SnifferId, Sniffer>([["S0" as SnifferId, { id: "S0" as SnifferId, target: pin(and, "Y"), name: "Y", color: "#22c55e" }]]);
+  const setConfig = (deviceId: DeviceId, key: string, value: boolean) => runtime.setConfig(deviceId, key, value);
+  return { runtime, sniffers, setConfig };
+}
+
+describe("truth table", () => {
+  it("tabulates every combination, inputs in label order, the first most significant", () => {
+    const { runtime, sniffers, setConfig } = andCircuit();
+    const outcome = evaluateTruthTable(runtime, sniffers, setConfig);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.results.inputs).toEqual(["A", "B"]);
+    expect(outcome.results.rows.map((row) => [row.inputs, row.outputs.Y, row.status])).toEqual([
+      [{ A: false, B: false }, false, "stable"],
+      [{ A: false, B: true }, false, "stable"],
+      [{ A: true, B: false }, false, "stable"],
+      [{ A: true, B: true }, true, "stable"],
+    ]);
+  });
+
+  it("says why a circuit cannot be tabulated", () => {
+    expect(truthTableProblem(0, 1)).toMatch(/No Truth Table Input/);
+    expect(truthTableProblem(2, 0)).toMatch(/No sniffers/);
+    expect(truthTableProblem(9, 1)).toMatch(/Maximum 8/);
+    expect(truthTableProblem(2, 1)).toBeNull();
+    const { runtime, setConfig } = andCircuit();
+    expect(evaluateTruthTable(runtime, new Map(), setConfig)).toEqual({ ok: false, message: expect.stringMatching(/No sniffers/) });
+  });
+
+  it("tells a held value from an oscillation", () => {
+    expect(detectOscillation([true, true, true, true, true, true])).toBe(false);
+    expect(detectOscillation([true, false, true, false])).toBe(true);
+    expect(detectOscillation([true, true, false, true, true, false])).toBe(true);
+  });
+
+  it("numbers rows with the first input as the high bit", () => {
+    expect(rowInputValues([{ label: "A" }, { label: "B" }, { label: "C" }], 0b101)).toEqual({ A: true, B: false, C: true });
+  });
+});
+
+describe("sheet test", () => {
+  it("runs a script to its last row and logs each output change by tick", () => {
+    const runtime = new LogicRuntime();
+    const input = runtime.addDevice("SHEET_INPUT", { label: "IN" });
+    const output = runtime.addDevice("SHEET_OUTPUT", { label: "OUT" });
+    runtime.addConnection(pin(input, "OUT"), pin(output, "IN"));
+
+    const log = runSheetScript(runtime, [
+      { tick: 1, inputs: { IN: true } },
+      { tick: 3, inputs: { IN: false } },
+    ]);
+
+    // The output's first value, from nothing, is a change too, as the panel logs it.
+    expect(log.map(({ tick, outputLabel, newValue }) => [tick, outputLabel, newValue])).toEqual([
+      [0, "OUT", false],
+      [1, "OUT", true],
+      [3, "OUT", false],
+    ]);
+  });
+});

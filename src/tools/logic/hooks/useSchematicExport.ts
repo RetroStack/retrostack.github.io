@@ -26,6 +26,8 @@ export interface UseSchematicExportReturn {
   exportPNG: (options: ExportOptions) => Promise<void>;
   exportSVG: (options: ExportOptions) => Promise<void>;
   exportPDF: (options: ExportOptions) => Promise<void>;
+  /** The export as a file, without saving it. */
+  buildExport: (options: ExportOptions) => Promise<{ blob: Blob; name: string }>;
   isExporting: boolean;
 }
 
@@ -77,76 +79,76 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
     [getSvg, getContentBounds]
   );
 
-  const exportPNG = useCallback(
-    async (options: ExportOptions) => {
-      setIsExporting(true);
-      try {
-        const { svg, width, height } = prepare(options.padding ?? 20);
-        const canvas = await rasterise(svg, width, height, options.scale ?? 2);
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-        if (!blob) throw new Error("Could not create PNG blob");
-        triggerDownload(blob, "schematic.png");
-      } finally {
-        setIsExporting(false);
-      }
-    },
-    [prepare]
-  );
-
-  const exportSVG = useCallback(
-    async (options: ExportOptions) => {
-      setIsExporting(true);
-      try {
-        const { svg } = prepare(options.padding ?? 20);
-        const svgString = SVG_NAMESPACE_HEADER + new XMLSerializer().serializeToString(svg);
-        triggerDownload(new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }), "schematic.svg");
-      } finally {
-        setIsExporting(false);
-      }
-    },
-    [prepare]
-  );
-
-  const exportPDF = useCallback(
-    async (options: ExportOptions) => {
-      setIsExporting(true);
-      try {
-        const pixelsPerMm = options.pixelsPerMm ?? 3.78;
-        const pageSize = options.pageSize ?? "a4";
-        const { svg, width, height } = prepare(options.padding ?? 20);
-
-        const { jsPDF } = await import("jspdf");
-        const canvas = await rasterise(svg, width, height, 2);
-
-        const widthMm = width / pixelsPerMm;
-        const heightMm = height / pixelsPerMm;
-        let pdfWidth: number;
-        let pdfHeight: number;
-        if (pageSize === "a4") {
-          pdfWidth = 297;
-          pdfHeight = 210;
-        } else if (pageSize === "letter") {
-          pdfWidth = 279.4;
-          pdfHeight = 215.9;
-        } else {
-          pdfWidth = widthMm + 20;
-          pdfHeight = heightMm + 20;
+  /** The export as a file, without saving it: the canvas framed on its content, as the dialog's options say. */
+  const buildExport = useCallback(
+    async (options: ExportOptions): Promise<{ blob: Blob; name: string }> => {
+      switch (options.format) {
+        case "png": {
+          const { svg, width, height } = prepare(options.padding ?? 20);
+          const canvas = await rasterise(svg, width, height, options.scale ?? 2);
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+          if (!blob) throw new Error("Could not create PNG blob");
+          return { blob, name: "schematic.png" };
         }
-        let orientation: "portrait" | "landscape" = "landscape";
-        if (pdfWidth < pdfHeight) {
-          orientation = "portrait";
-          [pdfWidth, pdfHeight] = [pdfHeight, pdfWidth];
+        case "svg": {
+          const { svg } = prepare(options.padding ?? 20);
+          const svgString = SVG_NAMESPACE_HEADER + new XMLSerializer().serializeToString(svg);
+          return { blob: new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }), name: "schematic.svg" };
         }
+        case "pdf": {
+          const pixelsPerMm = options.pixelsPerMm ?? 3.78;
+          const pageSize = options.pageSize ?? "a4";
+          const { svg, width, height } = prepare(options.padding ?? 20);
 
-        const pdf = new jsPDF({ orientation, unit: "mm", format: pageSize === "custom" ? [pdfWidth, pdfHeight] : pageSize });
-        pdf.addImage(canvas.toDataURL("image/png", 1.0), "PNG", (pdfWidth - widthMm) / 2, (pdfHeight - heightMm) / 2, widthMm, heightMm);
-        pdf.save("schematic.pdf");
-      } finally {
-        setIsExporting(false);
+          const { jsPDF } = await import("jspdf");
+          const canvas = await rasterise(svg, width, height, 2);
+
+          const widthMm = width / pixelsPerMm;
+          const heightMm = height / pixelsPerMm;
+          let pdfWidth: number;
+          let pdfHeight: number;
+          if (pageSize === "a4") {
+            pdfWidth = 297;
+            pdfHeight = 210;
+          } else if (pageSize === "letter") {
+            pdfWidth = 279.4;
+            pdfHeight = 215.9;
+          } else {
+            pdfWidth = widthMm + 20;
+            pdfHeight = heightMm + 20;
+          }
+          let orientation: "portrait" | "landscape" = "landscape";
+          if (pdfWidth < pdfHeight) {
+            orientation = "portrait";
+            [pdfWidth, pdfHeight] = [pdfHeight, pdfWidth];
+          }
+
+          const pdf = new jsPDF({ orientation, unit: "mm", format: pageSize === "custom" ? [pdfWidth, pdfHeight] : pageSize });
+          pdf.addImage(canvas.toDataURL("image/png", 1.0), "PNG", (pdfWidth - widthMm) / 2, (pdfHeight - heightMm) / 2, widthMm, heightMm);
+          return { blob: pdf.output("blob"), name: "schematic.pdf" };
+        }
       }
     },
     [prepare]
   );
 
-  return { exportPNG, exportSVG, exportPDF, isExporting };
+  /** Build the export and save it, as the dialog's Export does. */
+  const exportAs = useCallback(
+    async (options: ExportOptions) => {
+      setIsExporting(true);
+      try {
+        const { blob, name } = await buildExport(options);
+        triggerDownload(blob, name);
+      } finally {
+        setIsExporting(false);
+      }
+    },
+    [buildExport]
+  );
+
+  const exportPNG = useCallback((options: ExportOptions) => exportAs({ ...options, format: "png" }), [exportAs]);
+  const exportSVG = useCallback((options: ExportOptions) => exportAs({ ...options, format: "svg" }), [exportAs]);
+  const exportPDF = useCallback((options: ExportOptions) => exportAs({ ...options, format: "pdf" }), [exportAs]);
+
+  return { exportPNG, exportSVG, exportPDF, buildExport, isExporting };
 }

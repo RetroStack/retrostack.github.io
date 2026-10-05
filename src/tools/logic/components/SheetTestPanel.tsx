@@ -9,11 +9,8 @@
 
 import { memo, useCallback, useMemo } from "react";
 import { useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
-import {
-  useSheetTest,
-  type TestScriptRow,
-  type OutputChangeEntry,
-} from "@/tools/logic/hooks/useSheetTest";
+import { useSheetTest } from "@/tools/logic/hooks/useSheetTest";
+import type { OutputChangeEntry, TestScriptRow } from "@/tools/logic/lib/sheet-test";
 import type { SignalValue } from "@/tools/logic/lib/types";
 import { formatSignalValue, getSignalValueColor } from "@/tools/logic/lib/utils";
 
