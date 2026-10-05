@@ -12,15 +12,18 @@
 
 import type { RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
-import { pageText } from "@/core/agent/lib/files";
+import { fileOutput, pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import { useLatestSchematic, type LatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
+import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { LOGIC_EDIT_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import {
   catalogue,
   configValue,
+  decorationFromInput,
   describeSchematic,
   describeType,
   deviceType,
@@ -29,6 +32,7 @@ import {
   sortIds,
 } from "@/tools/logic/lib/agent/logic/describe";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
+import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
 
 /** Where a wire starts or ends, as a call gives it. */
@@ -65,12 +69,16 @@ function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: reado
 }
 
 export interface LogicEditAgentToolsOptions {
+  /** The canvas's SVG, which image export frames. */
+  getSvg(): SVGSVGElement | null;
   /** The canvas's zoom, once it is mounted. */
   viewportRef: RefObject<SchematicViewport | null>;
 }
 
-export function useLogicEditAgentTools({ viewportRef }: LogicEditAgentToolsOptions): void {
+export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentToolsOptions): void {
   const latest = useLatestSchematic();
+  const getContentBounds = useContentBounds();
+  const { buildExport } = useSchematicExport({ getSvg, getContentBounds });
   const state = () => latest.current;
 
   /** Wait until wires through junctions are connected in the runtime. */
@@ -277,13 +285,103 @@ export function useLogicEditAgentTools({ viewportRef }: LogicEditAgentToolsOptio
       return { device, config: Object.fromEntries(runtime.getDevice(deviceId)!.context.config) as Record<string, unknown>, pinConfig: runtime.getDevicePinConfigs(deviceId) };
     },
 
+    logic_add_decoration: async ({ kind, x, y, x2, y2, width, height, radius, text, fontSize, image, style }, ctx) => {
+      requireEdit(state());
+      let imageData: string | undefined;
+      if (image) {
+        const { name, bytes } = await readFileArgument(image);
+        const ext = name.split(".").pop()?.toLowerCase() ?? "";
+        const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml", webp: "image/webp" }[ext];
+        if (!mime) throw new AgentToolError("invalid-input", `${name} is not a PNG, JPEG, GIF, SVG or WebP.`);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        // As the image tool's file picker reads it: a data URL.
+        imageData = `data:${mime};base64,${btoa(binary)}`;
+      }
+      const decoration = decorationFromInput({ kind, x, y, x2, y2, width, height, radius, text, fontSize }, { ...state().document.defaultDecorationStyle, ...style }, imageData);
+      const id = ctx.commit(() => state().document.addDecoration(decoration));
+      return { id };
+    },
 
+    logic_edit_decoration: ({ id, style, text, fontSize, addPoint, removePoint }, ctx) => {
+      requireEdit(state());
+      const decorationId = sortIds([id], state().document).decorations[0];
+      if (!decorationId) throw new AgentToolError("invalid-input", `${id} is not a decoration.`);
+      const decoration = state().document.decorations.get(decorationId)!;
+      if ((text !== undefined || fontSize !== undefined) && decoration.type !== "text") throw new AgentToolError("invalid-input", "Only text has text and a font size.");
+      if ((addPoint || removePoint !== undefined) && decoration.type !== "bezier") throw new AgentToolError("invalid-input", "Only a bezier has points.");
+      if (style) ctx.commit(() => state().document.updateDecorationStyle(decorationId, style));
+      if (text !== undefined || fontSize !== undefined) {
+        ctx.commit(() => state().document.updateDecoration(decorationId, { ...(text !== undefined ? { text } : {}), ...(fontSize !== undefined ? { fontSize } : {}) }));
+      }
+      if (addPoint) ctx.commit(() => state().document.addBezierPoint(decorationId, addPoint));
+      if (removePoint !== undefined) ctx.commit(() => state().document.removeBezierPoint(decorationId, removePoint));
+      return state().document.decorations.get(decorationId);
+    },
 
+    logic_use_clipboard: async ({ op, ids }, ctx) => {
+      requireEdit(state());
+      if (op === "paste") {
+        if (!state().actions.canPaste) throw new AgentToolError("conflict", "Nothing has been copied.");
+        ctx.commit(() => state().actions.paste());
+        await settled(ctx);
+        return { pasted: selectedIds(state().selection.selection) };
+      }
+      if (!ids?.length) throw new AgentToolError("invalid-input", `${op} needs ids.`);
+      ctx.commit(() => state().selection.setSelection(selectionFor(sortIds(ids, state().document))));
+      ctx.commit(() => (op === "copy" ? state().actions.copy() : state().actions.cut()));
+      await settled(ctx);
+      return { [op === "copy" ? "copied" : "cut"]: ids };
+    },
 
+    logic_edit_history: async ({ op }, ctx) => {
+      requireEdit(state());
+      const can = op === "undo" ? state().file.canUndo : state().file.canRedo;
+      if (!can) throw new AgentToolError("conflict", `There is nothing to ${op}.`);
+      ctx.commit(() => (op === "undo" ? state().file.undo() : state().file.redo()));
+      await settled(ctx);
+      return { [op === "undo" ? "undone" : "redone"]: true, canUndo: state().file.canUndo, canRedo: state().file.canRedo };
+    },
 
+    logic_new_schematic: {
+      run: (_input, ctx) => {
+        ctx.commit(() => state().file.newSchematic());
+        return { cleared: true };
+      },
+      needsConfirm: () => state().document.positions.size + state().document.decorations.size + state().document.wires.size > 0,
+    },
 
+    logic_open_file: {
+      run: async ({ file }, ctx) => {
+        const { name, bytes } = await readFileArgument(file);
+        const result = await state().file.loadSchematic(new File([new Uint8Array(bytes)], name, { type: "application/json" }));
+        const failure = loadFailureNotice(result);
+        if (failure) {
+          ctx.commit(() => state().file.showNotice(failure));
+          throw new AgentToolError("invalid-input", noticeText(failure)!);
+        }
+        await ctx.waitFor(() => !state().document.junctionOpsPending(), { what: "the schematic to load" });
+        return { opened: name, devices: state().document.positions.size, wires: state().document.wires.size };
+      },
+      needsConfirm: () => state().document.positions.size + state().document.decorations.size + state().document.wires.size > 0,
+    },
 
+    logic_save_file: ({ kind, download, offset, limit }) => {
+      const snapshot = kind === "snapshot";
+      const json = JSON.stringify(state().file.captureDocument({ includeState: snapshot }), null, 2);
+      return textOutput(json, { name: snapshot ? "schematic-snapshot.json" : "schematic.json", type: "application/json", download, offset, limit });
+    },
 
+    logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download }) => {
+      let file: { blob: Blob; name: string };
+      try {
+        file = await buildExport({ format, padding, scale, pageSize, pixelsPerMm });
+      } catch (error) {
+        throw new AgentToolError("conflict", error instanceof Error ? error.message : String(error));
+      }
+      if (format === "svg" && !download) return textOutput(await file.blob.text(), { name: file.name, type: "image/svg+xml" });
+      return fileOutput(new Uint8Array(await file.blob.arrayBuffer()), { name: file.name, type: file.blob.type, download });
+    },
 
     logic_set_view: ({ zoom, zoomPercent, mouseMode, touchSelect, highlight }, ctx) => {
       const viewport = viewportRef.current;

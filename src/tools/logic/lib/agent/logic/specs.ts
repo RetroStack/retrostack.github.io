@@ -12,7 +12,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { pageArguments } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 
@@ -41,6 +41,17 @@ const configEntries = (description: string) =>
     description,
   });
 
+const style = s.object(
+  {
+    strokeColor: s.string({ description: "A CSS colour" }),
+    strokeWidth: s.number({ minimum: 0, maximum: 50 }),
+    fillColor: s.string({ description: "A CSS colour, or none" }),
+    opacity: s.number({ minimum: 0, maximum: 1 }),
+    strokeStyle: s.enumOf(["solid", "dashed", "dotted", "dash-dot", "dash-dot-dot"]),
+    fillPattern: s.enumOf(["solid", "diagonal-lines", "cross-hatch", "horizontal-lines", "vertical-lines", "dots"]),
+  },
+  { description: "How it is drawn; fields left out keep their values" },
+);
 
 // --- The schematic -----------------------------------------------------------
 
@@ -183,6 +194,112 @@ export const logicConfigureDevice = defineAgentTool({
   effect: "edit",
 });
 
+export const logicAddDecoration = defineAgentTool({
+  name: "logic_add_decoration",
+  title: "Draw a decoration",
+  description:
+    "Draw a line, rectangle, circle, ellipse, text, bezier or image on the sheet. As the drawing tools do; returns its id.",
+  inputSchema: s.object(
+    {
+      kind: s.enumOf(["line", "rectangle", "circle", "ellipse", "text", "bezier", "image"]),
+      x: coordinate("A line's or bezier's start; a rectangle's, image's or text's top left; a circle's or ellipse's centre"),
+      y: coordinate("As x"),
+      x2: coordinate("A line's or bezier's end"),
+      y2: coordinate("A line's or bezier's end"),
+      width: s.number({ minimum: 1, maximum: 100_000, description: "A rectangle's or image's width; an ellipse's horizontal radius" }),
+      height: s.number({ minimum: 1, maximum: 100_000, description: "A rectangle's or image's height; an ellipse's vertical radius" }),
+      radius: s.number({ minimum: 1, maximum: 100_000, description: "A circle's radius" }),
+      text: s.string({ maxLength: 2000, description: "A text's words" }),
+      fontSize: s.number({ minimum: 4, maximum: 400 }),
+      image: fileArgument("An image's picture: PNG, JPEG, GIF, SVG or WebP"),
+      style,
+    },
+    { required: ["kind", "x", "y"] },
+  ),
+  effect: "edit",
+});
+
+export const logicEditDecoration = defineAgentTool({
+  name: "logic_edit_decoration",
+  title: "Change a decoration",
+  description: "Change a decoration's style, text or font, or add or remove a bezier's points, as its Properties do.",
+  inputSchema: s.object(
+    {
+      id: id("The decoration"),
+      style,
+      text: s.string({ maxLength: 2000 }),
+      fontSize: s.number({ minimum: 4, maximum: 400 }),
+      addPoint: s.object({ x: coordinate("Where"), y: coordinate("Where") }, { required: ["x", "y"], description: "A bezier: a point added at the nearest segment" }),
+      removePoint: s.integer({ minimum: 0, description: "A bezier: the index of a point to remove" }),
+    },
+    { required: ["id"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const logicUseClipboard = defineAgentTool({
+  name: "logic_use_clipboard",
+  title: "Copy, cut or paste",
+  description: "Copy or cut items by id, or paste what was copied, as Ctrl+C, X and V do. Pasted items are selected and returned.",
+  inputSchema: s.object({ op: s.enumOf(["copy", "cut", "paste"]), ids: s.array(id("An id"), { maxItems: 500, description: "For copy and cut" }) }, { required: ["op"] }),
+  effect: "edit",
+});
+
+export const logicEditHistory = defineAgentTool({
+  name: "logic_edit_history",
+  title: "Undo or redo",
+  description: "Undo or redo the last change to the schematic, as Ctrl+Z and Ctrl+Y do.",
+  inputSchema: s.object({ op: s.enumOf(["undo", "redo"]) }, { required: ["op"] }),
+  effect: "edit",
+});
+
+export const logicNewSchematic = defineAgentTool({
+  name: "logic_new_schematic",
+  title: "Start a new schematic",
+  description: "Clear the sheet for a new schematic, as New does. Asks first when the sheet has anything on it.",
+  inputSchema: s.object({}),
+  effect: "destructive",
+  confirm: () => ({ title: "Start a new schematic?", message: "Everything on the sheet is cleared. Save it first to keep it.", confirmLabel: "Clear" }),
+});
+
+export const logicOpenFile = defineAgentTool({
+  name: "logic_open_file",
+  title: "Open a schematic",
+  description: "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has anything on it.",
+  inputSchema: s.object({ file: fileArgument("A schematic as Save writes it (.json)") }, { required: ["file"] }),
+  effect: "destructive",
+  confirm: () => ({ title: "Open a schematic?", message: "It replaces everything on the sheet. Save it first to keep it.", confirmLabel: "Open" }),
+});
+
+export const logicSaveFile = defineAgentTool({
+  name: "logic_save_file",
+  title: "Save the schematic",
+  description: "Save the schematic as Save does: the circuit, or a snapshot with every device's state. Returns it a page at a time; download: true saves it.",
+  inputSchema: s.object({ kind: s.enumOf(["circuit", "snapshot"]), download: downloadArgument, ...pageArguments }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
+export const logicExportImage = defineAgentTool({
+  name: "logic_export_image",
+  title: "Export an image",
+  description: "Export the schematic as PNG, SVG or PDF, as the Export dialog does. download: true saves it.",
+  inputSchema: s.object(
+    {
+      format: s.enumOf(["png", "svg", "pdf"]),
+      padding: s.number({ minimum: 0, maximum: 500, description: "Space around the drawing (default 20)" }),
+      scale: s.number({ minimum: 0.5, maximum: 8, description: "PNG: pixels per unit (default 2)" }),
+      pageSize: s.enumOf(["a4", "letter", "custom"], { description: "PDF: the page (default a4)" }),
+      pixelsPerMm: s.number({ minimum: 0.5, maximum: 50, description: "PDF: units per millimetre (default 3.78)" }),
+      download: downloadArgument,
+    },
+    { required: ["format"] },
+  ),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const logicSetView = defineAgentTool({
   name: "logic_set_view",
   title: "Zoom and tools",
@@ -208,6 +325,14 @@ export const LOGIC_EDIT_SPECS = [
   logicArrange,
   logicSelect,
   logicConfigureDevice,
+  logicAddDecoration,
+  logicEditDecoration,
+  logicUseClipboard,
+  logicEditHistory,
+  logicNewSchematic,
+  logicOpenFile,
+  logicSaveFile,
+  logicExportImage,
   logicSetView,
 ] as const;
 

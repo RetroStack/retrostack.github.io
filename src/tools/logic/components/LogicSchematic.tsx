@@ -425,7 +425,7 @@ function LogicSchematicContent({
       {/* Warnings Panel (bottom, full width) */}
       <WarningsPanel />
 
-      {agentTools && <LogicAgentTools viewportRef={viewportRef} />}
+      {agentTools && <LogicAgentTools getSvg={getCanvasSvg} viewportRef={viewportRef} />}
 
       {/* Device Catalog Modal */}
       <DeviceCatalogModal
