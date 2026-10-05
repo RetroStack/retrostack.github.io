@@ -9,10 +9,6 @@
  * CLAUDE.md's "Agent interface" section: names, descriptions, schemas,
  * confirmations, coverage and a contract test. It runs in CI and in the
  * commit gate.
- *
- * `PENDING_AGENT_ROUTES` lists the tool routes whose tools are not written
- * yet. It only shrinks: a route on it that already serves agents fails, as
- * does a route on neither list.
  */
 
 import { globSync, readFileSync } from "node:fs";
@@ -23,9 +19,6 @@ import { checkSchema } from "@/core/agent/lib/schema";
 import { SITE_PREFIX, SITE_TOOLS } from "@/core/agent/lib/siteTools";
 import { checkToolName, firstSentence, MAX_FIRST_SENTENCE_LENGTH, type AgentToolSpec } from "@/core/agent/lib/types";
 import { NAV_ITEMS } from "@/core/lib/constants";
-
-/** Tool routes whose agent tools are not written yet. Remove a route in the commit that serves it. */
-const PENDING_AGENT_ROUTES: readonly string[] = [];
 
 const root = process.cwd();
 
@@ -78,11 +71,8 @@ const CONTRACT_SOURCES = globSync("src/tools/**/__tests__/**/*.test.tsx", { cwd:
   .filter((source) => source.includes("runAgentContracts("));
 
 describe("agent surfaces", () => {
-  it("serve or list as pending every tool route, and nothing else", () => {
-    const pending = new Set(PENDING_AGENT_ROUTES);
-    expect(TOOL_ROUTES.filter((route) => !pending.has(route) && !SERVED_ROUTES.includes(route))).toEqual([]);
-    expect(SERVED_ROUTES.filter((route) => pending.has(route))).toEqual([]);
-    expect(PENDING_AGENT_ROUTES.filter((route) => !TOOL_ROUTES.includes(route))).toEqual([]);
+  it("serve every tool route, and nothing else", () => {
+    expect(TOOL_ROUTES.filter((route) => !SERVED_ROUTES.includes(route))).toEqual([]);
     expect(SERVED_ROUTES.filter((route) => !TOOL_ROUTES.includes(route))).toEqual([]);
     expect(new Set(SERVED_ROUTES).size).toBe(SERVED_ROUTES.length);
   });
@@ -169,7 +159,6 @@ describe("agent surfaces", () => {
 
   it("use every served tool's prefix", () => {
     const servedTools = new Set(SURFACES.map(({ route }) => navToolFor(route)?.agentPrefix));
-    const fullyServed = NAV_TOOLS.filter((child) => !PENDING_AGENT_ROUTES.some((route) => navToolFor(route) === child));
-    expect(fullyServed.filter((child) => !servedTools.has(child.agentPrefix)).map((child) => child.label)).toEqual([]);
+    expect(NAV_TOOLS.filter((child) => !servedTools.has(child.agentPrefix)).map((child) => child.label)).toEqual([]);
   });
 });

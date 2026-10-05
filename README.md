@@ -93,6 +93,17 @@ The site is a **static export** (`output: "export"` with `trailingSlash: true`) 
 - **Research corpus.** `research/` (gitignored) holds the imported apps' reference material, including the seed list the component catalog is generated from. The generated catalog data is committed, so a fresh clone builds without it; only regeneration needs the corpus.
 - **Community features ride GitHub.** Submissions arrive as pull requests, feedback as issues.
 
+## 🤖 AI agents
+
+Every tool serves every one of its features to AI agents, as tools an agent calls rather than a UI it clicks through. There are two consumers, both calling the same tools:
+
+- **The browser's own agent, through [WebMCP](https://webmachinelearning.github.io/webmcp/).** Each page registers its tools on `document.modelContext`. Chrome 149 and later have it behind an origin trial, or `chrome://flags/#enable-webmcp-testing`. A browser without WebMCP registers nothing and pays nothing.
+- **The on-device assistant.** A [WebLLM](https://github.com/mlc-ai/web-llm) model runs in a worker, for browsers with WebGPU but no agent of their own. Nothing downloads until the user picks a model. It is open to the site's owner only, until the evaluation (`npm run assistant:eval`) shows a model that completes the task set reliably.
+
+Tools are named `<prefix>_<verb>_<noun>`, such as `logic_place_device`, `ide_build` or `charrom_transform`. `site_list_tools` and `site_navigate` lead between pages. Anything undo cannot bring back asks the user first, in a dialog on the page.
+
+The rule holds for every new tool and feature. A feature an agent cannot use is unfinished. `src/app/__tests__/agentSurfaces.test.ts` fails, in CI and the commit gate, when a tool route serves no agent tools, or when a catalogued feature maps to no tool. CLAUDE.md's "Agent interface" section has the rules, and `src/core/agent/README.md` the design.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -224,6 +235,8 @@ Two layering rules are lint-enforced: tools never import from other tools, and p
 | Unit (Jest)              | `npm run test`                | Pure logic, hooks and components, co-located in `__tests__/` folders                               |
 | End-to-end (Playwright)  | `npm run test:e2e`            | User flows against `next dev` across desktop and mobile profiles                                   |
 | Visual regression        | `npm run test:visual`         | Screenshot baselines under `e2e/*-snapshots/` (currently macOS-only, `-darwin` suffixed)           |
+| Agent contracts          | part of `npm run test`        | Every tool's agent tools against the real page, with business results; `agentSurfaces` checks names, schemas, coverage |
+| Agent e2e (Playwright)   | `npx playwright test e2e/agent-*.spec.ts --project=chromium` | The same tools called through WebMCP in Chromium |
 | Device suites            | `npm run test:devices:report` | Every logic-simulator device against its stimulus tests; drift against the allowlist fails the run |
 | Catalog validation       | part of `npm run test`        | Slug shape, pinout completeness, provenance presence, resolvable replacements, https-only links    |
 | ROM-gated suites         | part of `npm run test`        | Skip loudly when user-supplied ROMs are absent                                                     |
