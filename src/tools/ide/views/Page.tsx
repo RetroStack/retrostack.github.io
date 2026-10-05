@@ -28,6 +28,8 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
+import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 
 export function Page() {
   const { source, machineId, assemblyResult, setAssemblyResult, setAssembling } = useEditorStore();
@@ -46,7 +48,6 @@ export function Page() {
     machineConfigRef.current = machineConfig;
   }, [machineConfig]);
   const [dialogMissing, setDialogMissing] = useState<string[]>([]);
-  const [charRomOverride, setCharRomOverride] = useState<Uint8Array | null>(null);
   const [lowercaseMod, setLowercaseMod] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const romLoadAttempted = useRef(false);
@@ -103,13 +104,13 @@ export function Page() {
   if (hydrated && resetForMachine !== machineId) {
     setResetForMachine(machineId);
     setDialogMissing([]);
-    setCharRomOverride(null);
     setLowercaseMod(false);
   }
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
     romLoadAttempted.current = false;
+    useMachineOptionsStore.getState().setCharRom(null);
     loadMachineConfig(machineId).then((config) => {
       // The config import is async, so a fast second switch can resolve out of order and
       // hand the worker the machine the user just navigated away from.
@@ -123,6 +124,24 @@ export function Page() {
     });
     return () => { cancelled = true; };
   }, [machineId, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The character set chosen from the machine's bank, once the bank has loaded.
+  const charRomChoice = useMachineOptionsStore((s) => s.charRom);
+  const charRomBank = machineConfig?.display?.characterRomBank;
+  const [loadedBank, setLoadedBank] = useState<{ bank: CharRomBank; data: Uint8Array } | null>(null);
+  const wantsBank = charRomChoice !== null;
+  useEffect(() => {
+    if (!wantsBank || !charRomBank || loadedBank?.bank === charRomBank) return;
+    let cancelled = false;
+    void loadCharRomBank(charRomBank).then((data) => {
+      if (!cancelled) setLoadedBank({ bank: charRomBank, data });
+    });
+    return () => { cancelled = true; };
+  }, [wantsBank, charRomBank, loadedBank]);
+  const charRomOverride = useMemo(
+    () => (charRomBank && loadedBank?.bank === charRomBank ? charRomForChoice(loadedBank.data, charRomBank, charRomChoice) : null),
+    [charRomBank, loadedBank, charRomChoice],
+  );
 
   // When worker reports missing ROMs, try auto-loading from IndexedDB/fetch
   useEffect(() => {
@@ -313,10 +332,6 @@ export function Page() {
     },
     [worker],
   );
-
-  const handleCharRomChange = useCallback((data: Uint8Array | null) => {
-    setCharRomOverride(data);
-  }, []);
 
   // Register writeMemory + refreshMemory callbacks for the memory panel
   useEffect(() => {
@@ -589,7 +604,6 @@ export function Page() {
           charRomOverride={charRomOverride}
           lowercaseMod={lowercaseMod}
           onConfigRomChange={handleConfigRomChange}
-          onCharRomChange={handleCharRomChange}
           onLowercaseModChange={setLowercaseMod}
         />
       </div>

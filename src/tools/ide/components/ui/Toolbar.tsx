@@ -3,20 +3,15 @@
 import { useState, useCallback } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
-import {
-  useLayoutStore,
-  GROUP_ASSEMBLY,
-  GROUP_BASIC,
-} from "@/tools/ide/store/layout-store";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { switchEditorMode } from "@/tools/ide/lib/editor-mode";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import {
   DEBUG_PANEL_IDS,
   ASSEMBLY_PANEL_IDS,
-  ASSEMBLY_ONLY_PANEL_IDS,
   BASIC_PANEL_IDS,
   EMULATOR_PANEL_IDS,
-  PANEL_IDS,
 } from "@/tools/ide/lib/default-layout";
 import { ResetIcon } from "./icons/ResetIcon";
 import { PowerIcon } from "./icons/PowerIcon";
@@ -25,7 +20,7 @@ import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { saveNamedSource, loadNamedSource } from "@/tools/ide/lib/persistence";
 import LoadModal from "./LoadModal";
 import ExampleModal from "./ExampleModal";
-import type { ExampleProgram } from "@/tools/ide/lib/types/machine-config";
+import { examplesFor, type Example } from "@/tools/ide/lib/examples";
 import MachineDropdown from "./MachineDropdown";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { encodeShareUrl } from "@/tools/ide/lib/url-share";
@@ -48,17 +43,12 @@ export default function Toolbar() {
     switchMachine, openNamedSource, replaceSource, replaceBasicSource,
   } = useEditorStore();
   const editorMode = useEditorStore((s) => s.editorMode);
-  const setEditorMode = useEditorStore((s) => s.setEditorMode);
   const hasBasic = useEditorStore((s) => s.basicDialect) !== null;
   const { runState } = useEmulatorStore();
   const {
     getVisiblePanelIds,
     toggleDebugPanels,
     toggleEmulatorPanels,
-    showPanelGroup,
-    hidePanelGroup,
-    selectPanel,
-    addPanel,
   } = useLayoutStore();
   const { onMachineReset, onPowerToggle, onBuildAndRun, onAssemble } = useActionsStore();
   const { fullSpeed, setFullSpeed } = useDisplayStore();
@@ -66,7 +56,7 @@ export default function Toolbar() {
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const [savePromptOpen, setSavePromptOpen] = useState(false);
   const [exampleModalOpen, setExampleModalOpen] = useState(false);
-  const [exampleList, setExampleList] = useState<ExampleProgram[]>([]);
+  const [exampleList, setExampleList] = useState<Example[]>([]);
   const [exampleMachineName, setExampleMachineName] = useState("");
 
   const handleExampleClick = useCallback(async () => {
@@ -74,56 +64,18 @@ export default function Toolbar() {
       const config = await loadMachineConfig(machineId);
       if (!config) throw new Error(`unknown machine ${machineId}`);
       const currentMode = useEditorStore.getState().editorMode;
-      const examples = (currentMode === "basic" ? config.basicExamples : config.examples) ?? [];
+      const examples = examplesFor(config, currentMode);
       if (examples.length === 0) {
         if (currentMode !== "basic") loadExample(machineId);
         return;
       }
-      const normalized = examples.map((ex) => ({
-        ...ex,
-        source: Array.isArray(ex.source) ? ex.source.join("\n") : ex.source,
-      }));
-      setExampleList(normalized as ExampleProgram[]);
+      setExampleList(examples);
       setExampleMachineName((config.name ?? machineId) + (currentMode === "basic" ? " BASIC" : ""));
       setExampleModalOpen(true);
     } catch {
       if (editorMode !== "basic") loadExample(machineId);
     }
   }, [machineId, editorMode, loadExample]);
-
-  /**
-   * Switch the editor between assembly and BASIC.
-   *
-   * Three things had to happen here and only the first one did.
-   *
-   * The panel groups were toggled rather than shown, and only when *none* of
-   * the group was visible — so with one BASIC panel already open, clicking Basic
-   * changed the mode and nothing else. The other mode's panels were never
-   * withdrawn, so switching back to Assembly left BASIC Output, BASIC Debug and
-   * BASIC Variables sitting in the workspace. And no tab was ever selected, so
-   * the editor could be present but behind whatever happened to be on top —
-   * clicking Basic landed the user on "BASIC Variables" instead of their source.
-   *
-   * The editor itself belongs to both modes, so it is added rather than
-   * withdrawn, and it is what gets selected either way.
-   */
-  const switchEditorMode = useCallback(
-    (mode: "assembly" | "basic") => {
-      if (editorMode !== mode) setEditorMode(mode);
-
-      if (mode === "assembly") {
-        showPanelGroup(GROUP_ASSEMBLY, ASSEMBLY_PANEL_IDS);
-        hidePanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
-      } else {
-        showPanelGroup(GROUP_BASIC, BASIC_PANEL_IDS);
-        hidePanelGroup(GROUP_ASSEMBLY, ASSEMBLY_ONLY_PANEL_IDS);
-      }
-
-      addPanel(PANEL_IDS.EDITOR);
-      selectPanel(PANEL_IDS.EDITOR);
-    },
-    [editorMode, setEditorMode, showPanelGroup, hidePanelGroup, addPanel, selectPanel],
-  );
 
   const visibleIds = getVisiblePanelIds();
   const debugVisible = visibleIds.some((id) => (DEBUG_PANEL_IDS as readonly string[]).includes(id));

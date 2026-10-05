@@ -22,7 +22,6 @@ export interface MachineContextValue {
   charRomOverride: Uint8Array | null;
   lowercaseMod: boolean;
   onConfigRomChange: (componentId: string, data: Uint8Array) => void;
-  onCharRomChange: (data: Uint8Array | null) => void;
   onLowercaseModChange: (v: boolean) => void;
 }
 

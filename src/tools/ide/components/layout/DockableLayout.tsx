@@ -63,13 +63,12 @@ function EmulatorPanelFromContext() {
 
 function ConfigPanelFromContext() {
   const {
-    machineConfig, onConfigRomChange, onCharRomChange, lowercaseMod, onLowercaseModChange,
+    machineConfig, onConfigRomChange, lowercaseMod, onLowercaseModChange,
   } = useMachineContext();
   return (
     <ConfigPanel
       config={machineConfig}
       onRomChange={onConfigRomChange}
-      onCharRomChange={onCharRomChange}
       lowercaseMod={lowercaseMod}
       onLowercaseModChange={onLowercaseModChange}
     />
@@ -91,7 +90,6 @@ interface DockableLayoutProps {
   charRomOverride: Uint8Array | null;
   lowercaseMod: boolean;
   onConfigRomChange: (componentId: string, data: Uint8Array) => void;
-  onCharRomChange: (data: Uint8Array | null) => void;
   onLowercaseModChange: (v: boolean) => void;
 }
 
@@ -296,12 +294,11 @@ function DockableLayoutInner(props: DockableLayoutProps) {
       charRomOverride: props.charRomOverride,
       lowercaseMod: props.lowercaseMod,
       onConfigRomChange: props.onConfigRomChange,
-      onCharRomChange: props.onCharRomChange,
       onLowercaseModChange: props.onLowercaseModChange,
     }),
     [
       props.machineId, props.machineConfig, props.charRomOverride, props.lowercaseMod,
-      props.onConfigRomChange, props.onCharRomChange, props.onLowercaseModChange,
+      props.onConfigRomChange, props.onLowercaseModChange,
     ],
   );
 

@@ -5,6 +5,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+import { blankDisk, diskFormatFromName, firstEmptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
 
 const DISK_FORMAT_OPTIONS = [
   { value: "jv1", label: "JV1" },
@@ -17,12 +18,6 @@ const TRACK_COUNT_OPTIONS = [
   { value: 80, label: "80" },
 ];
 
-function formatFromName(name: string): string {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  if (ext === "jv3") return "jv3";
-  if (ext === "dmk" || ext === "dsk") return "dmk";
-  return "jv1";
-}
 
 /** Single floppy drive slot with status and controls */
 function DriveSlot({ driveIndex }: { driveIndex: number }) {
@@ -39,7 +34,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       if (!file) return;
       readFileBytes(file).then((data) => {
         useDiskStore.getState().setFileName(driveIndex, file.name);
-        useActionsStore.getState().onDiskLoad?.(driveIndex, data, formatFromName(file.name));
+        useActionsStore.getState().onDiskLoad?.(driveIndex, data, diskFormatFromName(file.name));
       }, reportFileReadError);
       e.target.value = "";
     },
@@ -53,7 +48,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       if (!file) return;
       readFileBytes(file).then((data) => {
         useDiskStore.getState().setFileName(driveIndex, file.name);
-        useActionsStore.getState().onDiskLoad?.(driveIndex, data, formatFromName(file.name));
+        useActionsStore.getState().onDiskLoad?.(driveIndex, data, diskFormatFromName(file.name));
       }, reportFileReadError);
     },
     [driveIndex]
@@ -129,36 +124,7 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
   const [tracks, setTracks] = useState(35);
 
   const handleCreate = () => {
-    const sectorsPerTrack = 10;
-    const bytesPerSector = 256;
-    let data: Uint8Array;
-
-    if (format === "jv1") {
-      data = new Uint8Array(tracks * sectorsPerTrack * bytesPerSector);
-    } else {
-      // JV3: header (2901 entries × 3 + 1 write-protect) + sector data
-      const headerSize = 2901 * 3 + 1;
-      const totalSectors = tracks * sectorsPerTrack;
-      data = new Uint8Array(headerSize + totalSectors * bytesPerSector);
-      // Fill header with free entries
-      for (let i = 0; i < 2901; i++) {
-        data[i * 3] = 0xff;
-        data[i * 3 + 1] = 0xff;
-        data[i * 3 + 2] = 0xfc;
-      }
-      // Write actual sector entries
-      let entryIdx = 0;
-      for (let t = 0; t < tracks; t++) {
-        for (let s = 0; s < sectorsPerTrack && entryIdx < 2901; s++) {
-          data[entryIdx * 3] = t;
-          data[entryIdx * 3 + 1] = s;
-          data[entryIdx * 3 + 2] = 0x01; // 256 bytes, single density
-          entryIdx++;
-        }
-      }
-    }
-
-    const name = `blank-${tracks}t.${format}`;
+    const { data, name } = blankDisk(format as BlankDiskFormat, tracks);
     onCreated(data, name, format);
     onClose();
   };
@@ -229,9 +195,7 @@ export default function FloppyDrivePanel() {
           onClose={() => setShowNewDisk(false)}
           onCreated={(data, name, format) => {
             // Load into first empty drive
-            const drives = useDiskStore.getState().drives;
-            const emptyIdx = drives.findIndex((d) => !d.loaded);
-            const driveIdx = emptyIdx >= 0 ? emptyIdx : 0;
+            const driveIdx = firstEmptyDrive(useDiskStore.getState().drives);
             useDiskStore.getState().setFileName(driveIdx, name);
             useActionsStore.getState().onDiskLoad?.(driveIdx, data, format);
           }}

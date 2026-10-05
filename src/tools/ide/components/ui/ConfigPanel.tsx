@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import type { MachineConfig, ComponentConfig, RomSource, DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 import { ChipIcon } from "./icons/ChipIcon";
 import { RamIcon } from "./icons/RamIcon";
@@ -10,34 +10,16 @@ import { WrenchIcon } from "./icons/WrenchIcon";
 import { hexWord } from "@/tools/ide/lib/hex";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
-import { useActionsStore } from "@/tools/ide/store/actions-store";
-import {
-  addPeripheral, removePeripheral, getEnabledPeripherals, saveEnabledPeripherals,
-} from "@/tools/ide/lib/peripherals";
+import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { base64ToUint8Array, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 
 
 interface ConfigPanelProps {
   config: MachineConfig | null;
   onRomChange: (componentId: string, data: Uint8Array) => void;
-  onCharRomChange: (data: Uint8Array | null) => void;
   lowercaseMod: boolean;
   onLowercaseModChange: (enabled: boolean) => void;
-}
-
-/** Decode base64 string to Uint8Array */
-const EMPTY_BANK = new Uint8Array(0);
-
-function base64ToUint8Array(base64: string): Uint8Array {
-  try {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  } catch {
-    return new Uint8Array(0);
-  }
 }
 
 /** Format a hex address string for display */
@@ -86,92 +68,38 @@ function ComponentIcon({ type }: { type: string }) {
   }
 }
 
-/** Extract a 1KB slot from a decoded ROM bank */
-function extractSlot(bankData: Uint8Array, slot: number, slotSize: number): Uint8Array {
-  const offset = slot * slotSize;
-  return bankData.subarray(offset, offset + slotSize);
-}
-
 /** Character ROM bank selector — handles both toggle (combinations) and dropdown (sequential) modes */
 const CHAR_ROM_MODE_OPTIONS = [
   { value: "combinations", label: "Combinations" },
   { value: "named", label: "Character Sets" },
 ];
 
-function CharRomBankSelector({
-  bank,
-  onCharRomChange,
-}: {
-  bank: NonNullable<DisplayConfig["characterRomBank"]>;
-  onCharRomChange: (data: Uint8Array | null) => void;
-}) {
-  const slotSize = bank.slotSize ?? 1024;
+function CharRomBankSelector({ bank }: { bank: CharRomBank }) {
   const hasToggles = bank.toggles && bank.toggles.length > 0;
   const hasNamed = bank.named && bank.named.length > 0;
 
-  // An inline bank is decoded during render; one served from /roms/ arrives async.
-  const inlineBankData = useMemo(
-    () => (bank.base64 ? base64ToUint8Array(bank.base64) : null),
-    [bank.base64],
-  );
-  const [fetchedBankData, setFetchedBankData] = useState<Uint8Array | null>(null);
-  const bankData = inlineBankData ?? fetchedBankData ?? EMPTY_BANK;
-
-  useEffect(() => {
-    if (bank.base64 || !bank.file) return;
-    let cancelled = false;
-    fetch(`/roms/${bank.file}`)
-      .then((r) => r.ok ? r.arrayBuffer() : null)
-      .then((buf) => { if (buf && !cancelled) setFetchedBankData(new Uint8Array(buf)); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [bank.base64, bank.file]);
-
+  const choice = useMachineOptionsStore((s) => s.charRom);
+  const setCharRom = useMachineOptionsStore((s) => s.setCharRom);
   // "combinations" or "named"
-  const [mode, setMode] = useState<"combinations" | "named">("combinations");
-  const [toggleBits, setToggleBits] = useState(0);
-  // "-1" is the machine's own default set. Held in state rather than read off
-  // the element, so switching mode can put it back.
-  const [namedSlot, setNamedSlot] = useState("-1");
+  const mode = choice?.mode ?? "combinations";
+  const toggleBits = choice?.bits ?? 0;
+  // "-1" is the machine's own default set.
+  const namedSlot = String(choice?.named ?? -1);
 
-  const handleToggleBit = useCallback(
-    (bit: number, checked: boolean) => {
-      const newBits = checked ? (toggleBits | (1 << bit)) : (toggleBits & ~(1 << bit));
-      setToggleBits(newBits);
-      // Slot index in combinations mode = the toggle bits directly (bit 5 = 0)
-      const slot = newBits;
-      onCharRomChange(extractSlot(bankData, slot, slotSize));
-    },
-    [toggleBits, bankData, slotSize, onCharRomChange],
-  );
+  const handleToggleBit = (bit: number, checked: boolean) => {
+    const newBits = checked ? (toggleBits | (1 << bit)) : (toggleBits & ~(1 << bit));
+    // Slot index in combinations mode = the toggle bits directly (bit 5 = 0)
+    setCharRom({ mode: "combinations", bits: newBits, named: -1 });
+  };
 
-  const handleNamedSelect = useCallback(
-    (value: string) => {
-      setNamedSlot(value);
-      const slot = parseInt(value, 10);
-      if (slot === -1) {
-        onCharRomChange(null);
-      } else {
-        onCharRomChange(extractSlot(bankData, slot, slotSize));
-      }
-    },
-    [bankData, slotSize, onCharRomChange],
-  );
+  const handleNamedSelect = (value: string) => {
+    setCharRom({ mode: "named", bits: toggleBits, named: parseInt(value, 10) });
+  };
 
-  const handleModeChange = useCallback(
-    (newMode: "combinations" | "named") => {
-      setMode(newMode);
-      if (newMode === "combinations") {
-        // Reset to current toggle state
-        onCharRomChange(extractSlot(bankData, toggleBits, slotSize));
-      } else {
-        // Reset to default
-        onCharRomChange(null);
-        setNamedSlot("-1");
-      }
-    },
-    [bankData, toggleBits, slotSize, onCharRomChange],
-  );
+  // Combinations goes back to the current toggles; named, to the default set.
+  const handleModeChange = (newMode: "combinations" | "named") => {
+    setCharRom({ mode: newMode, bits: toggleBits, named: -1 });
+  };
 
   if (!hasToggles && !hasNamed) return null;
 
@@ -242,7 +170,6 @@ function ComponentSection({
   isVideoRam,
   displayConfig,
   onRomChange,
-  onCharRomChange,
   lowercaseMod,
   onLowercaseModChange,
 }: {
@@ -251,7 +178,6 @@ function ComponentSection({
   isVideoRam: boolean;
   displayConfig?: DisplayConfig;
   onRomChange: (componentId: string, data: Uint8Array) => void;
-  onCharRomChange: (data: Uint8Array | null) => void;
   lowercaseMod?: boolean;
   onLowercaseModChange?: (enabled: boolean) => void;
 }) {
@@ -335,10 +261,7 @@ function ComponentSection({
             </div>
           )}
           {hasCharRomBank && (
-            <CharRomBankSelector
-              bank={displayConfig!.characterRomBank!}
-              onCharRomChange={onCharRomChange}
-            />
+            <CharRomBankSelector bank={displayConfig!.characterRomBank!} />
           )}
           {isVideoRam && onLowercaseModChange && (
             <label className="flex items-center gap-2 mt-1 text-[11px] text-text-secondary cursor-pointer">
@@ -369,33 +292,10 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
     () => peripheralRegistry.getForMachine(machineId),
     [machineId],
   );
-  const [enabled, setEnabled] = useState(() => getEnabledPeripherals(machineId));
-
-  // Reset enabled set when machine changes
-  useEffect(() => {
-    setEnabled(getEnabledPeripherals(machineId));
-  }, [machineId]);
-
-  const toggle = useCallback(
-    (peripheralId: string) => {
-      if (!peripheralRegistry.has(peripheralId)) return;
-
-      setEnabled((prev) => {
-        const next = new Set(prev);
-        const send = useActionsStore.getState().send;
-        if (next.has(peripheralId)) {
-          next.delete(peripheralId);
-          if (send) removePeripheral(send, peripheralId);
-        } else {
-          next.add(peripheralId);
-          if (send) addPeripheral(send, peripheralId, { openPanel: true });
-        }
-        saveEnabledPeripherals(machineId, next);
-        return next;
-      });
-    },
-    [machineId],
-  );
+  const version = useMachineOptionsStore((s) => s.peripheralsVersion);
+  const setPeripheral = useMachineOptionsStore((s) => s.setPeripheral);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the signal that storage changed
+  const enabled = useMemo(() => getEnabledPeripherals(machineId), [machineId, version]);
 
   if (peripherals.length === 0) return null;
 
@@ -435,7 +335,7 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
               <input
                 type="checkbox"
                 checked={enabled.has(p.id)}
-                onChange={() => toggle(p.id)}
+                onChange={() => setPeripheral(machineId, p.id, !enabled.has(p.id))}
                 className="accent-blue-500"
               />
               <div className="flex-1 min-w-0">
@@ -450,7 +350,7 @@ function PeripheralsSection({ machineId }: { machineId: string }) {
   );
 }
 
-export default function ConfigPanel({ config, onRomChange, onCharRomChange, lowercaseMod, onLowercaseModChange }: ConfigPanelProps) {
+export default function ConfigPanel({ config, onRomChange, lowercaseMod, onLowercaseModChange }: ConfigPanelProps) {
   if (!config) return null;
 
   return (
@@ -466,7 +366,6 @@ export default function ConfigPanel({ config, onRomChange, onCharRomChange, lowe
             isVideoRam={isVideoRam}
             displayConfig={config.display}
             onRomChange={onRomChange}
-            onCharRomChange={onCharRomChange}
             lowercaseMod={isVideoRam ? lowercaseMod : undefined}
             onLowercaseModChange={isVideoRam ? onLowercaseModChange : undefined}
           />

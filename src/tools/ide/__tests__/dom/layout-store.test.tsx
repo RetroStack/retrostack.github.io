@@ -196,7 +196,6 @@ describe("machine context", () => {
             charRomOverride: null,
             lowercaseMod: false,
             onConfigRomChange: () => {},
-            onCharRomChange: () => {},
             onLowercaseModChange: () => {},
           }}
         >

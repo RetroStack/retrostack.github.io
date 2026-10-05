@@ -17,6 +17,7 @@ import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useLayoutStore, resetLayoutHydration } from "@/tools/ide/store/layout-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
@@ -38,6 +39,7 @@ const STORES: AnyStore[] = [
   useDisplayStore,
   useEditorStore,
   useEmulatorStore,
+  useMachineOptionsStore,
   useLayoutStore,
   usePrinterStore,
   useProjectStore,
