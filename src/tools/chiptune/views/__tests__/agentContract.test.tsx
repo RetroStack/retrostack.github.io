@@ -253,6 +253,19 @@ runAgentContracts({
           expect(songs().get("slow-lullaby")?.metadata.isPinned).toBe(true);
         },
       },
+      {
+        name: "takes a song's exact name for its id, as a reader would name it",
+        input: { id: "slow lullaby", pinned: true },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { id: "slow-lullaby", pinned: true } });
+          expect(songs().get("slow-lullaby")?.metadata.isPinned).toBe(true);
+        },
+      },
+      {
+        name: "says so for a song nobody has called that",
+        input: { id: "Slow Lullabies", pinned: true },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found", message: expect.stringContaining("id or name") } }),
+      },
     ],
     chiptune_delete_songs: [
       {
@@ -286,6 +299,14 @@ runAgentContracts({
         assert: async (result) => {
           expect(result).toEqual({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/new/" } });
           await navigatedTo("/tools/chiptune-studio/new/");
+        },
+      },
+      {
+        name: "opens a song's editor by the song's name",
+        input: { page: "edit", id: "Neon Drive" },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { navigatingTo: "/tools/chiptune-studio/edit/?id=neon-drive" } });
+          await navigatedTo("/tools/chiptune-studio/edit/?id=neon-drive");
         },
       },
       {

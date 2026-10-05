@@ -25,7 +25,7 @@ export const chiptuneGoTo = defineAgentTool({
   inputSchema: s.object(
     {
       page: s.enumOf(CHIPTUNE_PAGES),
-      id: s.string({ description: "The song, for edit and export", minLength: 1 }),
+      id: s.string({ description: "The song, for edit and export: its id, or on the library page its exact name too", minLength: 1 }),
     },
     { required: ["page"] },
   ),
@@ -48,12 +48,16 @@ export function chiptunePageHref(page: ChiptunePage, id?: string): string {
   }
 }
 
-/** The binding every Chiptune page gives `chiptune_go_to`. */
-export function goToBinding(push: (href: string) => void) {
+/**
+ * The binding every Chiptune page gives `chiptune_go_to`. A page that holds
+ * the song list passes `resolve`, which turns a song's id or exact name into
+ * its id, or says why it cannot.
+ */
+export function goToBinding(push: (href: string) => void, resolve?: (idOrName: string) => string) {
   return ({ page, id }: { page: ChiptunePage; id?: string }) => {
     if ((page === "edit" || page === "export") && !id) {
       throw new AgentToolError("invalid-input", `Give the song's id to open its ${page} page (see chiptune_list_songs).`);
     }
-    return navigateAfterCall(push, chiptunePageHref(page, id));
+    return navigateAfterCall(push, chiptunePageHref(page, id && resolve ? resolve(id) : id));
   };
 }

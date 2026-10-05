@@ -82,10 +82,22 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
     latest.current = state;
   });
 
-  const find = (id: string) => {
-    const song = latest.current.songs.find((item) => item.id === id);
-    if (!song) throw new AgentToolError("not-found", `No song with id "${id}" in the library (see chiptune_list_songs).`);
-    return song;
+  /** A song by its id, or by its exact name when exactly one song has it. */
+  const find = (ref: string) => {
+    const { songs } = latest.current;
+    const byId = songs.find((item) => item.id === ref);
+    if (byId) return byId;
+    const named = songs.filter((item) => item.name.trim().toLowerCase() === ref.trim().toLowerCase());
+    if (named.length === 1) return named[0];
+    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} songs are named "${ref}"; give one of their ids: ${named.map((item) => item.id).join(", ")}.`);
+    throw new AgentToolError("not-found", `No song has the id or name "${ref}" (see chiptune_list_songs).`);
+  };
+  const findOrNull = (ref: string) => {
+    try {
+      return find(ref);
+    } catch {
+      return null;
+    }
   };
 
   useAgentTools(
@@ -136,30 +148,38 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
         return open === false ? { id: newId } : navigateAfterCall(push, chiptunePageHref("edit", newId), { id: newId });
       },
       chiptune_rename_song: async ({ id, name }) => {
+        const song = find(id);
         // The card offers no Rename on a built-in song.
-        if (find(id).isBuiltIn) throw new AgentToolError("conflict", `"${find(id).name}" is a built-in song; duplicate it to rename the copy.`);
-        await latest.current.library.rename(id, name);
+        if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song; duplicate it to rename the copy.`);
+        await latest.current.library.rename(song.id, name);
         latest.current.toast.success("Song renamed");
-        return { id, name };
+        return { id: song.id, name };
       },
       chiptune_pin_song: async ({ id, pinned }) => {
-        if ((find(id).isPinned === true) !== pinned) await latest.current.library.togglePinned(id);
-        return { id, pinned };
+        const song = find(id);
+        if ((song.isPinned === true) !== pinned) await latest.current.library.togglePinned(song.id);
+        return { id: song.id, pinned };
       },
       chiptune_delete_songs: {
         run: async ({ ids }) => {
-          for (const id of ids) {
-            if (find(id).isBuiltIn) throw new AgentToolError("conflict", `"${find(id).name}" is a built-in song and cannot be deleted.`);
+          const songs = ids.map(find);
+          for (const song of songs) {
+            if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song and cannot be deleted.`);
           }
-          for (const id of ids) await latest.current.library.deleteSong(id);
-          latest.current.toast.success(ids.length === 1 ? "Song deleted" : `${ids.length} songs deleted`);
-          return { deleted: ids };
+          for (const song of songs) await latest.current.library.deleteSong(song.id);
+          latest.current.toast.success(songs.length === 1 ? "Song deleted" : `${songs.length} songs deleted`);
+          return { deleted: songs.map((song) => song.id) };
         },
         // Ask only about a deletion that can happen; otherwise the call fails
         // without putting a question to the user first.
-        needsConfirm: ({ ids }) => ids.every((id) => latest.current.songs.some((song) => song.id === id && !song.isBuiltIn)),
+        needsConfirm: ({ ids }) =>
+          ids.every((id) => {
+            const song = findOrNull(id);
+            return song !== null && !song.isBuiltIn;
+          }),
       },
-      chiptune_go_to: goToBinding(state.push),
+      // Built per call: the resolver reads the song list as it is then.
+      chiptune_go_to: (input) => goToBinding(latest.current.push, (ref) => find(ref).id)(input),
     },
     { ready: !state.loading },
   );

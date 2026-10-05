@@ -18,6 +18,9 @@ import { SONG_SORT_OPTIONS } from "@/tools/chiptune/lib/library/filters";
 const SORT_FIELDS = SONG_SORT_OPTIONS.map((option) => option.value) as [string, ...string[]];
 const TEMPLATE_IDS = SONG_TEMPLATES.map((template) => template.id) as [string, ...string[]];
 
+/** A song, by the id chiptune_list_songs gives, or by its exact name. */
+const SONG_REF = s.string({ minLength: 1, description: "The song's id, or its exact name" });
+
 /** What narrows and orders the library, shared by the list and the view. */
 const libraryQuery = {
   search: s.string({ description: "Words in the song's name" }),
@@ -64,7 +67,7 @@ export const chiptuneDuplicateSong = defineAgentTool({
     "Copy a song into a new one, as Duplicate does; a built-in song must be copied to be edited. Opens the copy unless open is false.",
   inputSchema: s.object(
     {
-      id: s.string({ minLength: 1 }),
+      id: SONG_REF,
       name: s.string({ description: 'The copy\'s name (default "<name> (Copy)")', minLength: 1, maxLength: 100 }),
       open: s.boolean({ description: "Open the copy in the editor (default true)" }),
     },
@@ -77,7 +80,7 @@ export const chiptuneRenameSong = defineAgentTool({
   name: "chiptune_rename_song",
   title: "Rename a song",
   description: "Rename a song in the library. Built-in songs cannot be renamed; duplicate one first.",
-  inputSchema: s.object({ id: s.string({ minLength: 1 }), name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id", "name"] }),
+  inputSchema: s.object({ id: SONG_REF, name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id", "name"] }),
   effect: "edit",
 });
 
@@ -85,7 +88,7 @@ export const chiptunePinSong = defineAgentTool({
   name: "chiptune_pin_song",
   title: "Pin a song",
   description: "Pin a song to the top of the library, or unpin it.",
-  inputSchema: s.object({ id: s.string({ minLength: 1 }), pinned: s.boolean() }, { required: ["id", "pinned"] }),
+  inputSchema: s.object({ id: SONG_REF, pinned: s.boolean() }, { required: ["id", "pinned"] }),
   effect: "edit",
 });
 
@@ -93,7 +96,7 @@ export const chiptuneDeleteSongs = defineAgentTool({
   name: "chiptune_delete_songs",
   title: "Delete songs",
   description: "Delete songs from the library; the user confirms first. Built-in songs cannot be deleted.",
-  inputSchema: s.object({ ids: s.array(s.string({ minLength: 1 }), { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
+  inputSchema: s.object({ ids: s.array(SONG_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this song?" : `Delete ${ids.length} songs?`,
