@@ -19,6 +19,7 @@
 import {
   argumentsQuestion,
   argumentsRequest,
+  MIN_ARGUMENTS_TOKENS,
   parseArguments,
   parseRoute,
   REPLY,
@@ -122,7 +123,10 @@ async function callTools(
     const tool = tools.find((spec) => spec.name === action);
     if (action === REPLY || !tool) return { route, tools, choice: choice.raw };
 
-    const answer = await ask("arguments", argumentsRequest(tools, route, entries, choice.raw, tool));
+    const asking = argumentsRequest(tools, route, entries, choice.raw, tool);
+    // No room left to write the arguments in: the reply comes next, after the model's own choice.
+    if (asking.maxTokens < MIN_ARGUMENTS_TOKENS) return { route, tools, choice: choice.raw, capped: "room" };
+    const answer = await ask("arguments", asking);
     const input = parseArguments(answer.text);
     // A change already made this turn is a loop, and making it again would do it twice.
     const repeated = tool.effect !== "read" && made().some((earlier) => earlier.tool === tool.name && same(earlier.input, input));

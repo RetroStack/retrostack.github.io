@@ -79,6 +79,9 @@ const MEASURED: [string, number][] = [
   ["        LD A,1\n        LD (0x4000),A\nLOOP:   JP LOOP\n", 24],
   ["- from: one of z80-zilog, z80-modern, z80-edtasm, m6502-ca65, m6800-motorola, auto.", 44],
   ["Größe der Datei: 12 KB", 10],
+  ['{"tracks":[{"id":"t1","name":"Lead","chip":"ay","muted":false}],"bpm":120}', 29],
+  ['{"name":"Größe","note":"é"}', 10],
+  ['[{"route":"/tools/gal","label":"GAL Assembler"},{"route":"/tools/logic","label":"Logic Simulator"}]', 27],
 ];
 
 describe("estimateTokens", () => {
@@ -90,6 +93,12 @@ describe("estimateTokens", () => {
   it("gives every digit a token, and lets a space join the word after it", () => {
     expect(estimateTokens("3E 01")).toBe(5);
     expect(estimateTokens("the song")).toBe(2);
+  });
+
+  it("lets a quote join the punctuation beside it, as JSON is tokenized, but not anything else", () => {
+    expect(estimateTokens('{"a":"b"}')).toBe(5);
+    expect(estimateTokens("),")).toBe(2);
+    expect(estimateTokens('"é"')).toBe(3);
   });
 });
 
@@ -208,6 +217,21 @@ describe("a result as the model reads it", () => {
     expect(roomLeft(TOOLS, ROUTE, [ask, first, second])).toBeGreaterThanOrEqual(-estimateTokens("x".repeat(MIN_RESULT_CHARS)));
     const third = call({ ok: true, result: long }, [ask, first, second]);
     expect(third.shown).toContain(`${JSON.stringify(long).slice(0, MIN_RESULT_CHARS)}… (`);
+  });
+
+  it("keeps room for the reply, not for the largest arguments question on the page", () => {
+    // Same first sentence, so the same system prompt; only the arguments question differs.
+    const terse = defineAgentTool({ ...editTrack, description: "Add a track, or change its level, pan, mute or solo." });
+    const wordy = defineAgentTool({ ...editTrack, description: `Add a track, or change its level, pan, mute or solo. ${"It explains itself at length. ".repeat(80)}` });
+    expect(systemPrompt([getSong, wordy], ROUTE)).toBe(systemPrompt([getSong, terse], ROUTE));
+    expect(estimateTokens(argumentsQuestion(wordy))).toBeGreaterThan(estimateTokens(argumentsQuestion(terse)) + 400);
+    expect(roomLeft([getSong, wordy], ROUTE, [ask])).toBe(roomLeft([getSong, terse], ROUTE, [ask]));
+  });
+
+  it("leaves room after a large result for one more call", () => {
+    const long = Array.from({ length: 2000 }, (_, index) => `word${index}`).join(" ");
+    const first = call({ ok: true, result: long });
+    expect(roomLeft(TOOLS, ROUTE, [ask, first])).toBeGreaterThanOrEqual(300);
   });
 
   it("keeps a result as it was first shown, whatever comes after", () => {

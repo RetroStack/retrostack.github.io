@@ -229,6 +229,25 @@ describe("runTurn", () => {
     expect(calls.map((call) => call.name)).toEqual(["chiptune_list_songs", "chiptune_duplicate_song", "chiptune_list_songs"]);
   });
 
+  it("still acts on a large read: the arguments take the room the reply does not need", async () => {
+    const { turn, calls, events } = setup({
+      script: [
+        { route: "chiptune_list_songs" },
+        { arguments: {} },
+        { route: "chiptune_duplicate_song" },
+        { arguments: { id: "s1" } },
+        { route: "reply" },
+        { reply: "Copied." },
+      ],
+      results: { chiptune_list_songs: () => ({ ok: true, result: Array.from({ length: 400 }, (_, index) => ({ id: `s${index}`, name: `Song ${index}` })) }) },
+    });
+
+    await turn("Copy my first song");
+
+    expect(calls.map((call) => call.name)).toEqual(["chiptune_list_songs", "chiptune_duplicate_song"]);
+    expect(events.filter((event) => event.type === "capped")).toEqual([]);
+  });
+
   it("stops calling before the results overflow the model's context, and says so", async () => {
     let n = 0;
     const { turn, calls, events, env } = setup({
