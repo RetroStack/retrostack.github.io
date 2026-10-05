@@ -16,6 +16,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { ViewMode } from "@/core/lib/filters/types";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import {
   applyMetadataEdit,
@@ -281,7 +282,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         }
         return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit`, { name, size: bytes.length });
       },
-      binrom_go_to: ({ page }) => navigateAfterCall(latest.current.push, page === "library" ? `${BINARY_EDITOR_PATH}/` : `${BINARY_EDITOR_PATH}/${page}/`),
+      binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },
     // The character ROMs join the list after the binary documents; a listing before then would miss them.
     { ready: (!state.library.loading && state.library.characterRomsLoaded) || state.library.error !== null },

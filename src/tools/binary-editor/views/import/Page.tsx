@@ -31,6 +31,7 @@ import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { TerminalIcon, MicrochipIcon, CodeIcon, ListViewIcon, CircleCheckIcon } from "@/core/components/icons/UIIcons";
 import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { useImportAgentTools } from "@/tools/binary-editor/views/import/useImportAgentTools";
 
 interface FormatOption {
   id: ImportFormat;
@@ -135,6 +136,18 @@ export function Page() {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [editableName, setEditableName] = useState<string>("");
   const [importSuccess, setImportSuccess] = useState(false);
+
+  useImportAgentTools({
+    save: (doc) => indexedDBDocumentStorage.saveDocument(doc),
+    showImported: (result, name) => {
+      setError(null);
+      setImportResult(result);
+      setEditableName(name);
+      setImportSuccess(true);
+    },
+    push: router.push,
+    toast: (message) => showToast(message, "success"),
+  });
 
   // Handle file selection
   const handleFileSelect = useCallback(

@@ -1,9 +1,9 @@
 /**
  * Every Binary ROM Editor feature, and the agent tool that serves it.
  *
- * The library hook's actions are a catalogue the compiler sees: one added
- * fails typecheck here until it is mapped. The library page's buttons and
- * card menu are listed by hand.
+ * The library hook's actions, the import formats and the fill patterns are
+ * catalogues the compiler sees: one added fails typecheck here until it is
+ * mapped. The pages' buttons and fields are listed by hand.
  *
  * @module tools/binary-editor/lib/agent/coverage
  */
@@ -11,6 +11,8 @@
 import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { AGENT_SURFACES } from "@/tools/binary-editor/lib/agent/specs";
+import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
+import type { FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
@@ -87,4 +89,64 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   tour: { excluded: "The tour describes the page's own controls; agents read the tool descriptions instead." },
 };
 
-export const AGENT_COVERAGE = { libraryActions: LIBRARY_ACTIONS, libraryFeatures: LIBRARY_FEATURES };
+type AddFeature = "details" | "source-empty" | "source-copy" | "size" | "size-presets" | "copy-search" | "steps" | "back-link";
+
+const ADD_FEATURES: AgentCoverageMap<AddFeature, ToolName> = {
+  details: { tool: "binrom_create_document", op: "name, description, manufacturer, system, chip, locale, source, tags" },
+  "source-empty": { tool: "binrom_create_document", op: "size, fill" },
+  "source-copy": { tool: "binrom_create_document", op: "copyFrom" },
+  size: { tool: "binrom_create_document", op: "size" },
+  "size-presets": { tool: "binrom_create_document", op: "size" },
+  "copy-search": { tool: "binrom_list_copy_sources", op: "search" },
+  steps: { excluded: "The three steps only split one form across screens; the tool takes the whole form at once." },
+  "back-link": { tool: "binrom_go_to", op: "library" },
+};
+
+const FILL_PATTERNS: AgentCoverageMap<FillPattern, ToolName> = {
+  zero: { tool: "binrom_create_document", op: "fill zero" },
+  ff: { tool: "binrom_create_document", op: "fill ff" },
+  aa: { tool: "binrom_create_document", op: "fill aa" },
+  "55": { tool: "binrom_create_document", op: "fill 55" },
+  random: { tool: "binrom_create_document", op: "fill random" },
+};
+
+const IMPORT_FORMATS: AgentCoverageMap<ImportFormat, ToolName> = {
+  auto: { tool: "binrom_import_file", op: "format auto" },
+  binary: { tool: "binrom_import_file", op: "format binary" },
+  "intel-hex": { tool: "binrom_import_file", op: "format intel-hex" },
+  "s-record": { tool: "binrom_import_file", op: "format s-record" },
+  "c-array": { tool: "binrom_import_file", op: "format c-array" },
+  assembly: { tool: "binrom_import_file", op: "format assembly" },
+};
+
+type ImportFeature = "upload" | "preview" | "name" | "import-to-library" | "cancel" | "import-another" | "go-to-library";
+
+const IMPORT_FEATURES: AgentCoverageMap<ImportFeature, ToolName> = {
+  upload: { tool: "binrom_import_file", op: "file" },
+  preview: { tool: "binrom_import_file", op: "format, size, addresses, entry point and warnings come back" },
+  name: { tool: "binrom_import_file", op: "name" },
+  "import-to-library": { tool: "binrom_import_file" },
+  cancel: { excluded: "Cancel drops a preview the tool never leaves open: it parses and saves in one call." },
+  "import-another": { excluded: "Import Another only clears the page for the next upload; the tool takes a file each call." },
+  "go-to-library": { tool: "binrom_go_to", op: "library" },
+};
+
+type SharedFeature = "details" | "hex-preview" | "save-to-library" | "download" | "back-link";
+
+const SHARED_FEATURES: AgentCoverageMap<SharedFeature, ToolName> = {
+  details: { tool: "binrom_get_shared", op: "name, description, size, checksum" },
+  "hex-preview": { tool: "binrom_get_shared", op: "preview" },
+  "save-to-library": { tool: "binrom_save_shared" },
+  download: { tool: "binrom_export_shared" },
+  "back-link": { tool: "binrom_go_to", op: "library" },
+};
+
+export const AGENT_COVERAGE = {
+  libraryActions: LIBRARY_ACTIONS,
+  libraryFeatures: LIBRARY_FEATURES,
+  addFeatures: ADD_FEATURES,
+  fillPatterns: FILL_PATTERNS,
+  importFormats: IMPORT_FORMATS,
+  importFeatures: IMPORT_FEATURES,
+  sharedFeatures: SHARED_FEATURES,
+};

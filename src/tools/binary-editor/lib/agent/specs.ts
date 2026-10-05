@@ -9,21 +9,34 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { fileArgument } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
+import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { DateRangeFilter, FileSizeRange, SortField } from "@/tools/binary-editor/lib/library/filters";
+import { FILL_PATTERNS, MAX_NEW_FILE_SIZE } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { DocumentOrigin } from "@/tools/binary-editor/lib/types";
 
 const ORIGINS = ["uploaded", "created", "character-editor", "shared"] as const satisfies readonly DocumentOrigin[];
 const FILE_SIZES = ["0-1kb", "1-4kb", "4-8kb", "8-16kb", "16kb-1mb", "1mb+"] as const satisfies readonly FileSizeRange[];
 const DATE_RANGES = ["today", "this-week", "this-month", "older"] as const satisfies readonly DateRangeFilter[];
 const SORT_FIELDS = ["name", "fileName", "fileSize", "updatedAt", "createdAt"] as const satisfies readonly SortField[];
+export const AGENT_IMPORT_FORMATS = ["auto", "binary", "intel-hex", "s-record", "c-array", "assembly"] as const satisfies readonly ImportFormat[];
 
 /** A document by the id binrom_list_documents gives, or by its exact name. */
 const DOC_REF = s.string({ minLength: 1, maxLength: 200, description: "The document's id, or its exact name" });
 const NAMES = (description: string) => s.array(s.string({ minLength: 1, maxLength: 100 }), { maxItems: 50, description });
+
+/** A document's details, as Edit Metadata and the New page's first step take them. */
+const DETAILS = {
+  description: s.string({ maxLength: 2000 }),
+  manufacturer: s.string({ maxLength: 100 }),
+  system: s.string({ maxLength: 100 }),
+  chip: s.string({ maxLength: 100 }),
+  locale: s.string({ maxLength: 100 }),
+  source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
+};
 
 export const binromGoTo = defineAgentTool({
   name: "binrom_go_to",
@@ -103,12 +116,7 @@ export const binromUpdateDocument = defineAgentTool({
     {
       id: DOC_REF,
       name: s.string({ minLength: 1, maxLength: 200 }),
-      description: s.string({ maxLength: 2000 }),
-      manufacturer: s.string({ maxLength: 100 }),
-      system: s.string({ maxLength: 100 }),
-      chip: s.string({ maxLength: 100 }),
-      locale: s.string({ maxLength: 100 }),
-      source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
+      ...DETAILS,
       tags: NAMES("Replaces the tags"),
       pinned: s.boolean(),
     },
@@ -165,6 +173,87 @@ export const LIBRARY_SPECS = [
   binromGoTo,
 ] as const;
 
+export const binromCreateDocument = defineAgentTool({
+  name: "binrom_create_document",
+  title: "Create a document",
+  description:
+    "Create a binary document, empty or copied from another, as the New page does. Opens it in the editor; fill and size apply to an empty one.",
+  inputSchema: s.object(
+    {
+      name: s.string({ minLength: 1, maxLength: 200 }),
+      ...DETAILS,
+      tags: NAMES("Tags"),
+      size: s.integer({ minimum: 1, maximum: MAX_NEW_FILE_SIZE, description: "Bytes, up to 5 MB (default 4096)" }),
+      fill: s.enumOf(FILL_PATTERNS, { description: "zero (0x00), ff, aa, 55 or random (default zero)" }),
+      copyFrom: s.string({ minLength: 1, maxLength: 200, description: "A document's id or exact name, from binrom_list_copy_sources, to copy instead" }),
+    },
+    { required: ["name"] },
+  ),
+  effect: "edit",
+});
+
+export const binromListCopySources = defineAgentTool({
+  name: "binrom_list_copy_sources",
+  title: "List documents to copy",
+  description: "List the documents a new one can copy, searched by name or description as the New page does.",
+  inputSchema: s.object({
+    search: s.string({ maxLength: 200 }),
+    offset: s.integer({ minimum: 0 }),
+    limit: s.integer({ minimum: 1, maximum: 100, description: "Documents to return (default 50)" }),
+  }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const binromImportFile = defineAgentTool({
+  name: "binrom_import_file",
+  title: "Import a file",
+  description:
+    "Parse a ROM file and save it to the library, as Import to Library does. Takes raw, Intel HEX, S-record, C array or assembly; returns its id and warnings.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The file to import, up to 16 MB"),
+      format: s.enumOf(AGENT_IMPORT_FORMATS, { description: "The file's format (default auto: by extension and content)" }),
+      name: s.string({ maxLength: 200, description: "The document's name (default: the file's name)" }),
+    },
+    { required: ["file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const binromGetShared = defineAgentTool({
+  name: "binrom_get_shared",
+  title: "Read the shared binary",
+  description: "Read the binary a share link carries: name, description, size, checksum and the page's hex preview.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const binromSaveShared = defineAgentTool({
+  name: "binrom_save_shared",
+  title: "Save the shared binary",
+  description: "Save the shared binary to the library and open it in the editor, as Save to Library does.",
+  inputSchema: s.object({}),
+  effect: "edit",
+});
+
+export const binromExportShared = defineAgentTool({
+  name: "binrom_export_shared",
+  title: "Download the shared binary",
+  description: "Return the shared binary's bytes, as Download does. Inline up to 64 KB; saved as a file with download.",
+  inputSchema: s.object({ download: downloadArgument }),
+  effect: "export",
+});
+
+export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;
+export const IMPORT_SPECS = [binromImportFile, binromGoTo] as const;
+export const SHARED_SPECS = [binromGetShared, binromSaveShared, binromExportShared, binromGoTo] as const;
+
 export const AGENT_SURFACES = {
   "/tools/binary-rom-editor": LIBRARY_SPECS,
+  "/tools/binary-rom-editor/add": ADD_SPECS,
+  "/tools/binary-rom-editor/import": IMPORT_SPECS,
+  "/tools/binary-rom-editor/shared": SHARED_SPECS,
 } satisfies AgentSurfaces;

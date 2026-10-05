@@ -14,6 +14,7 @@ import { LibraryCardCompact } from "@/tools/binary-editor/components/library/Lib
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { copySources, createdDocument, fileSizeProblem, filledBytes, MAX_NEW_FILE_SIZE, type FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentTools";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -41,6 +42,7 @@ const SIZE_PRESETS = [
 export function Page() {
   const router = useRouter();
   const library = useBinaryLibrary({ includeCharacterRoms: true });
+  useAddAgentTools({ library, push: router.push });
 
   // Current step
   const [step, setStep] = useState<WizardStep>(1);

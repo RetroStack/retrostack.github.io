@@ -55,3 +55,17 @@ test("opens a file in the editor without saving it", async ({ page }) => {
   await expect(page).toHaveURL(/\/tools\/binary-rom-editor\/edit\/?$/);
   await expect(page.getByText("agent.rom").first()).toBeVisible({ timeout: 30_000 });
 });
+
+test("creates a document on the New page and imports an Intel HEX file on the Import page", async ({ page }) => {
+  await gotoSettled(page, "/tools/binary-rom-editor/add/");
+  await waitForAgentTools(page, ["binrom_create_document", "binrom_go_to", "binrom_list_copy_sources"]);
+  const created = await callAgentTool(page, "binrom_create_document", { name: "Agent blank", size: 64, fill: "aa" });
+  expect(created).toMatchObject({ ok: true, result: { name: "Agent blank", size: 64 } });
+  await expect(page).toHaveURL(/\/tools\/binary-rom-editor\/edit\/?\?id=/);
+
+  await gotoSettled(page, "/tools/binary-rom-editor/import/");
+  await waitForAgentTools(page, ["binrom_go_to", "binrom_import_file"]);
+  const imported = await callAgentTool(page, "binrom_import_file", { file: { name: "agent.hex", text: ":0401000041424344F1\n:00000001FF\n" } });
+  expect(imported).toMatchObject({ ok: true, result: { name: "agent", format: "intel-hex", size: 4, startAddress: 256 } });
+  await expect(page.getByText("Import Successful!")).toBeVisible();
+});

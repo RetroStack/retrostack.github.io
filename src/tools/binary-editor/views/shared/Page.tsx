@@ -36,6 +36,7 @@ import { ChevronLeftIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
 import { DownloadIcon, SaveIcon } from "@/core/components/icons/ActionIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
 
 /**
  * Hex dump component for displaying binary data
@@ -77,6 +78,14 @@ export function Page() {
   const [sharedData, setSharedData] = useState<SharedBinaryData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useSharedAgentTools({
+    sharedData,
+    error,
+    save: (doc) => indexedDBDocumentStorage.saveDocument(doc),
+    push: router.push,
+    toast: (message) => showToast(message, "success"),
+  });
 
   // Decode shared data from URL hash
   useEffect(() => {
