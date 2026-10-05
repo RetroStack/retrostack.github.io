@@ -1,0 +1,105 @@
+/**
+ * The Binary ROM Editor's Export page, apart from the page: each format's
+ * starting options, the file name it suggests, the file it builds and the
+ * preview it shows.
+ *
+ * The page and its agent tools both export through here.
+ *
+ * @module tools/binary-editor/lib/export/exportSettings
+ */
+
+import {
+  EXPORT_FORMATS,
+  exportBinary,
+  type AssemblyOptions,
+  type CArrayOptions,
+  type ExportFormat,
+  type ExportResult,
+  type IntelHexOptions,
+  type SRecordOptions,
+} from "@/tools/binary-editor/lib/export/formats";
+
+/** What the Export page's controls hold. */
+export interface ExportSettings {
+  format: ExportFormat;
+  filename: string;
+  cArray: CArrayOptions;
+  assembly: AssemblyOptions;
+  intelHex: IntelHexOptions;
+  sRecord: SRecordOptions;
+}
+
+const identifier = (name: string) => name.replace(/[^a-zA-Z0-9_]/g, "_") || "rom_data";
+
+export function defaultCArrayOptions(name: string): CArrayOptions {
+  return {
+    arrayName: identifier(name),
+    dataType: "uint8_t",
+    bytesPerLine: 16,
+    uppercase: true,
+    includeSize: true,
+    usePragmaOnce: false,
+    includeGuards: true,
+    includeTimestamp: true,
+    addConst: true,
+    useConstexpr: false,
+  };
+}
+
+export function defaultAssemblyOptions(name: string): AssemblyOptions {
+  return {
+    label: identifier(name),
+    syntax: "generic",
+    numberFormat: "hex",
+    bytesPerLine: 16,
+    uppercase: true,
+    includeSize: true,
+    includeComments: true,
+    startAddress: 0,
+  };
+}
+
+export const defaultIntelHexOptions = (): IntelHexOptions => ({ startAddress: 0, bytesPerLine: 16 });
+
+export const defaultSRecordOptions = (): SRecordOptions => ({ format: "S19", startAddress: 0, bytesPerLine: 16 });
+
+/** The file name the page starts from: the document's name without an extension. */
+export const suggestedFilename = (name: string) => name.replace(/\.[^.]+$/, "");
+
+/** The file name after choosing a format: any export extension swapped for the format's first. */
+export function withFormatExtension(filename: string, format: ExportFormat): string {
+  const base = filename.replace(/\.(bin|rom|hex|ihex|srec|s19|s28|s37|h|c|asm|s|inc)$/i, "");
+  return base + (EXPORT_FORMATS.find((info) => info.id === format)?.extensions[0] ?? ".bin");
+}
+
+/** The file Export builds; `fileName` is given without its extension, which the format adds. */
+export function exportDocument(data: Uint8Array, settings: ExportSettings, fileName = settings.filename.replace(/\.[^.]+$/, "")): ExportResult {
+  return exportBinary(data, {
+    format: settings.format,
+    fileName,
+    cArray: settings.cArray,
+    assembly: settings.assembly,
+    intelHex: settings.intelHex,
+    sRecord: settings.sRecord,
+  });
+}
+
+/** What the preview shows: a text format's first 30 lines, or a binary's first 256 bytes in hex. */
+export function exportPreview(result: ExportResult): { lines: string[]; hasMore: boolean; totalLines: number } {
+  if (result.isText && typeof result.data === "string") {
+    const all = result.data.split("\n");
+    return { lines: all.slice(0, 30), hasMore: all.length > 30, totalLines: all.length };
+  }
+  if (result.data instanceof Uint8Array) {
+    const bytes = result.data.slice(0, 256);
+    const lines: string[] = [];
+    for (let i = 0; i < bytes.length; i += 16) {
+      const hex = Array.from(bytes.slice(i, Math.min(i + 16, bytes.length)))
+        .map((b) => b.toString(16).padStart(2, "0").toUpperCase())
+        .join(" ");
+      lines.push(`${i.toString(16).padStart(4, "0").toUpperCase()}: ${hex}`);
+    }
+    return { lines, hasMore: result.data.length > 256, totalLines: Math.ceil(result.data.length / 16) };
+  }
+  return { lines: [], hasMore: false, totalLines: 0 };
+}

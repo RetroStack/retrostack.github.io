@@ -12,10 +12,19 @@ import { useToast } from "@/core/components/toast/useToast";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { BinaryDocument, EndianMode } from "@/tools/binary-editor/lib/types";
 import {
+  defaultAssemblyOptions,
+  defaultCArrayOptions,
+  defaultIntelHexOptions,
+  defaultSRecordOptions,
+  exportDocument,
+  exportPreview,
+  suggestedFilename,
+  withFormatExtension,
+  type ExportSettings,
+} from "@/tools/binary-editor/lib/export/exportSettings";
+import {
   type ExportFormat,
-  type ExportOptions,
   EXPORT_FORMATS,
-  exportBinary,
   downloadExport,
   type CArrayOptions,
   type CArrayDataType,
@@ -86,55 +95,6 @@ function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSe
   return colors[color];
 }
 
-// Default options for each format
-function getDefaultCArrayOptions(name: string): CArrayOptions {
-  return {
-    arrayName: name.replace(/[^a-zA-Z0-9_]/g, "_") || "rom_data",
-    dataType: "uint8_t",
-    bytesPerLine: 16,
-    uppercase: true,
-    includeSize: true,
-    usePragmaOnce: false,
-    includeGuards: true,
-    includeTimestamp: true,
-    addConst: true,
-    useConstexpr: false,
-  };
-}
-
-function getDefaultAssemblyOptions(name: string): AssemblyOptions {
-  return {
-    label: name.replace(/[^a-zA-Z0-9_]/g, "_") || "rom_data",
-    syntax: "generic",
-    numberFormat: "hex",
-    bytesPerLine: 16,
-    uppercase: true,
-    includeSize: true,
-    includeComments: true,
-    startAddress: 0,
-  };
-}
-
-function getDefaultIntelHexOptions(): IntelHexOptions {
-  return {
-    startAddress: 0,
-    bytesPerLine: 16,
-  };
-}
-
-function getDefaultSRecordOptions(): SRecordOptions {
-  return {
-    format: "S19",
-    startAddress: 0,
-    bytesPerLine: 16,
-  };
-}
-
-// File name utilities
-function getSuggestedFilename(name: string): string {
-  return name.replace(/\.[^.]+$/, ""); // Remove existing extension
-}
-
 /**
  * Export View for Binary ROM Editor
  * Allows exporting binary data in various formats
@@ -154,10 +114,14 @@ export function Page() {
   const [filename, setFilename] = useState("");
 
   // Format-specific options
-  const [cArrayOptions, setCArrayOptions] = useState<CArrayOptions>(getDefaultCArrayOptions(""));
-  const [assemblyOptions, setAssemblyOptions] = useState<AssemblyOptions>(getDefaultAssemblyOptions(""));
-  const [intelHexOptions, setIntelHexOptions] = useState<IntelHexOptions>(getDefaultIntelHexOptions());
-  const [sRecordOptions, setSRecordOptions] = useState<SRecordOptions>(getDefaultSRecordOptions());
+  const [cArrayOptions, setCArrayOptions] = useState<CArrayOptions>(defaultCArrayOptions(""));
+  const [assemblyOptions, setAssemblyOptions] = useState<AssemblyOptions>(defaultAssemblyOptions(""));
+  const [intelHexOptions, setIntelHexOptions] = useState<IntelHexOptions>(defaultIntelHexOptions());
+  const [sRecordOptions, setSRecordOptions] = useState<SRecordOptions>(defaultSRecordOptions());
+  const settings = useMemo<ExportSettings>(
+    () => ({ format, filename, cArray: cArrayOptions, assembly: assemblyOptions, intelHex: intelHexOptions, sRecord: sRecordOptions }),
+    [format, filename, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions],
+  );
 
   // Export state
   const [exporting, setExporting] = useState(false);
@@ -190,10 +154,10 @@ export function Page() {
         } else {
           setDocument(doc);
           // Initialize filename from document name
-          const baseName = getSuggestedFilename(doc.name);
+          const baseName = suggestedFilename(doc.name);
           setFilename(baseName);
-          setCArrayOptions(getDefaultCArrayOptions(baseName));
-          setAssemblyOptions(getDefaultAssemblyOptions(baseName));
+          setCArrayOptions(defaultCArrayOptions(baseName));
+          setAssemblyOptions(defaultAssemblyOptions(baseName));
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load document");
@@ -208,10 +172,7 @@ export function Page() {
   // Update filename extension when format changes
   useEffect(() => {
     if (filename) {
-      const baseName = filename.replace(/\.(bin|rom|hex|ihex|srec|s19|s28|s37|h|c|asm|s|inc)$/i, "");
-      const formatInfo = EXPORT_FORMATS.find((f) => f.id === format);
-      const ext = formatInfo?.extensions[0] || ".bin";
-      setFilename(baseName + ext);
+      setFilename(withFormatExtension(filename, format));
     }
   }, [format]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -221,16 +182,7 @@ export function Page() {
 
     setExporting(true);
     try {
-      const exportOptions: ExportOptions = {
-        format,
-        fileName: filename.replace(/\.[^.]+$/, ""), // Remove extension for exportBinary
-        cArray: cArrayOptions,
-        assembly: assemblyOptions,
-        intelHex: intelHexOptions,
-        sRecord: sRecordOptions,
-      };
-
-      const result = exportBinary(document.data, exportOptions);
+      const result = exportDocument(document.data, settings);
       downloadExport(result);
       showToast(`Exported ${result.fileName}`, "success");
     } catch (e) {
@@ -239,23 +191,14 @@ export function Page() {
     } finally {
       setExporting(false);
     }
-  }, [document, format, filename, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions, showToast]);
+  }, [document, settings, showToast]);
 
   // Copy to clipboard (for text formats)
   const handleCopyToClipboard = useCallback(async () => {
     if (!document) return;
 
     try {
-      const exportOptions: ExportOptions = {
-        format,
-        fileName: "clipboard",
-        cArray: cArrayOptions,
-        assembly: assemblyOptions,
-        intelHex: intelHexOptions,
-        sRecord: sRecordOptions,
-      };
-
-      const result = exportBinary(document.data, exportOptions);
+      const result = exportDocument(document.data, settings, "clipboard");
 
       if (result.isText && typeof result.data === "string") {
         await navigator.clipboard.writeText(result.data);
@@ -267,7 +210,7 @@ export function Page() {
       console.error("Copy failed:", e);
       showToast("Failed to copy to clipboard", "error");
     }
-  }, [document, format, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions, showToast]);
+  }, [document, settings, showToast]);
 
   // Check if current format produces text output
   const isTextFormat = format !== "binary";
@@ -277,41 +220,11 @@ export function Page() {
     if (!document) return { lines: [], hasMore: false, totalLines: 0 };
 
     try {
-      const exportOptions: ExportOptions = {
-        format,
-        fileName: "preview",
-        cArray: cArrayOptions,
-        assembly: assemblyOptions,
-        intelHex: intelHexOptions,
-        sRecord: sRecordOptions,
-      };
-
-      const result = exportBinary(document.data, exportOptions);
-
-      if (result.isText && typeof result.data === "string") {
-        // Show first ~30 lines for text formats
-        const allLines = result.data.split("\n");
-        const lines = allLines.slice(0, 30);
-        const hasMore = allLines.length > 30;
-        return { lines, hasMore, totalLines: allLines.length };
-      } else if (result.data instanceof Uint8Array) {
-        // Show hex dump for binary
-        const bytes = result.data.slice(0, 256);
-        const lines: string[] = [];
-        for (let i = 0; i < bytes.length; i += 16) {
-          const hex = Array.from(bytes.slice(i, Math.min(i + 16, bytes.length)))
-            .map((b) => b.toString(16).padStart(2, "0").toUpperCase())
-            .join(" ");
-          lines.push(`${i.toString(16).padStart(4, "0").toUpperCase()}: ${hex}`);
-        }
-        const hasMore = result.data.length > 256;
-        return { lines, hasMore, totalLines: Math.ceil(result.data.length / 16) };
-      }
-      return { lines: [], hasMore: false, totalLines: 0 };
+      return exportPreview(exportDocument(document.data, settings, "preview"));
     } catch {
       return { lines: ["Preview not available"], hasMore: false, totalLines: 1 };
     }
-  }, [document, format, cArrayOptions, assemblyOptions, intelHexOptions, sRecordOptions]);
+  }, [document, settings]);
 
   // Loading state
   if (loading) {
