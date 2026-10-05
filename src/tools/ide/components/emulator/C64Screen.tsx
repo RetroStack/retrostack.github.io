@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
+import { c64Glyph } from "@/tools/ide/lib/screen-text";
 
 interface C64ScreenProps {
   displayBuffer: Uint8Array | null;
@@ -76,14 +77,7 @@ export default function C64Screen({
         if (byte === 0x20) continue;
 
         // Map PETSCII to ASCII (rough approximation: use uppercase)
-        let ch: string;
-        if (byte >= 0x41 && byte <= 0x5a) {
-          ch = String.fromCharCode(byte); // A-Z
-        } else if (byte >= 0x20 && byte <= 0x7e) {
-          ch = String.fromCharCode(byte);
-        } else {
-          ch = "\u2588"; // block for unknown characters
-        }
+        const ch = c64Glyph(byte);
 
         const x = BORDER + col * CHAR_W;
         const y = BORDER + row * CHAR_H;

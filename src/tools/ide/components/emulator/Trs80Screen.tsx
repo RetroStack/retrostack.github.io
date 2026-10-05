@@ -5,6 +5,7 @@ import { TRS80_CHAR_ROM } from "@/tools/ide/lib/core/emulator/components/trs80/c
 import type { PhosphorType } from "@/tools/ide/store/display-store";
 import { PHOSPHOR_COLORS } from "./phosphor-colors";
 import { acquireFrame, clearFrame } from "./character-frame";
+import { trs80CharRomIndex } from "@/tools/ide/lib/screen-text";
 
 interface Trs80ScreenProps {
   displayBuffer: Uint8Array | null;
@@ -165,16 +166,6 @@ function drawCharRomWide(
 /**
  * Map a character code byte to a character ROM index.
  */
-function charRomIndex(code: number, lowercaseMod: boolean): number {
-  if (lowercaseMod) {
-    return code & 0x7f;
-  }
-  const bit5 = (code >> 5) & 1;
-  const bit7 = (code >> 7) & 1;
-  const romBit6 = (bit5 | bit7) === 0 ? 1 : 0;
-  return (code & 0x3f) | (romBit6 << 6);
-}
-
 export default function Trs80Screen({ displayBuffer, lowercaseMod = false, characterRom, scale = 2, phosphorType = "green", wideMode = false }: Trs80ScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<ImageData | null>(null);
@@ -216,13 +207,13 @@ export default function Trs80Screen({ displayBuffer, lowercaseMod = false, chara
           if (byte & 0x80) {
             drawBlockGraphicWide(pixels, CANVAS_W, byte, x, y, r, g, b);
           } else {
-            drawCharRomWide(pixels, CANVAS_W, charRomIndex(byte, lowercaseMod), x, y, r, g, b, characterRom);
+            drawCharRomWide(pixels, CANVAS_W, trs80CharRomIndex(byte, lowercaseMod), x, y, r, g, b, characterRom);
           }
         } else {
           if (byte & 0x80) {
             drawBlockGraphic(pixels, CANVAS_W, byte, x, y, r, g, b);
           } else {
-            drawCharRom(pixels, CANVAS_W, charRomIndex(byte, lowercaseMod), x, y, r, g, b, characterRom);
+            drawCharRom(pixels, CANVAS_W, trs80CharRomIndex(byte, lowercaseMod), x, y, r, g, b, characterRom);
           }
         }
       }

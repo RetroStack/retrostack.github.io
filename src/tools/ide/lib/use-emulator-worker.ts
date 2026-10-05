@@ -19,6 +19,8 @@ export function useEmulatorWorker() {
   const workerRef = useRef<Worker | null>(null);
   /** Reads awaiting their answer. */
   const requestsRef = useRef(new WorkerRequests());
+  /** The last frame's display, kept even while no panel shows it, for reading the screen. */
+  const screenRef = useRef<Uint8Array | null>(null);
   const lastFrameRef = useRef<{ time: number; cycles: number } | null>(null);
   const clockSamplesRef = useRef<number[]>([]);
   const lastCpuUpdateRef = useRef(0);
@@ -57,9 +59,10 @@ export function useEmulatorWorker() {
           // Only update displayBuffer when the emulator panel is visible
           // Fallback: if getVisiblePanelIds() returns empty (corrupted layout), always update
           if (msg.displayBuffer.byteLength > 0) {
+            screenRef.current = new Uint8Array(msg.displayBuffer);
             const visible = useLayoutStore.getState().getVisiblePanelIds();
             if (visible.length === 0 || visible.includes("emulator-display")) {
-              updates.displayBuffer = new Uint8Array(msg.displayBuffer);
+              updates.displayBuffer = screenRef.current;
             }
           }
 
@@ -123,6 +126,7 @@ export function useEmulatorWorker() {
           if (msg.fatal) emuStore.setRunState("stopped");
           break;
         case "machineLoaded": {
+          screenRef.current = null;
           emuStore.setLoadedMachineId(msg.machineId);
           emuStore.setMissingRoms(msg.missingRoms);
           emuStore.setRunState("stopped");
@@ -327,6 +331,9 @@ export function useEmulatorWorker() {
     workerRef.current?.postMessage(cmd);
   }, []);
 
+  /** What the machine's display showed in the last frame, whether or not a panel shows it. */
+  const screen = useCallback(() => screenRef.current, []);
+
   /** Send a read and resolve with the worker's answer to it, which no panel sees. */
   const request = useCallback((cmd: WorkerRequest): Promise<WorkerEvent> => {
     const worker = workerRef.current;
@@ -457,8 +464,9 @@ export function useEmulatorWorker() {
     sendSerialInput,
     send,
     request,
+    screen,
   }), [
     loadMachine, loadProgram, loadRomBuffer, start, step, stepOver, stepOut,
-    loadCassette, loadDisk, sendSerialInput, send, request,
+    loadCassette, loadDisk, sendSerialInput, send, request, screen,
   ]);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { terminalLines } from "@/tools/ide/lib/screen-text";
 
 interface TerminalViewProps {
   displayBuffer: Uint8Array | null;
@@ -23,22 +24,7 @@ export default function TerminalView({
   bgColor,
   glowColor,
 }: TerminalViewProps) {
-  const lines = useMemo(() => {
-    const result: string[] = [];
-    for (let row = 0; row < rows; row++) {
-      let line = "";
-      for (let col = 0; col < cols; col++) {
-        const index = row * cols + col;
-        const byte =
-          displayBuffer && index < displayBuffer.length
-            ? displayBuffer[index]
-            : 0x20;
-        line += byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : " ";
-      }
-      result.push(line);
-    }
-    return result;
-  }, [displayBuffer, cols, rows]);
+  const lines = useMemo(() => terminalLines(displayBuffer, cols, rows), [displayBuffer, cols, rows]);
 
   return (
     <div
