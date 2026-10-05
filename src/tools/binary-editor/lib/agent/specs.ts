@@ -115,6 +115,7 @@ export const binromUpdateDocument = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromDuplicateDocument = defineAgentTool({
