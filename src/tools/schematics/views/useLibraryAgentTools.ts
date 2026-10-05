@@ -15,6 +15,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { IsPinnedFilterValue, SortDirection, ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
+import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
 import {
   createEmptyProjectFilters,
@@ -25,14 +26,6 @@ import {
   type ProjectSortField,
 } from "@/tools/schematics/lib/library/filters";
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
-
-export const KICAD_LIBRARY_PATH = "/tools/schematics/";
-export const KICAD_IMPORT_PATH = "/tools/schematics/import/";
-
-/** The binding every KiCad page gives `kicad_go_to`. */
-export function kicadGoToBinding(push: (href: string) => void) {
-  return ({ page }: { page: "library" | "import" }) => navigateAfterCall(push, page === "library" ? KICAD_LIBRARY_PATH : KICAD_IMPORT_PATH);
-}
 
 export interface KicadLibraryAgentState {
   items: ProjectListItem[];

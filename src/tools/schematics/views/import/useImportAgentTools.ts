@@ -16,13 +16,13 @@ import { readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { basenameOf } from "@/core/vfs/lib/path";
+import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { IMPORT_SPECS } from "@/tools/schematics/lib/agent/specs";
 import type { ProjectCandidate } from "@/tools/schematics/lib/import/readProjectFiles";
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ImportState } from "@/tools/schematics/views/import/useProjectImport";
-import { kicadGoToBinding } from "@/tools/schematics/views/useLibraryAgentTools";
 
 export interface KicadImportAgentState {
   state: ImportState;

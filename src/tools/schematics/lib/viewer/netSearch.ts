@@ -69,7 +69,7 @@ export function searchIndex(entries: SearchEntry[], query: string, limit = 12): 
 }
 
 /** What a query names exactly, as the search box ranks first: a net by its name or its name on its sheet, a part by its reference, a pin as REF:PIN. */
-export function searchExact(entries: SearchEntry[], query: string): SearchResult[] {
+export function searchExact(entries: readonly SearchEntry[], query: string): SearchResult[] {
   const q = searchText(query);
   return q ? entries.filter((entry) => rank(entry, q) === 0).map((entry) => entry.result) : [];
 }

@@ -16,6 +16,7 @@ import { useUrlSync } from "@/tools/schematics/hooks/useUrlSync";
 import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject, ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { projectTitle } from "@/tools/schematics/lib/viewer/summaries";
 import { readLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import { createViewerStore, type PaneId } from "@/tools/schematics/lib/viewer/viewerStore";
 
@@ -23,12 +24,6 @@ const PANE_LABELS: Record<PaneId, string> = { schematic: "Schematic", board: "PC
 const TOGGLE =
   "rounded border border-retro-grid px-2 py-0.5 text-xs text-text-secondary hover:text-text-primary aria-pressed:border-retro-cyan aria-pressed:bg-retro-cyan/15 aria-pressed:text-text-primary";
 const SEPARATOR = "bg-retro-grid/60 data-[separator=active]:bg-retro-cyan data-[separator=focus]:bg-retro-cyan/70 data-[separator=hover]:bg-retro-cyan/70";
-
-/** The name a project goes by: its root sheet's title, else the KiCad project name. */
-function projectTitle(loaded: LoadedProject): { title: string; revision?: string } {
-  const root = loaded.sheets.get(loaded.project.instances[0]!.file);
-  return { title: root?.titleBlock.title || loaded.project.name, revision: root?.titleBlock.rev || undefined };
-}
 
 interface ProjectViewerProps {
   /** Where the project's files come from; keep it stable across renders. Absent while it is still being found. */

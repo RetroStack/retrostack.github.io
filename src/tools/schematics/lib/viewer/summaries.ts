@@ -96,6 +96,12 @@ export function deviceSummary(loaded: LoadedProject, ref: string, device: Device
   };
 }
 
+/** The name a project goes by: its root sheet's title, else the KiCad project name. */
+export function projectTitle(loaded: LoadedProject): { title: string; revision?: string } {
+  const root = loaded.sheets.get(loaded.project.instances[0]!.file);
+  return { title: root?.titleBlock.title || loaded.project.name, revision: root?.titleBlock.rev || undefined };
+}
+
 /** A sheet as the inspector names it: "Root", or its path. */
 export const sheetLabel = (instance: SheetInstance) => (instance.depth === 0 ? "Root" : instance.humanPath);
 
