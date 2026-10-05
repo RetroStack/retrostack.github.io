@@ -1,0 +1,331 @@
+/**
+ * The Binary ROM Editor library's agent tools, run against the real library
+ * page. Only storage is replaced, as in the page's own test, with a store that
+ * keeps what it is given, so a call's effect can be read back.
+ */
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/tools/binary-rom-editor",
+}));
+
+const toasts: string[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    success: (message: string) => toasts.push(message),
+    error: (message: string) => toasts.push(`error: ${message}`),
+    warning: (message: string) => toasts.push(`warning: ${message}`),
+    info: (message: string) => toasts.push(`info: ${message}`),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+/** One character set, which the library lists as the character ROM "char-cs-1". */
+const mockCharacterSet = {
+  metadata: { id: "cs-1", name: "Fixture ROM", description: "", source: "test", manufacturer: "", system: "", chip: "", locale: "", createdAt: 0, updatedAt: 0, isBuiltIn: false },
+  config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
+  binaryData: Buffer.alloc(16, 0xaa).toString("base64"),
+};
+jest.mock("@/tools/character-editor/lib/storage/storage", () => ({
+  characterStorage: {
+    getAll: async () => [mockCharacterSet],
+    getById: async (id: string) => (id === "cs-1" ? mockCharacterSet : null),
+    save: async () => "cs-1",
+  },
+}));
+
+let stored: SerializedBinaryDocument[] = [];
+const replace = (id: string, change: (doc: SerializedBinaryDocument) => SerializedBinaryDocument) => {
+  stored = stored.map((doc) => (doc.metadata.id === id ? change(doc) : doc));
+};
+jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+  indexedDBDocumentStorage: {
+    getAllSerializedDocuments: async () => stored,
+    loadDocument: async (id: string): Promise<BinaryDocument | null> => {
+      const doc = stored.find((d) => d.metadata.id === id);
+      return doc ? { id, name: doc.metadata.name, metadata: doc.metadata, data: new Uint8Array(Buffer.from(doc.binaryData, "base64")), regions: doc.regions, bookmarks: doc.bookmarks } : null;
+    },
+    saveDocument: async (doc: BinaryDocument) => {
+      stored = [...stored, { metadata: doc.metadata, binaryData: Buffer.from(doc.data).toString("base64"), regions: doc.regions, bookmarks: doc.bookmarks }];
+    },
+    deleteDocument: async (id: string) => {
+      stored = stored.filter((d) => d.metadata.id !== id);
+    },
+    toggleDocumentPinned: async (id: string) => replace(id, (doc) => ({ ...doc, metadata: { ...doc.metadata, isPinned: !doc.metadata.isPinned } })),
+    updateDocumentMetadata: async (id: string, metadata: BinaryDocumentMetadata) => replace(id, (doc) => ({ ...doc, metadata })),
+    documentNameExists: async () => false,
+    renameDocument: async (id: string, name: string) => replace(id, (doc) => ({ ...doc, metadata: { ...doc.metadata, name } })),
+  },
+}));
+
+const setPendingFile = jest.fn();
+jest.mock("@/core/lib/rom/handoff", () => ({
+  setPendingFile: (data: string, name: string) => setPendingFile(data, name),
+}));
+
+import { screen, waitFor } from "@testing-library/react";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
+import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
+import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { Page } from "@/tools/binary-editor/views/Page";
+
+jest.setTimeout(30_000);
+
+beforeAll(() => {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
+});
+
+beforeEach(() => {
+  stored = [
+    createSerializedDocument("Alpha", { manufacturer: "Acme", tags: ["boot"], updatedAt: 1_700_000_300_000 }),
+    createSerializedDocument("Beta", { manufacturer: "Bolt", source: "a dump", updatedAt: 1_700_000_200_000 }, ramp(32)),
+    createSerializedDocument("Stock", { isBuiltIn: true, updatedAt: 1_700_000_100_000 }),
+  ];
+  toasts.length = 0;
+  push.mockReset();
+  setPendingFile.mockReset();
+  localStorage.clear();
+});
+
+const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
+const listedNames = (outcome: AgentResult) => result<{ documents: { name: string }[] }>(outcome).documents.map((doc) => doc.name);
+const storedDoc = (id: string) => stored.find((doc) => doc.metadata.id === id)?.metadata;
+
+runAgentContracts({
+  surface: "/tools/binary-rom-editor",
+  specs: LIBRARY_SPECS,
+  render: () => (
+    <ToolProvider config={binaryEditorConfig}>
+      <Page />
+    </ToolProvider>
+  ),
+  snapshot: () => stored.map((doc) => doc.metadata.id),
+  callTimeoutMs: 20_000,
+  cases: {
+    binrom_list_documents: [
+      {
+        name: "lists the documents and the character ROMs, newest first, marking what each is",
+        input: {},
+        assert: async (outcome, { call }) => {
+          // The character ROMs arrive with a second load; read until they have.
+          let listed = outcome;
+          await waitFor(async () => {
+            listed = await call("binrom_list_documents");
+            expect(result<{ total: number }>(listed).total).toBe(4);
+          });
+          expect(listed).toMatchObject({
+            ok: true,
+            result: {
+              matched: 4,
+              documents: expect.arrayContaining([
+                expect.objectContaining({ id: "alpha", name: "Alpha", size: 64, manufacturer: "Acme", tags: ["boot"], pinned: false }),
+                expect.objectContaining({ id: "stock", builtIn: true }),
+                expect.objectContaining({ id: "char-cs-1", name: "Fixture ROM", characterRom: true }),
+              ]),
+            },
+          });
+        },
+      },
+      {
+        name: "filters as the filter bar does without changing the page, and reports the values to filter on",
+        input: { manufacturers: ["Bolt"], filterValues: true },
+        assert: (outcome) => {
+          expect(listedNames(outcome)).toEqual(["Beta"]);
+          expect(result<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(expect.arrayContaining(["Acme", "Bolt"]));
+          expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
+        },
+      },
+      {
+        name: "sorts and pages",
+        input: { sort: "name", direction: "asc", offset: 1, limit: 1, clearFilters: true },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(listedNames(outcome)).toEqual(["Beta"]);
+        },
+      },
+    ],
+    binrom_set_library_view: [
+      {
+        name: "searches the page, which then shows only what matches",
+        input: { search: "beta", view: "list" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "Beta" }] } });
+          await waitFor(() => expect(screen.queryAllByText("Alpha")).toHaveLength(0));
+        },
+      },
+      {
+        name: "clears the filters it set",
+        input: { clearFilters: true },
+        arrange: async ({ call }) => {
+          await call("binrom_set_library_view", { search: "beta" });
+        },
+        assert: (outcome) => expect(result<{ matched: number }>(outcome).matched).toBeGreaterThanOrEqual(3),
+      },
+    ],
+    binrom_open_document: [
+      {
+        name: "opens a document in the editor by its name, as Edit does",
+        input: { id: "alpha", in: "editor" },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/edit?id=alpha" } });
+          await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit?id=alpha"));
+        },
+      },
+      {
+        name: "opens a document in the export page",
+        input: { id: "Beta", in: "export" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/export?id=beta" } }),
+      },
+      {
+        name: "opens a character ROM in the Character Editor",
+        input: { id: "char-cs-1", in: "character-editor" },
+        arrange: async ({ call }) => {
+          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+        },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/character-rom-editor/edit?id=cs-1" } }),
+      },
+      {
+        name: "refuses the Character Editor for a document that is not a character ROM",
+        input: { id: "alpha", in: "character-editor" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        name: "says when no document has the name",
+        input: { id: "Gamma", in: "editor" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+    binrom_update_document: [
+      {
+        name: "renames a document alone, as Rename does, with its toast",
+        input: { id: "beta", name: "  Beta Two " },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { id: "beta", name: "Beta Two", source: "a dump" } });
+          expect(storedDoc("beta")).toMatchObject({ name: "Beta Two", source: "a dump", manufacturer: "Bolt" });
+          expect(toasts).toEqual(["Document renamed"]);
+        },
+      },
+      {
+        name: "edits the details as Edit Metadata saves them, keeping the fields not given",
+        input: { id: "alpha", system: " TRS-80 ", description: "", tags: ["boot", "rom"] },
+        assert: () => {
+          expect(storedDoc("alpha")).toMatchObject({ name: "Alpha", manufacturer: "Acme", system: "TRS-80", description: undefined, source: "yourself", tags: ["boot", "rom"] });
+          expect(toasts).toEqual(["Document updated"]);
+        },
+      },
+      {
+        name: "pins a document without a toast, as the card's Pin does",
+        input: { id: "alpha", pinned: true },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "alpha", pinned: true } });
+          expect(storedDoc("alpha")?.isPinned).toBe(true);
+          expect(toasts).toEqual([]);
+        },
+      },
+      {
+        name: "refuses to change a built-in document's details",
+        input: { id: "stock", name: "Mine" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("duplicate") } });
+          expect(storedDoc("stock")?.name).toBe("Stock");
+        },
+      },
+      {
+        name: "refuses a blank name",
+        input: { id: "alpha", name: "   " },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    binrom_duplicate_document: [
+      {
+        name: "copies a document as Duplicate does, and opens the copy",
+        input: { id: "Stock" },
+        assert: async (outcome) => {
+          const copy = stored.find((doc) => doc.metadata.name === "Stock (Copy)")?.metadata;
+          expect(copy).toMatchObject({ origin: "created", isBuiltIn: false });
+          expect(outcome).toEqual({ ok: true, result: { id: copy!.id, navigatingTo: `/tools/binary-rom-editor/edit?id=${copy!.id}` } });
+          expect(toasts).toEqual(["Document duplicated"]);
+          await waitFor(() => expect(push).toHaveBeenCalled());
+        },
+      },
+      {
+        name: "copies a character ROM under a new name, staying on the library",
+        input: { id: "char-cs-1", name: "My font", open: false },
+        arrange: async ({ call }) => {
+          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+        },
+        assert: (outcome) => {
+          const copy = stored.find((doc) => doc.metadata.name === "My font")?.metadata;
+          expect(outcome).toEqual({ ok: true, result: { id: copy!.id } });
+          expect(copy?.fileSize).toBe(16);
+        },
+      },
+    ],
+    binrom_delete_documents: [
+      {
+        name: "deletes documents once the user confirms, with the page's toast",
+        input: { ids: ["alpha", "Beta"] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: ["alpha", "beta"] } });
+          expect(stored.map((doc) => doc.metadata.id)).toEqual(["stock"]);
+          expect(toasts).toEqual(["2 documents deleted"]);
+        },
+      },
+      {
+        name: "refuses a character ROM without asking, and deletes nothing",
+        input: { ids: ["alpha", "char-cs-1"] },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Character Editor") } });
+          expect(stored).toHaveLength(3);
+        },
+      },
+    ],
+    binrom_open_file: [
+      {
+        name: "hands the file to the editor, as Open File does",
+        input: { file: { name: "boot.rom", base64: Buffer.from([1, 2, 3]).toString("base64") } },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "boot.rom", size: 3, navigatingTo: "/tools/binary-rom-editor/edit" } });
+          expect(setPendingFile).toHaveBeenCalledWith("AQID", "boot.rom");
+          await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit"));
+        },
+      },
+      {
+        name: "says when the file is too large to hand over, and goes nowhere",
+        input: { file: { name: "big.rom", base64: "AA==" } },
+        arrange: () => {
+          setPendingFile.mockImplementation(() => {
+            throw new DOMException("full", "QuotaExceededError");
+          });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Import") } });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+    ],
+    binrom_go_to: [
+      {
+        name: "goes to the compare page",
+        input: { page: "compare" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/compare/" } }),
+      },
+    ],
+  },
+});

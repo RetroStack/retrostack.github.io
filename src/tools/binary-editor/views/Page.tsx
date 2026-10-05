@@ -39,6 +39,7 @@ import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemAction
 import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
 import { RenameModal } from "@/core/library/components/RenameModal";
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
+import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
 
 /**
  * Main library page for the Binary ROM Editor
@@ -58,6 +59,8 @@ export function Page() {
 
   // Page state (view mode, selection, modals)
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
+
+  useLibraryAgentTools({ library, setViewMode: pageState.setViewMode, push: router.push, toast });
 
   // Wrapper function for rename (Binary Editor uses updateMetadata for rename)
   const renameDocument = useCallback(

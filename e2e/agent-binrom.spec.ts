@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
+import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+
+/** The Binary ROM Editor library's agent tools in the browser, through WebMCP, over the real library. */
+
+const TOOLS = [
+  "binrom_delete_documents",
+  "binrom_duplicate_document",
+  "binrom_go_to",
+  "binrom_list_documents",
+  "binrom_open_document",
+  "binrom_open_file",
+  "binrom_set_library_view",
+  "binrom_update_document",
+];
+
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  await installWebMcp(page);
+  await gotoSettled(page, "/tools/binary-rom-editor/");
+  await waitForAgentTools(page, TOOLS);
+});
+
+test("copies a character ROM, renames the copy, finds it on the page, and deletes it", async ({ page }) => {
+  // The Character ROM Editor's library stores its built-in sets, which this library then lists as character ROMs.
+  await gotoSettled(page, "/tools/character-rom-editor/");
+  await expect(page.getByRole("button", { name: /actions/i }).first()).toBeVisible({ timeout: 30_000 });
+  await gotoSettled(page, "/tools/binary-rom-editor/");
+  await waitForAgentTools(page, TOOLS);
+
+  const listed = await callAgentTool(page, "binrom_list_documents", { limit: 100 });
+  const characterRom = (listed.result as { documents: { id: string; characterRom?: boolean }[] }).documents.find((doc) => doc.characterRom);
+  expect(characterRom).toBeDefined();
+
+  const copied = await callAgentTool(page, "binrom_duplicate_document", { id: characterRom!.id, name: "Agent copy", open: false });
+  const { id } = copied.result as { id: string };
+  expect(await callAgentTool(page, "binrom_update_document", { id, name: "Agent font", tags: ["agent"] })).toMatchObject({ ok: true, result: { name: "Agent font", tags: ["agent"] } });
+
+  expect(await callAgentTool(page, "binrom_set_library_view", { search: "Agent font" })).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ id }] } });
+  await expect(page.getByText("Agent font").first()).toBeVisible();
+
+  // The user answers the confirmation on the page; the call waits for them.
+  const deleting = callAgentTool(page, "binrom_delete_documents", { ids: [id] });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Delete this document?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  expect(await deleting).toEqual({ ok: true, result: { deleted: [id] } });
+  await expect(page.getByText("Agent font")).toHaveCount(0);
+});
+
+test("opens a file in the editor without saving it", async ({ page }) => {
+  const opened = await callAgentTool(page, "binrom_open_file", { file: { name: "agent.rom", base64: Buffer.from(Array.from({ length: 256 }, (_, i) => i)).toString("base64") } });
+  expect(opened).toEqual({ ok: true, result: { name: "agent.rom", size: 256, navigatingTo: "/tools/binary-rom-editor/edit" } });
+  await expect(page).toHaveURL(/\/tools\/binary-rom-editor\/edit\/?$/);
+  await expect(page.getByText("agent.rom").first()).toBeVisible({ timeout: 30_000 });
+});
