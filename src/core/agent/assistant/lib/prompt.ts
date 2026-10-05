@@ -70,6 +70,8 @@ export const ROUTER_MAX_TOKENS = 48;
 export const ARGUMENTS_MAX_TOKENS = 768;
 /** The fewest tokens worth asking a tool's arguments in; with less left, the turn replies instead. */
 export const MIN_ARGUMENTS_TOKENS = 64;
+/** What the conversation leaves free in every request, whatever the step: room for the largest question and its answer. */
+const STEP_ALLOWANCE = ARGUMENTS_MAX_TOKENS + 512;
 export const REPLY_MAX_TOKENS = 256;
 /** Room for the chat template's own tokens and the estimate's error. */
 const SAFETY_TOKENS = 160;
@@ -258,25 +260,38 @@ export function roomLeft(tools: readonly AgentToolSpec[], route: string, transcr
   return CONTEXT_TOKENS - estimateTokens(systemPrompt(tools, route)) - SAFETY_TOKENS - REPLY_RESERVE - turn.reduce((sum, message) => sum + messageTokens(message), 0);
 }
 
+/** What a turn may grow by, past the user's message, before the earlier turns give way to it. */
+const TURN_GROWTH_TOKENS = 1024;
+
+const costOf = (messages: readonly ChatMessage[]) => messages.reduce((sum, message) => sum + messageTokens(message), 0);
+
 /**
- * The newest part of the conversation that fits the budget. It starts at
- * something the user said, and always keeps their latest message and all
- * that follows it.
+ * The conversation within the budget: the latest turn, whole, after as many
+ * earlier turns as fit. It starts at something the user said.
+ *
+ * The earlier turns are chosen against the user's message and a fixed
+ * allowance for the turn's growth, not against the turn so far, so every
+ * step of a turn keeps the same ones and WebLLM's cache holds. A turn that
+ * outgrows the allowance drops them all at once: one reading again, not one
+ * for each call.
  */
 export function conversation(transcript: readonly TranscriptEntry[], budgetTokens: number): ChatMessage[] {
-  const latest = transcript.findLastIndex((entry) => entry.kind === "user");
-  const kept: ChatMessage[][] = [];
+  const latest = Math.max(0, transcript.findLastIndex((entry) => entry.kind === "user"));
+  const turn = transcript.slice(latest).flatMap(messagesOf);
+  const opening = transcript.length ? costOf(messagesOf(transcript[latest])) : 0;
+  const room = budgetTokens - opening - TURN_GROWTH_TOKENS;
+  const earlier: ChatMessage[][] = [];
   let used = 0;
-  for (let index = transcript.length - 1; index >= 0; index--) {
+  for (let index = latest - 1; index >= 0; index--) {
     const messages = messagesOf(transcript[index]);
-    const cost = messages.reduce((sum, message) => sum + messageTokens(message), 0);
-    if (index < latest && used + cost > budgetTokens) break;
-    kept.unshift(messages);
-    used += cost;
+    used += costOf(messages);
+    if (used > room) break;
+    earlier.unshift(messages);
   }
-  const flat = kept.flat();
-  const start = flat.findIndex((message) => message.role === "user");
-  return start < 0 ? flat : flat.slice(start);
+  const history = earlier.flat();
+  const start = history.findIndex((message) => message.role === "user");
+  const kept = start < 0 ? [] : history.slice(start);
+  return costOf(kept) + costOf(turn) > budgetTokens ? turn : [...kept, ...turn];
 }
 
 function request(
@@ -288,8 +303,9 @@ function request(
   extra: Partial<CompletionRequest> = {},
 ): CompletionRequest {
   const system = systemPrompt(tools, route);
-  const asked = ask.reduce((sum, message) => sum + messageTokens(message), 0);
-  const budget = CONTEXT_TOKENS - estimateTokens(system) - asked - maxTokens - SAFETY_TOKENS;
+  // The same budget for every step, so every step of a turn keeps the same earlier turns and
+  // WebLLM's cache holds; one sized to its own step dropped a turn the step before had kept.
+  const budget = CONTEXT_TOKENS - estimateTokens(system) - SAFETY_TOKENS - STEP_ALLOWANCE;
   const messages: ChatMessage[] = [{ role: "system", content: system }, ...conversation(transcript, budget), ...ask];
   // The current turn is kept whatever it costs, so the answer gets what is left, up to its own limit.
   const left = CONTEXT_TOKENS - SAFETY_TOKENS - messages.reduce((sum, message) => sum + messageTokens(message), 0);

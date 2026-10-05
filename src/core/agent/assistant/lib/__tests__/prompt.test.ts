@@ -182,6 +182,22 @@ describe("the steps", () => {
     extends_(replying, route2, replyChoice);
     extends_(nextTurn, replying, reply.raw);
   });
+
+  it("keeps the same earlier turns for every step of a turn, however near the budget they come", () => {
+    // Earlier turns that only just fit: a step that sized the history to its own answer would drop one.
+    const earlier: TranscriptEntry[] = Array.from({ length: 40 }, (_, index): TranscriptEntry[] => [
+      { kind: "user", text: `Tell me about song number ${index} in some detail please` },
+      { kind: "reply", text: "It is a song.", choice: '{"action":"reply"}', question: replyQuestion(`song ${index}`), raw: `Song ${index} is a short tune in C major with two tracks and a drum part.` },
+    ]).flat();
+    const now = [...earlier, ask];
+    const made = call({ ok: true, result: { muted: true } }, now);
+    const route1 = routerRequest(TOOLS, ROUTE, now).messages;
+    const args1 = argumentsRequest(TOOLS, ROUTE, now, made.choice, editTrack).messages;
+    const replying = replyRequest(TOOLS, ROUTE, [...now, made], '{"action":"reply"}', replyQuestion("Mute the lead")).messages;
+    expect(route1.length).toBeLessThan(1 + earlier.length * 2);
+    expect(args1.slice(0, route1.length)).toEqual(route1);
+    expect(replying.slice(0, route1.length)).toEqual(route1);
+  });
 });
 
 describe("a result as the model reads it", () => {
