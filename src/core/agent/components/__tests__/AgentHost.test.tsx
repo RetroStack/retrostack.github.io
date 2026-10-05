@@ -167,6 +167,20 @@ describe("AgentHost", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it("opens a page by the name the user calls it", async () => {
+    renderHost(<p>Systems</p>);
+    await expect(settle(start("site_navigate", { page: "Systems" }))).resolves.toMatchObject({ ok: true, result: { route: "/systems", ready: true } });
+    expect(mockPush).toHaveBeenCalledWith("/systems");
+  });
+
+  it("refuses a call that names no page, or a page by both name and route", async () => {
+    renderHost();
+    for (const input of [{}, { page: "Systems", route: "/tools" }]) {
+      await expect(settle(start("site_navigate", input))).resolves.toMatchObject({ ok: false, error: { code: "invalid-input" } });
+    }
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it("refuses a route the site does not have", async () => {
     renderHost();
     await expect(settle(start("site_navigate", { route: "https://example.com" }))).resolves.toMatchObject({

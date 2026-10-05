@@ -51,6 +51,13 @@ export function sitePages(items: readonly NavItem[] = NAV_ITEMS): SitePage[] {
 }
 
 const ROUTES = sitePages().map((page) => page.route) as [string, ...string[]];
+const PAGE_NAMES = sitePages().map((page) => page.label) as [string, ...string[]];
+
+/** The route of the page a call names, by its name or its route; null when it names neither, or both. */
+export function navigationTarget(input: { page?: string; route?: string }): string | null {
+  if ((input.page === undefined) === (input.route === undefined)) return null;
+  return input.route ?? sitePages().find((page) => page.label === input.page)?.route ?? null;
+}
 
 export const siteListTools = defineAgentTool({
   name: "site_list_tools",
@@ -65,12 +72,12 @@ export const siteNavigate = defineAgentTool({
   name: "site_navigate",
   title: "Open a page",
   description:
-    "Open a page of the site by its route; its tools replace the current page's. Resolves once the page's tools are registered, and returns their names.",
-  // Each route beside its page's name, so the page the user names leads to its route.
-  inputSchema: s.object(
-    { route: s.enumOf(ROUTES, { description: `The page to open: ${sitePages().map((page) => `${page.route} (${page.label})`).join(", ")}` }) },
-    { required: ["route"] },
-  ),
+    "Open a page of the site by its name or route; its tools replace the current page's. Give page or route, not both. Resolves once the page's tools are registered, and returns their names.",
+  // A small model names the page the user named more surely than it recalls a route.
+  inputSchema: s.object({
+    page: s.enumOf(PAGE_NAMES, { description: "The page's name, as the user would say it" }),
+    route: s.enumOf(ROUTES, { description: `Or its route: ${sitePages().map((page) => `${page.route} (${page.label})`).join(", ")}` }),
+  }),
   effect: "navigate",
 });
 

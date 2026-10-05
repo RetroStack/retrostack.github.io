@@ -178,7 +178,22 @@ const QUOTED_CHARS = 300;
  */
 export function replyQuestion(request: string): string {
   const quoted = request.length > QUOTED_CHARS ? `${request.slice(0, QUOTED_CHARS)}…` : request;
-  return `In plain words, not JSON, write your reply to: "${quoted}"`;
+  return `Speak to the user as "you", without describing your thinking. In plain words, not JSON, write your reply to: "${quoted}"`;
+}
+
+/**
+ * Sentences in which the model talks about the conversation instead of to the
+ * user: its reasoning, which a small model writes into its reply even with
+ * thinking off ("Okay, let's see. The user wants…").
+ */
+const NARRATION = [/^(okay|ok|alright|hmm)\b/i, /^(let'?s|let me)\b/i, /^i (should|need to|remember|think|must)\b/i, /\bthe (user|assistant)\b/i];
+
+/** The reply without its narrated sentences; the whole reply when nothing else is left. */
+export function withoutNarration(reply: string): string {
+  // Each sentence or line with the space after it, so what is kept joins back as it was.
+  const sentences = (reply.match(/[^.!?\n]*(?:[.!?]+|\n|$)\s*/g) ?? []).filter(Boolean);
+  const kept = sentences.filter((sentence) => !NARRATION.some((pattern) => pattern.test(sentence.trim())));
+  return kept.join("").trim() || reply.trim();
 }
 
 /**

@@ -199,6 +199,15 @@ describe("assistant store: the conversation", () => {
     expect(state().step).toBeNull();
   });
 
+  it("shows the reply without the narration it streamed", async () => {
+    const { store, state } = setup({ script: [{ route: "reply" }, { reply: "Okay, let's see. The user said hi. Hello!" }] });
+    await ready(store);
+
+    await state().send("Hi");
+
+    expect(state().items.at(-1)).toEqual(expect.objectContaining({ kind: "reply", text: "Hello!", done: true }));
+  });
+
   it("stops a turn, and says so", async () => {
     const { store, state, deps } = setup({ script: [{ route: "chiptune_list_songs" }, { arguments: {} }] });
     (deps.page.call as jest.Mock).mockImplementationOnce(

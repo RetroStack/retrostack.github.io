@@ -28,6 +28,7 @@ import {
   roomLeft,
   routerRequest,
   showResult,
+  withoutNarration,
   type PendingCall,
   type TranscriptEntry,
 } from "@/core/agent/assistant/lib/prompt";
@@ -56,7 +57,9 @@ export type TurnEvent =
   | { type: "result"; tool: string; result: AgentResult }
   /** The calls ran out, or the room for their results did; the reply comes next. */
   | { type: "capped"; reason: "calls" | "room" }
-  | { type: "delta"; text: string };
+  | { type: "delta"; text: string }
+  /** The reply as it stands, replacing what its deltas showed. */
+  | { type: "reply"; text: string };
 
 export interface TurnOutcome {
   transcript: TranscriptEntry[];
@@ -96,7 +99,10 @@ export async function runTurn(
     if (capped) onEvent({ type: "capped", reason: capped });
     const question = replyQuestion(text);
     const reply = await ask("reply", replyRequest(tools, route, entries, choice, question));
-    entries.push({ kind: "reply", text: reply.text.trim(), choice, question, raw: reply.raw });
+    // Kept out of the history too, so later replies do not learn to narrate.
+    const said = withoutNarration(reply.text);
+    onEvent({ type: "reply", text: said });
+    entries.push({ kind: "reply", text: said, choice, question, raw: reply.raw });
     return { transcript: entries };
   } catch (error) {
     if (error instanceof Stopped || signal.aborted) return { transcript: entries, ended: { reason: "stopped" } };

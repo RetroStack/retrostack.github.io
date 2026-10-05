@@ -137,6 +137,10 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
           if (last?.kind === "reply" && !last.done) update(last.id, (item) => ({ ...item, text: (item as { text: string }).text + event.text }) as ChatItem);
           else add({ id: nextId++, kind: "reply", text: event.text, done: false });
           break;
+        case "reply":
+          if (last?.kind === "reply" && !last.done) update(last.id, (item) => ({ ...item, text: event.text }) as ChatItem);
+          else add({ id: nextId++, kind: "reply", text: event.text, done: false });
+          break;
       }
     };
 

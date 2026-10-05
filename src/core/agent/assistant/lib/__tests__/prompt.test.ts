@@ -1,4 +1,5 @@
 import {
+  withoutNarration,
   argumentsQuestion,
   argumentsRequest,
   conversation,
@@ -288,5 +289,28 @@ describe("reading the answers", () => {
     expect(parseArguments('{"op":"add"}')).toEqual({ op: "add" });
     expect(parseArguments("[1,2]")).toBeNull();
     expect(parseArguments('{"op":')).toBeNull();
+  });
+});
+
+describe("withoutNarration", () => {
+  it("drops the reasoning a small model writes into its reply", () => {
+    // Replies Qwen3 1.7B gave in the evaluation.
+    expect(
+      withoutNarration(
+        "Okay, let's see. The user wants to go to Chiptune Studio. I remember that Chiptune Studio is a tool used in retro gaming. Chiptune Studio is open.",
+      ),
+    ).toBe("Chiptune Studio is open.");
+    expect(withoutNarration('Let\'s make a new song called "Eval Tune 1". I created "Eval Tune 1" at 140 BPM.')).toBe('I created "Eval Tune 1" at 140 BPM.');
+  });
+
+  it("leaves a reply that speaks to the user, lists and all", () => {
+    const reply = "The site has these tools:\n\n- **Files**: Browse your files.\n- **GAL Assembler**: Compile GAL source.";
+    expect(withoutNarration(reply)).toBe(reply);
+    expect(withoutNarration("So far you have 3 songs.")).toBe("So far you have 3 songs.");
+  });
+
+  it("keeps the whole reply when every sentence narrates", () => {
+    const reply = "The user wants a song. The assistant should open the editor.";
+    expect(withoutNarration(reply)).toBe(reply);
   });
 });

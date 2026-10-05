@@ -92,6 +92,16 @@ describe("runTurn", () => {
     expect(events.filter((event) => event.type === "delta").map((event) => (event as { text: string }).text).join("")).toBe("Hello! What shall we make?");
   });
 
+  it("takes the model's narration out of its reply, on screen and in the history", async () => {
+    const raw = "Okay, let's see. The user wants a greeting. Hello! What shall we make?";
+    const { turn, events } = setup({ script: [{ route: "reply" }, { reply: raw }] });
+
+    const outcome = await turn("Hi");
+
+    expect(events.at(-1)).toEqual({ type: "reply", text: "Hello! What shall we make?" });
+    expect(outcome.transcript.at(-1)).toMatchObject({ kind: "reply", text: "Hello! What shall we make?", raw });
+  });
+
   it("calls the tool the model chooses with the arguments it writes, then shows it the result", async () => {
     const { turn, calls, model } = setup({
       script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "reply" }, { reply: "You have one song, Duet." }],

@@ -42,7 +42,7 @@ assistant (WebLLM) ─────┘                                           
 | `lib/registry.ts` | The queue, confirmation, timeouts, results, error codes and surface readiness. |
 | `lib/files.ts` | `fileArgument`, `readFileArgument`, `pageText`, `textOutput`, `fileOutput`. |
 | `lib/webmcp.ts` | The only module that touches `modelContext`. It mirrors the registry into WebMCP and absorbs Chrome 149's `navigator.modelContext` and the early previews' unregister forms. |
-| `lib/siteTools.ts` | `site_list_tools` and `site_navigate`. |
+| `lib/siteTools.ts` | `site_list_tools` and `site_navigate`, which opens a page by its name or its route. |
 | `lib/coverage.ts` | Types for a tool's coverage maps, and `checkCoverage`. |
 | `hooks/useAgentTools.ts` | Binds a page's specs to its state. |
 | `hooks/agentContext.ts` | How pages reach the registry. |
@@ -113,6 +113,9 @@ structured answer is constrained to a JSON Schema while it is generated:
 2. The chosen tool's arguments, against its input schema.
 3. Then the next tool, until it replies. The reply is prose, held to a
    grammar, since a model that has answered in JSON all turn replies in it.
+   A small model still narrates its reasoning there ("Okay, the user
+   wants…"), so `withoutNarration` takes those sentences out of the reply
+   shown and of the history.
 
 The questions and answers form one conversation that only grows, with the
 model's answers kept exactly as generated. WebLLM then keeps its cache and

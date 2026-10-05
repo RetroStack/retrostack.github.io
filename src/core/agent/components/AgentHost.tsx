@@ -28,7 +28,7 @@ import { AgentConfirmDialog } from "@/core/agent/components/AgentConfirmDialog";
 import { AgentContext, type AgentContextValue } from "@/core/agent/hooks/agentContext";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentRegistry, AgentToolError, normalisePath, waitFor, type AgentConfirmRequest } from "@/core/agent/lib/registry";
-import { servesTools, SITE_TOOLS, sitePages } from "@/core/agent/lib/siteTools";
+import { navigationTarget, servesTools, SITE_TOOLS, sitePages } from "@/core/agent/lib/siteTools";
 import { findModelContext, mirrorToWebMcp } from "@/core/agent/lib/webmcp";
 import { useToast } from "@/core/components/toast/useToast";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
@@ -57,7 +57,9 @@ function SiteAgentTools({ registry, pathname }: AgentContextValue) {
     site_list_tools: () => ({ currentRoute: normalisePath(path.current), pages: sitePages() }),
     // A site tool lives at the root, so unlike a page's tools it can navigate
     // inside the call: the page that unmounts is not its own.
-    site_navigate: async ({ route }, ctx) => {
+    site_navigate: async (input, ctx) => {
+      const route = navigationTarget(input);
+      if (!route) throw new AgentToolError("invalid-input", "Give the page's name or its route, one of the two.");
       if (normalisePath(path.current) !== normalisePath(route)) {
         router.push(route);
         await ctx.waitFor(() => normalisePath(path.current) === normalisePath(route), {
