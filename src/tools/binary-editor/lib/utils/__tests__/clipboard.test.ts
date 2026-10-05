@@ -8,6 +8,8 @@
  */
 
 import {
+  bytesFromClipboardText,
+  hexForClipboard,
   parseHexFromClipboard,
   parseAsciiFromClipboard,
   formatClipboardPreview,
@@ -220,5 +222,16 @@ describe("formatClipboardPreview", () => {
   it("should use uppercase hex", () => {
     const result = formatClipboardPreview(new Uint8Array([0xab, 0xcd]));
     expect(result).toContain("AB CD");
+  });
+});
+
+describe("the clipboard's text", () => {
+  it("is uppercase hex, space-separated, as Copy writes it", () => {
+    expect(hexForClipboard(new Uint8Array([0x0a, 0xff]))).toBe("0A FF");
+  });
+
+  it("reads back as hex when it is hex, and as characters otherwise, as Paste takes it", () => {
+    expect([...bytesFromClipboardText("0A ff")]).toEqual([0x0a, 0xff]);
+    expect([...bytesFromClipboardText("Hi!")]).toEqual([0x48, 0x69, 0x21]);
   });
 });

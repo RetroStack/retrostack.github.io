@@ -9,6 +9,15 @@
 
 import { bytesToHexString, hexStringToBytes } from "./conversion";
 
+/** The text Copy puts on the clipboard: uppercase hex, space-separated. */
+export const hexForClipboard = (bytes: Uint8Array, separator = " ") => bytesToHexString(bytes, separator, true);
+
+/** The bytes Paste takes from clipboard text: hex when it reads as hex, otherwise the text's characters. */
+export function bytesFromClipboardText(text: string): Uint8Array {
+  const hexBytes = parseHexFromClipboard(text);
+  return hexBytes && hexBytes.length > 0 ? hexBytes : parseAsciiFromClipboard(text);
+}
+
 /**
  * Copy bytes to clipboard as hex string
  *
@@ -22,8 +31,7 @@ export async function copyAsHex(
   bytes: Uint8Array,
   separator: string = " "
 ): Promise<void> {
-  const hexString = bytesToHexString(bytes, separator, true);
-  await navigator.clipboard.writeText(hexString);
+  await navigator.clipboard.writeText(hexForClipboard(bytes, separator));
 }
 
 /**
@@ -130,15 +138,7 @@ export async function pasteBytes(): Promise<Uint8Array | null> {
   try {
     const text = await navigator.clipboard.readText();
     if (!text) return null;
-
-    // Try hex first
-    const hexBytes = parseHexFromClipboard(text);
-    if (hexBytes && hexBytes.length > 0) {
-      return hexBytes;
-    }
-
-    // Fall back to ASCII
-    return parseAsciiFromClipboard(text);
+    return bytesFromClipboardText(text);
   } catch {
     // Clipboard access denied or not available
     return null;

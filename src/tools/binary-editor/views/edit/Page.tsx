@@ -46,6 +46,7 @@ import { GoToOffsetModal } from "@/tools/binary-editor/components/modals/GoToOff
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
+import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
 /**
@@ -263,6 +264,8 @@ export function Page() {
     },
     [editor],
   );
+
+  useEditAgentTools({ editor, bookmarks, editByte: handleByteEdit, push: router.push });
 
   // Handle file open
   const handleOpenFile = useCallback(async () => {

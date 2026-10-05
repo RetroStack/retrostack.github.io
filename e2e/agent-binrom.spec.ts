@@ -99,3 +99,13 @@ test("exports a new document as Intel HEX on the Export page", async ({ page }) 
   });
   expect(await callAgentTool(page, "binrom_export_document", {})).toMatchObject({ ok: true, result: { text: ":04000000AAAAAAAA54\n:00000001FF\n" } });
 });
+
+test("edits and reads bytes in the editor", async ({ page }) => {
+  await callAgentTool(page, "binrom_open_file", { file: { name: "agent.rom", text: "Agent ROM bytes: HELLO" } });
+  await expect(page).toHaveURL(/\/tools\/binary-rom-editor\/edit\/?$/);
+  await waitForAgentTools(page, ["binrom_get_document", "binrom_read_bytes", "binrom_write_bytes"], 60_000);
+
+  expect(await callAgentTool(page, "binrom_get_document", {})).toMatchObject({ ok: true, result: { name: "agent", fileName: "agent.rom", size: 22, unsavedChanges: false } });
+  expect(await callAgentTool(page, "binrom_write_bytes", { offset: 0, hex: "61" })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "binrom_read_bytes", { offset: 0, length: 5 })).toMatchObject({ ok: true, result: { text: "agent" } });
+});
