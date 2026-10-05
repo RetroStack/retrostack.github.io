@@ -1,5 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/*
+ * E2E_STATIC_EXPORT=1 runs the suite against the static export in `out/`
+ * (build it first), which is what ships: its CSP, its service worker and its
+ * production bundles. It serves on its own port, so a dev server left running
+ * on 3000 can never stand in for it.
+ */
+const staticExport = !!process.env.E2E_STATIC_EXPORT;
+const port = staticExport ? 3100 : 3000;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -26,7 +35,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -120,8 +129,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    command: staticExport ? `python3 -m http.server ${port} --directory out` : 'npm run dev',
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
   },
 });

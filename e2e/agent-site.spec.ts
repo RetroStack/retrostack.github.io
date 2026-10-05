@@ -41,10 +41,11 @@ test("opens a page and returns once it is there", async ({ page }) => {
   expect(await listAgentTools(page)).toEqual(expect.arrayContaining(["site_list_tools", "site_navigate"]));
 });
 
-test("refuses a route that is not one of the site's pages", async ({ page }) => {
+test("refuses a route that is not one of the site's pages", async ({ page, baseURL }) => {
   await gotoSettled(page, "/");
   await waitForAgentTools(page, ["site_navigate"]);
   const call = await callAgentTool(page, "site_navigate", { route: "https://example.com/" });
   expect(call).toMatchObject({ ok: false, error: { code: "invalid-input" } });
-  await expect(page).toHaveURL(/localhost:3000\/$/);
+  // Still on the home page, whichever server the suite runs against.
+  await expect(page).toHaveURL(`${baseURL}/`);
 });

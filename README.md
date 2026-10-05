@@ -236,7 +236,7 @@ Two layering rules are lint-enforced: tools never import from other tools, and p
 | End-to-end (Playwright)  | `npm run test:e2e`            | User flows against `next dev` across desktop and mobile profiles                                   |
 | Visual regression        | `npm run test:visual`         | Screenshot baselines under `e2e/*-snapshots/` (currently macOS-only, `-darwin` suffixed)           |
 | Agent contracts          | part of `npm run test`        | Every tool's agent tools against the real page, with business results; `agentSurfaces` checks names, schemas, coverage |
-| Agent e2e (Playwright)   | `npx playwright test e2e/agent-*.spec.ts --project=chromium` | The same tools called through WebMCP in Chromium |
+| Agent e2e (Playwright)   | `npx playwright test e2e/agent-*.spec.ts --project=chromium` | The same tools called through WebMCP in Chromium; in CI against the static export (`E2E_STATIC_EXPORT=1` after a build) |
 | Device suites            | `npm run test:devices:report` | Every logic-simulator device against its stimulus tests; drift against the allowlist fails the run |
 | Catalog validation       | part of `npm run test`        | Slug shape, pinout completeness, provenance presence, resolvable replacements, https-only links    |
 | ROM-gated suites         | part of `npm run test`        | Skip loudly when user-supplied ROMs are absent                                                     |
@@ -245,7 +245,7 @@ Catalog content has its own workflow: `npm run generate:catalog` rebuilds the da
 
 ## 🔁 CI & Deployment
 
-- **CI** (`.github/workflows/ci.yml`) runs on every pull request and working-branch push: typecheck, lint, unit tests, device-allowlist drift check and a full build. Playwright e2e and visual suites are deliberately not in CI — they need browsers plus a dev server, and the visual baselines are macOS-only; run them locally via `npm run validate`.
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and working-branch push: typecheck, lint, unit tests, device-allowlist drift check and a full build. A second job runs the agent e2e specs (`e2e/agent-*.spec.ts`) in Chromium against the static export. The rest of the Playwright e2e and the visual suites are deliberately not in CI — they need browsers plus a dev server, and the visual baselines are macOS-only; run them locally via `npm run validate`.
 - **Deploy** (`.github/workflows/deploy.yml`) runs on `main`: it calls the CI workflow, builds the static export and publishes `out/` to the `gh-pages` branch. `npm run deploy` does the same from a local machine.
 
 ## 🔧 Troubleshooting

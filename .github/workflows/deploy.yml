@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # Reuses .github/workflows/ci.yml so the deploy cannot run unless typecheck,
-  # lint, the unit tests and the build pass.
+  # lint, the unit tests, the build and the agent e2e specs pass.
   verify:
     uses: ./.github/workflows/ci.yml
 

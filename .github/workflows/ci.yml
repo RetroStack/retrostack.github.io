@@ -71,7 +71,9 @@ jobs:
       #
       #   npm run test:e2e     - needs Playwright browsers and a running dev
       #                          server; slow enough to belong in a separate
-      #                          workflow rather than the merge gate.
+      #                          workflow rather than the merge gate. The
+      #                          agent specs are the exception: the
+      #                          agent-e2e job below runs them.
       #   npm run test:visual  - every committed baseline under
       #                          e2e/*-snapshots/ carries a "-darwin" suffix
       #                          (345 of them). They cannot match on
@@ -79,3 +81,37 @@ jobs:
       #                          run until Linux baselines are generated.
       #
       # Both are tracked in docs/follow-ups.md.
+
+  # Every tool's agent tools, called through WebMCP as a browser's agent
+  # calls them, against the static export that ships: its CSP, its service
+  # worker and its production bundles. Unit tests prove each tool's contract
+  # in jsdom; only a browser proves the page registers them. Chromium only,
+  # as WebMCP ships there; the specs inject the WebMCP polyfill.
+  agent-e2e:
+    name: Agent tools through WebMCP, on the static export
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # E2E_STATIC_EXPORT serves out/ with Python's http.server on port 3100
+      # (see playwright.config.ts).
+      - name: Agent e2e
+        run: npx playwright test e2e/agent-*.spec.ts --project=chromium --reporter=line
+        env:
+          E2E_STATIC_EXPORT: "1"
