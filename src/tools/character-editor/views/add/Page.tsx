@@ -17,7 +17,7 @@ import {
   SerializedCharacterSet,
   createDefaultConfig,
 } from "@/tools/character-editor/lib/types";
-import { buildNewSet } from "@/tools/character-editor/lib/library/newSets";
+import { buildNewSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-editor/lib/presets";
 
 type SourceMode = "copy" | "new";
@@ -70,14 +70,7 @@ export function Page() {
   }, [characterSets, selectedSourceId]);
 
   // Filter character sets for selection
-  const filteredSets = useMemo(() => {
-    if (!searchQuery.trim()) return characterSets;
-    const query = searchQuery.toLowerCase();
-    return characterSets.filter(
-      (set) =>
-        set.metadata.name.toLowerCase().includes(query) || set.metadata.description.toLowerCase().includes(query),
-    );
-  }, [characterSets, searchQuery]);
+  const filteredSets = useMemo(() => copySources(characterSets, searchQuery), [characterSets, searchQuery]);
 
   // Check if dimensions differ from source
   const dimensionsDiffer = useMemo(() => {

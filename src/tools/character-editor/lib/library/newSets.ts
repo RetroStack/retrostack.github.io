@@ -33,6 +33,13 @@ export type NewSetContent =
 export const MAX_NEW_DIMENSION = 16;
 export const MAX_NEW_CHARACTERS = 512;
 
+/** The sets the New page offers to copy: those whose name or description contains the search. */
+export function copySources(all: readonly SerializedCharacterSet[], search: string): SerializedCharacterSet[] {
+  if (!search.trim()) return [...all];
+  const query = search.toLowerCase();
+  return all.filter((set) => set.metadata.name.toLowerCase().includes(query) || set.metadata.description.toLowerCase().includes(query));
+}
+
 /** `count` blank characters of the given size. */
 export const blankCharacters = (count: number, width: number, height: number): Character[] =>
   Array.from({ length: count }, () => ({ pixels: Array.from({ length: height }, () => Array(width).fill(false)) }));

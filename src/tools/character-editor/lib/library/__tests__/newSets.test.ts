@@ -1,5 +1,5 @@
 import { createMockCharacterSet, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import { blankCharacters, buildNewSet, buildSharedSet } from "@/tools/character-editor/lib/library/newSets";
+import { blankCharacters, buildNewSet, buildSharedSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 
 const details = { name: " Font ", description: " Mine ", source: "", manufacturer: " Acme ", system: "", chip: "", locale: " US ", tags: ["x"] };
@@ -44,5 +44,21 @@ describe("buildSharedSet", () => {
 
   it("keeps the link's own name when none is given", () => {
     expect(buildSharedSet(link, "  ").metadata.name).toBe("Shared");
+  });
+});
+
+describe("copySources", () => {
+  const sets = [
+    createMockSerializedCharacterSet({ metadata: { id: "a", name: "TRS-80", description: "Model I" } }),
+    createMockSerializedCharacterSet({ metadata: { id: "b", name: "PET", description: "Commodore graphics" } }),
+  ];
+
+  it("offers every set when nothing is searched", () => {
+    expect(copySources(sets, "  ").map((set) => set.metadata.id)).toEqual(["a", "b"]);
+  });
+
+  it("matches the name or the description, ignoring case", () => {
+    expect(copySources(sets, "trs").map((set) => set.metadata.id)).toEqual(["a"]);
+    expect(copySources(sets, "GRAPHICS").map((set) => set.metadata.id)).toEqual(["b"]);
   });
 });

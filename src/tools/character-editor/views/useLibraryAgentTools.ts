@@ -20,24 +20,10 @@ import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import {
-  createEmptyFilterState,
-  filterAndSortCharacterSets,
-  getAvailableCharacterCounts,
-  getAvailableChips,
-  getAvailableLocales,
-  getAvailableManufacturers,
-  getAvailableOrigins,
-  getAvailableSources,
-  getAvailableSystems,
-  getAvailableTags,
-  type IsPinnedFilterValue,
-  type LibraryFilterState,
-  type OriginFilterValue,
-  type SortField,
-} from "@/tools/character-editor/lib/library/filters";
+import { applyQuery, describeSet, FILTER_FIELDS, findSet, listSets } from "@/tools/character-editor/lib/agent/library";
+import type { LibraryFilterState, SortField } from "@/tools/character-editor/lib/library/filters";
 import { duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
-import { getCharacterCount, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 
 export interface CharacterLibraryAgentState {
   library: UseCharacterLibraryResult;
@@ -52,70 +38,11 @@ export interface CharacterLibraryAgentState {
   toast: { success(message: string): void };
 }
 
-interface QueryInput {
-  clearFilters?: boolean;
-  search?: string;
-  widths?: number[];
-  heights?: number[];
-  characterCounts?: number[];
-  manufacturers?: string[];
-  systems?: string[];
-  chips?: string[];
-  locales?: string[];
-  tags?: string[];
-  sources?: string[];
-  pinned?: string;
-  origin?: string[];
-}
-
-const FILTER_FIELDS = ["clearFilters", "search", "widths", "heights", "characterCounts", "manufacturers", "systems", "chips", "locales", "tags", "sources", "pinned", "origin"] as const;
-
-/** The page's filters with the query's fields applied; fields left out keep the page's. */
-function applyQuery(current: LibraryFilterState, query: QueryInput): LibraryFilterState {
-  const filters = query.clearFilters ? createEmptyFilterState() : current;
-  return {
-    ...filters,
-    searchQuery: query.search ?? filters.searchQuery,
-    widthFilters: query.widths ?? filters.widthFilters,
-    heightFilters: query.heights ?? filters.heightFilters,
-    characterCountFilters: query.characterCounts ?? filters.characterCountFilters,
-    manufacturerFilters: query.manufacturers ?? filters.manufacturerFilters,
-    systemFilters: query.systems ?? filters.systemFilters,
-    chipFilters: query.chips ?? filters.chipFilters,
-    localeFilters: query.locales ?? filters.localeFilters,
-    tagFilters: query.tags ?? filters.tagFilters,
-    sourceFilters: query.sources ?? filters.sourceFilters,
-    isPinnedFilters: query.pinned === undefined ? filters.isPinnedFilters : query.pinned === "any" ? [] : [query.pinned as IsPinnedFilterValue],
-    originFilters: (query.origin as OriginFilterValue[] | undefined) ?? filters.originFilters,
-  };
-}
-
 export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
   const latest = useRef(state);
   useLayoutEffect(() => {
     latest.current = state;
   });
-
-  const describe = (set: SerializedCharacterSet) => {
-    const { metadata, config } = set;
-    return {
-      id: metadata.id,
-      name: metadata.name,
-      width: config.width,
-      height: config.height,
-      characters: getCharacterCount(set),
-      ...(metadata.isBuiltIn && { builtIn: true }),
-      pinned: metadata.isPinned === true,
-      ...(metadata.description && { description: metadata.description }),
-      ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
-      ...(metadata.system && { system: metadata.system }),
-      ...(metadata.chip && { chip: metadata.chip }),
-      ...(metadata.locale && { locale: metadata.locale }),
-      ...(metadata.source && { source: metadata.source }),
-      ...(metadata.tags?.length && { tags: metadata.tags }),
-      updated: new Date(metadata.updatedAt).toISOString(),
-    };
-  };
 
   const sets = () => {
     const { library } = latest.current;
@@ -123,16 +50,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
     return library.characterSets;
   };
 
-  /** A set by its id, or by its exact name when one set has it. */
-  const find = (ref: string) => {
-    const all = sets();
-    const byId = all.find((set) => set.metadata.id === ref);
-    if (byId) return byId;
-    const named = all.filter((set) => set.metadata.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (named.length === 1) return named[0]!;
-    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} sets are named "${ref}"; give one of their ids: ${named.map((set) => set.metadata.id).join(", ")}.`);
-    throw new AgentToolError("not-found", `No character set has the id or name "${ref}" (see charrom_list_sets).`);
-  };
+  const find = (ref: string) => findSet(sets(), ref);
   const findOrNull = (ref: string) => {
     try {
       return find(ref);
@@ -145,30 +63,8 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
     LIBRARY_SPECS,
     {
       charrom_list_sets: (input) => {
-        const all = sets();
-        const { filters, sortPagination } = latest.current;
-        const query = applyQuery(filters, input);
-        const matched = filterAndSortCharacterSets(all, query, (input.sort as SortField | undefined) ?? sortPagination.sortField, input.direction ?? sortPagination.sortDirection);
-        const offset = input.offset ?? 0;
-        return {
-          total: all.length,
-          matched: matched.length,
-          offset,
-          sets: matched.slice(offset, offset + (input.limit ?? 50)).map(describe),
-          ...(input.filterValues && {
-            filterValues: {
-              sizes: latest.current.library.availableSizes,
-              characterCounts: getAvailableCharacterCounts(all),
-              manufacturers: getAvailableManufacturers(all),
-              systems: getAvailableSystems(all, query.manufacturerFilters),
-              chips: getAvailableChips(all),
-              locales: getAvailableLocales(all),
-              tags: getAvailableTags(all),
-              sources: getAvailableSources(all),
-              origin: getAvailableOrigins(all),
-            },
-          }),
-        };
+        const { filters, sortPagination, library } = latest.current;
+        return listSets(sets(), input, { filters, sortField: sortPagination.sortField, sortDirection: sortPagination.sortDirection, sizes: library.availableSizes });
       },
       charrom_set_library_view: (input, ctx) => {
         sets();
@@ -183,7 +79,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
         });
         // A new filter sends the page back to page 1, so a page asked for in the same call is set after it.
         if (input.page) ctx.commit(() => latest.current.sortPagination.setCurrentPage(input.page!));
-        return { matched: latest.current.filteredCount, onScreen: latest.current.onScreen.map(describe) };
+        return { matched: latest.current.filteredCount, onScreen: latest.current.onScreen.map(describeSet) };
       },
       charrom_open_set: ({ ids, in: where }) => {
         const found = ids.map(find);
