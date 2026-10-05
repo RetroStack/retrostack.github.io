@@ -97,3 +97,27 @@ test("imports a ROM dump, a font and an image sheet through the importers' tools
   expect(sheet).toMatchObject({ ok: true, result: { name: "Agent sheet", width: 8, height: 8 } });
   await page.waitForURL(new RegExp(`/edit/?\\?id=${id}`));
 });
+
+test("draws, transforms and saves characters in the editor, and restores a snapshot the user confirms", async ({ page }) => {
+  await gotoSettled(page, "/tools/character-rom-editor/add/");
+  await waitForAgentTools(page, ["charrom_create_set", "charrom_go_to", "charrom_list_copy_sources"]);
+  const created = await callAgentTool(page, "charrom_create_set", { name: "Agent drawing", characters: 4 });
+  const { id } = created.result as { id: string };
+  await page.waitForURL(new RegExp(`/edit/?\\?id=${id}`));
+  await waitForAgentTools(page, ["charrom_get_set", "charrom_set_characters", "charrom_restore_snapshot"]);
+
+  const ring = ["..####..", ".#....#.", "#......#", "#......#", "#......#", "#......#", ".#....#.", "..####.."];
+  expect(await callAgentTool(page, "charrom_set_characters", { characters: [{ index: 0, rows: ring }] })).toEqual({ ok: true, result: { changed: [0] } });
+  expect(await callAgentTool(page, "charrom_create_snapshot", { name: "Ring" })).toMatchObject({ ok: true, result: { name: "Ring" } });
+  await callAgentTool(page, "charrom_transform_characters", { op: "invert", indices: [0] });
+  expect(await callAgentTool(page, "charrom_read_characters", { indices: [0] })).toMatchObject({ ok: true, result: { characters: [{ rows: [`##....##`, ...ring.slice(1).map((row) => row.replace(/[#.]/g, (pixel) => (pixel === "#" ? "." : "#")))] }] } });
+  expect(await callAgentTool(page, "charrom_save_set", {})).toEqual({ ok: true, result: { name: "Agent drawing", unsavedChanges: false } });
+
+  // A restore of every character replaces the history, so the user is asked on the page.
+  const restoring = callAgentTool(page, "charrom_restore_snapshot", { id: "Ring" });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(`Restore "Ring"?`)).toBeVisible();
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  expect(await restoring).toEqual({ ok: true, result: { restored: "Ring", characters: 4 } });
+  expect(await callAgentTool(page, "charrom_read_characters", { indices: [0] })).toMatchObject({ ok: true, result: { characters: [{ rows: ring }] } });
+});

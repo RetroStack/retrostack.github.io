@@ -1,6 +1,11 @@
 /**
  * The Character ROM Editor's editor tools: reading and drawing characters as
- * rows of `#` and `.`, the transforms and character operations, and the view.
+ * rows of `#` and `.`, the transforms and character operations, the view, and
+ * the open set's saving, history, snapshots, notes and sharing.
+ *
+ * What undo cannot restore asks the user first: resetting, clearing the
+ * history, a full snapshot restore, deleting a snapshot or note, and
+ * discarding recovered changes.
  *
  * @module tools/character-editor/lib/agent/editSpecs
  */
@@ -132,6 +137,7 @@ export const charromAddFromSet = defineAgentTool({
     { required: ["set"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const charromPasteBytes = defineAgentTool({
@@ -190,6 +196,7 @@ export const charromSetView = defineAgentTool({
     overlayMode: s.enumOf(["pixel", "stretch", "side-by-side"], { description: "pixel: 1:1; stretch: scaled to fit; side-by-side" }),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const charromPreviewText = defineAgentTool({
@@ -207,4 +214,160 @@ export const charromFindSimilar = defineAgentTool({
   inputSchema: s.object({ limit: s.integer({ minimum: 1, maximum: 50, description: "Sets to return (default 10)" }) }),
   effect: "read",
   untrustedOutput: true,
+});
+
+export const charromSaveSet = defineAgentTool({
+  name: "charrom_save_set",
+  title: "Save the set",
+  description: "Save the set's changes to the library. As Save does; built-in sets save only as a copy.",
+  inputSchema: s.object({}),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromSaveSetAs = defineAgentTool({
+  name: "charrom_save_set_as",
+  title: "Save as a new set",
+  description: "Save the characters as a new set and open it. As Save As does, with the changes.",
+  inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 200 }) }, { required: ["name"] }),
+  effect: "edit",
+});
+
+export const charromResetSet = defineAgentTool({
+  name: "charrom_reset_set",
+  title: "Discard the changes",
+  description: "Go back to the set as last saved. As Reset does; undo cannot bring the changes back.",
+  inputSchema: s.object({}),
+  effect: "destructive",
+  confirm: () => ({
+    title: "Reset to last saved?",
+    message: "Every unsaved change and the history are discarded, and undo cannot bring them back.",
+    confirmLabel: "Reset",
+  }),
+});
+
+export const charromGetHistory = defineAgentTool({
+  name: "charrom_get_history",
+  title: "Read the history",
+  description: "List the editor's history and the current step. Oldest first, as the history slider shows.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
+export const charromMoveHistory = defineAgentTool({
+  name: "charrom_move_history",
+  title: "Undo, redo or jump",
+  description: "Undo, redo, or jump to a history step. As the toolbar, shortcuts and history slider do.",
+  inputSchema: s.object(
+    { action: s.enumOf(["undo", "redo", "jump"]), index: s.integer({ minimum: 0, description: "The step to jump to, from charrom_get_history" }) },
+    { required: ["action"] },
+  ),
+  effect: "edit",
+});
+
+export const charromClearHistory = defineAgentTool({
+  name: "charrom_clear_history",
+  title: "Clear the history",
+  description: "Clear the undo and redo history. As Clear History does; the characters stay as they are.",
+  inputSchema: s.object({}),
+  effect: "destructive",
+  confirm: () => ({ title: "Clear the history?", message: "Undo and redo will have nothing to go back to.", confirmLabel: "Clear History" }),
+});
+
+const SNAPSHOT = s.string({ minLength: 1, maxLength: 200, description: "A snapshot's id, or its exact name" });
+
+export const charromListSnapshots = defineAgentTool({
+  name: "charrom_list_snapshots",
+  title: "List the snapshots",
+  description: "List the set's snapshots. Newest first, as the Snapshots dialog does.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const charromCreateSnapshot = defineAgentTool({
+  name: "charrom_create_snapshot",
+  title: "Save a snapshot",
+  description: "Save the characters as a named snapshot. As the Snapshots dialog does.",
+  inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["name"] }),
+  effect: "edit",
+});
+
+export const charromRestoreSnapshot = defineAgentTool({
+  name: "charrom_restore_snapshot",
+  title: "Restore a snapshot",
+  description: "Put a snapshot's characters back, all or some. All of them replaces the history too.",
+  inputSchema: s.object({ id: SNAPSHOT, indices: INDICES("Only these characters, as one undo step (default: all)") }, { required: ["id"] }),
+  effect: "destructive",
+  confirm: () => ({
+    title: "Restore this snapshot?",
+    message: "The set's characters and its history are replaced, and undo cannot bring them back.",
+    confirmLabel: "Restore",
+  }),
+  untrustedOutput: true,
+});
+
+export const charromRenameSnapshot = defineAgentTool({
+  name: "charrom_rename_snapshot",
+  title: "Rename a snapshot",
+  description: "Rename a snapshot. As the Snapshots dialog does.",
+  inputSchema: s.object({ id: SNAPSHOT, name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id", "name"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromDeleteSnapshot = defineAgentTool({
+  name: "charrom_delete_snapshot",
+  title: "Delete a snapshot",
+  description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
+  inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
+  effect: "destructive",
+  confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
+});
+
+export const charromListNotes = defineAgentTool({
+  name: "charrom_list_notes",
+  title: "List the notes",
+  description: "List the notes kept with the set. As the Notes dialog does.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const charromSetNote = defineAgentTool({
+  name: "charrom_set_note",
+  title: "Write a note",
+  description: "Add a note to the set, or change one. As the Notes dialog does.",
+  inputSchema: s.object({ id: s.string({ minLength: 1, maxLength: 100, description: "The note to change; leave out to add one" }), text: s.string({ minLength: 1, maxLength: 10_000 }) }, { required: ["text"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromDeleteNote = defineAgentTool({
+  name: "charrom_delete_note",
+  title: "Delete a note",
+  description: "Delete one of the set's notes. As the Notes dialog does; undo cannot bring it back.",
+  inputSchema: s.object({ id: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id"] }),
+  effect: "destructive",
+  confirm: () => ({ title: "Delete this note?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
+});
+
+export const charromShareSet = defineAgentTool({
+  name: "charrom_share_set",
+  title: "Make a share link",
+  description: "Make a link that carries the characters. As Share does, or says why it would be too long.",
+  inputSchema: s.object({}),
+  effect: "export",
+});
+
+export const charromRecoverChanges = defineAgentTool({
+  name: "charrom_recover_changes",
+  title: "Recover or discard changes",
+  description: "Recover the unsaved changes kept from an earlier visit, or discard them. As the recovery question does.",
+  inputSchema: s.object({ action: s.enumOf(["recover", "discard"]) }, { required: ["action"] }),
+  effect: "destructive",
+  confirm: ({ action }) =>
+    action === "discard"
+      ? { title: "Discard the recovered changes?", message: "The changes kept from an earlier visit are deleted, and undo cannot bring them back.", confirmLabel: "Discard" }
+      : { title: "Recover over your changes?", message: "The changes made since the set opened are replaced, and undo cannot bring them back.", confirmLabel: "Recover" },
 });

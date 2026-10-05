@@ -5,7 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
 import { triggerDownload } from "@/core/lib/download";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { encodeCharacterSet, createShareUrl, getUrlLengthStatus } from "@/tools/character-editor/lib/storage/sharing";
+import { getUrlLengthStatus, shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 
 /** Maximum URL length for reliable QR code scanning */
@@ -31,17 +31,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   // set it opens with. Whether a set can be shared is decided by the length of
   // the URL it actually produces: compression makes any estimate from the
   // character count wrong in both directions.
-  const { shareUrl, error } = useMemo((): { shareUrl: string | null; error: string | null } => {
-    try {
-      const url = createShareUrl(encodeCharacterSet(name, description, characters, config));
-      if (getUrlLengthStatus(url) === "error") {
-        return { shareUrl: null, error: "Generated URL exceeds the maximum length. Please export the file instead." };
-      }
-      return { shareUrl: url, error: null };
-    } catch (e) {
-      return { shareUrl: null, error: e instanceof Error ? e.message : "Failed to generate share URL" };
-    }
-  }, [name, description, characters, config]);
+  const { url: shareUrl, error } = useMemo(() => shareLink(name, description, characters, config), [name, description, characters, config]);
 
   // Handle copy to clipboard
   const handleCopy = useCallback(async () => {

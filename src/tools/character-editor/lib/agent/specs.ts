@@ -285,7 +285,31 @@ export const EDIT_CHARACTER_SPECS = [
   charromGoTo,
 ] as const;
 
-export const EDIT_SPECS = [...EDIT_CHARACTER_SPECS] as const;
+/** The editor's tools for the open set as a document. The library's set tools act on it alone. */
+export const EDIT_DOCUMENT_SPECS = [
+  edit.charromSaveSet,
+  edit.charromSaveSetAs,
+  charromUpdateSet,
+  charromDuplicateSet,
+  charromDeleteSets,
+  charromOpenSet,
+  edit.charromResetSet,
+  edit.charromGetHistory,
+  edit.charromMoveHistory,
+  edit.charromClearHistory,
+  edit.charromListSnapshots,
+  edit.charromCreateSnapshot,
+  edit.charromRestoreSnapshot,
+  edit.charromRenameSnapshot,
+  edit.charromDeleteSnapshot,
+  edit.charromListNotes,
+  edit.charromSetNote,
+  edit.charromDeleteNote,
+  edit.charromShareSet,
+  edit.charromRecoverChanges,
+] as const;
+
+export const EDIT_SPECS = [...EDIT_CHARACTER_SPECS, ...EDIT_DOCUMENT_SPECS] as const;
 
 export const AGENT_SURFACES = {
   "/tools/character-rom-editor": LIBRARY_SPECS,

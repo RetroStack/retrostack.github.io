@@ -86,6 +86,7 @@ import { useToast } from "@/core/components/toast/useToast";
 import { DrawingToolbar } from "@/tools/character-editor/views/edit/components/DrawingToolbar";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 import { useCharacterAgentTools } from "@/tools/character-editor/views/edit/useCharacterAgentTools";
+import { useDocumentAgentTools } from "@/tools/character-editor/views/edit/useDocumentAgentTools";
 import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
@@ -994,6 +995,7 @@ export function Page() {
     push: router.push,
   };
   useCharacterAgentTools(agentState);
+  useDocumentAgentTools(agentState);
 
   if (loading) {
     return (

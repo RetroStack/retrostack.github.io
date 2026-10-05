@@ -209,3 +209,19 @@ export function createShareUrl(encoded: string): string {
 
   return `${baseUrl}#${encoded}`;
 }
+
+/**
+ * The link Share makes for a character set, or why it cannot: one too long
+ * for the address bar, or characters too large to share.
+ */
+export function shareLink(name: string, description: string, characters: Character[], config: CharacterSetConfig): { url: string | null; error: string | null } {
+  try {
+    const url = createShareUrl(encodeCharacterSet(name, description, characters, config));
+    if (getUrlLengthStatus(url) === "error") {
+      return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead." };
+    }
+    return { url, error: null };
+  } catch (e) {
+    return { url: null, error: e instanceof Error ? e.message : "Failed to generate share URL" };
+  }
+}

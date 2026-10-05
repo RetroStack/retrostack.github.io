@@ -1,11 +1,16 @@
 /**
  * The Character ROM Editor editor's agent tools, run against the real editor
  * page. The library hook is stood in for by a store of sets that keeps what
- * it is given; everything else, including the editor's history, is real.
- * Results are read back through the tools themselves, as an agent would.
+ * it is given; everything else, including the editor's history and the
+ * snapshots and notes in (fake) IndexedDB, is real. Results are read back
+ * through the tools themselves, as an agent would.
+ *
+ * Each test opens the set under an id of its own, so the snapshots and notes
+ * one test stores are not there for the next.
  */
 const push = jest.fn();
-let searchParams = new URLSearchParams("id=open");
+let openId = "open";
+let searchParams = new URLSearchParams(`id=${openId}`);
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
   useSearchParams: () => searchParams,
@@ -54,6 +59,8 @@ import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { EDIT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { createMockCharacter, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/tools/character-editor/lib/storage/keys";
+import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import type { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "@/tools/character-editor/views/edit/Page";
@@ -79,19 +86,35 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
+let tests = 0;
+let noteId = "";
 beforeEach(() => {
   installCanvas2D();
-  searchParams = new URLSearchParams("id=open");
+  openId = `open-${++tests}`;
+  searchParams = new URLSearchParams(`id=${openId}`);
   store.sets = [
-    createMockSerializedCharacterSet({ metadata: { id: "open", name: "Open set", manufacturer: "Acme" }, characters: OPEN_CHARACTERS }),
+    createMockSerializedCharacterSet({ metadata: { id: openId, name: "Open set", manufacturer: "Acme" }, characters: OPEN_CHARACTERS }),
     createMockSerializedCharacterSet({ metadata: { id: "tall", name: "Tall", description: "8x16" }, config: { height: 16 }, characters: [createMockCharacter(8, 16, "filled"), createMockCharacter(8, 16, "diagonal")] }),
     createMockSerializedCharacterSet({ metadata: { id: "twin", name: "Twin" }, characters: OPEN_CHARACTERS }),
   ];
+  if (expect.getState().currentTestName?.includes("built-in")) store.sets[0]!.metadata.isBuiltIn = true;
   store.saved = [];
   store.deleted = [];
   toasts.length = 0;
   push.mockReset();
   localStorage.clear();
+});
+
+/**
+ * Notes are kept inside the stored set, in the Files storage, which gives a
+ * set an id of its own; the notes tests open the set under that id.
+ */
+beforeEach(async () => {
+  if (!/charrom_(list|set|delete)_notes?:/.test(expect.getState().currentTestName ?? "")) return;
+  const stored = { ...store.sets[0]!, metadata: { ...store.sets[0]!.metadata, name: `Noted ${tests}` } };
+  openId = await characterStorage.save(stored);
+  store.sets[0] = { ...stored, metadata: { ...stored.metadata, id: openId } };
+  searchParams = new URLSearchParams(`id=${openId}`);
 });
 
 afterEach(uninstallCanvas2D);
@@ -105,12 +128,22 @@ const opened = async (ctx: AgentContractContext) => result<{ characters: number;
 runAgentContracts({
   surface: "/tools/character-rom-editor/edit",
   specs: EDIT_SPECS,
-  render: () => (
-    <ToolProvider config={characterEditorConfig}>
-      <Page />
-    </ToolProvider>
-  ),
-  snapshot: () => store.saved.length,
+  render: () => {
+    // The recovery question is asked as the page opens, so its tests find the kept changes already there.
+    if (expect.getState().currentTestName?.includes("charrom_recover_changes")) {
+      const kept = createMockSerializedCharacterSet({ characters: [createMockCharacter(8, 8, "filled")] });
+      localStorage.setItem(
+        CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
+        JSON.stringify({ entityId: openId, characterSetId: openId, binaryData: kept.binaryData, config: kept.config, selectedIndex: 0, timestamp: 1, isDirty: true }),
+      );
+    }
+    return (
+      <ToolProvider config={characterEditorConfig}>
+        <Page />
+      </ToolProvider>
+    );
+  },
+  snapshot: () => ({ saved: store.saved.length, deleted: store.deleted.length, kept: localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE) !== null }),
   callTimeoutMs: 20_000,
   cases: {
     charrom_get_set: [
@@ -120,7 +153,7 @@ runAgentContracts({
         assert: (outcome) =>
           expect(outcome).toMatchObject({
             ok: true,
-            result: { id: "open", name: "Open set", manufacturer: "Acme", width: 8, height: 8, characters: 8, unsavedChanges: false, focused: 0, selected: [0], view: { zoom: 20, colors: "classic" } },
+            result: { id: expect.stringMatching(/^open-/), name: "Open set", manufacturer: "Acme", width: 8, height: 8, characters: 8, unsavedChanges: false, focused: 0, selected: [0], view: { zoom: 20, colors: "classic" } },
           }),
       },
     ],
@@ -172,6 +205,9 @@ runAgentContracts({
           expect((await rowsOf(ctx, 2))[0]).toBe("#.#.#.#.");
           expect(await rowsOf(ctx, 3)).toEqual(new Array(8).fill(FULL));
           expect((await opened(ctx)).unsavedChanges).toBe(true);
+          await ctx.call("charrom_move_history", { action: "undo" });
+          expect(await rowsOf(ctx, 2)).toEqual(new Array(8).fill(BLANK));
+          expect(await rowsOf(ctx, 3)).toEqual(new Array(8).fill(BLANK));
         },
       },
       {
@@ -302,7 +338,7 @@ runAgentContracts({
       },
       {
         name: "refuses the open set as its own overlay",
-        input: { overlay: "open" },
+        input: { overlay: "Open set" },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
     ],
@@ -326,6 +362,285 @@ runAgentContracts({
         name: "lists the library's sets to copy from or overlay",
         input: { search: "8x16" },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matched: 1, sets: [{ id: "tall", height: 16 }] } }),
+      },
+    ],
+    charrom_save_set: [
+      {
+        name: "saves the changes to the library, with the page's toast",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "invert", indices: [7] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "Open set", unsavedChanges: false } });
+          expect(store.saved).toHaveLength(1);
+          expect(store.saved[0]!.characters[7]!.pixels.every((row) => row.every(Boolean))).toBe(true);
+          expect(toasts).toContain("Saved successfully");
+          expect((await opened(ctx)).unsavedChanges).toBe(false);
+        },
+      },
+      {
+        name: "refuses a built-in set, which saves only as a copy",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    charrom_save_set_as: [
+      {
+        name: "saves the characters as a new set and opens it",
+        input: { name: "Agent copy" },
+        assert: (outcome) => {
+          const copy = store.saved[0]!;
+          expect(copy.metadata).toMatchObject({ name: "Agent copy", origin: "copied", copiedFromId: openId });
+          expect(outcome).toEqual({ ok: true, result: { id: copy.metadata.id, name: "Agent copy", navigatingTo: `/tools/character-rom-editor/edit?id=${copy.metadata.id}` } });
+        },
+      },
+    ],
+    charrom_update_set: [
+      {
+        name: "changes the open set's details, as Edit Metadata does",
+        input: { id: "Open set", system: "Model I", tags: ["agent"] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { system: "Model I", tags: ["agent"], name: "Open set" } });
+          expect(store.saved[0]!.metadata).toMatchObject({ system: "Model I", tags: ["agent"] });
+          expect(toasts).toContain("Info updated");
+        },
+      },
+      {
+        name: "refuses another set, which the library changes",
+        input: { id: "tall", name: "Mine" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    charrom_duplicate_set: [
+      {
+        name: "duplicates the open set with its changes, without leaving when asked",
+        input: { id: "Open set", open: false },
+        assert: (outcome) => {
+          expect(store.saved[0]!.metadata.name).toBe("Open set (copy)");
+          expect(outcome).toEqual({ ok: true, result: { id: store.saved[0]!.metadata.id } });
+        },
+      },
+    ],
+    charrom_delete_sets: [
+      {
+        name: "deletes the open set once the user confirms, and goes to the library",
+        input: { ids: ["Open set"] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: [openId], navigatingTo: "/tools/character-rom-editor/" } });
+          expect(store.deleted).toEqual([openId]);
+        },
+      },
+    ],
+    charrom_open_set: [
+      {
+        name: "opens the set in the ROM Export wizard, as Export does",
+        input: { ids: ["Open set"], in: "export" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: `/tools/rom-export?ids=${openId}&source=character-rom-editor` } }),
+      },
+    ],
+    charrom_reset_set: [
+      {
+        name: "goes back to the set as last saved, once the user confirms",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [7] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { characters: 8, unsavedChanges: false } });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
+        },
+      },
+    ],
+    charrom_get_history: [
+      {
+        name: "lists the history, oldest first",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "invert", indices: [7] });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { current: 1, canUndo: true, canRedo: false, steps: [{ index: 0 }, { index: 1 }] } }),
+      },
+    ],
+    charrom_move_history: [
+      {
+        name: "undoes and redoes a change",
+        input: { action: "redo" },
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [7] });
+          await ctx.call("charrom_move_history", { action: "undo" });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { current: 1 } });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+        },
+      },
+      {
+        name: "says when there is nothing to undo",
+        input: { action: "undo" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    charrom_clear_history: [
+      {
+        name: "clears the history, keeping the characters",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [7] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { steps: 1 } });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+        },
+      },
+    ],
+    charrom_list_snapshots: [
+      {
+        name: "lists the snapshots saved",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Before" });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { max: 10, snapshots: [{ name: "Before", characters: 8, width: 8, height: 8 }] } }),
+      },
+    ],
+    charrom_create_snapshot: [
+      {
+        name: "saves the characters as a snapshot, with the page's toast",
+        input: { name: "Clean" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: expect.any(String), name: "Clean" } });
+          expect(toasts).toContain("Snapshot saved");
+        },
+      },
+    ],
+    charrom_restore_snapshot: [
+      {
+        name: "puts every character back once the user confirms",
+        input: { id: "Clean" },
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Clean" });
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [6, 7] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 8 } });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
+          expect(result<{ steps: unknown[] }>(await ctx.call("charrom_get_history")).steps).toHaveLength(1);
+        },
+      },
+      {
+        name: "puts back only the characters named, as one undo step, without asking",
+        input: { id: "Clean", indices: [7] },
+        confirm: false,
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Clean" });
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [6, 7] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 1 } });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
+          expect(await rowsOf(ctx, 6)).toEqual(new Array(8).fill(FULL));
+        },
+      },
+    ],
+    charrom_rename_snapshot: [
+      {
+        name: "renames a snapshot",
+        input: { id: "Before", name: "After" },
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Before" });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "After" } });
+          expect(result<{ snapshots: { name: string }[] }>(await ctx.call("charrom_list_snapshots")).snapshots.map((entry) => entry.name)).toEqual(["After"]);
+        },
+      },
+    ],
+    charrom_delete_snapshot: [
+      {
+        name: "deletes a snapshot once the user confirms",
+        input: { id: "Before" },
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Before" });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(result<{ snapshots: unknown[] }>(await ctx.call("charrom_list_snapshots")).snapshots).toEqual([]);
+          expect(toasts).toContain("Snapshot deleted");
+        },
+      },
+    ],
+    charrom_list_notes: [
+      {
+        name: "lists the set's notes",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_set_note", { text: "Check the 0" });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { notes: [{ text: "Check the 0" }] } }),
+      },
+    ],
+    charrom_set_note: [
+      {
+        name: "adds a note, then changes it",
+        input: { text: " First " },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { id: expect.any(String), text: "First" } });
+          const { id } = result<{ id: string }>(outcome);
+          expect(await ctx.call("charrom_set_note", { id, text: "Second" })).toEqual({ ok: true, result: { id, text: "Second" } });
+          expect(result<{ notes: { text: string }[] }>(await ctx.call("charrom_list_notes")).notes.map((entry) => entry.text)).toEqual(["Second"]);
+        },
+      },
+    ],
+    charrom_delete_note: [
+      {
+        name: "deletes a note once the user confirms",
+        // The note's id is known only once arrange has added it.
+        input: {
+          get id() {
+            return noteId;
+          },
+        },
+        arrange: async (ctx) => {
+          const { id } = result<{ id: string }>(await ctx.call("charrom_set_note", { text: "Gone soon" }));
+          noteId = id;
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(result<{ notes: unknown[] }>(await ctx.call("charrom_list_notes")).notes).toEqual([]);
+        },
+      },
+    ],
+    charrom_share_set: [
+      {
+        name: "makes a link the Shared page reads back",
+        input: {},
+        assert: (outcome) => {
+          const { url } = result<{ url: string }>(outcome);
+          expect(url).toMatch(/\/tools\/character-rom-editor\/shared#/);
+          const decoded = jest.requireActual("@/tools/character-editor/lib/storage/sharing").decodeCharacterSet(url.split("#")[1]!);
+          expect(decoded).toMatchObject({ name: "Open set", characters: OPEN_CHARACTERS });
+        },
+      },
+    ],
+    charrom_recover_changes: [
+      {
+        name: "discards them once the user confirms",
+        input: { action: "discard" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { action: "discard", characters: 8 } });
+          expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE)).toBeNull();
+          expect(await ctx.call("charrom_recover_changes", { action: "recover" })).toMatchObject({ ok: false, error: { code: "conflict" } });
+        },
+      },
+      {
+        name: "recovers the changes kept from an earlier visit",
+        input: { action: "recover" },
+        confirm: false,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { action: "recover", characters: 1, unsavedChanges: false } });
+          expect(await rowsOf(ctx, 0)).toEqual(new Array(8).fill(FULL));
+        },
       },
     ],
     charrom_go_to: [
