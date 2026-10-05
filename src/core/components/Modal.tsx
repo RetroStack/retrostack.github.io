@@ -24,6 +24,8 @@ import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 export type ModalSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 export type ModalMaxHeight = "70vh" | "80vh" | "90vh" | "auto";
+/** Which overlays the modal covers: the page's own content, or every overlay a page can open (tours, tool modals) too. */
+export type ModalLayer = "page" | "above-overlays";
 
 export interface ModalProps {
   /** Whether the modal is open */
@@ -54,6 +56,13 @@ export interface ModalProps {
    * characters the user types.
    */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /**
+   * Which overlays the modal covers. Defaults to "page".
+   *
+   * "above-overlays" is for a question the page did not ask, which must not
+   * open hidden under whatever overlay the page has up.
+   */
+  layer?: ModalLayer;
 }
 
 export interface ModalHeaderProps {
@@ -119,6 +128,12 @@ const sizeClasses: Record<ModalSize, string> = {
   "4xl": "max-w-4xl",
 };
 
+// Above the onboarding tour (z-[100]) and the IDE's modals (z-[1000]); below tooltips (z-[9999]).
+const layerClasses: Record<ModalLayer, string> = {
+  page: "z-50",
+  "above-overlays": "z-[2000]",
+};
+
 const maxHeightClasses: Record<ModalMaxHeight, string> = {
   "70vh": "max-h-[70vh]",
   "80vh": "max-h-[80vh]",
@@ -163,6 +178,7 @@ export function Modal({
   ariaLabel,
   ariaLabelledBy,
   initialFocusRef,
+  layer = "page",
 }: ModalProps) {
   // Focus trap: keeps Tab navigation within the modal
   const focusTrapRef = useFocusTrap<HTMLDivElement>({
@@ -190,7 +206,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={`fixed inset-0 ${layerClasses[layer]} flex items-center justify-center p-4`}
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"

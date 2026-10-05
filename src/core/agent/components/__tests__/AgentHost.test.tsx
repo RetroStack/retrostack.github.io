@@ -184,6 +184,8 @@ describe("AgentHost confirmations", () => {
     const dialog = await screen.findByRole("dialog", { name: "Discard the draft?" });
     expect(dialog).toHaveTextContent("An AI agent in your browser asks");
     expect(dialog).toHaveTextContent("Its text is lost.");
+    // Above a tour or tool modal the page may have open, which would hide it.
+    expect(dialog).toHaveClass("z-[2000]");
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
     const confirm = screen.getByRole("button", { name: "Discard" });
     expect(confirm).toBeDisabled();

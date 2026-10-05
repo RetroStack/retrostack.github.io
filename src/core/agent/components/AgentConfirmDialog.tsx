@@ -5,7 +5,8 @@
  * agent can open it at any moment, under the user's cursor or in the middle
  * of their typing. Cancel takes focus, so Enter or Space declines. Confirm
  * arms only after a short pause, so a click aimed at the page cannot land
- * on it. Escape and the backdrop decline too.
+ * on it. Escape and the backdrop decline too. It opens above any overlay
+ * the page has up, such as a first visit's tour, so it is never hidden.
  *
  * @module core/agent/components/AgentConfirmDialog
  */
@@ -34,7 +35,7 @@ export function AgentConfirmDialog({ request, onAnswer }: AgentConfirmDialogProp
 
   const { caller, tool, confirmation } = request;
   return (
-    <Modal isOpen onClose={() => onAnswer(false)} size="sm" ariaLabelledBy={titleId} initialFocusRef={cancelRef}>
+    <Modal isOpen onClose={() => onAnswer(false)} size="sm" ariaLabelledBy={titleId} initialFocusRef={cancelRef} layer="above-overlays">
       <ModalContent>
         <p className="mb-2 text-xs uppercase tracking-wider text-retro-amber-text">{CALLER_NAMES[caller]} asks</p>
         <h2 id={titleId} className="mb-2 text-lg font-medium text-text-primary">

@@ -29,6 +29,14 @@ describe("Modal", () => {
       expect(screen.getByText("Modal content")).toBeInTheDocument();
     });
 
+    it("covers the page by default, and every page overlay when asked to", () => {
+      const { rerender } = render(<Modal {...defaultProps} />);
+      expect(screen.getByRole("dialog")).toHaveClass("z-50");
+      rerender(<Modal {...defaultProps} layer="above-overlays" />);
+      expect(screen.getByRole("dialog")).toHaveClass("z-[2000]");
+      expect(screen.getByRole("dialog")).not.toHaveClass("z-50");
+    });
+
     it("does not render when isOpen is false", () => {
       render(<Modal {...defaultProps} isOpen={false} />);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
