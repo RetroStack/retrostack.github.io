@@ -33,8 +33,27 @@ describe("quoteName", () => {
   });
 
   it("shows line breaks, controls and direction marks as escapes, so different names never look alike", () => {
-    expect(quoteName("Font\nSafe\u202e")).toBe('"Font\\u000ASafe\\u202E"');
+    expect(quoteName("Font\nSafe\u202e")).toBe('"Font\\u{A}Safe\\u{202E}"');
     expect(quoteName("a\u200bb")).not.toBe(quoteName("ab"));
+    expect(quoteName("a\u00a0b")).toBe('"a\\u{A0}b"');
+  });
+
+  it("escapes look-alike quotation marks, which could seem to close the quotation", () => {
+    expect(quoteName("A\u201d and B\u201c")).toBe('"A\\u{201D} and B\\u{201C}"');
+    expect(quoteName("A\uff02")).toBe('"A\\u{FF02}"');
+  });
+
+  it("catches invisible characters outside the basic plane, such as tag characters", () => {
+    expect(quoteName("Font\u{E0041}\u{E0042}")).toBe('"Font\\u{E0041}\\u{E0042}"');
+  });
+
+  it("escapes stacked combining marks but keeps a single accent", () => {
+    expect(quoteName("e\u0301")).toBe('"e\u0301"');
+    expect(quoteName("e\u0301\u0301\u0301")).toBe('"e\u0301\\u{301}\\u{301}"');
+  });
+
+  it("escapes an ellipsis, so a name cannot fake the shortening mark", () => {
+    expect(quoteName("A…[3 more characters]…B")).toBe('"A\\u{2026}[3 more characters]\\u{2026}B"');
   });
 
   it("keeps a long name's start and end, and says how much is between them", () => {

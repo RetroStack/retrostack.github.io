@@ -13,22 +13,34 @@ export const MAX_NAME_LENGTH = 120;
 const KEEP_START = 70;
 const KEEP_END = 40;
 
-/** Characters that could change how a question reads: controls, line and paragraph breaks, zero-width and direction marks. */
-const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff]/g;
+/**
+ * Characters a name could use to change how a question reads, matched by
+ * code point (so astral ones such as tag characters are caught too):
+ * - controls, format and unassigned characters, and line and paragraph
+ *   separators, which break lines or hide, join or reverse text;
+ * - any whitespace but a plain space;
+ * - anything that looks like a quotation mark, which could seem to close the
+ *   quotation;
+ * - the ellipsis, which marks where a long name was shortened.
+ */
+const RISKY = /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{Pi}\p{Pf}\u2026\uFF02\u05F4\u02BA\u02DD\u3003\u2033\u2036\u301D-\u301F\uFF07]|(?! )\s/gu;
+
+/** Combining marks beyond the first on a letter, which can be stacked to cover the text around them. */
+const STACKED_MARKS = /(?<=\p{M})\p{M}/gu;
+
+const escape = (char: string) => `\\u{${char.codePointAt(0)!.toString(16).toUpperCase()}}`;
 
 /**
  * A name or path as a question shows it: in double quotes, every character
  * it really has. Names are the user's data, or come from a file or a share
  * link, so one could be written to change what the question seems to say.
  * Quotes and backslashes inside it are escaped, so it cannot close its
- * quotation early. Characters that would break a line, hide or reverse text
- * show as `\u` escapes, so two different names never look the same. A very
- * long one keeps its start and end, and says how much is between them.
+ * quotation early, and every character in `RISKY`, or stacked on a letter,
+ * shows as a `\u{…}` escape, so two different names never look the same. A
+ * very long one keeps its start and end, and says how much is between them.
  */
 export function quoteName(name: string): string {
-  const escaped = name
-    .replace(/[\\"]/g, (char) => `\\${char}`)
-    .replace(HIDDEN, (char) => `\\u${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+  const escaped = name.replace(/[\\"]/g, (char) => `\\${char}`).replace(RISKY, escape).replace(STACKED_MARKS, escape);
   if (escaped.length <= MAX_NAME_LENGTH) return `"${escaped}"`;
   const omitted = escaped.length - KEEP_START - KEEP_END;
   return `"${escaped.slice(0, KEEP_START)}…[${omitted} more characters]…${escaped.slice(-KEEP_END)}"`;
