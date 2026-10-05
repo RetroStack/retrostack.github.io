@@ -23,6 +23,7 @@ import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
 import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
+import { useLogicRunAgentTools } from "@/tools/logic/hooks/useLogicRunAgentTools";
 import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
 import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
@@ -448,5 +449,6 @@ function LogicSchematicContent({
 /** The editor's agent tools, registered while the editor is mounted. */
 function LogicAgentTools(options: LogicEditAgentToolsOptions) {
   useLogicEditAgentTools(options);
+  useLogicRunAgentTools();
   return null;
 }

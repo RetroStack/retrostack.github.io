@@ -66,8 +66,20 @@ async function andGate(ctx: Ctx) {
   return { a, b, gate, led, out: out.id };
 }
 
+/** Truth Table Inputs A and B into an AND gate, sniffed at its output, in debug mode. */
+async function truthTableCircuit(ctx: Ctx) {
+  const a = await place(ctx, "TRUTH_TABLE_INPUT", 40, 40, [{ key: "label", value: "A" }]);
+  const b = await place(ctx, "TRUTH_TABLE_INPUT", 40, 140, [{ key: "label", value: "B" }]);
+  const gate = await place(ctx, "AND", 200, 80);
+  await connect(ctx, `${a}.OUT`, `${gate}.IN0`);
+  await connect(ctx, `${b}.OUT`, `${gate}.IN1`);
+  await ok(ctx, "logic_set_mode", { mode: "debug" });
+  await ok(ctx, "logic_edit_sniffers", { op: "add", device: gate, pin: "Y", name: "Y" });
+  return { a, b, gate };
+}
 
 const schematic = async (ctx: Ctx) => JSON.parse((await ok<{ text: string }>(ctx, "logic_get_schematic")).text);
+const signals = async (ctx: Ctx, device: string) => (await ok<{ devices: { pins: Record<string, string> }[] }>(ctx, "logic_read_signals", { devices: [device] })).devices[0]!.pins;
 const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
 /** A call's result, which must have succeeded. */
 function resultOf<T>(result: AgentResult): T {
@@ -77,7 +89,7 @@ function resultOf<T>(result: AgentResult): T {
 const textOf = (result: AgentResult) => resultOf<{ text: string }>(result).text;
 
 /** What an arrangement read, for its assertion. */
-const start = { x: 0, y: 0 };
+const start = { x: 0, y: 0, tick: 0, queue: 0 };
 
 /** A saved file: Sheet Input A driving Sheet Output Y. */
 const BUFFER = (() => {
@@ -107,7 +119,7 @@ const BUFFER = (() => {
 
 /**
  * Ids are the editor's own, from a fresh sheet on every mount: devices D0,
- * D1, ... in placing order, decorations R0, R1, ....
+ * D1, ... in placing order, decorations R0, R1, ..., sniffers S0, S1, ....
  * `andGate` makes toggles D0 and D1, the gate D2 and the LED D3.
  */
 runAgentContracts({
@@ -188,6 +200,17 @@ runAgentContracts({
         name: "refuses a config value of the wrong type, placing nothing configured wrongly",
         input: { type: "AND", x: 0, y: 0, config: [{ key: "inputCount", value: "many" }] },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
+        name: "refuses in run mode",
+        input: { type: "AND", x: 0, y: 0 },
+        arrange: async (ctx) => {
+          await ok(ctx, "logic_set_mode", { mode: "run" });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(devicesDrawn()).toBe(0);
+        },
       },
     ],
     logic_connect: [
@@ -539,6 +562,237 @@ runAgentContracts({
         name: "zooms to a level and switches to pan",
         input: { zoomPercent: 200, mouseMode: "pan" },
         assert: (result) => expect(result).toEqual({ ok: true, result: { zoomPercent: 200, mouseMode: "pan", touchSelect: false } }),
+      },
+    ],
+    logic_set_mode: [
+      {
+        name: "runs the circuit: the LED lights while both toggles are high, and goes dark when one is clicked low",
+        input: { mode: "run" },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { mode: "run", running: true } });
+          await ok(ctx, "logic_control_runtime", { op: "pause" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          expect((await signals(ctx, "D3")).IN).toBe("1");
+          await ok(ctx, "logic_click_device", { device: "D0" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          expect((await signals(ctx, "D3")).IN).toBe("0");
+        },
+      },
+    ],
+    logic_control_runtime: [
+      {
+        name: "steps a paused circuit, a tick per step once it has settled",
+        input: { op: "step", steps: 3 },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          // Once the circuit has settled, nothing is queued, so every step completes a tick.
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 10 });
+          Object.assign(start, (await ok<{ runtime: { tick: number; queue: number } }>(ctx, "logic_get_state")).runtime);
+        },
+        assert: (result) => {
+          expect(start.queue).toBe(0);
+          expect(result).toMatchObject({ ok: true, result: { tick: start.tick + 3 } });
+        },
+      },
+      {
+        name: "sets the clock",
+        input: { op: "set_clock", intervalMs: 250 },
+        arrange: async (ctx) => {
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+        },
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { intervalMs: 250 } }),
+      },
+      {
+        name: "refuses in edit mode",
+        input: { op: "play" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    logic_click_device: [
+      {
+        name: "toggles a switch, which powers up high, low",
+        input: { device: "D0" },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { device: "D0", type: "VALUE_TOGGLE" } });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          expect((await signals(ctx, "D0")).OUT).toBe("0");
+        },
+      },
+      {
+        name: "refuses in edit mode",
+        input: { device: "D0" },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    logic_read_signals: [
+      {
+        name: "reads every device's pins",
+        input: {},
+        arrange: async (ctx) => {
+          await andGate(ctx);
+        },
+        assert: (result) => {
+          const devices = resultOf<{ devices: { device: string; pins: Record<string, string> }[] }>(result).devices;
+          expect(devices.map((device) => device.device)).toEqual(["D0", "D1", "D2", "D3"]);
+          expect(Object.keys(devices[2]!.pins).sort()).toEqual(["IN0", "IN1", "Y"]);
+        },
+      },
+      {
+        name: "reads the signal a branch through a junction carries",
+        input: { devices: ["D2"] },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "LED", 300, 40);
+          await place(ctx, "LED", 300, 200);
+          const wire = (await connect(ctx, "D0.OUT", "D1.IN")).id;
+          const route = (await schematic(ctx)).wires[0].points as { x: number; y: number }[];
+          await ok(ctx, "logic_connect", { from: { wire, x: (route[0]!.x + route[1]!.x) / 2, y: (route[0]!.y + route[1]!.y) / 2 }, to: { device: "D2", pin: "IN" } });
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+        },
+        // The toggle powers up high, and the branch carries it to the second LED.
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { devices: [{ device: "D2", pins: { IN: "1" } }] } }),
+      },
+    ],
+    logic_edit_sniffers: [
+      {
+        name: "adds a sniffer on a pin, named",
+        input: { op: "add", device: "D0", pin: "Y", name: "out" },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { id: "S0", name: "out" } });
+          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", name: "out", pin: "D0.Y" }] });
+        },
+      },
+      {
+        name: "renames and removes one",
+        input: { op: "rename", sniffer: "S0", name: "carry" },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await ok(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "Y" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { id: "S0", name: "carry" } });
+          await ok(ctx, "logic_edit_sniffers", { op: "remove", sniffer: "S0" });
+          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toEqual({ sniffers: [] });
+        },
+      },
+    ],
+    logic_get_trace: [
+      {
+        name: "returns a sample per step, each with that step's value",
+        input: { view: "sniffers" },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await ok(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "OUT" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await ok(ctx, "logic_click_device", { device: "D0" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+        },
+        assert: (result) => {
+          const values = resultOf<{ sniffers: { samples: { value: string }[] }[] }>(result).sniffers[0]!.samples.map((sample) => sample.value);
+          // High from power-up, low after the click.
+          expect(values).toEqual(["1", "1", "0", "0"]);
+        },
+      },
+      {
+        name: "returns what each device computed when its input changed, newest tick first",
+        input: { view: "tick_log" },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "INVERTER", 240, 40);
+          await connect(ctx, "D0.OUT", "D1.IN");
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          await ok(ctx, "logic_click_device", { device: "D0" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+        },
+        assert: (result) => {
+          const ticks = resultOf<{ ticks: { tick: number; computed: { device: string; inputs: Record<string, string> }[] }[] }>(result).ticks;
+          // The click drove the toggle low, and the inverter recomputed with it.
+          expect(ticks[0]!.computed).toEqual([expect.objectContaining({ device: "D1", type: "INVERTER", inputs: { IN: "0" }, outputs: { OUT: "1" } })]);
+          expect(ticks.map((tick) => tick.tick)).toEqual([...ticks.map((tick) => tick.tick)].sort((a, b) => b - a));
+        },
+      },
+    ],
+    logic_run_truth_table: [
+      {
+        name: "tabulates an AND gate",
+        input: {},
+        arrange: async (ctx) => {
+          await truthTableCircuit(ctx);
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { inputs: ["A", "B"], outputs: ["Y"] } });
+          const { rows } = resultOf<{ rows: { inputs: { A: boolean; B: boolean }; outputs: { Y: string }; status: string }[] }>(result);
+          expect(rows).toHaveLength(4);
+          for (const row of rows) {
+            expect(row.status).toBe("stable");
+            expect(row.outputs.Y).toBe(row.inputs.A && row.inputs.B ? "1" : "0");
+          }
+        },
+      },
+      {
+        name: "refuses outside debug mode",
+        input: {},
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    logic_run_sheet_test: [
+      {
+        name: "logs the output following the input",
+        input: {
+          rows: [
+            { tick: 0, inputs: [{ label: "X", value: true }] },
+            { tick: 3, inputs: [{ label: "X", value: false }] },
+          ],
+        },
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40, [{ key: "label", value: "X" }]);
+          await place(ctx, "SHEET_OUTPUT", 300, 40, [{ key: "label", value: "Q" }]);
+          await connect(ctx, "D0.OUT", "D1.IN");
+        },
+        assert: (result) => {
+          const changes = resultOf<{ changes: { output: string; to: string }[] }>(result).changes;
+          expect(changes.map((change) => [change.output, change.to])).toEqual([
+            ["Q", "1"],
+            ["Q", "0"],
+          ]);
+        },
+      },
+      {
+        name: "refuses an input the sheet does not have",
+        input: { rows: [{ tick: 0, inputs: [{ label: "NOPE", value: true }] }] },
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40, [{ key: "label", value: "X" }]);
+        },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+    logic_get_warnings: [
+      {
+        name: "reports a gate whose inputs are unconnected",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+        },
+        assert: (result) => {
+          const { errors, warnings } = resultOf<{ errors: { deviceId?: string }[]; warnings: { deviceId?: string }[] }>(result);
+          expect([...errors, ...warnings].some((problem) => JSON.stringify(problem).includes("D0"))).toBe(true);
+        },
       },
     ],
   },

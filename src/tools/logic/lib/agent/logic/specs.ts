@@ -302,6 +302,127 @@ export const logicExportImage = defineAgentTool({
   untrustedOutput: true,
 });
 
+// --- Simulation ------------------------------------------------------------------
+
+export const logicSetMode = defineAgentTool({
+  name: "logic_set_mode",
+  title: "Edit, run or debug",
+  description: "Switch between editing, running and debugging, as the mode buttons do. Run resets and starts the clock; debug steps.",
+  inputSchema: s.object({ mode: s.enumOf(["edit", "run", "debug"]) }, { required: ["mode"] }),
+  effect: "edit",
+});
+
+export const logicControlRuntime = defineAgentTool({
+  name: "logic_control_runtime",
+  title: "Play, pause or step",
+  description: "Play, pause, reset or step the simulation, or set its clock, as the Runtime panel does. Step records the sniffers after each step.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["play", "pause", "reset", "step", "set_clock"]),
+      steps: s.integer({
+        minimum: 1,
+        maximum: 1000,
+        description: "For step (default 1). A step runs one level of propagation; the tick advances when a step leaves nothing queued",
+      }),
+      intervalMs: s.integer({ minimum: 0, maximum: 10_000, description: "For set_clock: ms per tick, 0 as fast as it goes" }),
+    },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+});
+
+export const logicClickDevice = defineAgentTool({
+  name: "logic_click_device",
+  title: "Click a device",
+  description: "Click a switch, button or other device in run mode, as clicking it on the sheet does. A DIP switch takes target sw0, sw1 and so on.",
+  inputSchema: s.object({ device: id("The device"), target: s.string({ description: "The part clicked, where a device has several" }) }, { required: ["device"] }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const logicReadSignals = defineAgentTool({
+  name: "logic_read_signals",
+  title: "Read signals",
+  description: "Read devices' pins and state now: 1, 0, floating, or a bus's value. Without devices it reads them all.",
+  inputSchema: s.object({ devices: s.array(id("A device id"), { maxItems: 200 }) }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const logicEditSniffers = defineAgentTool({
+  name: "logic_edit_sniffers",
+  title: "Edit sniffers",
+  description: "Add a sniffer on a pin, rename or remove one, or clear their history. As the Debug toolbar and analyzer do.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["add", "remove", "rename", "clear_history"]),
+      device: id("For add: the device"),
+      pin: s.string({ description: "For add: the pin" }),
+      sniffer: id("For remove and rename"),
+      name: s.string({ minLength: 1, maxLength: 60, description: "For add and rename" }),
+    },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const logicGetTrace = defineAgentTool({
+  name: "logic_get_trace",
+  title: "Read the trace",
+  description: "Read the sniffers' samples or the tick log. The samples are what the Digital Analyzer draws; the log, what each device computed.",
+  inputSchema: s.object(
+    { view: s.enumOf(["sniffers", "tick_log"]), limit: s.integer({ minimum: 1, maximum: 500, description: "The latest samples or ticks (default 50)" }) },
+    { required: ["view"] },
+  ),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const logicRunTruthTable = defineAgentTool({
+  name: "logic_run_truth_table",
+  title: "Run the truth table",
+  description:
+    "Tabulate the circuit for every combination of its Truth Table Inputs. Read at its sniffers, as the Truth Table panel does; it resets the simulation.",
+  inputSchema: s.object({}),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const logicRunSheetTest = defineAgentTool({
+  name: "logic_run_sheet_test",
+  title: "Run a sheet test",
+  description: "Run a script of the sheet's inputs by tick and return each change on its outputs. As the Sheet Test panel does.",
+  inputSchema: s.object(
+    {
+      rows: s.array(
+        s.object(
+          {
+            tick: s.integer({ minimum: 0, maximum: 10_000 }),
+            inputs: s.array(s.object({ label: s.string({ minLength: 1 }), value: s.boolean() }, { required: ["label", "value"] }), {
+              description: "The sheet inputs set at this tick; the rest are low",
+            }),
+          },
+          { required: ["tick", "inputs"] },
+        ),
+        { minItems: 1, maxItems: 500 },
+      ),
+    },
+    { required: ["rows"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const logicGetWarnings = defineAgentTool({
+  name: "logic_get_warnings",
+  title: "Read the warnings",
+  description: "Read the circuit's errors and warnings, as the Warnings panel lists them. Unconnected inputs, contention and the like.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
 export const logicSetView = defineAgentTool({
   name: "logic_set_view",
   title: "Zoom and tools",
@@ -338,6 +459,18 @@ export const LOGIC_EDIT_SPECS = [
   logicSetView,
 ] as const;
 
-export const LOGIC_SPECS = LOGIC_EDIT_SPECS;
+export const LOGIC_RUN_SPECS = [
+  logicSetMode,
+  logicControlRuntime,
+  logicClickDevice,
+  logicReadSignals,
+  logicEditSniffers,
+  logicGetTrace,
+  logicRunTruthTable,
+  logicRunSheetTest,
+  logicGetWarnings,
+] as const;
+
+export const LOGIC_SPECS = [...LOGIC_EDIT_SPECS, ...LOGIC_RUN_SPECS] as const;
 
 export const AGENT_SURFACES = { "/tools/logic": LOGIC_SPECS } satisfies AgentSurfaces;

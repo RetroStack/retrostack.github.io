@@ -1,0 +1,168 @@
+/**
+ * The Logic Simulator's simulation tools: the mode, the clock, clicks,
+ * signals, sniffers and their trace, the truth table, the sheet test and the
+ * warnings. Each does what its panel or toolbar does, in the mode that shows
+ * it.
+ *
+ * @module tools/logic/hooks/useLogicRunAgentTools
+ */
+
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import { useLatestSchematic, type LatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
+import { LOGIC_RUN_SPECS } from "@/tools/logic/lib/agent/logic/specs";
+import { deviceSignals } from "@/tools/logic/lib/agent/logic/describe";
+import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
+import { pauseRuntime, playRuntime, resetRuntime, stepTicks } from "@/tools/logic/lib/runtime-controls";
+import { runSheetScript } from "@/tools/logic/lib/sheet-test";
+import { evaluateTruthTable } from "@/tools/logic/lib/truth-table";
+import type { DeviceId, SignalValue, SnifferId } from "@/tools/logic/lib/types";
+import { formatSignalValue } from "@/tools/logic/lib/utils";
+
+function requireMode(latest: LatestSchematic, modes: readonly string[], what: string) {
+  if (!modes.includes(latest.mode.mode)) {
+    throw new AgentToolError("conflict", `${what} works in ${modes.join(" or ")} mode; switch with logic_set_mode.`);
+  }
+}
+
+const value = (signal: SignalValue | undefined) => formatSignalValue(signal ?? null);
+
+export function useLogicRunAgentTools(): void {
+  const latest = useLatestSchematic();
+  const state = () => latest.current;
+  const status = () => {
+    const { runtime } = state().runtime;
+    const now = runtime.status.getSnapshot();
+    // The tick and queue from the runtime itself: the status store catches up a frame later.
+    return { mode: state().mode.mode, tick: runtime.runtime.getTickCount(), queue: runtime.runtime.getQueueSize(), running: now.isRunning, intervalMs: now.tickInterval };
+  };
+
+  useAgentTools(LOGIC_RUN_SPECS, {
+    logic_set_mode: async ({ mode }, ctx) => {
+      ctx.commit(() => state().mode.setMode(mode));
+      // Debug mode logs each tick from an effect; wait until it does.
+      const logging = () => state().runtime.runtime.runtime.getComputeLogger() !== undefined;
+      await ctx.waitFor(() => logging() === (mode === "debug"), { what: `${mode} mode to start` });
+      return status();
+    },
+
+    logic_control_runtime: ({ op, steps, intervalMs }, ctx) => {
+      requireMode(state(), ["run", "debug"], "The Runtime panel");
+      if (op === "step") {
+        // One step per commit, so each sniffer sample reads that step's values.
+        for (let i = 0; i < (steps ?? 1); i++) ctx.commit(() => stepTicks(state().runtime.runtime, 1, state().debug.recordSnifferValues));
+      } else if (op === "set_clock") {
+        if (intervalMs === undefined) throw new AgentToolError("invalid-input", "set_clock needs intervalMs.");
+        ctx.commit(() => state().runtime.runtime.setTickInterval(intervalMs));
+      } else {
+        ctx.commit(() => {
+          const { runtime, debug } = state();
+          if (op === "play") playRuntime(runtime.runtime);
+          else if (op === "pause") pauseRuntime(runtime.runtime);
+          else resetRuntime(runtime.runtime, debug.clearSnifferHistory);
+        });
+      }
+      return status();
+    },
+
+    logic_click_device: ({ device, target }, ctx) => {
+      requireMode(state(), ["run", "debug"], "Clicking a device");
+      const deviceId = device as DeviceId;
+      if (!state().document.positions.has(deviceId)) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
+      ctx.commit(() => state().runtime.runtime.triggerClick(deviceId, target));
+      return deviceSignals(state().runtime.runtime.runtime, deviceId);
+    },
+
+    logic_read_signals: ({ devices }) => {
+      const ids = devices?.length ? (devices as DeviceId[]) : [...state().document.positions.keys()];
+      return { tick: status().tick, devices: ids.map((deviceId) => deviceSignals(state().runtime.runtime.runtime, deviceId)) };
+    },
+
+    logic_edit_sniffers: ({ op, device, pin, sniffer, name }, ctx) => {
+      const debug = () => state().debug;
+      if (op === "clear_history") {
+        ctx.commit(() => debug().clearSnifferHistory());
+        return { cleared: true };
+      }
+      if (op === "add") {
+        requireMode(state(), ["debug"], "Adding a sniffer");
+        if (!device || !pin) throw new AgentToolError("invalid-input", "add needs device and pin.");
+        const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
+        if (!layout) throw new AgentToolError("not-found", `There is no device ${device}.`);
+        if (!(pin in layout.pins)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
+        const id = ctx.commit(() => debug().addSniffer({ deviceId: device as DeviceId, pinName: pin }, name));
+        return { id, name: debug().sniffers.get(id)?.name };
+      }
+      if (!sniffer || !debug().sniffers.has(sniffer as SnifferId)) throw new AgentToolError("not-found", `There is no sniffer ${sniffer}.`);
+      if (op === "remove") {
+        ctx.commit(() => debug().removeSniffer(sniffer as SnifferId));
+        return { removed: sniffer };
+      }
+      if (!name) throw new AgentToolError("invalid-input", "rename needs name.");
+      ctx.commit(() => debug().renameSniffer(sniffer as SnifferId, name));
+      return { id: sniffer, name };
+    },
+
+    logic_get_trace: ({ view, limit = 50 }) => {
+      const debug = state().debug;
+      if (view === "sniffers") {
+        return {
+          sniffers: [...debug.snifferData.values()].map(({ sniffer, samples }) => ({
+            id: sniffer.id,
+            name: sniffer.name,
+            pin: `${sniffer.target.deviceId}.${sniffer.target.pinName}`,
+            samples: samples.slice(-limit).map((sample) => ({ tick: sample.tick, value: value(sample.value) })),
+          })),
+        };
+      }
+      return {
+        // Newest first, as the Tick Log panel lists them.
+        ticks: debug.tickLogs.slice(0, limit).map((log) => ({
+          tick: log.tickNumber,
+          computed: log.entries.map((entry) => ({
+            device: entry.deviceId,
+            type: entry.deviceType,
+            inputs: Object.fromEntries(Object.entries(entry.inputs).map(([pin, signal]) => [pin, value(signal)])),
+            outputs: Object.fromEntries(Object.entries(entry.outputs).map(([pin, signal]) => [pin, value(signal)])),
+            ...(Object.keys(entry.stateChanges).length ? { stateChanges: entry.stateChanges } : {}),
+          })),
+        })),
+      };
+    },
+
+    logic_run_truth_table: (_input, ctx) => {
+      requireMode(state(), ["debug"], "The Truth Table");
+      const result = ctx.commit(() => {
+        const { runtime, debug } = state();
+        return evaluateTruthTable(runtime.runtime.runtime, debug.sniffers, runtime.runtime.setConfig);
+      });
+      if (!result.ok) throw new AgentToolError("conflict", result.message);
+      const { inputs, outputs, rows } = result.results;
+      return { inputs, outputs, rows: rows.map((row) => ({ ...row, outputs: Object.fromEntries(Object.entries(row.outputs).map(([name, signal]) => [name, value(signal)])) })) };
+    },
+
+    logic_run_sheet_test: ({ rows }, ctx) => {
+      const logic = state().runtime.runtime.runtime;
+      const inputs = logic.getSheetInputDevices();
+      if (inputs.length === 0 && logic.getSheetOutputDevices().length === 0) throw new AgentToolError("conflict", "The sheet has no Sheet Inputs or Sheet Outputs to test.");
+      const labels = new Set(inputs.map((input) => input.label));
+      const unknown = rows.flatMap((row) => row.inputs.map((input) => input.label)).filter((label) => !labels.has(label));
+      if (unknown.length) throw new AgentToolError("not-found", `No Sheet Input is labelled ${[...new Set(unknown)].join(", ")}; they are ${[...labels].join(", ") || "none"}.`);
+      const script = rows.map((row) => ({ tick: row.tick, inputs: Object.fromEntries(row.inputs.map((input) => [input.label, input.value])) }));
+      const log = ctx.commit(() => {
+        const { runtime } = state();
+        // As the panel's Reset does before a run: every input low, the circuit at power-on.
+        for (const input of inputs) runtime.runtime.runtime.setSheetInputValue(input.deviceId, false);
+        runtime.runtime.reset();
+        return runSheetScript(runtime.runtime.runtime, script);
+      });
+      return { changes: log.map((entry) => ({ tick: entry.tick, output: entry.outputLabel, from: value(entry.oldValue), to: value(entry.newValue) })) };
+    },
+
+    logic_get_warnings: () => {
+      const { runtime } = state();
+      const result = mergeValidationResults(runtime.runtime.validate(), runtime.runtime.runtime.getRuntimeDiagnostics());
+      return { valid: result.valid, errors: result.errors, warnings: result.warnings };
+    },
+  });
+}
