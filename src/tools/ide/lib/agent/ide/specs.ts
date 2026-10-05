@@ -34,6 +34,8 @@ export const IDE_PANELS = ALL_PANEL_IDS as [string, ...string[]];
 export const IDE_CONVERTERS = ["assembly-converter", "disassembler", "tape-converter", "disk-converter"] as const;
 
 const MODES = ["assembly", "basic"] as const;
+const address = (description: string) => s.integer({ minimum: 0, maximum: 0xffff, description });
+const byte = s.integer({ minimum: 0, maximum: 255 });
 
 // --- The program ------------------------------------------------------------
 
@@ -230,6 +232,150 @@ export const ideOpenShareLink = defineAgentTool({
   }),
 });
 
+// --- Running and debugging ---------------------------------------------------
+
+export const ideControl = defineAgentTool({
+  name: "ide_control",
+  title: "Run, pause or step",
+  description:
+    "Run, pause, step, reset or power-cycle the machine. Waits until it has, and returns the run state and PC.",
+  inputSchema: s.object(
+    { op: s.enumOf(["run", "pause", "step", "step_over", "step_out", "step_basic_line", "reset", "power"], { description: "power clears memory; reset does not" }) },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+});
+
+export const ideSetRegister = defineAgentTool({
+  name: "ide_set_register",
+  title: "Set a register",
+  description: "Set a CPU register.",
+  inputSchema: s.object(
+    { register: s.string({ minLength: 1, description: "Its name, as ide_get_state lists the registers" }), value: s.integer({ minimum: 0, maximum: 0xffff }) },
+    { required: ["register", "value"] },
+  ),
+  effect: "edit",
+});
+
+export const ideReadMemory = defineAgentTool({
+  name: "ide_read_memory",
+  title: "Read memory",
+  description: "Read memory as a hex dump. inspect adds the values at an address, as the Memory panel's inspector shows.",
+  inputSchema: s.object(
+    {
+      address: address("Where to start"),
+      length: s.integer({ minimum: 1, maximum: 4096, description: "Bytes to read (default 256)" }),
+      space: s.string({ description: "Address space, such as io; ide_get_state lists them" }),
+      inspect: address("An address in the range to read 8, 16 and 32-bit values at"),
+    },
+    { required: ["address"] },
+  ),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const ideWriteMemory = defineAgentTool({
+  name: "ide_write_memory",
+  title: "Write memory",
+  description: "Write bytes into memory. Multi-byte values go in the CPU's byte order.",
+  inputSchema: s.object(
+    {
+      address: address("Where to write"),
+      bytes: s.array(byte, { minItems: 1, maxItems: 4096, description: "The bytes" }),
+      space: s.string({ description: "Address space; defaults to memory" }),
+    },
+    { required: ["address", "bytes"] },
+  ),
+  effect: "edit",
+});
+
+export const ideSearchMemory = defineAgentTool({
+  name: "ide_search_memory",
+  title: "Search memory",
+  description: "Find a byte pattern in memory. Returns where it is.",
+  inputSchema: s.object(
+    {
+      pattern: s.array(byte, { minItems: 1, maxItems: 64, description: "The bytes to find" }),
+      from: address("Where to start (default 0)"),
+      space: s.string({ description: "Address space; defaults to memory" }),
+    },
+    { required: ["pattern"] },
+  ),
+  effect: "read",
+});
+
+export const ideDisassemble = defineAgentTool({
+  name: "ide_disassemble",
+  title: "Disassemble",
+  description: "Disassemble memory, by default at the PC.",
+  inputSchema: s.object({ address: address("Where to start; defaults to the PC"), count: s.integer({ minimum: 1, maximum: 200, description: "Instructions (default 40)" }) }),
+  effect: "read",
+});
+
+export const ideGetTrace = defineAgentTool({
+  name: "ide_get_trace",
+  title: "Read the execution trace",
+  description:
+    "Read the execution log, profile, bus writes or interrupts. Needs execution logging on (ide_set_settings).",
+  inputSchema: s.object(
+    {
+      view: s.enumOf(["log", "profile", "bus", "interrupts"], { description: "Which panel's view" }),
+      filter: s.string({ description: "For log: text to find in an address, instruction or register" }),
+      limit: s.integer({ minimum: 1, maximum: 1000, description: "Entries, the latest (default 100)" }),
+    },
+    { required: ["view"] },
+  ),
+  effect: "read",
+});
+
+export const ideGetDebugger = defineAgentTool({
+  name: "ide_get_debugger",
+  title: "Read the debugger",
+  description: "Read breakpoints, watches, the stack, the call stack and BASIC variables.",
+  inputSchema: s.object({ stackBytes: s.integer({ minimum: 2, maximum: 256, description: "Stack bytes to read from the stack pointer (default 32)" }) }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const ideEditBreakpoints = defineAgentTool({
+  name: "ide_edit_breakpoints",
+  title: "Edit breakpoints",
+  description:
+    "Add, remove, enable or disable breakpoints and watchpoints.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["add", "remove", "enable", "disable", "set_condition"]),
+      kind: s.enumOf(["line", "address", "basic_line", "watchpoint"], { description: "What the breakpoint is on" }),
+      line: s.integer({ minimum: 1, description: "For line or basic_line" }),
+      address: address("For address or watchpoint"),
+      condition: s.string({ description: "For add or set_condition on line or address: an expression, such as A == 0x42" }),
+      access: s.enumOf(["read", "write", "readwrite"], { description: "For a watchpoint: what access stops (default write)" }),
+    },
+    { required: ["op", "kind"] },
+  ),
+  effect: "edit",
+});
+
+export const ideEditWatches = defineAgentTool({
+  name: "ide_edit_watches",
+  title: "Edit watches",
+  description: "Add or remove a watch expression. Values update each time the machine pauses.",
+  inputSchema: s.object(
+    { op: s.enumOf(["add", "remove"]), expression: s.string({ minLength: 1, description: "For add, such as HL, (HL), $4000 or w$4000" }), id: s.string({ description: "For remove; ide_get_debugger lists them" }) },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+});
+
+export const ideEvaluate = defineAgentTool({
+  name: "ide_evaluate",
+  title: "Evaluate expressions",
+  description:
+    "Evaluate expressions such as HL, (HL) or $4000 on the machine. As watches take them: registers and pairs, a byte at (HL) or $4000, a range $4000-$4003, a word w$4000; one it cannot read gives ??.",
+  inputSchema: s.object({ expressions: s.array(s.string({ minLength: 1 }), { minItems: 1, maxItems: 20 }) }, { required: ["expressions"] }),
+  effect: "read",
+});
+
 export const IDE_PROGRAM_SPECS = [
   ideGetState,
   ideReadSource,
@@ -244,6 +390,20 @@ export const IDE_PROGRAM_SPECS = [
 
 export const IDE_FILE_SPECS = [ideExportFile, ideManageSource, ideManageProject, ideImportProject, ideOpenShareLink] as const;
 
-export const IDE_SPECS = [...IDE_PROGRAM_SPECS, ...IDE_FILE_SPECS] as const;
+export const IDE_DEBUG_SPECS = [
+  ideControl,
+  ideSetRegister,
+  ideReadMemory,
+  ideWriteMemory,
+  ideSearchMemory,
+  ideDisassemble,
+  ideGetTrace,
+  ideGetDebugger,
+  ideEditBreakpoints,
+  ideEditWatches,
+  ideEvaluate,
+] as const;
+
+export const IDE_SPECS = [...IDE_PROGRAM_SPECS, ...IDE_FILE_SPECS, ...IDE_DEBUG_SPECS] as const;
 
 export const AGENT_SURFACES = { "/tools/ide": IDE_SPECS } satisfies AgentSurfaces;

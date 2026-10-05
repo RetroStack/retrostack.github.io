@@ -32,6 +32,7 @@ import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { AgentPrograms, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { useIdeDebugAgentTools } from "@/tools/ide/views/useIdeDebugAgentTools";
 import { useIdeFileAgentTools } from "@/tools/ide/views/useIdeFileAgentTools";
 import { useIdeProgramAgentTools } from "@/tools/ide/views/useIdeProgramAgentTools";
 
@@ -600,6 +601,7 @@ export function Page() {
   };
   useIdeProgramAgentTools(agentState);
   useIdeFileAgentTools(agentState);
+  useIdeDebugAgentTools(agentState);
 
   return (
     <ToolLayout

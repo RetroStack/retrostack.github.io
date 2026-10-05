@@ -80,6 +80,13 @@ const built = (source: string) => () => {
   expect(editor().assemblyResult?.success).toBe(true);
 };
 
+/** The program built and stepped once, as Step does: A holds 42H. */
+const steppedOnce = () => {
+  built(PROGRAM)();
+  act(() => useActionsStore.getState().onStep?.());
+  expect(emulator().runState).toBe("paused");
+};
+
 
 runAgentContracts({
   surface: "/tools/ide",
@@ -459,6 +466,210 @@ runAgentContracts({
         input: { url: "https://example.com/tools/ide" },
         confirm: false,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+
+    ide_control: [
+      {
+        name: "steps one instruction",
+        input: { op: "step" },
+        arrange: built(PROGRAM),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ runState: "paused", pc: "0002" });
+          expect(emulator().cpuState).toMatchObject({ a: 0x42 });
+        },
+      },
+      {
+        name: "runs, and pauses",
+        input: { op: "pause" },
+        arrange: async (ctx) => {
+          built(LOOP)();
+          expect(await ctx.call("ide_control", { op: "run" })).toMatchObject({ ok: true, result: { runState: "running" } });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ runState: "paused" });
+          expect(emulator().runState).toBe("paused");
+        },
+      },
+      {
+        name: "power-cycles a stopped machine into running",
+        input: { op: "power" },
+        arrange: built(LOOP),
+        assert: (outcome) => expect(result(outcome).runState).toBe("running"),
+      },
+      {
+        name: "says reset needs a running machine",
+        input: { op: "reset" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        name: "says stepping a BASIC line needs BASIC",
+        input: { op: "step_basic_line" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+
+    ide_set_register: [
+      {
+        name: "sets a register and the CPU shows it",
+        input: { register: "A", value: 0x99 },
+        arrange: steppedOnce,
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ register: "a", value: "0099" });
+          expect(emulator().cpuState.a).toBe(0x99);
+        },
+      },
+      {
+        name: "refuses a register the CPU does not have",
+        input: { register: "IX", value: 1 },
+        arrange: steppedOnce,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+
+    ide_read_memory: [
+      {
+        name: "dumps memory with the inspector's values",
+        input: { address: 0, length: 16, inspect: 0 },
+        arrange: built(PROGRAM),
+        assert: (outcome) => {
+          expect(result(outcome).rows).toEqual([expect.stringMatching(/^0000: 3E 42 32 00 01 76 00/)]);
+          expect(result(outcome).inspect[0]).toMatchObject({ label: "8-bit", unsigned: "62 (0x3E)" });
+          expect(result(outcome).inspect[1]).toMatchObject({ label: "16-bit LE", unsigned: String(0x423e) });
+        },
+      },
+    ],
+
+    ide_write_memory: [
+      {
+        name: "writes bytes and reads them back",
+        input: { address: 0x100, bytes: [1, 2, 3] },
+        assert: (outcome) => expect(result(outcome)).toEqual({ address: "0100", written: 3, now: "01 02 03" }),
+      },
+    ],
+
+    ide_search_memory: [
+      {
+        name: "finds a pattern",
+        input: { pattern: [0xde, 0xad], from: 0 },
+        arrange: async ({ call }) => {
+          await call("ide_write_memory", { address: 0x200, bytes: [0xde, 0xad] });
+        },
+        assert: (outcome) => expect(result(outcome)).toEqual({ found: true, address: "0200" }),
+      },
+    ],
+
+    ide_disassemble: [
+      {
+        name: "disassembles with the program's labels",
+        input: { address: 0, count: 3 },
+        arrange: built(PROGRAM),
+        assert: (outcome) => {
+          const lines = result(outcome).lines as string[];
+          expect(lines).toHaveLength(3);
+          expect(lines[0]).toMatch(/0000\s+3E 42\s+MVI\s+A,\s*42H?.*; START/i);
+          expect(lines[2]).toMatch(/HLT/);
+        },
+      },
+    ],
+
+    ide_get_trace: [
+      {
+        name: "reads the execution log once logging is on",
+        input: { view: "log" },
+        arrange: async (ctx) => {
+          // As Settings' Execution Logging does.
+          act(() => useDebuggerStore.getState().setExecutionLogEnabled(true));
+          steppedOnce();
+          await ctx.call("ide_control", { op: "step" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).note).toBeUndefined();
+          expect((result(outcome).entries as string[]).join("\n")).toMatch(/MVI[\s\S]*STA/);
+        },
+      },
+      {
+        name: "says logging is off",
+        input: { view: "profile" },
+        assert: (outcome) => expect(result(outcome).note).toMatch(/logging is off/),
+      },
+    ],
+
+    ide_get_debugger: [
+      {
+        name: "lists breakpoints, watches and the stack",
+        input: { stackBytes: 4 },
+        arrange: async ({ call }) => {
+          await call("ide_edit_breakpoints", { op: "add", kind: "address", address: 2 });
+          await call("ide_edit_watches", { op: "add", expression: "A" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).breakpoints).toEqual([expect.objectContaining({ kind: "address", address: "0002", enabled: true })]);
+          expect(result(outcome).watches).toEqual([expect.objectContaining({ expression: "A" })]);
+          expect(result(outcome).stack).toHaveLength(4);
+        },
+      },
+    ],
+
+    ide_edit_breakpoints: [
+      {
+        name: "adds an address breakpoint the machine stops at",
+        input: { op: "add", kind: "address", address: 2 },
+        arrange: built(PROGRAM),
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toMatchObject({ address: "0002", enabled: true });
+          // Run reaches the breakpoint before its first frame is out.
+          expect(await call("ide_control", { op: "run" })).toMatchObject({ ok: true, result: { runState: "paused", pc: "0002" } });
+        },
+      },
+      {
+        name: "disables one and sets its condition",
+        input: { op: "disable", kind: "line", line: 3 },
+        arrange: async ({ call }) => {
+          await call("ide_edit_breakpoints", { op: "add", kind: "line", line: 3, condition: "A == 0" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ line: 3, enabled: false, condition: "A == 0" });
+          expect(useDebuggerStore.getState().breakpoints[0]).toMatchObject({ line: 3, enabled: false });
+        },
+      },
+      {
+        name: "adds a watchpoint",
+        input: { op: "add", kind: "watchpoint", address: 0x100, access: "readwrite" },
+        assert: () => expect(useDebuggerStore.getState().watchpoints).toEqual([expect.objectContaining({ address: 0x100, type: "readwrite", enabled: true })]),
+      },
+      {
+        name: "says what a breakpoint on nothing is missing",
+        input: { op: "remove", kind: "address", address: 7 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+
+    ide_edit_watches: [
+      {
+        name: "adds a watch and removes it",
+        input: { op: "add", expression: "A" },
+        assert: async (outcome, { call }) => {
+          const [watch] = result(outcome).watches;
+          expect(watch).toMatchObject({ expression: "A" });
+          await call("ide_edit_watches", { op: "remove", id: watch.id });
+          expect(useDebuggerStore.getState().watchExpressions).toEqual([]);
+        },
+      },
+    ],
+
+    ide_evaluate: [
+      {
+        name: "evaluates against the machine now",
+        input: { expressions: ["A", "$0001", "w$0003", "QQ"] },
+        arrange: steppedOnce,
+        assert: (outcome) =>
+          expect(result(outcome).values).toEqual([
+            { expression: "A", value: "42" },
+            { expression: "$0001", value: "42" },
+            { expression: "w$0003", value: "0100" },
+            { expression: "QQ", value: "??" },
+          ]),
       },
     ],
 
