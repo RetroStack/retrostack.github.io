@@ -1,4 +1,4 @@
-import { encodeBinaryData, decodeBinaryData, createShareUrl, getUrlLengthStatus } from "../sharing";
+import { encodeBinaryData, decodeBinaryData, createShareUrl, getUrlLengthStatus, shareLink } from "../sharing";
 
 /** Deterministic noise: incompressible, so the URL length tracks the data size. */
 function noiseBytes(length: number): Uint8Array {
@@ -29,5 +29,17 @@ describe("shareability is measured on the encoded URL", () => {
   it("reports incompressible data from its actual length", () => {
     const url = createShareUrl(encodeBinaryData("noise", noiseBytes(8 * 1024)));
     expect(getUrlLengthStatus(url)).toBe("error");
+  });
+});
+
+describe("shareLink", () => {
+  it("makes a link Share offers, graded by its length", () => {
+    const link = shareLink("27C512", new Uint8Array(1024).fill(0xff), "blank");
+    expect(link).toMatchObject({ error: null, status: "ok" });
+    expect(decodeBinaryData(link.url!.split("#")[1]!)).toMatchObject({ name: "27C512", description: "blank" });
+  });
+
+  it("refuses a link longer than any browser keeps, saying to export instead", () => {
+    expect(shareLink("noise", noiseBytes(8 * 1024))).toEqual({ url: null, error: expect.stringContaining("export the file"), status: "error" });
   });
 });

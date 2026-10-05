@@ -18,6 +18,7 @@ import {
   isUrlWithinMaxLength,
   getUrlLengthStatus,
   formatFileSize,
+  type UrlLengthStatus,
 } from "@/core/lib/storage/sharingUtils";
 
 // Re-export shared utilities for convenience
@@ -147,6 +148,23 @@ export function decodeBinaryData(encoded: string): SharedBinaryData {
 /**
  * Create a share URL from encoded data
  */
+/**
+ * The link Share makes for a binary, or why it cannot. Whether it can be shared is decided by the
+ * length of the URL it produces: compression makes any estimate from the byte count wrong both ways.
+ */
+export function shareLink(name: string, data: Uint8Array, description = ""): { url: string | null; error: string | null; status: UrlLengthStatus | null } {
+  try {
+    const url = createShareUrl(encodeBinaryData(name, data, description));
+    const status = getUrlLengthStatus(url);
+    if (status === "error") {
+      return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead.", status };
+    }
+    return { url, error: null, status };
+  } catch (e) {
+    return { url: null, error: e instanceof Error ? e.message : "Failed to generate share URL", status: null };
+  }
+}
+
 export function createShareUrl(encoded: string): string {
   const baseUrl =
     typeof window !== "undefined"

@@ -15,15 +15,7 @@
 import { useCallback, useMemo } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Button } from "@/core/components/Button";
-import {
-  encodeBinaryData,
-  createShareUrl,
-  getUrlLengthStatus,
-  formatFileSize,
-  MAX_RECOMMENDED_URL_LENGTH,
-  MAX_URL_LENGTH,
-} from "@/tools/binary-editor/lib/storage/sharing";
-import type { UrlLengthStatus } from "@/core/lib/storage/sharingUtils";
+import { formatFileSize, MAX_RECOMMENDED_URL_LENGTH, MAX_URL_LENGTH, shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { useToast } from "@/core/components/toast/useToast";
 import { ShareIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
@@ -48,24 +40,11 @@ export interface ShareModalProps {
 export function ShareModal({ isOpen, onClose, name, data, description }: ShareModalProps) {
   const { showToast } = useToast();
 
-  // Generate share URL using useMemo (computed on each render when modal is
-  // open). Whether the data can be shared is decided by the length of the URL
-  // it actually produces: compression makes any estimate from the byte count
-  // wrong in both directions.
-  const shareResult = useMemo((): { url: string | null; error: string | null; status: UrlLengthStatus | null } => {
-    if (!isOpen) return { url: null, error: null, status: null };
-
-    try {
-      const url = createShareUrl(encodeBinaryData(name, data, description || ""));
-      const status = getUrlLengthStatus(url);
-      if (status === "error") {
-        return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead.", status };
-      }
-      return { url, error: null, status };
-    } catch (e) {
-      return { url: null, error: e instanceof Error ? e.message : "Failed to generate share URL", status: null };
-    }
-  }, [isOpen, name, data, description]);
+  // Generate share URL using useMemo (computed on each render when modal is open).
+  const shareResult = useMemo(
+    () => (isOpen ? shareLink(name, data, description || "") : { url: null, error: null, status: null }),
+    [isOpen, name, data, description],
+  );
 
   const { url: shareUrl, error, status: urlStatus } = shareResult;
 

@@ -267,6 +267,15 @@ export function Page() {
 
   useEditAgentTools({ editor, search, bookmarks, editByte: handleByteEdit, selectRegion: handleSelectRegion, push: router.push });
 
+  // Open a file in place of the document, as the file picker and its agent tool do.
+  const openFile = useCallback(
+    async (file: File) => {
+      await editor.loadFile(file);
+      setHighlightedRegion(null);
+    },
+    [editor],
+  );
+
   // Handle file open
   const handleOpenFile = useCallback(async () => {
     const input = window.document.createElement("input");
@@ -278,8 +287,7 @@ export function Page() {
       if (!file) return;
 
       try {
-        await editor.loadFile(file);
-        setHighlightedRegion(null);
+        await openFile(file);
       } catch (error) {
         console.error("Failed to open file:", error);
         showToast("Failed to open file", "error");
@@ -287,7 +295,7 @@ export function Page() {
     };
 
     input.click();
-  }, [editor, showToast]);
+  }, [openFile, showToast]);
 
   // Handle save
   const handleSave = useCallback(async () => {
@@ -326,19 +334,28 @@ export function Page() {
   const documentRef = useRef(editor.document);
   documentRef.current = editor.document;
 
-  const handleSaveAsConfirm = useCallback(
+  /** Save As without leaving: the new document's id, or null when there is no document. */
+  const saveDocumentAs = useCallback(
     async (newName: string, description?: string) => {
       const document = documentRef.current;
       if (!document) {
         showToast("No document to save", "error");
-        return;
+        return null;
       }
 
       const newId = await saveAs(document, newName, { description });
       showToast(`Saved as "${newName}"`, "success");
-      router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+      return newId;
     },
-    [saveAs, router, showToast],
+    [saveAs, showToast],
+  );
+
+  const handleSaveAsConfirm = useCallback(
+    async (newName: string, description?: string) => {
+      const newId = await saveDocumentAs(newName, description);
+      if (newId) router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+    },
+    [saveDocumentAs, router],
   );
 
   // Handle new document
@@ -346,38 +363,52 @@ export function Page() {
     router.push("/tools/binary-rom-editor");
   }, [router]);
 
+  /** Duplicate without leaving: the copy's id, or null when there is nothing to copy. Throws when the save fails. */
+  const duplicateOpenDocument = useCallback(
+    async (name?: string) => {
+      if (!editor.document) return null;
+      const newId = await saveAs(editor.document, name ?? `${editor.document.name} (Copy)`);
+      showToast("Document duplicated", "success");
+      return newId;
+    },
+    [editor.document, saveAs, showToast],
+  );
+
   // Handle duplicate
   const handleDuplicate = useCallback(async () => {
-    if (!editor.document) return;
     try {
-      const newId = await saveAs(editor.document, `${editor.document.name} (Copy)`);
-      showToast("Document duplicated", "success");
-      router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+      const newId = await duplicateOpenDocument();
+      if (newId) router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
     } catch (error) {
       console.error("Failed to duplicate:", error);
       showToast("Failed to duplicate document", "error");
     }
-  }, [editor.document, saveAs, router, showToast]);
+  }, [duplicateOpenDocument, router, showToast]);
 
-  // Handle delete
-  const handleDelete = useCallback(async () => {
-    if (!editor.document) return;
+  /** Delete without leaving: whether the document was deleted. Throws when the delete fails. */
+  const deleteOpenDocument = useCallback(async () => {
+    if (!editor.document) return false;
     // Don't allow deleting built-in documents
     if (editor.document.metadata.isBuiltIn) {
       showToast("Cannot delete built-in documents", "error");
-      return;
+      return false;
     }
+    await deleteDocument(editor.document.id);
+    showToast("Document deleted", "success");
+    return true;
+  }, [editor.document, deleteDocument, showToast]);
+
+  // Handle delete
+  const handleDelete = useCallback(async () => {
     try {
-      await deleteDocument(editor.document.id);
-      showToast("Document deleted", "success");
-      router.push("/tools/binary-rom-editor");
+      if (await deleteOpenDocument()) router.push("/tools/binary-rom-editor");
     } catch (error) {
       console.error("Failed to delete:", error);
       showToast("Failed to delete document", "error");
     } finally {
       modals.close("deleteConfirm");
     }
-  }, [editor.document, deleteDocument, router, showToast]);
+  }, [deleteOpenDocument, router, showToast]);
 
   // Handle reset (discard unsaved changes)
   const handleReset = useCallback(() => {
