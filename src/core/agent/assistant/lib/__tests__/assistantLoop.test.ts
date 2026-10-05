@@ -1,4 +1,4 @@
-import { MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent } from "@/core/agent/assistant/lib/assistantLoop";
+import { CONTEXT_FULL_MESSAGE, MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent } from "@/core/agent/assistant/lib/assistantLoop";
 import { argumentsQuestion, CONTEXT_TOKENS, estimateTokens, replyQuestion, type TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
 import type { Completion, CompletionRequest } from "@/core/agent/assistant/lib/protocol";
 import { scriptedModel, type ScriptEntry } from "@/core/agent/assistant/testing/scriptedModel";
@@ -281,6 +281,46 @@ describe("runTurn", () => {
     for (const request of requests) {
       expect(request.messages.reduce((sum, message) => sum + estimateTokens(message.content) + 4, 0) + request.maxTokens).toBeLessThanOrEqual(CONTEXT_TOKENS);
     }
+  });
+
+  it("leaves every step room to answer, however long the message and however many results", async () => {
+    // WebLLM refuses a request with no room to answer, and the loaded model is lost with it.
+    const starved: string[] = [];
+    for (const resultWords of [0, 200, 600, 1500]) {
+      // 400 words is about 1,500 tokens; a message that fills the context alone ends the turn, below.
+      for (const messageWords of [1, 100, 400]) {
+        for (const tool of [listSongs, duplicateSong]) {
+          let n = 0;
+          const { turn, env } = setup({ script: [], pages: { [LIBRARY]: [listSongs, duplicateSong] } });
+          // Every call returns this much, whatever it is.
+          env.call = async () => ({ ok: true, result: Array.from({ length: resultWords }, (_, index) => `w${index}`).join(" ") + n });
+          const requests: { step: string; request: CompletionRequest }[] = [];
+          // A model that calls the same tool for as long as it may.
+          env.complete = async (request, { step }) => {
+            requests.push({ step, request });
+            const only = (request.schema as { properties?: { action?: { enum?: string[] } } } | undefined)?.properties?.action?.enum;
+            const text = step === "reply" ? "Done." : step === "arguments" ? JSON.stringify({ id: `s${n++}` }) : JSON.stringify({ action: only?.length === 1 ? "reply" : tool.name });
+            return { text, raw: text, finish: "stop", promptTokens: 0, completionTokens: 0 };
+          };
+
+          const outcome = await turn(Array.from({ length: messageWords }, (_, index) => `u${index}`).join(" "));
+
+          const label = `${tool.name}, ${resultWords} result words, ${messageWords} message words`;
+          for (const { step, request } of requests) if (request.maxTokens < 1) starved.push(`${label}: ${step}`);
+          if (outcome.ended) starved.push(`${label}: ended ${outcome.ended.reason}`);
+        }
+      }
+    }
+    expect(starved).toEqual([]);
+  });
+
+  it("ends the turn with a notice, rather than ask WebLLM for an answer with no room", async () => {
+    const { turn, model } = setup({ script: [] });
+
+    const outcome = await turn("x ".repeat(8000));
+
+    expect(model.requests).toEqual([]);
+    expect(outcome.ended).toEqual({ reason: "failed", message: CONTEXT_FULL_MESSAGE });
   });
 
   it("does not call a tool whose arguments did not parse, and tells the model why", async () => {

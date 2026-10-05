@@ -71,6 +71,11 @@ export const MAX_CALLS = 10;
 
 class Stopped extends Error {}
 
+/** A step with no room left in the model's context to answer in. */
+class ContextFull extends Error {}
+
+export const CONTEXT_FULL_MESSAGE = "This conversation has filled the model's memory. Start a new conversation to go on.";
+
 /** Where the calls left the turn: the page, its tools, and the answer that led to the reply. */
 interface CallsDone {
   route: string;
@@ -87,6 +92,8 @@ export async function runTurn(
 ): Promise<TurnOutcome> {
   const entries: TranscriptEntry[] = [...transcript, { kind: "user", text }];
   const ask = async (step: TurnStep, request: CompletionRequest) => {
+    // WebLLM refuses a request with no room to answer, and the model is lost with it.
+    if (request.maxTokens < 1) throw new ContextFull();
     onEvent({ type: "thinking", step });
     const onDelta = step === "reply" ? (delta: string) => onEvent({ type: "delta", text: delta }) : undefined;
     const completion = await env.complete(request, { step, signal, onDelta });
@@ -106,6 +113,7 @@ export async function runTurn(
     return { transcript: entries };
   } catch (error) {
     if (error instanceof Stopped || signal.aborted) return { transcript: entries, ended: { reason: "stopped" } };
+    if (error instanceof ContextFull) return { transcript: entries, ended: { reason: "failed", message: CONTEXT_FULL_MESSAGE } };
     return { transcript: entries, ended: { reason: "failed", message: error instanceof Error ? error.message : String(error) } };
   }
 }
