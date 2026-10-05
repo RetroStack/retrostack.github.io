@@ -237,6 +237,7 @@ export const binromSaveShared = defineAgentTool({
   description: "Save the shared binary to the library and open it in the editor, as Save to Library does.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromExportShared = defineAgentTool({
@@ -245,6 +246,7 @@ export const binromExportShared = defineAgentTool({
   description: "Return the shared binary's bytes, as Download does. Inline up to 64 KB; saved as a file with download.",
   inputSchema: s.object({ download: downloadArgument }),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;
