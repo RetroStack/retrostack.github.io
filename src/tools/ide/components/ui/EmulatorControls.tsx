@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { triggerDownload } from "@/core/lib/download";
+import { captureScreen } from "@/tools/ide/lib/screenshot";
 
 export default function EmulatorControls() {
   const [recording, setRecording] = useState(false);
@@ -36,12 +37,9 @@ export default function EmulatorControls() {
   }, [recording]);
 
   const handleScreenshot = useCallback(() => {
-    const canvas = document.querySelector("canvas[data-emulator-display]") as HTMLCanvasElement | null;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      triggerDownload(blob, `screenshot-${Date.now()}.png`);
-    }, "image/png");
+    void captureScreen().then((blob) => {
+      if (blob) triggerDownload(blob, `screenshot-${Date.now()}.png`);
+    });
   }, []);
 
   return (

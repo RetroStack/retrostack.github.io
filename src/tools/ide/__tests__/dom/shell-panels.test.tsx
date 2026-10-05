@@ -9,7 +9,7 @@
  * scaffolding and its own section.
  */
 import "./setup";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
@@ -382,22 +382,23 @@ describe("EmulatorControls", () => {
     expect(downloads).toHaveLength(0);
   });
 
-  it("downloads a PNG of the screen", () => {
+  it("downloads a PNG of the screen", async () => {
     const canvas = addDisplayCanvas();
     canvas.toBlob = (callback) => callback(new Blob(["png"], { type: "image/png" }));
     render(<EmulatorControls />);
 
     fireEvent.click(screen.getByTitle("Save screenshot"));
 
-    expect(downloads[0].name).toMatch(/^screenshot-\d+\.png$/);
+    await waitFor(() => expect(downloads[0]?.name).toMatch(/^screenshot-\d+\.png$/));
   });
 
-  it("downloads nothing when the canvas yields no blob", () => {
+  it("downloads nothing when the canvas yields no blob", async () => {
     const canvas = addDisplayCanvas();
     canvas.toBlob = (callback) => callback(null);
     render(<EmulatorControls />);
 
     fireEvent.click(screen.getByTitle("Save screenshot"));
+    await Promise.resolve();
 
     expect(downloads).toHaveLength(0);
   });

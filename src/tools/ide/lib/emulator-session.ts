@@ -30,6 +30,8 @@ export class EmulatorSession {
   private lastFrame: { time: number; cycles: number } | null = null;
   private clockSamples: number[] = [];
   private lastCpuUpdate = 0;
+  /** The registers of a frame the throttle held back, in case it is the last before a pause. */
+  private heldCpuState: Record<string, unknown> | null = null;
 
   /**
    * Start talking to a worker through `post`: send the debug preferences and
@@ -115,6 +117,9 @@ export class EmulatorSession {
             updates.pc = msg.cpuState.pc;
           }
           this.lastCpuUpdate = now;
+          this.heldCpuState = null;
+        } else {
+          this.heldCpuState = msg.cpuState;
         }
 
         // Only update displayBuffer when the emulator panel is visible
@@ -151,6 +156,12 @@ export class EmulatorSession {
       case "paused":
         this.lastFrame = null;
         this.clockSamples = [];
+        // The worker sends its last frame just before pausing, while this side still
+        // counts as running; a throttled one is where the machine stopped.
+        if (this.heldCpuState) {
+          emuStore.batchUpdate({ cpuState: this.heldCpuState });
+          this.heldCpuState = null;
+        }
         emuStore.setRunState("paused");
         // Worker already sends frame + debug info (disassembly, stack) on pause/step.
         // Also request memory for the memory panel.
@@ -334,11 +345,20 @@ export class EmulatorSession {
     this.post?.(cmd);
   };
 
-  /** Send a read and resolve with the worker's answer to it, which no panel sees. */
-  request = (cmd: WorkerRequest): Promise<WorkerEvent> => {
+  /**
+   * Send a request and resolve with the worker's answer to it. A read's answer
+   * goes to the asker alone; `apply` also routes it as an unrequested one, for
+   * a command whose reply the UI reports, such as a saved state.
+   */
+  request = (cmd: WorkerRequest, options: { apply?: boolean } = {}): Promise<WorkerEvent> => {
     const post = this.post;
     if (!post) return Promise.reject(new Error("The emulator is not running."));
-    return this.requests.ask(post, cmd);
+    const answer = this.requests.ask(post, cmd);
+    if (!options.apply) return answer;
+    return answer.then((event) => {
+      this.handle({ ...event, requestId: undefined } as WorkerEvent);
+      return event;
+    });
   };
 
   /** What the machine's display showed in the last frame, whether or not a panel shows it. */

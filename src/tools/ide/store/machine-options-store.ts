@@ -6,13 +6,18 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 
 /**
  * What the Config panel chooses for the loaded machine beyond its config: the
- * character set out of its bank and its optional peripherals. Held here, not
+ * character set out of its bank, its ROM images and its optional peripherals. Held here, not
  * in the panel, so the page and its agent tools see the same choice.
  */
 interface MachineOptionsState {
   /** Null until a set is chosen: the machine's own character ROM. */
   charRom: CharRomChoice | null;
   setCharRom: (choice: CharRomChoice | null) => void;
+  /** Each ROM component's chosen image: -1 for its own, else the alternative's index. */
+  romChoices: Record<string, number>;
+  setRomChoice: (componentId: string, choice: number) => void;
+  /** Forget the choices made for the machine being replaced. */
+  resetForMachine: () => void;
   /** Bumped when a machine's enabled peripherals change, so their checkboxes re-read them. */
   peripheralsVersion: number;
   /** Plug a peripheral into the running machine, or take it out, and remember it for the machine. */
@@ -22,6 +27,9 @@ interface MachineOptionsState {
 export const useMachineOptionsStore = create<MachineOptionsState>((set) => ({
   charRom: null,
   setCharRom: (charRom) => set({ charRom }),
+  romChoices: {},
+  setRomChoice: (componentId, choice) => set((s) => ({ romChoices: { ...s.romChoices, [componentId]: choice } })),
+  resetForMachine: () => set({ charRom: null, romChoices: {} }),
   peripheralsVersion: 0,
   setPeripheral: (machineId, peripheralId, enabled) => {
     if (!peripheralRegistry.has(peripheralId)) return false;

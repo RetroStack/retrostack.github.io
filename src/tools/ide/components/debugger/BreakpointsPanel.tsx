@@ -94,14 +94,7 @@ export default function BreakpointsPanel() {
             >
               {/* Enable/disable toggle */}
               <button
-                onClick={() => {
-                  // Toggle enabled state in-place
-                  useDebuggerStore.setState((state) => ({
-                    breakpoints: state.breakpoints.map((b) =>
-                      b.id === bp.id ? { ...b, enabled: !b.enabled } : b
-                    ),
-                  }));
-                }}
+                onClick={() => useDebuggerStore.getState().setBreakpointEnabled(bp.id, !bp.enabled)}
                 className="w-4 h-4 flex items-center justify-center shrink-0"
                 title={bp.enabled ? "Disable" : "Enable"}
               >
@@ -198,7 +191,7 @@ export default function BreakpointsPanel() {
 }
 
 function WatchpointSection() {
-  const { watchpoints, setWatchpoints } = useDebuggerStore();
+  const { watchpoints, addWatchpoint, removeWatchpoint } = useDebuggerStore();
   const [wpInput, setWpInput] = useState("");
   const [wpType, setWpType] = useState<"write" | "read" | "readwrite">("write");
 
@@ -206,13 +199,12 @@ function WatchpointSection() {
     const trimmed = wpInput.trim().replace(/^0x/i, "").replace(/^\$/, "");
     const address = parseInt(trimmed, 16);
     if (isNaN(address) || address < 0 || address > 0xffff) return;
-    const id = `wp${Date.now()}`;
-    setWatchpoints([...watchpoints, { id, address, size: 1, type: wpType, enabled: true }]);
+    addWatchpoint(address, wpType);
     setWpInput("");
   };
 
   const handleRemove = (id: string) => {
-    setWatchpoints(watchpoints.filter((wp) => wp.id !== id));
+    removeWatchpoint(id);
   };
 
   return (

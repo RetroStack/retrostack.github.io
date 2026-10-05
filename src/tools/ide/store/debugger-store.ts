@@ -78,6 +78,10 @@ interface DebuggerState {
   /** Re-resolve all breakpoint addresses from a sourceMap */
   resolveAddresses: (lineToAddress: Map<number, number>) => void;
   setWatchpoints: (wps: Watchpoint[]) => void;
+  /** Enable or disable a breakpoint, keeping it in the list. */
+  setBreakpointEnabled: (id: string, enabled: boolean) => void;
+  addWatchpoint: (address: number, type: Watchpoint["type"]) => void;
+  removeWatchpoint: (id: string) => void;
   setMemoryViewAddress: (addr: number) => void;
   setMemoryData: (data: Uint8Array) => void;
   setDisassembly: (lines: DisassemblyLine[]) => void;
@@ -254,6 +258,15 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       ),
     })),
   setWatchpoints: (watchpoints) => set({ watchpoints }),
+  setBreakpointEnabled: (id, enabled) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.map((b) => (b.id === id ? { ...b, enabled } : b)),
+    })),
+  addWatchpoint: (address, type) =>
+    set((state) => ({
+      watchpoints: [...state.watchpoints, { id: `wp${Date.now()}`, address, size: 1, type, enabled: true }],
+    })),
+  removeWatchpoint: (id) => set((state) => ({ watchpoints: state.watchpoints.filter((wp) => wp.id !== id) })),
   setMemoryViewAddress: (memoryViewAddress) => set({ memoryViewAddress }),
   setMemoryData: (memoryData) => set({ memoryData }),
   setDisassembly: (disassembly) => set({ disassembly }),

@@ -8,6 +8,11 @@ import { triggerDownload } from "@/core/lib/download";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
+/** The file name a project's ZIP is saved under. */
+export function projectArchiveName(project: { name: string }): string {
+  return `${project.name.replace(/[^\w.-]+/g, "_")}.zip`;
+}
+
 /** Download the active project as a ZIP; false (with a hint) when none is selected. */
 export function exportActiveProject(): boolean {
   const project = useProjectStore.getState().getActiveProject();
@@ -15,8 +20,7 @@ export function exportActiveProject(): boolean {
     useToastStore.getState().addToast("Select a project to export.", "info");
     return false;
   }
-  const filename = `${project.name.replace(/[^\w.-]+/g, "_")}.zip`;
-  triggerDownload(exportProjectAsZip(project), filename);
+  triggerDownload(exportProjectAsZip(project), projectArchiveName(project));
   return true;
 }
 

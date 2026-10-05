@@ -110,7 +110,7 @@ export function Page() {
     if (!hydrated) return;
     let cancelled = false;
     romLoadAttempted.current = false;
-    useMachineOptionsStore.getState().setCharRom(null);
+    useMachineOptionsStore.getState().resetForMachine();
     loadMachineConfig(machineId).then((config) => {
       // The config import is async, so a fast second switch can resolve out of order and
       // hand the worker the machine the user just navigated away from.

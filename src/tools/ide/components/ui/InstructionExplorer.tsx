@@ -4,21 +4,9 @@ import { useState, useMemo } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { getCpu, hasCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
-import type { InstructionDoc } from "@/tools/ide/lib/types/cpu-definition";
+import { findInstructions, getInstructionDocs } from "@/tools/ide/lib/instruction-docs";
 
 registerAllCpus();
-
-/**
- * Instruction documentation for a CPU, from its own definition.
- *
- * This used to require() a separate docs module and pick from a hand-written map of five
- * keys. That module never exported i8085Instructions, so the map's entry for it was
- * undefined and the 8085 tab came up empty; and the map had no m6510 key at all, so the
- * C64's did too. Both CPUs have always carried docs on their CpuDefinition.
- */
-function getInstructionDocs(cpuId: string): Record<string, InstructionDoc> {
-  return hasCpu(cpuId) ? getCpu(cpuId).instructionDocs : {};
-}
 
 export default function InstructionExplorer() {
   const cpu = useEditorStore((s) => s.cpu);
@@ -26,16 +14,7 @@ export default function InstructionExplorer() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const docs = useMemo(() => getInstructionDocs(cpu), [cpu]);
-  const allMnemonics = useMemo(() => Object.keys(docs).sort(), [docs]);
-
-  const filtered = useMemo(() => {
-    if (!search) return allMnemonics;
-    const q = search.toLowerCase();
-    return allMnemonics.filter((m) =>
-      m.toLowerCase().includes(q) ||
-      docs[m].description.toLowerCase().includes(q)
-    );
-  }, [allMnemonics, search, docs]);
+  const filtered = useMemo(() => findInstructions(docs, search), [search, docs]);
 
   const selectedDoc = selected ? docs[selected] : null;
 
@@ -122,7 +101,7 @@ export default function InstructionExplorer() {
 
       {/* CPU indicator */}
       <div className="px-2 py-0.5 border-t border-retro-grid/50 text-[9px] text-text-muted shrink-0">
-        {hasCpu(cpu) ? getCpu(cpu).name : cpu} — {allMnemonics.length} instructions
+        {hasCpu(cpu) ? getCpu(cpu).name : cpu} — {Object.keys(docs).length} instructions
       </div>
     </div>
   );

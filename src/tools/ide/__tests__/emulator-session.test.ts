@@ -7,6 +7,7 @@ import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 const altair = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/altair8800.json"), "utf8");
@@ -42,6 +43,22 @@ describe("EmulatorSession", () => {
     const emulator = useEmulatorStore.getState();
     expect(emulator.runState).toBe("paused");
     expect(emulator.cpuState).toMatchObject({ a: 0x42, pc: 2 });
+  });
+
+  it("shows where a run stopped, even when the frame before the pause was throttled", () => {
+    session.loadProgram(new Uint8Array([0x00, 0x00, 0x76]), 0); // NOP; NOP; HLT
+    session.send({ type: "setBreakpoints", breakpoints: [{ address: 2 }] });
+    session.step(); // a fresh register update, so the run's frames fall inside the throttle
+    session.handle({ type: "running" });
+    session.handle({ type: "frame", cpuState: { pc: 2, a: 7 }, displayBuffer: new ArrayBuffer(0), totalCycles: 8 });
+    session.handle({ type: "paused", reason: "breakpoint", address: 2 });
+    expect(useEmulatorStore.getState()).toMatchObject({ runState: "paused", pc: 2, cpuState: { pc: 2, a: 7 } });
+  });
+
+  it("also reports an applied request's answer as the UI does", async () => {
+    const answer = await session.request({ type: "saveState", slotName: "one" }, { apply: true });
+    expect(answer).toMatchObject({ type: "stateSaved", slotName: "one" });
+    expect(useEditorStore.getState().basicLog).toContain("State saved: one");
   });
 
   it("fails reads still waiting when it disconnects", async () => {

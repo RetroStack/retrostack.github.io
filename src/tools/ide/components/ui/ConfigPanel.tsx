@@ -11,7 +11,8 @@ import { hexWord } from "@/tools/ide/lib/hex";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
-import { base64ToUint8Array, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
+import type { CharRomBank } from "@/tools/ide/lib/char-rom-bank";
+import { romForChoice } from "@/tools/ide/lib/rom-choice";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 
 
@@ -183,7 +184,7 @@ function ComponentSection({
 }) {
   const [expanded, setExpanded] = useState(false);
   // "-1" is the component's own ROM; the rest index into its alternatives.
-  const [romChoice, setRomChoice] = useState("-1");
+  const romChoice = String(useMachineOptionsStore((s) => s.romChoices[component.id] ?? -1));
   const config = component.config as Record<string, string>;
   const start = config.start ?? "";
   const size = config.size ?? "";
@@ -196,16 +197,10 @@ function ComponentSection({
 
   const handleRomSelect = useCallback(
     (value: string) => {
-      setRomChoice(value);
       const idx = parseInt(value, 10);
-      if (idx === -1 && romSource?.base64) {
-        onRomChange(component.id, base64ToUint8Array(romSource.base64));
-      } else if (romSource?.alternatives && idx >= 0) {
-        const alt = romSource.alternatives[idx];
-        if (alt.base64) {
-          onRomChange(alt.componentId, base64ToUint8Array(alt.base64));
-        }
-      }
+      useMachineOptionsStore.getState().setRomChoice(component.id, idx);
+      const rom = romSource ? romForChoice(romSource, component.id, idx) : null;
+      if (rom) onRomChange(rom.componentId, rom.data);
     },
     [component.id, romSource, onRomChange],
   );

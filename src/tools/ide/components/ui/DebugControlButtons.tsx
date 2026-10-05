@@ -11,7 +11,7 @@ import { StepIntoIcon } from "./icons/StepIntoIcon";
 import { StepOverIcon } from "./icons/StepOverIcon";
 import { StepOutIcon } from "./icons/StepOutIcon";
 import { TrackPCIcon } from "./icons/TrackPCIcon";
-import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
+import { basicStepCommand } from "@/tools/ide/lib/basic-step";
 
 export default function DebugControlButtons() {
   const { onRun, onPause, onStep, onStepOver, onStepOut, send } = useActionsStore();
@@ -28,17 +28,9 @@ export default function DebugControlButtons() {
   /** Context-aware step: BASIC line step when BASIC debug panel is active */
   const handleStep = useCallback(() => {
     if (isBasicDebugActive && send) {
-      const dialect = basicDialect ? getDialect(basicDialect) : undefined;
-      const basicSourceMap = useDebuggerStore.getState().basicSourceMap;
-      if (dialect && basicSourceMap) {
-        send({
-          type: "stepBasicLine",
-          linePointerAddress: dialect.currentLinePointerAddress,
-          sourceMap: basicSourceMap.map((e) => ({
-            lineNumber: e.basicLineNumber,
-            address: e.memoryAddress,
-          })),
-        });
+      const command = basicStepCommand(basicDialect, useDebuggerStore.getState().basicSourceMap);
+      if (command) {
+        send(command);
         return;
       }
     }
