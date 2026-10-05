@@ -192,6 +192,7 @@ export const logicConfigureDevice = defineAgentTool({
     { required: ["device"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicAddDecoration = defineAgentTool({
@@ -270,6 +271,7 @@ export const logicOpenFile = defineAgentTool({
   inputSchema: s.object({ file: fileArgument("A schematic as Save writes it (.json)") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => ({ title: "Open a schematic?", message: "It replaces everything on the sheet. Save it first to keep it.", confirmLabel: "Open" }),
+  untrustedOutput: true,
 });
 
 export const logicSaveFile = defineAgentTool({
