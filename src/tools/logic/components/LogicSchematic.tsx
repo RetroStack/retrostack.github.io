@@ -21,7 +21,8 @@ import { TopToolbar } from "@/tools/logic/components/TopToolbar";
 import { NoticeBanner } from "@/tools/logic/components/shared/NoticeBanner";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
-import { SchematicCanvas } from "@/tools/logic/components/SchematicCanvas";
+import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
+import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
 import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
 import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
@@ -50,6 +51,8 @@ export interface LogicSchematicProps {
   onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
   /** Callback when schematic data changes */
   onSchematicChange?: (data: SchematicData) => void;
+  /** Serve the editor's tools to agents (default: false) */
+  agentTools?: boolean;
 }
 
 /**
@@ -68,6 +71,7 @@ export function LogicSchematic({
   onWireSelect,
   onDeviceMove,
   onSchematicChange,
+  agentTools = false,
 }: LogicSchematicProps) {
   return (
     <SchematicProvider
@@ -81,6 +85,7 @@ export function LogicSchematic({
         onWireSelect={onWireSelect}
         onDeviceMove={onDeviceMove}
         onSchematicChange={onSchematicChange}
+        agentTools={agentTools}
       />
     </SchematicProvider>
   );
@@ -96,6 +101,7 @@ function LogicSchematicContent({
   onWireSelect,
   onDeviceMove,
   onSchematicChange,
+  agentTools,
 }: {
   showPropertyPanel: boolean;
   showZoomControls: boolean;
@@ -103,6 +109,7 @@ function LogicSchematicContent({
   onWireSelect?: (wireId: WireId | null) => void;
   onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
   onSchematicChange?: (data: SchematicData) => void;
+  agentTools: boolean;
 }) {
   const { mode } = useSchematicMode();
   const { selection } = useSchematicSelection();
@@ -120,6 +127,7 @@ function LogicSchematicContent({
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<SchematicViewport | null>(null);
 
   // The canvas SVG is looked up under this editor's root, never page-wide.
   const getCanvasSvg = useCallback(
@@ -396,7 +404,7 @@ function LogicSchematicContent({
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           {/* Canvas with zoom controls */}
           <div style={{ flex: 1, position: "relative", minWidth: 0 }}>
-            <SchematicCanvas showZoomControls={showZoomControls} />
+            <SchematicCanvas showZoomControls={showZoomControls} viewportRef={viewportRef} />
           </div>
 
           {/* Bottom Panel with Digital Analyzer & Truth Table (debug mode only) */}
@@ -417,6 +425,8 @@ function LogicSchematicContent({
       {/* Warnings Panel (bottom, full width) */}
       <WarningsPanel />
 
+      {agentTools && <LogicAgentTools viewportRef={viewportRef} />}
+
       {/* Device Catalog Modal */}
       <DeviceCatalogModal
         isOpen={isCatalogOpen}
@@ -433,4 +443,10 @@ function LogicSchematicContent({
       />
     </div>
   );
+}
+
+/** The editor's agent tools, registered while the editor is mounted. */
+function LogicAgentTools(options: LogicEditAgentToolsOptions) {
+  useLogicEditAgentTools(options);
+  return null;
 }

@@ -33,7 +33,7 @@ export function Page() {
        */
       className="!h-[calc(100dvh-var(--header-height))]"
     >
-      <LogicSchematicLoader schematicJson={EMPTY_SCHEMATIC_JSON} width="100%" height="100%" initialMode="edit" />
+      <LogicSchematicLoader schematicJson={EMPTY_SCHEMATIC_JSON} width="100%" height="100%" initialMode="edit" agentTools />
     </ToolLayout>
   );
 }

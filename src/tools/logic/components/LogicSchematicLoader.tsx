@@ -23,6 +23,8 @@ export interface LogicSchematicLoaderProps {
   height?: number | "100%";
   /** Initial mode (default: "edit") */
   initialMode?: ComponentMode;
+  /** Serve the editor's tools to agents (the Logic Simulator page; default: false) */
+  agentTools?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function LogicSchematicLoader({
   width = 800,
   height = 600,
   initialMode,
+  agentTools,
 }: LogicSchematicLoaderProps) {
   // Parse the JSON
   const parseResult = useMemo(() => parseSchematicJson(schematicJson), [schematicJson]);
@@ -85,6 +88,7 @@ export function LogicSchematicLoader({
         schematicData={parseResult.data}
         tickInterval={tickInterval}
         initialMode={initialMode}
+        agentTools={agentTools}
       />
     </div>
   );
