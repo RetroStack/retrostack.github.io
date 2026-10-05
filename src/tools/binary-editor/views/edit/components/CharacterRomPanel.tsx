@@ -12,6 +12,7 @@ import { useState, useCallback } from "react";
 import { Button } from "@/core/components/Button";
 import {
   detectCharacterRomRegions,
+  PANEL_DETECTION_OPTIONS,
   getConfidenceLevel,
   formatRegionSize,
   type CharacterRomRegion,
@@ -77,11 +78,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
     // Use setTimeout to allow UI to update
     setTimeout(() => {
       try {
-        const detected = detectCharacterRomRegions(data, {
-          minConfidence: 0.3,
-          maxRegions: 5,
-          analyzePatterns: true,
-        });
+        const detected = detectCharacterRomRegions(data, PANEL_DETECTION_OPTIONS);
         setRegions(detected);
         if (detected.length === 0) {
           setError("No character ROM regions detected");

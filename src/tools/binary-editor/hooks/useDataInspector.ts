@@ -177,71 +177,110 @@ function readBinary(data: Uint8Array, offset: number, maxBytes: number = 4): str
   return parts.join(" ");
 }
 
+/** What the inspector reads at an offset: every integer width both ways round, the floats, and the text and bits there. */
+export function inspectBytes(data: Uint8Array, offset: number): DataInspectorValues {
+  if (data.length === 0 || offset < 0 || offset >= data.length) {
+    return {
+      int8: null,
+      int16LE: null,
+      int16BE: null,
+      int32LE: null,
+      int32BE: null,
+      int64LE: null,
+      int64BE: null,
+      uint8: null,
+      uint16LE: null,
+      uint16BE: null,
+      uint32LE: null,
+      uint32BE: null,
+      uint64LE: null,
+      uint64BE: null,
+      float32LE: null,
+      float32BE: null,
+      float64LE: null,
+      float64BE: null,
+      ascii: "",
+      utf8: "",
+      binary: "",
+    };
+  }
+
+  return {
+    // Signed integers
+    int8: readInt8(data, offset),
+    int16LE: readInt16(data, offset, true),
+    int16BE: readInt16(data, offset, false),
+    int32LE: readInt32(data, offset, true),
+    int32BE: readInt32(data, offset, false),
+    int64LE: readInt64(data, offset, true),
+    int64BE: readInt64(data, offset, false),
+
+    // Unsigned integers
+    uint8: readUint8(data, offset),
+    uint16LE: readUint16(data, offset, true),
+    uint16BE: readUint16(data, offset, false),
+    uint32LE: readUint32(data, offset, true),
+    uint32BE: readUint32(data, offset, false),
+    uint64LE: readUint64(data, offset, true),
+    uint64BE: readUint64(data, offset, false),
+
+    // Floating point
+    float32LE: readFloat32(data, offset, true),
+    float32BE: readFloat32(data, offset, false),
+    float64LE: readFloat64(data, offset, true),
+    float64BE: readFloat64(data, offset, false),
+
+    // Text
+    ascii: readAscii(data, offset),
+    utf8: readUtf8(data, offset),
+
+    // Binary
+    binary: readBinary(data, offset),
+  };
+}
+
+/** A value as the inspector shows it: "-" where the bytes run out, floats to six significant digits. */
+export function formatInspectorValue(values: DataInspectorValues, key: keyof DataInspectorValues): string {
+  const value = values[key];
+
+  if (value === null) return "-";
+
+  // BigInt values
+  if (typeof value === "bigint") {
+    return value.toString();
+  }
+
+  // Float values - format with precision
+  if (key.startsWith("float")) {
+    const numValue = value as number;
+    if (!isFinite(numValue)) {
+      if (isNaN(numValue)) return "NaN";
+      return numValue > 0 ? "+Infinity" : "-Infinity";
+    }
+    // Show up to 6 significant digits, trimming trailing zeros only after
+    // a decimal point - an unanchored trim ate the significant zeros of
+    // integral floats (100000 rendered as "1").
+    return numValue
+      .toPrecision(6)
+      .replace(/(\.\d*?)0+$/, "$1")
+      .replace(/\.$/, "");
+  }
+
+  // Number values
+  if (typeof value === "number") {
+    return value.toString();
+  }
+
+  // String values (ascii, utf8, binary)
+  return value;
+}
+
 /**
  * Hook for inspecting bytes as various data types
  */
 export function useDataInspector({ data, offset }: UseDataInspectorOptions): UseDataInspectorResult {
   // Calculate all interpreted values
-  const values = useMemo((): DataInspectorValues => {
-    if (data.length === 0 || offset < 0 || offset >= data.length) {
-      return {
-        int8: null,
-        int16LE: null,
-        int16BE: null,
-        int32LE: null,
-        int32BE: null,
-        int64LE: null,
-        int64BE: null,
-        uint8: null,
-        uint16LE: null,
-        uint16BE: null,
-        uint32LE: null,
-        uint32BE: null,
-        uint64LE: null,
-        uint64BE: null,
-        float32LE: null,
-        float32BE: null,
-        float64LE: null,
-        float64BE: null,
-        ascii: "",
-        utf8: "",
-        binary: "",
-      };
-    }
-
-    return {
-      // Signed integers
-      int8: readInt8(data, offset),
-      int16LE: readInt16(data, offset, true),
-      int16BE: readInt16(data, offset, false),
-      int32LE: readInt32(data, offset, true),
-      int32BE: readInt32(data, offset, false),
-      int64LE: readInt64(data, offset, true),
-      int64BE: readInt64(data, offset, false),
-
-      // Unsigned integers
-      uint8: readUint8(data, offset),
-      uint16LE: readUint16(data, offset, true),
-      uint16BE: readUint16(data, offset, false),
-      uint32LE: readUint32(data, offset, true),
-      uint32BE: readUint32(data, offset, false),
-      uint64LE: readUint64(data, offset, true),
-      uint64BE: readUint64(data, offset, false),
-
-      // Floating point
-      float32LE: readFloat32(data, offset, true),
-      float32BE: readFloat32(data, offset, false),
-      float64LE: readFloat64(data, offset, true),
-      float64BE: readFloat64(data, offset, false),
-
-      // Text
-      ascii: readAscii(data, offset),
-      utf8: readUtf8(data, offset),
-
-      // Binary
-      binary: readBinary(data, offset),
-    };
-  }, [data, offset]);
+  const values = useMemo(() => inspectBytes(data, offset), [data, offset]);
 
   // Calculate available bytes from offset
   const availableBytes = useMemo(() => {
@@ -250,42 +289,7 @@ export function useDataInspector({ data, offset }: UseDataInspectorOptions): Use
   }, [data.length, offset]);
 
   // Format a value for display
-  const formatValue = useMemo(() => {
-    return (key: keyof DataInspectorValues): string => {
-      const value = values[key];
-
-      if (value === null) return "-";
-
-      // BigInt values
-      if (typeof value === "bigint") {
-        return value.toString();
-      }
-
-      // Float values - format with precision
-      if (key.startsWith("float")) {
-        const numValue = value as number;
-        if (!isFinite(numValue)) {
-          if (isNaN(numValue)) return "NaN";
-          return numValue > 0 ? "+Infinity" : "-Infinity";
-        }
-        // Show up to 6 significant digits, trimming trailing zeros only after
-        // a decimal point - an unanchored trim ate the significant zeros of
-        // integral floats (100000 rendered as "1").
-        return numValue
-          .toPrecision(6)
-          .replace(/(\.\d*?)0+$/, "$1")
-          .replace(/\.$/, "");
-      }
-
-      // Number values
-      if (typeof value === "number") {
-        return value.toString();
-      }
-
-      // String values (ascii, utf8, binary)
-      return value;
-    };
-  }, [values]);
+  const formatValue = useMemo(() => (key: keyof DataInspectorValues) => formatInspectorValue(values, key), [values]);
 
   return {
     values,

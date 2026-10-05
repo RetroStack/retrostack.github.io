@@ -134,8 +134,12 @@ export interface UseBinaryEditorResult {
   copyAsAscii: () => Promise<void>;
   /** Cut selection (copy + delete) */
   cut: () => Promise<void>;
+  /** Remove the selected bytes, as Cut does after copying them; returns what was removed. */
+  cutSelection: (label?: string) => Uint8Array;
   /** Paste from clipboard (overwrite at cursor) */
   paste: () => Promise<void>;
+  /** Paste these bytes, as Paste does with the clipboard's: over the selection, or at the cursor. */
+  pasteData: (bytes: Uint8Array) => void;
   /** Paste from clipboard (insert at cursor) */
   pasteInsert: () => Promise<void>;
 
@@ -436,41 +440,57 @@ export function useBinaryEditor({
     }
   }, [getSelectedBytes]);
 
+  const cutSelection = useCallback(
+    (label = "Cut") => {
+      const bytes = getSelectedBytes();
+      if (!selection || bytes.length === 0) return new Uint8Array(0);
+      const start = Math.min(selection.start, selection.end);
+      const length = Math.abs(selection.end - selection.start) + 1;
+      deleteByte(start, length, label);
+      clearSelection();
+      return bytes;
+    },
+    [selection, getSelectedBytes, deleteByte, clearSelection],
+  );
+
   const cut = useCallback(async () => {
     if (!selection) return;
 
     const bytes = getSelectedBytes();
     if (bytes.length > 0) {
       await copyAsHex(bytes);
-
-      const start = Math.min(selection.start, selection.end);
-      const length = Math.abs(selection.end - selection.start) + 1;
-      deleteByte(start, length, "Cut");
-      clearSelection();
+      cutSelection();
     }
-  }, [selection, getSelectedBytes, deleteByte, clearSelection]);
+  }, [selection, getSelectedBytes, cutSelection]);
+
+  const pasteData = useCallback(
+    (bytes: Uint8Array) => {
+      if (bytes.length === 0) return;
+
+      if (selection) {
+        // Replace selection
+        const start = Math.min(selection.start, selection.end);
+        const length = Math.abs(selection.end - selection.start) + 1;
+
+        startBatch();
+        deleteByte(start, length);
+        insert(start, bytes);
+        endBatch("Paste (replace)");
+
+        selectRange(start, start + bytes.length - 1);
+      } else {
+        // Overwrite at cursor
+        overwrite(cursorOffset, bytes, "Paste");
+        selectRange(cursorOffset, cursorOffset + bytes.length - 1);
+      }
+    },
+    [selection, cursorOffset, startBatch, deleteByte, insert, endBatch, overwrite, selectRange],
+  );
 
   const paste = useCallback(async () => {
     const bytes = await pasteBytes();
-    if (!bytes || bytes.length === 0) return;
-
-    if (selection) {
-      // Replace selection
-      const start = Math.min(selection.start, selection.end);
-      const length = Math.abs(selection.end - selection.start) + 1;
-
-      startBatch();
-      deleteByte(start, length);
-      insert(start, bytes);
-      endBatch("Paste (replace)");
-
-      selectRange(start, start + bytes.length - 1);
-    } else {
-      // Overwrite at cursor
-      overwrite(cursorOffset, bytes, "Paste");
-      selectRange(cursorOffset, cursorOffset + bytes.length - 1);
-    }
-  }, [selection, cursorOffset, startBatch, deleteByte, insert, endBatch, overwrite, selectRange]);
+    if (bytes) pasteData(bytes);
+  }, [pasteData]);
 
   const pasteInsert = useCallback(async () => {
     const bytes = await pasteBytes();
@@ -576,7 +596,9 @@ export function useBinaryEditor({
     copy,
     copyAsAscii: copyAscii,
     cut,
+    cutSelection,
     paste,
+    pasteData,
     pasteInsert,
 
     // Save/Export

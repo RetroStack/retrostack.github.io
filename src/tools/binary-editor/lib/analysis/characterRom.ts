@@ -307,6 +307,9 @@ function scoreRegion(
  * @param options - Detection options
  * @returns Array of detected regions sorted by confidence
  */
+/** What the editor's Character ROM Detection panel looks for: up to five regions, at 30% confidence or more. */
+export const PANEL_DETECTION_OPTIONS: DetectionOptions = { minConfidence: 0.3, maxRegions: 5, analyzePatterns: true };
+
 export function detectCharacterRomRegions(data: Uint8Array, options: DetectionOptions = {}): CharacterRomRegion[] {
   const { minConfidence = 0.3, maxRegions = 10, configs = COMMON_CONFIGS, analyzePatterns = true } = options;
 

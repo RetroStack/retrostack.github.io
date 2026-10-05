@@ -46,7 +46,7 @@ export type ShortcutHandlers = Partial<Record<string, () => void>>;
 /**
  * Default keyboard shortcuts
  */
-export const DEFAULT_SHORTCUTS: KeyboardShortcut[] = [
+const SHORTCUTS = [
   // File operations
   { id: "open", label: "Open", key: "KeyO", ctrl: true, category: "file", description: "Open a file" },
   { id: "save", label: "Save", key: "KeyS", ctrl: true, category: "file", description: "Save document" },
@@ -190,7 +190,12 @@ export const DEFAULT_SHORTCUTS: KeyboardShortcut[] = [
     category: "view",
     description: "Show keyboard shortcuts",
   },
-];
+] as const satisfies readonly KeyboardShortcut[];
+
+export const DEFAULT_SHORTCUTS: KeyboardShortcut[] = [...SHORTCUTS];
+
+/** Every shortcut the editor lists, by id. */
+export type BinaryShortcutId = (typeof SHORTCUTS)[number]["id"];
 
 /**
  * Options for useKeyboardShortcuts hook

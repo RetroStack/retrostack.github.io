@@ -45,6 +45,7 @@ import { TipsOverlay } from "@/tools/binary-editor/components/help/TipsOverlay";
 import { GoToOffsetModal } from "@/tools/binary-editor/components/modals/GoToOffsetModal";
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
+import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
 /**
@@ -124,18 +125,7 @@ export function Page() {
   } | null>(null);
 
   // Modal management - all modals in one place
-  type EditorModal =
-    | "snapshots"
-    | "share"
-    | "clearHistory"
-    | "metadata"
-    | "keyboardShortcuts"
-    | "deleteConfirm"
-    | "resetConfirm"
-    | "saveAs"
-    | "search"
-    | "goToOffset";
-  const modals = useModalManager<EditorModal>();
+  const modals = useModalManager<BinaryEditorModal>();
 
   // Save state
   const [isSaving, setIsSaving] = useState(false);

@@ -170,3 +170,53 @@ describe("useBinaryEditor storage injection", () => {
     expect(settingsStorage.setDisplaySettings).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useBinaryEditor paste and cut with given bytes", () => {
+  function loaded() {
+    const hook = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    act(() => {
+      hook.result.current.loadDocument(sampleDocument());
+    });
+    return hook;
+  }
+
+  it("pastes over the bytes at the cursor, and selects what it pasted", () => {
+    const { result } = loaded();
+    act(() => result.current.setCursorOffset(1));
+    act(() => result.current.pasteData(new Uint8Array([9, 9])));
+    expect([...result.current.data]).toEqual([1, 9, 9, 4]);
+    expect(result.current.selection).toMatchObject({ start: 1, end: 2 });
+    expect(result.current.history.at(-1)?.label).toBe("Paste");
+  });
+
+  it("replaces the selection, however long, as one undoable step", () => {
+    const { result } = loaded();
+    act(() => result.current.selectRange(1, 2));
+    act(() => result.current.pasteData(new Uint8Array([7, 7, 7])));
+    expect([...result.current.data]).toEqual([1, 7, 7, 7, 4]);
+    act(() => result.current.undo());
+    expect([...result.current.data]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("cuts the selection, returning the bytes removed", () => {
+    const { result } = loaded();
+    act(() => result.current.selectRange(0, 1));
+    let removed!: Uint8Array;
+    act(() => {
+      removed = result.current.cutSelection();
+    });
+    expect([...removed]).toEqual([1, 2]);
+    expect([...result.current.data]).toEqual([3, 4]);
+    expect(result.current.selection).toBeNull();
+  });
+
+  it("cuts nothing without a selection", () => {
+    const { result } = loaded();
+    let removed!: Uint8Array;
+    act(() => {
+      removed = result.current.cutSelection();
+    });
+    expect(removed).toHaveLength(0);
+    expect(result.current.data).toHaveLength(4);
+  });
+});
