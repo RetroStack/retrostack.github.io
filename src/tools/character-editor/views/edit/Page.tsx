@@ -85,6 +85,15 @@ import { base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/
 import { useToast } from "@/core/components/toast/useToast";
 import { DrawingToolbar } from "@/tools/character-editor/views/edit/components/DrawingToolbar";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
+import { useCharacterAgentTools } from "@/tools/character-editor/views/edit/useCharacterAgentTools";
+import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
+
+/** What leaving with unsaved changes asks, from the back button or an agent. */
+const LEAVE_WARNING = {
+  title: "Unsaved Changes",
+  message: "You have unsaved changes. Are you sure you want to leave? Your changes will be lost.",
+  confirmLabel: "Leave",
+};
 
 /**
  * Edit view for the Character ROM Editor
@@ -95,7 +104,8 @@ export function Page() {
   const id = searchParams.get("id");
   const isSmallScreen = useIsSmallScreen();
 
-  const { getById, save, deleteSet, loading: libraryLoading } = useCharacterLibrary();
+  const library = useCharacterLibrary();
+  const { getById, save, deleteSet, loading: libraryLoading } = library;
   const toast = useToast();
 
   // Loading and error states
@@ -938,6 +948,53 @@ export function Page() {
     },
   });
 
+  const agentState: EditAgentState = {
+    characterSet,
+    editor,
+    library,
+    view: {
+      zoom,
+      setZoom,
+      zoomToFit: handleZoomToFit,
+      colors,
+      setColors,
+      overlay: overlayCharacterSet,
+      setOverlay: setOverlayCharacterSet,
+      overlayMode,
+      setOverlayMode,
+    },
+    navigate: {
+      next: navigateNext,
+      previous: navigatePrev,
+      "page-up": navigatePageUp,
+      "page-down": navigatePageDown,
+      first: navigateFirst,
+      last: navigateLast,
+    },
+    snapshots,
+    notes,
+    recovery: { pending: autoSave.hasRecoveryData, discard: autoSave.discard },
+    actions: {
+      save: handleSave,
+      saveAs: saveSetAs,
+      updateMetadata: handleMetadataUpdate,
+      duplicate: duplicateOpenSet,
+      remove: deleteOpenSet,
+      reset: confirmReset,
+      clearHistory: confirmClearHistory,
+      recover: handleRecover,
+      deleteCharacters: confirmDeleteCharacters,
+      addPastedCharacters,
+      createSnapshot: handleSnapshotSave,
+      applySnapshot: handleSnapshotRestore,
+      renameSnapshot: handleSnapshotRename,
+      deleteSnapshot: handleSnapshotDelete,
+    },
+    leaveWarning: LEAVE_WARNING,
+    push: router.push,
+  };
+  useCharacterAgentTools(agentState);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-retro-dark">
@@ -1029,6 +1086,8 @@ export function Page() {
       readOnlyTooltip="Built-in character sets are read-only. Use 'Save As' to create an editable copy."
       backPath="/tools/character-rom-editor"
       showUnsavedWarning={true}
+      unsavedWarningTitle={LEAVE_WARNING.title}
+      unsavedWarningMessage={LEAVE_WARNING.message}
       onUnsavedConfirm={() => autoSave.clearAutoSave()}
       headerInfoSlot={
         <CharacterInfoSlot
