@@ -1,0 +1,406 @@
+/**
+ * One emulator session on the main thread: what the IDE does with the
+ * worker's events, the commands it sends, and the reads it asks.
+ *
+ * The worker hook wraps it around a real Worker. Tests run it against the
+ * worker module in the same thread, so they exercise the same routing.
+ *
+ * @module tools/ide/lib/emulator-session
+ */
+
+import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { useTerminalStore } from "@/tools/ide/store/terminal-store";
+import { routePeripheralOutput } from "@/tools/ide/lib/peripheral-output";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { replayPeripherals } from "@/tools/ide/lib/peripherals";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+
+export class EmulatorSession {
+  private post: ((cmd: WorkerCommand) => void) | null = null;
+  /** Reads awaiting their answer. */
+  private readonly requests = new WorkerRequests();
+  /** The last frame's display, kept even while no panel shows it, for reading the screen. */
+  private lastScreen: Uint8Array | null = null;
+  private lastFrame: { time: number; cycles: number } | null = null;
+  private clockSamples: number[] = [];
+  private lastCpuUpdate = 0;
+
+  /**
+   * Start talking to a worker through `post`: send the debug preferences and
+   * follow the stores that drive it. Returns the disconnect, which also fails
+   * every read still waiting.
+   */
+  connect(post: (cmd: WorkerCommand) => void): () => void {
+    this.post = post;
+
+    // Wire trackPC → worker liveDebugInfo. Send initial trackPC state
+    post({ type: "setLiveDebugInfo", enabled: useDebuggerStore.getState().trackPC });
+    let prevTrackPC = useDebuggerStore.getState().trackPC;
+    const unsubTrackPC = useDebuggerStore.subscribe((state) => {
+      if (state.trackPC !== prevTrackPC) {
+        prevTrackPC = state.trackPC;
+        post({ type: "setLiveDebugInfo", enabled: state.trackPC });
+      }
+    });
+
+    // Wire executionLogEnabled → worker
+    let prevExecLogEnabled = useDebuggerStore.getState().executionLogEnabled;
+    const unsubExecLog = useDebuggerStore.subscribe((state) => {
+      if (state.executionLogEnabled !== prevExecLogEnabled) {
+        prevExecLogEnabled = state.executionLogEnabled;
+        post({ type: "setExecutionLog", enabled: state.executionLogEnabled });
+      }
+    });
+
+    // Poll debug info every second while paused (memory may change via DMA, etc.)
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let prevRunState: string | undefined;
+    const unsub = useEmulatorStore.subscribe((state) => {
+      if (state.runState === prevRunState) return;
+      prevRunState = state.runState;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      if (state.runState === "paused") {
+        pollTimer = setInterval(() => {
+          post({ type: "refreshDebugInfo" });
+          const dbg = useDebuggerStore.getState();
+          post({
+            type: "readMemory",
+            address: dbg.memoryViewAddress,
+            length: dbg.memoryViewSize,
+            space: dbg.activeAddressSpace,
+          });
+        }, 1000);
+      }
+    });
+
+    // Wire terminal store's sendInput to our sendSerialInput
+    useTerminalStore.getState().setSendInput((byte: number) => this.sendSerialInput(byte));
+
+    return () => {
+      if (pollTimer) clearInterval(pollTimer);
+      unsub();
+      unsubTrackPC();
+      unsubExecLog();
+      useTerminalStore.getState().setSendInput(null);
+      this.requests.rejectAll("The emulator stopped before it answered.");
+      this.post = null;
+    };
+  }
+
+  /** What the worker said, applied to the stores; an answer to a read goes to its asker alone. */
+  handle(msg: WorkerEvent): void {
+    // An answer to a request goes to the asker alone: the panels keep what they show.
+    if (this.requests.answer(msg)) return;
+    const emuStore = useEmulatorStore.getState();
+    const dbgStore = useDebuggerStore.getState();
+    switch (msg.type) {
+      case "ready":
+        break;
+      case "frame": {
+        // Batch store updates: combine cpuState, totalCycles, displayBuffer into one set()
+        const updates: Record<string, unknown> = { totalCycles: msg.totalCycles };
+
+        // Throttle cpuState updates to ~200ms while running
+        const now = performance.now();
+        const isRunning = emuStore.runState === "running";
+        if (!isRunning || now - this.lastCpuUpdate > 200) {
+          updates.cpuState = msg.cpuState;
+          if (typeof msg.cpuState.pc === "number") {
+            updates.pc = msg.cpuState.pc;
+          }
+          this.lastCpuUpdate = now;
+        }
+
+        // Only update displayBuffer when the emulator panel is visible
+        // Fallback: if getVisiblePanelIds() returns empty (corrupted layout), always update
+        if (msg.displayBuffer.byteLength > 0) {
+          this.lastScreen = new Uint8Array(msg.displayBuffer);
+          const visible = useLayoutStore.getState().getVisiblePanelIds();
+          if (visible.length === 0 || visible.includes("emulator-display")) {
+            updates.displayBuffer = this.lastScreen;
+          }
+        }
+
+        emuStore.batchUpdate(updates);
+
+        // Compute effective clock speed from cycle delta / time delta, smoothed
+        const last = this.lastFrame;
+        if (last) {
+          const dtMs = now - last.time;
+          const dCycles = msg.totalCycles - last.cycles;
+          if (dtMs > 250) {
+            const hz = Math.round((dCycles / dtMs) * 1000);
+            const samples = this.clockSamples;
+            samples.push(hz);
+            if (samples.length > 8) samples.shift();
+            const avg = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+            emuStore.setEffectiveClockHz(avg);
+            this.lastFrame = { time: now, cycles: msg.totalCycles };
+          }
+        } else {
+          this.lastFrame = { time: now, cycles: msg.totalCycles };
+        }
+        break;
+      }
+      case "paused":
+        this.lastFrame = null;
+        this.clockSamples = [];
+        emuStore.setRunState("paused");
+        // Worker already sends frame + debug info (disassembly, stack) on pause/step.
+        // Also request memory for the memory panel.
+        this.post?.({
+          type: "readMemory",
+          address: dbgStore.memoryViewAddress,
+          length: dbgStore.memoryViewSize,
+          space: dbgStore.activeAddressSpace,
+        });
+        // Request watch expression updates
+        {
+          const watches = dbgStore.watchExpressions;
+          if (watches.length > 0) {
+            this.post?.({
+              type: "evalWatchExpressions",
+              expressions: watches.map((w) => ({ id: w.id, expr: w.expr })),
+            });
+          }
+        }
+        break;
+      case "running":
+        emuStore.setRunState("running");
+        break;
+      case "stopped":
+        this.lastFrame = null;
+        this.clockSamples = [];
+        emuStore.setEffectiveClockHz(0);
+        emuStore.setRunState("stopped");
+        break;
+      case "error":
+        console.error("[Worker Error]", msg.message);
+        useToastStore.getState().addToast(msg.message, "error");
+        // A fatal error means the emulation loop is gone; keep the UI's run state honest.
+        if (msg.fatal) emuStore.setRunState("stopped");
+        break;
+      case "machineLoaded": {
+        this.lastScreen = null;
+        emuStore.setLoadedMachineId(msg.machineId);
+        emuStore.setMissingRoms(msg.missingRoms);
+        emuStore.setRunState("stopped");
+        // Everything on screen was read out of the machine that has just been
+        // replaced, and none of it is true any more. Without this, switching
+        // Apple I to Altair 8800 left CPU State showing the 6502's registers
+        // relabelled as 8080 ones, and the Disassembly panel showing WozMon
+        // decoded with the 6502 table under an 8080 machine.
+        emuStore.clearMachineState();
+        dbgStore.clearMachineState();
+        this.lastFrame = null;
+        this.clockSamples = [];
+        // Re-add the peripherals the user enabled for this machine. The worker rebuilds
+        // its component list from the machine config, which knows nothing about them, so
+        // without this a machine switch — or a reload — silently dropped every one while
+        // the ConfigPanel went on showing them as enabled.
+        replayPeripherals(
+          (cmd) => this.post?.(cmd),
+          useEditorStore.getState().machineId,
+        );
+        break;
+      }
+      case "memoryData":
+        // Only update store if the response matches the currently active space
+        if (msg.space === dbgStore.activeAddressSpace) {
+          dbgStore.setMemoryData(new Uint8Array(msg.data));
+        }
+        break;
+      case "addressSpaces":
+        dbgStore.setAddressSpaces(msg.spaces);
+        break;
+      case "disassembly":
+        dbgStore.setDisassembly(msg.lines);
+        break;
+      case "stackData":
+        dbgStore.setStackData(msg.entries);
+        break;
+      case "memoryMap":
+        dbgStore.setMemoryRegions(msg.regions);
+        break;
+      case "executionLog":
+        dbgStore.appendExecutionLog(msg.entries);
+        break;
+      case "throttleChanged":
+        // Reset clock speed averaging so display settles immediately
+        this.lastFrame = null;
+        this.clockSamples = [];
+        break;
+      case "cassetteState": {
+        // One set() rather than two — this arrives per frame, and each set is a
+        // separate notification pass over every subscriber.
+        useCassetteStore.getState().setTransport(msg.mode, msg.position, msg.length);
+        break;
+      }
+      case "cassetteData": {
+        useCassetteStore.getState().setRecordedData(new Uint8Array(msg.data));
+        break;
+      }
+      case "diskState": {
+        useDiskStore.getState().setDrives(msg.drives);
+        break;
+      }
+      case "serialOutput": {
+        useTerminalStore.getState().appendOutput(msg.bytes);
+        break;
+      }
+      case "peripheralOutput": {
+        routePeripheralOutput(msg.output);
+        break;
+      }
+      case "stateSaved": {
+        useEditorStore.getState().appendBasicLog?.(`State saved: ${msg.slotName}`);
+        break;
+      }
+      case "stateLoaded": {
+        useEditorStore.getState().appendBasicLog?.(`State loaded: ${msg.slotName}`);
+        break;
+      }
+      case "stateError": {
+        console.error("[Savestate]", msg.message);
+        useToastStore.getState().addToast(`Savestate: ${msg.message}`, "error");
+        break;
+      }
+      case "searchResult": {
+        if (msg.found) {
+          useDebuggerStore.getState().setMemoryViewAddress(msg.address);
+          this.post?.({
+            type: "readMemory",
+            address: msg.address,
+            length: useDebuggerStore.getState().memoryViewSize,
+            space: useDebuggerStore.getState().activeAddressSpace,
+          });
+        }
+        break;
+      }
+      case "watchValues": {
+        useDebuggerStore.getState().updateWatchValues(msg.values);
+        break;
+      }
+      case "basicLinePaused": {
+        useDebuggerStore.getState().setCurrentBasicLine(msg.basicLineNumber);
+        useEmulatorStore.getState().setRunState("paused");
+        useEditorStore.getState().appendBasicLog(`Line ${msg.basicLineNumber}`);
+        break;
+      }
+      case "basicVariables": {
+        useDebuggerStore.getState().setBasicVariables(msg.variables);
+        break;
+      }
+
+      // Events with no consumer yet. They are listed rather than left to fall through,
+      // because the exhaustiveness check below is the whole point: an event added to the
+      // protocol from now on is a compile error here, not a message silently dropped.
+      case "availablePorts":
+      case "portConnections":
+        // The peripherals UI adds components and connects ports but never queries them
+        // back, so nothing sends getAvailablePorts/getPortConnections either.
+        break;
+      case "stateList":
+        // The savestate UI prompts for a slot name rather than offering a list.
+        break;
+
+      default: {
+        const unhandled: never = msg;
+        const { type } = unhandled as { type: string };
+        console.error("[Worker] unhandled event", type);
+        useToastStore.getState().addToast(`Emulator sent an unknown event: ${type}`, "error");
+      }
+    }
+  }
+
+  /** The worker crashed. */
+  crashed(message: string): void {
+    useEmulatorStore.getState().setRunState("stopped");
+    useToastStore.getState().addToast(`Emulator stopped: ${message || "worker crashed"}`, "error");
+  }
+
+  /** The worker sent something that could not be deserialised. */
+  unreadable(): void {
+    useToastStore.getState().addToast("Emulator sent an unreadable message.", "error");
+  }
+
+  send = (cmd: WorkerCommand) => {
+    this.post?.(cmd);
+  };
+
+  /** Send a read and resolve with the worker's answer to it, which no panel sees. */
+  request = (cmd: WorkerRequest): Promise<WorkerEvent> => {
+    const post = this.post;
+    if (!post) return Promise.reject(new Error("The emulator is not running."));
+    return this.requests.ask(post, cmd);
+  };
+
+  /** What the machine's display showed in the last frame, whether or not a panel shows it. */
+  screen = () => this.lastScreen;
+
+  loadMachine = (configJson: string) => {
+    // The worker clears its own per-machine state on load; this is the main-thread half.
+    // Breakpoints, watchpoints, disassembly and the memory view are all keyed by address,
+    // and an address means something different on the machine being loaded — without this
+    // the debugger UI shows the previous machine's data annotated onto the new one.
+    useDebuggerStore.getState().resetForNewMachine();
+    this.send({ type: "loadMachine", configJson });
+  };
+
+  loadProgram = (binary: Uint8Array, address: number) => {
+    this.send({
+      type: "loadProgram",
+      binary: (binary.buffer as ArrayBuffer).slice(binary.byteOffset, binary.byteOffset + binary.byteLength),
+      address,
+    });
+  };
+
+  start = () => {
+    // No optimistic "running" here: the worker reports it once the loop is
+    // actually going. Setting it from this side lost a race against the
+    // `stopped` reply to a `reset` posted moments earlier — which is exactly
+    // what Build & Run does — and left the UI claiming "Ready" throughout a run.
+    this.send({ type: "start" });
+  };
+
+  step = () => {
+    useEmulatorStore.getState().setRunState("stepping");
+    this.send({ type: "step" });
+  };
+
+  stepOver = () => {
+    useEmulatorStore.getState().setRunState("stepping");
+    this.send({ type: "stepOver" });
+  };
+
+  stepOut = () => {
+    useEmulatorStore.getState().setRunState("stepping");
+    this.send({ type: "stepOut" });
+  };
+
+  loadRomBuffer = (componentId: string, data: Uint8Array) => {
+    this.send({
+      type: "loadRom",
+      componentId,
+      data: (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength),
+    });
+  };
+
+  loadCassette = (data: Uint8Array, filename?: string) => {
+    const buf = (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength);
+    this.send({ type: "cassetteLoad", data: buf, filename });
+  };
+
+  loadDisk = (drive: number, data: Uint8Array, format: string) => {
+    const buf = (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength);
+    this.send({ type: "diskLoad", drive, data: buf, format });
+  };
+
+  sendSerialInput = (byte: number, portKey?: string) => this.send({ type: "serialInput", byte, portKey });
+}
