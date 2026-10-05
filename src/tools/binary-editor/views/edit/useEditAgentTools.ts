@@ -12,7 +12,7 @@ import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
-import { deleteQuestion } from "@/core/agent/lib/confirmText";
+import { deleteQuestion, displayName } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/tools/binary-editor/hooks/useDataInspector";
@@ -479,7 +479,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
         needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
         confirmation: ({ id }) => ({
-          title: `Restore "${snapshotOrNull(id)?.name ?? id}"?`,
+          title: `Restore "${displayName(snapshotOrNull(id)?.name ?? id)}"?`,
           message: "The document's current bytes and its history are replaced, and undo cannot bring them back.",
           confirmLabel: "Restore",
         }),
