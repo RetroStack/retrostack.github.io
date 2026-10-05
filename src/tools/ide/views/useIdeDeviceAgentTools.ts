@@ -71,16 +71,14 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
   // Navigating away unmounts the page inside the autosave's debounce.
   useAgentLeaveGuard(unsaved, LEAVE_WARNING);
 
-  /** The loaded machine's state slots, so saving over one asks first; null until the worker says. */
-  const slots = useRef<Set<string> | null>(null);
+  // Saving over a slot asks first, so learn the loaded machine's slots once it is up.
   useEffect(() => {
-    slots.current = null;
     if (!loadedId) return;
     let live = true;
     latest.current.worker
       .request({ type: "listStates" })
       .then((answer) => {
-        if (live && answer.type === "stateList") slots.current = new Set(answer.slots);
+        if (live && answer.type === "stateList") useEmulatorStore.getState().setStateSlots(answer.slots);
       })
       .catch(() => undefined);
     return () => {
@@ -191,11 +189,13 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           loadedMachine(latest.current);
           // As Save State does, so the BASIC output logs it.
           expectAnswer(await latest.current.worker.request({ type: "saveState", slotName: slot }, { apply: true }), "stateSaved");
-          slots.current?.add(slot);
           return { saved: slot };
         },
         // Until the worker has listed the slots, any slot may hold a state.
-        needsConfirm: ({ slot }) => slots.current === null || slots.current.has(slot),
+        needsConfirm: ({ slot }) => {
+          const slots = useEmulatorStore.getState().stateSlots;
+          return slots === null || slots.includes(slot);
+        },
       },
 
       ide_load_state: async ({ slot }) => {

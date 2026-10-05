@@ -4,7 +4,7 @@
  * needs no ROM the repository does not ship. The Apple I cases supply theirs.
  */
 import "./setup";
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
@@ -784,6 +784,26 @@ runAgentContracts({
           expect(result(outcome)).toEqual({ saved: "one" });
           expect(editor().basicLog).toContain("State saved: one");
         },
+      },
+      {
+        name: "asks before saving over a slot the user saved from the menu",
+        input: { slot: "mine" },
+        confirm: false,
+        arrange: async () => {
+          // Once the page knows the slots, the user saves one as Save State does.
+          await waitFor(() => expect(emulator().stateSlots).not.toBeNull());
+          act(() => useActionsStore.getState().send?.({ type: "saveState", slotName: "mine" }));
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } }),
+      },
+      {
+        name: "saves a new slot without asking, once the slots are known",
+        input: { slot: "fresh" },
+        confirm: false,
+        arrange: async () => {
+          await waitFor(() => expect(emulator().stateSlots).not.toBeNull());
+        },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { saved: "fresh" } }),
       },
     ],
 

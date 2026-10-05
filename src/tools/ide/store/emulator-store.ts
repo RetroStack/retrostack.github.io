@@ -23,6 +23,14 @@ interface EmulatorState {
   setLoadedMachineId: (id: string | null) => void;
   /** Clock speed display */
   effectiveClockHz: number;
+  /**
+   * The loaded machine's saved-state slots, as far as this side has seen them:
+   * listed by the worker and added to by every save, the menu's and an
+   * agent's. Null until listed, when any slot may hold a state.
+   */
+  stateSlots: string[] | null;
+  setStateSlots: (slots: string[] | null) => void;
+  addStateSlot: (slot: string) => void;
 
   // Actions
   setRunState: (state: EmulatorRunState) => void;
@@ -57,6 +65,7 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   missingRoms: [],
   loadedMachineId: null,
   effectiveClockHz: 0,
+  stateSlots: null,
 
   setRunState: (runState) => set({ runState }),
   setMachineId: (machineId) => set({ machineId }),
@@ -71,6 +80,8 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   hasSerial: false,
   setHasSerial: (hasSerial) => set({ hasSerial }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),
+  setStateSlots: (stateSlots) => set({ stateSlots }),
+  addStateSlot: (slot) => set((s) => (s.stateSlots === null || s.stateSlots.includes(slot) ? s : { stateSlots: [...s.stateSlots, slot] })),
   clearMachineState: () =>
     set({
       cpuState: {},

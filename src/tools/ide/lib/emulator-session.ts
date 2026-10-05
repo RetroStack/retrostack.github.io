@@ -200,6 +200,8 @@ export class EmulatorSession {
       case "machineLoaded": {
         this.lastScreen = null;
         emuStore.setLoadedMachineId(msg.machineId);
+        // Each machine has its own slots; the new one's are not known until listed.
+        emuStore.setStateSlots(null);
         emuStore.setMissingRoms(msg.missingRoms);
         emuStore.setRunState("stopped");
         // Everything on screen was read out of the machine that has just been
@@ -270,6 +272,7 @@ export class EmulatorSession {
         break;
       }
       case "stateSaved": {
+        emuStore.addStateSlot(msg.slotName);
         useEditorStore.getState().appendBasicLog?.(`State saved: ${msg.slotName}`);
         break;
       }
