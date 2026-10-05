@@ -18,6 +18,7 @@ import { useState } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { BinaryMetadataFormFields } from "@/tools/binary-editor/components/import/BinaryMetadataFormFields";
+import { applyMetadataEdit } from "@/tools/binary-editor/lib/library/documentActions";
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 
 export interface MetadataEditModalProps {
@@ -59,21 +60,7 @@ function MetadataEditForm({
   const handleSave = () => {
     if (!name.trim()) return;
 
-    const updatedMetadata: BinaryDocumentMetadata = {
-      ...metadata,
-      name: name.trim(),
-      description: description.trim() || undefined,
-      manufacturer: manufacturer.trim() || undefined,
-      system: system.trim() || undefined,
-      chip: chip.trim() || undefined,
-      locale: locale.trim() || undefined,
-      source: source.trim() || "yourself",
-      tags: tags.length > 0 ? tags : undefined,
-      isPinned,
-      updatedAt: Date.now(),
-    };
-
-    onSave(updatedMetadata);
+    onSave(applyMetadataEdit(metadata, { name, description, manufacturer, system, chip, locale, source, tags, isPinned }));
   };
 
   return (

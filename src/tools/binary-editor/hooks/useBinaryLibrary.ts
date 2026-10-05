@@ -125,6 +125,8 @@ export interface UseBinaryLibraryResult {
   paginatedDocuments: PaginatedResult<SerializedBinaryDocument>;
   /** Loading state */
   loading: boolean;
+  /** Whether the character ROMs have joined the list; they arrive after the binary documents */
+  characterRomsLoaded: boolean;
   /** Error state */
   error: string | null;
   /** Total document count */
@@ -341,6 +343,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   // does not read it: it resolves the adapter itself, so it can be called
   // before this lands.
   const [characterAdapter, setCharacterAdapter] = useState<CharacterRomAdapter | null>(null);
+  const [characterRomsLoaded, setCharacterRomsLoaded] = useState(!includeCharacterRoms);
 
   // Initialize character adapter
   useEffect(() => {
@@ -350,6 +353,8 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     resolveAdapter(options?.characterStorage).then((adapter) => {
       if (mounted && adapter) {
         setCharacterAdapter(adapter);
+      } else if (mounted) {
+        setCharacterRomsLoaded(true);
       }
     });
 
@@ -466,6 +471,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
       if (includeCharacterRoms && characterAdapter) {
         await loadCharacterRomDocuments();
+        setCharacterRomsLoaded(true);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load library");
@@ -725,6 +731,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     filteredDocuments,
     paginatedDocuments,
     loading,
+    characterRomsLoaded,
     error,
     totalCount: documents.length,
 

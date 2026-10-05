@@ -1,0 +1,100 @@
+/** @jest-environment jsdom */
+
+import { takePendingFile } from "@/core/lib/rom/handoff";
+import { createSerializedDocument } from "@/tools/binary-editor/lib/__tests__/testUtils";
+import {
+  applyMetadataEdit,
+  characterEditorHref,
+  duplicateDocument,
+  editorHref,
+  exportHref,
+  handOffFile,
+  isQuotaError,
+} from "@/tools/binary-editor/lib/library/documentActions";
+import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+
+const binary = createSerializedDocument("Boot", { id: "boot", source: "a dump", manufacturer: "Acme", isPinned: true });
+const characterRom = createSerializedDocument("Font", { id: "char-cs-1", origin: "character-editor", linkedCharacterSetId: "cs-1" });
+const lookup = {
+  isCharacterRom: (doc: SerializedBinaryDocument) => doc.metadata.origin === "character-editor",
+  getCharacterSetId: (doc: SerializedBinaryDocument) => doc.metadata.linkedCharacterSetId ?? null,
+};
+
+describe("where a document opens", () => {
+  it("opens a binary document in the editor by its id, and a character ROM by its character set", () => {
+    expect(editorHref(lookup, binary)).toBe("/tools/binary-rom-editor/edit?id=boot");
+    expect(editorHref(lookup, characterRom)).toBe("/tools/binary-rom-editor/edit?charSetId=cs-1");
+  });
+
+  it("opens only a character ROM in the Character Editor", () => {
+    expect(characterEditorHref(lookup, characterRom)).toBe("/tools/character-rom-editor/edit?id=cs-1");
+    expect(characterEditorHref(lookup, binary)).toBeNull();
+  });
+
+  it("exports a document by its id", () => {
+    expect(exportHref("boot")).toBe("/tools/binary-rom-editor/export?id=boot");
+  });
+});
+
+describe("duplicateDocument", () => {
+  const loaded = { id: "x", name: "Boot" } as BinaryDocument;
+  const library = () => ({
+    getById: jest.fn(async (id: string) => (id === "boot" ? loaded : null)),
+    loadCharacterRom: jest.fn(async (id: string) => (id === "cs-1" ? { ...loaded, name: "Font" } : null)),
+    saveAs: jest.fn(async () => "new-id"),
+  });
+
+  it("saves a copy named after the original", async () => {
+    const lib = library();
+    await expect(duplicateDocument(lib, "boot")).resolves.toBe("new-id");
+    expect(lib.saveAs).toHaveBeenCalledWith(loaded, "Boot (Copy)");
+  });
+
+  it("reads a character ROM through its character set, under the name given", async () => {
+    const lib = library();
+    await duplicateDocument(lib, "char-cs-1", "Mine");
+    expect(lib.loadCharacterRom).toHaveBeenCalledWith("cs-1");
+    expect(lib.saveAs).toHaveBeenCalledWith(expect.objectContaining({ name: "Font" }), "Mine");
+  });
+
+  it("saves nothing for a document that is gone", async () => {
+    const lib = library();
+    await expect(duplicateDocument(lib, "gone")).resolves.toBeNull();
+    expect(lib.saveAs).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyMetadataEdit", () => {
+  it("trims the details, drops blanks and empty tags, and stamps the change", () => {
+    const before = Date.now();
+    const edited = applyMetadataEdit(binary.metadata, { name: " Boot ROM ", description: "  ", manufacturer: " Zilog ", system: "", tags: [] });
+    expect(edited).toMatchObject({ id: "boot", name: "Boot ROM", manufacturer: "Zilog", isPinned: true });
+    expect(edited.description).toBeUndefined();
+    expect(edited.system).toBeUndefined();
+    expect(edited.tags).toBeUndefined();
+    expect(edited.updatedAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it("credits the user when no source is given, as Edit Metadata does", () => {
+    expect(applyMetadataEdit(binary.metadata, { name: "Boot" }).source).toBe("yourself");
+    expect(applyMetadataEdit(binary.metadata, { name: "Boot", source: "a dump" }).source).toBe("a dump");
+  });
+
+  it("pins and unpins when asked, and otherwise keeps the pin", () => {
+    expect(applyMetadataEdit(binary.metadata, { name: "Boot", isPinned: false }).isPinned).toBe(false);
+    expect(applyMetadataEdit(characterRom.metadata, { name: "Font" }).isPinned).toBe(false);
+  });
+});
+
+describe("handing a file to the editor", () => {
+  it("leaves the bytes and name for the editor page to take", () => {
+    handOffFile(new Uint8Array([1, 2, 3]), "boot.rom");
+    expect(takePendingFile()).toEqual({ data: "AQID", fileName: "boot.rom" });
+  });
+
+  it("tells a full session storage from other failures", () => {
+    expect(isQuotaError(new DOMException("full", "QuotaExceededError"))).toBe(true);
+    expect(isQuotaError(new DOMException("full", "NS_ERROR_DOM_QUOTA_REACHED"))).toBe(true);
+    expect(isQuotaError(new Error("QuotaExceededError"))).toBe(false);
+  });
+});

@@ -25,10 +25,10 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
-import { setPendingFile } from "@/core/lib/rom/handoff";
 import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
-import { bytesToBase64, readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { characterEditorHref, duplicateDocument, editorHref, exportHref, handOffFile, isQuotaError } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { ChipIcon } from "@/core/components/icons/UIIcons";
 import { UploadFileIcon } from "@/core/components/icons/FileIcons";
@@ -126,13 +126,7 @@ export function Page() {
         const bytes = await readFileAsBytes(file);
 
         // Store file data in sessionStorage for the editor page to pick up.
-        //
-        // bytesToBase64 builds the binary string one byte at a time. The
-        // previous btoa(String.fromCharCode.apply(null, [...])) spread every
-        // byte as a separate argument, which exceeds the engine's argument
-        // limit and throws RangeError somewhere above ~120k bytes - so any ROM
-        // of 128 KiB or larger failed to open at all.
-        setPendingFile(bytesToBase64(bytes), file.name);
+        handOffFile(bytes, file.name);
 
         // Navigate to editor
         router.push("/tools/binary-rom-editor/edit");
@@ -141,11 +135,7 @@ export function Page() {
 
         // These were previously indistinguishable, and all of them told the
         // user to "try again" - advice that could never work.
-        const isQuota =
-          error instanceof DOMException &&
-          (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
-
-        if (isQuota) {
+        if (isQuotaError(error)) {
           toast.error(
             `This ROM is too large to open this way. Try a file under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
           );
@@ -196,7 +186,7 @@ export function Page() {
   // Handle export document
   const handleExport = useCallback(
     (id: string) => {
-      router.push(`/tools/binary-rom-editor/export?id=${id}`);
+      router.push(exportHref(id));
     },
     [router],
   );
@@ -205,19 +195,8 @@ export function Page() {
   const handleDuplicate = useCallback(
     async (id: string) => {
       try {
-        let doc;
-        // Check if this is a character ROM (IDs start with 'char-')
-        if (id.startsWith("char-")) {
-          const charSetId = id.replace("char-", "");
-          doc = await library.loadCharacterRom(charSetId);
-        } else {
-          doc = await library.getById(id);
-        }
-
-        if (doc) {
-          // Create as a new binary document (not linked to character ROM);
-          // saveAs mints the fresh identity and resets provenance.
-          const newId = await library.saveAs(doc, `${doc.name} (Copy)`);
+        const newId = await duplicateDocument(library, id);
+        if (newId) {
           toast.success("Document duplicated");
           router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
         }
@@ -232,18 +211,8 @@ export function Page() {
   // Handle open document (including character ROMs)
   const handleOpen = useCallback(
     (id: string) => {
-      // Find the document to check if it's a character ROM
       const doc = library.documents.find((d) => d.metadata.id === id);
-      if (doc && library.isCharacterRom(doc)) {
-        // For character ROMs, pass the original character set ID
-        const charSetId = library.getCharacterSetId(doc);
-        if (charSetId) {
-          router.push(`/tools/binary-rom-editor/edit?charSetId=${charSetId}`);
-          return;
-        }
-      }
-      // Regular binary document
-      router.push(`/tools/binary-rom-editor/edit?id=${id}`);
+      router.push(doc ? editorHref(library, doc) : `/tools/binary-rom-editor/edit?id=${id}`);
     },
     [router, library],
   );
@@ -252,12 +221,8 @@ export function Page() {
   const handleOpenInCharacterEditor = useCallback(
     (id: string) => {
       const doc = library.documents.find((d) => d.metadata.id === id);
-      if (doc && library.isCharacterRom(doc)) {
-        const charSetId = library.getCharacterSetId(doc);
-        if (charSetId) {
-          router.push(`/tools/character-rom-editor/edit?id=${charSetId}`);
-        }
-      }
+      const href = doc && characterEditorHref(library, doc);
+      if (href) router.push(href);
     },
     [router, library],
   );

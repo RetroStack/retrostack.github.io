@@ -131,6 +131,22 @@ describe("useBinaryLibrary character ROM readiness", () => {
 
     await act(async () => {});
   });
+
+  it("reports the character ROMs loaded only once they are in the list", async () => {
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: injectedCharacterStorage }));
+    expect(result.current.characterRomsLoaded).toBe(false);
+
+    await waitFor(() => expect(result.current.characterRomsLoaded).toBe(true));
+    expect(result.current.documents.map((doc) => doc.metadata.id)).toEqual(["char-cs-1"]);
+  });
+
+  it("reports them loaded at once when there are none to wait for", async () => {
+    const disabled = renderHook(() => useBinaryLibrary({ storage: storageStub, includeCharacterRoms: false }));
+    expect(disabled.result.current.characterRomsLoaded).toBe(true);
+
+    const none = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: null }));
+    await waitFor(() => expect(none.result.current.characterRomsLoaded).toBe(true));
+  });
 });
 
 describe("useBinaryLibrary sort and page-size persistence", () => {
