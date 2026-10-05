@@ -1,0 +1,117 @@
+/**
+ * What each Character ROM Editor importer does with the file it is given:
+ * checks it, reads it, and works out the settings and name it starts from.
+ *
+ * The importer pages and their agent tools both read files through here.
+ *
+ * @module tools/character-editor/lib/import/importFiles
+ */
+
+import { getBdfCodeRange, getSuggestedBdfDimensions, isValidBdfFile, parseBdfFont, type BdfFont, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
+import { getSupportedFontExtensions, isValidFontFile } from "@/tools/character-editor/lib/import/fontImportUtils";
+import { getSupportedImageExtensions, isValidImageFile, loadImageData, readImportOptionsFromPng, type ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
+import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
+import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
+
+export const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
+export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
+
+/** A file's name without its extension, which an importer offers as the set's name. */
+export const fileBaseName = (name: string, extension: RegExp = /\.[^/.]+$/) => name.replace(extension, "");
+
+/** The sample ROMs the binary importer offers. */
+export const EXAMPLE_FILES = [
+  {
+    name: "Cyber",
+    description: "128 characters, 8x8 pixels",
+    path: "/examples/cyber-8x8-128.bin",
+    suggestedName: "Cyber",
+    suggestedDescription: "Cyber-style character set",
+    suggestedWidth: 8,
+    suggestedHeight: 8,
+    characterCount: 128,
+  },
+] as const;
+
+export type ExampleFile = (typeof EXAMPLE_FILES)[number];
+
+/** A sample ROM's bytes. */
+export async function fetchExample(example: ExampleFile): Promise<ArrayBuffer> {
+  const response = await fetch(example.path);
+  if (!response.ok) throw new Error(`Failed to load example file: ${response.statusText}`);
+  return response.arrayBuffer();
+}
+
+/** A BDF font, the settings it suggests, and the family name from its XLFD name. */
+export async function readBdfFile(file: File): Promise<{ font: BdfFont; options: Pick<BdfImportOptions, "charWidth" | "charHeight" | "startCode" | "endCode">; name: string }> {
+  if (!isValidBdfFile(file)) throw new Error("Please select a valid BDF font file (.bdf)");
+  const font = parseBdfFont(await file.text());
+  if (font.glyphs.size === 0) throw new Error("No glyphs found in BDF file");
+  const suggested = getSuggestedBdfDimensions(font);
+  const range = getBdfCodeRange(font);
+  let name: string;
+  if (font.name) {
+    const parts = font.name.split("-");
+    const familyName = parts.length > 2 ? parts[2]! : font.name;
+    name = familyName.charAt(0).toUpperCase() + familyName.slice(1);
+  } else {
+    name = fileBaseName(file.name, /\.bdf$/i);
+  }
+  return { font, options: { charWidth: suggested.width, charHeight: suggested.height, startCode: range.min, endCode: Math.min(range.max, 255) }, name };
+}
+
+/** A PSF font, the settings it suggests, and its file name. */
+export async function readPsfFile(file: File): Promise<{ font: PsfFont; options: Pick<PsfImportOptions, "targetWidth" | "targetHeight" | "endGlyph">; name: string }> {
+  if (!isValidPsfFile(file)) throw new Error("Please select a valid PSF font file (.psf or .psfu)");
+  const font = parsePsfFont(await file.arrayBuffer());
+  if (font.glyphs.length === 0) throw new Error("No glyphs found in PSF file");
+  return {
+    font,
+    options: { targetWidth: font.header.width, targetHeight: font.header.height, endGlyph: Math.min(font.header.glyphCount - 1, 255) },
+    name: fileBaseName(file.name, /\.(psf|psfu)$/i),
+  };
+}
+
+/** Why the font importer refuses a file, or null. */
+export function fontFileProblem(file: File): string | null {
+  if (!isValidFontFile(file)) return `Invalid file type. Please select a font file (${getSupportedFontExtensions()})`;
+  if (file.size > MAX_FONT_FILE_SIZE) return "File too large. Maximum size is 5MB.";
+  return null;
+}
+
+/** Why the image importer refuses a file, or null. */
+export function imageFileProblem(file: File): string | null {
+  if (!isValidImageFile(file)) return `Invalid file type. Please select an image file (${getSupportedImageExtensions()})`;
+  if (file.size > MAX_IMAGE_FILE_SIZE) return "File too large. Maximum size is 10MB.";
+  return null;
+}
+
+/**
+ * An image's pixels, and the settings a PNG this tool exported carries (null
+ * for any other image, which needs its grid set by hand).
+ */
+export async function readImageFile(file: File): Promise<{ imageData: ImageData; fromExport: ImageImportOptions | null; name: string }> {
+  const imageData = await loadImageData(file);
+  const fromExport = await readImportOptionsFromPng(file);
+  return { imageData, fromExport, name: fileBaseName(file.name) };
+}
+
+/** The set the font importer makes: its glyphs drawn into cells of the chosen size. */
+export const fontConfig = (options: { charWidth: number; charHeight: number }): CharacterSetConfig => ({
+  width: options.charWidth,
+  height: options.charHeight,
+  padding: "right",
+  bitDirection: "msb",
+});
+
+/**
+ * The set the image importer makes. `left`, matching all 117 built-in sets:
+ * `right` is inert at 8 bits wide, where most sheets are, and wrong at 5x7 or
+ * 6x8, which 50 of the built-ins are.
+ */
+export const imageConfig = (options: { charWidth: number; charHeight: number }): CharacterSetConfig => ({
+  width: options.charWidth,
+  height: options.charHeight,
+  padding: "left",
+  bitDirection: "msb",
+});

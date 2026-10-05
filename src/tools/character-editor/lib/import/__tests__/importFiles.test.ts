@@ -1,0 +1,105 @@
+import {
+  fileBaseName,
+  fontConfig,
+  fontFileProblem,
+  imageConfig,
+  imageFileProblem,
+  MAX_FONT_FILE_SIZE,
+  MAX_IMAGE_FILE_SIZE,
+  readBdfFile,
+  readPsfFile,
+} from "@/tools/character-editor/lib/import/importFiles";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+
+const bdf = (fontLine: string) => `STARTFONT 2.1
+${fontLine}
+SIZE 16 75 75
+FONTBOUNDINGBOX 6 9 0 -2
+CHARS 2
+STARTCHAR A
+ENCODING 65
+BBX 6 9 0 -2
+BITMAP
+${Array(9).fill("FC").join("\n")}
+ENDCHAR
+STARTCHAR tilde
+ENCODING 300
+BBX 6 9 0 -2
+BITMAP
+${Array(9).fill("00").join("\n")}
+ENDCHAR
+ENDFONT
+`;
+
+/** A PSF1 font of 256 glyphs, `height` rows each. */
+const psf1 = (height: number) => new Uint8Array([0x36, 0x04, 0x00, height, ...new Array(256 * height).fill(0)]);
+
+/** A file of `size` bytes without allocating them. */
+const sized = (name: string, size: number, type = "") => Object.defineProperty(new File([""], name, { type }), "size", { value: size });
+
+describe("readBdfFile", () => {
+  it("starts from the font's cell, its code range up to 255, and the family of its XLFD name", async () => {
+    const read = await readBdfFile(new File([bdf("FONT -misc-fixed-medium-r-normal--9-90-75-75-c-60-iso10646-1")], "fixed.bdf"));
+    expect(read.options).toEqual({ charWidth: 6, charHeight: 9, startCode: 65, endCode: 255 });
+    expect(read.name).toBe("Fixed");
+    expect(read.font.glyphs.size).toBe(2);
+  });
+
+  it("names a font without an XLFD name after its file", async () => {
+    expect((await readBdfFile(new File([bdf("")], "Terminus.BDF"))).name).toBe("Terminus");
+  });
+
+  it("refuses a file that is not a BDF font, as the page does", async () => {
+    await expect(readBdfFile(new File(["x"], "font.ttf"))).rejects.toThrow("Please select a valid BDF font file (.bdf)");
+  });
+});
+
+describe("readPsfFile", () => {
+  it("starts from the font's cell size and its first 256 glyphs, named after the file", async () => {
+    const read = await readPsfFile(new File([psf1(14)], "Lat2-Terminus14.psfu"));
+    expect(read.options).toEqual({ targetWidth: 8, targetHeight: 14, endGlyph: 255 });
+    expect(read.name).toBe("Lat2-Terminus14");
+  });
+
+  it("refuses a file that is not a PSF font", async () => {
+    await expect(readPsfFile(new File(["x"], "font.bdf"))).rejects.toThrow("Please select a valid PSF font file (.psf or .psfu)");
+  });
+});
+
+describe("file checks", () => {
+  it("accepts a font file up to 5 MB, and says why it refuses one", () => {
+    expect(fontFileProblem(sized("a.ttf", MAX_FONT_FILE_SIZE))).toBeNull();
+    expect(fontFileProblem(sized("a.ttf", MAX_FONT_FILE_SIZE + 1))).toBe("File too large. Maximum size is 5MB.");
+    expect(fontFileProblem(sized("a.txt", 10))).toMatch(/^Invalid file type/);
+  });
+
+  it("accepts an image up to 10 MB, and says why it refuses one", () => {
+    expect(imageFileProblem(sized("a.png", MAX_IMAGE_FILE_SIZE, "image/png"))).toBeNull();
+    expect(imageFileProblem(sized("a.png", MAX_IMAGE_FILE_SIZE + 1, "image/png"))).toBe("File too large. Maximum size is 10MB.");
+    expect(imageFileProblem(sized("a.txt", 10, "text/plain"))).toMatch(/^Invalid file type/);
+  });
+});
+
+describe("configs", () => {
+  it("pads font cells on the right and image cells on the left, as the built-in sets are", () => {
+    expect(fontConfig({ charWidth: 6, charHeight: 8 })).toEqual({ width: 6, height: 8, padding: "right", bitDirection: "msb" });
+    expect(imageConfig({ charWidth: 6, charHeight: 8 })).toEqual({ width: 6, height: 8, padding: "left", bitDirection: "msb" });
+  });
+});
+
+describe("fileBaseName", () => {
+  it("drops the last extension only", () => {
+    expect(fileBaseName("font.v2.bin")).toBe("font.v2");
+    expect(fileBaseName("README")).toBe("README");
+  });
+});
+
+describe("importedSet", () => {
+  it("records the importer as the origin, trims the details and credits the user without a source", () => {
+    const details = { name: " Font ", description: " d ", source: " ", manufacturer: " Acme ", system: "", chip: "", locale: "", tags: ["t"] };
+    const characters = [{ pixels: [[true]] }];
+    const set = importedSet(details, "binary", characters, fontConfig({ charWidth: 1, charHeight: 1 }));
+    expect(set.metadata).toMatchObject({ name: "Font", description: "d", source: "yourself", manufacturer: "Acme", tags: ["t"], origin: "binary", isBuiltIn: false });
+    expect(set.characters).toBe(characters);
+  });
+});

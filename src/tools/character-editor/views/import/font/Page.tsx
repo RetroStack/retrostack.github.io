@@ -20,7 +20,6 @@ import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import {
   FontImportOptions,
   getDefaultFontImportOptions,
-  isValidFontFile,
   getSupportedFontExtensions,
   getCharacterRangePreview,
 } from "@/tools/character-editor/lib/import/fontImportUtils";
@@ -28,7 +27,9 @@ import {
   FontParseResult,
   FontParseController,
 } from "@/tools/character-editor/lib/import/fontImport";
-import { CharacterSetConfig, Character, generateId } from "@/tools/character-editor/lib/types";
+import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import/importFiles";
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 
 type WizardStep = 1 | 2 | 3;
@@ -100,12 +101,7 @@ export function Page() {
 
   // Config derived from options
   const config: CharacterSetConfig = useMemo(
-    () => ({
-      width: options.charWidth,
-      height: options.charHeight,
-      padding: "right",
-      bitDirection: "msb",
-    }),
+    () => fontConfig({ charWidth: options.charWidth, charHeight: options.charHeight }),
     [options.charWidth, options.charHeight],
   );
 
@@ -216,13 +212,9 @@ export function Page() {
     setError(null);
     setParseResult(null);
 
-    if (!isValidFontFile(selectedFile)) {
-      setError(`Invalid file type. Please select a font file (${getSupportedFontExtensions()})`);
-      return;
-    }
-
-    if (selectedFile.size > 5 * 1024 * 1024) {
-      setError("File too large. Maximum size is 5MB.");
+    const problem = fontFileProblem(selectedFile);
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -262,28 +254,13 @@ export function Page() {
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "font" as const,
-          },
+        const characterSet = importedSet(
+          { name, description, source, manufacturer, system, chip, locale, tags },
+          "font",
+          parseResult.characters,
           config,
-          characters: parseResult.characters,
-        };
+        );
+        const id = characterSet.metadata.id;
 
         await save(characterSet);
 

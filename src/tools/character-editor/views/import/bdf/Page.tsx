@@ -15,16 +15,15 @@ import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
-import { generateId } from "@/tools/character-editor/lib/types";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { readBdfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   BdfFont,
   BdfImportOptions,
-  parseBdfFont,
   bdfToCharacters,
   getDefaultBdfImportOptions,
   isValidBdfFile,
   getBdfCodeRange,
-  getSuggestedBdfDimensions,
 } from "@/tools/character-editor/lib/import/bdfImport";
 
 type WizardStep = 1 | 2 | 3;
@@ -99,36 +98,11 @@ export function Page() {
     setError(null);
 
     try {
-      const content = await selectedFile.text();
-      const parsedFont = parseBdfFont(content);
-
-      if (parsedFont.glyphs.size === 0) {
-        throw new Error("No glyphs found in BDF file");
-      }
-
-      setFont(parsedFont);
-
-      // Update options with suggested dimensions
-      const suggested = getSuggestedBdfDimensions(parsedFont);
-      const range = getBdfCodeRange(parsedFont);
-
-      setOptions((prev) => ({
-        ...prev,
-        charWidth: suggested.width,
-        charHeight: suggested.height,
-        startCode: range.min,
-        endCode: Math.min(range.max, 255),
-      }));
-
-      // Set default name from font name
-      if (parsedFont.name) {
-        // Extract font family from XLFD name
-        const parts = parsedFont.name.split("-");
-        const familyName = parts.length > 2 ? parts[2] : parsedFont.name;
-        setName(familyName.charAt(0).toUpperCase() + familyName.slice(1));
-      } else {
-        setName(selectedFile.name.replace(/\.bdf$/i, ""));
-      }
+      const read = await readBdfFile(selectedFile);
+      setFont(read.font);
+      // Start from the font's own cell size and code range.
+      setOptions((prev) => ({ ...prev, ...read.options }));
+      setName(read.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to parse BDF file");
       setFont(null);
@@ -160,28 +134,13 @@ export function Page() {
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "font" as const,
-          },
-          config: parseResult.config,
-          characters: parseResult.characters,
-        };
+        const characterSet = importedSet(
+          { name, description, source, manufacturer, system, chip, locale, tags },
+          "font",
+          parseResult.characters,
+          parseResult.config,
+        );
+        const id = characterSet.metadata.id;
 
         await save(characterSet);
 

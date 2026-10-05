@@ -24,9 +24,10 @@ import {
   BitDirection,
   ByteOrder,
   createDefaultConfig,
-  generateId,
 } from "@/tools/character-editor/lib/types";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile } from "@/tools/character-editor/lib/import/importFiles";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { calculateCharacterCount, formatFileSize } from "@/tools/character-editor/lib/utils";
 import {
   getCharacterEditorNavData,
@@ -37,31 +38,6 @@ import {
 type WizardStep = 1 | 2 | 3;
 
 const STEP_LABELS = ["Upload", "Metadata", "Configure"];
-
-// Example files available for quick import
-interface ExampleFile {
-  name: string;
-  description: string;
-  path: string;
-  suggestedName: string;
-  suggestedDescription: string;
-  suggestedWidth: number;
-  suggestedHeight: number;
-  characterCount: number;
-}
-
-const EXAMPLE_FILES: ExampleFile[] = [
-  {
-    name: "Cyber",
-    description: "128 characters, 8x8 pixels",
-    path: "/examples/cyber-8x8-128.bin",
-    suggestedName: "Cyber",
-    suggestedDescription: "Cyber-style character set",
-    suggestedWidth: 8,
-    suggestedHeight: 8,
-    characterCount: 128,
-  },
-];
 
 /**
  * Binary import view - Multi-step wizard for importing binary ROM files
@@ -180,9 +156,7 @@ export function Page() {
     setFileData(data);
     setUploadError(null);
 
-    // Set default name from filename
-    const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
-    setName(baseName);
+    setName(fileBaseName(selectedFile.name));
   }, []);
 
   const handleNext = useCallback(() => {
@@ -231,13 +205,7 @@ export function Page() {
     try {
       setUploadError(null);
 
-      // Fetch the example file
-      const response = await fetch(example.path);
-      if (!response.ok) {
-        throw new Error(`Failed to load example file: ${response.statusText}`);
-      }
-
-      const data = await response.arrayBuffer();
+      const data = await fetchExample(example);
 
       // Create a File object for consistency
       const fileName = example.path.split("/").pop() || "example.bin";
@@ -272,28 +240,13 @@ export function Page() {
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "binary" as const,
-          },
-          config,
+        const characterSet = importedSet(
+          { name, description, source, manufacturer, system, chip, locale, tags },
+          "binary",
           characters,
-        };
+          config,
+        );
+        const id = characterSet.metadata.id;
 
         await save(characterSet);
 

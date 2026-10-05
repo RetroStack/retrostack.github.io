@@ -11,13 +11,8 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
-import {
-  CharacterSetConfig,
-  Character,
-  CharacterSetMetadata,
-  CharacterSetOrigin,
-  generateId,
-} from "@/tools/character-editor/lib/types";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { CharacterSetConfig, Character, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
 
 export type WizardStep = 1 | 2 | 3;
 
@@ -178,30 +173,10 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
+        const characterSet = importedSet({ name, description, source, manufacturer, system, chip, locale, tags }, origin, characters, config);
+        const id = characterSet.metadata.id;
 
-        const metadata: CharacterSetMetadata = {
-          id,
-          name: name.trim(),
-          description: description.trim(),
-          source: source.trim() || "yourself",
-          manufacturer: manufacturer.trim(),
-          system: system.trim(),
-          chip: chip.trim(),
-          locale: locale.trim(),
-          tags,
-          createdAt: now,
-          updatedAt: now,
-          isBuiltIn: false,
-          origin,
-        };
-
-        await save({
-          metadata,
-          config,
-          characters,
-        });
+        await save(characterSet);
 
         if (openEditor) {
           router.push(`/tools/character-rom-editor/edit?id=${id}`);

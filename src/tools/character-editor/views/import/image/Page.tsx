@@ -21,15 +21,14 @@ import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import {
   ImageImportOptions,
   getDefaultImageImportOptions,
-  loadImageData,
-  readImportOptionsFromPng,
   parseImageToCharacters,
   rotateImageData,
-  isValidImageFile,
   getSupportedImageExtensions,
   ReadingOrder,
 } from "@/tools/character-editor/lib/import/imageImport";
-import { CharacterSetConfig, Character, generateId } from "@/tools/character-editor/lib/types";
+import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -162,15 +161,7 @@ export function Page() {
 
   // Config derived from options
   const config: CharacterSetConfig = useMemo(
-    () => ({
-      width: options.charWidth,
-      height: options.charHeight,
-      // `left`, matching all 117 built-in sets. This said `right`, which is
-      // inert at 8 bits wide — where most sheets are — and wrong at 5x7 or 6x8,
-      // which 50 of the built-ins are.
-      padding: "left",
-      bitDirection: "msb",
-    }),
+    () => imageConfig({ charWidth: options.charWidth, charHeight: options.charHeight }),
     [options.charWidth, options.charHeight],
   );
 
@@ -210,13 +201,9 @@ export function Page() {
   const handleFileSelect = useCallback(async (selectedFile: File) => {
     setError(null);
 
-    if (!isValidImageFile(selectedFile)) {
-      setError(`Invalid file type. Please select an image file (${getSupportedImageExtensions()})`);
-      return;
-    }
-
-    if (selectedFile.size > 10 * 1024 * 1024) {
-      setError("File too large. Maximum size is 10MB.");
+    const problem = imageFileProblem(selectedFile);
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -227,13 +214,12 @@ export function Page() {
       const url = URL.createObjectURL(selectedFile);
       setPreviewUrl(url);
 
-      const data = await loadImageData(selectedFile);
+      const { imageData: data, fromExport, name: baseName } = await readImageFile(selectedFile);
       setImageData(data);
 
       // A PNG this tool exported carries the grid it was drawn with, so the
       // round trip needs no settings. Anything else returns null and keeps the
       // manual pickers, which is the only way to read a sheet from elsewhere.
-      const fromExport = await readImportOptionsFromPng(selectedFile);
       if (fromExport) {
         setOptions(fromExport);
         setDetectedFromFile(true);
@@ -241,8 +227,6 @@ export function Page() {
         setDetectedFromFile(false);
       }
 
-      // Set default name from filename
-      const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
       setName(baseName);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load image");
@@ -353,28 +337,13 @@ export function Page() {
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "image" as const,
-          },
+        const characterSet = importedSet(
+          { name, description, source, manufacturer, system, chip, locale, tags },
+          "image",
+          parseResult.characters,
           config,
-          characters: parseResult.characters,
-        };
+        );
+        const id = characterSet.metadata.id;
 
         await save(characterSet);
 

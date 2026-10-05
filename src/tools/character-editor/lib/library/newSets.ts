@@ -1,6 +1,6 @@
 /**
  * How the Character ROM Editor makes a new character set: empty or copied on
- * the New page, and from a share link on the Shared page.
+ * the New page, read by an importer, and from a share link on the Shared page.
  *
  * Those pages and their agent tools both build sets through here.
  *
@@ -10,7 +10,14 @@
 import type { AnchorPoint } from "@/core/lib/grid/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import { resizeCharacter } from "@/tools/character-editor/lib/transforms";
-import { generateId, type Character, type CharacterSet, type CharacterSetConfig, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import {
+  generateId,
+  type Character,
+  type CharacterSet,
+  type CharacterSetConfig,
+  type CharacterSetOrigin,
+  type SerializedCharacterSet,
+} from "@/tools/character-editor/lib/types";
 
 /** The details the New page's first step asks for. */
 export interface NewSetDetails {
@@ -72,6 +79,30 @@ export function buildNewSet(details: NewSetDetails, content: NewSetContent): Cha
       isBuiltIn: false,
       origin: content.mode === "copy" ? "copied" : "created",
       ...(content.mode === "copy" && { copiedFromId: content.from.metadata.id, copiedFromName: content.from.metadata.name }),
+    },
+    config,
+    characters,
+  };
+}
+
+/** The set an importer saves: what it read, with the details its metadata step asks for. */
+export function importedSet(details: NewSetDetails, origin: CharacterSetOrigin, characters: Character[], config: CharacterSetConfig): CharacterSet {
+  const now = Date.now();
+  return {
+    metadata: {
+      id: generateId(),
+      name: details.name.trim(),
+      description: details.description.trim(),
+      source: details.source.trim() || "yourself",
+      manufacturer: details.manufacturer.trim(),
+      system: details.system.trim(),
+      chip: details.chip.trim(),
+      locale: details.locale.trim(),
+      tags: details.tags,
+      createdAt: now,
+      updatedAt: now,
+      isBuiltIn: false,
+      origin,
     },
     config,
     characters,

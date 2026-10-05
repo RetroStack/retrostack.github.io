@@ -14,11 +14,11 @@ import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
-import { generateId } from "@/tools/character-editor/lib/types";
+import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { readPsfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   PsfFont,
   PsfImportOptions,
-  parsePsfFont,
   psfToCharacters,
   getDefaultPsfImportOptions,
   isValidPsfFile,
@@ -109,25 +109,11 @@ export function Page() {
     setError(null);
 
     try {
-      const buffer = await selectedFile.arrayBuffer();
-      const parsedFont = parsePsfFont(buffer);
-
-      if (parsedFont.glyphs.length === 0) {
-        throw new Error("No glyphs found in PSF file");
-      }
-
-      setFont(parsedFont);
-
-      // Update options with font dimensions
-      setOptions((prev) => ({
-        ...prev,
-        targetWidth: parsedFont.header.width,
-        targetHeight: parsedFont.header.height,
-        endGlyph: Math.min(parsedFont.header.glyphCount - 1, 255),
-      }));
-
-      // Set default name from filename
-      setName(selectedFile.name.replace(/\.(psf|psfu)$/i, ""));
+      const read = await readPsfFile(selectedFile);
+      setFont(read.font);
+      // Start from the font's own cell size and its first 256 glyphs.
+      setOptions((prev) => ({ ...prev, ...read.options }));
+      setName(read.name);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to parse PSF file");
       setFont(null);
@@ -159,28 +145,13 @@ export function Page() {
         setSaving(true);
         setSaveError(null);
 
-        const now = Date.now();
-        const id = generateId();
-
-        const characterSet = {
-          metadata: {
-            id,
-            name: name.trim(),
-            description: description.trim(),
-            source: source.trim() || "yourself",
-            manufacturer: manufacturer.trim(),
-            system: system.trim(),
-            chip: chip.trim(),
-            locale: locale.trim(),
-            tags,
-            createdAt: now,
-            updatedAt: now,
-            isBuiltIn: false,
-            origin: "font" as const,
-          },
-          config: parseResult.config,
-          characters: parseResult.characters,
-        };
+        const characterSet = importedSet(
+          { name, description, source, manufacturer, system, chip, locale, tags },
+          "font",
+          parseResult.characters,
+          parseResult.config,
+        );
+        const id = characterSet.metadata.id;
 
         await save(characterSet);
 
