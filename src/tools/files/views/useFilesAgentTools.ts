@@ -1,0 +1,171 @@
+/**
+ * The Files page's agent tools, bound to its state.
+ *
+ * Every change goes through the page's own actions, so the toasts and
+ * refusals are the buttons'. Where a button is disabled, as Delete is on a
+ * locked file, the tool refuses with the button's reason before calling.
+ *
+ * @module tools/files/views/useFilesAgentTools
+ */
+
+import { useLayoutEffect, useRef } from "react";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { fileOutput, textOutput } from "@/core/agent/lib/files";
+import { navigateAfterCall } from "@/core/agent/lib/navigation";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { getFileType, openHrefFor } from "@/core/vfs/lib/fileTypes";
+import { basenameOf, parentOf } from "@/core/vfs/lib/path";
+import type { VfsNode } from "@/core/vfs/lib/types";
+import type { FilesActions } from "@/tools/files/lib/actions";
+import { FILES_SPECS, MAX_LISTED } from "@/tools/files/lib/agent/specs";
+
+export interface FilesAgentState {
+  fs: FileSystem | null;
+  ready: boolean;
+  /** Why storage could not be opened, as the page says it. */
+  error: string | null;
+  actions: FilesActions | null;
+  browser: UseVfsBrowserResult;
+  setQuery(query: string): void;
+  setTypeId(typeId: string | null): void;
+  isSearching: boolean;
+  push(href: string): void;
+}
+
+/** An item as the lists show it. */
+function describeNode(node: VfsNode) {
+  return {
+    name: node.name,
+    path: node.path,
+    kind: node.kind,
+    type: node.kind === "file" ? (getFileType(node.typeId)?.label ?? "Unrecognised") : "Folder",
+    size: node.size,
+    modified: new Date(node.updatedAt).toISOString(),
+    builtIn: node.readOnly,
+    locked: node.locked,
+    pinned: node.isPinned,
+  };
+}
+
+const byName = { sort: { field: "name", direction: "asc" } } as const;
+
+export function useFilesAgentTools(state: FilesAgentState): void {
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+
+  const open = () => {
+    const { fs, actions, error } = latest.current;
+    if (!fs || !actions) throw new AgentToolError("unavailable", `${error ?? "Storage is not open"}. Private browsing and blocked site data both stop the app storing files.`);
+    return { fs, actions };
+  };
+
+  const item = (path: string): VfsNode => {
+    const node = open().fs.stat(path);
+    if (!node) throw new AgentToolError("not-found", `Nothing at ${path} (see files_list_folder).`);
+    return node;
+  };
+
+  const file = (path: string): VfsNode => {
+    const node = item(path);
+    if (node.kind !== "file") throw new AgentToolError("conflict", `${path} is a folder, not a file.`);
+    return node;
+  };
+
+  useAgentTools(
+    FILES_SPECS,
+    {
+      files_list_folder: ({ path, offset = 0, limit = MAX_LISTED }) => {
+        const { nodes, total } = open().fs.list(path, { ...byName, offset, limit });
+        return { path, total, offset, items: nodes.map(describeNode), nextOffset: offset + nodes.length < total ? offset + nodes.length : null };
+      },
+      files_search_files: ({ name, type, offset = 0, limit = MAX_LISTED }) => {
+        const { nodes, total } = open().fs.search({
+          name: name?.trim() || undefined,
+          typeIds: type ? [type] : undefined,
+          sort: { field: "updatedAt", direction: "desc" },
+          offset,
+          limit,
+        });
+        return { total, offset, items: nodes.map(describeNode), nextOffset: offset + nodes.length < total ? offset + nodes.length : null };
+      },
+      files_get_item: ({ path }) => {
+        const node = item(path);
+        return { ...describeNode(node), opensIn: node.kind === "file" ? openHrefFor(node) : null };
+      },
+      files_set_view: ({ folder, select, query, type }, ctx) => {
+        const target = folder === undefined ? null : item(folder);
+        if (target && target.kind !== "folder") throw new AgentToolError("conflict", `${folder} is a file; show its folder, ${parentOf(target.path) ?? "/"}.`);
+        const chosen = select === undefined ? undefined : item(select);
+        ctx.commit(() => {
+          const current = latest.current;
+          if (target) current.browser.navigate(target.path);
+          if (query !== undefined) current.setQuery(query);
+          if (type !== undefined) current.setTypeId(type === "any" ? null : type);
+          if (chosen) current.browser.select(chosen);
+        });
+        const { browser, isSearching } = latest.current;
+        return { folder: browser.path, selected: browser.selected?.path ?? null, searching: isSearching };
+      },
+      files_create_folder: async ({ path }) => {
+        const parent = parentOf(path);
+        if (parent === null) throw new AgentToolError("invalid-input", "The root folder already exists.");
+        return describeNode(await open().actions.createFolder(parent, basenameOf(path)));
+      },
+      files_rename_item: async ({ path, name }) => {
+        const node = item(path);
+        if (node.readOnly) throw new AgentToolError("conflict", "Built-in files cannot be renamed.");
+        return describeNode(await open().actions.rename(node, name));
+      },
+      files_delete_item: {
+        run: async ({ path }) => {
+          const node = item(path);
+          if (node.readOnly) throw new AgentToolError("conflict", "Built-in files cannot be deleted.");
+          if (node.locked) throw new AgentToolError("conflict", `${node.name} is locked; unlock it first with files_set_flags.`);
+          await open().actions.remove(node);
+          if (latest.current.browser.selected?.id === node.id) latest.current.browser.select(null);
+          return { deleted: path };
+        },
+        // Ask only about a deletion the page would allow; otherwise the call fails without a question.
+        needsConfirm: ({ path }) => {
+          const node = latest.current.fs?.stat(path);
+          return Boolean(node && !node.readOnly && !node.locked);
+        },
+      },
+      files_set_flags: async ({ path, locked, pinned }) => {
+        let node = item(path);
+        const { actions } = open();
+        if (locked !== undefined && locked !== node.locked) {
+          if (node.kind !== "file") throw new AgentToolError("conflict", "Only files can be locked.");
+          if (node.readOnly) throw new AgentToolError("conflict", "Built-in files are already protected.");
+          node = await actions.setLocked(node, locked);
+        }
+        if (pinned !== undefined && pinned !== node.isPinned) node = await actions.setPinned(node, pinned);
+        return describeNode(node);
+      },
+      files_open_item: ({ path }) => {
+        const node = file(path);
+        const href = openHrefFor(node);
+        if (!href) throw new AgentToolError("conflict", "No tool in the app opens this kind of file.");
+        return navigateAfterCall(latest.current.push, href);
+      },
+      files_download_file: async ({ path, download, offset, limit }) => {
+        const node = file(path);
+        const { fs, actions } = open();
+        if (download) {
+          await actions.download(node);
+          return { name: node.name, size: node.size, downloaded: true };
+        }
+        const { payload } = await fs.readFile(node.path);
+        if (payload.encoding === "bytes") return fileOutput(payload.data, { name: node.name });
+        const text = payload.encoding === "text" ? payload.data : JSON.stringify(payload.data, null, 2);
+        return textOutput(text, { name: node.name, offset, limit });
+      },
+      files_get_space: async () => open().fs.space(),
+    },
+    { ready: state.ready || state.error !== null },
+  );
+}

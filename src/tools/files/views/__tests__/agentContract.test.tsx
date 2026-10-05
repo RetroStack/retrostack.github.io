@@ -1,0 +1,220 @@
+/**
+ * The Files page's agent tools, run against the real page over a real
+ * in-memory file system.
+ */
+import { screen, within } from "@testing-library/react";
+import { Page } from "../Page";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { VfsJournal } from "@/core/vfs/lib/journal";
+import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
+import { FILES_SPECS } from "@/tools/files/lib/agent/specs";
+
+jest.setTimeout(30_000);
+
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: (href: string) => push(href) }),
+  usePathname: () => "/tools/files",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const downloads: { blob: Blob; name: string }[] = [];
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
+}));
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+let fs: FileSystem;
+
+beforeEach(async () => {
+  push.mockClear();
+  downloads.length = 0;
+  fs = new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) });
+  await fs.initialize();
+  await fs.ensureFolder("/Songs");
+  await fs.ensureFolder("/Character ROMs");
+  await fs.writeFile("/Songs/intro.rsong.json", { encoding: "json", data: { bpm: 120 } }, { typeId: "song" });
+  await fs.writeFile("/Character ROMs/pet.chr", { encoding: "bytes", data: new Uint8Array([1, 2, 3, 4]) }, { typeId: "character-rom" });
+  await fs.writeFile("/Songs/notes.txt", { encoding: "text", data: "Remember the bridge." });
+});
+
+const data = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
+const listing = () => within(screen.getByRole("listbox", { name: "Files" }));
+const details = () => within(screen.getByRole("complementary", { name: "Selected item" }));
+
+runAgentContracts({
+  surface: "/tools/files",
+  specs: FILES_SPECS,
+  render: () => <Page fs={fs} />,
+  snapshot: () => fs.search({}).nodes.map((node) => [node.path, node.locked, node.isPinned]),
+  cases: {
+    files_list_folder: [
+      {
+        name: "lists a folder's items with their kind, type and size",
+        input: { path: "/Songs" },
+        assert: (outcome) => {
+          const { items, total } = data<{ items: { name: string; type: string; size: number }[]; total: number }>(outcome);
+          expect(total).toBe(2);
+          expect(items.map((item) => [item.name, item.type])).toEqual([
+            ["intro.rsong.json", "Song"],
+            ["notes.txt", "Unrecognised"],
+          ]);
+        },
+      },
+      {
+        name: "says so for a folder that is not there",
+        input: { path: "/Nowhere" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+    files_search_files: [
+      {
+        name: "finds every file of a type across the folders",
+        input: { type: "character-rom" },
+        assert: (outcome) => expect(data<{ items: { path: string }[] }>(outcome).items.map((item) => item.path)).toEqual(["/Character ROMs/pet.chr"]),
+      },
+    ],
+    files_get_item: [
+      {
+        name: "reads a file's details and the tool that opens it",
+        input: { path: "/Songs/intro.rsong.json" },
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { kind: "file", type: "Song", locked: false, pinned: false, opensIn: expect.stringContaining("/tools/chiptune-studio") } }),
+      },
+    ],
+    files_set_view: [
+      {
+        name: "shows a folder and selects a file in it, as the browser and list do",
+        input: { folder: "/Songs", select: "/Songs/intro.rsong.json" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { folder: "/Songs", selected: "/Songs/intro.rsong.json", searching: false } });
+          expect(listing().getByRole("option", { name: /intro\.rsong\.json/ })).toBeInTheDocument();
+          expect(details().getByText("/Songs/intro.rsong.json")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "searches, as the search bar does",
+        input: { query: "pet" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { searching: true } });
+          expect(screen.getByText(/1 match across every folder/)).toBeInTheDocument();
+        },
+      },
+    ],
+    files_create_folder: [
+      {
+        name: "creates a folder, and the browser shows it",
+        input: { path: "/Songs/Drafts" },
+        arrange: async ({ call }) => {
+          await call("files_set_view", { folder: "/Songs" });
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/Drafts", kind: "folder" } });
+          expect(await listing().findByRole("option", { name: /Drafts/ })).toBeInTheDocument();
+          expect(await screen.findByText("Created Drafts")).toBeInTheDocument();
+        },
+      },
+    ],
+    files_rename_item: [
+      {
+        name: "renames a file in its folder",
+        input: { path: "/Songs/notes.txt", name: "bridge.txt" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/bridge.txt" } });
+          expect(fs.exists("/Songs/notes.txt")).toBe(false);
+        },
+      },
+      {
+        name: "refuses a name already in use, with the file system's reason",
+        input: { path: "/Songs/notes.txt", name: "intro.rsong.json" },
+        assert: (outcome) => {
+          expect(outcome.ok).toBe(false);
+          expect(fs.exists("/Songs/notes.txt")).toBe(true);
+        },
+      },
+    ],
+    files_delete_item: [
+      {
+        name: "deletes a file once the user confirms, and says so",
+        input: { path: "/Songs/notes.txt" },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: "/Songs/notes.txt" } });
+          expect(fs.exists("/Songs/notes.txt")).toBe(false);
+          expect(await screen.findByText("Deleted notes.txt")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "refuses a locked file without asking, as the disabled button does",
+        input: { path: "/Songs/notes.txt" },
+        arrange: async ({ call }) => {
+          await call("files_set_flags", { path: "/Songs/notes.txt", locked: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("unlock it first") } });
+          expect(fs.exists("/Songs/notes.txt")).toBe(true);
+        },
+      },
+    ],
+    files_set_flags: [
+      {
+        name: "locks and pins a file, as Lock and Pin do",
+        input: { path: "/Character ROMs/pet.chr", locked: true, pinned: true },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { locked: true, pinned: true } });
+          expect(fs.stat("/Character ROMs/pet.chr")).toMatchObject({ locked: true, isPinned: true });
+        },
+      },
+      {
+        name: "refuses to lock a folder, which the panel never offers",
+        input: { path: "/Songs", locked: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    files_open_item: [
+      {
+        name: "opens a song in Chiptune Studio, after returning",
+        input: { path: "/Songs/intro.rsong.json" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: expect.stringContaining("/tools/chiptune-studio") } }),
+      },
+      {
+        name: "says so for a file no tool opens",
+        input: { path: "/Songs/notes.txt" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: "No tool in the app opens this kind of file." } });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+    ],
+    files_download_file: [
+      {
+        name: "reads a text file's contents",
+        input: { path: "/Songs/notes.txt" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "notes.txt", text: "Remember the bridge.", downloaded: false } }),
+      },
+      {
+        name: "returns a binary file's bytes inline",
+        input: { path: "/Character ROMs/pet.chr" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "pet.chr", size: 4, base64: "AQIDBA==" } }),
+      },
+      {
+        name: "saves the file through the browser's download when asked, as the button does",
+        input: { path: "/Character ROMs/pet.chr", download: true },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "pet.chr", size: 4, downloaded: true } });
+          expect(downloads.map((download) => download.name)).toEqual(["pet.chr"]);
+        },
+      },
+    ],
+    files_get_space: [
+      {
+        name: "reads what the saved files take",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { fileCount: 3, vfsBytes: expect.any(Number) } }),
+      },
+    ],
+  },
+});

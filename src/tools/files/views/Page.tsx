@@ -12,7 +12,7 @@
 
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
@@ -24,12 +24,11 @@ import { VfsFileList } from "@/core/vfs/components/VfsFileList";
 import { useVfsBrowser } from "@/core/vfs/hooks/useVfsBrowser";
 import { useFileSystem, useVfsSearch } from "@/core/vfs/hooks/useFileSystem";
 import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
-import { payloadToBlob } from "@/core/vfs/lib/blob";
-import { triggerDownload } from "@/core/lib/download";
 import { openHrefFor } from "@/core/vfs/lib/fileTypes";
 import { isVfsError } from "@/core/vfs/lib/errors";
-import { joinPath } from "@/core/vfs/lib/path";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { createFilesActions } from "@/tools/files/lib/actions";
+import { useFilesAgentTools } from "@/tools/files/views/useFilesAgentTools";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { FileDetails } from "@/tools/files/views/components/FileDetails";
 import { FilesSearchBar } from "@/tools/files/views/components/FilesSearchBar";
@@ -67,6 +66,8 @@ export function Page({ fs: provided }: PageProps = {}) {
 
   const selected = browser.selected;
 
+  const actions = useMemo(() => (fs ? createFilesActions(fs, (message) => showToast(message, "success")) : null), [fs, showToast]);
+
   const openInTool = useCallback(
     (node: VfsNode) => {
       const href = openHrefFor(node);
@@ -91,66 +92,64 @@ export function Page({ fs: provided }: PageProps = {}) {
   );
 
   const download = useCallback(async () => {
-    if (!fs || selected?.kind !== "file") return;
+    if (!actions || selected?.kind !== "file") return;
     try {
-      const file = await fs.readFile(selected.path);
-      triggerDownload(payloadToBlob(file.payload), selected.name);
-      showToast(`Downloaded ${selected.name}`, "success");
+      await actions.download(selected);
     } catch (cause) {
       showToast(messageFor(cause, "That file could not be read."), "error");
     }
-  }, [fs, selected, showToast]);
+  }, [actions, selected, showToast]);
 
   const submitName = useCallback(
     async (name: string) => {
-      if (!fs) return;
+      if (!actions) return;
       try {
-        if (nameModal === "new-folder") {
-          const path = joinPath(browser.path, name);
-          await fs.createFolder(path);
-          showToast(`Created ${name}`, "success");
-        } else if (selected) {
-          await fs.rename(selected.path, name);
-          showToast(`Renamed to ${name}`, "success");
-        }
+        if (nameModal === "new-folder") await actions.createFolder(browser.path, name);
+        else if (selected) await actions.rename(selected, name);
         setNameModal(null);
       } catch (cause) {
         showToast(messageFor(cause, "That name could not be used."), "error");
       }
     },
-    [fs, nameModal, browser.path, selected, showToast],
+    [actions, nameModal, browser.path, selected, showToast],
   );
 
   const confirmDelete = useCallback(async () => {
-    if (!fs || !pendingDelete) return;
+    if (!actions || !pendingDelete) return;
     const target = pendingDelete;
     setPendingDelete(null);
     try {
-      await fs.remove(target.path, { recursive: target.kind === "folder" });
+      await actions.remove(target);
       browser.select(null);
-      showToast(`Deleted ${target.name}`, "success");
     } catch (cause) {
       showToast(messageFor(cause, "That could not be deleted."), "error");
     }
-  }, [fs, pendingDelete, browser, showToast]);
+  }, [actions, pendingDelete, browser, showToast]);
 
   const setFlag = useCallback(
     async (change: "lock" | "pin") => {
-      if (!fs || !selected) return;
+      if (!actions || !selected) return;
       try {
-        if (change === "lock") {
-          await fs.setLocked(selected.path, !selected.locked);
-          showToast(selected.locked ? "Unlocked" : "Locked", "success");
-        } else {
-          await fs.setUserMeta(selected.path, { isPinned: !selected.isPinned });
-          showToast(selected.isPinned ? "Unpinned" : "Pinned", "success");
-        }
+        if (change === "lock") await actions.setLocked(selected, !selected.locked);
+        else await actions.setPinned(selected, !selected.isPinned);
       } catch (cause) {
         showToast(messageFor(cause, "That change could not be made."), "error");
       }
     },
-    [fs, selected, showToast],
+    [actions, selected, showToast],
   );
+
+  useFilesAgentTools({
+    fs,
+    ready,
+    error: error?.message ?? null,
+    actions,
+    browser,
+    setQuery,
+    setTypeId,
+    isSearching,
+    push: router.push,
+  });
 
   if (error) {
     return (

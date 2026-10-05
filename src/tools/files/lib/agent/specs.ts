@@ -1,0 +1,152 @@
+/**
+ * The Files page's agent tools.
+ *
+ * Files holds what every tool has saved, so deleting is the one change
+ * that cannot be taken back: it always asks the user, as the page does.
+ * Renaming, locking and pinning are as easily undone as done.
+ *
+ * @module tools/files/lib/agent/specs
+ */
+
+import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
+import { s } from "@/core/agent/lib/schema";
+import { defineAgentTool } from "@/core/agent/lib/types";
+import { VFS_FILE_TYPES } from "@/core/vfs/lib/fileTypes";
+import { basenameOf } from "@/core/vfs/lib/path";
+
+const TYPE_IDS = VFS_FILE_TYPES.map((type) => type.id) as [string, ...string[]];
+const TYPES = `${VFS_FILE_TYPES.map((type) => `${type.id} (${type.label})`).join(", ")}`;
+
+const path = (description: string) => s.string({ minLength: 1, maxLength: 1024, description });
+
+/** How many items one listing returns at most. */
+export const MAX_LISTED = 200;
+
+const listing = {
+  offset: s.integer({ minimum: 0, description: "The first item to return (default 0)" }),
+  limit: s.integer({ minimum: 1, maximum: MAX_LISTED, description: `How many to return (default and most ${MAX_LISTED})` }),
+};
+
+export const filesListFolder = defineAgentTool({
+  name: "files_list_folder",
+  title: "List a folder",
+  description: "List a folder's contents, folders first, as the browser shows them. Each item's name, kind, type, size, date and flags.",
+  inputSchema: s.object({ path: path("The folder, such as / or /Character ROMs"), ...listing }, { required: ["path"] }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const filesSearchFiles = defineAgentTool({
+  name: "files_search_files",
+  title: "Search every folder",
+  description: "Search every folder by name and type, newest first, as the search bar does. Returns each match with its path.",
+  inputSchema: s.object({
+    name: s.string({ maxLength: 255, description: "Part of the name, in any case" }),
+    type: s.enumOf(TYPE_IDS, { description: `Only files of this type: ${TYPES}` }),
+    ...listing,
+  }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const filesGetItem = defineAgentTool({
+  name: "files_get_item",
+  title: "Read an item's details",
+  description: "Read a file's or folder's details, as the side panel shows them. Kind, size, date, built in, locked, pinned, and the tool that opens it.",
+  inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const filesSetView = defineAgentTool({
+  name: "files_set_view",
+  title: "Change what the page shows",
+  description: "Show a folder, select an item, or search, as the browser, the list and the search bar do. An empty query and no type end the search.",
+  inputSchema: s.object({
+    folder: path("The folder to show"),
+    select: path("The item to select and show in the side panel"),
+    query: s.string({ maxLength: 255, description: "The search bar's text" }),
+    type: s.enumOf([...TYPE_IDS, "any"], { description: "The search bar's type, or any" }),
+  }),
+  effect: "view",
+});
+
+export const filesCreateFolder = defineAgentTool({
+  name: "files_create_folder",
+  title: "Create a folder",
+  description: "Create a folder, as New folder does. Fails if something already has that name.",
+  inputSchema: s.object({ path: path("The new folder's path, such as /Character ROMs/Fonts") }, { required: ["path"] }),
+  effect: "edit",
+});
+
+export const filesRenameItem = defineAgentTool({
+  name: "files_rename_item",
+  title: "Rename an item",
+  description: "Rename a file or folder in its folder, as Rename does. Built-in items cannot be renamed, and a name in use is refused.",
+  inputSchema: s.object({ path: path("The file or folder"), name: s.string({ minLength: 1, maxLength: 255, description: "The new name" }) }, { required: ["path", "name"] }),
+  effect: "edit",
+});
+
+export const filesDeleteItem = defineAgentTool({
+  name: "files_delete_item",
+  title: "Delete an item",
+  description: "Delete a file, or a folder with everything in it, as Delete does; the user confirms first. Built-in and locked items are refused.",
+  inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
+  effect: "destructive",
+  confirm: ({ path: target }) => ({
+    title: `Delete "${basenameOf(target)}"?`,
+    message: `${target}, and anything inside it, is removed from Files for good. This cannot be undone.`,
+    confirmLabel: "Delete",
+  }),
+});
+
+export const filesSetFlags = defineAgentTool({
+  name: "files_set_flags",
+  title: "Lock or pin an item",
+  description: "Lock a file against changes, or pin a file or folder, as the side panel's Lock and Pin do. Built-in files cannot be locked.",
+  inputSchema: s.object({ path: path("The file or folder"), locked: s.boolean(), pinned: s.boolean() }, { required: ["path"] }),
+  effect: "edit",
+});
+
+export const filesOpenItem = defineAgentTool({
+  name: "files_open_item",
+  title: "Open a file in its tool",
+  description: "Open a file in the tool that edits it, as Open does. Returns where it is going; that tool's page and tools replace these.",
+  inputSchema: s.object({ path: path("The file") }, { required: ["path"] }),
+  effect: "navigate",
+});
+
+export const filesDownloadFile = defineAgentTool({
+  name: "files_download_file",
+  title: "Read or download a file",
+  description:
+    "Read a file's contents, as Download saves them: text a page at a time, bytes inline up to 64 KB. download: true saves the file, as the button does.",
+  inputSchema: s.object({ path: path("The file"), download: downloadArgument, ...pageArguments }, { required: ["path"] }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
+export const filesGetSpace = defineAgentTool({
+  name: "files_get_space",
+  title: "Read the storage used",
+  description: "Read the space the saved files take, and the browser's storage use and quota, as the meter shows.",
+  inputSchema: s.object({}),
+  effect: "read",
+});
+
+export const FILES_SPECS = [
+  filesListFolder,
+  filesSearchFiles,
+  filesGetItem,
+  filesSetView,
+  filesCreateFolder,
+  filesRenameItem,
+  filesDeleteItem,
+  filesSetFlags,
+  filesOpenItem,
+  filesDownloadFile,
+  filesGetSpace,
+] as const;
+
+export const AGENT_SURFACES = { "/tools/files": FILES_SPECS } satisfies AgentSurfaces;
