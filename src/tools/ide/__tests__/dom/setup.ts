@@ -8,6 +8,13 @@
 import { cleanup } from "@testing-library/react";
 import { resetAllStores } from "./helpers/reset-stores";
 
+// The IDE page navigates through the app router, which no suite here mounts.
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => "/tools/ide",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // jsdom has no ResizeObserver, and MonacoEditor, MemoryPanel and ExecutionLogPanel
 // construct one on mount. Observing never fires a callback here; tests that need a
 // size drive the component's state directly.

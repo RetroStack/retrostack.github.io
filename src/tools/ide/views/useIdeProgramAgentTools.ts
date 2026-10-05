@@ -1,0 +1,319 @@
+/**
+ * The IDE's program tools: the source, the machine, the build, examples
+ * and the reference.
+ *
+ * @module tools/ide/views/useIdeProgramAgentTools
+ */
+
+import { useLayoutEffect, useRef } from "react";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { pageText } from "@/core/agent/lib/files";
+import { AgentToolError, type JsonValue } from "@/core/agent/lib/registry";
+import { IDE_PROGRAM_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { getCpu } from "@/tools/ide/lib/cpu/registry";
+import { switchEditorMode } from "@/tools/ide/lib/editor-mode";
+import { examplesFor } from "@/tools/ide/lib/examples";
+import { findInstructions, getInstructionDocs } from "@/tools/ide/lib/instruction-docs";
+import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
+import { listSavedSources } from "@/tools/ide/lib/persistence";
+import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { TUTORIALS } from "@/tools/ide/lib/tutorials";
+import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
+import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, programText, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+
+const MAX_ERRORS = 20;
+
+/** The last build, as Output reports it. */
+export function buildSummary(): JsonValue {
+  const editor = useEditorStore.getState();
+  if (editor.editorMode === "basic") {
+    const result = editor.basicCompileResult;
+    if (!result) return null;
+    return {
+      mode: "basic",
+      ok: result.success,
+      bytes: result.binary.length,
+      loadAddress: hex(result.loadAddress),
+      errorCount: result.errors.length,
+      errors: result.errors.slice(0, MAX_ERRORS).map((e) => ({ line: e.line, severity: e.severity, message: e.message })),
+    };
+  }
+  const result = editor.assemblyResult;
+  if (!result) return null;
+  return {
+    mode: "assembly",
+    ok: result.success,
+    bytes: result.binary.length,
+    origin: hex(result.origin),
+    loadAddress: editor.loadAddress,
+    symbols: result.symbols.size,
+    errorCount: result.errors.length,
+    errors: result.errors.slice(0, MAX_ERRORS).map((e) => ({ line: e.line, severity: e.severity, message: e.message })),
+  };
+}
+
+/** The registers worth reporting: numbers, flags and short number lists. */
+function registers(cpuState: Record<string, unknown>): Record<string, JsonValue> {
+  const out: Record<string, JsonValue> = {};
+  for (const [name, value] of Object.entries(cpuState)) {
+    if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") out[name] = value;
+    else if (Array.isArray(value) && value.length <= 64 && value.every((v) => typeof v === "number")) out[name] = value as number[];
+  }
+  return out;
+}
+
+/** The program after writing `text` over all of it, or over lines fromLine to toLine. */
+function writtenProgram(current: string, text: string, fromLine: number | undefined, toLine: number | undefined): string {
+  if (fromLine === undefined && toLine === undefined) return text;
+  if (fromLine === undefined || toLine === undefined) throw new AgentToolError("invalid-input", "Give fromLine and toLine together.");
+  const lines = current.split("\n");
+  if (fromLine > lines.length + 1 || toLine < fromLine - 1 || toLine > lines.length) {
+    throw new AgentToolError("invalid-input", `Lines run from 1 to ${lines.length}; fromLine ${fromLine} to toLine ${toLine} is not a range in them.`);
+  }
+  lines.splice(fromLine - 1, toLine - fromLine + 1, ...text.split("\n"));
+  return lines.join("\n");
+}
+
+const machineName = (state: IdeAgentState) => state.machineConfig?.name ?? useEditorStore.getState().machineId;
+
+export function useIdeProgramAgentTools(state: IdeAgentState): void {
+  const hydrated = useEditorStore((s) => s.hydrated);
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+  const disposable = (mode: EditorMode) => latest.current.programs.disposable(mode, latest.current.machineConfig);
+
+  useAgentTools(
+    IDE_PROGRAM_SPECS,
+    {
+      ide_get_state: () => {
+        const s = latest.current;
+        const editor = useEditorStore.getState();
+        const emulator = useEmulatorStore.getState();
+        const config = s.machineConfig;
+        return {
+          machine: {
+            id: editor.machineId,
+            name: machineName(s),
+            cpu: editor.cpu,
+            loaded: emulator.loadedMachineId === editor.machineId && config?.id === editor.machineId,
+            display: config?.display?.type ?? null,
+            keyboard: config?.keyboard?.type ?? null,
+            hasBasic: editor.basicDialect !== null,
+            hasSerial: emulator.hasSerial,
+            missingRoms: s.romsAsked,
+            addressSpaces: useDebuggerStore.getState().addressSpaces.map((space) => space.id),
+          },
+          editor: {
+            mode: editor.editorMode,
+            syntax: editor.syntaxVariant,
+            syntaxes: getCpu(editor.cpu).syntaxProfiles.map((profile) => profile.variant),
+            loadAddress: editor.loadAddress,
+            autoAssemble: editor.autoAssemble,
+            fileName: editor.fileName,
+            unsaved: editor.editorMode === "basic" ? editor.basicDirty : editor.dirty,
+            lines: programText(editor.editorMode).split("\n").length,
+          },
+          run: { state: emulator.runState, pc: emulator.pc === null ? null : hex(emulator.pc), cycles: emulator.totalCycles, clockHz: emulator.effectiveClockHz },
+          registers: registers(emulator.cpuState),
+          build: buildSummary(),
+        };
+      },
+
+      ide_read_source: ({ mode, numbered, offset, limit }) => {
+        const m = modeFor(mode);
+        const text = programText(m);
+        const lines = text.split("\n");
+        const shown = numbered ? lines.map((line, i) => `${i + 1}: ${line}`).join("\n") : text;
+        return { mode: m, lines: lines.length, ...pageText(shown, { offset, limit }) };
+      },
+
+      ide_write_source: {
+        run: ({ text, mode, fromLine, toLine }) => {
+          const m = modeFor(mode);
+          const next = writtenProgram(programText(m), text, fromLine, toLine);
+          const editor = useEditorStore.getState();
+          if (m === "basic") editor.setBasicSource(next);
+          else editor.setSource(next);
+          latest.current.programs.wrote(m, next);
+          return { mode: m, lines: next.split("\n").length };
+        },
+        // An insertion loses nothing; neither does writing over a program no one wrote. A
+        // call that would fail is not put to the user.
+        needsConfirm: ({ text, mode, fromLine, toLine }) => {
+          if (fromLine !== undefined && toLine === fromLine - 1) return false;
+          try {
+            const m = modeFor(mode);
+            writtenProgram(programText(m), text, fromLine, toLine);
+            return !disposable(m);
+          } catch {
+            return false;
+          }
+        },
+      },
+
+      ide_set_options: ({ syntax, loadAddress, mode, autoAssemble }) => {
+        const editor = useEditorStore.getState();
+        if (syntax !== undefined) {
+          const syntaxes = getCpu(editor.cpu).syntaxProfiles.map((profile) => profile.variant as string);
+          if (!syntaxes.includes(syntax)) throw new AgentToolError("invalid-input", `The ${editor.cpu} takes ${syntaxes.join(", ")}, not ${syntax}.`);
+          editor.setSyntaxVariant(syntax as typeof editor.syntaxVariant);
+        }
+        if (loadAddress !== undefined) editor.setLoadAddress(loadAddress);
+        if (mode !== undefined) switchEditorMode(modeFor(mode));
+        if (autoAssemble !== undefined) editor.setAutoAssemble(autoAssemble);
+        const now = useEditorStore.getState();
+        return { syntax: now.syntaxVariant, loadAddress: now.loadAddress, mode: now.editorMode, autoAssemble: now.autoAssemble };
+      },
+
+      ide_switch_machine: async ({ machine }, ctx) => {
+        const entry = (await getMachineManifest()).find((m) => m.id === machine);
+        if (!entry) throw new AgentToolError("not-found", `There is no machine ${machine}.`);
+        const switched = ctx.commit(() => useEditorStore.getState().switchMachine(entry.id, entry.cpu, entry.defaultSyntax));
+        if (!switched) throw new AgentToolError("conflict", "The current program could not be saved, so the machine was not switched.");
+        await machineLoaded(ctx, () => latest.current.machineConfig);
+        return { machine: entry.id, name: entry.label, cpu: entry.cpu, missingRoms: useEmulatorStore.getState().missingRoms };
+      },
+
+      ide_build: async ({ run }, ctx) => {
+        modeFor(undefined);
+        loadedMachine(latest.current);
+        const actions = useActionsStore.getState();
+        const go = run ? actions.onBuildAndRun : actions.onAssemble;
+        if (!go) throw new AgentToolError("conflict", "The IDE is still starting; try again.");
+        let summary: { ok?: boolean } | null = null;
+        const build = () => {
+          go();
+          summary = buildSummary() as { ok?: boolean } | null;
+        };
+        // Build & Run starts only a program that built; Assemble starts nothing.
+        if (run) {
+          await actUntil(ctx, "running", "the machine to start", build).catch((error: unknown) => {
+            if (summary?.ok) throw error;
+          });
+        } else build();
+        return { ...(summary ?? {}), runState: useEmulatorStore.getState().runState };
+      },
+
+      ide_get_build: ({ part, offset, limit }) => {
+        const editor = useEditorStore.getState();
+        const basic = editor.editorMode === "basic";
+        const result = basic ? editor.basicCompileResult : editor.assemblyResult;
+        if (!result) throw new AgentToolError("conflict", "Nothing has been built yet; run ide_build first.");
+        let text: string;
+        if (part === "errors") {
+          text = result.errors.map((e) => `${e.line}${e.col ? `:${e.col}` : ""} ${e.severity}: ${e.message}`).join("\n");
+        } else if (part === "listing") {
+          if (basic || !editor.assemblyResult?.listing) throw new AgentToolError("not-found", "Only an assembly build has a listing.");
+          text = editor.assemblyResult.listing;
+        } else {
+          if (basic || !editor.assemblyResult) throw new AgentToolError("not-found", "Only an assembly build has symbols.");
+          text = [...editor.assemblyResult.symbols]
+            .sort((a, b) => a[1] - b[1])
+            .map(([label, address]) => `${hex(address)} ${label}`)
+            .join("\n");
+        }
+        return { part, ...pageText(text, { offset, limit }) };
+      },
+
+      ide_get_reference: async ({ kind, query }) => {
+        const s = latest.current;
+        const editor = useEditorStore.getState();
+        switch (kind) {
+          case "machines":
+            return { current: editor.machineId, machines: (await getMachineManifest()).map(({ id, label, cpu }) => ({ id, name: label, cpu })) };
+          case "examples": {
+            const config = loadedMachine(s);
+            const examples = examplesFor(config, editor.editorMode);
+            return {
+              mode: editor.editorMode,
+              examples: examples.map((example, index) => ({ index, title: example.title, description: example.description ?? "", lines: example.source.split("\n").length })),
+            };
+          }
+          case "configuration": {
+            const config = loadedMachine(s);
+            const bank = config.display?.characterRomBank;
+            const enabled = getEnabledPeripherals(config.id);
+            return {
+              peripherals: peripheralRegistry.getForMachine(config.id).map((p) => ({ id: p.id, name: p.name, category: p.category, enabled: enabled.has(p.id) })),
+              roms: config.roms
+                .filter((rom) => rom.alternatives?.length)
+                .map((rom) => ({ component: rom.componentId, own: rom.description, alternatives: rom.alternatives!.map((alt, index) => ({ index, description: alt.description })) })),
+              charRom: bank
+                ? {
+                    choice: useMachineOptionsStore.getState().charRom ?? { mode: "default" },
+                    toggles: (bank.toggles ?? []).map((t) => ({ bit: t.bit, label: t.label })),
+                    named: (bank.named ?? []).map((n) => ({ slot: n.slot, description: n.description })),
+                  }
+                : null,
+              lowercaseMod: config.display?.type === "video-ram" ? s.lowercaseMod : null,
+            };
+          }
+          case "saved": {
+            const projects = useProjectStore.getState();
+            return {
+              programs: listSavedSources(),
+              projects: projects.projects.map((p) => ({
+                name: p.name,
+                machine: p.machineId,
+                files: p.files.map((f) => f.name),
+                active: p.id === projects.activeProjectId,
+              })),
+            };
+          }
+          case "states": {
+            const answer = expectAnswer(await s.worker.request({ type: "listStates" }), "stateList");
+            return { slots: answer.slots };
+          }
+          case "tutorials":
+            return {
+              tutorials: TUTORIALS.map((t) => ({
+                id: t.id,
+                title: t.title,
+                cpu: t.cpu,
+                steps: t.steps.map((step, index) => ({ index, title: step.title, text: step.text, hasCode: step.code !== undefined })),
+              })),
+            };
+          case "instructions": {
+            const docs = getInstructionDocs(editor.cpu);
+            const found = findInstructions(docs, query ?? "");
+            return { cpu: editor.cpu, total: found.length, instructions: found.slice(0, 60).map((m) => docs[m]) };
+          }
+        }
+      },
+
+      ide_load_example: {
+        run: ({ example, tutorial, step }) => {
+          const editor = useEditorStore.getState();
+          if (tutorial !== undefined) {
+            const found = TUTORIALS.find((t) => t.id === tutorial);
+            if (!found) throw new AgentToolError("not-found", `There is no tutorial ${tutorial}; ide_get_reference lists them.`);
+            const code = found.steps[step ?? 0]?.code;
+            if (code === undefined) throw new AgentToolError("not-found", `Step ${step ?? 0} of ${tutorial} has no code.`);
+            editor.replaceSource(code);
+            latest.current.programs.wrote("assembly", code);
+            return { mode: "assembly", tutorial, step: step ?? 0, lines: code.split("\n").length };
+          }
+          const mode = editor.editorMode;
+          const examples = examplesFor(loadedMachine(latest.current), mode);
+          const chosen = examples[example ?? 0];
+          if (!chosen) throw new AgentToolError("not-found", examples.length ? `Examples run from 0 to ${examples.length - 1}.` : `This machine has no ${mode} examples.`);
+          if (mode === "basic") editor.replaceBasicSource(chosen.source);
+          else editor.replaceSource(chosen.source, { fileName: null });
+          latest.current.programs.wrote(mode, chosen.source);
+          return { mode, example: example ?? 0, title: chosen.title, lines: chosen.source.split("\n").length };
+        },
+        needsConfirm: ({ tutorial }) => !disposable(tutorial !== undefined ? "assembly" : useEditorStore.getState().editorMode),
+      },
+
+    },
+    { ready: hydrated && state.machineConfig !== null },
+  );
+}

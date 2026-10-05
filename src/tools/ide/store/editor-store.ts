@@ -18,7 +18,9 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 
 export type EditorMode = "assembly" | "basic";
 
-const WELCOME_SOURCE = "; Welcome to Retro Assembly IDE\n\n";
+/** What a machine with nothing saved starts with: nothing a user wrote. */
+export const WELCOME_SOURCE = "; Welcome to Retro Assembly IDE\n\n";
+export const WELCOME_BASIC_SOURCE = '10 REM Welcome to BASIC\n20 PRINT "HELLO WORLD"\n30 END\n';
 const DEFAULT_MACHINE = "trs80-model1";
 
 interface EditorState {
@@ -170,7 +172,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   autoAssemble: false,
 
   editorMode: "assembly",
-  basicSource: '10 REM Welcome to BASIC\n20 PRINT "HELLO WORLD"\n30 END\n',
+  basicSource: WELCOME_BASIC_SOURCE,
   basicCompileResult: null,
   basicErrors: [],
   basicDirty: false,

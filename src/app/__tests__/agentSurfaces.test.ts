@@ -26,7 +26,6 @@ import { NAV_ITEMS } from "@/core/lib/constants";
 
 /** Tool routes whose agent tools are not written yet. Remove a route in the commit that serves it. */
 const PENDING_AGENT_ROUTES: readonly string[] = [
-  "/tools/ide",
   "/tools/logic",
   "/tools/logic/devices",
 ];

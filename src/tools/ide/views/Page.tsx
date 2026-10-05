@@ -2,6 +2,7 @@
 
 import "@/tools/ide/styles/ide.css";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
@@ -30,8 +31,11 @@ import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { AgentPrograms, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { useIdeProgramAgentTools } from "@/tools/ide/views/useIdeProgramAgentTools";
 
 export function Page() {
+  const router = useRouter();
   const { source, machineId, assemblyResult, setAssemblyResult, setAssembling } = useEditorStore();
   const hydrated = useEditorStore((s) => s.hydrated);
   const runState = useEmulatorStore((s) => s.runState);
@@ -579,6 +583,21 @@ export function Page() {
     if (!keyboardHandler || runState === "running") return;
     worker.send({ type: "releaseAllKeys" });
   }, [runState, keyboardHandler, worker]);
+
+  const [agentPrograms] = useState(() => new AgentPrograms());
+  const agentState: IdeAgentState = {
+    worker,
+    machineConfig,
+    keyboardHandler,
+    lowercaseMod,
+    setLowercaseMod,
+    romsAsked: dialogMissing,
+    romUploaded: handleRomUploaded,
+    romChosen: handleConfigRomChange,
+    push: router.push,
+    programs: agentPrograms,
+  };
+  useIdeProgramAgentTools(agentState);
 
   return (
     <ToolLayout
