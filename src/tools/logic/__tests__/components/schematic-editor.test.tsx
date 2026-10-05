@@ -26,6 +26,8 @@ import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+// The Device Showcase's agent tools lead to the catalogue through the router.
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", {

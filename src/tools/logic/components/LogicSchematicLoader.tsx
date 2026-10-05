@@ -8,7 +8,7 @@
  */
 
 import { useMemo } from "react";
-import { LogicSchematic } from "@/tools/logic/components/LogicSchematic";
+import { LogicSchematic, type SchematicAgentTools } from "@/tools/logic/components/LogicSchematic";
 import type { ComponentMode } from "@/tools/logic/lib/types";
 import { parseSchematicJson } from "@/tools/logic/lib/schematic-parser";
 
@@ -23,8 +23,8 @@ export interface LogicSchematicLoaderProps {
   height?: number | "100%";
   /** Initial mode (default: "edit") */
   initialMode?: ComponentMode;
-  /** Serve the editor's tools to agents (the Logic Simulator page; default: false) */
-  agentTools?: boolean;
+  /** Which agent tools to serve (default: none) */
+  agentTools?: SchematicAgentTools;
 }
 
 /**

@@ -2,14 +2,15 @@
  * The Logic Simulator's simulation tools: the mode, the clock, clicks,
  * signals, sniffers and their trace, the truth table, the sheet test and the
  * warnings. Each does what its panel or toolbar does, in the mode that shows
- * it.
+ * it. The Device Showcase serves the same bindings under its own prefix.
  *
  * @module tools/logic/hooks/useLogicRunAgentTools
  */
 
-import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
+import type { AgentToolInput } from "@/core/agent/lib/types";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import { useLatestSchematic, type LatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
+import { useLatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
 import { LOGIC_RUN_SPECS } from "@/tools/logic/lib/agent/logic/specs";
 import { deviceSignals } from "@/tools/logic/lib/agent/logic/describe";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
@@ -19,17 +20,32 @@ import { evaluateTruthTable } from "@/tools/logic/lib/truth-table";
 import type { DeviceId, SignalValue, SnifferId } from "@/tools/logic/lib/types";
 import { formatSignalValue } from "@/tools/logic/lib/utils";
 
-function requireMode(latest: LatestSchematic, modes: readonly string[], what: string) {
-  if (!modes.includes(latest.mode.mode)) {
-    throw new AgentToolError("conflict", `${what} works in ${modes.join(" or ")} mode; switch with logic_set_mode.`);
-  }
-}
+/** The prefix of the surface serving the tools, which names its mode tool in errors. */
+type Prefix = "logic" | "devices";
+
+type RunSpec = (typeof LOGIC_RUN_SPECS)[number];
+
+/**
+ * The bindings as plain functions of their input, so a surface that serves the
+ * same specs under another name can take them as they are.
+ */
+export type LogicRunBindings = { [S in RunSpec as S["name"]]: (input: AgentToolInput<S>, ctx: AgentBindingContext) => unknown };
 
 const value = (signal: SignalValue | undefined) => formatSignalValue(signal ?? null);
 
 export function useLogicRunAgentTools(): void {
+  useAgentTools(LOGIC_RUN_SPECS, useLogicRunBindings("logic"));
+}
+
+/** The simulation tools' bindings, named as the Logic Simulator names them. */
+export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
   const latest = useLatestSchematic();
   const state = () => latest.current;
+  const requireMode = (modes: readonly string[], what: string) => {
+    if (!modes.includes(state().mode.mode)) {
+      throw new AgentToolError("conflict", `${what} works in ${modes.join(" or ")} mode; switch with ${prefix}_set_mode.`);
+    }
+  };
   const status = () => {
     const { runtime } = state().runtime;
     const now = runtime.status.getSnapshot();
@@ -37,7 +53,7 @@ export function useLogicRunAgentTools(): void {
     return { mode: state().mode.mode, tick: runtime.runtime.getTickCount(), queue: runtime.runtime.getQueueSize(), running: now.isRunning, intervalMs: now.tickInterval };
   };
 
-  useAgentTools(LOGIC_RUN_SPECS, {
+  return {
     logic_set_mode: async ({ mode }, ctx) => {
       ctx.commit(() => state().mode.setMode(mode));
       // Debug mode logs each tick from an effect; wait until it does.
@@ -47,7 +63,7 @@ export function useLogicRunAgentTools(): void {
     },
 
     logic_control_runtime: ({ op, steps, intervalMs }, ctx) => {
-      requireMode(state(), ["run", "debug"], "The Runtime panel");
+      requireMode(["run", "debug"], "The Runtime panel");
       if (op === "step") {
         // One step per commit, so each sniffer sample reads that step's values.
         for (let i = 0; i < (steps ?? 1); i++) ctx.commit(() => stepTicks(state().runtime.runtime, 1, state().debug.recordSnifferValues));
@@ -66,7 +82,7 @@ export function useLogicRunAgentTools(): void {
     },
 
     logic_click_device: ({ device, target }, ctx) => {
-      requireMode(state(), ["run", "debug"], "Clicking a device");
+      requireMode(["run", "debug"], "Clicking a device");
       const deviceId = device as DeviceId;
       if (!state().document.positions.has(deviceId)) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
       ctx.commit(() => state().runtime.runtime.triggerClick(deviceId, target));
@@ -85,7 +101,7 @@ export function useLogicRunAgentTools(): void {
         return { cleared: true };
       }
       if (op === "add") {
-        requireMode(state(), ["debug"], "Adding a sniffer");
+        requireMode(["debug"], "Adding a sniffer");
         if (!device || !pin) throw new AgentToolError("invalid-input", "add needs device and pin.");
         const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
         if (!layout) throw new AgentToolError("not-found", `There is no device ${device}.`);
@@ -131,7 +147,7 @@ export function useLogicRunAgentTools(): void {
     },
 
     logic_run_truth_table: (_input, ctx) => {
-      requireMode(state(), ["debug"], "The Truth Table");
+      requireMode(["debug"], "The Truth Table");
       const result = ctx.commit(() => {
         const { runtime, debug } = state();
         return evaluateTruthTable(runtime.runtime.runtime, debug.sniffers, runtime.runtime.setConfig);
@@ -164,5 +180,5 @@ export function useLogicRunAgentTools(): void {
       const result = mergeValidationResults(runtime.runtime.validate(), runtime.runtime.runtime.getRuntimeDiagnostics());
       return { valid: result.valid, errors: result.errors, warnings: result.warnings };
     },
-  });
+  };
 }

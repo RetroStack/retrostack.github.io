@@ -16,6 +16,8 @@ export interface ShowcaseSchematicViewerProps {
   deviceType: string;
   /** Hide the header (title/description) - useful when shown in full-page view */
   hideHeader?: boolean;
+  /** Serve the demo's simulation tools to agents (the Device Showcase page; default: false) */
+  agentTools?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface ShowcaseSchematicViewerProps {
  *
  * Renders a showcase schematic with its title, description, and interactive simulation.
  */
-export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: ShowcaseSchematicViewerProps) {
+export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader, agentTools }: ShowcaseSchematicViewerProps) {
   const schematicJson = JSON.stringify(showcase.schematic);
 
   return (
@@ -108,6 +110,7 @@ export function ShowcaseSchematicViewer({ showcase, deviceType, hideHeader }: Sh
           width={hideHeader ? "100%" : showcase.width}
           height={hideHeader ? "100%" : showcase.height}
           initialMode="run"
+          agentTools={agentTools ? "demo" : undefined}
         />
       </div>
     </div>

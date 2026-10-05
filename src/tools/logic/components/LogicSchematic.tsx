@@ -24,6 +24,7 @@ import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
 import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
 import { useLogicRunAgentTools } from "@/tools/logic/hooks/useLogicRunAgentTools";
+import { useDemoAgentTools } from "@/tools/logic/hooks/useDemoAgentTools";
 import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
 import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
@@ -52,9 +53,12 @@ export interface LogicSchematicProps {
   onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
   /** Callback when schematic data changes */
   onSchematicChange?: (data: SchematicData) => void;
-  /** Serve the editor's tools to agents (default: false) */
-  agentTools?: boolean;
+  /** Which agent tools to serve: the editor's, a showcase demo's, or none (default). */
+  agentTools?: SchematicAgentTools;
 }
+
+/** The Logic Simulator's editor serves every tool; a showcase demo, the simulation ones under its page's prefix. */
+export type SchematicAgentTools = "editor" | "demo";
 
 /**
  * LogicSchematic component
@@ -72,7 +76,7 @@ export function LogicSchematic({
   onWireSelect,
   onDeviceMove,
   onSchematicChange,
-  agentTools = false,
+  agentTools,
 }: LogicSchematicProps) {
   return (
     <SchematicProvider
@@ -110,7 +114,7 @@ function LogicSchematicContent({
   onWireSelect?: (wireId: WireId | null) => void;
   onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
   onSchematicChange?: (data: SchematicData) => void;
-  agentTools: boolean;
+  agentTools?: SchematicAgentTools;
 }) {
   const { mode } = useSchematicMode();
   const { selection } = useSchematicSelection();
@@ -426,7 +430,8 @@ function LogicSchematicContent({
       {/* Warnings Panel (bottom, full width) */}
       <WarningsPanel />
 
-      {agentTools && <LogicAgentTools getSvg={getCanvasSvg} viewportRef={viewportRef} />}
+      {agentTools === "editor" && <LogicAgentTools getSvg={getCanvasSvg} viewportRef={viewportRef} />}
+      {agentTools === "demo" && <DemoAgentTools />}
 
       {/* Device Catalog Modal */}
       <DeviceCatalogModal
@@ -450,5 +455,11 @@ function LogicSchematicContent({
 function LogicAgentTools(options: LogicEditAgentToolsOptions) {
   useLogicEditAgentTools(options);
   useLogicRunAgentTools();
+  return null;
+}
+
+/** A showcase demo's agent tools, registered while the demo is mounted. */
+function DemoAgentTools() {
+  useDemoAgentTools();
   return null;
 }

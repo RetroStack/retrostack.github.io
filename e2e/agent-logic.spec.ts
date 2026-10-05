@@ -139,8 +139,28 @@ test.describe("on the Logic Simulator page", () => {
   });
 });
 
-test("leaves the Logic tools off the Device Showcase", async ({ page }) => {
-  await gotoSettled(page, "/tools/logic/devices/");
-  await waitForAgentTools(page, ["site_navigate"]);
-  expect((await listAgentTools(page)).filter((name) => name.startsWith("logic_"))).toEqual([]);
+test.describe("on the Device Showcase", () => {
+  const DEVICES_TOOLS = ["devices_list_showcases", "devices_open_showcase", "devices_open_catalog_page", "devices_read_signals", "devices_click_device"];
+
+  test.beforeEach(async ({ page }) => {
+    await gotoSettled(page, "/tools/logic/devices/");
+    await waitForAgentTools(page, DEVICES_TOOLS);
+  });
+
+  test("serves its own tools, and none of the editor's", async ({ page }) => {
+    expect((await listAgentTools(page)).filter((name) => name.startsWith("logic_"))).toEqual([]);
+  });
+
+  test("opens a demo, whose own tools then answer for it", async ({ page }) => {
+    expect(await call(page, "devices_open_showcase", { device: "PUSH_BUTTON" })).toMatchObject({ title: "Push Button Demo" });
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText("Push Button Demo");
+    const sheet = JSON.parse((await call(page, "devices_get_schematic")).text as string);
+    expect(sheet.devices.map((device: { type: string }) => device.type)).toEqual(["VCC", "PUSH_BUTTON", "LED"]);
+  });
+
+  test("leads to the open device's catalogue page", async ({ page }) => {
+    await call(page, "devices_open_showcase", { device: "74LS00" });
+    expect(await call(page, "devices_open_catalog_page")).toMatchObject({ navigatingTo: "/resources/components/74ls00" });
+    await page.waitForURL(/\/resources\/components\/74ls00/);
+  });
 });

@@ -15,6 +15,7 @@ import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchema
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
 import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
+import { useShowcaseAgentTools, type ShowcaseChoice } from "@/tools/logic/views/devices/useShowcaseAgentTools";
 
 /** Display names for device categories */
 const CATEGORY_DISPLAY_NAMES: Record<DeviceCategory, string> = {
@@ -95,6 +96,12 @@ type DeviceOption = {
   showcase: ShowcaseSchematic;
 };
 
+/** A device's Component Catalog page, where it has one. */
+function catalogPage(deviceType: string): string | null {
+  const slug = deviceType.toLowerCase();
+  return CATALOG_SLUGS.has(slug) ? `/resources/components/${slug}` : null;
+}
+
 /** The device catalogue: every device with a runnable showcase schematic. */
 export function Page() {
   const showcasesByCategory = useMemo(() => getShowcaseSchematicsByCategory(), []);
@@ -166,6 +173,17 @@ export function Page() {
     );
   }, [deviceOptions]);
 
+  const agentChoices = useMemo<ShowcaseChoice[]>(() => {
+    const labels = new Map(deviceTypeOptions.map((option) => [option.value, option.label]));
+    return deviceOptions.map((option) => ({
+      deviceType: option.deviceType,
+      label: labels.get(option.deviceType)!,
+      showcase: option.showcase,
+      catalogPage: catalogPage(option.deviceType),
+    }));
+  }, [deviceOptions, deviceTypeOptions]);
+  useShowcaseAgentTools({ choices: agentChoices, selected: selectedDeviceType, select: setSelectedDeviceType });
+
   /*
    * The header's controls become the toolbar; the shared `ToolLayout` supplies
    * the site header, the tool name and the viewport locking this full-height
@@ -211,9 +229,9 @@ export function Page() {
               {selectedDevice.showcase.description}
             </span>
 
-            {CATALOG_SLUGS.has(selectedDevice.deviceType.toLowerCase()) && (
+            {catalogPage(selectedDevice.deviceType) && (
               <a
-                href={`/resources/components/${selectedDevice.deviceType.toLowerCase()}`}
+                href={catalogPage(selectedDevice.deviceType)!}
                 className="ml-auto whitespace-nowrap rounded-md border border-retro-cyan/30 px-2.5 py-1.5 text-[13px] text-retro-cyan no-underline hover:bg-retro-cyan/10 transition-colors"
               >
                 View in Component Catalog &rarr;
@@ -229,6 +247,7 @@ export function Page() {
               key={selectedDevice.deviceType}
               deviceType={selectedDevice.deviceType}
               showcase={selectedDevice.showcase}
+              agentTools
             />
           ) : (
             <div className="h-full flex items-center justify-center text-text-muted">
@@ -247,9 +266,11 @@ export function Page() {
 function FullPageSchematicViewer({
   deviceType,
   showcase,
+  agentTools,
 }: {
   deviceType: string;
   showcase: ShowcaseSchematic;
+  agentTools?: boolean;
 }) {
   return (
     <div
@@ -312,6 +333,7 @@ function FullPageSchematicViewer({
             height: Math.max(showcase.height, 500),
           }}
           hideHeader
+          agentTools={agentTools}
         />
       </div>
     </div>
