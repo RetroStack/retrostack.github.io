@@ -32,7 +32,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Reads what the user picked, imports the project in it, and saves it to the projects folder. */
 export function useProjectImport({ fs: provided, runJob = importInWorker, onImported }: UseProjectImportOptions = {}) {
-  const { fs } = useFileSystem(provided);
+  const { fs, error: storageError } = useFileSystem(provided);
   const [state, setState] = useState<ImportState>({ step: "idle" });
   const source = useRef<{ sourceName: string; texts: Record<string, string> } | null>(null);
   const running = useRef<AbortController | null>(null);
@@ -88,5 +88,5 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
   }, []);
   const reset = useCallback(() => setState({ step: "idle" }), []);
 
-  return { state, ready: fs !== null, importFiles, importCandidate, cancel, reset };
+  return { state, ready: fs !== null, storageError: storageError?.message ?? null, importFiles, importCandidate, cancel, reset };
 }

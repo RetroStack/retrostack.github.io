@@ -1,9 +1,9 @@
 /**
  * Every KiCad Viewer feature, and the agent tool that serves it.
  *
- * The library's actions are a catalogue the compiler sees: one added fails
- * typecheck here until it is mapped. The library page's controls are listed
- * by hand.
+ * The library's actions, the import's actions and the import's states are
+ * catalogues the compiler sees: one added fails typecheck here until it is
+ * mapped. The library page's controls are listed by hand.
  *
  * @module tools/schematics/lib/agent/coverage
  */
@@ -11,6 +11,7 @@
 import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
 import type { UseProjectLibraryResult } from "@/tools/schematics/hooks/useProjectLibrary";
 import type { AGENT_SURFACES } from "@/tools/schematics/lib/agent/specs";
+import type { ImportState, useProjectImport } from "@/tools/schematics/views/import/useProjectImport";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
@@ -53,7 +54,26 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   retry: { excluded: "Retry reloads the page, which is the user's to do; every library tool says why the files could not be opened." },
 };
 
+const IMPORT_ACTIONS: AgentCoverageMap<ActionsOf<ReturnType<typeof useProjectImport>>, ToolName> = {
+  importFiles: { tool: "kicad_import_project", op: "file, files" },
+  importCandidate: { tool: "kicad_import_project", op: "project" },
+  cancel: { tool: "kicad_import_project", op: "aborting the call" },
+  reset: { excluded: "Import another and Try another only clear the page for the pickers; the next call imports afresh." },
+};
+
+const IMPORT_STEPS: AgentCoverageMap<ImportState["step"], ToolName> = {
+  idle: { tool: "kicad_import_project", op: "cancelled" },
+  reading: { tool: "kicad_import_project", op: "the call waits" },
+  choosing: { tool: "kicad_import_project", op: "choose" },
+  importing: { tool: "kicad_import_project", op: "the call waits" },
+  imported: { tool: "kicad_import_project", op: "name, notes, navigatingTo" },
+  linked: { tool: "kicad_import_project", op: "linked" },
+  failed: { tool: "kicad_import_project", op: "the error" },
+};
+
 export const AGENT_COVERAGE = {
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
+  importActions: IMPORT_ACTIONS,
+  importSteps: IMPORT_STEPS,
 };

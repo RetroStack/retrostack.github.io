@@ -22,6 +22,11 @@ export interface ProjectListItem extends LibraryItemBase {
   href: string;
 }
 
+/** Where an imported project opens: by its file, as Files opens it. */
+export function importedProjectHref(fileId: string): string {
+  return `/tools/schematics/view/?file=${encodeURIComponent(fileId)}`;
+}
+
 /** A card for one project file, described by `entry` when it is known. */
 function itemFor(node: VfsNode, entry: ProjectIndexEntry | undefined): ProjectListItem {
   const builtIn = node.origin === "builtin";
@@ -42,7 +47,7 @@ function itemFor(node: VfsNode, entry: ProjectIndexEntry | undefined): ProjectLi
     ...(entry?.revision && { revision: entry.revision }),
     ...(entry && { source: entry.source, stats: entry.stats }),
     hasBoard: (entry?.stats.footprints ?? 0) > 0,
-    href: builtIn ? `/tools/schematics/${projectId}/` : `/tools/schematics/view/?file=${encodeURIComponent(node.id)}`,
+    href: builtIn ? `/tools/schematics/${projectId}/` : importedProjectHref(node.id),
   };
 }
 

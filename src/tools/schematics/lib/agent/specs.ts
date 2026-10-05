@@ -10,6 +10,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { fileArgument } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
@@ -103,6 +104,28 @@ export const kicadDeleteProjects = defineAgentTool({
   }),
 });
 
+export const kicadImportProject = defineAgentTool({
+  name: "kicad_import_project",
+  title: "Import a project",
+  description:
+    "Import a KiCad project, as the import page does: a .zip, a .kicad.json, or a folder's files. When the files hold several projects, call again with project to choose.",
+  inputSchema: s.object({
+    file: fileArgument("A .zip of the project or a repository, or a .kicad.json saved from the viewer"),
+    files: s.array(
+      s.object(
+        {
+          relativePath: s.string({ minLength: 1, maxLength: 1024, description: "The file's path in the folder, such as board/board.kicad_sch" }),
+          text: s.string({ description: "The file's contents" }),
+        },
+        { required: ["relativePath", "text"] },
+      ),
+      { minItems: 1, maxItems: 2000, description: "A folder's KiCad files, as Choose a folder reads them" },
+    ),
+    project: s.string({ minLength: 1, description: "Which project to import, by name or .kicad_pro path, when the files hold several" }),
+  }),
+  effect: "edit",
+});
+
 export const LIBRARY_SPECS = [
   kicadListProjects,
   kicadSetLibraryView,
@@ -113,6 +136,9 @@ export const LIBRARY_SPECS = [
   kicadGoTo,
 ] as const;
 
+export const IMPORT_SPECS = [kicadImportProject, kicadGoTo] as const;
+
 export const AGENT_SURFACES = {
   "/tools/schematics": LIBRARY_SPECS,
+  "/tools/schematics/import": IMPORT_SPECS,
 } satisfies AgentSurfaces;

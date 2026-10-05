@@ -50,7 +50,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/logic/devices",
   "/tools/rom-export",
   "/tools/schematics/[projectId]",
-  "/tools/schematics/import",
   "/tools/schematics/view",
 ];
 

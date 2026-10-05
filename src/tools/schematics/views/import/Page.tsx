@@ -8,10 +8,10 @@ import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
+import { importedProjectHref as openHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
+import { useImportAgentTools } from "@/tools/schematics/views/import/useImportAgentTools";
 import { useProjectImport, type UseProjectImportOptions } from "@/tools/schematics/views/import/useProjectImport";
-
-const openHref = (fileId: string) => `/tools/schematics/view/?file=${encodeURIComponent(fileId)}`;
 
 /**
  * Import a KiCad project into this browser's files: a .zip, a folder, or a .kicad.json saved
@@ -21,14 +21,17 @@ const openHref = (fileId: string) => `/tools/schematics/view/?file=${encodeURICo
 export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) {
   const router = useRouter();
   const toast = useToast();
-  const { state, ready, importFiles, importCandidate, cancel, reset } = useProjectImport({
+  // An agent's import opens the project after its call returns, never during it.
+  const agentImporting = useRef(false);
+  const { state, ready, storageError, importFiles, importCandidate, cancel, reset } = useProjectImport({
     ...options,
     // Once per import, as it is saved: a clean one opens straight away, a noted one waits here.
     onImported: (node, result) => {
       toast.success("Project imported");
-      if (!result || reportLines(result.report).length === 0) router.push(openHref(node.id));
+      if (!agentImporting.current && (!result || reportLines(result.report).length === 0)) router.push(openHref(node.id));
     },
   });
+  useImportAgentTools({ state, ready, storageError, importFiles, importCandidate, cancel, push: router.push, agentImporting });
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
