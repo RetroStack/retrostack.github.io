@@ -18,6 +18,14 @@ const WORD = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{Nd}\p{Nl}\p{No}]/u;
 /** Letters of the scripts whose letters can pass for Latin ones. */
 const LATIN_LOOKALIKE = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u;
 const MARK = /\p{M}/u;
+/**
+ * Characters that draw nothing, whatever their category: Unicode's default
+ * ignorable code points (the Hangul fillers count as letters, for one), and
+ * blank characters such as the empty Braille pattern.
+ */
+const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\u3000]/u;
+/** Shown as it is: a letter or digit that draws something, and is not a Latin look-alike in a Latin name. */
+const shown = (char: string, latin: boolean) => WORD.test(char) && !INVISIBLE.test(char) && !(latin && LATIN_LOOKALIKE.test(char));
 
 const escape = (char: string) => `\\u{${char.codePointAt(0)!.toString(16).toUpperCase()}}`;
 
@@ -27,7 +35,8 @@ const escape = (char: string) => `\\u{${char.codePointAt(0)!.toString(16).toUppe
  * link, so one could be written to change what the question seems to say.
  *
  * Only what cannot disguise anything is shown as it is: printable ASCII, the
- * letters and digits of any script, and one accent on a letter. Every other
+ * letters and digits of any script that draw something, and one accent on
+ * such a letter. Every other
  * character (a look-alike quotation mark, a line break, an invisible or
  * direction-changing character, a pile of accents, the ellipsis that marks a
  * shortened name) shows as a `\u{…}` escape. Quotes and backslashes are
@@ -44,8 +53,8 @@ export function quoteName(name: string): string {
     const code = char.codePointAt(0)!;
     if (char === '"' || char === "\\") escaped += `\\${char}`;
     else if (code >= 0x20 && code <= 0x7e) escaped += char;
-    else if (WORD.test(char) && !(latin && LATIN_LOOKALIKE.test(char))) escaped += char;
-    else if (MARK.test(char) && WORD.test(previous) && !(latin && LATIN_LOOKALIKE.test(previous))) escaped += char;
+    else if (shown(char, latin)) escaped += char;
+    else if (MARK.test(char) && !INVISIBLE.test(char) && shown(previous, latin)) escaped += char;
     else escaped += escape(char);
     // A mark only follows a letter shown as it is; after a mark, the next mark is escaped.
     previous = MARK.test(char) ? "" : char;

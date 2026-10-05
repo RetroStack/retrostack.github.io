@@ -47,6 +47,12 @@ describe("quoteName", () => {
     }
   });
 
+  it("escapes letters and marks that draw nothing, such as the Hangul fillers", () => {
+    for (const invisible of ["\u3164", "\u115f", "\u1160", "\uffa0", "\u2800", "\u034f", "\u17b4"]) {
+      expect(quoteName(`A${invisible}B`)).toMatch(/^"A\\u\{[0-9A-F]+\}B"$/);
+    }
+  });
+
   it("shows letters and digits of any script as they are", () => {
     expect(quoteName("Шрифт 8×8")).toBe('"Шрифт 8\\u{D7}8"');
     expect(quoteName("フォント１")).toBe('"フォント１"');
