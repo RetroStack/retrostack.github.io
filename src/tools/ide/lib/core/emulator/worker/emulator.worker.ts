@@ -288,7 +288,7 @@ function handleLoadMachine(cmd: Cmd<"loadMachine">) {
     rebuildBusHooks();
 
     const missing = machine.loadRoms();
-    post({ type: "machineLoaded", missingRoms: missing });
+    post({ type: "machineLoaded", machineId: currentMachineId, missingRoms: missing });
   } catch (e) {
     post({ type: "error", message: `Failed to load machine: ${e}` });
   }
@@ -492,7 +492,7 @@ function handleReadMemory(cmd: Cmd<"readMemory">) {
       data[i] = machine.bus.readByte(cmd.address + i);
     }
   }
-  post({ type: "memoryData", address: cmd.address, data: data.buffer, space });
+  post({ type: "memoryData", address: cmd.address, data: data.buffer, space, requestId: cmd.requestId });
 }
 
 function handleWriteMemory(cmd: Cmd<"writeMemory">) {
@@ -607,6 +607,7 @@ function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
       (a: number) => machine!.bus.readByte(a));
     post({
       type: "disassembly",
+      requestId: cmd.requestId,
       lines: lines.map((l) => ({
         address: l.address,
         bytes: l.bytes,
@@ -618,7 +619,7 @@ function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
     });
   } catch {
     // fallback
-    post({ type: "disassembly", lines: [] });
+    post({ type: "disassembly", lines: [], requestId: cmd.requestId });
   }
 }
 
@@ -679,7 +680,7 @@ function handleGetStack(cmd: Cmd<"getStack">) {
     const addr = (cmd.sp + i) & 0xFFFF;
     entries.push({ address: addr, value: machine.bus.readByte(addr) });
   }
-  post({ type: "stackData", entries });
+  post({ type: "stackData", entries, requestId: cmd.requestId });
 }
 
 function handleSetThrottle(cmd: Cmd<"setThrottle">) {
@@ -921,11 +922,11 @@ function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
   if (!machine) return;
   const readByte = (addr: number) => machine!.bus.readByte(addr);
   const variables = readBasicVariables(readByte, cmd.varStartAddress, cmd.varEndAddress);
-  post({ type: "basicVariables", variables });
+  post({ type: "basicVariables", variables, requestId: cmd.requestId });
 }
 
 function handleSaveState(cmd: Cmd<"saveState">) {
-  if (!machine) { post({ type: "stateError", message: "No machine loaded" }); return; }
+  if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
     const cpuState = cpu.getState();
@@ -950,16 +951,16 @@ function handleSaveState(cmd: Cmd<"saveState">) {
       }
       if (oldestKey) savedStates.delete(oldestKey);
     }
-    post({ type: "stateSaved", slotName: cmd.slotName });
+    post({ type: "stateSaved", slotName: cmd.slotName, requestId: cmd.requestId });
   } catch (e) {
-    post({ type: "stateError", message: `Save failed: ${e}` });
+    post({ type: "stateError", message: `Save failed: ${e}`, requestId: cmd.requestId });
   }
 }
 
 function handleLoadState(cmd: Cmd<"loadState">) {
-  if (!machine) { post({ type: "stateError", message: "No machine loaded" }); return; }
+  if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
   const state = savedStates.get(stateKey(cmd.slotName));
-  if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found` }); return; }
+  if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found`, requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
     // Restore memory
@@ -969,19 +970,19 @@ function handleLoadState(cmd: Cmd<"loadState">) {
     running = false;
     sendFrame();
     sendDebugInfo();
-    post({ type: "stateLoaded", slotName: cmd.slotName });
+    post({ type: "stateLoaded", slotName: cmd.slotName, requestId: cmd.requestId });
     post({ type: "paused", reason: "user", address: cpu.pc });
   } catch (e) {
-    post({ type: "stateError", message: `Load failed: ${e}` });
+    post({ type: "stateError", message: `Load failed: ${e}`, requestId: cmd.requestId });
   }
 }
 
-function handleListStates(_cmd: Cmd<"listStates">) {
+function handleListStates(cmd: Cmd<"listStates">) {
   const prefix = `${currentMachineId ?? "?"}::`;
   const slots = [...savedStates.keys()]
     .filter((k) => k.startsWith(prefix))
     .map((k) => k.slice(prefix.length));
-  post({ type: "stateList", slots });
+  post({ type: "stateList", slots, requestId: cmd.requestId });
 }
 
 function handleWriteRegister(cmd: Cmd<"writeRegister">) {
@@ -1018,7 +1019,7 @@ function handleSearchMemory(cmd: Cmd<"searchMemory">) {
       break;
     }
   }
-  post({ type: "searchResult", address: foundAddr, found });
+  post({ type: "searchResult", address: foundAddr, found, requestId: cmd.requestId });
 }
 
 function handleEvalWatchExpressions(cmd: Cmd<"evalWatchExpressions">) {
@@ -1030,7 +1031,7 @@ function handleEvalWatchExpressions(cmd: Cmd<"evalWatchExpressions">) {
     id: e.id,
     value: evaluateWatch(e.expr, cpuState, readByteFn, cpu.type),
   }));
-  post({ type: "watchValues", values: watchResults });
+  post({ type: "watchValues", values: watchResults, requestId: cmd.requestId });
 }
 
 function handleSerialInput(cmd: Cmd<"serialInput">) {

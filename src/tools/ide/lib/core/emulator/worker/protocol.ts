@@ -11,6 +11,15 @@ export interface AddressSpace {
   size: number;      // 0x10000 or 0x100
 }
 
+/**
+ * A read's own id. A command that carries one is answered with the same id,
+ * and the main thread hands that answer to whoever asked rather than to the
+ * panels, so an agent's read never replaces what a panel shows.
+ */
+export interface Requested {
+  requestId?: number;
+}
+
 // Messages from Main → Worker
 export type WorkerCommand =
   | { type: "loadMachine"; configJson: string }
@@ -25,7 +34,7 @@ export type WorkerCommand =
   | { type: "nmi" }
   | { type: "cpuReset" }
   | { type: "setBreakpoints"; breakpoints: { address: number; condition?: string; action?: "pause" | "log"; logExpression?: string }[] }
-  | { type: "readMemory"; address: number; length: number; space?: string }
+  | ({ type: "readMemory"; address: number; length: number; space?: string } & Requested)
   | { type: "writeMemory"; address: number; data: number[]; space?: string }
   | { type: "debugWriteMemory"; address: number; data: number[]; space?: string }
   | { type: "getMemoryMap" }
@@ -34,8 +43,8 @@ export type WorkerCommand =
   | { type: "keyUp"; key: string; code: number }
   /** Let go of every key the worker is holding down (focus loss, pause, breakpoint). */
   | { type: "releaseAllKeys" }
-  | { type: "getDisassembly"; address: number; count: number }
-  | { type: "getStack"; sp: number; count: number }
+  | ({ type: "getDisassembly"; address: number; count: number } & Requested)
+  | ({ type: "getStack"; sp: number; count: number } & Requested)
   | { type: "setThrottle"; enabled: boolean }
   | { type: "setLiveDebugInfo"; enabled: boolean }
   | { type: "setExecutionLog"; enabled: boolean }
@@ -60,19 +69,19 @@ export type WorkerCommand =
   | { type: "loadBasicProgram"; binary: ArrayBuffer; address: number; patches: { address: number; value: number }[]; autoRun: boolean }
   // BASIC debugging
   | { type: "stepBasicLine"; linePointerAddress: number; sourceMap: { lineNumber: number; address: number }[] }
-  | { type: "readBasicVariables"; varStartAddress: number; varEndAddress: number }
+  | ({ type: "readBasicVariables"; varStartAddress: number; varEndAddress: number } & Requested)
   // Watch expressions
-  | { type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] }
+  | ({ type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] } & Requested)
   // Register editing
   | { type: "writeRegister"; register: string; value: number }
   // Memory search
-  | { type: "searchMemory"; pattern: number[]; startAddress: number; space?: string }
+  | ({ type: "searchMemory"; pattern: number[]; startAddress: number; space?: string } & Requested)
   // Memory watchpoints
   | { type: "setWatchpoints"; watchpoints: { address: number; size: number; type: "read" | "write" | "readwrite" }[] }
   // Savestates
-  | { type: "saveState"; slotName: string }
-  | { type: "loadState"; slotName: string }
-  | { type: "listStates" };
+  | ({ type: "saveState"; slotName: string } & Requested)
+  | ({ type: "loadState"; slotName: string } & Requested)
+  | ({ type: "listStates" } & Requested);
 
 // Messages from Worker → Main
 export type WorkerEvent =
@@ -98,16 +107,17 @@ export type WorkerEvent =
   | { type: "running" }
   /** `fatal` means the emulation loop has stopped; the UI must drop to "stopped". */
   | { type: "error"; message: string; fatal?: boolean }
-  | { type: "machineLoaded"; missingRoms: string[] }
-  | {
+  /** `machineId` is the loaded config's id, so the main thread can tell which switch finished. */
+  | { type: "machineLoaded"; machineId: string | null; missingRoms: string[] }
+  | ({
       type: "memoryData";
       address: number;
       data: ArrayBuffer;
       space: string;
-    }
+    } & Requested)
   | { type: "addressSpaces"; spaces: AddressSpace[] }
   | { type: "ready" }
-  | {
+  | ({
       type: "disassembly";
       lines: {
         address: number;
@@ -117,8 +127,8 @@ export type WorkerEvent =
         isCurrentPC: boolean;
         hasBreakpoint: boolean;
       }[];
-    }
-  | { type: "stackData"; entries: { address: number; value: number }[] }
+    } & Requested)
+  | ({ type: "stackData"; entries: { address: number; value: number }[] } & Requested)
   | { type: "memoryMap"; regions: MemoryRegion[] }
   | { type: "throttleChanged"; throttled: boolean }
   | { type: "executionLog"; entries: ExecutionLogEntry[] }
@@ -134,16 +144,16 @@ export type WorkerEvent =
   | { type: "peripheralOutput"; componentId: string; output: PeripheralOutput }
   // BASIC debug events
   | { type: "basicLinePaused"; basicLineNumber: number; address: number }
-  | { type: "basicVariables"; variables: BasicVariable[] }
+  | ({ type: "basicVariables"; variables: BasicVariable[] } & Requested)
   // Watch expression results
-  | { type: "watchValues"; values: { id: string; value: string }[] }
+  | ({ type: "watchValues"; values: { id: string; value: string }[] } & Requested)
   // Memory search result
-  | { type: "searchResult"; address: number; found: boolean }
+  | ({ type: "searchResult"; address: number; found: boolean } & Requested)
   // Savestate events
-  | { type: "stateSaved"; slotName: string }
-  | { type: "stateLoaded"; slotName: string }
-  | { type: "stateList"; slots: string[] }
-  | { type: "stateError"; message: string };
+  | ({ type: "stateSaved"; slotName: string } & Requested)
+  | ({ type: "stateLoaded"; slotName: string } & Requested)
+  | ({ type: "stateList"; slots: string[] } & Requested)
+  | ({ type: "stateError"; message: string } & Requested);
 
 /** Maximum number of execution log entries retained. */
 export const EXECUTION_LOG_CAP = 1000;

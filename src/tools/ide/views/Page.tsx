@@ -30,8 +30,7 @@ import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 
 export function Page() {
-  const { source, syntaxVariant, machineId, assemblyResult, setAssemblyResult, setAssembling } =
-    useEditorStore();
+  const { source, machineId, assemblyResult, setAssemblyResult, setAssembling } = useEditorStore();
   const hydrated = useEditorStore((s) => s.hydrated);
   const runState = useEmulatorStore((s) => s.runState);
 
@@ -41,6 +40,11 @@ export function Page() {
   const missingRoms = useEmulatorStore((s) => s.missingRoms);
   const worker = useEmulatorWorker();
   const [machineConfig, setMachineConfig] = useState<MachineConfig | null>(null);
+  // The build reads the machine through this, so a build right after a switch uses the new one.
+  const machineConfigRef = useRef<MachineConfig | null>(null);
+  useEffect(() => {
+    machineConfigRef.current = machineConfig;
+  }, [machineConfig]);
   const [dialogMissing, setDialogMissing] = useState<string[]>([]);
   const [charRomOverride, setCharRomOverride] = useState<Uint8Array | null>(null);
   const [lowercaseMod, setLowercaseMod] = useState(false);
@@ -177,9 +181,15 @@ export function Page() {
    * here rather than in the caller also means a failed build resets nothing.
    *
    * Returns whether the build succeeded, so callers can decide whether to start.
+   *
+   * Everything it builds from is read when it runs, not when it was created: the source,
+   * syntax and load address from the editor store and the machine from a ref. A build
+   * called straight after the source or machine changed - in the same tick, as an agent
+   * does - would otherwise assemble what the last render saw.
    */
   const buildAndLoad = useCallback((resetFirst: boolean): boolean => {
     const editorState = useEditorStore.getState();
+    const { source, syntaxVariant } = editorState;
 
     if (editorState.editorMode === "basic") {
       // --- BASIC compilation path ---
@@ -225,7 +235,7 @@ export function Page() {
     } else {
       // --- Assembly compilation path ---
       setAssembling(true);
-      const vars = buildMacroVars(editorState.loadAddress, machineConfig);
+      const vars = buildMacroVars(editorState.loadAddress, machineConfigRef.current);
       const expandedSource = expandMacros(source, vars);
       const result = assemble(expandedSource, syntaxVariant);
       setAssemblyResult(result);
@@ -263,7 +273,7 @@ export function Page() {
       }
       return result.success;
     }
-  }, [source, syntaxVariant, setAssembling, setAssemblyResult, worker, machineConfig]);
+  }, [setAssembling, setAssemblyResult, worker]);
 
   const handleAssemble = useCallback(() => { buildAndLoad(false); }, [buildAndLoad]);
 

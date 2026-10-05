@@ -677,3 +677,39 @@ describe("each frame carries its own display buffer", () => {
     for (const b of buffers) expect(b.byteLength).toBe(0x400); // the Model I's 1K video RAM
   });
 });
+
+describe("reads asked under a request id", () => {
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    events = [];
+  });
+
+  it("answers each read with the id it was asked under", () => {
+    send({ type: "debugWriteMemory", address: RAM, data: [0xab, 0xcd] });
+    send({ type: "readMemory", address: RAM, length: 2, requestId: 7 });
+    send({ type: "getStack", sp: RAM, count: 1, requestId: 8 });
+    send({ type: "getDisassembly", address: RAM, count: 1, requestId: 9 });
+    send({ type: "searchMemory", pattern: [0xab, 0xcd], startAddress: 0, requestId: 10 });
+    const [read] = of("memoryData");
+    expect(read).toMatchObject({ requestId: 7 });
+    expect([...new Uint8Array(read!.data)]).toEqual([0xab, 0xcd]);
+    expect(of("stackData")).toEqual([{ type: "stackData", entries: [{ address: RAM, value: 0xab }], requestId: 8 }]);
+    expect(of("disassembly")[0]).toMatchObject({ requestId: 9 });
+    expect(of("searchResult")).toEqual([{ type: "searchResult", address: RAM, found: true, requestId: 10 }]);
+  });
+
+  it("answers savestate commands, failures included, under their ids", () => {
+    send({ type: "saveState", slotName: "a", requestId: 1 });
+    send({ type: "listStates", requestId: 2 });
+    send({ type: "loadState", slotName: "missing", requestId: 3 });
+    expect(of("stateSaved")).toEqual([{ type: "stateSaved", slotName: "a", requestId: 1 }]);
+    // States saved by earlier tests in this module stay with the worker.
+    expect(of("stateList")).toEqual([{ type: "stateList", slots: expect.arrayContaining(["a"]), requestId: 2 }]);
+    expect(of("stateError")).toEqual([{ type: "stateError", message: 'State "missing" not found', requestId: 3 }]);
+  });
+
+  it("names the machine it loaded", () => {
+    send({ type: "loadMachine", configJson: c64 });
+    expect(of("machineLoaded")[0]).toMatchObject({ machineId: JSON.parse(c64).id });
+  });
+});

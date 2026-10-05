@@ -2,28 +2,11 @@
 
 import { useEffect } from "react";
 import Modal from "./Modal";
+import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
 
 interface KeyboardShortcutsModalProps {
   onClose: () => void;
 }
-
-const shortcuts = [
-  { category: "Editing", items: [
-    { keys: "Ctrl+B", action: "Assemble / Compile BASIC" },
-    { keys: "Ctrl+Shift+B", action: "Build & Run" },
-    { keys: "Ctrl+Shift+S", action: "Download source file" },
-    { keys: "Ctrl+Shift+E", action: "Download binary" },
-  ]},
-  { category: "Execution", items: [
-    { keys: "F5", action: "Run / Pause" },
-    { keys: "F10", action: "Step Over" },
-    { keys: "F11", action: "Step Into" },
-    { keys: "Shift+F11", action: "Step Out" },
-  ]},
-  { category: "General", items: [
-    { keys: "?", action: "Show this help" },
-  ]},
-];
 
 export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsModalProps) {
   // Also close on "?" key (in addition to Escape handled by Modal)
@@ -40,7 +23,7 @@ export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsMod
 
   return (
     <Modal onClose={onClose} title="Keyboard Shortcuts" maxWidth={420}>
-      {shortcuts.map((group) => (
+      {IDE_SHORTCUTS.map((group) => (
         <div key={group.category} className="mb-4">
           <div className="text-[11px] text-text-muted uppercase tracking-wider mb-1.5">
             {group.category}

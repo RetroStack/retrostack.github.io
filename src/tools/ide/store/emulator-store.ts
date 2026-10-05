@@ -18,6 +18,9 @@ interface EmulatorState {
   displayBuffer: Uint8Array | null;
   /** Missing ROM components */
   missingRoms: string[];
+  /** The machine the worker last finished loading, so a switch can be waited for. */
+  loadedMachineId: string | null;
+  setLoadedMachineId: (id: string | null) => void;
   /** Clock speed display */
   effectiveClockHz: number;
 
@@ -52,6 +55,7 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   totalCycles: 0,
   displayBuffer: null,
   missingRoms: [],
+  loadedMachineId: null,
   effectiveClockHz: 0,
 
   setRunState: (runState) => set({ runState }),
@@ -63,6 +67,7 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
   setTotalCycles: (totalCycles) => set({ totalCycles }),
   setDisplayBuffer: (displayBuffer) => set({ displayBuffer }),
   setMissingRoms: (missingRoms) => set({ missingRoms }),
+  setLoadedMachineId: (loadedMachineId) => set({ loadedMachineId }),
   hasSerial: false,
   setHasSerial: (hasSerial) => set({ hasSerial }),
   setEffectiveClockHz: (effectiveClockHz) => set({ effectiveClockHz }),

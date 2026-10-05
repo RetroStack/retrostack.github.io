@@ -2,6 +2,7 @@
 
 import { useRef, useEffect, useCallback, useMemo } from "react";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -16,6 +17,8 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 
 export function useEmulatorWorker() {
   const workerRef = useRef<Worker | null>(null);
+  /** Reads awaiting their answer. */
+  const requestsRef = useRef(new WorkerRequests());
   const lastFrameRef = useRef<{ time: number; cycles: number } | null>(null);
   const clockSamplesRef = useRef<number[]>([]);
   const lastCpuUpdateRef = useRef(0);
@@ -29,6 +32,8 @@ export function useEmulatorWorker() {
 
     worker.onmessage = (e: MessageEvent<WorkerEvent>) => {
       const msg = e.data;
+      // An answer to a request goes to the asker alone: the panels keep what they show.
+      if (requestsRef.current.answer(msg)) return;
       const emuStore = useEmulatorStore.getState();
       const dbgStore = useDebuggerStore.getState();
       switch (msg.type) {
@@ -118,6 +123,7 @@ export function useEmulatorWorker() {
           if (msg.fatal) emuStore.setRunState("stopped");
           break;
         case "machineLoaded": {
+          emuStore.setLoadedMachineId(msg.machineId);
           emuStore.setMissingRoms(msg.missingRoms);
           emuStore.setRunState("stopped");
           // Everything on screen was read out of the machine that has just been
@@ -305,6 +311,7 @@ export function useEmulatorWorker() {
       }
     });
 
+    const requests = requestsRef.current;
     return () => {
       if (pollTimer) clearInterval(pollTimer);
       unsub();
@@ -312,11 +319,19 @@ export function useEmulatorWorker() {
       unsubExecLog();
       worker.terminate();
       workerRef.current = null;
+      requests.rejectAll("The emulator stopped before it answered.");
     };
   }, []);
 
   const send = useCallback((cmd: WorkerCommand) => {
     workerRef.current?.postMessage(cmd);
+  }, []);
+
+  /** Send a read and resolve with the worker's answer to it, which no panel sees. */
+  const request = useCallback((cmd: WorkerRequest): Promise<WorkerEvent> => {
+    const worker = workerRef.current;
+    if (!worker) return Promise.reject(new Error("The emulator is not running."));
+    return requestsRef.current.ask((message) => worker.postMessage(message), cmd);
   }, []);
 
   const loadMachine = useCallback(
@@ -441,8 +456,9 @@ export function useEmulatorWorker() {
     loadDisk,
     sendSerialInput,
     send,
+    request,
   }), [
     loadMachine, loadProgram, loadRomBuffer, start, step, stepOver, stepOut,
-    loadCassette, loadDisk, sendSerialInput, send,
+    loadCassette, loadDisk, sendSerialInput, send, request,
   ]);
 }
