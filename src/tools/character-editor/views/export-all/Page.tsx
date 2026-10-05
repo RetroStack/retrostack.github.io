@@ -29,17 +29,11 @@ import {
 } from "@/tools/character-editor/lib/library/filters";
 import { useToast } from "@/core/components/toast/useToast";
 import { triggerDownload } from "@/core/lib/download";
+import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
 
 /**
  * Export format for JSON file
  */
-interface ExportData {
-  version: number;
-  exportedAt: string;
-  count: number;
-  characterSets: SerializedCharacterSet[];
-}
-
 /**
  * Hidden route for exporting multiple character sets to JSON
  */
@@ -181,19 +175,8 @@ export function Page() {
       // Get selected character sets in the order they appear in the filtered list
       const selectedSets = characterSets.filter((set) => selectedIds.has(set.metadata.id));
 
-      // Create export data
-      const exportData: ExportData = {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        count: selectedSets.length,
-        characterSets: selectedSets,
-      };
-
-      const jsonString = JSON.stringify(exportData, null, 2);
-      triggerDownload(
-        new Blob([jsonString], { type: "application/json" }),
-        `character-sets-export-${new Date().toISOString().split("T")[0]}.json`,
-      );
+      const { json, filename } = exportAllFile(selectedSets);
+      triggerDownload(new Blob([json], { type: "application/json" }), filename);
 
       showToast(`Exported ${selectedSets.length} character set${selectedSets.length !== 1 ? "s" : ""}`, "success");
     } catch (err) {

@@ -16,10 +16,8 @@ import {
   AnchorPoint,
   SerializedCharacterSet,
   createDefaultConfig,
-  generateId,
 } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
-import { resizeCharacter } from "@/tools/character-editor/lib/transforms";
+import { buildNewSet } from "@/tools/character-editor/lib/library/newSets";
 import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-editor/lib/presets";
 
 type SourceMode = "copy" | "new";
@@ -168,54 +166,12 @@ export function Page() {
       setSaving(true);
       setSaveError(null);
 
-      const now = Date.now();
-      const id = generateId();
-
-      let characters;
-
-      if (sourceMode === "copy" && selectedSource) {
-        // Copy from existing set
-        const sourceSet = deserializeCharacterSet(selectedSource);
-        const sourceChars = sourceSet.characters;
-
-        // Resize if dimensions differ
-        if (dimensionsDiffer) {
-          characters = sourceChars.map((char) => resizeCharacter(char, config.width, config.height, anchor));
-        } else {
-          characters = sourceChars;
-        }
-      } else {
-        // Create empty characters
-        characters = Array.from({ length: characterCount }, () => ({
-          pixels: Array.from({ length: config.height }, () => Array(config.width).fill(false)),
-        }));
-      }
-
-      const characterSet = {
-        metadata: {
-          id,
-          name: name.trim(),
-          description: description.trim(),
-          source: source.trim() || "yourself",
-          manufacturer: manufacturer.trim(),
-          system: system.trim(),
-          chip: chip.trim(),
-          locale: locale.trim(),
-          tags,
-          createdAt: now,
-          updatedAt: now,
-          isBuiltIn: false,
-          origin: sourceMode === "copy" ? ("copied" as const) : ("created" as const),
-          ...(sourceMode === "copy" && selectedSource
-            ? {
-                copiedFromId: selectedSource.metadata.id,
-                copiedFromName: selectedSource.metadata.name,
-              }
-            : {}),
-        },
-        config,
-        characters,
-      };
+      const details = { name, description, source, manufacturer, system, chip, locale, tags };
+      const characterSet =
+        sourceMode === "copy" && selectedSource
+          ? buildNewSet(details, { mode: "copy", config, from: selectedSource, anchor })
+          : buildNewSet(details, { mode: "new", config, characterCount });
+      const id = characterSet.metadata.id;
 
       await save(characterSet);
       router.push(`/tools/character-rom-editor/edit?id=${id}`);
@@ -237,7 +193,6 @@ export function Page() {
     sourceMode,
     selectedSource,
     characterCount,
-    dimensionsDiffer,
     anchor,
     save,
     router,
