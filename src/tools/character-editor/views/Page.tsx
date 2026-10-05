@@ -41,6 +41,7 @@ import {
   type IsPinnedFilterValue,
   type OriginFilterValue,
 } from "@/tools/character-editor/lib/library/filters";
+import { duplicateSet, editHref, exportHref } from "@/tools/character-editor/lib/library/setActions";
 import {
   CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD,
   CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,
@@ -193,14 +194,14 @@ export function Page() {
   // Navigation handlers (tool-specific)
   const handleEdit = useCallback(
     (id: string) => {
-      router.push(`/tools/character-rom-editor/edit?id=${id}`);
+      router.push(editHref(id));
     },
     [router],
   );
 
   const handleExport = useCallback(
     (id: string) => {
-      router.push(`/tools/rom-export?ids=${id}&source=character-rom-editor`);
+      router.push(exportHref([id]));
     },
     [router],
   );
@@ -208,12 +209,10 @@ export function Page() {
   const handleDuplicate = useCallback(
     async (id: string) => {
       try {
-        const characterSet = await getById(id);
-        if (characterSet) {
-          const newName = `${characterSet.metadata.name} (Copy)`;
-          const newId = await saveAs(characterSet, newName);
+        const newId = await duplicateSet({ getById, saveAs }, id);
+        if (newId) {
           toast.success("Character set duplicated");
-          router.push(`/tools/character-rom-editor/edit?id=${newId}`);
+          router.push(editHref(newId));
         }
       } catch (e) {
         console.error("Failed to duplicate:", e);
@@ -236,7 +235,7 @@ export function Page() {
 
     const ids = Array.from(pageState.selectedIds);
     // Use the export wizard for both single and multiple selections
-    router.push(`/tools/rom-export?ids=${ids.join(",")}&source=character-rom-editor`);
+    router.push(exportHref(ids));
   }, [pageState.selectedIds, router]);
 
   // Filter handlers (tool-specific due to different filter types)

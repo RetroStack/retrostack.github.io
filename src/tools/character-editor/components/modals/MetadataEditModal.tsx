@@ -5,6 +5,7 @@ import { CharacterSetMetadata } from "@/tools/character-editor/lib/types";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { MetadataFormFields } from "@/tools/character-editor/components/import/MetadataFormFields";
+import { metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 
 export interface MetadataEditModalProps {
   /** Whether the modal is open */
@@ -52,17 +53,7 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: Metadat
 
     setSaving(true);
     try {
-      await onSave({
-        name: name.trim(),
-        description: description.trim(),
-        source: source.trim() || "yourself",
-        manufacturer: manufacturer,
-        system: system,
-        chip: chip,
-        locale: locale.trim(),
-        tags: tags,
-        isPinned: isPinned,
-      });
+      await onSave(metadataFromEdit({ name, description, source, manufacturer, system, chip, locale, tags, isPinned }));
       onClose();
     } finally {
       setSaving(false);
