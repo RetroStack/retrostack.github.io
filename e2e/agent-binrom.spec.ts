@@ -113,3 +113,19 @@ test("edits, searches and bookmarks bytes in the editor", async ({ page }) => {
   expect(await callAgentTool(page, "binrom_set_bookmark", { offset: 17, name: "Greeting" })).toMatchObject({ ok: true });
   await expect(page.getByText("Greeting")).toBeVisible();
 });
+
+test("saves a document, keeps a snapshot, and undoes an edit in the editor", async ({ page }) => {
+  await gotoSettled(page, "/tools/binary-rom-editor/add/");
+  await waitForAgentTools(page, ["binrom_create_document"]);
+  const created = await callAgentTool(page, "binrom_create_document", { name: "Agent history", size: 16 });
+  const { id } = created.result as { id: string };
+  await expect(page).toHaveURL(new RegExp(`id=${id}`));
+  await waitForAgentTools(page, ["binrom_create_snapshot", "binrom_list_snapshots", "binrom_move_history", "binrom_save_document", "binrom_write_bytes"], 60_000);
+
+  expect(await callAgentTool(page, "binrom_create_snapshot", { name: "Blank" })).toMatchObject({ ok: true, result: { name: "Blank" } });
+  expect(await callAgentTool(page, "binrom_write_bytes", { offset: 0, hex: "C3 00 10" })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "binrom_save_document", {})).toEqual({ ok: true, result: { name: "Agent history", unsavedChanges: false } });
+  expect(await callAgentTool(page, "binrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "binrom_read_bytes", { offset: 0, length: 3 })).toMatchObject({ ok: true, result: { hex: "00 00 00" } });
+  expect(await callAgentTool(page, "binrom_list_snapshots", {})).toMatchObject({ ok: true, result: { snapshots: [{ name: "Blank", size: 16 }] } });
+});

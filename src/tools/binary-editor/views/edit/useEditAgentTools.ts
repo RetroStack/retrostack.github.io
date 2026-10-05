@@ -1,28 +1,35 @@
 /**
  * The editor page's agent tools, bound to the hooks its grid and panels use:
  * the editor for bytes, cursor, selection and clipboard edits, the search,
- * the bookmarks, and the analyses the side panels run.
+ * the bookmarks, the analyses the side panels run, and the page's own
+ * document actions for saving, history and snapshots.
  *
  * @module tools/binary-editor/views/edit/useEditAgentTools
  */
 
 import { useLayoutEffect, useRef } from "react";
+import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/tools/binary-editor/hooks/useDataInspector";
 import type { UseBinaryEditorResult } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import type { UseBinarySearchResult } from "@/tools/binary-editor/hooks/useBinarySearch";
+import type { UseBinarySnapshotsResult } from "@/tools/binary-editor/hooks/useBinarySnapshots";
 import { BOOKMARK_COLORS, type UseBookmarksResult } from "@/tools/binary-editor/hooks/useBookmarks";
 import { EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { calculateAllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
+import { applyMetadataEdit, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/binary-editor/lib/analysis/characterRom";
-import type { ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocumentMetadata, ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/lib/utils/clipboard";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
-import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -32,6 +39,25 @@ export interface EditAgentState {
   editByte(offset: number, value: number): void;
   /** The Character ROM panel's region selection: highlight, cursor and selection. */
   selectRegion(start: number, end: number): void;
+  snapshots: UseBinarySnapshotsResult;
+  /** The page's document actions, each as its button runs it, without the navigation that follows. */
+  actions: {
+    save(): Promise<boolean>;
+    saveAs(name: string, description?: string): Promise<string | null>;
+    saveMetadata(metadata: BinaryDocumentMetadata): Promise<void>;
+    duplicate(name?: string): Promise<string | null>;
+    remove(): Promise<boolean>;
+    reset(): void;
+    clearHistory(): void;
+    exportFile(): void;
+    openFile(file: File): Promise<void>;
+    createSnapshot(name: string, description?: string): Promise<boolean>;
+    restoreSnapshot(id: string): Promise<boolean>;
+    renameSnapshot(id: string, name: string): Promise<boolean>;
+    deleteSnapshot(id: string): Promise<boolean>;
+  };
+  /** What the page asks before leaving with unsaved changes. */
+  leaveWarning: AgentConfirmation;
   push(href: string): void;
 }
 
@@ -80,6 +106,40 @@ export function useEditAgentTools(state: EditAgentState): void {
     ...(color && { color: BOOKMARK_COLORS.find((known) => known.value === color)?.name.toLowerCase() ?? color }),
     ...(note && { note }),
   });
+
+  /** The open document, when a library call names it by id or exact name; the editor acts on no other. */
+  const openDocument = (ref: string) => {
+    const { document } = editor();
+    if (document!.id !== ref && document!.name.trim().toLowerCase() !== ref.trim().toLowerCase()) {
+      throw new AgentToolError("conflict", `"${ref}" is not the open document, "${document!.name}"; change other documents from the library (binrom_go_to).`);
+    }
+    return document!;
+  };
+  const snapshot = (ref: string) => {
+    const { snapshots } = latest.current.snapshots;
+    const byId = snapshots.find((entry) => entry.id === ref);
+    const named = snapshots.filter((entry) => entry.name.trim().toLowerCase() === ref.trim().toLowerCase());
+    if (!byId && named.length > 1) throw new AgentToolError("invalid-input", `${named.length} snapshots are named "${ref}"; give one of their ids: ${named.map((entry) => entry.id).join(", ")}.`);
+    const found = byId ?? named[0];
+    if (!found) throw new AgentToolError("not-found", `No snapshot has the id or name "${ref}" (see binrom_list_snapshots).`);
+    return found;
+  };
+  const snapshotOrNull = (ref: string) => {
+    try {
+      return snapshot(ref);
+    } catch {
+      return null;
+    }
+  };
+  const loadedSnapshots = (ctx: { waitFor(predicate: () => boolean, options?: { what?: string }): Promise<void> }) => {
+    editor();
+    return ctx.waitFor(() => !latest.current.snapshots.loading, { what: "the snapshots" });
+  };
+  const unavailable = (what: string) => {
+    throw new AgentToolError("unavailable", `Could not ${what}.`);
+  };
+
+  useAgentLeaveGuard(state.editor.isDirty, state.leaveWarning);
 
   useAgentTools(
     EDIT_SPECS,
@@ -301,6 +361,156 @@ export function useEditAgentTools(state: EditAgentState): void {
           if (bookmarkSort) latest.current.bookmarks.setSortBy(bookmarkSort);
         });
         return { mode: latest.current.editor.displaySettings.mode, bookmarkSort: latest.current.bookmarks.sortBy };
+      },
+      binrom_save_document: async (_input, ctx) => {
+        editor();
+        if (!(await latest.current.actions.save())) return unavailable("save the document");
+        await ctx.waitFor(() => !latest.current.editor.isDirty, { what: "the save" });
+        return { name: latest.current.editor.document!.name, unsavedChanges: false };
+      },
+      binrom_save_document_as: async ({ name, description }) => {
+        editor();
+        const id = await latest.current.actions.saveAs(name, description);
+        if (!id) return unavailable("save the document");
+        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${id}`, { id, name });
+      },
+      binrom_update_document: async ({ id, pinned, ...details }) => {
+        const document = openDocument(id);
+        if (document.metadata.isBuiltIn) throw new AgentToolError("conflict", `"${document.name}" is built in; save a copy (binrom_save_document_as) to change it.`);
+        if (details.name !== undefined && !details.name.trim()) throw new AgentToolError("invalid-input", "A document needs a name.");
+        const { metadata } = document;
+        const updated = applyMetadataEdit(metadata, {
+          name: details.name ?? metadata.name,
+          description: details.description ?? metadata.description,
+          manufacturer: details.manufacturer ?? metadata.manufacturer,
+          system: details.system ?? metadata.system,
+          chip: details.chip ?? metadata.chip,
+          locale: details.locale ?? metadata.locale,
+          source: details.source ?? metadata.source,
+          tags: details.tags ?? metadata.tags,
+          isPinned: pinned ?? metadata.isPinned,
+        });
+        await latest.current.actions.saveMetadata(updated);
+        const { name, description, manufacturer, system, chip, locale, source, tags, isPinned } = updated;
+        return { id: metadata.id, name, description, manufacturer, system, chip, locale, source, tags, pinned: isPinned === true };
+      },
+      binrom_duplicate_document: async ({ id, name, open }) => {
+        openDocument(id);
+        const newId = await latest.current.actions.duplicate(name);
+        if (!newId) return unavailable("duplicate the document");
+        return open === false ? { id: newId } : navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${newId}`, { id: newId });
+      },
+      binrom_delete_documents: {
+        run: async ({ ids }) => {
+          const [document] = [...new Set(ids.map(openDocument))];
+          if (document!.metadata.isBuiltIn) throw new AgentToolError("conflict", "Cannot delete built-in documents");
+          if (!(await latest.current.actions.remove())) return unavailable("delete the document");
+          return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/`, { deleted: [document!.id] });
+        },
+        // Ask only when the open document is named and can be deleted; otherwise the call fails without a question.
+        needsConfirm: ({ ids }) => {
+          const { document } = latest.current.editor;
+          return !!document && !document.metadata.isBuiltIn && ids.every((ref) => ref === document.id || ref.trim().toLowerCase() === document.name.trim().toLowerCase());
+        },
+      },
+      binrom_reset_document: (_input, ctx) => {
+        editor();
+        ctx.commit(() => latest.current.actions.reset());
+        return { size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
+      },
+      binrom_get_history: () => {
+        const { history, historyIndex, canUndo, canRedo } = editor();
+        return {
+          current: historyIndex,
+          canUndo,
+          canRedo,
+          steps: history.map((entry, index) => ({ index, label: entry.label, at: new Date(entry.timestamp).toISOString() })),
+        };
+      },
+      binrom_move_history: ({ action, index }, ctx) => {
+        const { canUndo, canRedo, history } = editor();
+        if (action === "jump") {
+          if (index === undefined) throw new AgentToolError("invalid-input", "jump needs an index (binrom_get_history).");
+          if (index >= history.length) throw new AgentToolError("invalid-input", `There are ${history.length} steps; the last is ${history.length - 1}.`);
+          ctx.commit(() => latest.current.editor.jumpToHistory(index));
+        } else if (action === "undo") {
+          if (!canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
+          ctx.commit(() => latest.current.editor.undo());
+        } else {
+          if (!canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
+          ctx.commit(() => latest.current.editor.redo());
+        }
+        const { historyIndex, data } = latest.current.editor;
+        return { current: historyIndex, label: latest.current.editor.history[historyIndex]?.label, size: data.length };
+      },
+      binrom_clear_history: (_input, ctx) => {
+        editor();
+        ctx.commit(() => latest.current.actions.clearHistory());
+        return { steps: latest.current.editor.history.length };
+      },
+      binrom_list_snapshots: async (_input, ctx) => {
+        await loadedSnapshots(ctx);
+        const { snapshots, maxSnapshots } = latest.current.snapshots;
+        return {
+          max: maxSnapshots,
+          snapshots: snapshots.map(({ id, name, description, fileSize, createdAt }) => ({ id, name, ...(description && { description }), size: fileSize, created: new Date(createdAt).toISOString() })),
+        };
+      },
+      binrom_create_snapshot: async ({ name, description }, ctx) => {
+        await loadedSnapshots(ctx);
+        if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The document has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
+        if (!(await latest.current.actions.createSnapshot(name, description))) return unavailable("create the snapshot");
+        await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => entry.name === name), { what: "the new snapshot" });
+        return { id: latest.current.snapshots.snapshots.find((entry) => entry.name === name)!.id, name };
+      },
+      binrom_restore_snapshot: {
+        run: async ({ id }, ctx) => {
+          await loadedSnapshots(ctx);
+          const found = snapshot(id);
+          if (!(await latest.current.actions.restoreSnapshot(found.id))) return unavailable("restore the snapshot");
+          await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
+          return { restored: found.name, size: latest.current.editor.data.length };
+        },
+        needsConfirm: ({ id }) => snapshotOrNull(id) !== null,
+      },
+      binrom_rename_snapshot: async ({ id, name }, ctx) => {
+        await loadedSnapshots(ctx);
+        const found = snapshot(id);
+        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return unavailable("rename the snapshot");
+        return { id: found.id, name };
+      },
+      binrom_delete_snapshot: {
+        run: async ({ id }, ctx) => {
+          await loadedSnapshots(ctx);
+          const found = snapshot(id);
+          if (!(await latest.current.actions.deleteSnapshot(found.id))) return unavailable("delete the snapshot");
+          return { deleted: found.id };
+        },
+        needsConfirm: ({ id }) => snapshotOrNull(id) !== null,
+      },
+      binrom_share_document: () => {
+        const { document, data } = withBytes();
+        const { url, error, status } = shareLink(document!.name || "Untitled", data, document!.metadata.description || "");
+        if (!url) throw new AgentToolError("conflict", error ?? "Failed to generate share URL");
+        return { url, length: url.length, ...(status === "warning" && { note: "Some browsers and services may cut a link this long." }) };
+      },
+      binrom_download_document: async ({ download }) => {
+        const { document, data } = withBytes();
+        const name = document!.metadata.fileName || document!.name;
+        if (!download) return fileOutput(data, { name });
+        latest.current.actions.exportFile();
+        return { name, size: data.length, downloaded: true };
+      },
+      binrom_load_file: {
+        run: async ({ file }, ctx) => {
+          editor();
+          const { bytes, name } = await readFileArgument(file);
+          if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+          await ctx.commit(() => latest.current.actions.openFile(new File([new Uint8Array(bytes)], name)));
+          await ctx.waitFor(() => latest.current.editor.document?.metadata.fileName === name && !latest.current.editor.isLoading, { what: "the file" });
+          return { name: latest.current.editor.document!.name, size: latest.current.editor.data.length };
+        },
+        needsConfirm: () => latest.current.editor.isDirty,
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },

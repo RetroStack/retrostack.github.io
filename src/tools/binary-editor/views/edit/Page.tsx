@@ -66,6 +66,24 @@ const RESPONSIVE_CONFIG: EditorResponsiveConfig = {
   showStatusBar: true,
 };
 
+/*
+ * The shared default reads "Your changes will be lost." That is not what
+ * happens here: `useBinaryEditor` flushes any pending auto-save when the
+ * editor unmounts or the page unloads, so leaving *keeps* the edits. The
+ * warning was telling the user the opposite of the truth, and a user who
+ * left expecting to discard their work found it waiting for them.
+ *
+ * If either half changes, change both: the flush is deliberate (see the
+ * comment above the beforeunload handler in useBinaryEditor.ts) because
+ * the interval timer alone dropped whatever it had not yet written.
+ */
+const LEAVE_WARNING = {
+  title: "Leave the editor?",
+  message:
+    "Your changes have not been saved to a version yet, but they are kept in the document — you will find them here when you come back. To throw them away instead, use Reset before leaving.",
+  confirmLabel: "Leave",
+};
+
 export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -265,8 +283,6 @@ export function Page() {
     [editor],
   );
 
-  useEditAgentTools({ editor, search, bookmarks, editByte: handleByteEdit, selectRegion: handleSelectRegion, push: router.push });
-
   // Open a file in place of the document, as the file picker and its agent tool do.
   const openFile = useCallback(
     async (file: File) => {
@@ -297,14 +313,16 @@ export function Page() {
     input.click();
   }, [openFile, showToast]);
 
-  // Handle save
+  // Handle save; whether it saved
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     try {
       await editor.save();
+      return true;
     } catch (error) {
       console.error("Failed to save:", error);
       showToast("Failed to save document", "error");
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -520,6 +538,32 @@ export function Page() {
     [editor, showToast],
   );
 
+  useEditAgentTools({
+    editor,
+    search,
+    bookmarks,
+    snapshots,
+    editByte: handleByteEdit,
+    selectRegion: handleSelectRegion,
+    actions: {
+      save: handleSave,
+      saveAs: saveDocumentAs,
+      saveMetadata: handleSaveMetadata,
+      duplicate: duplicateOpenDocument,
+      remove: deleteOpenDocument,
+      reset: handleReset,
+      clearHistory: handleClearHistoryConfirm,
+      exportFile: handleExport,
+      openFile,
+      createSnapshot: handleCreateSnapshot,
+      restoreSnapshot: handleRestoreSnapshot,
+      renameSnapshot: handleRenameSnapshot,
+      deleteSnapshot: handleDeleteSnapshot,
+    },
+    leaveWarning: LEAVE_WARNING,
+    push: router.push,
+  });
+
   // Keyboard shortcuts
   const { shortcuts, formatShortcut } = useKeyboardShortcuts({
     enabled:
@@ -649,17 +693,8 @@ export function Page() {
         isReadOnly={editor.document?.metadata.isBuiltIn}
         backPath="/tools/binary-rom-editor"
         showUnsavedWarning
-        // The shared default reads "Your changes will be lost." That is not what
-        // happens here: `useBinaryEditor` flushes any pending auto-save when the
-        // editor unmounts or the page unloads, so leaving *keeps* the edits. The
-        // warning was telling the user the opposite of the truth, and a user who
-        // left expecting to discard their work found it waiting for them.
-        //
-        // If either half changes, change both: the flush is deliberate (see the
-        // comment above the beforeunload handler in useBinaryEditor.ts) because
-        // the interval timer alone dropped whatever it had not yet written.
-        unsavedWarningTitle="Leave the editor?"
-        unsavedWarningMessage="Your changes have not been saved to a version yet, but they are kept in the document — you will find them here when you come back. To throw them away instead, use Reset before leaving."
+        unsavedWarningTitle={LEAVE_WARNING.title}
+        unsavedWarningMessage={LEAVE_WARNING.message}
         // The header has always revealed at 640px in this tool. The shared
         // default is `lg`, which would hide the filename on every phone and
         // tablet profile rather than just narrowing it.

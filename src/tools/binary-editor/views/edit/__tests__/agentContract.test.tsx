@@ -40,6 +40,7 @@ import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
+import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
@@ -68,10 +69,13 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {};
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   toasts.length = 0;
   push.mockReset();
+  library.saveAs.mockClear();
+  library.deleteDocument.mockClear();
   sessionStorage.clear();
+  await deleteAllSnapshotsForDocument("doc-1");
 });
 
 const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
@@ -80,6 +84,14 @@ const selecting =
   (start: number, end: number) =>
   async ({ call }: AgentContractContext) => {
     expect(await call("binrom_select_bytes", { start, end })).toMatchObject({ ok: true });
+  };
+const writing = async ({ call }: AgentContractContext) => {
+  expect(await call("binrom_write_bytes", { offset: 0, hex: "FF" })).toMatchObject({ ok: true });
+};
+const snapshotting =
+  (name: string) =>
+  async ({ call }: AgentContractContext) => {
+    expect(await call("binrom_create_snapshot", { name })).toMatchObject({ ok: true });
   };
 const bookmarking =
   (...offsets: number[]) =>
@@ -95,8 +107,13 @@ runAgentContracts({
       <Page />
     </ToolProvider>
   ),
-  // The bookmarks panel's rows: what a declined removal must leave.
-  snapshot: () => screen.queryAllByText(/^Bookmark at/).length,
+  // What a declined destructive call must leave: the status bar (size, changes, undo counts), the bookmarks, the deletes and the snapshots.
+  snapshot: async () => ({
+    status: screen.getByTestId("editor-status-bar").textContent,
+    bookmarks: screen.queryAllByText(/^Bookmark at/).length,
+    deletes: library.deleteDocument.mock.calls.length,
+    snapshots: (await getSnapshotsForDocument("doc-1")).map((entry) => entry.name),
+  }),
   callTimeoutMs: 30_000,
   cases: {
     binrom_get_document: [
@@ -388,6 +405,233 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: true, result: { bookmarkSort: "name" } });
           expect(result<{ bookmarks: { name: string }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.name)).toEqual(["Alpha", "Zeta"]);
         },
+      },
+    ],
+    binrom_save_document: [
+      {
+        name: "saves the changes, with Save's toast",
+        input: {},
+        arrange: writing,
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "Boot", unsavedChanges: false } });
+          expect(toasts).toContain("Saved Boot");
+        },
+      },
+    ],
+    binrom_save_document_as: [
+      {
+        name: "saves the document, with its changes, as a new one and opens it",
+        input: { name: "Boot v2", description: "Patched" },
+        arrange: writing,
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "new-doc-id", name: "Boot v2", navigatingTo: "/tools/binary-rom-editor/edit?id=new-doc-id" } });
+          const [saved, name, options] = library.saveAs.mock.calls[0] as unknown as [{ data: Uint8Array }, string, { description?: string }];
+          expect([name, options, saved.data[0]]).toEqual(["Boot v2", { description: "Patched" }, 0xff]);
+          expect(toasts).toContain('Saved as "Boot v2"');
+        },
+      },
+    ],
+    binrom_update_document: [
+      {
+        name: "changes the open document's details, as Edit Metadata does",
+        input: { id: "doc-1", system: " C64 ", tags: ["kernal"] },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { id: "doc-1", name: "Boot", manufacturer: "Acme", system: "C64", tags: ["kernal"], pinned: false } });
+          expect(toasts).toContain("Metadata saved");
+          expect(await call("binrom_get_document")).toMatchObject({ result: { system: "C64" } });
+        },
+      },
+      {
+        name: "refuses another document, which the library changes",
+        input: { id: "other", name: "X" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("library") } }),
+      },
+    ],
+    binrom_duplicate_document: [
+      {
+        name: "copies the open document, by its name, as Duplicate does, staying here",
+        input: { id: "Boot", open: false },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "new-doc-id" } });
+          expect((library.saveAs.mock.calls[0] as unknown as [unknown, string])[1]).toBe("Boot (Copy)");
+          expect(toasts).toContain("Document duplicated");
+        },
+      },
+    ],
+    binrom_delete_documents: [
+      {
+        name: "deletes the open document once the user confirms, then returns to the library",
+        input: { ids: ["doc-1"] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: ["doc-1"], navigatingTo: "/tools/binary-rom-editor/" } });
+          expect(library.deleteDocument).toHaveBeenCalledWith("doc-1");
+          expect(toasts).toContain("Document deleted");
+        },
+      },
+      {
+        name: "refuses another document without asking",
+        input: { ids: ["other"] },
+        confirm: false,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(library.deleteDocument).not.toHaveBeenCalled();
+        },
+      },
+    ],
+    binrom_reset_document: [
+      {
+        name: "discards the changes once the user confirms, with Reset's toast",
+        input: {},
+        arrange: writing,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { size: 64, unsavedChanges: false } });
+          expect(await bytesAt(ctx, 0, 1)).toBe("00");
+          expect(toasts).toContain("Changes discarded");
+        },
+      },
+    ],
+    binrom_get_history: [
+      {
+        name: "lists the history and where the document is",
+        input: {},
+        arrange: writing,
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { current: 1, canUndo: true, canRedo: false, steps: [{ index: 0 }, { index: 1, label: "Edit byte at 0x0" }] } }),
+      },
+    ],
+    binrom_move_history: [
+      {
+        name: "undoes the last edit",
+        input: { action: "undo" },
+        arrange: writing,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { current: 0 } });
+          expect(await bytesAt(ctx, 0, 1)).toBe("00");
+        },
+      },
+      {
+        name: "jumps back to a step, as the history slider does",
+        input: { action: "jump", index: 1 },
+        arrange: async (ctx) => {
+          await writing(ctx);
+          await ctx.call("binrom_write_bytes", { offset: 1, hex: "EE" });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { current: 1, label: "Edit byte at 0x0" } });
+          expect(await bytesAt(ctx, 0, 2)).toBe("FF 01");
+        },
+      },
+      {
+        name: "says there is nothing to redo",
+        input: { action: "redo" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    binrom_clear_history: [
+      {
+        name: "clears the history once the user confirms, keeping the bytes",
+        input: {},
+        arrange: writing,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(result<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(false);
+          expect(await bytesAt(ctx, 0, 1)).toBe("FF");
+          expect(toasts).toContain("History cleared");
+        },
+      },
+    ],
+    binrom_list_snapshots: [
+      {
+        name: "lists the document's snapshots",
+        input: {},
+        arrange: snapshotting("Before patch"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { max: 10, snapshots: [{ name: "Before patch", size: 64 }] } }),
+      },
+    ],
+    binrom_create_snapshot: [
+      {
+        name: "saves the bytes as a named snapshot, with the dialog's toast",
+        input: { name: "Clean", description: "As dumped" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Clean" } });
+          expect(toasts).toContain('Snapshot "Clean" created');
+          expect((await getSnapshotsForDocument("doc-1")).map((entry) => entry.description)).toEqual(["As dumped"]);
+        },
+      },
+    ],
+    binrom_restore_snapshot: [
+      {
+        name: "puts a snapshot's bytes back once the user confirms",
+        input: { id: "Clean" },
+        arrange: async (ctx) => {
+          await snapshotting("Clean")(ctx);
+          await writing(ctx);
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", size: 64 } });
+          expect(await bytesAt(ctx, 0, 1)).toBe("00");
+          expect(toasts).toContain("Snapshot restored");
+        },
+      },
+      {
+        name: "says there is no such snapshot, without asking",
+        input: { id: "Missing" },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+    binrom_rename_snapshot: [
+      {
+        name: "renames a snapshot",
+        input: { id: "Clean", name: "Original" },
+        arrange: snapshotting("Clean"),
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Original" } });
+          expect((await getSnapshotsForDocument("doc-1")).map((entry) => entry.name)).toEqual(["Original"]);
+        },
+      },
+    ],
+    binrom_delete_snapshot: [
+      {
+        name: "deletes a snapshot once the user confirms",
+        input: { id: "Clean" },
+        arrange: snapshotting("Clean"),
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(await getSnapshotsForDocument("doc-1")).toEqual([]);
+          expect(toasts).toContain("Snapshot deleted");
+        },
+      },
+    ],
+    binrom_share_document: [
+      {
+        name: "makes a link that carries the bytes",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { url: expect.stringContaining("/tools/binary-rom-editor/shared") } }),
+      },
+    ],
+    binrom_download_document: [
+      {
+        name: "returns the bytes inline",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "boot.rom", size: 64, downloaded: false, base64: expect.any(String) } }),
+      },
+    ],
+    binrom_load_file: [
+      {
+        name: "opens a file over unsaved changes once the user confirms",
+        input: { file: { name: "new.bin", base64: Buffer.from([1, 2, 3]).toString("base64") } },
+        arrange: writing,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "new", size: 3 } });
+          expect(await bytesAt(ctx, 0, 3)).toBe("01 02 03");
+        },
+      },
+      {
+        name: "opens a file without asking when nothing would be lost",
+        input: { file: { name: "new.bin", base64: "AQ==" } },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { size: 1 } }),
       },
     ],
     binrom_go_to: [
