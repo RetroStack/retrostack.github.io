@@ -9,10 +9,11 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
+import type { AssemblyNumberFormat, AssemblySyntax, CArrayDataType, ExportFormat, SRecordFormat } from "@/tools/binary-editor/lib/export/formats";
 import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { DateRangeFilter, FileSizeRange, SortField } from "@/tools/binary-editor/lib/library/filters";
 import { FILL_PATTERNS, MAX_NEW_FILE_SIZE } from "@/tools/binary-editor/lib/library/newDocuments";
@@ -22,6 +23,11 @@ const ORIGINS = ["uploaded", "created", "character-editor", "shared"] as const s
 const FILE_SIZES = ["0-1kb", "1-4kb", "4-8kb", "8-16kb", "16kb-1mb", "1mb+"] as const satisfies readonly FileSizeRange[];
 const DATE_RANGES = ["today", "this-week", "this-month", "older"] as const satisfies readonly DateRangeFilter[];
 const SORT_FIELDS = ["name", "fileName", "fileSize", "updatedAt", "createdAt"] as const satisfies readonly SortField[];
+export const AGENT_EXPORT_FORMATS = ["binary", "intel-hex", "s-record", "c-array", "assembly"] as const satisfies readonly ExportFormat[];
+const C_DATA_TYPES = ["uint8_t", "unsigned char", "char", "uint16_t", "uint32_t"] as const satisfies readonly CArrayDataType[];
+const ASM_SYNTAXES = ["generic", "intel", "motorola", "6502", "z80"] as const satisfies readonly AssemblySyntax[];
+const ASM_NUMBER_FORMATS = ["hex", "decimal", "binary"] as const satisfies readonly AssemblyNumberFormat[];
+const SRECORD_FORMATS = ["S19", "S28", "S37"] as const satisfies readonly SRecordFormat[];
 export const AGENT_IMPORT_FORMATS = ["auto", "binary", "intel-hex", "s-record", "c-array", "assembly"] as const satisfies readonly ImportFormat[];
 
 /** A document by the id binrom_list_documents gives, or by its exact name. */
@@ -286,9 +292,75 @@ export const binromSetCompareView = defineAgentTool({
   effect: "view",
 });
 
+const BYTES_PER_LINE = s.integer({ minimum: 1, maximum: 32 });
+const START_ADDRESS = s.integer({ minimum: 0, maximum: 0xffffffff, description: "The address of the first byte" });
+
+export const binromGetExport = defineAgentTool({
+  name: "binrom_get_export",
+  title: "Read the export",
+  description: "Read what the Export page will build: document, format, file name, the format's options and preview.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const binromSetExportOptions = defineAgentTool({
+  name: "binrom_set_export_options",
+  title: "Set the export options",
+  description:
+    "Choose the export format, the file name and the format's options, as the Export page's controls do. Choosing a format swaps the file's extension.",
+  inputSchema: s.object({
+    format: s.enumOf(AGENT_EXPORT_FORMATS),
+    filename: s.string({ minLength: 1, maxLength: 200 }),
+    cArray: s.object({
+      arrayName: s.string({ minLength: 1, maxLength: 100 }),
+      dataType: s.enumOf(C_DATA_TYPES),
+      endian: s.enumOf(["little", "big"], { description: "Byte order of uint16_t and uint32_t elements" }),
+      bytesPerLine: BYTES_PER_LINE,
+      uppercase: s.boolean(),
+      includeSize: s.boolean(),
+      usePragmaOnce: s.boolean(),
+      addConst: s.boolean(),
+    }),
+    assembly: s.object({
+      label: s.string({ minLength: 1, maxLength: 100 }),
+      syntax: s.enumOf(ASM_SYNTAXES),
+      numberFormat: s.enumOf(ASM_NUMBER_FORMATS),
+      bytesPerLine: BYTES_PER_LINE,
+      startAddress: START_ADDRESS,
+      uppercase: s.boolean(),
+      includeSize: s.boolean(),
+      includeComments: s.boolean(),
+    }),
+    intelHex: s.object({ startAddress: START_ADDRESS, bytesPerLine: BYTES_PER_LINE }),
+    sRecord: s.object({ format: s.enumOf(SRECORD_FORMATS), startAddress: START_ADDRESS, bytesPerLine: BYTES_PER_LINE }),
+  }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const binromExportDocument = defineAgentTool({
+  name: "binrom_export_document",
+  title: "Export the document",
+  description:
+    "Build the export file, as Export File does. Text formats come back as paged text (what Copy copies); binary inline up to 64 KB, or saved with download.",
+  inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
+export const binromOpenEditor = defineAgentTool({
+  name: "binrom_open_editor",
+  title: "Back to the editor",
+  description: "Open the exported document in the editor, as Back to Editor does.",
+  inputSchema: s.object({}),
+  effect: "navigate",
+});
+
 export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;
 export const IMPORT_SPECS = [binromImportFile, binromGoTo] as const;
 export const SHARED_SPECS = [binromGetShared, binromSaveShared, binromExportShared, binromGoTo] as const;
+export const EXPORT_SPECS = [binromGetExport, binromSetExportOptions, binromExportDocument, binromOpenEditor, binromGoTo] as const;
 export const COMPARE_SPECS = [binromCompareFiles, binromGetDifferences, binromSetCompareView, binromGoTo] as const;
 
 export const AGENT_SURFACES = {
@@ -297,4 +369,5 @@ export const AGENT_SURFACES = {
   "/tools/binary-rom-editor/import": IMPORT_SPECS,
   "/tools/binary-rom-editor/shared": SHARED_SPECS,
   "/tools/binary-rom-editor/compare": COMPARE_SPECS,
+  "/tools/binary-rom-editor/export": EXPORT_SPECS,
 } satisfies AgentSurfaces;

@@ -12,6 +12,7 @@ import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverag
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { AGENT_SURFACES } from "@/tools/binary-editor/lib/agent/specs";
 import type { RegionStep } from "@/tools/binary-editor/lib/diff/compare";
+import type { ExportFormat } from "@/tools/binary-editor/lib/export/formats";
 import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
 
@@ -176,7 +177,28 @@ const REGION_STEPS: AgentCoverageMap<RegionStep, ToolName> = {
   last: { tool: "binrom_set_compare_view", op: "step last" },
 };
 
+const EXPORT_FORMATS: AgentCoverageMap<ExportFormat, ToolName> = {
+  binary: { tool: "binrom_set_export_options", op: "format binary" },
+  "intel-hex": { tool: "binrom_set_export_options", op: "format intel-hex, intelHex" },
+  "s-record": { tool: "binrom_set_export_options", op: "format s-record, sRecord" },
+  "c-array": { tool: "binrom_set_export_options", op: "format c-array, cArray" },
+  assembly: { tool: "binrom_set_export_options", op: "format assembly, assembly" },
+};
+
+type ExportFeature = "filename" | "export-file" | "copy" | "preview" | "back-to-editor" | "return-to-library";
+
+const EXPORT_FEATURES: AgentCoverageMap<ExportFeature, ToolName> = {
+  filename: { tool: "binrom_set_export_options", op: "filename" },
+  "export-file": { tool: "binrom_export_document", op: "download" },
+  copy: { tool: "binrom_export_document", op: "text formats come back as text" },
+  preview: { tool: "binrom_get_export", op: "preview" },
+  "back-to-editor": { tool: "binrom_open_editor" },
+  "return-to-library": { tool: "binrom_go_to", op: "library" },
+};
+
 export const AGENT_COVERAGE = {
+  exportFormats: EXPORT_FORMATS,
+  exportFeatures: EXPORT_FEATURES,
   compareFeatures: COMPARE_FEATURES,
   regionSteps: REGION_STEPS,
   libraryActions: LIBRARY_ACTIONS,

@@ -84,3 +84,18 @@ test("compares two files on the Compare page and steps through the differences",
   expect(await callAgentTool(page, "binrom_get_differences", {})).toMatchObject({ ok: true, result: { total: 2, regions: [{ start: 1, original: "01 02", modified: "09 09" }, { start: 6 }] } });
   expect(await callAgentTool(page, "binrom_set_compare_view", { step: "next" })).toMatchObject({ ok: true, result: { offset: 6, region: 1 } });
 });
+
+test("exports a new document as Intel HEX on the Export page", async ({ page }) => {
+  await gotoSettled(page, "/tools/binary-rom-editor/add/");
+  await waitForAgentTools(page, ["binrom_create_document"]);
+  const created = await callAgentTool(page, "binrom_create_document", { name: "Agent export", size: 4, fill: "aa" });
+  const { id } = created.result as { id: string };
+
+  await gotoSettled(page, `/tools/binary-rom-editor/export/?id=${id}`);
+  await waitForAgentTools(page, ["binrom_export_document", "binrom_get_export", "binrom_go_to", "binrom_open_editor", "binrom_set_export_options"]);
+  expect(await callAgentTool(page, "binrom_set_export_options", { format: "intel-hex", intelHex: { bytesPerLine: 4 } })).toMatchObject({
+    ok: true,
+    result: { format: "intel-hex", filename: "Agent export.hex" },
+  });
+  expect(await callAgentTool(page, "binrom_export_document", {})).toMatchObject({ ok: true, result: { text: ":04000000AAAAAAAA54\n:00000001FF\n" } });
+});

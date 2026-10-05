@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
@@ -47,6 +47,7 @@ import {
 } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -101,6 +102,7 @@ function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSe
  */
 export function Page() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { showToast } = useToast();
   const { getById, loadCharacterRom } = useBinaryLibrary();
 
@@ -129,6 +131,22 @@ export function Page() {
 
   // Get document ID from URL
   const id = searchParams.get("id");
+
+  useExportAgentTools({
+    id,
+    document,
+    loading,
+    error,
+    settings,
+    setFormat,
+    setFilename,
+    setCArrayOptions,
+    setAssemblyOptions,
+    setIntelHexOptions,
+    setSRecordOptions,
+    push: router.push,
+    toast: (message) => showToast(message, "success"),
+  });
 
   // Load document on mount
   useEffect(() => {
