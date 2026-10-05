@@ -1,0 +1,234 @@
+/**
+ * The Character ROM Editor library's agent tools, run against the real
+ * library page. The library hook is stood in for, as in the page's own test,
+ * by a store that keeps what it is told, so a call's effect can be read back.
+ */
+const push = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/tools/character-rom-editor",
+}));
+
+const toasts: string[] = [];
+const toast = {
+  success: (message: string) => toasts.push(message),
+  error: (message: string) => toasts.push(`error: ${message}`),
+  warning: (message: string) => toasts.push(`warning: ${message}`),
+  info: (message: string) => toasts.push(`info: ${message}`),
+  showToast: (message: string) => toasts.push(message),
+};
+jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
+
+const store = {
+  sets: [] as SerializedCharacterSet[],
+  update(id: string, change: Partial<SerializedCharacterSet["metadata"]>) {
+    store.sets = store.sets.map((set) => (set.metadata.id === id ? { ...set, metadata: { ...set.metadata, ...change } } : set));
+  },
+};
+const saveAs = jest.fn(async (set: { metadata: { name: string } }, name: string) => `copy-of-${set.metadata.name}-as-${name}`);
+jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
+  useCharacterLibrary: () => ({
+    characterSets: store.sets,
+    loading: false,
+    error: null,
+    storageBackend: "indexeddb",
+    refresh: jest.fn(),
+    getById: async (id: string) => {
+      const set = store.sets.find((entry) => entry.metadata.id === id);
+      return set ? jest.requireActual("@/core/lib/rom/codec").deserializeCharacterSet(set) : null;
+    },
+    saveAs,
+    rename: async (id: string, name: string) => store.update(id, { name }),
+    updateMetadata: async (id: string, metadata: Partial<SerializedCharacterSet["metadata"]>) => store.update(id, metadata),
+    deleteSet: async (id: string) => {
+      store.sets = store.sets.filter((set) => set.metadata.id !== id);
+    },
+    togglePinned: async (id: string) => store.update(id, { isPinned: !store.sets.find((set) => set.metadata.id === id)!.metadata.isPinned }),
+    availableSizes: [
+      { width: 8, height: 8 },
+      { width: 8, height: 16 },
+    ],
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+import { screen, waitFor } from "@testing-library/react";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { ToolProvider } from "@/core/hooks/useToolContext";
+import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
+import { LIBRARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
+import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { Page } from "@/tools/character-editor/views/Page";
+
+jest.setTimeout(30_000);
+
+const set = (id: string, name: string, metadata: Partial<SerializedCharacterSet["metadata"]> = {}, height = 8) =>
+  createMockSerializedCharacterSet({ metadata: { id, name, manufacturer: "Tandy", isPinned: false, ...metadata }, config: { width: 8, height } });
+
+beforeEach(() => {
+  installCanvas2D();
+  store.sets = [
+    set("trs80", "TRS-80", { system: "Model I", updatedAt: 3 }),
+    set("pet", "PET", { manufacturer: "Commodore", updatedAt: 2 }, 16),
+    set("stock", "Stock", { isBuiltIn: true, updatedAt: 1 }),
+  ];
+  toasts.length = 0;
+  push.mockReset();
+  saveAs.mockClear();
+  localStorage.clear();
+});
+
+afterEach(uninstallCanvas2D);
+
+const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
+const names = (outcome: AgentResult) => result<{ sets: { name: string }[] }>(outcome).sets.map((entry) => entry.name);
+const stored = (id: string) => store.sets.find((entry) => entry.metadata.id === id)?.metadata;
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor",
+  specs: LIBRARY_SPECS,
+  render: () => (
+    <ToolProvider config={characterEditorConfig}>
+      <Page />
+    </ToolProvider>
+  ),
+  snapshot: () => store.sets.map((entry) => entry.metadata.id),
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_list_sets: [
+      {
+        name: "lists the sets by name, with their size and details",
+        input: {},
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: {
+              total: 3,
+              matched: 3,
+              sets: [
+                { id: "pet", name: "PET", width: 8, height: 16, manufacturer: "Commodore", pinned: false },
+                { id: "stock", builtIn: true },
+                { id: "trs80", name: "TRS-80", system: "Model I" },
+              ],
+            },
+          }),
+      },
+      {
+        name: "filters as the filter bar does, without changing the page, and reports the values to filter on",
+        input: { heights: [16], filterValues: true },
+        assert: (outcome) => {
+          expect(names(outcome)).toEqual(["PET"]);
+          expect(result<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(["Commodore", "Tandy"]);
+        },
+      },
+    ],
+    charrom_set_library_view: [
+      {
+        name: "searches the page, which then shows only what matches",
+        input: { search: "pet", view: "list" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "PET" }] } });
+          await waitFor(() => expect(screen.queryByText("TRS-80")).not.toBeInTheDocument());
+        },
+      },
+    ],
+    charrom_open_set: [
+      {
+        name: "opens a set in the editor by its name",
+        input: { ids: ["TRS-80"], in: "editor" },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/character-rom-editor/edit?id=trs80" } });
+          await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/edit?id=trs80"));
+        },
+      },
+      {
+        name: "opens several sets in the ROM Export wizard, as Export Selected does",
+        input: { ids: ["trs80", "pet"], in: "export" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/rom-export?ids=trs80,pet&source=character-rom-editor" } }),
+      },
+      {
+        name: "refuses several sets for the editor",
+        input: { ids: ["trs80", "pet"], in: "editor" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    charrom_update_set: [
+      {
+        name: "renames a set alone, as Rename does",
+        input: { id: "pet", name: " PET 2001 " },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "pet", name: "PET 2001" } });
+          expect(stored("pet")?.name).toBe("PET 2001");
+          expect(toasts).toEqual(["Character set renamed"]);
+        },
+      },
+      {
+        name: "edits the details as Edit Metadata saves them",
+        input: { id: "trs80", locale: " US ", source: "" },
+        assert: () => {
+          expect(stored("trs80")).toMatchObject({ name: "TRS-80", system: "Model I", locale: "US", source: "yourself" });
+          expect(toasts).toEqual(["Metadata updated"]);
+        },
+      },
+      {
+        name: "pins a built-in set, which is all a built-in allows",
+        input: { id: "stock", pinned: true },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "stock", pinned: true } });
+          expect(stored("stock")?.isPinned).toBe(true);
+        },
+      },
+      {
+        name: "refuses to change a built-in set's details",
+        input: { id: "stock", name: "Mine" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    charrom_duplicate_set: [
+      {
+        name: "copies a set as Duplicate does, and opens the copy",
+        input: { id: "Stock" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: true,
+            result: { id: "copy-of-Stock-as-Stock (Copy)", navigatingTo: "/tools/character-rom-editor/edit?id=copy-of-Stock-as-Stock (Copy)" },
+          });
+          expect(toasts).toEqual(["Character set duplicated"]);
+        },
+      },
+    ],
+    charrom_delete_sets: [
+      {
+        name: "deletes sets once the user confirms, with the page's toast",
+        input: { ids: ["trs80", "PET"] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: ["trs80", "pet"] } });
+          expect(store.sets.map((entry) => entry.metadata.id)).toEqual(["stock"]);
+          expect(toasts).toEqual(["2 character sets deleted"]);
+        },
+      },
+      {
+        name: "refuses a built-in set without asking, and deletes nothing",
+        input: { ids: ["trs80", "stock"] },
+        confirm: false,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(store.sets).toHaveLength(3);
+        },
+      },
+    ],
+    charrom_go_to: [
+      {
+        name: "goes to the BDF importer",
+        input: { page: "import-bdf" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/character-rom-editor/import/bdf/" } }),
+      },
+    ],
+  },
+});

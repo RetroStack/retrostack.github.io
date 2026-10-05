@@ -42,6 +42,7 @@ import {
   type OriginFilterValue,
 } from "@/tools/character-editor/lib/library/filters";
 import { duplicateSet, editHref, exportHref } from "@/tools/character-editor/lib/library/setActions";
+import { useLibraryAgentTools } from "@/tools/character-editor/views/useLibraryAgentTools";
 import {
   CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD,
   CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,
@@ -57,6 +58,7 @@ const DEFAULT_SORT_FIELD: SortField = "name";
 export function Page() {
   const router = useRouter();
   const toast = useToast();
+  const library = useCharacterLibrary();
   const {
     characterSets,
     loading,
@@ -70,7 +72,7 @@ export function Page() {
     togglePinned,
     availableSizes,
     getById,
-  } = useCharacterLibrary();
+  } = library;
 
   // Onboarding tour
   const onboarding = useToolOnboarding({
@@ -287,6 +289,25 @@ export function Page() {
     setOriginFilters(values);
   }, []);
 
+  /** Sets every filter at once, as the filter bar's controls would one by one. */
+  const applyFilters = useCallback(
+    (next: LibraryFilterState) => {
+      setSearchQuery(next.searchQuery);
+      handleSizeFilterChange(next.widthFilters, next.heightFilters);
+      setCharacterCountFilters(next.characterCountFilters);
+      setManufacturerFilters(next.manufacturerFilters);
+      // Systems no longer offered for the chosen manufacturers drop, as choosing a manufacturer drops them.
+      setSystemFilters(next.manufacturerFilters.length > 0 ? filterInvalidSystems(next.systemFilters, characterSets, next.manufacturerFilters) : next.systemFilters);
+      setChipFilters(next.chipFilters);
+      setLocaleFilters(next.localeFilters);
+      setTagFilters(next.tagFilters);
+      setSourceFilters(next.sourceFilters);
+      setIsPinnedFilters(next.isPinnedFilters);
+      setOriginFilters(next.originFilters);
+    },
+    [handleSizeFilterChange, characterSets],
+  );
+
   const handleClearFilters = useCallback(() => {
     setSearchQuery("");
     setWidthFilters([]);
@@ -307,6 +328,18 @@ export function Page() {
     const selectableIds = paginatedResult.items.filter((set) => !set.metadata.isBuiltIn).map((set) => set.metadata.id);
     itemActions.handleSelectAll(selectableIds);
   }, [paginatedResult.items, itemActions]);
+
+  useLibraryAgentTools({
+    library,
+    filters: filterState,
+    applyFilters,
+    sortPagination,
+    filteredCount: filteredSets.length,
+    onScreen: paginatedResult.items,
+    setViewMode: pageState.setViewMode,
+    push: router.push,
+    toast,
+  });
 
   // Use pure function to check if filters are active
   const hasActiveFilters = checkActiveFilters(filterState);
