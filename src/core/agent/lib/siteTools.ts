@@ -66,7 +66,11 @@ export const siteNavigate = defineAgentTool({
   title: "Open a page",
   description:
     "Open a page of the site by its route; its tools replace the current page's. Resolves once the page's tools are registered, and returns their names.",
-  inputSchema: s.object({ route: s.enumOf(ROUTES, { description: "The page to open, as listed by site_list_tools" }) }, { required: ["route"] }),
+  // Each route beside its page's name, so the page the user names leads to its route.
+  inputSchema: s.object(
+    { route: s.enumOf(ROUTES, { description: `The page to open: ${sitePages().map((page) => `${page.route} (${page.label})`).join(", ")}` }) },
+    { required: ["route"] },
+  ),
   effect: "navigate",
 });
 
