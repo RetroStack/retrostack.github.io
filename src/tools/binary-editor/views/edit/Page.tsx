@@ -265,7 +265,7 @@ export function Page() {
     [editor],
   );
 
-  useEditAgentTools({ editor, bookmarks, editByte: handleByteEdit, push: router.push });
+  useEditAgentTools({ editor, search, bookmarks, editByte: handleByteEdit, selectRegion: handleSelectRegion, push: router.push });
 
   // Handle file open
   const handleOpenFile = useCallback(async () => {

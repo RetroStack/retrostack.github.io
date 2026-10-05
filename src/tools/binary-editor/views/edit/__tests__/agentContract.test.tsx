@@ -1,6 +1,6 @@
 /**
  * The editor page's agent tools, run against the real page: the editor, the
- * grid and the panels. The library is stood in
+ * grid, the search, the bookmarks and the panels. The library is stood in
  * for with stable functions, as in the page's own test; the document is 64
  * bytes counting up from 0x00, with "HELLO" at 0x20.
  */
@@ -35,10 +35,11 @@ const library = {
 };
 jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({ useBinaryLibrary: () => library }));
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
+import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
@@ -53,6 +54,8 @@ function fixture() {
   return { ...doc, id: "doc-1", name: "Boot", metadata: { ...doc.metadata, id: "doc-1", name: "Boot", manufacturer: "Acme" } };
 }
 
+/** 256 glyphs of 8x8, blank top and bottom rows: the shape the detection tests use for a font. */
+const fontBytes = () => new Uint8Array(2048).map((_, i) => (i % 8 === 0 || i % 8 === 7 ? 0x00 : 0x3c));
 
 beforeAll(() => {
   class ResizeObserverStub {
@@ -61,6 +64,8 @@ beforeAll(() => {
     disconnect() {}
   }
   Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
+  // The search results panel scrolls the current match into view; jsdom has no layout to scroll.
+  Element.prototype.scrollIntoView = () => {};
 });
 
 beforeEach(() => {
@@ -76,6 +81,11 @@ const selecting =
   async ({ call }: AgentContractContext) => {
     expect(await call("binrom_select_bytes", { start, end })).toMatchObject({ ok: true });
   };
+const bookmarking =
+  (...offsets: number[]) =>
+  async ({ call }: AgentContractContext) => {
+    for (const offset of offsets) expect(await call("binrom_set_bookmark", { offset })).toMatchObject({ ok: true });
+  };
 
 runAgentContracts({
   surface: "/tools/binary-rom-editor/edit",
@@ -85,7 +95,8 @@ runAgentContracts({
       <Page />
     </ToolProvider>
   ),
-  snapshot: () => null,
+  // The bookmarks panel's rows: what a declined removal must leave.
+  snapshot: () => screen.queryAllByText(/^Bookmark at/).length,
   callTimeoutMs: 30_000,
   cases: {
     binrom_get_document: [
@@ -138,6 +149,12 @@ runAgentContracts({
         name: "goes to the end",
         input: { to: "end" },
         assert: (outcome) => expect(result<{ cursor: number }>(outcome).cursor).toBe(63),
+      },
+      {
+        name: "goes to the next bookmark",
+        input: { to: "next-bookmark" },
+        arrange: bookmarking(0x10, 0x20),
+        assert: (outcome) => expect(result<{ cursor: number }>(outcome).cursor).toBe(0x10),
       },
     ],
     binrom_select_bytes: [
@@ -211,6 +228,92 @@ runAgentContracts({
         },
       },
     ],
+    binrom_search_bytes: [
+      {
+        name: "finds text and selects the first match, as Search does",
+        input: { pattern: "HELLO", type: "text" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matches: 1, current: 0, offsets: [0x20], selection: { start: 0x20, end: 0x24 } } }),
+      },
+      {
+        name: "finds hex with a wildcard",
+        input: { pattern: "4C ?? 25", type: "wildcard" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matches: 1, offsets: [0x23] } }),
+      },
+      {
+        name: "refuses a pattern that is not hex",
+        input: { pattern: "XYZ" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    binrom_set_search_view: [
+      {
+        name: "steps to the next match",
+        input: { step: "next" },
+        arrange: async ({ call }) => {
+          // "LL" in "HELLO": two matches.
+          expect(await call("binrom_search_bytes", { pattern: "4C" })).toMatchObject({ ok: true, result: { matches: 2 } });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { current: 1, matches: 2, cursor: 0x23 } }),
+      },
+      {
+        name: "says there is nothing to move through before a search",
+        input: { step: "next" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binrom_search_bytes") } }),
+      },
+    ],
+    binrom_list_bookmarks: [
+      {
+        name: "lists the bookmarks in offset order",
+        input: {},
+        arrange: bookmarking(0x30, 0x10),
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: true,
+            result: {
+              bookmarks: [
+                { offset: 0x10, name: "Bookmark at 0x10", color: "pink" },
+                { offset: 0x30, name: "Bookmark at 0x30", color: "pink" },
+              ],
+            },
+          }),
+      },
+    ],
+    binrom_set_bookmark: [
+      {
+        name: "bookmarks an offset with a name and colour, and the panel lists it",
+        input: { offset: 0x20, name: "Greeting", color: "cyan", note: "The banner" },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { offset: 0x20, name: "Greeting", color: "cyan", note: "The banner" } });
+          expect(await screen.findByText("Greeting")).toBeInTheDocument();
+        },
+      },
+      {
+        name: "renames the bookmark already at an offset",
+        input: { offset: 0x10, name: "Vectors" },
+        arrange: bookmarking(0x10),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { offset: 0x10, name: "Vectors" } });
+          expect(result<{ bookmarks: unknown[] }>(await call("binrom_list_bookmarks")).bookmarks).toHaveLength(1);
+        },
+      },
+    ],
+    binrom_remove_bookmarks: [
+      {
+        name: "removes a bookmark once the user confirms",
+        input: { offsets: [0x10] },
+        arrange: bookmarking(0x10, 0x20),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({ ok: true, result: { removed: 1 } });
+          expect(result<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x20]);
+        },
+      },
+      {
+        name: "says there is no bookmark at an offset, without asking",
+        input: { offsets: [0x11] },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
     binrom_inspect_bytes: [
       {
         name: "reads the bytes at an offset as the Data Inspector shows them",
@@ -229,6 +332,42 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { size: 64, crc32: expect.stringMatching(/^[0-9A-F]{8}$/), sha256: expect.stringMatching(/^[0-9A-F]{64}$/) } }),
       },
     ],
+    binrom_find_character_roms: [
+      {
+        name: "finds no character ROM in a counting ramp",
+        input: {},
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { regions: [] } }),
+      },
+      {
+        name: "finds the font pasted into it",
+        input: {},
+        arrange: async ({ call }) => {
+          await call("binrom_select_bytes", { all: true });
+          expect(await call("binrom_paste_bytes", { text: Buffer.from(fontBytes()).toString("hex") })).toMatchObject({ ok: true, result: { size: 2048 } });
+        },
+        assert: (outcome) => expect(result<{ regions: { width: number; height: number }[] }>(outcome).regions[0]).toMatchObject({ width: 8, height: 8 }),
+      },
+    ],
+    binrom_open_character_rom: [
+      {
+        name: "hands a detected region to the Character ROM Editor, as the region's button does",
+        input: { region: 0 },
+        arrange: async ({ call }) => {
+          await call("binrom_select_bytes", { all: true });
+          await call("binrom_paste_bytes", { text: Buffer.from(fontBytes()).toString("hex") });
+        },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: expect.stringContaining("/tools/character-rom-editor/") } });
+          expect(getCharacterEditorNavData()).toMatchObject({ width: 8, height: 8, sourceOffset: 0 });
+          await waitFor(() => expect(push).toHaveBeenCalled());
+        },
+      },
+      {
+        name: "refuses a region that was not found",
+        input: { region: 0 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
     binrom_set_view: [
       {
         name: "shows the bytes in binary, as the header's selector does",
@@ -239,9 +378,16 @@ runAgentContracts({
         },
       },
       {
-        name: "orders the bookmarks panel by name",
+        name: "orders the bookmarks by name",
         input: { bookmarkSort: "name" },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { bookmarkSort: "name" } }),
+        arrange: async ({ call }) => {
+          await call("binrom_set_bookmark", { offset: 0x10, name: "Zeta" });
+          await call("binrom_set_bookmark", { offset: 0x20, name: "Alpha" });
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { bookmarkSort: "name" } });
+          expect(result<{ bookmarks: { name: string }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.name)).toEqual(["Alpha", "Zeta"]);
+        },
       },
     ],
     binrom_go_to: [
