@@ -65,7 +65,11 @@ function ListPage({ enabled = true, ready = true }: { enabled?: boolean; ready?:
         await ctx.waitFor(() => docRef.current === id, { what: "the document to open" });
         return id;
       },
-      test_wipe: { run: () => setList([]), needsConfirm: () => list.length > 0 },
+      test_wipe: {
+        run: () => setList([]),
+        needsConfirm: () => list.length > 0,
+        confirmation: () => ({ title: `Wipe ${list.join(", ")}?`, message: "They are gone for good." }),
+      },
     },
     { enabled, ready },
   );
@@ -157,6 +161,15 @@ describe("useAgentTools", () => {
     });
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("list").textContent).toBe("|");
+  });
+
+  it("asks the binding's question, which can name what the page holds", async () => {
+    const { confirm, call } = setup();
+    await act(async () => {
+      await call("test_append", { value: 7 });
+      await call("test_wipe");
+    });
+    expect(confirm.mock.calls[0]![0].confirmation).toEqual({ title: "Wipe 7?", message: "They are gone for good." });
   });
 
   it("registers its tools only while enabled, and removes them when the page goes", () => {

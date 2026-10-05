@@ -43,7 +43,7 @@ test("copies a character ROM, renames the copy, finds it on the page, and delete
   // The user answers the confirmation on the page; the call waits for them.
   const deleting = callAgentTool(page, "binrom_delete_documents", { ids: [id] });
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Delete this document?")).toBeVisible();
+  await expect(dialog.getByText(`Delete "Agent font"?`)).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toEqual({ ok: true, result: { deleted: [id] } });
   await expect(page.getByText("Agent font")).toHaveCount(0);

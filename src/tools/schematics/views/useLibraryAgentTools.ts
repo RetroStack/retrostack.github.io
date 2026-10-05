@@ -13,6 +13,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { IsPinnedFilterValue, SortDirection, ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
@@ -186,6 +187,7 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
             const item = findOrNull(id);
             return item !== null && !item.isBuiltIn;
           }),
+        confirmation: ({ ids }) => deleteQuestion(ids.map((id) => findOrNull(id)?.name ?? id), "projects", "removed from this browser with their files, and undo cannot bring them back."),
       },
       kicad_go_to: (input) => kicadGoToBinding(latest.current.push)(input),
     },

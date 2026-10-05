@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
 import type { IsPinnedFilterValue, SortDirection, ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
@@ -177,6 +178,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
             const song = findOrNull(id);
             return song !== null && !song.isBuiltIn;
           }),
+        confirmation: ({ ids }) => deleteQuestion(ids.map((id) => findOrNull(id)?.name ?? id), "songs", "removed from your library, and undo cannot bring them back."),
       },
       // Built per call: the resolver reads the song list as it is then.
       chiptune_go_to: (input) => goToBinding(latest.current.push, (ref) => find(ref).id)(input),

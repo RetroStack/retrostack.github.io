@@ -29,7 +29,7 @@ test("copies a built-in set, renames the copy, finds it on the page, and deletes
   // The user answers the confirmation on the page; the call waits for them.
   const deleting = callAgentTool(page, "charrom_delete_sets", { ids: [id] });
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Delete this character set?")).toBeVisible();
+  await expect(dialog.getByText(`Delete "Agent font"?`)).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toEqual({ ok: true, result: { deleted: [id] } });
   await expect(page.getByText("Agent font")).toHaveCount(0);

@@ -13,6 +13,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { UseLibrarySortPaginationResult } from "@/core/library/hooks/useLibrarySortPagination";
 import type { ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
@@ -252,6 +253,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
             const set = findOrNull(ref);
             return set !== null && !set.metadata.isBuiltIn;
           }),
+        confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "character sets", "removed from this browser, and undo cannot bring them back."),
       },
       charrom_go_to: (input) => charromGoToBinding(latest.current.push)(input),
     },

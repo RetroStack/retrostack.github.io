@@ -94,6 +94,12 @@ export interface AgentToolHandler<I = never> {
   /** Destructive tools only: whether this call would lose anything now. Defaults to always. */
   needsConfirm?(input: I): boolean;
   /**
+   * Destructive tools only: the question to ask, from what the page holds, such
+   * as the names of the sets an id list stands for. Defaults to the spec's
+   * `confirm`, which sees only the input.
+   */
+  confirmation?(input: I): AgentConfirmation | undefined;
+  /**
    * Whether the page has loaded what the tool acts on. A call that arrives
    * before then waits, so it is confirmed and run against the loaded page
    * rather than an empty one. Defaults to always ready.
@@ -347,7 +353,7 @@ export class AgentRegistry {
         return failure("declined", "The user chose to stay on the page, so nothing changed.");
       }
       if (spec.effect === "destructive" && (handler.needsConfirm?.(input) ?? true)) {
-        const confirmed = await this.ask(caller, spec, spec.confirm(input), controller.signal);
+        const confirmed = await this.ask(caller, spec, handler.confirmation?.(input) ?? spec.confirm(input), controller.signal);
         if (!confirmed) return failure("declined", "The user did not confirm, so nothing changed.");
       }
       timer = setTimeout(

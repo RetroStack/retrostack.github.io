@@ -33,7 +33,7 @@ import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import type { AgentCallContext } from "@/core/agent/lib/registry";
-import type { AgentToolInput, AgentToolSpec } from "@/core/agent/lib/types";
+import type { AgentConfirmation, AgentToolInput, AgentToolSpec } from "@/core/agent/lib/types";
 
 /** What a binding receives besides its input. */
 export interface AgentBindingContext extends AgentCallContext {
@@ -48,6 +48,8 @@ export interface AgentBindingWithConfirm<S extends AgentToolSpec> {
   run: AgentBinding<S>;
   /** Asked at the call's turn; false skips the confirmation. Defaults to always asking. */
   needsConfirm?(input: AgentToolInput<S>): boolean;
+  /** The question, from what the page holds, such as the names behind an id list. Defaults to the spec's `confirm`. */
+  confirmation?(input: AgentToolInput<S>): AgentConfirmation | undefined;
 }
 
 /** One binding per spec, keyed by the spec's name. */
@@ -63,7 +65,7 @@ export interface UseAgentToolsOptions {
 }
 
 type Binding = (input: unknown, ctx: AgentBindingContext) => unknown;
-type Entry = Binding | { run: Binding; needsConfirm?(input: unknown): boolean };
+type Entry = Binding | { run: Binding; needsConfirm?(input: unknown): boolean; confirmation?(input: unknown): AgentConfirmation | undefined };
 
 function commitNow<T>(fn: () => T): T {
   let result!: T;
@@ -108,6 +110,10 @@ export function useAgentTools<const Specs extends readonly AgentToolSpec[]>(
         needsConfirm: (input) => {
           const entry = latest.current[spec.name];
           return typeof entry === "function" ? true : (entry.needsConfirm?.(input) ?? true);
+        },
+        confirmation: (input) => {
+          const entry = latest.current[spec.name];
+          return typeof entry === "function" ? undefined : entry.confirmation?.(input);
         },
         ready: () => readyRef.current,
       }),

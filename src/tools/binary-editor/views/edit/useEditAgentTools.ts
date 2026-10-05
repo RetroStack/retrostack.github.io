@@ -12,6 +12,7 @@ import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/tools/binary-editor/hooks/useDataInspector";
@@ -415,6 +416,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           const { document } = latest.current.editor;
           return !!document && !document.metadata.isBuiltIn && ids.every((ref) => ref === document.id || ref.trim().toLowerCase() === document.name.trim().toLowerCase());
         },
+        confirmation: () => deleteQuestion([latest.current.editor.document?.name ?? "this document"], "documents", "removed from this browser, and undo cannot bring it back."),
       },
       binrom_reset_document: (_input, ctx) => {
         editor();
@@ -476,6 +478,11 @@ export function useEditAgentTools(state: EditAgentState): void {
         },
         // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
         needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
+        confirmation: ({ id }) => ({
+          title: `Restore "${snapshotOrNull(id)?.name ?? id}"?`,
+          message: "The document's current bytes and its history are replaced, and undo cannot bring them back.",
+          confirmLabel: "Restore",
+        }),
       },
       binrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loadedSnapshots(ctx);
@@ -492,6 +499,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         },
         // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
         needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
+        confirmation: ({ id }) => deleteQuestion([snapshotOrNull(id)?.name ?? id], "snapshots", "deleted, and undo cannot bring it back."),
       },
       binrom_share_document: () => {
         const { document, data } = withBytes();

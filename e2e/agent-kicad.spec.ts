@@ -88,7 +88,7 @@ test("imports a project, then renames and deletes it in the library, the delete 
   // The user answers the confirmation on the page; the call waits for them.
   const deleting = callAgentTool(page, "kicad_delete_projects", { ids: ["Mini renamed"] });
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Delete this project?")).toBeVisible();
+  await expect(dialog.getByText(`Delete "Mini renamed"?`)).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toMatchObject({ ok: true, result: { deleted: [expect.any(String)] } });
   await expect(cards(page).filter({ hasText: "Mini renamed" })).toHaveCount(0);

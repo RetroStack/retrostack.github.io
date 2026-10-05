@@ -347,6 +347,28 @@ describe("AgentRegistry readiness", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("asks the handler's question when it has one, and the spec's otherwise", async () => {
+    const { registry, asked, load, page } = loadingPage();
+    load();
+    await registry.call("test_clear", {}, { caller: "browser" });
+    expect(asked[0]!.confirmation.title).toBe("Clear the list?");
+
+    const named = new AgentRegistry({
+      confirm: async (request) => {
+        asked.push(request);
+        return true;
+      },
+    });
+    named.register<AgentToolInput<typeof clear>>({
+      spec: clear,
+      execute: () => ({ cleared: page.list.splice(0).length }),
+      confirmation: () => ({ title: `Clear ${page.list.join(", ")}?`, message: "Those values are lost." }),
+    });
+    page.list.push(4, 5);
+    await named.call("test_clear", {}, { caller: "browser" });
+    expect(asked[1]!.confirmation).toEqual({ title: "Clear 4, 5?", message: "Those values are lost." });
+  });
+
   it("runs at once when the page is already loaded", async () => {
     const { registry, load } = loadingPage();
     load();

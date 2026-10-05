@@ -56,7 +56,7 @@ test("copies a built-in song, renames the copy and deletes it once the user conf
   // The user answers the confirmation on the page; the call waits for them.
   const deleting = callAgentTool(page, "chiptune_delete_songs", { ids: [id] });
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Delete this song?")).toBeVisible();
+  await expect(dialog.getByText(`Delete "Agent Copy II"?`)).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toEqual({ ok: true, result: { deleted: [id] } });
   await expect(page.getByText("Agent Copy II")).toHaveCount(0);
