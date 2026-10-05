@@ -38,9 +38,23 @@ describe("quoteName", () => {
     expect(quoteName("a\u00a0b")).toBe('"a\\u{A0}b"');
   });
 
-  it("escapes look-alike quotation marks, which could seem to close the quotation", () => {
+  it("escapes anything that could pass for a quotation mark, which could seem to close the quotation", () => {
     expect(quoteName("A\u201d and B\u201c")).toBe('"A\\u{201D} and B\\u{201C}"');
     expect(quoteName("A\uff02")).toBe('"A\\u{FF02}"');
+    // Modifier letters, symbols and punctuation outside ASCII are escaped, whichever list they are missing from.
+    for (const lookalike of ["\u02ee", "\u02ba", "\u05f4", "\u3003", "\u2033", "\u301e", "\u275e", "\u{1F676}"]) {
+      expect(quoteName(`A${lookalike}`)).toMatch(/^"A\\u\{[0-9A-F]+\}"$/);
+    }
+  });
+
+  it("shows letters and digits of any script as they are", () => {
+    expect(quoteName("Шрифт 8×8")).toBe('"Шрифт 8\\u{D7}8"');
+    expect(quoteName("フォント１")).toBe('"フォント１"');
+  });
+
+  it("escapes letters that pass for Latin ones in a Latin name", () => {
+    expect(quoteName("F\u043ent")).toBe('"F\\u{43E}nt"');
+    expect(quoteName("F\u043ent")).not.toBe(quoteName("Font"));
   });
 
   it("catches invisible characters outside the basic plane, such as tag characters", () => {
