@@ -14,9 +14,10 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { pageArguments } from "@/core/agent/lib/files";
+import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import { quoteName } from "@/core/agent/lib/confirmText";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
 import { ALL_PANEL_IDS } from "@/tools/ide/lib/default-layout";
@@ -119,6 +120,25 @@ export const ideGetBuild = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const ideExportFile = defineAgentTool({
+  name: "ide_export_file",
+  title: "Export a file",
+  description:
+    "Export the program, binary, listing, project, log, tape, screenshot or share link. download: true saves it.",
+  inputSchema: s.object(
+    {
+      kind: s.enumOf(["source", "binary", "listing", "project", "log_csv", "cassette_recording", "screenshot", "share_link"], {
+        description: "What to export; share_link is a link that opens this program on this machine",
+      }),
+      download: downloadArgument,
+      ...pageArguments,
+    },
+    { required: ["kind"] },
+  ),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const ideGetReference = defineAgentTool({
   name: "ide_get_reference",
   title: "Look up reference",
@@ -151,6 +171,65 @@ export const ideLoadExample = defineAgentTool({
   confirm: () => ({ title: "Replace the program?", message: "The program in the editor is replaced by the example. Undo cannot bring it back.", confirmLabel: "Replace" }),
 });
 
+export const ideManageSource = defineAgentTool({
+  name: "ide_manage_source",
+  title: "Save or open a program",
+  description:
+    "Save, open or delete a program saved by name. Saving over a name or deleting asks first.",
+  inputSchema: s.object(
+    { op: s.enumOf(["save", "open", "delete"]), name: s.string({ minLength: 1, maxLength: 120, description: "The saved program's name" }) },
+    { required: ["op", "name"] },
+  ),
+  effect: "destructive",
+  confirm: ({ op, name }) =>
+    op === "delete"
+      ? { title: `Delete ${quoteName(name)}?`, message: "The saved program is deleted for good.", confirmLabel: "Delete" }
+      : { title: `Replace ${quoteName(name)}?`, message: "A program saved under this name is written over.", confirmLabel: "Replace" },
+});
+
+export const ideManageProject = defineAgentTool({
+  name: "ide_manage_project",
+  title: "Work with projects",
+  description:
+    "Create, select or delete projects, and add, open or delete their files. Deleting, or opening over unsaved edits, asks first.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["create", "select", "delete", "add_file", "open_file", "delete_file"]),
+      project: s.string({ minLength: 1, description: "The project's name, or for create its new name" }),
+      file: s.string({ minLength: 1, description: "For the file operations: the file's name" }),
+    },
+    { required: ["op", "project"] },
+  ),
+  effect: "destructive",
+  confirm: ({ op, project, file }) =>
+    op === "delete"
+      ? { title: `Delete ${quoteName(project)}?`, message: "The project and all its files are deleted for good.", confirmLabel: "Delete" }
+      : op === "delete_file"
+        ? { title: `Delete ${quoteName(file ?? "")}?`, message: `The file is deleted from ${quoteName(project)} for good.`, confirmLabel: "Delete" }
+        : { title: "Replace the program?", message: "Unsaved edits in the editor are replaced by the file.", confirmLabel: "Open" },
+});
+
+export const ideImportProject = defineAgentTool({
+  name: "ide_import_project",
+  title: "Import a project",
+  description: "Import a project from a ZIP. It is added beside the others.",
+  inputSchema: s.object({ file: fileArgument("The project ZIP, as Export Project writes it") }, { required: ["file"] }),
+  effect: "edit",
+});
+
+export const ideOpenShareLink = defineAgentTool({
+  name: "ide_open_share_link",
+  title: "Open a share link",
+  description: "Open a program from a share link. It replaces the program in the editor, so it asks first.",
+  inputSchema: s.object({ url: s.string({ minLength: 1, description: "A link with #share=, or just its hash" }) }, { required: ["url"] }),
+  effect: "destructive",
+  confirm: () => ({
+    title: "Open the shared program?",
+    message: "It replaces the program in the editor, and editing it replaces the one saved for its machine.",
+    confirmLabel: "Open",
+  }),
+});
+
 export const IDE_PROGRAM_SPECS = [
   ideGetState,
   ideReadSource,
@@ -163,6 +242,8 @@ export const IDE_PROGRAM_SPECS = [
   ideLoadExample,
 ] as const;
 
-export const IDE_SPECS = [...IDE_PROGRAM_SPECS] as const;
+export const IDE_FILE_SPECS = [ideExportFile, ideManageSource, ideManageProject, ideImportProject, ideOpenShareLink] as const;
+
+export const IDE_SPECS = [...IDE_PROGRAM_SPECS, ...IDE_FILE_SPECS] as const;
 
 export const AGENT_SURFACES = { "/tools/ide": IDE_SPECS } satisfies AgentSurfaces;

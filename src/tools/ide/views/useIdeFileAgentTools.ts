@@ -1,0 +1,183 @@
+/**
+ * The IDE's file tools: programs saved by name, projects, share links and
+ * the files it exports.
+ *
+ * @module tools/ide/views/useIdeFileAgentTools
+ */
+
+import { useLayoutEffect, useRef } from "react";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { logCsv } from "@/tools/ide/lib/debugger-views";
+import { deleteSavedSource, listSavedSources, loadNamedSource, saveNamedSource } from "@/tools/ide/lib/persistence";
+import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
+import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
+import { captureScreen } from "@/tools/ide/lib/screenshot";
+import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { decodeShareUrl, encodeShareUrl } from "@/tools/ide/lib/url-share";
+import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
+import { machineLoaded, programText, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+
+export function useIdeFileAgentTools(state: IdeAgentState): void {
+  const hydrated = useEditorStore((s) => s.hydrated);
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+
+  const disposable = () => latest.current.programs.disposable("assembly", latest.current.machineConfig);
+
+  const findProject = (name: string) => {
+    const project = useProjectStore.getState().projects.find((p) => p.name === name);
+    if (!project) throw new AgentToolError("not-found", `There is no project ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
+    return project;
+  };
+
+  useAgentTools(
+    IDE_FILE_SPECS,
+    {
+      ide_export_file: async ({ kind, download, offset, limit }) => {
+        const editor = useEditorStore.getState();
+        switch (kind) {
+          case "source": {
+            const basic = editor.editorMode === "basic";
+            return textOutput(programText(editor.editorMode), { name: `${editor.machineId}.${basic ? "bas" : "asm"}`, download, offset, limit });
+          }
+          case "binary": {
+            const result = editor.assemblyResult;
+            if (!result?.success || result.binary.length === 0) throw new AgentToolError("conflict", "There is no assembled binary; run ide_build first.");
+            return fileOutput(result.binary, { name: `${editor.machineId}.bin`, download });
+          }
+          case "listing": {
+            const listing = editor.assemblyResult?.listing;
+            if (!listing) throw new AgentToolError("conflict", "There is no listing; assemble first.");
+            return textOutput(listing, { name: "listing.lst", download, offset, limit });
+          }
+          case "project": {
+            const project = useProjectStore.getState().getActiveProject();
+            if (!project) throw new AgentToolError("conflict", "No project is selected; ide_manage_project with op select picks one.");
+            const zip = new Uint8Array(await exportProjectAsZip(project).arrayBuffer());
+            return fileOutput(zip, { name: projectArchiveName(project), type: "application/zip", download });
+          }
+          case "log_csv":
+            return textOutput(logCsv(useDebuggerStore.getState().executionLog), { name: `execution-log-${Date.now()}.csv`, type: "text/csv", download, offset, limit });
+          case "cassette_recording": {
+            const cassette = useCassetteStore.getState();
+            if (!cassette.recordedData) throw new AgentToolError("conflict", "There is no recording; record and stop the cassette first.");
+            const out = await fileOutput(cassette.recordedData, { name: "recording.cas", download });
+            // Saving it hands the recording over, as the deck's download button does.
+            if (download) cassette.setRecordedData(null);
+            return out;
+          }
+          case "screenshot": {
+            const blob = await captureScreen();
+            if (!blob) throw new AgentToolError("conflict", "The emulator's display is not on screen; open the Emulator panel with ide_set_view.");
+            return fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: `screenshot-${Date.now()}.png`, type: "image/png", download });
+          }
+          case "share_link":
+            return { url: encodeShareUrl({ source: editor.source, machineId: editor.machineId, cpu: editor.cpu, syntax: editor.syntaxVariant }) };
+        }
+      },
+
+      ide_manage_source: {
+        run: async ({ op, name }, ctx) => {
+          const editor = useEditorStore.getState();
+          if (op === "save") {
+            const result = saveNamedSource(name, editor.source, editor.machineId);
+            reportStorageFailure(result, `"${name}"`);
+            if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be saved.`);
+            editor.saveFile(name);
+            return { saved: name };
+          }
+          const data = loadNamedSource(name);
+          if (!data) throw new AgentToolError("not-found", `No program is saved as ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
+          if (op === "delete") {
+            const result = deleteSavedSource(name);
+            if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be deleted.`);
+            return { deleted: name };
+          }
+          if (!ctx.commit(() => editor.openNamedSource(name, data.source, data.machineId))) {
+            throw new AgentToolError("conflict", `"${name}" was saved for a machine this build does not have.`);
+          }
+          await machineLoaded(ctx, () => latest.current.machineConfig);
+          return { opened: name, machine: data.machineId };
+        },
+        needsConfirm: ({ op, name }) => op !== "open" && listSavedSources().includes(name),
+      },
+
+      ide_manage_project: {
+        run: ({ op, project: name, file }) => {
+          const projects = useProjectStore.getState();
+          if (op === "create") {
+            if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${JSON.stringify(name)}.`);
+            projects.setActiveProject(projects.createProject(name, useEditorStore.getState().machineId));
+            return { created: name };
+          }
+          const project = findProject(name);
+          if (op === "select") {
+            projects.setActiveProject(project.id);
+            return { selected: name, files: project.files.map((f) => f.name) };
+          }
+          if (op === "delete") {
+            projects.deleteProject(project.id);
+            return { deleted: name };
+          }
+          if (!file) throw new AgentToolError("invalid-input", `${op} needs file.`);
+          const existing = project.files.find((f) => f.name === file);
+          if (op === "add_file") {
+            if (existing) throw new AgentToolError("conflict", `${name} already has ${file}.`);
+            projects.addFile(project.id, file);
+            return { added: file };
+          }
+          if (!existing) throw new AgentToolError("not-found", `${name} has no file ${JSON.stringify(file)}.`);
+          if (op === "delete_file") {
+            if (file === project.mainFile) throw new AgentToolError("conflict", `${file} is the project's main file and cannot be deleted.`);
+            projects.deleteFile(project.id, file);
+            return { deleted: file };
+          }
+          // The Projects panel opens a file of the project it lists, the active one.
+          projects.setActiveProject(project.id);
+          useProjectStore.getState().setActiveFile(file);
+          useEditorStore.getState().replaceSource(existing.content, { fileName: file });
+          return { opened: file, lines: existing.content.split("\n").length };
+        },
+        needsConfirm: ({ op }) => {
+          if (op === "delete" || op === "delete_file") return true;
+          if (op !== "open_file") return false;
+          return useEditorStore.getState().dirty && !disposable();
+        },
+      },
+
+      ide_import_project: async ({ file }) => {
+        const { name, bytes } = await readFileArgument(file);
+        const before = new Set(useProjectStore.getState().projects.map((p) => p.id));
+        if (!(await importProjectArchive(new File([new Uint8Array(bytes)], name, { type: "application/zip" })))) {
+          throw new AgentToolError("invalid-input", `${name} is not a project archive.`);
+        }
+        const added = useProjectStore.getState().projects.find((p) => !before.has(p.id));
+        return { imported: added?.name ?? name, files: added?.files.map((f) => f.name) ?? [] };
+      },
+
+      ide_open_share_link: {
+        run: async ({ url }, ctx) => {
+          const hash = url.slice(url.indexOf("#"));
+          const data = url.includes("#") ? decodeShareUrl(hash) : null;
+          if (!data) throw new AgentToolError("invalid-input", "That is not a share link: it needs #share= followed by the program.");
+          if (!ctx.commit(() => useEditorStore.getState().applyShare(data))) {
+            throw new AgentToolError("conflict", `The link names a machine this build does not have (${JSON.stringify(data.machineId)}).`);
+          }
+          latest.current.programs.wrote("assembly", data.source);
+          await machineLoaded(ctx, () => latest.current.machineConfig);
+          return { machine: data.machineId, lines: data.source.split("\n").length };
+        },
+        needsConfirm: () => !disposable(),
+      },
+    },
+    { ready: hydrated && state.machineConfig !== null },
+  );
+}

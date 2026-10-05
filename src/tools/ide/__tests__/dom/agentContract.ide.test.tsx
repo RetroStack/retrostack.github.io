@@ -9,7 +9,9 @@ import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource } from "@/tools/ide/lib/persistence";
+import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { romUserKey } from "@/tools/ide/lib/rom-loader";
+import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
@@ -31,9 +33,29 @@ jest.mock("@/core/lib/download", () => ({
   triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
 }));
 
+/** A project as Export Project writes it, and a share link, built once the page's globals exist. */
+let archive = "";
+let sharedLink = "";
+
 jest.setTimeout(20_000);
 
-beforeAll(loadInProcessWorker);
+beforeAll(async () => {
+  await loadInProcessWorker();
+  const zip = exportProjectAsZip({
+    id: "x",
+    name: "Blinker",
+    machineId: "altair8800",
+    files: [
+      { name: "main.asm", content: "; main" },
+      { name: "utils.asm", content: "; utils" },
+    ],
+    mainFile: "main.asm",
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  archive = Buffer.from(await zip.arrayBuffer()).toString("base64");
+  sharedLink = encodeShareUrl({ source: "; shared program", machineId: "altair8800", cpu: "i8080", syntax: "i8080-intel" });
+});
 
 beforeEach(() => {
   downloads.length = 0;
@@ -229,6 +251,44 @@ runAgentContracts({
       },
     ],
 
+    ide_export_file: [
+      {
+        name: "returns the assembled binary",
+        input: { kind: "binary" },
+        arrange: built(PROGRAM),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "altair8800.bin", size: 6, downloaded: false });
+          expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x3e, 0x42, 0x32, 0x00, 0x01, 0x76]);
+        },
+      },
+      {
+        name: "downloads the source",
+        input: { kind: "source", download: true },
+        arrange: () => editor().setSource(PROGRAM),
+        assert: async () => {
+          expect(downloads.map((d) => d.name)).toEqual(["altair8800.asm"]);
+          expect(await downloads[0]!.blob.text()).toBe(PROGRAM);
+        },
+      },
+      {
+        name: "gives a share link that opens this program",
+        input: { kind: "share_link" },
+        arrange: () => editor().setSource("; shared"),
+        assert: async (outcome, { call }) => {
+          const url = result(outcome).url as string;
+          expect(url).toContain("#share=");
+          editor().setSource("; something else");
+          await call("ide_open_share_link", { url });
+          expect(editor().source).toBe("; shared");
+        },
+      },
+      {
+        name: "says when there is no display to capture",
+        input: { kind: "screenshot" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+
     ide_get_reference: [
       {
         name: "lists the machines",
@@ -278,6 +338,127 @@ runAgentContracts({
           expect(outcome.ok).toBe(true);
           expect(editor().source).toContain("START:  LD      A, 0x42");
         },
+      },
+    ],
+
+    ide_manage_source: [
+      {
+        name: "saves over a saved program, once the user confirms",
+        input: { op: "save", name: "demo" },
+        arrange: () => {
+          saveNamedSource("demo", "; old", "altair8800");
+          editor().setSource("; new");
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ saved: "demo" });
+          expect(loadNamedSource("demo")).toEqual({ source: "; new", machineId: "altair8800" });
+          expect(editor()).toMatchObject({ fileName: "demo", dirty: false });
+        },
+      },
+      {
+        name: "opens a program saved for another machine, and that machine loads",
+        input: { op: "open", name: "other" },
+        confirm: false,
+        arrange: () => {
+          saveNamedSource("other", "; on the imsai", "imsai8080");
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ opened: "other", machine: "imsai8080" });
+          expect(editor()).toMatchObject({ source: "; on the imsai", machineId: "imsai8080", fileName: "other" });
+          expect(emulator().loadedMachineId).toBe("imsai8080");
+        },
+      },
+      {
+        name: "deletes a saved program",
+        input: { op: "delete", name: "gone" },
+        arrange: () => {
+          saveNamedSource("gone", "; x", "altair8800");
+        },
+        assert: () => expect(listSavedSources()).toEqual([]),
+      },
+    ],
+
+    ide_manage_project: [
+      {
+        name: "deletes a project, once the user confirms",
+        input: { op: "delete", project: "Blinker" },
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ deleted: "Blinker" });
+          expect(useProjectStore.getState().projects).toEqual([]);
+        },
+      },
+      {
+        name: "creates a project and selects it",
+        input: { op: "create", project: "Blinker" },
+        confirm: false,
+        assert: () => {
+          const projects = useProjectStore.getState();
+          expect(projects.getActiveProject()?.name).toBe("Blinker");
+        },
+      },
+      {
+        name: "opens a project's file in the editor",
+        input: { op: "open_file", project: "Blinker", file: "main.asm" },
+        confirm: false,
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+        },
+        assert: () => {
+          expect(editor()).toMatchObject({ fileName: "main.asm" });
+          expect(editor().source).toContain("; Blinker");
+          expect(useProjectStore.getState().activeFileName).toBe("main.asm");
+        },
+      },
+      {
+        name: "refuses to delete the main file",
+        input: { op: "delete_file", project: "Blinker", file: "main.asm" },
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(useProjectStore.getState().projects[0]!.files).toHaveLength(1);
+        },
+      },
+    ],
+
+    ide_import_project: [
+      {
+        name: "imports a project archive as Export Project writes it",
+        input: { file: { name: "blinker.zip", get base64() { return archive; } } },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ imported: "Blinker", files: ["main.asm", "utils.asm"] });
+          expect(useProjectStore.getState().getActiveProject()?.name).toBe("Blinker");
+        },
+      },
+      {
+        name: "refuses a file that is no project archive",
+        input: { file: { name: "notes.zip", text: "not a zip" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(useProjectStore.getState().projects).toEqual([]);
+        },
+      },
+    ],
+
+    ide_open_share_link: [
+      {
+        name: "opens a shared program over the user's, once they confirm",
+        input: { get url() { return sharedLink; } },
+        arrange: () => editor().setSource("; my own program\n"),
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ machine: "altair8800", lines: 1 });
+          expect(editor()).toMatchObject({ source: "; shared program", fileName: "shared" });
+        },
+      },
+      {
+        name: "refuses a link with no program in it",
+        input: { url: "https://example.com/tools/ide" },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
     ],
 
