@@ -49,7 +49,7 @@ export interface UseSchematicFileOpsReturn {
    * left inline. Using these means undo restores exactly what Open would - one
    * definition of "the whole document", not two that can drift.
    */
-  captureDocument: () => SavedSchematic;
+  captureDocument: (options?: { includeState?: boolean }) => SavedSchematic;
   applyDocument: (saved: SavedSchematic) => void;
 }
 
