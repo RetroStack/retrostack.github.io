@@ -12,16 +12,13 @@ import { GeneralRomChipSelect } from "@/tools/binary-editor/components/selectors
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { LibraryCardCompact } from "@/tools/binary-editor/components/library/LibraryCard";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
-import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { copySources, createdDocument, fileSizeProblem, filledBytes, MAX_NEW_FILE_SIZE, type FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
+import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
-type FillPattern = "zero" | "ff" | "aa" | "55" | "random";
 
 /** Common file size presets in bytes */
-/** The largest file the wizard will make. Five megabytes of zeroes is plenty. */
-const MAX_NEW_FILE_SIZE = 5_242_880;
-
 const SIZE_PRESETS = [
   { label: "1 KB", bytes: 1024 },
   { label: "2 KB", bytes: 2048 },
@@ -83,18 +80,7 @@ export function Page() {
   }, [library.documents, selectedSourceId]);
 
   // Filter documents for selection (exclude character ROMs from copy - they need special handling)
-  const filteredDocs = useMemo(() => {
-    // Only include non-character ROM documents for copying
-    const copyableDocs = library.documents.filter((doc) => !library.isCharacterRom(doc));
-
-    if (!searchQuery.trim()) return copyableDocs;
-    const query = searchQuery.toLowerCase();
-    return copyableDocs.filter(
-      (doc) =>
-        doc.metadata.name.toLowerCase().includes(query) ||
-        (doc.metadata.description?.toLowerCase().includes(query) ?? false),
-    );
-  }, [library, searchQuery]);
+  const filteredDocs = useMemo(() => copySources(library.documents, library.isCharacterRom, searchQuery), [library, searchQuery]);
 
   // Step labels
   const stepLabels = useMemo(() => {
@@ -155,17 +141,9 @@ export function Page() {
     const raw = e.target.value;
     setFileSizeText(raw);
 
-    const value = parseInt(raw, 10);
-    if (raw.trim() === "") {
-      setFileSizeError("Enter a size.");
-    } else if (isNaN(value) || value < 1) {
-      setFileSizeError("Size must be at least 1 byte.");
-    } else if (value > MAX_NEW_FILE_SIZE) {
-      setFileSizeError(`Size must be at most ${MAX_NEW_FILE_SIZE.toLocaleString()} bytes (5 MB).`);
-    } else {
-      setFileSizeError(null);
-      setFileSize(value);
-    }
+    const problem = fileSizeProblem(raw);
+    setFileSizeError(problem);
+    if (!problem) setFileSize(parseInt(raw, 10));
   }, []);
 
   const handleSave = useCallback(async () => {
@@ -178,9 +156,6 @@ export function Page() {
       setSaving(true);
       setSaveError(null);
 
-      const now = Date.now();
-      const id = crypto.randomUUID();
-
       let data: Uint8Array;
 
       if (sourceMode === "copy" && selectedSource) {
@@ -192,46 +167,12 @@ export function Page() {
           throw new Error("Failed to load source document");
         }
       } else {
-        // Create empty document with fill pattern
-        data = new Uint8Array(fileSize);
-        if (fillPattern === "ff") {
-          data.fill(0xff);
-        } else if (fillPattern === "aa") {
-          data.fill(0xaa);
-        } else if (fillPattern === "55") {
-          data.fill(0x55);
-        } else if (fillPattern === "random") {
-          crypto.getRandomValues(data);
-        }
-        // "zero" is default (Uint8Array is already zero-filled)
+        data = filledBytes(fileSize, fillPattern);
       }
 
-      const newDoc: BinaryDocument = {
-        id,
-        name: name.trim(),
-        data,
-        metadata: {
-          id,
-          name: name.trim(),
-          fileName: "",
-          fileSize: data.length,
-          createdAt: now,
-          updatedAt: now,
-          origin: sourceMode === "copy" ? "created" : "created",
-          description: description.trim() || undefined,
-          manufacturer: manufacturer.trim() || undefined,
-          system: system.trim() || undefined,
-          chip: chip.trim() || undefined,
-          locale: locale.trim() || undefined,
-          source: source.trim() || "yourself",
-          tags: tags.length > 0 ? tags : undefined,
-        },
-        regions: [],
-        bookmarks: [],
-      };
-
+      const newDoc = createdDocument({ name, description, manufacturer, system, chip, locale, source, tags }, data);
       await library.save(newDoc);
-      router.push(`/tools/binary-rom-editor/edit?id=${id}`);
+      router.push(`/tools/binary-rom-editor/edit?id=${newDoc.id}`);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "Failed to save document");
     } finally {

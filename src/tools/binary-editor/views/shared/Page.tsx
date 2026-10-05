@@ -30,29 +30,12 @@ import {
 } from "@/tools/binary-editor/lib/storage/sharing";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { downloadExport } from "@/tools/binary-editor/lib/export/formats";
-import type { BinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
+import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import { useToast } from "@/core/components/toast/useToast";
 import { ChevronLeftIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
 import { DownloadIcon, SaveIcon } from "@/core/components/icons/ActionIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
-
-/**
- * Format a byte as a two-digit hex string
- */
-function toHex(byte: number): string {
-  return byte.toString(16).padStart(2, "0").toUpperCase();
-}
-
-/**
- * Convert a byte to a printable ASCII character
- */
-function toAscii(byte: number): string {
-  if (byte >= 0x20 && byte <= 0x7e) {
-    return String.fromCharCode(byte);
-  }
-  return ".";
-}
 
 /**
  * Hex dump component for displaying binary data
@@ -66,25 +49,7 @@ function HexDump({
   bytesPerLine?: number;
   maxLines?: number;
 }) {
-  const lines: { offset: number; hex: string; ascii: string }[] = [];
-  const displayLength = Math.min(data.length, maxLines * bytesPerLine);
-
-  for (let i = 0; i < displayLength; i += bytesPerLine) {
-    const lineData = data.slice(i, Math.min(i + bytesPerLine, displayLength));
-    const hex = Array.from(lineData).map(toHex).join(" ");
-    const ascii = Array.from(lineData).map(toAscii).join("");
-
-    // Pad hex if line is short
-    const paddedHex = hex.padEnd(bytesPerLine * 3 - 1, " ");
-
-    lines.push({
-      offset: i,
-      hex: paddedHex,
-      ascii,
-    });
-  }
-
-  const truncated = data.length > displayLength;
+  const { lines, moreBytes } = hexDumpLines(data, bytesPerLine, maxLines);
 
   return (
     <div className="font-mono text-xs overflow-x-auto">
@@ -96,9 +61,7 @@ function HexDump({
             <span className="text-retro-amber ml-4">{line.ascii}</span>
           </div>
         ))}
-        {truncated && (
-          <div className="text-gray-400 mt-2 text-center">... {data.length - displayLength} more bytes ...</div>
-        )}
+        {moreBytes > 0 && <div className="text-gray-400 mt-2 text-center">... {moreBytes} more bytes ...</div>}
       </div>
     </div>
   );
@@ -132,20 +95,7 @@ export function Page() {
   }, []);
 
   // Calculate checksum for display
-  const checksum = useMemo(() => {
-    if (!sharedData) return null;
-
-    // Simple CRC32-like checksum for display
-    let crc = 0;
-    for (let i = 0; i < sharedData.data.length; i++) {
-      crc = ((crc << 5) - crc + sharedData.data[i]) | 0;
-    }
-    // `>>> 0` makes it unsigned; `& 0xffffffff` immediately puts it back through
-    // ToInt32 and undoes that, so a high bit produced a negative number, a
-    // leading "-", nine characters, and a `padStart(8)` that could never fire.
-    // Measured: "-5487170E".
-    return (crc >>> 0).toString(16).padStart(8, "0").toUpperCase();
-  }, [sharedData]);
+  const checksum = useMemo(() => (sharedData ? sharedChecksum(sharedData.data) : null), [sharedData]);
 
   // Save to library
   const handleSaveToLibrary = useCallback(async () => {
@@ -153,31 +103,11 @@ export function Page() {
 
     setIsSaving(true);
     try {
-      const docId = crypto.randomUUID();
-      const metadata: BinaryDocumentMetadata = {
-        id: docId,
-        name: sharedData.name,
-        fileName: `${sharedData.name}.bin`,
-        fileSize: sharedData.data.length,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        origin: "uploaded",
-        description: sharedData.description || "Imported from share link",
-      };
-
-      const doc: BinaryDocument = {
-        id: docId,
-        name: metadata.name,
-        data: sharedData.data,
-        metadata,
-        regions: [],
-        bookmarks: [],
-      };
-
+      const doc = sharedDocument(sharedData);
       await indexedDBDocumentStorage.saveDocument(doc);
       showToast("Saved to library", "success");
       // Open the saved document directly - the library route ignores ?id=.
-      router.push(`/tools/binary-rom-editor/edit?id=${docId}`);
+      router.push(`/tools/binary-rom-editor/edit?id=${doc.id}`);
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed to save", "error");
     } finally {

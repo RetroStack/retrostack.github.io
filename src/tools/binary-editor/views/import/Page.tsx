@@ -23,9 +23,9 @@ import {
   type ImportErrorInfo,
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
+import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import type { BinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
@@ -159,9 +159,7 @@ export function Page() {
       try {
         const result = await importFile(file, selectedFormat);
         setImportResult(result);
-        // Set editable name from result or filename
-        const baseName = result.name || result.fileName?.replace(/\.[^.]+$/, "") || "Imported";
-        setEditableName(baseName);
+        setEditableName(importedName(result));
       } catch (e) {
         setError(describeImportError(e));
       } finally {
@@ -179,46 +177,9 @@ export function Page() {
     setError(null);
 
     try {
-      // Use editable name or fallback
-      const docName =
-        editableName.trim() || importResult.name || importResult.fileName?.replace(/\.[^.]+$/, "") || "Imported";
-      const docId = crypto.randomUUID();
-
-      // Add tag based on import format
-      const tags: string[] = [];
-      if (importResult.format !== "binary") {
-        tags.push(`imported-${importResult.format}`);
-      }
-
-      const metadata: BinaryDocumentMetadata = {
-        id: docId,
-        name: docName,
-        fileName: importResult.fileName || `${docName}.bin`,
-        fileSize: importResult.data.length,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        origin: "uploaded",
-        source: "yourself",
-        description:
-          importResult.startAddress !== undefined
-            ? `Imported from ${importResult.format} (address: 0x${importResult.startAddress.toString(16)})`
-            : `Imported from ${importResult.format}`,
-        tags: tags.length > 0 ? tags : undefined,
-      };
-
-      // Create binary document
-      const doc: BinaryDocument = {
-        id: docId,
-        name: metadata.name,
-        data: importResult.data,
-        metadata,
-        regions: [],
-        bookmarks: [],
-      };
-
-      // Save to storage
+      const doc = importedDocument(importResult, editableName);
       await indexedDBDocumentStorage.saveDocument(doc);
-      showToast(`Imported "${metadata.name}" (${formatFileSize(importResult.data.length)})`, "success");
+      showToast(`Imported "${doc.name}" (${formatFileSize(importResult.data.length)})`, "success");
       setImportSuccess(true);
       setIsImporting(false);
     } catch (e) {
