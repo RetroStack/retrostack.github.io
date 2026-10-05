@@ -28,6 +28,10 @@ import {
 } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { importImage } from "@/tools/character-editor/lib/agent/imports";
+import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 
 type WizardStep = 1 | 2 | 3;
@@ -62,6 +66,11 @@ export function Page() {
   const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
 
   // Current step
+  useAgentTools(IMPORT_IMAGE_SPECS, {
+    charrom_import_image: (input) => importImage(input, { save, push: router.push }),
+    charrom_go_to: charromGoToBinding(router.push),
+  });
+
   const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state

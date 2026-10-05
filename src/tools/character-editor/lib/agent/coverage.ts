@@ -160,6 +160,77 @@ const TEXT_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "paste" | "parse-s
   "parse-status": { tool: "charrom_import_text", op: "detectedFormat, invalidValues" },
 };
 
+const BDF_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "dimensions" | "code-range" | "center-glyphs" | "preserve-offset" | "font-info", ToolName> = {
+  ...importerCommon("charrom_import_bdf"),
+  upload: { tool: "charrom_import_bdf", op: "file" },
+  dimensions: { tool: "charrom_import_bdf", op: "width, height" },
+  "code-range": { tool: "charrom_import_bdf", op: "startCode, endCode" },
+  "center-glyphs": { tool: "charrom_import_bdf", op: "centerGlyphs" },
+  "preserve-offset": { tool: "charrom_import_bdf", op: "preserveOffset" },
+  "font-info": { tool: "charrom_import_bdf", op: "fontCodes, imported, missing" },
+};
+
+const PSF_IMPORT_FEATURES: AgentCoverageMap<ImporterCommon | "upload" | "dimensions" | "glyph-range" | "anchor" | "font-info", ToolName> = {
+  ...importerCommon("charrom_import_psf"),
+  upload: { tool: "charrom_import_psf", op: "file" },
+  dimensions: { tool: "charrom_import_psf", op: "width, height" },
+  "glyph-range": { tool: "charrom_import_psf", op: "startGlyph, endGlyph" },
+  anchor: { tool: "charrom_import_psf", op: "anchor" },
+  "font-info": { tool: "charrom_import_psf", op: "font" },
+};
+
+const FONT_IMPORT_FEATURES: AgentCoverageMap<
+  ImporterCommon | "upload" | "dimensions" | "dimension-presets" | "font-size" | "code-range" | "range-presets" | "threshold" | "center-glyphs" | "baseline" | "progress",
+  ToolName
+> = {
+  ...importerCommon("charrom_import_font"),
+  upload: { tool: "charrom_import_font", op: "file" },
+  dimensions: { tool: "charrom_import_font", op: "width, height" },
+  "dimension-presets": { tool: "charrom_import_font", op: "width, height" },
+  "font-size": { tool: "charrom_import_font", op: "fontSize" },
+  "code-range": { tool: "charrom_import_font", op: "startCode, endCode" },
+  "range-presets": { tool: "charrom_import_font", op: "startCode, endCode" },
+  threshold: { tool: "charrom_import_font", op: "threshold" },
+  "center-glyphs": { tool: "charrom_import_font", op: "centerGlyphs" },
+  baseline: { tool: "charrom_import_font", op: "baselineOffset" },
+  progress: { excluded: "The progress bar reports a parse the call awaits; the call returns when it is done." },
+};
+
+const IMAGE_IMPORT_FEATURES: AgentCoverageMap<
+  | ImporterCommon
+  | "upload"
+  | "settings-from-png"
+  | "dimensions"
+  | "dimension-presets"
+  | "offset"
+  | "gap"
+  | "pixel-size"
+  | "grid-count"
+  | "threshold"
+  | "invert"
+  | "rotation"
+  | "reading-order"
+  | "pickers"
+  | "grid-line-offset",
+  ToolName
+> = {
+  ...importerCommon("charrom_import_image"),
+  upload: { tool: "charrom_import_image", op: "file" },
+  "settings-from-png": { tool: "charrom_import_image", op: "settingsFromFile" },
+  dimensions: { tool: "charrom_import_image", op: "width, height" },
+  "dimension-presets": { tool: "charrom_import_image", op: "width, height" },
+  offset: { tool: "charrom_import_image", op: "offsetX, offsetY" },
+  gap: { tool: "charrom_import_image", op: "gapX, gapY" },
+  "pixel-size": { tool: "charrom_import_image", op: "pixelWidth, pixelHeight" },
+  "grid-count": { tool: "charrom_import_image", op: "columns, rows" },
+  threshold: { tool: "charrom_import_image", op: "threshold" },
+  invert: { tool: "charrom_import_image", op: "invert" },
+  rotation: { tool: "charrom_import_image", op: "rotation" },
+  "reading-order": { tool: "charrom_import_image", op: "readingOrder" },
+  pickers: { tool: "charrom_import_image", op: "offsetX/Y, gapX/Y, pixelWidth/Height: the clicks only measure these" },
+  "grid-line-offset": { excluded: "The grid line offset moves the overlay drawn to line the grid up by eye; it changes nothing that is imported." },
+};
+
 export const AGENT_COVERAGE = {
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
@@ -169,4 +240,8 @@ export const AGENT_COVERAGE = {
   exportAllFeatures: EXPORT_ALL_FEATURES,
   binaryImportFeatures: BINARY_IMPORT_FEATURES,
   textImportFeatures: TEXT_IMPORT_FEATURES,
+  bdfImportFeatures: BDF_IMPORT_FEATURES,
+  psfImportFeatures: PSF_IMPORT_FEATURES,
+  fontImportFeatures: FONT_IMPORT_FEATURES,
+  imageImportFeatures: IMAGE_IMPORT_FEATURES,
 };

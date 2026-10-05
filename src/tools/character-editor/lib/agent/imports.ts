@@ -12,7 +12,23 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import { characterRows } from "@/tools/character-editor/lib/glyphText";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
-import { EXAMPLE_FILES, fetchExample, fileBaseName } from "@/tools/character-editor/lib/import/importFiles";
+import { bdfToCharacters, getBdfCodeRange, getDefaultBdfImportOptions, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
+import type { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
+import { getDefaultFontImportOptions } from "@/tools/character-editor/lib/import/fontImportUtils";
+import { getDefaultImageImportOptions, parseImageToCharacters, type ImageImportOptions, type ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
+import {
+  EXAMPLE_FILES,
+  fetchExample,
+  fileBaseName,
+  fontConfig,
+  fontFileProblem,
+  imageConfig,
+  imageFileProblem,
+  readBdfFile,
+  readImageFile,
+  readPsfFile,
+} from "@/tools/character-editor/lib/import/importFiles";
+import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { CHARACTER_EDITOR_PATH, editHref } from "@/tools/character-editor/lib/library/setActions";
@@ -50,10 +66,13 @@ interface ImportRead {
   info?: Record<string, unknown>;
 }
 
-/** A file argument as the File a page's drop zone would have given. */
+const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+
+/** A file argument as the File a page's drop zone would have given, typed by its extension. */
 async function fileFrom(argument: FileArgument): Promise<File> {
   const { name, bytes } = await readFileArgument(argument);
-  return new File([new Uint8Array(bytes)], name);
+  const type = IMAGE_TYPES[name.toLowerCase().split(".").pop() ?? ""] ?? "";
+  return new File([new Uint8Array(bytes)], name, { type });
 }
 
 /** Run an importer's own reading, turning what it throws into a refusal of the input. */
@@ -64,6 +83,10 @@ async function reading<T>(read: () => Promise<T> | T): Promise<T> {
     if (error instanceof AgentToolError) throw error;
     throw new AgentToolError("invalid-input", error instanceof Error ? error.message : String(error));
   }
+}
+
+function checkRange(first: number, last: number, what: string) {
+  if (first > last) throw new AgentToolError("invalid-input", `The first ${what} (${first}) is after the last (${last}).`);
 }
 
 /** Preview what was read, or save it and go where Save & Edit or Save to Library go. */
@@ -167,6 +190,159 @@ export async function importText(input: TextImportInput, deps: ImportDeps) {
   return finish(
     input,
     { origin: "text", characters: result.characters, config: result.config, suggestedName: "Imported Character Set", info: { bytes: result.bytes.length, detectedFormat: result.detectedFormat, invalidValues: result.invalidCount } },
+    deps,
+  );
+}
+
+export interface BdfImportInput extends ImportCommonInput {
+  file: FileArgument;
+  width?: number;
+  height?: number;
+  startCode?: number;
+  endCode?: number;
+  centerGlyphs?: boolean;
+  preserveOffset?: boolean;
+}
+
+export async function importBdf(input: BdfImportInput, deps: ImportDeps) {
+  const file = await fileFrom(input.file);
+  const read = await reading(() => readBdfFile(file));
+  const start = { ...getDefaultBdfImportOptions(), ...read.options };
+  const options: BdfImportOptions = {
+    charWidth: input.width ?? start.charWidth,
+    charHeight: input.height ?? start.charHeight,
+    startCode: input.startCode ?? start.startCode,
+    endCode: input.endCode ?? start.endCode,
+    centerGlyphs: input.centerGlyphs ?? start.centerGlyphs,
+    preserveOffset: input.preserveOffset ?? start.preserveOffset,
+  };
+  checkRange(options.startCode, options.endCode, "code");
+  const result = bdfToCharacters(read.font, options);
+  const codeRange = getBdfCodeRange(read.font);
+  return finish(
+    input,
+    { origin: "font", characters: result.characters, config: result.config, suggestedName: read.name, info: { imported: result.importedCount, missing: result.missingCount, fontCodes: codeRange } },
+    deps,
+  );
+}
+
+export interface PsfImportInput extends ImportCommonInput {
+  file: FileArgument;
+  width?: number;
+  height?: number;
+  startGlyph?: number;
+  endGlyph?: number;
+  anchor?: PsfImportOptions["anchor"];
+}
+
+export async function importPsf(input: PsfImportInput, deps: ImportDeps) {
+  const file = await fileFrom(input.file);
+  const read = await reading(() => readPsfFile(file));
+  const start = { ...getDefaultPsfImportOptions(), ...read.options };
+  const options: PsfImportOptions = {
+    targetWidth: input.width ?? start.targetWidth,
+    targetHeight: input.height ?? start.targetHeight,
+    startGlyph: input.startGlyph ?? start.startGlyph,
+    endGlyph: input.endGlyph ?? start.endGlyph,
+    anchor: input.anchor ?? start.anchor,
+  };
+  checkRange(options.startGlyph, options.endGlyph, "glyph");
+  const lastGlyph = read.font.header.glyphCount - 1;
+  if (options.endGlyph > lastGlyph) throw new AgentToolError("invalid-input", `The font's last glyph is ${lastGlyph}.`);
+  const result = psfToCharacters(read.font, options);
+  return finish(input, { origin: "font", characters: result.characters, config: result.config, suggestedName: read.name, info: { imported: result.importedCount, font: getPsfFontInfo(read.font) } }, deps);
+}
+
+export interface FontImportInput extends ImportCommonInput {
+  file: FileArgument;
+  width?: number;
+  height?: number;
+  startCode?: number;
+  endCode?: number;
+  fontSize?: number;
+  threshold?: number;
+  centerGlyphs?: boolean;
+  baselineOffset?: number;
+}
+
+export async function importFont(input: FontImportInput, deps: ImportDeps & { parser?: Pick<FontParseController, "parse"> }) {
+  const file = await fileFrom(input.file);
+  const problem = fontFileProblem(file);
+  if (problem) throw new AgentToolError("invalid-input", problem);
+  const defaults = getDefaultFontImportOptions();
+  const options = {
+    charWidth: input.width ?? defaults.charWidth,
+    charHeight: input.height ?? defaults.charHeight,
+    startCode: input.startCode ?? defaults.startCode,
+    endCode: input.endCode ?? defaults.endCode,
+    fontSize: input.fontSize ?? defaults.fontSize,
+    threshold: input.threshold ?? defaults.threshold,
+    centerGlyphs: input.centerGlyphs ?? defaults.centerGlyphs,
+    baselineOffset: input.baselineOffset ?? defaults.baselineOffset,
+  };
+  checkRange(options.startCode, options.endCode, "code");
+  // Loaded here, so the other importers do not carry the font rasterizer and its worker.
+  const parser = deps.parser ?? new (await import("@/tools/character-editor/lib/import/fontImport")).FontParseController();
+  const result = await reading(() => parser.parse(file, options));
+  return finish(
+    input,
+    { origin: "font", characters: result.characters, config: fontConfig(options), suggestedName: result.fontFamily || fileBaseName(file.name), info: { fontFamily: result.fontFamily, imported: result.importedCount, missing: result.missingCount } },
+    deps,
+  );
+}
+
+export interface ImageImportInput extends ImportCommonInput {
+  file: FileArgument;
+  width?: number;
+  height?: number;
+  offsetX?: number;
+  offsetY?: number;
+  gapX?: number;
+  gapY?: number;
+  pixelWidth?: number;
+  pixelHeight?: number;
+  columns?: number;
+  rows?: number;
+  threshold?: number;
+  invert?: boolean;
+  rotation?: number;
+  readingOrder?: ReadingOrder;
+}
+
+export async function importImage(input: ImageImportInput, deps: ImportDeps) {
+  const file = await fileFrom(input.file);
+  const problem = imageFileProblem(file);
+  if (problem) throw new AgentToolError("invalid-input", problem);
+  const read = await reading(() => readImageFile(file));
+  // A PNG this tool exported starts from the grid it was drawn with, as on the page.
+  const start = read.fromExport ?? getDefaultImageImportOptions();
+  const options: ImageImportOptions = {
+    ...start,
+    charWidth: input.width ?? start.charWidth,
+    charHeight: input.height ?? start.charHeight,
+    offsetX: input.offsetX ?? start.offsetX,
+    offsetY: input.offsetY ?? start.offsetY,
+    gapX: input.gapX ?? start.gapX,
+    gapY: input.gapY ?? start.gapY,
+    pixelWidth: input.pixelWidth ?? start.pixelWidth,
+    pixelHeight: input.pixelHeight ?? start.pixelHeight,
+    forceColumns: input.columns ?? start.forceColumns,
+    forceRows: input.rows ?? start.forceRows,
+    threshold: input.threshold ?? start.threshold,
+    invert: input.invert ?? start.invert,
+    rotation: input.rotation ?? start.rotation,
+    readingOrder: input.readingOrder ?? start.readingOrder,
+  };
+  const result = parseImageToCharacters(read.imageData, options);
+  return finish(
+    input,
+    {
+      origin: "image",
+      characters: result.characters,
+      config: imageConfig(options),
+      suggestedName: read.name,
+      info: { columns: result.columns, rows: result.rows, imageWidth: result.imageWidth, imageHeight: result.imageHeight, settingsFromFile: read.fromExport !== null },
+    },
     deps,
   );
 }

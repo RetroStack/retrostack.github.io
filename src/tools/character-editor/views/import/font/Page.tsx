@@ -29,6 +29,10 @@ import {
 } from "@/tools/character-editor/lib/import/fontImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { importFont } from "@/tools/character-editor/lib/agent/imports";
+import { IMPORT_FONT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import/importFiles";
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 
@@ -55,6 +59,11 @@ export function Page() {
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Current step
+  useAgentTools(IMPORT_FONT_SPECS, {
+    charrom_import_font: (input) => importFont(input, { save, push: router.push }),
+    charrom_go_to: charromGoToBinding(router.push),
+  });
+
   const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state

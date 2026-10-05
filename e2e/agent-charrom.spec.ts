@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
@@ -68,5 +70,30 @@ test("reads a shared set's glyphs and saves it to the library", async ({ page })
   });
   const saved = await callAgentTool(page, "charrom_save_shared", { name: "Agent saved share" });
   const { id } = saved.result as { id: string };
+  await page.waitForURL(new RegExp(`/edit/?\\?id=${id}`));
+});
+
+test("imports a ROM dump, a font and an image sheet through the importers' tools", async ({ page }) => {
+  const fixture = (name: string) => readFileSync(join(__dirname, "..", "test-fixtures", name)).toString("base64");
+
+  await gotoSettled(page, "/tools/character-rom-editor/import/binary/");
+  await waitForAgentTools(page, ["charrom_go_to", "charrom_import_binary"]);
+  // cyber.bin is 1 KB of 8×8 characters: 128 of them.
+  const rom = await callAgentTool(page, "charrom_import_binary", { file: { name: "cyber.bin", base64: fixture("cyber.bin") }, preview: true, glyphLimit: 0 });
+  expect(rom).toEqual({ ok: true, result: { name: "cyber", characters: 128, width: 8, height: 8, bytes: 1024, glyphs: [] } });
+
+  // The real rasterizer, in its worker.
+  await gotoSettled(page, "/tools/character-rom-editor/import/font/");
+  await waitForAgentTools(page, ["charrom_go_to", "charrom_import_font"]);
+  const font = await callAgentTool(page, "charrom_import_font", { file: { name: "OpenDyslexic3-Regular.ttf", base64: fixture("OpenDyslexic3-Regular.ttf") }, startCode: 65, endCode: 66, width: 8, height: 8, preview: true, glyphLimit: 1 });
+  expect(font).toMatchObject({ ok: true, result: { characters: 2, imported: 2 } });
+  expect((font.result as { glyphs: { rows: string[] }[] }).glyphs[0]!.rows.join("")).toContain("#");
+
+  // A PNG this tool exported carries its own grid, so it needs no settings.
+  await gotoSettled(page, "/tools/character-rom-editor/import/image/");
+  await waitForAgentTools(page, ["charrom_go_to", "charrom_import_image"]);
+  const sheet = await callAgentTool(page, "charrom_import_image", { file: { name: "cyber.png", base64: fixture("cyber.png") }, name: "Agent sheet" });
+  const { id } = sheet.result as { id: string };
+  expect(sheet).toMatchObject({ ok: true, result: { name: "Agent sheet", width: 8, height: 8 } });
   await page.waitForURL(new RegExp(`/edit/?\\?id=${id}`));
 });

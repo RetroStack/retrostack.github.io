@@ -10,12 +10,28 @@ import { fileArgument } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { BitDirection, ByteOrder, PaddingDirection } from "@/core/lib/rom/types";
+import type { ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { EXAMPLE_FILES } from "@/tools/character-editor/lib/import/importFiles";
+import type { PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 
 const PADDINGS = ["left", "right"] as const satisfies readonly PaddingDirection[];
 const BIT_DIRECTIONS = ["msb", "lsb"] as const satisfies readonly BitDirection[];
 const BYTE_ORDERS = ["big", "little"] as const satisfies readonly ByteOrder[];
-const CELL = (what: string) => s.integer({ minimum: 1, maximum: 16, description: `${what} in pixels` });
+const PSF_ANCHORS = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "middle-left",
+  "middle-center",
+  "middle-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+] as const satisfies readonly PsfImportOptions["anchor"][];
+const READING_ORDERS = ["ltr-ttb", "rtl-ttb", "ltr-btt", "rtl-btt", "ttb-ltr", "ttb-rtl", "btt-ltr", "btt-rtl"] as const satisfies readonly ReadingOrder[];
+
+const CELL = (what: string, maximum = 16, minimum = 1) => s.integer({ minimum, maximum, description: `${what} in pixels` });
+const CODE = (description: string) => s.integer({ minimum: 0, maximum: 65535, description });
 
 /** The metadata step, previewing, and where a save goes: the same on every importer. */
 const COMMON = {
@@ -68,6 +84,100 @@ export const charromImportText = defineAgentTool({
       ...COMMON,
     },
     { required: ["text"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromImportBdf = defineAgentTool({
+  name: "charrom_import_bdf",
+  title: "Import a BDF font",
+  description: "Import a character set from an X11 BDF bitmap font. Cell size and range default to the font's own.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The .bdf font"),
+      width: CELL("Character width (default: the font's)"),
+      height: CELL("Character height (default: the font's)"),
+      startCode: CODE("First code point (default: the font's first)"),
+      endCode: CODE("Last code point (default: the font's last, at most 255)"),
+      centerGlyphs: s.boolean({ description: "Center each glyph in its cell (default true)" }),
+      preserveOffset: s.boolean({ description: "Place glyphs by their own offsets (default false)" }),
+      ...COMMON,
+    },
+    { required: ["file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromImportPsf = defineAgentTool({
+  name: "charrom_import_psf",
+  title: "Import a PSF font",
+  description: "Import a character set from a Linux console PSF1 or PSF2 font. Cell size defaults to the font's own.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The .psf or .psfu font"),
+      width: CELL("Character width (default: the font's)"),
+      height: CELL("Character height (default: the font's)"),
+      startGlyph: s.integer({ minimum: 0, description: "First glyph (default 0)" }),
+      endGlyph: s.integer({ minimum: 0, description: "Last glyph (default: the font's last, at most 255)" }),
+      anchor: s.enumOf(PSF_ANCHORS, { description: "Where a resized glyph keeps its pixels (default top-left)" }),
+      ...COMMON,
+    },
+    { required: ["file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromImportFont = defineAgentTool({
+  name: "charrom_import_font",
+  title: "Import a font file",
+  description: "Import a character set by rasterizing a TTF, OTF, WOFF or WOFF2 font into pixel cells.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The font file"),
+      width: CELL("Character width (default 8)", 32, 4),
+      height: CELL("Character height (default 8)", 32, 4),
+      startCode: CODE("First character code (default 32, a space)"),
+      endCode: CODE("Last character code (default 126, a tilde)"),
+      fontSize: s.integer({ minimum: 4, maximum: 48, description: "Size to draw the font at, in points (default 8)" }),
+      threshold: s.integer({ minimum: 0, maximum: 255, description: "Coverage that lights a pixel (default 128)" }),
+      centerGlyphs: s.boolean({ description: "Center each glyph in its cell (default true)" }),
+      baselineOffset: s.integer({ minimum: -8, maximum: 8, description: "Move the baseline up (default 0, automatic)" }),
+      ...COMMON,
+    },
+    { required: ["file"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const charromImportImage = defineAgentTool({
+  name: "charrom_import_image",
+  title: "Import an image grid",
+  description:
+    "Import a character set from a PNG, JPEG, GIF or WebP sheet laid out in a grid. A PNG this tool exported needs no settings.",
+  inputSchema: s.object(
+    {
+      file: fileArgument("The image"),
+      width: CELL("Character width (default 8)", 32),
+      height: CELL("Character height (default 8)", 32),
+      offsetX: s.integer({ minimum: 0, description: "Left edge of the first character" }),
+      offsetY: s.integer({ minimum: 0, description: "Top edge of the first character" }),
+      gapX: s.integer({ minimum: 0, description: "Pixels between characters across" }),
+      gapY: s.integer({ minimum: 0, description: "Pixels between characters down" }),
+      pixelWidth: s.integer({ minimum: 1, maximum: 100, description: "Image pixels per character pixel across (default 1)" }),
+      pixelHeight: s.integer({ minimum: 1, maximum: 100, description: "Image pixels per character pixel down (default 1)" }),
+      columns: s.integer({ minimum: 0, description: "Columns to read (default 0, as many as fit)" }),
+      rows: s.integer({ minimum: 0, description: "Rows to read (default 0, as many as fit)" }),
+      threshold: s.integer({ minimum: 0, maximum: 255, description: "Brightness that lights a pixel (default 128)" }),
+      invert: s.boolean({ description: "Light the light pixels instead of the dark ones (default false)" }),
+      rotation: s.number({ minimum: -2, maximum: 2, description: "Straighten a scan by this many degrees (default 0)" }),
+      readingOrder: s.enumOf(READING_ORDERS, { description: "Order characters are read in (default ltr-ttb)" }),
+      ...COMMON,
+    },
+    { required: ["file"] },
   ),
   effect: "edit",
   untrustedOutput: true,

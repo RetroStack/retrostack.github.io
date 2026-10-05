@@ -1,6 +1,9 @@
 /**
  * The Character ROM Editor importers' agent tools, run against the real
  * importer pages and parsers. Storage is a store that keeps what it is given.
+ * Two things jsdom cannot do are stood in for: decoding an image into pixels,
+ * and rasterizing a font, whose parser is replaced by one that records what it
+ * was asked for.
  */
 const push = jest.fn();
 let searchParams = new URLSearchParams();
@@ -28,6 +31,30 @@ jest.mock("@/core/hooks/useResizeObserver", () => ({
   useResizeObserver: () => ({ ref: { current: null }, size: { width: 800, height: 600 } }),
 }));
 
+/** A 16×8 sheet: the left cell dark, which the importer lights, and the right cell white. */
+const SHEET = { width: 16, height: 8, data: new Uint8ClampedArray(Array.from({ length: 16 * 8 }, (_, i) => (i % 16 < 8 ? [0, 0, 0, 255] : [255, 255, 255, 255])).flat()) };
+let exportedSettings: Record<string, unknown> | null = null;
+jest.mock("@/tools/character-editor/lib/import/imageImport", () => ({
+  ...jest.requireActual("@/tools/character-editor/lib/import/imageImport"),
+  loadImageData: async () => SHEET,
+  readImportOptionsFromPng: async () => exportedSettings,
+}));
+
+const fontParses: { name: string; options: Record<string, number | boolean> }[] = [];
+jest.mock("@/tools/character-editor/lib/import/fontImport", () => ({
+  FontParseController: class {
+    async parse(file: File, options: { charWidth: number; charHeight: number; startCode: number; endCode: number }) {
+      fontParses.push({ name: file.name, options });
+      const glyph = { pixels: Array.from({ length: options.charHeight }, () => new Array(options.charWidth).fill(true)) };
+      return { characters: Array.from({ length: options.endCode - options.startCode + 1 }, () => glyph), fontFamily: "Dyslexic", importedCount: 2, missingCount: 0 };
+    }
+    cancel() {}
+    isCancelled() {
+      return false;
+    }
+  },
+}));
+
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -35,12 +62,20 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { binaryToBase64 } from "@/core/lib/rom/codec";
 import { setCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import {
+  IMPORT_BDF_SPECS,
   IMPORT_BINARY_SPECS,
+  IMPORT_FONT_SPECS,
+  IMPORT_IMAGE_SPECS,
+  IMPORT_PSF_SPECS,
   IMPORT_TEXT_SPECS,
 } from "@/tools/character-editor/lib/agent/specs";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import { Page as BdfPage } from "@/tools/character-editor/views/import/bdf/Page";
 import { Page as BinaryPage } from "@/tools/character-editor/views/import/binary/Page";
+import { Page as FontPage } from "@/tools/character-editor/views/import/font/Page";
+import { Page as ImagePage } from "@/tools/character-editor/views/import/image/Page";
+import { Page as PsfPage } from "@/tools/character-editor/views/import/psf/Page";
 import { Page as TextPage } from "@/tools/character-editor/views/import/text/Page";
 
 jest.setTimeout(30_000);
@@ -51,18 +86,47 @@ const A_ROWS = ["...##...", "..#..#..", ".#....#.", ".######.", ".#....#.", ".#.
 const ROM = new Uint8Array([...A, ...new Array(8).fill(0xff)]);
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 
+const BDF = `STARTFONT 2.1
+FONT -misc-fixed-medium-r-normal--8-80-75-75-c-80-iso10646-1
+FONTBOUNDINGBOX 8 8 0 0
+CHARS 2
+STARTCHAR A
+ENCODING 65
+BBX 8 8 0 0
+BITMAP
+${A.map((byte) => byte.toString(16).padStart(2, "0")).join("\n")}
+ENDCHAR
+STARTCHAR B
+ENCODING 66
+BBX 8 8 0 0
+BITMAP
+${new Array(8).fill("FF").join("\n")}
+ENDCHAR
+ENDFONT
+`;
+
+/** A PSF1 font of 256 8×8 glyphs, glyph 65 an A. */
+const PSF = (() => {
+  const glyphs = new Array(256 * 8).fill(0);
+  glyphs.splice(65 * 8, 8, ...A);
+  return new Uint8Array([0x36, 0x04, 0x00, 8, ...glyphs]);
+})();
+
 beforeAll(() => {
-  // jsdom has none; the pages only need it to exist.
+  // jsdom has neither; the pages only need them to exist.
   global.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  URL.createObjectURL ??= () => "blob:sheet";
 });
 
 beforeEach(() => {
   installCanvas2D();
   saved.length = 0;
+  fontParses.length = 0;
+  exportedSettings = null;
   searchParams = new URLSearchParams();
   push.mockReset();
   sessionStorage.clear();
@@ -186,6 +250,156 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
           expect(saved).toHaveLength(0);
         },
+      },
+    ],
+    charrom_go_to: [goToHub],
+  },
+});
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor/import/bdf",
+  specs: IMPORT_BDF_SPECS,
+  render: () => withTool(<BdfPage />),
+  snapshot: () => saved.length,
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_import_bdf: [
+      {
+        name: "imports a BDF font from its own range, named after its family",
+        input: { file: { name: "fixed.bdf", text: BDF } },
+        assert: (outcome) => {
+          // From code 65, the font's first, to 66, its last.
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Fixed", characters: 2, imported: 2, fontCodes: { min: 65, max: 66, count: 2 } } });
+          expect(last().metadata.origin).toBe("font");
+        },
+      },
+      {
+        name: "previews a range of codes",
+        input: { file: { name: "fixed.bdf", text: BDF }, startCode: 65, endCode: 66, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 2, glyphs: [{ index: 0, rows: A_ROWS }] } }),
+      },
+      {
+        name: "refuses a range that ends before it starts",
+        input: { file: { name: "fixed.bdf", text: BDF }, startCode: 70, endCode: 65 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
+        name: "refuses a file that is not a BDF font, as the page does",
+        input: { file: { name: "fixed.txt", text: BDF } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "Please select a valid BDF font file (.bdf)" } }),
+      },
+    ],
+    charrom_go_to: [goToHub],
+  },
+});
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor/import/psf",
+  specs: IMPORT_PSF_SPECS,
+  render: () => withTool(<PsfPage />),
+  snapshot: () => saved.length,
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_import_psf: [
+      {
+        name: "imports a PSF font's 256 glyphs, named after its file",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "lat1-08", characters: 256, width: 8, height: 8, font: { version: 1, glyphCount: 256 } } });
+          expect(last().metadata.origin).toBe("font");
+        },
+      },
+      {
+        name: "previews a range of glyphs",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, startGlyph: 65, endGlyph: 66, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 2, glyphs: [{ rows: A_ROWS }] } }),
+      },
+      {
+        name: "refuses a glyph past the font's last",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, endGlyph: 300 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "The font's last glyph is 255." } }),
+      },
+    ],
+    charrom_go_to: [goToHub],
+  },
+});
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor/import/font",
+  specs: IMPORT_FONT_SPECS,
+  render: () => withTool(<FontPage />),
+  snapshot: () => saved.length,
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_import_font: [
+      {
+        name: "rasterizes a font with the page's defaults, named after its family",
+        input: { file: { name: "dyslexic.otf", base64: "AAEAAA==" } },
+        assert: (outcome) => {
+          expect(fontParses).toEqual([{ name: "dyslexic.otf", options: { charWidth: 8, charHeight: 8, startCode: 32, endCode: 126, fontSize: 8, threshold: 128, centerGlyphs: true, baselineOffset: 0 } }]);
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Dyslexic", characters: 95, fontFamily: "Dyslexic" } });
+          expect(last().config).toMatchObject({ width: 8, height: 8, padding: "right" });
+        },
+      },
+      {
+        name: "passes the cell, range and drawing settings to the rasterizer",
+        input: { file: { name: "dyslexic.otf", base64: "AAEAAA==" }, width: 12, height: 16, startCode: 65, endCode: 90, fontSize: 14, threshold: 90, centerGlyphs: false, baselineOffset: 2, preview: true, glyphLimit: 0 },
+        assert: (outcome) => {
+          expect(fontParses[0]!.options).toEqual({ charWidth: 12, charHeight: 16, startCode: 65, endCode: 90, fontSize: 14, threshold: 90, centerGlyphs: false, baselineOffset: 2 });
+          expect(outcome).toMatchObject({ ok: true, result: { characters: 26, width: 12, height: 16, glyphs: [] } });
+        },
+      },
+      {
+        name: "refuses a file that is not a font, as the page does",
+        input: { file: { name: "notes.txt", text: "x" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Invalid file type/) } });
+          expect(fontParses).toHaveLength(0);
+        },
+      },
+    ],
+    charrom_go_to: [goToHub],
+  },
+});
+
+runAgentContracts({
+  surface: "/tools/character-rom-editor/import/image",
+  specs: IMPORT_IMAGE_SPECS,
+  render: () => withTool(<ImagePage />),
+  snapshot: () => saved.length,
+  callTimeoutMs: 20_000,
+  cases: {
+    charrom_import_image: [
+      {
+        name: "reads a sheet's grid, lighting the dark pixels, and saves it padded on the left",
+        input: { file: { name: "sheet.png", base64: "iVBORw0KGgo=" }, preview: true },
+        assert: (outcome) => {
+          const preview = result<{ glyphs: { rows: string[] }[] }>(outcome);
+          expect(outcome).toMatchObject({ ok: true, result: { name: "sheet", characters: 2, columns: 2, rows: 1, imageWidth: 16, imageHeight: 8, settingsFromFile: false } });
+          expect(preview.glyphs.map((glyph) => glyph.rows[0])).toEqual(["########", "........"]);
+        },
+      },
+      {
+        name: "lights the light pixels instead when inverted, and saves with the image importer's padding",
+        input: { file: { name: "sheet.png", base64: "iVBORw0KGgo=" }, invert: true, name: "Inverted" },
+        assert: () => {
+          expect(last().characters.map((character) => character.pixels[0]!.every(Boolean))).toEqual([false, true]);
+          expect(last().config).toMatchObject({ padding: "left" });
+          expect(last().metadata).toMatchObject({ name: "Inverted", origin: "image" });
+        },
+      },
+      {
+        name: "starts from the settings a PNG this tool exported carries",
+        input: { file: { name: "export.png", base64: "iVBORw0KGgo=" }, preview: true },
+        arrange: () => {
+          exportedSettings = { ...jest.requireActual("@/tools/character-editor/lib/import/imageImport").getDefaultImageImportOptions(), charWidth: 16, invert: true };
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 1, width: 16, settingsFromFile: true } }),
+      },
+      {
+        name: "refuses a file that is not an image",
+        input: { file: { name: "sheet.txt", text: "x" } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Invalid file type/) } }),
       },
     ],
     charrom_go_to: [goToHub],

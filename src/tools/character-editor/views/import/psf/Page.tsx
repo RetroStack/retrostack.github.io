@@ -15,6 +15,10 @@ import { MetadataStep } from "@/tools/character-editor/components/import/Metadat
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { importPsf } from "@/tools/character-editor/lib/agent/imports";
+import { IMPORT_PSF_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { readPsfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   PsfFont,
@@ -54,6 +58,11 @@ export function Page() {
     : "/tools/character-rom-editor/import";
 
   // Current step
+  useAgentTools(IMPORT_PSF_SPECS, {
+    charrom_import_psf: (input) => importPsf(input, { save, push: router.push }),
+    charrom_go_to: charromGoToBinding(router.push),
+  });
+
   const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state
