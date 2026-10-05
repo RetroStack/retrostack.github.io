@@ -8,7 +8,7 @@
  * @module tools/files/lib/agent/specs
  */
 
-import { displayName } from "@/core/agent/lib/confirmText";
+import { quoteName } from "@/core/agent/lib/confirmText";
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
@@ -96,8 +96,8 @@ export const filesDeleteItem = defineAgentTool({
   inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
   effect: "destructive",
   confirm: ({ path: target }) => ({
-    title: `Delete "${displayName(basenameOf(target))}"?`,
-    message: `"${displayName(target)}", and anything inside it, is removed from Files for good. This cannot be undone.`,
+    title: `Delete ${quoteName(basenameOf(target))}?`,
+    message: `${quoteName(target)}, and anything inside it, is removed from Files for good. This cannot be undone.`,
     confirmLabel: "Delete",
   }),
 });

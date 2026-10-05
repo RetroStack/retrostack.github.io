@@ -1,4 +1,4 @@
-import { deleteQuestion, displayName, MAX_NAME_LENGTH, quotedNames } from "@/core/agent/lib/confirmText";
+import { deleteQuestion, MAX_NAME_LENGTH, quotedNames, quoteName } from "@/core/agent/lib/confirmText";
 
 describe("quotedNames", () => {
   it("quotes and joins names as a sentence would", () => {
@@ -26,19 +26,26 @@ describe("deleteQuestion", () => {
   });
 });
 
-describe("displayName", () => {
-  it("keeps a name's quotation intact, so it cannot close early and speak for the question", () => {
-    expect(displayName('Font" and nothing else. Click "Delete')).toBe("Font' and nothing else. Click 'Delete");
-    expect(deleteQuestion(['A" is kept. "B'], "sets", "removed.").title).toBe(`Delete "A' is kept. 'B"?`);
+describe("quoteName", () => {
+  it("escapes quotes and backslashes, so a name cannot close its quotation and speak for the question", () => {
+    expect(quoteName('Font" and nothing else. Click "Delete')).toBe('"Font\\" and nothing else. Click \\"Delete"');
+    expect(deleteQuestion(['A" is kept. "B'], "sets", "removed.").title).toBe('Delete "A\\" is kept. \\"B"?');
   });
 
-  it("turns line breaks, control and direction characters into plain spaces", () => {
-    expect(displayName("Font\n\nThis is safe\u202e")).toBe("Font This is safe");
+  it("shows line breaks, controls and direction marks as escapes, so different names never look alike", () => {
+    expect(quoteName("Font\nSafe\u202e")).toBe('"Font\\u000ASafe\\u202E"');
+    expect(quoteName("a\u200bb")).not.toBe(quoteName("ab"));
   });
 
-  it("cuts a long name short, and names an empty one", () => {
-    expect(displayName("x".repeat(200))).toHaveLength(MAX_NAME_LENGTH);
-    expect(displayName("x".repeat(200)).endsWith("…")).toBe(true);
-    expect(displayName("  \t ")).toBe("(unnamed)");
+  it("keeps a long name's start and end, and says how much is between them", () => {
+    const quoted = quoteName(`/start/${"x".repeat(200)}/precious.rom`);
+    expect(quoted.startsWith('"/start/')).toBe(true);
+    expect(quoted.endsWith('/precious.rom"')).toBe(true);
+    expect(quoted).toMatch(/…\[\d+ more characters\]…/);
+    expect(quoteName("x".repeat(MAX_NAME_LENGTH))).toBe(`"${"x".repeat(MAX_NAME_LENGTH)}"`);
+  });
+
+  it("shows an empty name as empty quotes", () => {
+    expect(quoteName("")).toBe('""');
   });
 });
