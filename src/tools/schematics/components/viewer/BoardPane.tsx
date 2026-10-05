@@ -30,6 +30,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
   const pickDevice = useViewer((state) => state.pickDevice);
   const clearSelection = useViewer((state) => state.clearSelection);
   const focus = useViewer((state) => state.focus);
+  const zoom = useViewer((state) => state.zoomRequests.board);
   const side = useViewer((state) => state.boardSide);
   const flipBoard = useViewer((state) => state.flipBoard);
   const hiddenLayers = useViewer((state) => state.hiddenLayers);
@@ -91,6 +92,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
             highlight={highlight}
             follow={follow}
             focus={focusPad}
+            zoom={zoom}
             describe={(hit) => describeBoardHit(loaded, hit)}
             overlays={overlays}
             onPick={(hit, mode) => {

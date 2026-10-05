@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
-import { buildSearchIndex, searchIndex, type SearchEntry } from "@/tools/schematics/lib/viewer/netSearch";
+import { buildSearchIndex, searchExact, searchIndex, type SearchEntry } from "@/tools/schematics/lib/viewer/netSearch";
 import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
 
 let loaded: LoadedProject;
@@ -43,5 +43,29 @@ describe("searchIndex", () => {
   it("returns nothing for an empty query and keeps to the limit", () => {
     expect(label("  ")).toEqual([]);
     expect(label("/", 3)).toHaveLength(3);
+  });
+});
+
+describe("searchExact", () => {
+  const exact = (query: string) => searchExact(index, query).map((r) => (r.kind === "net" ? r.name : r.kind === "device" ? `part ${r.ref}` : `${r.ref}:${r.pin}`));
+
+  it("names a net by its whole name or its name on its sheet, as typed", () => {
+    expect(exact("/D0")).toEqual(["/D0"]);
+    expect(exact("clk")).toEqual(["CLK"]);
+    expect(exact("reset")).toEqual(["/~{RESET}"]);
+  });
+
+  it("names a part by its reference and a pin as REF:PIN, never by a prefix", () => {
+    expect(exact("U1")).toEqual(["part U1"]);
+    expect(exact("u1 5")).toEqual(["U1:5"]);
+    expect(exact("R1")).toEqual([]);
+  });
+
+  it("returns every net a name on its sheet could mean", () => {
+    expect(exact("OUT")).toEqual(["/ChanA/OUT", "/ChanB/OUT"]);
+  });
+
+  it("returns nothing for an empty query", () => {
+    expect(exact(" ")).toEqual([]);
   });
 });

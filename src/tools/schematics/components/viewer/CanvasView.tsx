@@ -5,14 +5,22 @@ import type { Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer"
 import { NetName } from "@/tools/schematics/components/viewer/NetName";
 import type { HoverText } from "@/tools/schematics/lib/viewer/hoverText";
 import { ViewController, ViewRequests, type Scene, type ViewEvents, type ViewRequest } from "@/tools/schematics/lib/viewer/viewController";
+import type { ZoomAction, ZoomRequest } from "@/tools/schematics/lib/viewer/viewerStore";
 
 const NO_OVERLAYS: readonly Overlay[] = [];
 
-/** The buttons laid over each view: name, tooltip, icon (a path in a 16 px box) and what they do. */
-const ZOOM_BUTTONS: { label: string; title: string; icon: string; run: (view: Pick<ViewController<unknown>, "zoom" | "fit">) => void }[] = [
-  { label: "Zoom in", title: "Zoom in", icon: "M3 8h10M8 3v10", run: (view) => view.zoom(1) },
-  { label: "Zoom out", title: "Zoom out", icon: "M3 8h10", run: (view) => view.zoom(-1) },
-  { label: "Fit view", title: "Fit the view (Home)", icon: "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4", run: (view) => view.fit() },
+/** What each zoom does to a view, from its buttons or from a request. */
+const ZOOM: Record<ZoomAction, (view: Pick<ViewController<unknown>, "zoom" | "fit">) => void> = {
+  in: (view) => view.zoom(1),
+  out: (view) => view.zoom(-1),
+  fit: (view) => view.fit(),
+};
+
+/** The buttons laid over each view: name, tooltip, icon (a path in a 16 px box) and their zoom. */
+const ZOOM_BUTTONS: { label: string; title: string; icon: string; action: ZoomAction }[] = [
+  { label: "Zoom in", title: "Zoom in", icon: "M3 8h10M8 3v10", action: "in" },
+  { label: "Zoom out", title: "Zoom out", icon: "M3 8h10", action: "out" },
+  { label: "Fit view", title: "Fit the view (Home)", icon: "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4", action: "fit" },
 ];
 
 interface CanvasViewProps<T> extends Omit<ViewEvents<T>, "onHover"> {
@@ -25,16 +33,19 @@ interface CanvasViewProps<T> extends Omit<ViewEvents<T>, "onHover"> {
   follow?: ViewRequest;
   /** A pin to bring into view, zoomed in to read it when `zoom` is set. */
   focus?: ViewRequest;
+  /** A zoom asked from outside the view, applied once; one made before the view opened is not. */
+  zoom?: ZoomRequest;
   /** Tooltip text for the item under the pointer. */
   describe?: (hit: T) => HoverText;
   label: string;
 }
 
 /** A canvas showing one scene, with KiCad-style zoom, pan, Home to fit, click to pick, zoom buttons and a hover tooltip. */
-export function CanvasView<T>({ scene, highlight, overlays = NO_OVERLAYS, follow, focus, describe, label, onPick, onActivate, onEscape }: CanvasViewProps<T>) {
+export function CanvasView<T>({ scene, highlight, overlays = NO_OVERLAYS, follow, focus, zoom, describe, label, onPick, onActivate, onEscape }: CanvasViewProps<T>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<ViewController<T> | null>(null);
   const requestsRef = useRef<ViewRequests | null>(null);
+  const zoomed = useRef(zoom?.id);
   const [hover, setHover] = useState<{ text: HoverText; x: number; y: number; left: boolean }>();
 
   useEffect(() => {
@@ -72,18 +83,24 @@ export function CanvasView<T>({ scene, highlight, overlays = NO_OVERLAYS, follow
     requestsRef.current?.update(follow, focus);
   }, [follow, focus]);
 
+  useEffect(() => {
+    if (!zoom || zoom.id === zoomed.current || !controllerRef.current) return;
+    zoomed.current = zoom.id;
+    ZOOM[zoom.action](controllerRef.current);
+  }, [zoom]);
+
   return (
     <>
       <canvas ref={canvasRef} aria-label={label} tabIndex={0} className="block h-full w-full touch-none outline-none" />
       <div role="group" aria-label="Zoom" className="absolute right-3 bottom-3 flex divide-x divide-retro-grid overflow-hidden rounded border border-retro-grid bg-retro-navy/90 shadow">
-        {ZOOM_BUTTONS.map(({ label: name, title, icon, run }) => (
+        {ZOOM_BUTTONS.map(({ label: name, title, icon, action }) => (
           <button
             key={name}
             type="button"
             aria-label={name}
             title={title}
             onClick={(event) => {
-              if (controllerRef.current) run(controllerRef.current);
+              if (controllerRef.current) ZOOM[action](controllerRef.current);
               // After a click, Home and Esc act on this view; keyboard users stay on the button.
               if (event.detail > 0) canvasRef.current?.focus({ preventScroll: true });
             }}

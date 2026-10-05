@@ -117,6 +117,18 @@ describe("createViewerStore", () => {
   });
 });
 
+describe("zoom requests", () => {
+  it("numbers each pane's zooms in one sequence, so asking the same zoom again zooms again", () => {
+    const store = create();
+    const { zoomPane } = store.getState();
+    expect(store.getState().zoomRequests).toEqual({});
+    zoomPane("schematic", "in");
+    zoomPane("board", "fit");
+    zoomPane("schematic", "in");
+    expect(store.getState().zoomRequests).toEqual({ schematic: { id: 3, action: "in" }, board: { id: 2, action: "fit" } });
+  });
+});
+
 describe("createViewerStore with a link's state", () => {
   it("starts from the link, but never opens a board pane without a board or closes both", () => {
     const store = createViewerStore({ instances: INSTANCES, netlist: NETLIST, devices: DEVICES, initial: { sheetPath: "/R/C", panes: { schematic: false, board: true } } });

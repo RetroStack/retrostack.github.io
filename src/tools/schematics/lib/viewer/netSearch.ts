@@ -48,14 +48,16 @@ function rank(entry: SearchEntry, query: string): number | undefined {
 
 const KIND_ORDER: Record<SearchResult["kind"], number> = { net: 0, device: 1, pin: 2 };
 
+/** A query as entries are matched against it; "Z40 6" means Z40:6, and other spaces belong to names such as sheet names. */
+const searchText = (query: string) => searchable(query.trim()).replace(/^([a-z_#]+\d+[a-z]?)\s+([a-z0-9]+)$/, "$1:$2");
+
 /**
  * Nets whose name contains the query, devices whose reference and pins whose REF:PIN
  * start with it ("Z40", "Z40:6", "z40 6"), best matches first: exact, then prefix,
  * then anywhere; nets before devices before pins on a tie, then in KiCad's name order.
  */
 export function searchIndex(entries: SearchEntry[], query: string, limit = 12): SearchResult[] {
-  // "Z40 6" means Z40:6; other spaces belong to names such as sheet names.
-  const q = searchable(query.trim()).replace(/^([a-z_#]+\d+[a-z]?)\s+([a-z0-9]+)$/, "$1:$2");
+  const q = searchText(query);
   if (!q) return [];
   const ranked: { entry: SearchEntry; rank: number }[] = [];
   for (const entry of entries) {
@@ -64,4 +66,10 @@ export function searchIndex(entries: SearchEntry[], query: string, limit = 12): 
   }
   ranked.sort((a, b) => a.rank - b.rank || KIND_ORDER[a.entry.result.kind] - KIND_ORDER[b.entry.result.kind] || strNumCompare(a.entry.text, b.entry.text));
   return ranked.slice(0, limit).map(({ entry }) => entry.result);
+}
+
+/** What a query names exactly, as the search box ranks first: a net by its name or its name on its sheet, a part by its reference, a pin as REF:PIN. */
+export function searchExact(entries: SearchEntry[], query: string): SearchResult[] {
+  const q = searchText(query);
+  return q ? entries.filter((entry) => rank(entry, q) === 0).map((entry) => entry.result) : [];
 }

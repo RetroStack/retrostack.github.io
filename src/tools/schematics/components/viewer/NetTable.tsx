@@ -1,13 +1,12 @@
 import { Fragment } from "react";
 import { NetName } from "@/tools/schematics/components/viewer/NetName";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { differingRows, netDisplayName, padNote, type NetReport, type ReportRow } from "@/tools/schematics/lib/viewer/netReport";
+import { netDisplayName, padNote, type NetReport, type ReportRow } from "@/tools/schematics/lib/viewer/netReport";
+import { netTableLayout } from "@/tools/schematics/lib/viewer/summaries";
 
 /** The pins of a net report; clicking a row locates the pin. The row of the `marked` pin is outlined. */
 export function NetTable({ loaded, report, onLocate, marked }: { loaded: LoadedProject; report: NetReport; onLocate?: (row: ReportRow) => void; marked?: { ref: string; pin: string } }) {
-  const sheetNames = new Map(loaded.project.instances.map((instance) => [instance.path, instance.depth === 0 ? "Root" : instance.humanPath]));
-  const showNet = report.nets.length > 1 || report.rows.some((row) => row.net === undefined);
-  const differs = differingRows(loaded, report);
+  const { showNet, showBoard, sheetName, differs } = netTableLayout(loaded, report);
   const cell = "px-2 py-0.5 text-left align-top";
   return (
     <table className="w-full border-collapse text-xs tabular-nums">
@@ -19,7 +18,7 @@ export function NetTable({ loaded, report, onLocate, marked }: { loaded: LoadedP
           <th className={cell}>Pin name</th>
           <th className={cell}>Type</th>
           <th className={cell}>Sheet</th>
-          {loaded.board && <th className={cell}>PCB net</th>}
+          {showBoard && <th className={cell}>PCB net</th>}
         </tr>
       </thead>
       <tbody>
@@ -43,14 +42,14 @@ export function NetTable({ loaded, report, onLocate, marked }: { loaded: LoadedP
               <td className={`${cell} font-mono`}>{row.pin}</td>
               <td className={cell}>{row.pinName && <NetName name={row.pinName} />}</td>
               <td className={cell}>{row.pinType}</td>
-              <td className={cell}>{row.sheet === undefined ? "" : (sheetNames.get(row.sheet) ?? row.sheet)}</td>
-              {loaded.board && (
+              <td className={cell}>{sheetName(row)}</td>
+              {showBoard && (
                 <td className={cell}>
                   {note ? (
                     <span className="text-status-error print:text-red-700">{note}</span>
                   ) : (
                     <Fragment>
-                      <NetName name={loaded.board.nets[row.pcbNet!]?.name ?? ""} />
+                      <NetName name={loaded.board?.nets[row.pcbNet!]?.name ?? ""} />
                       {differs.has(row) && <span className="ml-1 text-retro-amber print:text-amber-700">differs</span>}
                     </Fragment>
                   )}

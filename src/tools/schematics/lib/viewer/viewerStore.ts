@@ -19,6 +19,16 @@ export interface FocusTarget {
   symbol?: string;
 }
 
+/** What a pane's zoom buttons do: zoom in or out a step, or fit the whole view. */
+export type ZoomAction = "in" | "out" | "fit";
+
+/** A zoom asked of a pane from outside its canvas, applied once by the pane's view. */
+export interface ZoomRequest {
+  /** Increases with every request, so asking for the same zoom again zooms again. */
+  id: number;
+  action: ZoomAction;
+}
+
 export interface FocusRequest extends FocusTarget {
   /** Increases with every request, so locating the same pin again still moves the views. */
   id: number;
@@ -48,6 +58,8 @@ export interface ViewerState {
   selection: Selection;
   /** The pin just clicked or located: the views bring it into view; any other selection change forgets it. */
   focus: FocusRequest | undefined;
+  /** The latest zoom asked of each pane from outside it. */
+  zoomRequests: Partial<Record<PaneId, ZoomRequest>>;
   togglePane(pane: PaneId): void;
   togglePanel(panel: PanelId): void;
   /** Shows a sheet instance by its path; unknown paths are ignored. */
@@ -77,6 +89,8 @@ export interface ViewerState {
   clearSelection(): void;
   /** Shows a pin's sheet and centres the pin in both views. */
   locate(target: FocusTarget): void;
+  /** Zooms a pane as its zoom buttons do. */
+  zoomPane(pane: PaneId, action: ZoomAction): void;
 }
 
 export type ViewerStore = StoreApi<ViewerState>;
@@ -111,8 +125,9 @@ export function createViewerStore({
 }: SelectionContext & { instances: SheetInstance[]; devices: DeviceIndex; initial?: Partial<LinkableState> }): ViewerStore {
   const hasBoard = context.crossRef !== undefined;
   const byPath = new Map(instances.map((instance) => [instance.path, instance]));
-  // Never restarts, so a view that remembers the last id it applied never skips a new request.
+  // Never restart, so a view that remembers the last id it applied never skips a new request.
   let focusId = 0;
+  let zoomId = 0;
   const select = (state: ViewerState, selection: Selection) => ({
     selection,
     sheetPath: followsSelection(state, "schematic", selection.origin) ? sheetForSelection(context.netlist, instances, devices, selection, state.sheetPath) : state.sheetPath,
@@ -129,6 +144,7 @@ export function createViewerStore({
     hiddenLayers: new Set(),
     selection: EMPTY_SELECTION,
     focus: undefined,
+    zoomRequests: {},
     ...initial,
     // A link's selection opens the sheet that shows it, unless the link names a sheet.
     ...(initial.selection && initial.sheetPath === undefined && { sheetPath: sheetForSelection(context.netlist, instances, devices, initial.selection, instances[0]!.path) }),
@@ -183,5 +199,6 @@ export function createViewerStore({
         sheetPath: target.sheet !== undefined && byPath.has(target.sheet) ? target.sheet : state.sheetPath,
         focus: { ...target, origin: "external", id: ++focusId },
       })),
+    zoomPane: (pane, action) => set((state) => ({ zoomRequests: { ...state.zoomRequests, [pane]: { id: ++zoomId, action } } })),
   }));
 }

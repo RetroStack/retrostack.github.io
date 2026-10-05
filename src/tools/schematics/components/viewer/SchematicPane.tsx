@@ -31,6 +31,7 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
   const followSelection = useViewer((state) => state.followSelection);
   const zoomToFit = useViewer((state) => state.zoomToFit);
   const focus = useViewer((state) => state.focus);
+  const zoom = useViewer((state) => state.zoomRequests.schematic);
   const pickNet = useViewer((state) => state.pickNet);
   const pickPin = useViewer((state) => state.pickPin);
   const pickDevice = useViewer((state) => state.pickDevice);
@@ -119,6 +120,7 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
             highlight={highlight}
             follow={follow}
             focus={focusPin}
+            zoom={zoom}
             describe={(hit) => describeSchematicHit(loaded, instance, hit)}
             overlays={overlays}
             onPick={(hit, mode) => {
