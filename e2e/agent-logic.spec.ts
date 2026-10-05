@@ -1,0 +1,146 @@
+import { expect, test, type Page } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
+import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+
+/**
+ * The Logic Simulator's agent tools in the browser, called through WebMCP as
+ * a browser's agent calls them, over the real canvas and runtime.
+ */
+
+const LOGIC_TOOLS = [
+  "logic_add_decoration",
+  "logic_arrange",
+  "logic_click_device",
+  "logic_configure_device",
+  "logic_connect",
+  "logic_control_runtime",
+  "logic_delete_items",
+  "logic_edit_decoration",
+  "logic_edit_history",
+  "logic_edit_sniffers",
+  "logic_export_image",
+  "logic_get_schematic",
+  "logic_get_state",
+  "logic_get_trace",
+  "logic_get_warnings",
+  "logic_list_devices",
+  "logic_move_items",
+  "logic_new_schematic",
+  "logic_open_file",
+  "logic_place_device",
+  "logic_read_signals",
+  "logic_run_sheet_test",
+  "logic_run_truth_table",
+  "logic_save_file",
+  "logic_select",
+  "logic_set_mode",
+  "logic_set_view",
+  "logic_use_clipboard",
+];
+
+const devicesDrawn = (page: Page) => page.locator("svg[data-schematic-canvas] g.devices-layer > g");
+
+async function call(page: Page, name: string, input: Record<string, unknown> = {}) {
+  const result = await callAgentTool(page, name, input);
+  expect(result, name).toMatchObject({ ok: true });
+  return result.result as Record<string, unknown>;
+}
+
+/** Two toggles into an AND gate into an LED: D0 and D1, the gate D2, the LED D3. */
+async function andGate(page: Page) {
+  for (const [type, x, y] of [
+    ["VALUE_TOGGLE", 40, 40],
+    ["VALUE_TOGGLE", 40, 160],
+    ["AND", 220, 100],
+    ["LED", 400, 100],
+  ] as const) {
+    await call(page, "logic_place_device", { type, x, y });
+  }
+  for (const [from, to] of [
+    ["D0.OUT", "D2.IN0"],
+    ["D1.OUT", "D2.IN1"],
+    ["D2.Y", "D3.IN"],
+  ]) {
+    const [fromDevice, fromPin] = from.split(".");
+    const [toDevice, toPin] = to.split(".");
+    await call(page, "logic_connect", { from: { device: fromDevice, pin: fromPin }, to: { device: toDevice, pin: toPin } });
+  }
+}
+
+const ledInput = async (page: Page) =>
+  ((await call(page, "logic_read_signals", { devices: ["D3"] })).devices as { pins: Record<string, string> }[])[0]!.pins.IN;
+
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  await installWebMcp(page);
+});
+
+test("registers the Logic tools, and site_navigate waits for them", async ({ page }) => {
+  await gotoSettled(page, "/");
+  await waitForAgentTools(page, ["site_navigate"]);
+  const navigation = await callAgentTool(page, "site_navigate", { route: "/tools/logic" });
+  expect(navigation).toMatchObject({ ok: true, result: { route: "/tools/logic", ready: true } });
+  expect(await listAgentTools(page)).toEqual(expect.arrayContaining(LOGIC_TOOLS));
+});
+
+test.describe("on the Logic Simulator page", () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoSettled(page, "/tools/logic/");
+    await waitForAgentTools(page, LOGIC_TOOLS);
+  });
+
+  test("builds a circuit on the canvas, runs it, and clicks a switch", async ({ page }) => {
+    await andGate(page);
+    await expect(devicesDrawn(page)).toHaveCount(4);
+    expect(await call(page, "logic_get_state")).toMatchObject({ counts: { devices: 4, wires: 3 } });
+
+    await call(page, "logic_set_mode", { mode: "run" });
+    await call(page, "logic_control_runtime", { op: "pause" });
+    await call(page, "logic_control_runtime", { op: "step", steps: 5 });
+    // Both toggles power up high.
+    expect(await ledInput(page)).toBe("1");
+
+    await call(page, "logic_click_device", { device: "D0" });
+    await call(page, "logic_control_runtime", { op: "step", steps: 5 });
+    expect(await ledInput(page)).toBe("0");
+  });
+
+  test("tabulates the circuit's truth table in debug mode", async ({ page }) => {
+    await call(page, "logic_place_device", { type: "TRUTH_TABLE_INPUT", x: 40, y: 40, config: [{ key: "label", value: "A" }] });
+    await call(page, "logic_place_device", { type: "TRUTH_TABLE_INPUT", x: 40, y: 160, config: [{ key: "label", value: "B" }] });
+    await call(page, "logic_place_device", { type: "OR", x: 220, y: 100 });
+    await call(page, "logic_connect", { from: { device: "D0", pin: "OUT" }, to: { device: "D2", pin: "IN0" } });
+    await call(page, "logic_connect", { from: { device: "D1", pin: "OUT" }, to: { device: "D2", pin: "IN1" } });
+    await call(page, "logic_set_mode", { mode: "debug" });
+    await call(page, "logic_edit_sniffers", { op: "add", device: "D2", pin: "Y", name: "Y" });
+
+    const table = await call(page, "logic_run_truth_table");
+    const rows = table.rows as { inputs: { A: boolean; B: boolean }; outputs: { Y: string } }[];
+    expect(rows).toHaveLength(4);
+    for (const row of rows) expect(row.outputs.Y).toBe(row.inputs.A || row.inputs.B ? "1" : "0");
+  });
+
+  test("clears the sheet only once the user confirms", async ({ page }) => {
+    await andGate(page);
+    const pending = callAgentTool(page, "logic_new_schematic");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Start a new schematic?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Clear" }).click();
+    expect(await pending).toMatchObject({ ok: true, result: { cleared: true } });
+    await expect(devicesDrawn(page)).toHaveCount(0);
+  });
+
+  test("exports the sheet as an SVG download", async ({ page }) => {
+    await andGate(page);
+    const download = page.waitForEvent("download");
+    const result = await call(page, "logic_export_image", { format: "svg", download: true });
+    expect(result).toMatchObject({ downloaded: true });
+    expect((await download).suggestedFilename()).toMatch(/\.svg$/);
+  });
+});
+
+test("leaves the Logic tools off the Device Showcase", async ({ page }) => {
+  await gotoSettled(page, "/tools/logic/devices/");
+  await waitForAgentTools(page, ["site_navigate"]);
+  expect((await listAgentTools(page)).filter((name) => name.startsWith("logic_"))).toEqual([]);
+});
