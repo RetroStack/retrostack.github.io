@@ -109,6 +109,17 @@ export function importedSet(details: NewSetDetails, origin: CharacterSetOrigin, 
   };
 }
 
+/**
+ * Characters taken from another set, as the editor's Import Characters adds
+ * them: in the source's order, resized from the anchor when the sizes differ.
+ */
+export function charactersFromSet(from: SerializedCharacterSet, indices: Iterable<number>, config: CharacterSetConfig, anchor: AnchorPoint): Character[] {
+  const source = deserializeCharacterSet(from).characters;
+  const taken = [...new Set(indices)].sort((a, b) => a - b).map((index) => source[index]!);
+  const differs = config.width !== from.config.width || config.height !== from.config.height;
+  return differs ? taken.map((character) => resizeCharacter(character, config.width, config.height, anchor)) : taken;
+}
+
 /** What a share link carries. */
 export interface SharedSet {
   name: string;

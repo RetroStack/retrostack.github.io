@@ -1,4 +1,4 @@
-import { duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { copiedSet, duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 describe("where a set opens", () => {
@@ -32,5 +32,17 @@ describe("metadataFromEdit", () => {
     expect(
       metadataFromEdit({ name: " PET ", description: " Graphics ", source: " ", manufacturer: "Commodore", system: "PET", chip: "901447", locale: " US ", tags: ["a"], isPinned: true }),
     ).toEqual({ name: "PET", description: "Graphics", source: "yourself", manufacturer: "Commodore", system: "PET", chip: "901447", locale: "US", tags: ["a"], isPinned: true });
+  });
+});
+
+describe("copiedSet", () => {
+  it("copies the editor's characters and size under a new id and name, recording the source", () => {
+    const from = createMockCharacterSet({ metadata: { id: "a", name: "C64", isBuiltIn: true, manufacturer: "Commodore" } });
+    const editor = { characters: [{ pixels: [[true]] }], config: { ...from.config, width: 1, height: 1 } };
+    const copy = copiedSet(from, editor, " Mine ");
+    expect(copy.metadata).toMatchObject({ name: "Mine", isBuiltIn: false, origin: "copied", copiedFromId: "a", copiedFromName: "C64", manufacturer: "Commodore" });
+    expect(copy.metadata.id).not.toBe("a");
+    expect(copy.characters).toBe(editor.characters);
+    expect(copy.config).toBe(editor.config);
   });
 });

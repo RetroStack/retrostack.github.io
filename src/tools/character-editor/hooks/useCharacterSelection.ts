@@ -40,6 +40,8 @@ export interface UseCharacterSelectionResult {
   clearBatchSelection: () => void;
   /** Select all characters */
   selectAll: () => void;
+  /** Select exactly these characters, the first of them primary */
+  selectIndices: (indices: readonly number[]) => void;
   /** Combined set of all selected indices (selectedIndex + batchSelection) */
   selectedIndices: Set<number>;
   /** Reset selection to initial state */
@@ -140,6 +142,14 @@ export function useCharacterSelection({
     setBatchSelection(all);
   }, [characterCount, selectedIndex]);
 
+  const selectIndices = useCallback((indices: readonly number[]) => {
+    const [primary, ...rest] = indices;
+    if (primary === undefined) return;
+    setSelectedIndex(primary);
+    setSelectionAnchor(primary);
+    setBatchSelection(new Set(rest.filter((index) => index !== primary)));
+  }, []);
+
   const resetSelection = useCallback((newIndex: number = 0) => {
     setSelectedIndex(newIndex);
     setSelectionAnchor(null);
@@ -163,6 +173,7 @@ export function useCharacterSelection({
     toggleBatchSelection,
     clearBatchSelection,
     selectAll,
+    selectIndices,
     selectedIndices,
     resetSelection,
     adjustSelectionAfterDelete,

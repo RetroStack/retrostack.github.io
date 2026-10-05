@@ -9,7 +9,7 @@
  */
 
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import type { CharacterSetMetadata } from "@/tools/character-editor/lib/types";
+import { generateId, type Character, type CharacterSet, type CharacterSetConfig, type CharacterSetMetadata } from "@/tools/character-editor/lib/types";
 
 export const CHARACTER_EDITOR_PATH = "/tools/character-rom-editor";
 
@@ -23,6 +23,30 @@ export const exportHref = (ids: readonly string[]) => `/tools/rom-export?ids=${i
 export async function duplicateSet(library: Pick<UseCharacterLibraryResult, "getById" | "saveAs">, id: string, name?: string): Promise<string | null> {
   const characterSet = await library.getById(id);
   return characterSet ? library.saveAs(characterSet, name ?? `${characterSet.metadata.name} (Copy)`) : null;
+}
+
+/**
+ * The editor's Save As and Duplicate: a new set with the editor's characters
+ * and size, the open set's details, and the name given, recorded as copied
+ * from the open set.
+ */
+export function copiedSet(from: CharacterSet, editor: { characters: Character[]; config: CharacterSetConfig }, name: string): CharacterSet {
+  const now = Date.now();
+  return {
+    metadata: {
+      ...from.metadata,
+      id: generateId(),
+      name: name.trim(),
+      createdAt: now,
+      updatedAt: now,
+      isBuiltIn: false,
+      origin: "copied",
+      copiedFromId: from.metadata.id,
+      copiedFromName: from.metadata.name,
+    },
+    config: editor.config,
+    characters: editor.characters,
+  };
 }
 
 /** The details Edit Metadata lets the user change. */

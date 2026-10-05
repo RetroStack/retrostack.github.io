@@ -6,7 +6,7 @@
  * @module tools/character-editor/lib/glyphText
  */
 
-import type { Character } from "@/tools/character-editor/lib/types";
+import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 
 const ON = "#";
 const OFF = ".";
@@ -32,4 +32,23 @@ export function parseCharacterRows(rows: readonly string[], width: number, heigh
     pixels.push(bits);
   }
   return { pixels };
+}
+
+/**
+ * Text set in the font, as Text Preview sets it: each character by its code,
+ * and a code past the set's end drawn as character 0.
+ */
+export function textLines(characters: readonly Character[], text: string): (Character | null)[][] {
+  return text.split("\n").map((line) => Array.from(line, (char) => {
+    const code = char.charCodeAt(0);
+    return code < characters.length ? characters[code]! : (characters[0] ?? null);
+  }));
+}
+
+/** Text set in the font, as rows of text: each line of the text becomes `height` rows. */
+export function textRows(characters: readonly Character[], config: Pick<CharacterSetConfig, "width" | "height">, text: string): string[] {
+  const blank = OFF.repeat(config.width);
+  return textLines(characters, text).flatMap((line) =>
+    Array.from({ length: config.height }, (_, row) => line.map((character) => (character ? characterRows(character)[row] ?? blank : blank)).join("")),
+  );
 }

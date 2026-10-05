@@ -1,5 +1,5 @@
-import { createMockCharacterSet, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import { blankCharacters, buildNewSet, buildSharedSet, copySources } from "@/tools/character-editor/lib/library/newSets";
+import { createMockCharacter, createMockCharacterSet, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { blankCharacters, buildNewSet, buildSharedSet, charactersFromSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 
 const details = { name: " Font ", description: " Mine ", source: "", manufacturer: " Acme ", system: "", chip: "", locale: " US ", tags: ["x"] };
@@ -60,5 +60,20 @@ describe("copySources", () => {
   it("matches the name or the description, ignoring case", () => {
     expect(copySources(sets, "trs").map((set) => set.metadata.id)).toEqual(["a"]);
     expect(copySources(sets, "GRAPHICS").map((set) => set.metadata.id)).toEqual(["b"]);
+  });
+});
+
+describe("charactersFromSet", () => {
+  const characters = [createMockCharacter(8, 8, "filled"), createMockCharacter(8, 8, "diagonal"), createMockCharacter(8, 8, "empty")];
+  const from = createMockSerializedCharacterSet({ characters });
+
+  it("takes the characters asked for in the source's order, once each", () => {
+    expect(charactersFromSet(from, [2, 0, 2], from.config, "tl")).toEqual([characters[0], characters[2]]);
+  });
+
+  it("resizes them from the anchor to the open set's size", () => {
+    const [taken] = charactersFromSet(from, [1], { ...from.config, width: 4, height: 4 }, "br");
+    // The bottom-right 4x4 of a diagonal is its lower half of the diagonal.
+    expect(taken!.pixels).toEqual([0, 1, 2, 3].map((row) => [0, 1, 2, 3].map((col) => row === col)));
   });
 });

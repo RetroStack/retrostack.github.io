@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
+import { textLines } from "@/tools/character-editor/lib/glyphText";
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CRTEffectsOverlay } from "@/tools/character-editor/views/edit/components/CRTEffectsOverlay";
@@ -174,22 +175,7 @@ export function TextPreviewModal({
   }, [isOpen]);
 
   // Convert text to character indices (direct mapping by char code)
-  const renderedLines = useMemo(() => {
-    const lines = text.split("\n");
-    return lines.map((line) => {
-      const chars: (Character | null)[] = [];
-      for (const char of line) {
-        const code = char.charCodeAt(0);
-        if (code >= 0 && code < characters.length) {
-          chars.push(characters[code]);
-        } else {
-          // Use first character as fallback for out-of-range
-          chars.push(characters[0] || null);
-        }
-      }
-      return chars;
-    });
-  }, [text, characters]);
+  const renderedLines = useMemo(() => textLines(characters, text), [text, characters]);
 
   return (
     <Modal ariaLabel="Text Preview" isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">

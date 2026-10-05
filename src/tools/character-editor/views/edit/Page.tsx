@@ -77,7 +77,8 @@ import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
 import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
-import { CharacterSet, AnchorPoint, generateId } from "@/tools/character-editor/lib/types";
+import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/lib/types";
+import { CHARACTER_EDITOR_PATH, copiedSet, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
@@ -296,7 +297,7 @@ export function Page() {
   // Handle snapshot restore (partial or full)
   const handleSnapshotRestore = useCallback(
     (
-      characters: import("@/tools/character-editor/lib/types").Character[],
+      characters: Character[],
       selectedIndices: Set<number>,
       snapshotName?: string,
     ) => {
@@ -384,13 +385,13 @@ export function Page() {
   }, [id, libraryLoading]);
 
   // Handle save
-  const handleSave = useCallback(async () => {
-    if (!characterSet) return;
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!characterSet) return false;
 
     // Prevent saving built-in sets
     if (characterSet.metadata.isBuiltIn) {
       toast.info("Built-in sets are read-only. Use 'Save As' to create a copy.");
-      return;
+      return false;
     }
 
     try {
@@ -410,9 +411,11 @@ export function Page() {
       setCharacterSet(updatedSet);
       autoSave.clearAutoSave();
       toast.success("Saved successfully");
+      return true;
     } catch (e) {
       console.error("Failed to save:", e);
       toast.error("Failed to save changes");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -481,67 +484,64 @@ export function Page() {
     }
   }, [autoSave, characterSet, editor, toast]);
 
+  // Save As: the copy is saved and the editor's autosave cleared; the caller opens it
+  const saveSetAs = useCallback(
+    async (name: string): Promise<string | null> => {
+      if (!characterSet || !name.trim()) return null;
+      try {
+        const newSet = copiedSet(characterSet, editor, name);
+        await save(newSet);
+        autoSave.clearAutoSave();
+        toast.success(`Saved as "${name.trim()}"`);
+        return newSet.metadata.id;
+      } catch (e) {
+        console.error("Failed to save as:", e);
+        toast.error("Failed to save copy");
+        return null;
+      }
+    },
+    [characterSet, editor, save, autoSave, toast],
+  );
+
   // Handle Save As
   const handleSaveAs = useCallback(async () => {
-    if (!characterSet || !saveAsName.trim()) return;
+    if (!saveAsName.trim()) return;
+    setSavingAs(true);
+    const newId = await saveSetAs(saveAsName);
+    setSavingAs(false);
+    modals.close("save-as");
+    setSaveAsName("");
+    // Navigate to the new character set
+    if (newId) router.push(editHref(newId));
+  }, [saveAsName, saveSetAs, router, modals]);
 
+  // Delete the open set; the caller leaves the page
+  const deleteOpenSet = useCallback(async (): Promise<boolean> => {
+    if (!id) return false;
     try {
-      setSavingAs(true);
-
-      const newSet: CharacterSet = {
-        metadata: {
-          ...characterSet.metadata,
-          id: crypto.randomUUID(),
-          name: saveAsName.trim(),
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          isBuiltIn: false,
-          origin: "copied",
-          copiedFromId: characterSet.metadata.id,
-          copiedFromName: characterSet.metadata.name,
-        },
-        config: editor.config,
-        characters: editor.characters,
-      };
-
-      await save(newSet);
-      autoSave.clearAutoSave();
-      toast.success(`Saved as "${saveAsName.trim()}"`);
-
-      // Navigate to the new character set
-      router.push(`/tools/character-rom-editor/edit?id=${newSet.metadata.id}`);
-    } catch (e) {
-      console.error("Failed to save as:", e);
-      toast.error("Failed to save copy");
-    } finally {
-      setSavingAs(false);
-      modals.close("save-as");
-      setSaveAsName("");
-    }
-  }, [characterSet, saveAsName, editor, save, autoSave, router, toast, modals]);
-
-  // Handle delete character set
-  const handleDelete = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      setDeleting(true);
       await deleteSet(id);
       toast.success("Character set deleted");
-      router.push("/tools/character-rom-editor");
+      return true;
     } catch (e) {
       console.error("Failed to delete:", e);
       toast.error("Failed to delete character set");
-    } finally {
-      setDeleting(false);
-      modals.close("delete-confirm");
+      return false;
     }
-  }, [id, deleteSet, router, toast, modals]);
+  }, [id, deleteSet, toast]);
+
+  // Handle delete character set
+  const handleDelete = useCallback(async () => {
+    setDeleting(true);
+    const deleted = await deleteOpenSet();
+    setDeleting(false);
+    modals.close("delete-confirm");
+    if (deleted) router.push(CHARACTER_EDITOR_PATH);
+  }, [deleteOpenSet, router, modals]);
 
   // Handle metadata update
   const handleMetadataUpdate = useCallback(
-    async (updates: Partial<CharacterSet["metadata"]>) => {
-      if (!characterSet) return;
+    async (updates: Partial<CharacterSet["metadata"]>): Promise<boolean> => {
+      if (!characterSet) return false;
 
       try {
         const updatedSet: CharacterSet = {
@@ -556,9 +556,11 @@ export function Page() {
         await save(updatedSet);
         setCharacterSet(updatedSet);
         toast.success("Info updated");
+        return true;
       } catch (e) {
         console.error("Failed to update metadata:", e);
         toast.error("Failed to update info");
+        return false;
       }
     },
     [characterSet, save, toast],
@@ -576,44 +578,63 @@ export function Page() {
     modals.open("duplicate");
   }, [characterSet?.metadata.name, modals]);
 
+  // Duplicate the open set, with the editor's changes; the caller opens it
+  const duplicateOpenSet = useCallback(
+    async (name: string): Promise<string | null> => {
+      if (!characterSet || !name.trim()) return null;
+      try {
+        const newSet = copiedSet(characterSet, editor, name);
+        await save(newSet);
+        toast.success(`Duplicated as "${name.trim()}"`);
+        return newSet.metadata.id;
+      } catch (e) {
+        console.error("Failed to duplicate:", e);
+        toast.error("Failed to duplicate character set");
+        return null;
+      }
+    },
+    [characterSet, editor, save, toast],
+  );
+
   // Handle duplicate character set
   const handleDuplicate = useCallback(async () => {
-    if (!characterSet || !duplicateName.trim()) return;
+    if (!duplicateName.trim()) return;
+    setDuplicating(true);
+    const newId = await duplicateOpenSet(duplicateName);
+    setDuplicating(false);
+    modals.close("duplicate");
+    setDuplicateName("");
+    // Navigate to the new character set
+    if (newId) router.push(editHref(newId));
+  }, [duplicateName, duplicateOpenSet, router, modals]);
 
-    try {
-      setDuplicating(true);
+  // Delete Character's confirm: the selected characters go, as one undoable step
+  const confirmDeleteCharacters = useCallback(() => {
+    const count = editor.batchSelection.size > 0 ? editor.batchSelection.size + 1 : 1;
+    editor.deleteSelected();
+    modals.close("delete-character-confirm");
+    toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
+  }, [editor, modals, toast]);
 
-      // Create the duplicate using current editor state
-      const newSet: CharacterSet = {
-        metadata: {
-          ...characterSet.metadata,
-          id: generateId(),
-          name: duplicateName.trim(),
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          isBuiltIn: false,
-          origin: "copied",
-          copiedFromId: characterSet.metadata.id,
-          copiedFromName: characterSet.metadata.name,
-        },
-        config: editor.config,
-        characters: editor.characters,
-      };
+  // Copy From: the source character into the selected one and every batch-selected one
+  const copyIntoSelection = useCallback(
+    (sourceIndex: number) => {
+      const targetIndices = [editor.selectedIndex, ...Array.from(editor.batchSelection)];
+      targetIndices.forEach((targetIndex) => {
+        editor.copyCharacter(sourceIndex, targetIndex);
+      });
+    },
+    [editor],
+  );
 
-      await save(newSet);
-      toast.success(`Duplicated as "${duplicateName.trim()}"`);
-
-      // Navigate to the new character set
-      router.push(`/tools/character-rom-editor/edit?id=${newSet.metadata.id}`);
-    } catch (e) {
-      console.error("Failed to duplicate:", e);
-      toast.error("Failed to duplicate character set");
-    } finally {
-      setDuplicating(false);
-      modals.close("duplicate");
-      setDuplicateName("");
-    }
-  }, [characterSet, duplicateName, editor, save, router, toast, modals]);
+  // Paste Hex: the parsed characters are added at the end
+  const addPastedCharacters = useCallback(
+    (chars: Character[]) => {
+      editor.addCharacters(chars);
+      toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
+    },
+    [editor, toast],
+  );
 
   // Navigation handlers
   const totalCharacters = editor.characters.length;
@@ -1397,13 +1418,7 @@ export function Page() {
           onClose={() => modals.close("copy")}
           characters={editor.characters}
           currentIndex={editor.selectedIndex}
-          onCopy={(sourceIndex) => {
-            // Copy to the current selection (and all batch selected)
-            const targetIndices = [editor.selectedIndex, ...Array.from(editor.batchSelection)];
-            targetIndices.forEach((targetIndex) => {
-              editor.copyCharacter(sourceIndex, targetIndex);
-            });
-          }}
+          onCopy={copyIntoSelection}
         />
       )}
 
@@ -1550,10 +1565,7 @@ export function Page() {
           isOpen
           onClose={() => modals.close("hex-paste")}
           currentConfig={editor.config}
-          onImport={(chars) => {
-            editor.addCharacters(chars);
-            toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
-          }}
+          onImport={addPastedCharacters}
         />
       )}
 
@@ -1733,12 +1745,7 @@ export function Page() {
         confirmLabel="Delete"
         cancelLabel="Cancel"
         variant="danger"
-        onConfirm={() => {
-          const count = editor.batchSelection.size > 0 ? editor.batchSelection.size + 1 : 1;
-          editor.deleteSelected();
-          modals.close("delete-character-confirm");
-          toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
-        }}
+        onConfirm={confirmDeleteCharacters}
         onCancel={() => modals.close("delete-character-confirm")}
       />
     </>

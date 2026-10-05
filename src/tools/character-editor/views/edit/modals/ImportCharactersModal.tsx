@@ -6,7 +6,7 @@ import { CharacterDisplay } from "@/tools/character-editor/components/character/
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { SerializedCharacterSet, CharacterSetConfig, Character, AnchorPoint } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
-import { resizeCharacter } from "@/tools/character-editor/lib/transforms";
+import { charactersFromSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { useLongPress } from "@/core/hooks/useLongPress";
 import { useDragSelect } from "@/core/hooks/useDragSelect";
@@ -161,14 +161,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
   }, [selectedSet, currentConfig]);
 
   // Filter character sets
-  const filteredSets = useMemo(() => {
-    if (!searchQuery.trim()) return characterSets;
-    const query = searchQuery.toLowerCase();
-    return characterSets.filter(
-      (set) =>
-        set.metadata.name.toLowerCase().includes(query) || set.metadata.description.toLowerCase().includes(query),
-    );
-  }, [characterSets, searchQuery]);
+  const filteredSets = useMemo(() => copySources(characterSets, searchQuery), [characterSets, searchQuery]);
 
   // Get item index from screen coordinates (for drag-select)
   // Uses DOM-based lookup for accuracy with auto-sized grid cells
@@ -301,29 +294,17 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
         setStep("resize");
       } else {
         // Import directly
-        const charsToImport = Array.from(selectedIndices)
-          .sort((a, b) => a - b)
-          .map((i) => sourceCharacters[i]);
-        onImport(charsToImport);
+        onImport(charactersFromSet(selectedSet!, selectedIndices, currentConfig, anchor));
         onClose();
       }
     }
-  }, [step, selectedSetId, selectedIndices, dimensionsDiffer, sourceCharacters, onImport, onClose]);
+  }, [step, selectedSetId, selectedSet, selectedIndices, dimensionsDiffer, currentConfig, anchor, onImport, onClose]);
 
   const handleImport = useCallback(() => {
-    const sortedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
-    let charsToImport = sortedIndices.map((i) => sourceCharacters[i]);
-
-    // Resize if needed
-    if (dimensionsDiffer) {
-      charsToImport = charsToImport.map((char) =>
-        resizeCharacter(char, currentConfig.width, currentConfig.height, anchor),
-      );
-    }
-
-    onImport(charsToImport);
+    if (!selectedSet) return;
+    onImport(charactersFromSet(selectedSet, selectedIndices, currentConfig, anchor));
     onClose();
-  }, [selectedIndices, sourceCharacters, dimensionsDiffer, currentConfig, anchor, onImport, onClose]);
+  }, [selectedSet, selectedIndices, currentConfig, anchor, onImport, onClose]);
 
   return (
     <Modal ariaLabel="Import Characters" isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="80vh">

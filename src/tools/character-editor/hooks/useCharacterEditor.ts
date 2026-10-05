@@ -182,6 +182,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     toggleBatchSelection: selection.toggleBatchSelection,
     clearBatchSelection: selection.clearBatchSelection,
     selectAll: selection.selectAll,
+    selectIndices: selection.selectIndices,
     selectedIndices: selection.selectedIndices,
 
     // Transforms (from useCharacterTransforms)

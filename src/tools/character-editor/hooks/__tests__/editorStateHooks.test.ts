@@ -177,6 +177,27 @@ describe("useCharacterSelection", () => {
     act(() => result.current.adjustSelectionAfterDelete(8));
     expect(result.current.selectedIndex).toBe(0);
   });
+  it("selects exactly the characters given, focusing the first", () => {
+    const { result } = setup();
+    act(() => result.current.toggleBatchSelection(1, false, true));
+    act(() => result.current.selectIndices([5, 2, 5, 7]));
+    expect(result.current.selectedIndex).toBe(5);
+    expect([...result.current.batchSelection].sort()).toEqual([2, 7]);
+    expect([...result.current.selectedIndices].sort()).toEqual([2, 5, 7]);
+  });
+
+  it("extends a range from the first of them, as a shift-click after it would", () => {
+    const { result } = setup();
+    act(() => result.current.selectIndices([3, 6]));
+    act(() => result.current.toggleBatchSelection(5, true));
+    expect([...result.current.selectedIndices].sort()).toEqual([3, 4, 5]);
+  });
+
+  it("keeps the selection when given nothing to select", () => {
+    const { result } = setup(8, 4);
+    act(() => result.current.selectIndices([]));
+    expect(result.current.selectedIndex).toBe(4);
+  });
 });
 
 describe("useCharacterCRUD", () => {
