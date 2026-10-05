@@ -18,6 +18,7 @@ import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { quoteName } from "@/core/agent/lib/confirmText";
+import { BLANK_DISK_FORMATS } from "@/tools/ide/lib/blank-disk";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
 import { ALL_PANEL_IDS } from "@/tools/ide/lib/default-layout";
@@ -385,6 +386,192 @@ export const ideEvaluate = defineAgentTool({
   effect: "read",
 });
 
+// --- The machine's devices ---------------------------------------------------
+
+export const ideReadOutput = defineAgentTool({
+  name: "ide_read_output",
+  title: "Read the screen or output",
+  description: "Read the machine's screen, terminal, printer or BASIC output as text.",
+  inputSchema: s.object(
+    { device: s.enumOf(["screen", "terminal", "printer", "basic_output"], { description: "What to read" }), ...pageArguments },
+    { required: ["device"] },
+  ),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const ideClearOutput = defineAgentTool({
+  name: "ide_clear_output",
+  title: "Clear output",
+  description: "Clear the printer's paper or the BASIC output.",
+  inputSchema: s.object({ device: s.enumOf(["printer", "basic_output"]) }, { required: ["device"] }),
+  effect: "destructive",
+  confirm: ({ device }) => ({
+    title: device === "printer" ? "Clear the printer's paper?" : "Clear the BASIC output?",
+    message: "What is there now is gone for good.",
+    confirmLabel: "Clear",
+  }),
+});
+
+export const ideTypeKeys = defineAgentTool({
+  name: "ide_type_keys",
+  title: "Type on the machine",
+  description:
+    "Type text on the running machine's keyboard. \\n is Enter. A hex keypad takes 0-9 and A-F.",
+  inputSchema: s.object(
+    { text: s.string({ minLength: 1, maxLength: 1000 }), holdMs: s.integer({ minimum: 10, maximum: 500, description: "How long each key is held (default 60)" }) },
+    { required: ["text"] },
+  ),
+  effect: "edit",
+});
+
+export const ideUseCassette = defineAgentTool({
+  name: "ide_use_cassette",
+  title: "Use the cassette deck",
+  description: "Load, record, stop or eject the cassette.",
+  inputSchema: s.object(
+    { op: s.enumOf(["load", "record", "stop", "eject"]), file: fileArgument("For load: a .cas, .wav, .tap or another tape the deck reads") },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const ideUseDisk = defineAgentTool({
+  name: "ide_use_disk",
+  title: "Use the floppy drives",
+  description: "Load, eject or create floppy disks.",
+  inputSchema: s.object(
+    {
+      op: s.enumOf(["load", "eject", "new"]),
+      drive: s.integer({ minimum: 0, maximum: 3, description: "For load and eject; new uses the first empty drive" }),
+      file: fileArgument("For load: a .jv1, .jv3, .dmk or .dsk image"),
+      format: s.enumOf(BLANK_DISK_FORMATS, { description: "For new (default jv1)" }),
+      tracks: s.enumOf(["35", "40", "80"], { description: "For new (default 35)" }),
+    },
+    { required: ["op"] },
+  ),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
+export const ideSaveState = defineAgentTool({
+  name: "ide_save_state",
+  title: "Save the machine's state",
+  description: "Save the machine's state in a named slot. Asks first before writing over a slot.",
+  inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
+  effect: "destructive",
+  confirm: ({ slot }) => ({ title: `Replace the state ${quoteName(slot)}?`, message: "The machine state saved in this slot is written over.", confirmLabel: "Replace" }),
+});
+
+export const ideLoadState = defineAgentTool({
+  name: "ide_load_state",
+  title: "Load a machine state",
+  description: "Restore the machine's state from a slot.",
+  inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
+  effect: "edit",
+});
+
+export const ideConfigureMachine = defineAgentTool({
+  name: "ide_configure_machine",
+  title: "Configure the machine",
+  description:
+    "Set peripherals, the character set, ROM choices and the lowercase mod. ide_get_reference lists the choices.",
+  inputSchema: s.object({
+    peripherals: s.array(s.object({ id: s.string({ minLength: 1 }), enabled: s.boolean() }, { required: ["id", "enabled"] }), { description: "Peripherals to plug in or out" }),
+    charRom: s.object(
+      {
+        mode: s.enumOf(["default", "combinations", "named"]),
+        bits: s.integer({ minimum: 0, description: "For combinations: the toggles' bits" }),
+        named: s.integer({ minimum: 0, description: "For named: the set's slot" }),
+      },
+      { required: ["mode"], description: "The character set" },
+    ),
+    rom: s.object(
+      { component: s.string({ minLength: 1 }), alternative: s.integer({ minimum: -1, description: "-1 for the component's own ROM" }) },
+      { required: ["component", "alternative"], description: "A ROM component's built-in alternative" },
+    ),
+    lowercaseMod: s.boolean(),
+  }),
+  effect: "edit",
+});
+
+export const ideLoadRom = defineAgentTool({
+  name: "ide_load_rom",
+  title: "Supply a ROM",
+  description:
+    "Supply a ROM image the machine needs, or restore the default. Asks first before replacing a ROM you supplied.",
+  inputSchema: s.object(
+    { component: s.string({ minLength: 1, description: "The ROM's component, as ide_get_state lists missing ones" }), file: fileArgument("The ROM image"), restoreDefault: s.boolean() },
+    { required: ["component"] },
+  ),
+  effect: "destructive",
+  confirm: ({ component, restoreDefault }) => ({
+    title: restoreDefault ? `Remove your ROM for ${quoteName(component)}?` : `Replace your ROM for ${quoteName(component)}?`,
+    message: "The ROM image you supplied for this machine is gone for good.",
+    confirmLabel: restoreDefault ? "Remove" : "Replace",
+  }),
+});
+
+// --- The workspace -------------------------------------------------------------
+
+export const ideSetSettings = defineAgentTool({
+  name: "ide_set_settings",
+  title: "Change settings",
+  description:
+    "Change display, speed and debugger settings. Fields left out stay.",
+  inputSchema: s.object({
+    fontSize: s.integer({ minimum: 10, maximum: 20 }),
+    screenScale: s.integer({ minimum: 1, maximum: 3 }),
+    phosphor: s.enumOf(["green", "amber", "white"]),
+    crtEffects: s.boolean(),
+    preset: s.enumOf(["Authentic", "Amber CRT", "Modern"]),
+    turbo: s.boolean({ description: "Run as fast as the browser can" }),
+    trackPC: s.boolean({ description: "Follow the PC in the debugger while running" }),
+    executionLog: s.boolean({ description: "Record each instruction for ide_get_trace" }),
+  }),
+  effect: "view",
+});
+
+export const ideSetView = defineAgentTool({
+  name: "ide_set_view",
+  title: "Arrange panels",
+  description:
+    "Open panels, switch layouts and point the Memory and Disassembly panels.",
+  inputSchema: s.object({
+    open: s.array(s.enumOf(IDE_PANELS), { description: "Panels to open and bring forward" }),
+    toggle: s.enumOf(["debug", "emulator"], { description: "Show or hide that group of panels" }),
+    layout: s.string({ minLength: 1, description: "A saved layout's name, or Default" }),
+    reset: s.boolean({ description: "Put the layout back as it started" }),
+    memoryAddress: address("Where the Memory panel shows"),
+    memorySpace: s.string({ description: "The Memory panel's address space" }),
+    disassemblyAddress: address("Where the Disassembly panel starts"),
+  }),
+  effect: "view",
+  untrustedOutput: true,
+});
+
+export const ideManageLayout = defineAgentTool({
+  name: "ide_manage_layout",
+  title: "Save or delete a layout",
+  description: "Save or delete a named panel layout.",
+  inputSchema: s.object({ op: s.enumOf(["save", "delete"]), name: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["op", "name"] }),
+  effect: "destructive",
+  untrustedOutput: true,
+  confirm: ({ op, name }) =>
+    op === "delete"
+      ? { title: `Delete the layout ${quoteName(name)}?`, message: "The saved layout is deleted for good.", confirmLabel: "Delete" }
+      : { title: `Replace the layout ${quoteName(name)}?`, message: "The layout saved under this name is written over.", confirmLabel: "Replace" },
+});
+
+export const ideGoTo = defineAgentTool({
+  name: "ide_go_to",
+  title: "Open a converter",
+  description: "Open the assembly, disassembler, tape or disk converter.",
+  inputSchema: s.object({ page: s.enumOf(IDE_CONVERTERS) }, { required: ["page"] }),
+  effect: "navigate",
+});
+
 export const IDE_PROGRAM_SPECS = [
   ideGetState,
   ideReadSource,
@@ -413,6 +600,22 @@ export const IDE_DEBUG_SPECS = [
   ideEvaluate,
 ] as const;
 
-export const IDE_SPECS = [...IDE_PROGRAM_SPECS, ...IDE_FILE_SPECS, ...IDE_DEBUG_SPECS] as const;
+export const IDE_DEVICE_SPECS = [
+  ideReadOutput,
+  ideClearOutput,
+  ideTypeKeys,
+  ideUseCassette,
+  ideUseDisk,
+  ideSaveState,
+  ideLoadState,
+  ideConfigureMachine,
+  ideLoadRom,
+  ideSetSettings,
+  ideSetView,
+  ideManageLayout,
+  ideGoTo,
+] as const;
+
+export const IDE_SPECS = [...IDE_PROGRAM_SPECS, ...IDE_FILE_SPECS, ...IDE_DEBUG_SPECS, ...IDE_DEVICE_SPECS] as const;
 
 export const AGENT_SURFACES = { "/tools/ide": IDE_SPECS } satisfies AgentSurfaces;

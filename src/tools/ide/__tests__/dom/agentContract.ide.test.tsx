@@ -14,6 +14,7 @@ import { romUserKey } from "@/tools/ide/lib/rom-loader";
 import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -87,6 +88,7 @@ const steppedOnce = () => {
   expect(emulator().runState).toBe("paused");
 };
 
+const base64 = (bytes: number[] | Uint8Array) => Buffer.from(bytes).toString("base64");
 
 runAgentContracts({
   surface: "/tools/ide",
@@ -324,6 +326,14 @@ runAgentContracts({
           expect(result(outcome).programs).toEqual(["demo"]);
           expect(result(outcome).projects).toEqual([{ name: "Blinker", machine: "altair8800", files: ["main.asm"], active: true }]);
         },
+      },
+      {
+        name: "lists the machine's state slots",
+        input: { kind: "states" },
+        arrange: async ({ call }) => {
+          await call("ide_save_state", { slot: "listed" });
+        },
+        assert: (outcome) => expect(result(outcome).slots).toContain("listed"),
       },
     ],
 
@@ -699,5 +709,191 @@ runAgentContracts({
       },
     ],
 
+    ide_read_output: [
+      {
+        name: "reads the front panel's lamps",
+        input: { device: "screen" },
+        arrange: built(PROGRAM),
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ kind: "lamps", address: expect.stringMatching(/^[01]{16}$/) }),
+      },
+      {
+        name: "reads the BASIC output",
+        input: { device: "basic_output" },
+        arrange: () => editor().appendBasicLog("State saved: one"),
+        assert: (outcome) => expect(result(outcome).text).toBe("State saved: one"),
+      },
+      {
+        name: "says this machine has no terminal",
+        input: { device: "terminal" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+
+    ide_clear_output: [
+      {
+        name: "clears the printer's paper, once the user confirms",
+        input: { device: "printer" },
+        arrange: () => usePrinterStore.getState().appendOutput([0x48, 0x49]),
+        assert: () => expect(usePrinterStore.getState().text).toBe(""),
+      },
+      {
+        name: "clears an empty output without asking",
+        input: { device: "basic_output" },
+        confirm: false,
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { cleared: "basic_output" } }),
+      },
+    ],
+
+    ide_type_keys: [
+      {
+        name: "says a front panel takes no typed keys",
+        input: { text: "HELLO" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/front panel/) } }),
+      },
+    ],
+
+    ide_use_cassette: [
+      {
+        name: "loads a tape into the deck",
+        input: { op: "load", file: { name: "game.cas", base64: base64([0x55, 0x55]) } },
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ tape: "game.cas" }),
+      },
+    ],
+
+    ide_use_disk: [
+      {
+        name: "makes a blank disk in the first empty drive",
+        input: { op: "new", format: "jv3", tracks: "40" },
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ drive: 0, disk: "blank-40t.jv3" }),
+      },
+      {
+        name: "says which drive to load",
+        input: { op: "load", file: { name: "a.dsk", base64: "AA==" } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+
+    ide_save_state: [
+      {
+        name: "saves over a slot, once the user confirms, and the output logs it",
+        input: { slot: "one" },
+        arrange: async ({ call }) => {
+          await call("ide_save_state", { slot: "one" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ saved: "one" });
+          expect(editor().basicLog).toContain("State saved: one");
+        },
+      },
+    ],
+
+    ide_load_state: [
+      {
+        name: "puts the machine back as it was saved",
+        input: { slot: "s1" },
+        arrange: async (ctx) => {
+          steppedOnce();
+          await ctx.call("ide_save_state", { slot: "s1" });
+          await ctx.call("ide_set_register", { register: "A", value: 0 });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ loaded: "s1", pc: "0002" });
+          expect(emulator().cpuState.a).toBe(0x42);
+          expect(editor().basicLog).toContain("State loaded: s1");
+        },
+      },
+      {
+        name: "says when there is no such slot",
+        input: { slot: "never-saved" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "failed" } }),
+      },
+    ],
+
+    ide_configure_machine: [
+      {
+        name: "refuses a lowercase mod on a machine without video RAM",
+        input: { lowercaseMod: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
+        name: "refuses a peripheral the machine does not take",
+        input: { peripherals: [{ id: "no-such-printer", enabled: true }] },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+
+    ide_load_rom: [
+      {
+        name: "replaces a ROM the user supplied, once they confirm",
+        input: { component: "wozmon", file: { name: "woz.rom", base64: base64(new Uint8Array(256).fill(2)) } },
+        arrange: async ({ call }) => {
+          await call("ide_switch_machine", { machine: "apple1" });
+          await call("ide_load_rom", { component: "wozmon", file: { name: "woz.rom", base64: base64(new Uint8Array(256).fill(1)) } });
+        },
+        assert: async (outcome) => {
+          expect(result(outcome)).toEqual({ component: "wozmon", size: 256 });
+          expect([...((await loadRom(romUserKey("apple1", "wozmon"))) ?? [])].slice(0, 2)).toEqual([2, 2]);
+        },
+      },
+      {
+        name: "refuses a ROM the machine does not have",
+        input: { component: "basic", file: { name: "x.rom", base64: "AA==" } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+
+    ide_set_settings: [
+      {
+        name: "changes the display, speed and logging",
+        input: { phosphor: "amber", turbo: true, executionLog: true, fontSize: 16 },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ phosphor: "amber", turbo: true, executionLog: true, fontSize: 16 });
+          expect(useDisplayStore.getState()).toMatchObject({ phosphorType: "amber", fullSpeed: true, fontSize: 16 });
+          expect(useDebuggerStore.getState().executionLogEnabled).toBe(true);
+        },
+      },
+    ],
+
+    ide_set_view: [
+      {
+        name: "opens the Memory panel at an address",
+        input: { open: ["memory"], memoryAddress: 0x100 },
+        assert: (outcome) => {
+          expect(result(outcome).panels).toContain("memory");
+          expect(useDebuggerStore.getState().memoryViewAddress).toBe(0x100);
+        },
+      },
+      {
+        name: "refuses a layout that was never saved",
+        input: { layout: "Nope" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
+    ],
+
+    ide_manage_layout: [
+      {
+        name: "deletes a saved layout, once the user confirms",
+        input: { op: "delete", name: "Mine" },
+        arrange: () => useLayoutStore.getState().saveConfigAs("Mine"),
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ layouts: [] });
+          expect(useLayoutStore.getState().configs).toEqual([]);
+        },
+      },
+      {
+        name: "saves a new layout without asking",
+        input: { op: "save", name: "Debugging" },
+        confirm: false,
+        assert: (outcome) => expect(result(outcome)).toEqual({ layouts: ["Debugging"] }),
+      },
+    ],
+
+    ide_go_to: [
+      {
+        name: "opens a converter",
+        input: { page: "disassembler" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/disassembler/" } }),
+      },
+    ],
   },
 });

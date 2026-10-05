@@ -1,0 +1,348 @@
+/**
+ * The IDE's device and workspace tools: the screen, terminal, printer and
+ * BASIC output, the keyboard, tapes, disks, machine states, the machine's
+ * configuration and ROMs, settings, panels and layouts.
+ *
+ * @module tools/ide/views/useIdeDeviceAgentTools
+ */
+
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
+import { pageText, readFileArgument } from "@/core/agent/lib/files";
+import { navigateAfterCall } from "@/core/agent/lib/navigation";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
+import { blankDisk, diskFormatFromName, firstEmptyDrive } from "@/tools/ide/lib/blank-disk";
+import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
+import { clearUserRom, saveUserRom } from "@/tools/ide/lib/rom-loader";
+import { romForChoice } from "@/tools/ide/lib/rom-choice";
+import { screenText } from "@/tools/ide/lib/screen-text";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { getRefreshMemory, useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { BUILT_IN_PRESETS, useDisplayStore } from "@/tools/ide/store/display-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { usePrinterStore } from "@/tools/ide/store/printer-store";
+import { useTerminalStore } from "@/tools/ide/store/terminal-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+
+/** What an agent is asked before leaving with edits the autosave has not written yet. */
+const LEAVE_WARNING = {
+  title: "Leave the IDE?",
+  message: "The last edits to the program are not saved yet and will be lost.",
+  confirmLabel: "Leave",
+};
+
+/** Browser key names for the characters a typed text carries that are not keys themselves. */
+const KEY_NAMES: Record<string, string> = { "\n": "Enter", "\r": "Enter", "\b": "Backspace", "\t": "Tab", "\x1b": "Escape" };
+
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new AgentToolError("aborted", "Typing was cancelled."));
+    });
+  });
+}
+
+const cassetteNow = () => {
+  const c = useCassetteStore.getState();
+  return { mode: c.mode, position: c.position, length: c.length, tape: c.fileName, hasRecording: c.recordedData !== null };
+};
+
+const drivesNow = () => useDiskStore.getState().drives.map((d) => ({ drive: d.drive, disk: d.fileName, loaded: d.loaded, track: d.track }));
+
+export function useIdeDeviceAgentTools(state: IdeAgentState): void {
+  const hydrated = useEditorStore((s) => s.hydrated);
+  const unsaved = useEditorStore((s) => s.dirty || s.basicDirty);
+  const loadedId = useEmulatorStore((s) => s.loadedMachineId);
+  const latest = useRef(state);
+  useLayoutEffect(() => {
+    latest.current = state;
+  });
+
+  // Navigating away unmounts the page inside the autosave's debounce.
+  useAgentLeaveGuard(unsaved, LEAVE_WARNING);
+
+  /** The loaded machine's state slots, so saving over one asks first; null until the worker says. */
+  const slots = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    slots.current = null;
+    if (!loadedId) return;
+    let live = true;
+    latest.current.worker
+      .request({ type: "listStates" })
+      .then((answer) => {
+        if (live && answer.type === "stateList") slots.current = new Set(answer.slots);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [loadedId]);
+
+  useAgentTools(
+    IDE_DEVICE_SPECS,
+    {
+      ide_read_output: ({ device, offset, limit }) => {
+        const s = latest.current;
+        switch (device) {
+          case "screen": {
+            const config = loadedMachine(s);
+            const shown = screenText({ display: config.display, buffer: s.worker.screen(), cpuState: useEmulatorStore.getState().cpuState, lowercaseMod: s.lowercaseMod });
+            if (shown.kind !== "text") return shown;
+            return { kind: "text", cols: shown.cols, rows: shown.rows, cursor: shown.cursor ?? null, ...pageText(shown.lines.join("\n"), { offset, limit }) };
+          }
+          case "terminal": {
+            if (!useEmulatorStore.getState().hasSerial) throw new AgentToolError("conflict", "This machine has no serial terminal.");
+            const terminal = useTerminalStore.getState().terminal;
+            return { cursor: { x: terminal.cursorX, y: terminal.cursorY }, ...pageText(terminal.getScreen().join("\n"), { offset, limit }) };
+          }
+          case "printer":
+            return pageText(usePrinterStore.getState().text, { offset, limit });
+          case "basic_output":
+            return pageText(useEditorStore.getState().basicLog.join("\n"), { offset, limit });
+        }
+      },
+
+      ide_clear_output: {
+        run: ({ device }) => {
+          if (device === "printer") usePrinterStore.getState().clear();
+          else useEditorStore.getState().clearBasicLog();
+          return { cleared: device };
+        },
+        needsConfirm: ({ device }) => (device === "printer" ? usePrinterStore.getState().text.length > 0 : useEditorStore.getState().basicLog.length > 0),
+      },
+
+      ide_type_keys: async ({ text, holdMs }, ctx) => {
+        const s = latest.current;
+        const config = loadedMachine(s);
+        if (config.keyboard?.type === "front-panel") throw new AgentToolError("conflict", "This machine is driven from its front panel, which takes no typed keys.");
+        if (!s.keyboardHandler) throw new AgentToolError("conflict", "This machine has no keyboard.");
+        if (useEmulatorStore.getState().runState !== "running") throw new AgentToolError("conflict", "The machine reads keys only while it runs; start it with ide_control run.");
+        const hold = holdMs ?? 60;
+        const skipped: string[] = [];
+        let typed = 0;
+        for (const char of text) {
+          const handler = latest.current.keyboardHandler;
+          if (!handler) break;
+          // As the page forwards a key the user presses, held long enough for the machine to scan it.
+          const event = { key: KEY_NAMES[char] ?? char, preventDefault() {} } as KeyboardEvent;
+          if (handler.handleKeyDown(event, latest.current.worker)) typed++;
+          else skipped.push(char);
+          await sleep(hold, ctx.signal);
+          handler.handleKeyUp(event, latest.current.worker);
+          await sleep(hold, ctx.signal);
+        }
+        return { typed, skipped: [...new Set(skipped)] };
+      },
+
+      ide_use_cassette: async ({ op, file }) => {
+        loadedMachine(latest.current);
+        const actions = useActionsStore.getState();
+        const cassette = useCassetteStore.getState();
+        if (op === "load") {
+          if (!file) throw new AgentToolError("invalid-input", "load needs file.");
+          const { name, bytes } = await readFileArgument(file);
+          cassette.setFileName(name);
+          actions.onCassetteLoad?.(bytes, name);
+        } else if (op === "record") actions.onCassetteRecord?.();
+        else if (op === "stop") actions.onCassetteStop?.();
+        else {
+          actions.onCassetteEject?.();
+          cassette.setFileName(null);
+        }
+        return cassetteNow();
+      },
+
+      ide_use_disk: async ({ op, drive, file, format, tracks }) => {
+        loadedMachine(latest.current);
+        const actions = useActionsStore.getState();
+        const disks = useDiskStore.getState();
+        if (op === "new") {
+          const blank = blankDisk(format ?? "jv1", Number(tracks ?? "35"));
+          const target = firstEmptyDrive(disks.drives);
+          disks.setFileName(target, blank.name);
+          actions.onDiskLoad?.(target, blank.data, format ?? "jv1");
+          return { drive: target, disk: blank.name, drives: drivesNow() };
+        }
+        if (drive === undefined) throw new AgentToolError("invalid-input", `${op} needs drive.`);
+        if (op === "load") {
+          if (!file) throw new AgentToolError("invalid-input", "load needs file.");
+          const { name, bytes } = await readFileArgument(file);
+          disks.setFileName(drive, name);
+          actions.onDiskLoad?.(drive, bytes, diskFormatFromName(name));
+        } else {
+          actions.onDiskEject?.(drive);
+          disks.setFileName(drive, null);
+        }
+        return { drives: drivesNow() };
+      },
+
+      ide_save_state: {
+        run: async ({ slot }) => {
+          loadedMachine(latest.current);
+          // As Save State does, so the BASIC output logs it.
+          expectAnswer(await latest.current.worker.request({ type: "saveState", slotName: slot }, { apply: true }), "stateSaved");
+          slots.current?.add(slot);
+          return { saved: slot };
+        },
+        // Until the worker has listed the slots, any slot may hold a state.
+        needsConfirm: ({ slot }) => slots.current === null || slots.current.has(slot),
+      },
+
+      ide_load_state: async ({ slot }) => {
+        loadedMachine(latest.current);
+        expectAnswer(await latest.current.worker.request({ type: "loadState", slotName: slot }, { apply: true }), "stateLoaded");
+        const emulator = useEmulatorStore.getState();
+        return { loaded: slot, pc: emulator.pc === null ? null : hex(emulator.pc) };
+      },
+
+      ide_configure_machine: ({ peripherals, charRom, rom, lowercaseMod }) => {
+        const s = latest.current;
+        const config = loadedMachine(s);
+        const options = useMachineOptionsStore.getState();
+        for (const { id } of peripherals ?? []) {
+          if (!peripheralRegistry.getForMachine(config.id).some((p) => p.id === id)) {
+            throw new AgentToolError("not-found", `${config.name} has no peripheral ${id}; ide_get_reference with kind configuration lists them.`);
+          }
+        }
+        const bank = config.display?.characterRomBank;
+        if (charRom) {
+          if (!bank) throw new AgentToolError("invalid-input", `${config.name} has no other character sets.`);
+          const toggleMask = (bank.toggles ?? []).reduce((mask, t) => mask | (1 << t.bit), 0);
+          const bits = charRom.bits ?? 0;
+          if (charRom.mode === "combinations" && (!toggleMask || (bits & ~toggleMask) !== 0)) {
+            throw new AgentToolError("invalid-input", "bits must be made of the toggles' bits; ide_get_reference with kind configuration lists them.");
+          }
+          if (charRom.mode === "named" && !(bank.named ?? []).some((n) => n.slot === charRom.named)) {
+            throw new AgentToolError("invalid-input", "named must be one of the named sets' slots.");
+          }
+        }
+        const romSource = rom ? config.roms.find((r) => r.componentId === rom.component) : undefined;
+        if (rom && (!romSource || rom.alternative >= (romSource.alternatives?.length ?? 0))) {
+          throw new AgentToolError("invalid-input", `${rom.component} has no alternative ${rom.alternative}.`);
+        }
+        if (lowercaseMod !== undefined && config.display?.type !== "video-ram") throw new AgentToolError("invalid-input", "Only a video-RAM machine has a lowercase mod.");
+
+        for (const { id, enabled } of peripherals ?? []) options.setPeripheral(config.id, id, enabled);
+        if (charRom) {
+          // As the panel does: Default is the named mode's machine set.
+          const current = options.charRom;
+          options.setCharRom(
+            charRom.mode === "default"
+              ? { mode: "named", bits: current?.bits ?? 0, named: -1 }
+              : { mode: charRom.mode, bits: charRom.bits ?? current?.bits ?? 0, named: charRom.mode === "named" ? (charRom.named ?? -1) : -1 },
+          );
+        }
+        if (rom && romSource) {
+          options.setRomChoice(rom.component, rom.alternative);
+          const chosen = romForChoice(romSource, rom.component, rom.alternative);
+          if (chosen) s.romChosen(chosen.componentId, chosen.data);
+        }
+        if (lowercaseMod !== undefined) s.setLowercaseMod(lowercaseMod);
+        return { configured: true };
+      },
+
+      ide_load_rom: {
+        run: async ({ component, file, restoreDefault }) => {
+          const s = latest.current;
+          const config = loadedMachine(s);
+          if (!config.roms.some((r) => r.componentId === component)) throw new AgentToolError("not-found", `${config.name} has no ROM ${component}.`);
+          if (restoreDefault) {
+            const restored = await clearUserRom(config, component);
+            if (restored) latest.current.romUploaded(component, restored);
+            return { component, restored: restored !== null };
+          }
+          if (!file) throw new AgentToolError("invalid-input", "Give file, or restoreDefault: true.");
+          const { bytes } = await readFileArgument(file);
+          // As the ROM dialog does: kept for next time where it can be, loaded either way.
+          try {
+            await saveUserRom(config.id, component, bytes);
+          } catch (e) {
+            useToastStore.getState().addToast(`${component} loaded, but could not be saved for next time: ${e instanceof Error ? e.message : String(e)}`, "error");
+          }
+          latest.current.romUploaded(component, bytes);
+          return { component, size: bytes.length };
+        },
+        // A ROM the machine is still asking for replaces nothing.
+        needsConfirm: ({ component, restoreDefault }) => restoreDefault === true || !latest.current.romsAsked.includes(component),
+      },
+
+      ide_set_settings: ({ fontSize, screenScale, phosphor, crtEffects, preset, turbo, trackPC, executionLog }) => {
+        const display = useDisplayStore.getState();
+        if (preset !== undefined) display.applyPreset(BUILT_IN_PRESETS.find((p) => p.name === preset)!);
+        if (fontSize !== undefined) display.setFontSize(fontSize);
+        if (screenScale !== undefined) display.setScreenScale(screenScale);
+        if (phosphor !== undefined) display.setPhosphorType(phosphor);
+        if (crtEffects !== undefined) display.setCrtEffects(crtEffects);
+        if (turbo !== undefined) display.setFullSpeed(turbo);
+        const debug = useDebuggerStore.getState();
+        if (trackPC !== undefined) debug.setTrackPC(trackPC);
+        if (executionLog !== undefined) debug.setExecutionLogEnabled(executionLog);
+        const now = useDisplayStore.getState();
+        const debugNow = useDebuggerStore.getState();
+        return {
+          fontSize: now.fontSize,
+          screenScale: now.screenScale,
+          phosphor: now.phosphorType,
+          crtEffects: now.crtEffects,
+          turbo: now.fullSpeed,
+          trackPC: debugNow.trackPC,
+          executionLog: debugNow.executionLogEnabled,
+        };
+      },
+
+      ide_set_view: ({ open, toggle, layout, reset, memoryAddress, memorySpace, disassemblyAddress }) => {
+        const layoutStore = useLayoutStore.getState();
+        if (layout !== undefined && layout !== "Default" && !layoutStore.configs.some((c) => c.name === layout)) {
+          throw new AgentToolError("not-found", `There is no layout ${JSON.stringify(layout)}.`);
+        }
+        const debug = useDebuggerStore.getState();
+        if (memorySpace !== undefined && !debug.addressSpaces.some((space) => space.id === memorySpace)) {
+          throw new AgentToolError("invalid-input", `This machine has no address space ${memorySpace}.`);
+        }
+        if (reset) layoutStore.resetLayout();
+        if (layout !== undefined) useLayoutStore.getState().loadConfig(layout);
+        if (toggle === "debug") useLayoutStore.getState().toggleDebugPanels();
+        if (toggle === "emulator") useLayoutStore.getState().toggleEmulatorPanels();
+        for (const id of open ?? []) {
+          // As the View menu does: add it where it is missing, then bring it forward.
+          if (!useLayoutStore.getState().getVisiblePanelIds().includes(id)) useLayoutStore.getState().addPanel(id);
+          useLayoutStore.getState().selectPanel(id);
+        }
+        if (memorySpace !== undefined) {
+          debug.setActiveAddressSpace(memorySpace);
+          debug.setMemoryViewAddress(0);
+        }
+        if (memoryAddress !== undefined) debug.setMemoryViewAddress(memoryAddress);
+        if (memorySpace !== undefined || memoryAddress !== undefined) getRefreshMemory()?.();
+        if (disassemblyAddress !== undefined) latest.current.worker.send({ type: "getDisassembly", address: disassemblyAddress, count: 40 });
+        return { panels: useLayoutStore.getState().getVisiblePanelIds(), layout: useLayoutStore.getState().activeConfigName };
+      },
+
+      ide_manage_layout: {
+        run: ({ op, name }) => {
+          const layoutStore = useLayoutStore.getState();
+          if (op === "save") layoutStore.saveConfigAs(name);
+          else {
+            if (!layoutStore.configs.some((c) => c.name === name)) throw new AgentToolError("not-found", `There is no layout ${JSON.stringify(name)}.`);
+            layoutStore.deleteConfig(name);
+          }
+          return { layouts: useLayoutStore.getState().configs.map((c) => c.name) };
+        },
+        needsConfirm: ({ op, name }) => op === "delete" || useLayoutStore.getState().configs.some((c) => c.name === name),
+      },
+
+      ide_go_to: ({ page }) => navigateAfterCall(latest.current.push, `/tools/${page}/`),
+    },
+    { ready: hydrated && state.machineConfig !== null },
+  );
+}
