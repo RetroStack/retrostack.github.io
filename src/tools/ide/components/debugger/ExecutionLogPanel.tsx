@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { filterLog, logCsv } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import type { ExecutionLogEntry } from "@/tools/ide/store/debugger-store";
 import { hexWord, hexByte } from "@/tools/ide/lib/hex";
@@ -36,26 +37,10 @@ export default function ExecutionLogPanel() {
   }, []);
 
   // Filter log entries
-  const filteredLog = useMemo(() => {
-    if (!filter) return executionLog;
-    const q = filter.toLowerCase();
-    return executionLog.filter((e) =>
-      hexWord(e.address).toLowerCase().includes(q) ||
-      e.mnemonic.toLowerCase().includes(q) ||
-      e.operands.toLowerCase().includes(q) ||
-      e.changes.some((c) => c.reg.toLowerCase().includes(q))
-    );
-  }, [executionLog, filter]);
+  const filteredLog = useMemo(() => filterLog(executionLog, filter), [executionLog, filter]);
 
   const exportCSV = useCallback(() => {
-    const header = "Entry,Address,Bytes,Mnemonic,Operands,Cycle,Changes\n";
-    const rows = filteredLog.map((e, i) => {
-      const bytes = e.bytes.map((b) => hexByte(b)).join(" ");
-      const changes = e.changes.map((c) => `${c.reg}:${hexWord(c.from)}->${hexWord(c.to)}`).join("; ");
-      return `${i + 1},${hexWord(e.address)},${bytes},${e.mnemonic},"${e.operands}",${e.cycle},"${changes}"`;
-    });
-    const csv = header + rows.join("\n");
-    triggerDownload(new Blob([csv], { type: "text/csv" }), `execution-log-${Date.now()}.csv`);
+    triggerDownload(new Blob([logCsv(filteredLog)], { type: "text/csv" }), `execution-log-${Date.now()}.csv`);
   }, [filteredLog]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLog.length / visibleRows));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { interruptEvents } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 
@@ -9,18 +10,13 @@ import { hexWord } from "@/tools/ide/lib/hex";
  * Detects RST/INT/NMI instructions and shows them on a timeline.
  */
 
-const INTERRUPT_MNEMONICS = new Set(["RST", "RETI", "RETN", "RTI", "INT", "NMI", "EI", "DI", "IM", "SIM", "RIM", "CLI", "SEI", "WAI", "SWI"]);
 
 export default function InterruptTimelinePanel() {
   const executionLog = useDebuggerStore((s) => s.executionLog);
   const executionLogEnabled = useDebuggerStore((s) => s.executionLogEnabled);
   const setExecutionLogEnabled = useDebuggerStore((s) => s.setExecutionLogEnabled);
 
-  const events = useMemo(() => {
-    return executionLog
-      .filter((e) => INTERRUPT_MNEMONICS.has(e.mnemonic.toUpperCase()))
-      .slice(-100);
-  }, [executionLog]);
+  const events = useMemo(() => interruptEvents(executionLog), [executionLog]);
 
   if (!executionLogEnabled) {
     return (

@@ -3,6 +3,7 @@
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { callStackFrames } from "@/tools/ide/lib/debugger-views";
 import { hexWord } from "@/tools/ide/lib/hex";
 
 /**
@@ -17,50 +18,7 @@ export default function CallStackPanel() {
   const pc = useEmulatorStore((s) => s.pc);
   const assemblyResult = useEditorStore((s) => s.assemblyResult);
 
-  // Build reverse symbol map (address → label)
-  const addrToLabel = new Map<number, string>();
-  if (assemblyResult?.symbols) {
-    for (const [label, addr] of assemblyResult.symbols) {
-      addrToLabel.set(addr, label);
-    }
-  }
-
-  // Find nearest symbol for an address
-  function nearestSymbol(addr: number): string {
-    const exact = addrToLabel.get(addr);
-    if (exact) return exact;
-    // Find closest label below this address
-    let bestLabel = "";
-    let bestDist = Infinity;
-    for (const [labelAddr, label] of addrToLabel) {
-      const dist = addr - labelAddr;
-      if (dist >= 0 && dist < bestDist) {
-        bestDist = dist;
-        bestLabel = dist === 0 ? label : `${label}+${dist}`;
-      }
-    }
-    return bestLabel || hexWord(addr);
-  }
-
-  // Build call stack from stack data (pairs of bytes = return addresses)
-  const frames: { address: number; label: string }[] = [];
-
-  // Current frame
-  if (pc !== null) {
-    frames.push({ address: pc, label: nearestSymbol(pc) });
-  }
-
-  // Return addresses on stack
-  for (let i = 0; i + 1 < stackData.length; i += 2) {
-    const lo = stackData[i];
-    const hi = stackData[i + 1];
-    if (!lo || !hi) break;
-    const retAddr = cpuEndianness === "little"
-      ? lo.value | (hi.value << 8)
-      : (lo.value << 8) | hi.value;
-    if (retAddr === 0) continue;
-    frames.push({ address: retAddr, label: nearestSymbol(retAddr) });
-  }
+  const frames = callStackFrames(pc, stackData, cpuEndianness, assemblyResult?.symbols);
 
   if (frames.length === 0) {
     return <div className="p-2 text-xs text-text-muted italic">No call stack data</div>;

@@ -7,104 +7,9 @@ import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { InspectIcon } from "@/tools/ide/components/ui/icons/InspectIcon";
 import MemoryEditModal from "./MemoryEditModal";
+import { inspectorRows } from "@/tools/ide/lib/debugger-views";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-
-/** Read N bytes from memoryData as an unsigned integer */
-function readUint(data: Uint8Array, offset: number, byteCount: number, littleEndian: boolean): number | bigint {
-  if (offset < 0 || offset + byteCount > data.length) return 0;
-  if (byteCount <= 4) {
-    let val = 0;
-    if (littleEndian) {
-      for (let i = byteCount - 1; i >= 0; i--) val = (val << 8) | data[offset + i];
-    } else {
-      for (let i = 0; i < byteCount; i++) val = (val << 8) | data[offset + i];
-    }
-    return val >>> 0;
-  }
-  let val = BigInt(0);
-  const EIGHT = BigInt(8);
-  if (littleEndian) {
-    for (let i = byteCount - 1; i >= 0; i--) val = (val << EIGHT) | BigInt(data[offset + i]);
-  } else {
-    for (let i = 0; i < byteCount; i++) val = (val << EIGHT) | BigInt(data[offset + i]);
-  }
-  return val;
-}
-
-function toSigned(val: number | bigint, byteCount: number): number | bigint {
-  if (byteCount <= 4) {
-    const n = Number(val);
-    const bits = byteCount * 8;
-    const signBit = 1 << (bits - 1);
-    if (n >= signBit) return n - (1 << bits);
-    return n;
-  }
-  const v = BigInt(val);
-  const signBit = BigInt(1) << BigInt(byteCount * 8 - 1);
-  if (v >= signBit) return v - (BigInt(1) << BigInt(byteCount * 8));
-  return v;
-}
-
-interface InspectorRow {
-  label: string;
-  unsigned: string;
-  signed: string;
-  ascii?: string;
-}
-
-function buildInspectorRows(
-  data: Uint8Array,
-  offset: number,
-  endianness: "little" | "big"
-): InspectorRow[] {
-  const widths = [
-    { label: "8-bit", bytes: 1 },
-    { label: "16-bit", bytes: 2 },
-    { label: "32-bit", bytes: 4 },
-  ];
-  const rows: InspectorRow[] = [];
-  for (const { label, bytes } of widths) {
-    if (offset + bytes > data.length) continue;
-    if (bytes === 1) {
-      const u = readUint(data, offset, 1, true);
-      const s = toSigned(u, 1);
-      const n = Number(u);
-      const ascii = n >= 0x20 && n < 0x7f ? `'${String.fromCharCode(n)}'` : "";
-      rows.push({
-        label,
-        unsigned: `${u} (0x${hexByte(n)})`,
-        signed: String(s),
-        ascii,
-      });
-    } else {
-      const le = readUint(data, offset, bytes, true);
-      const be = readUint(data, offset, bytes, false);
-      const primary = endianness === "little" ? le : be;
-      const secondary = endianness === "little" ? be : le;
-      const primaryLabel = endianness === "little" ? "LE" : "BE";
-      const secondaryLabel = endianness === "little" ? "BE" : "LE";
-      // Build ASCII for the raw bytes at this offset
-      let ascii = "";
-      for (let i = 0; i < bytes && offset + i < data.length; i++) {
-        const b = data[offset + i];
-        ascii += b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : ".";
-      }
-      rows.push({
-        label: `${label} ${primaryLabel}`,
-        unsigned: String(primary),
-        signed: String(toSigned(primary, bytes)),
-        ascii,
-      });
-      rows.push({
-        label: `${label} ${secondaryLabel}`,
-        unsigned: String(secondary),
-        signed: String(toSigned(secondary, bytes)),
-      });
-    }
-  }
-  return rows;
-}
 
 interface ContextMenuState {
   x: number;
@@ -707,7 +612,7 @@ export default function MemoryPanel() {
       {showInspector && selectedAddress !== null && memoryData && (() => {
         const offset = selectedAddress - memoryViewAddress;
         if (offset < 0 || offset >= memoryData.length) return null;
-        const rows = buildInspectorRows(memoryData, offset, cpuEndianness);
+        const rows = inspectorRows(memoryData, offset, cpuEndianness);
         const b = memoryData[offset];
         const charDisplay = b >= 0x20 && b < 0x7f ? `'${String.fromCharCode(b)}'` : "n/a";
         return (

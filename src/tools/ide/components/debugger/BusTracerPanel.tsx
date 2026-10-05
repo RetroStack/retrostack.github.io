@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { busTransactions } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord, hexByte } from "@/tools/ide/lib/hex";
 
@@ -14,15 +15,7 @@ export default function BusTracerPanel() {
   const setExecutionLogEnabled = useDebuggerStore((s) => s.setExecutionLogEnabled);
 
   // Extract bus transactions from execution log
-  const transactions = useMemo(() => {
-    const txns: { cycle: number; type: "W"; address: number; from: number; value: number; pc: number }[] = [];
-    for (const entry of executionLog) {
-      for (const w of entry.memWrites ?? []) {
-        txns.push({ cycle: entry.cycle, type: "W", address: w.address, from: w.from, value: w.value, pc: entry.address });
-      }
-    }
-    return txns.slice(-200); // last 200 transactions
-  }, [executionLog]);
+  const transactions = useMemo(() => busTransactions(executionLog), [executionLog]);
 
   if (!executionLogEnabled) {
     return (

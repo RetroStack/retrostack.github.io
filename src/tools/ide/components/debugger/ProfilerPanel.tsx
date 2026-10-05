@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { profileLog } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 
@@ -23,31 +24,7 @@ export default function ProfilerPanel() {
   const [topN, setTopN] = useState(20);
 
   // Accumulate cycles per address from execution log
-  const profile = useMemo(() => {
-    const map = new Map<number, { address: number; cycles: number; count: number; mnemonic: string; operands: string }>();
-    let totalCycles = 0;
-
-    for (let i = 0; i < executionLog.length; i++) {
-      const entry = executionLog[i];
-      // Compute cycles for this instruction (delta from previous)
-      const prevCycle = i > 0 ? executionLog[i - 1].cycle : entry.cycle;
-      const delta = entry.cycle - prevCycle;
-      const cycles = delta > 0 ? delta : 4; // fallback to 4 if first entry
-
-      const existing = map.get(entry.address);
-      if (existing) {
-        existing.cycles += cycles;
-        existing.count++;
-      } else {
-        map.set(entry.address, { address: entry.address, cycles, count: 1, mnemonic: entry.mnemonic, operands: entry.operands });
-      }
-      totalCycles += cycles;
-    }
-
-    // Sort by cycles descending
-    const sorted = [...map.values()].sort((a, b) => b.cycles - a.cycles).slice(0, topN);
-    return { entries: sorted, totalCycles };
-  }, [executionLog, topN]);
+  const profile = useMemo(() => profileLog(executionLog, topN), [executionLog, topN]);
 
   if (!executionLogEnabled) {
     return (
