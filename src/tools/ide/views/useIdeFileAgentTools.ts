@@ -19,7 +19,7 @@ import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { decodeShareUrl, encodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
-import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { machineLoaded, programText, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 
@@ -30,12 +30,24 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
     latest.current = state;
   });
 
-  const disposable = () => latest.current.programs.disposable("assembly", latest.current.machineConfig);
+  const disposable = (mode: EditorMode = "assembly") => latest.current.programs.disposable(mode, latest.current.machineConfig);
+
+  /**
+   * Edits the autosave may not have written yet. Opening another program saves
+   * only the assembly one first, and carries on when even that fails, so these
+   * are what opening over them could lose.
+   */
+  const unsavedWork = () => {
+    const editor = useEditorStore.getState();
+    return (editor.dirty && !disposable("assembly")) || (editor.basicDirty && !disposable("basic"));
+  };
 
   const findProject = (name: string) => {
-    const project = useProjectStore.getState().projects.find((p) => p.name === name);
-    if (!project) throw new AgentToolError("not-found", `There is no project ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
-    return project;
+    const named = useProjectStore.getState().projects.filter((p) => p.name === name);
+    if (named.length === 0) throw new AgentToolError("not-found", `There is no project ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
+    // The Projects panel lets two projects share a name; a call naming one cannot say which.
+    if (named.length > 1) throw new AgentToolError("conflict", `${named.length} projects are called ${JSON.stringify(name)}, so the agent cannot tell which is meant.`);
+    return named[0]!;
   };
 
   useAgentTools(
@@ -107,7 +119,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           await machineLoaded(ctx, () => latest.current.machineConfig);
           return { opened: name, machine: data.machineId };
         },
-        needsConfirm: ({ op, name }) => op !== "open" && listSavedSources().includes(name),
+        needsConfirm: ({ op, name }) => (op === "open" ? unsavedWork() : listSavedSources().includes(name)),
       },
 
       ide_manage_project: {
@@ -149,7 +161,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         needsConfirm: ({ op }) => {
           if (op === "delete" || op === "delete_file") return true;
           if (op !== "open_file") return false;
-          return useEditorStore.getState().dirty && !disposable();
+          return unsavedWork();
         },
       },
 
@@ -175,7 +187,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           await machineLoaded(ctx, () => latest.current.machineConfig);
           return { machine: data.machineId, lines: data.source.split("\n").length };
         },
-        needsConfirm: () => !disposable(),
+        needsConfirm: () => !disposable() || unsavedWork(),
       },
     },
     { ready: hydrated && state.machineConfig !== null },

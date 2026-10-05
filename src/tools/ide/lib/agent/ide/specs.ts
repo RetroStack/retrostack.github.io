@@ -92,6 +92,7 @@ export const ideSetOptions = defineAgentTool({
     autoAssemble: s.boolean({ description: "Assemble a second after each edit" }),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideSwitchMachine = defineAgentTool({
@@ -186,7 +187,9 @@ export const ideManageSource = defineAgentTool({
   confirm: ({ op, name }) =>
     op === "delete"
       ? { title: `Delete ${quoteName(name)}?`, message: "The saved program is deleted for good.", confirmLabel: "Delete" }
-      : { title: `Replace ${quoteName(name)}?`, message: "A program saved under this name is written over.", confirmLabel: "Replace" },
+      : op === "open"
+        ? { title: `Open ${quoteName(name)}?`, message: "The editor has edits that are not saved yet, and opening another program may lose them.", confirmLabel: "Open" }
+        : { title: `Replace ${quoteName(name)}?`, message: "A program saved under this name is written over.", confirmLabel: "Replace" },
 });
 
 export const ideManageProject = defineAgentTool({
@@ -203,6 +206,7 @@ export const ideManageProject = defineAgentTool({
     { required: ["op", "project"] },
   ),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ op, project, file }) =>
     op === "delete"
       ? { title: `Delete ${quoteName(project)}?`, message: "The project and all its files are deleted for good.", confirmLabel: "Delete" }
@@ -217,6 +221,7 @@ export const ideImportProject = defineAgentTool({
   description: "Import a project from a ZIP. It is added beside the others.",
   inputSchema: s.object({ file: fileArgument("The project ZIP, as Export Project writes it") }, { required: ["file"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideOpenShareLink = defineAgentTool({
@@ -310,6 +315,7 @@ export const ideDisassemble = defineAgentTool({
   description: "Disassemble memory, by default at the PC.",
   inputSchema: s.object({ address: address("Where to start; defaults to the PC"), count: s.integer({ minimum: 1, maximum: 200, description: "Instructions (default 40)" }) }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const ideGetTrace = defineAgentTool({
@@ -326,6 +332,7 @@ export const ideGetTrace = defineAgentTool({
     { required: ["view"] },
   ),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const ideGetDebugger = defineAgentTool({
@@ -354,6 +361,7 @@ export const ideEditBreakpoints = defineAgentTool({
     { required: ["op", "kind"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideEditWatches = defineAgentTool({
@@ -365,6 +373,7 @@ export const ideEditWatches = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideEvaluate = defineAgentTool({

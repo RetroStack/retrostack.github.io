@@ -376,6 +376,20 @@ runAgentContracts({
         },
       },
       {
+        name: "asks before opening over edits not saved yet, and leaves them when declined",
+        input: { op: "open", name: "other" },
+        confirm: false,
+        arrange: () => {
+          saveNamedSource("other", "; on the imsai", "imsai8080");
+          editor().setBasicSource("10 PRINT 1");
+          editor().setSource("; my edits");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor()).toMatchObject({ source: "; my edits", machineId: "altair8800" });
+        },
+      },
+      {
         name: "deletes a saved program",
         input: { op: "delete", name: "gone" },
         arrange: () => {
@@ -417,6 +431,18 @@ runAgentContracts({
           expect(editor()).toMatchObject({ fileName: "main.asm" });
           expect(editor().source).toContain("; Blinker");
           expect(useProjectStore.getState().activeFileName).toBe("main.asm");
+        },
+      },
+      {
+        name: "refuses a name two projects share",
+        input: { op: "delete", project: "Twin" },
+        arrange: () => {
+          useProjectStore.getState().createProject("Twin", "altair8800");
+          useProjectStore.getState().createProject("Twin", "imsai8080");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(useProjectStore.getState().projects).toHaveLength(2);
         },
       },
       {
