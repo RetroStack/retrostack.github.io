@@ -338,8 +338,18 @@ async function main(): Promise<void> {
       for (let run = 1; run <= runs; run++) {
         for (const task of tasks) {
           results.push(
-            await runTask(page, task, model, run).catch((error: Error) => ({ model, task: task.id, run, passed: false, seconds: 0, calls: 0, error: error.message.split("\n")[0] })),
+            await runTask(page, task, model, run).catch((error: Error) => {
+              const message = error.message.split("\n")[0];
+              console.log(`  FAIL ${task.id} (run ${run}): ${message}`);
+              return { model, task: task.id, run, passed: false, seconds: 0, calls: 0, error: message };
+            }),
           );
+          // A turn that loses the model costs that turn, not every turn after it.
+          if (!(await panel(page).getByRole("textbox", { name: "Message the assistant" }).isVisible().catch(() => false))) {
+            const shown = (await panel(page).getByRole("alert").textContent().catch(() => null)) ?? "no message";
+            console.log(`  ${model}: the panel lost the model (${shown}); loading it again`);
+            await loadModel(page, model);
+          }
         }
       }
       console.log(summarise(results).find((summary) => summary.model === model));
