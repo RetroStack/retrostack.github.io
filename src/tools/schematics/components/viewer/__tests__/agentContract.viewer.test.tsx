@@ -1,22 +1,26 @@
 /**
- * The KiCad Viewer's agent tools, run against the viewer's route for a
- * hosted project. The project is the mini fixture with a board that differs
- * from its schematic, and it keeps notes and a capture. Only the canvases'
- * controllers are stood in for, as jsdom cannot draw; each records the zooms
- * asked of it.
+ * The KiCad Viewer's agent tools, run against both viewer routes: a hosted
+ * project at its own address, and an imported one opened by its file over a
+ * real in-memory file system. The project is the mini fixture with a board
+ * that differs from its schematic; the hosted one also keeps notes and a
+ * capture. Only the canvases' controllers are stood in for, as jsdom cannot
+ * draw; each records the zooms asked of it.
  */
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
 import { VIEWER_SPECS } from "@/tools/schematics/lib/agent/specs";
 import type { Annotation } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { buildBundle, type ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { captureJson, type CaptureFile } from "@/tools/schematics/lib/scope/captureTypes";
+import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { Page as HostedPage } from "@/tools/schematics/views/project/Page";
+import { Page as FilePage } from "@/tools/schematics/views/view/Page";
 import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
@@ -24,7 +28,7 @@ jest.setTimeout(30_000);
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 const push = jest.fn();
-const mockSearch = new URLSearchParams();
+let mockSearch = new URLSearchParams();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => mockSearch }));
 
 /** Each canvas's controller by its view, with the zooms asked of it. */
@@ -99,6 +103,8 @@ beforeEach(() => {
   push.mockReset();
   mockViews.clear();
 });
+
+afterEach(() => setFileSystem(null));
 
 const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const inspector = () => screen.queryByRole("region", { name: "Net inspector" });
@@ -369,6 +375,19 @@ const HOSTED_NOTES: NoteCases = [
   },
 ];
 
+const FILE_NOTES: NoteCases = [
+  {
+    name: "lists no notes for an imported project, which keeps none",
+    input: {},
+    assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { notes: [] } }),
+  },
+  {
+    name: "says so for a note it does not have",
+    input: { id: "clock" },
+    assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
+  },
+];
+
 describe("a hosted project", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/tools/schematics/mini/");
@@ -381,6 +400,25 @@ describe("a hosted project", () => {
     snapshot: () => window.location.search,
     callTimeoutMs: 20_000,
     cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/mini\/$/), kicad_get_notes: HOSTED_NOTES },
+  });
+});
+
+describe("an imported project opened by its file", () => {
+  beforeEach(async () => {
+    const fs = await createMemoryFileSystem();
+    setFileSystem(fs);
+    const node = await saveImportedProject(fs, bundle);
+    mockSearch = new URLSearchParams(`file=${node.id}`);
+    window.history.replaceState(null, "", `/tools/schematics/view/?file=${node.id}`);
+  });
+
+  runAgentContracts({
+    surface: "/tools/schematics/view",
+    specs: VIEWER_SPECS,
+    render: () => <FilePage />,
+    snapshot: () => window.location.search,
+    callTimeoutMs: 20_000,
+    cases: { ...sharedCases(/^http:\/\/localhost\/tools\/schematics\/view\/\?file=[^&]+$/), kicad_get_notes: FILE_NOTES },
   });
 });
 
@@ -416,5 +454,14 @@ describe("the viewer's agent tools before and without a project", () => {
     const { call } = mount(<ProjectViewer reader={{ bundle: async () => ({ formatVersion: 0, kind: "project" }) }} name="Old board" />);
     expect(await call("kicad_get_project")).toMatchObject({ ok: false, error: { code: "unavailable", message: expect.stringContaining("Unsupported bundle format 0") } });
     expect(await call("kicad_go_to", { page: "library" })).toMatchObject({ ok: true });
+  });
+
+  it("says why a project file cannot be opened", async () => {
+    setFileSystem(await createMemoryFileSystem());
+    mockSearch = new URLSearchParams("file=gone");
+    window.history.replaceState(null, "", "/tools/schematics/view/?file=gone");
+    const { call } = mount(<FilePage />);
+    expect(await call("kicad_find_items", { query: "CLK" })).toMatchObject({ ok: false, error: { code: "unavailable", message: expect.stringContaining("not in this browser's files") } });
+    expect(screen.getByRole("link", { name: "Back to the projects" })).toHaveAttribute("href", "/tools/schematics");
   });
 });

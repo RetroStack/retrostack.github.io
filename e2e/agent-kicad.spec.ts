@@ -114,3 +114,19 @@ test("finds and selects a pin's net on a hosted board, reads its pins, and turns
   await expect(page.getByRole("region", { name: "PCB" })).toContainText("PCB · Back");
   await expect.poll(() => param(page, "side")).toBe("back");
 });
+
+test("opens an imported project by its file, where the viewer's tools read it", async ({ page }) => {
+  await gotoSettled(page, "/tools/schematics/import/");
+  await waitForAgentTools(page, IMPORT_TOOLS);
+  await callAgentTool(page, "kicad_import_project", { file: { name: "mini-main.zip", base64: miniZip() } });
+  await callAgentTool(page, "kicad_go_to", { page: "library" });
+  await waitForAgentTools(page, LIBRARY_TOOLS, 60_000);
+
+  const opening = await callAgentTool(page, "kicad_open_project", { id: "Mini fixture" });
+  expect((opening.result as { navigatingTo: string }).navigatingTo).toMatch(/^\/tools\/schematics\/view\/\?file=/);
+  await expect(page).toHaveURL(/\/tools\/schematics\/view\/\?file=/);
+  await waitForAgentTools(page, VIEWER_TOOLS, 60_000);
+  const project = await callAgentTool(page, "kicad_get_project");
+  expect(project).toMatchObject({ ok: true, result: { title: "Mini fixture", board: null, view: { link: expect.stringMatching(/\/tools\/schematics\/view\/\?file=/) } } });
+  expect(await callAgentTool(page, "kicad_get_sheet", { sheet: "ChanA" })).toMatchObject({ ok: true, result: { sheet: "/ChanA/", parent: "Root" } });
+});

@@ -63,6 +63,7 @@ export const kicadSetLibraryView = defineAgentTool({
     view: s.enumOf(["grid", "list"]),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 /** A project, by the id kicad_list_projects gives, or by its exact name. */
@@ -125,6 +126,7 @@ export const kicadImportProject = defineAgentTool({
     project: s.string({ minLength: 1, description: "Which project to import, by name or .kicad_pro path, when the files hold several" }),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 const SHEET = s.string({ minLength: 1, maxLength: 300, description: 'A sheet\'s path ("/ChanA/") or name, or "root"' });
@@ -205,6 +207,7 @@ export const kicadSetView = defineAgentTool({
     zoom: s.object({ schematic: s.enumOf(["in", "out", "fit"]), board: s.enumOf(["in", "out", "fit"]) }, { description: "Zoom a view in or out a step, or fit it, as its buttons do" }),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const kicadGetSheet = defineAgentTool({
@@ -249,4 +252,5 @@ export const AGENT_SURFACES = {
   "/tools/schematics": LIBRARY_SPECS,
   "/tools/schematics/import": IMPORT_SPECS,
   "/tools/schematics/[projectId]": VIEWER_SPECS,
+  "/tools/schematics/view": VIEWER_SPECS,
 } satisfies AgentSurfaces;
