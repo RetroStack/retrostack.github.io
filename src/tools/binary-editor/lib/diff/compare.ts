@@ -227,6 +227,21 @@ function findLastRegionStartingAtOrBefore(regions: DiffRegion[], offset: number)
   return found;
 }
 
+export type RegionStep = "first" | "previous" | "next" | "last";
+
+/**
+ * The region the compare view's navigation lands on from the current one:
+ * previous and next wrap around, and from no current region (-1) previous
+ * goes to the last and next to the first. -1 when there are no regions.
+ */
+export function steppedRegionIndex(count: number, current: number, step: RegionStep): number {
+  if (count === 0) return -1;
+  if (step === "first") return 0;
+  if (step === "last") return count - 1;
+  if (step === "previous") return current <= 0 ? count - 1 : current - 1;
+  return current >= count - 1 ? 0 : current + 1;
+}
+
 /**
  * Find the next difference region from a given offset
  */

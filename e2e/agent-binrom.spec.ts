@@ -69,3 +69,18 @@ test("creates a document on the New page and imports an Intel HEX file on the Im
   expect(imported).toMatchObject({ ok: true, result: { name: "agent", format: "intel-hex", size: 4, startAddress: 256 } });
   await expect(page.getByText("Import Successful!")).toBeVisible();
 });
+
+test("compares two files on the Compare page and steps through the differences", async ({ page }) => {
+  await gotoSettled(page, "/tools/binary-rom-editor/compare/");
+  await waitForAgentTools(page, ["binrom_compare_files", "binrom_get_differences", "binrom_go_to", "binrom_set_compare_view"]);
+  const bytes = (values: number[]) => Buffer.from(values).toString("base64");
+  const compared = await callAgentTool(page, "binrom_compare_files", {
+    original: { name: "old.bin", base64: bytes([0, 1, 2, 3, 4, 5, 6, 7]) },
+    modified: { name: "new.bin", base64: bytes([0, 9, 9, 3, 4, 5, 8, 7]) },
+  });
+  expect(compared).toMatchObject({ ok: true, result: { summary: "3 modified (2 regions)", region: 0 } });
+  await expect(page.getByText("3 modified (2 regions)")).toBeVisible();
+
+  expect(await callAgentTool(page, "binrom_get_differences", {})).toMatchObject({ ok: true, result: { total: 2, regions: [{ start: 1, original: "01 02", modified: "09 09" }, { start: 6 }] } });
+  expect(await callAgentTool(page, "binrom_set_compare_view", { step: "next" })).toMatchObject({ ok: true, result: { offset: 6, region: 1 } });
+});

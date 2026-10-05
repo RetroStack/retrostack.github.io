@@ -249,13 +249,52 @@ export const binromExportShared = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const binromCompareFiles = defineAgentTool({
+  name: "binrom_compare_files",
+  title: "Compare two files",
+  description: "Load, swap or clear the two files the Compare page compares, as its drop zones and buttons do. Returns the summary.",
+  inputSchema: s.object({
+    original: fileArgument("The original file, up to 16 MB"),
+    modified: fileArgument("The modified file, up to 16 MB"),
+    swap: s.boolean({ description: "Swap the two files, after loading any given" }),
+    clear: s.boolean({ description: "Remove both files; nothing else may be given" }),
+  }),
+  effect: "view",
+  untrustedOutput: true,
+});
+
+export const binromGetDifferences = defineAgentTool({
+  name: "binrom_get_differences",
+  title: "List the differences",
+  description: "List the regions where the two compared files differ, with each side's bytes.",
+  inputSchema: s.object({
+    offset: s.integer({ minimum: 0, description: "Regions to skip" }),
+    limit: s.integer({ minimum: 1, maximum: 200, description: "Regions to return (default 50)" }),
+  }),
+  effect: "read",
+});
+
+export const binromSetCompareView = defineAgentTool({
+  name: "binrom_set_compare_view",
+  title: "Move through the differences",
+  description: "Show a difference or a byte in the Compare page's panes, as its navigation, F7 and a click do.",
+  inputSchema: s.object({
+    step: s.enumOf(["first", "previous", "next", "last"]),
+    region: s.integer({ minimum: 0, description: "A region's index, from binrom_get_differences" }),
+    offset: s.integer({ minimum: 0, description: "A byte's offset" }),
+  }),
+  effect: "view",
+});
+
 export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;
 export const IMPORT_SPECS = [binromImportFile, binromGoTo] as const;
 export const SHARED_SPECS = [binromGetShared, binromSaveShared, binromExportShared, binromGoTo] as const;
+export const COMPARE_SPECS = [binromCompareFiles, binromGetDifferences, binromSetCompareView, binromGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/binary-rom-editor": LIBRARY_SPECS,
   "/tools/binary-rom-editor/add": ADD_SPECS,
   "/tools/binary-rom-editor/import": IMPORT_SPECS,
   "/tools/binary-rom-editor/shared": SHARED_SPECS,
+  "/tools/binary-rom-editor/compare": COMPARE_SPECS,
 } satisfies AgentSurfaces;

@@ -15,6 +15,7 @@ import {
   findPreviousDiffRegion,
   getRegionAtOffset,
   getRegionIndexAtOffset,
+  steppedRegionIndex,
   areIdentical,
   getDiffSummary,
   getDiffTypeClass,
@@ -409,6 +410,30 @@ describe("getRegionIndexAtOffset", () => {
   it("should return -1 when there are no regions", () => {
     const same = new Uint8Array([0x01]);
     expect(getRegionIndexAtOffset(compareBinary(same, same), 0)).toBe(-1);
+  });
+});
+
+describe("steppedRegionIndex", () => {
+  it("goes to the first and last region", () => {
+    expect(steppedRegionIndex(3, 1, "first")).toBe(0);
+    expect(steppedRegionIndex(3, 1, "last")).toBe(2);
+  });
+
+  it("steps forward and back, wrapping at either end", () => {
+    expect(steppedRegionIndex(3, 1, "next")).toBe(2);
+    expect(steppedRegionIndex(3, 2, "next")).toBe(0);
+    expect(steppedRegionIndex(3, 1, "previous")).toBe(0);
+    expect(steppedRegionIndex(3, 0, "previous")).toBe(2);
+  });
+
+  it("starts at the first going forward, or the last going back, from no region", () => {
+    expect(steppedRegionIndex(3, -1, "next")).toBe(0);
+    expect(steppedRegionIndex(3, -1, "previous")).toBe(2);
+  });
+
+  it("has nowhere to go without regions", () => {
+    expect(steppedRegionIndex(0, -1, "next")).toBe(-1);
+    expect(steppedRegionIndex(0, -1, "first")).toBe(-1);
   });
 });
 

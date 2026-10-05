@@ -9,6 +9,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { DiffView } from "@/tools/binary-editor/views/compare/components/DiffView";
 import { DiffNavigator, DiffStats } from "@/tools/binary-editor/views/compare/components/DiffNavigator";
@@ -17,6 +18,7 @@ import {
   compareBinary,
   getDiffSummary,
   getRegionIndexAtOffset,
+  steppedRegionIndex,
   type DiffResult,
   type DiffRegion,
 } from "@/tools/binary-editor/lib/diff/compare";
@@ -26,6 +28,7 @@ import { useToast } from "@/core/components/toast/useToast";
 import { CloseIcon } from "@/core/components/icons/UIIcons";
 import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
+import { useCompareAgentTools } from "@/tools/binary-editor/views/compare/useCompareAgentTools";
 
 /**
  * File info for display
@@ -78,6 +81,7 @@ function CompareDropZone({ onDrop, label = "Drop file here", className = "" }: C
  * CompareView Component
  */
 export function Page() {
+  const router = useRouter();
   const toast = useToast();
 
   // File state
@@ -86,6 +90,8 @@ export function Page() {
 
   // Diff state
   const [diffResult, setDiffResult] = useState<DiffResult | null>(null);
+  // The files the result was made from: until a new comparison lands, the result is the last pair's.
+  const [diffFiles, setDiffFiles] = useState<readonly [FileInfo, FileInfo] | null>(null);
   const [isComparing, setIsComparing] = useState(false);
 
   // Navigation state
@@ -143,6 +149,7 @@ export function Page() {
       const timer = setTimeout(() => {
         const result = compareBinary(leftFile.data, rightFile.data);
         setDiffResult(result);
+        setDiffFiles([leftFile, rightFile]);
         setIsComparing(false);
 
         // Jump to first difference if any
@@ -203,23 +210,29 @@ export function Page() {
       // F7 = next, Shift+F7 = previous
       if (e.key === "F7") {
         e.preventDefault();
-        const regions = diffResult.regions;
-
-        if (e.shiftKey) {
-          // Previous
-          const prevIndex = currentRegionIndex <= 0 ? regions.length - 1 : currentRegionIndex - 1;
-          handleNavigate(regions[prevIndex], prevIndex);
-        } else {
-          // Next
-          const nextIndex = currentRegionIndex >= regions.length - 1 ? 0 : currentRegionIndex + 1;
-          handleNavigate(regions[nextIndex], nextIndex);
-        }
+        const index = steppedRegionIndex(diffResult.regions.length, currentRegionIndex, e.shiftKey ? "previous" : "next");
+        handleNavigate(diffResult.regions[index], index);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [diffResult, currentRegionIndex, handleNavigate]);
+
+  useCompareAgentTools({
+    leftFile,
+    rightFile,
+    diffResult: diffResult && !isComparing && diffFiles?.[0] === leftFile && diffFiles?.[1] === rightFile ? diffResult : null,
+    focusOffset,
+    currentRegionIndex,
+    setLeftFile,
+    setRightFile,
+    swap: handleSwap,
+    clear: handleClear,
+    navigate: handleNavigate,
+    focus: handleFocusChange,
+    push: router.push,
+  });
 
   // Summary for display
   const summary = useMemo(() => {

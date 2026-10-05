@@ -1,7 +1,7 @@
 /**
  * Every Binary ROM Editor feature, and the agent tool that serves it.
  *
- * The library hook's actions, the import formats and the fill patterns are
+ * The library hook's actions, the import formats, the fill patterns and the region steps are
  * catalogues the compiler sees: one added fails typecheck here until it is
  * mapped. The pages' buttons and fields are listed by hand.
  *
@@ -11,6 +11,7 @@
 import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { AGENT_SURFACES } from "@/tools/binary-editor/lib/agent/specs";
+import type { RegionStep } from "@/tools/binary-editor/lib/diff/compare";
 import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
 
@@ -141,7 +142,43 @@ const SHARED_FEATURES: AgentCoverageMap<SharedFeature, ToolName> = {
   "back-link": { tool: "binrom_go_to", op: "library" },
 };
 
+type CompareFeature =
+  | "drop-original"
+  | "drop-modified"
+  | "remove-file"
+  | "swap"
+  | "clear"
+  | "summary"
+  | "statistics"
+  | "legend"
+  | "diff-panes"
+  | "click-byte"
+  | "keyboard-f7";
+
+const COMPARE_FEATURES: AgentCoverageMap<CompareFeature, ToolName> = {
+  "drop-original": { tool: "binrom_compare_files", op: "original" },
+  "drop-modified": { tool: "binrom_compare_files", op: "modified" },
+  "remove-file": { tool: "binrom_compare_files", op: "a new file replaces one; clear removes both" },
+  swap: { tool: "binrom_compare_files", op: "swap" },
+  clear: { tool: "binrom_compare_files", op: "clear" },
+  summary: { tool: "binrom_compare_files", op: "summary" },
+  statistics: { tool: "binrom_compare_files", op: "stats" },
+  legend: { tool: "binrom_compare_files", op: "stats: modified, added and removed bytes" },
+  "diff-panes": { tool: "binrom_get_differences" },
+  "click-byte": { tool: "binrom_set_compare_view", op: "offset" },
+  "keyboard-f7": { tool: "binrom_set_compare_view", op: "step next, previous" },
+};
+
+const REGION_STEPS: AgentCoverageMap<RegionStep, ToolName> = {
+  first: { tool: "binrom_set_compare_view", op: "step first" },
+  previous: { tool: "binrom_set_compare_view", op: "step previous" },
+  next: { tool: "binrom_set_compare_view", op: "step next" },
+  last: { tool: "binrom_set_compare_view", op: "step last" },
+};
+
 export const AGENT_COVERAGE = {
+  compareFeatures: COMPARE_FEATURES,
+  regionSteps: REGION_STEPS,
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
   addFeatures: ADD_FEATURES,

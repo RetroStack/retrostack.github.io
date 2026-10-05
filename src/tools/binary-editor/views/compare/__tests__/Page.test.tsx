@@ -2,6 +2,10 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Page } from "../Page";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+}));
+
 jest.mock("@/layout/ToolLayout", () => ({
   ToolLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   ToolContent: ({ children, rightSidebar }: { children: React.ReactNode; rightSidebar?: React.ReactNode }) => (

@@ -9,7 +9,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import type { DiffResult, DiffRegion } from "@/tools/binary-editor/lib/diff/compare";
+import { steppedRegionIndex, type DiffResult, type DiffRegion } from "@/tools/binary-editor/lib/diff/compare";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { FirstPageIcon, LastPageIcon, ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/UIIcons";
 
@@ -48,30 +48,14 @@ export function DiffNavigator({
   // Navigate to previous region
   const goToPrevious = useCallback(() => {
     if (!hasRegions) return;
-
-    let prevIndex: number;
-    if (currentRegionIndex <= 0) {
-      // Wrap to last
-      prevIndex = totalRegions - 1;
-    } else {
-      prevIndex = currentRegionIndex - 1;
-    }
-
+    const prevIndex = steppedRegionIndex(totalRegions, currentRegionIndex, "previous");
     onNavigate(regions[prevIndex], prevIndex);
   }, [hasRegions, currentRegionIndex, totalRegions, regions, onNavigate]);
 
   // Navigate to next region
   const goToNext = useCallback(() => {
     if (!hasRegions) return;
-
-    let nextIndex: number;
-    if (currentRegionIndex >= totalRegions - 1) {
-      // Wrap to first
-      nextIndex = 0;
-    } else {
-      nextIndex = currentRegionIndex + 1;
-    }
-
+    const nextIndex = steppedRegionIndex(totalRegions, currentRegionIndex, "next");
     onNavigate(regions[nextIndex], nextIndex);
   }, [hasRegions, currentRegionIndex, totalRegions, regions, onNavigate]);
 
