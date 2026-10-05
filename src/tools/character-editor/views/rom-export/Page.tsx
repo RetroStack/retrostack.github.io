@@ -14,6 +14,7 @@ import { PreviewDownloadStep } from "./steps/PreviewDownloadStep";
 import { ExportPreviewSidebar } from "./components/ExportPreviewSidebar";
 import { MobilePreviewDrawer } from "./components/MobilePreviewDrawer";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
+import { useRomExportAgentTools } from "./useRomExportAgentTools";
 
 /**
  * Export Wizard main view component
@@ -30,6 +31,8 @@ export function Page() {
       // Could navigate away or show success state
     },
   });
+
+  useRomExportAgentTools(wizard);
 
   const {
     loading,

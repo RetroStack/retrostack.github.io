@@ -1,0 +1,253 @@
+/**
+ * ROM Export's agent tools, run against the real wizard page. The library is
+ * stood in for, as in the page's own test; the files are what the wizard's
+ * Download would save.
+ */
+const downloads: { blob: Blob; filename: string }[] = [];
+jest.mock("@/core/lib/download", () => ({
+  triggerDownload: (blob: Blob, filename: string) => {
+    downloads.push({ blob, filename });
+  },
+}));
+
+const toasts: string[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({
+    success: (message: string) => toasts.push(message),
+    error: (message: string) => toasts.push(`error: ${message}`),
+    warning: (message: string) => toasts.push(`warning: ${message}`),
+    info: (message: string) => toasts.push(`info: ${message}`),
+  }),
+}));
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/tools/rom-export",
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+}));
+
+const getById = jest.fn();
+jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
+  useCharacterLibrary: () => ({
+    getById,
+    loading: false,
+    error: null,
+    characterSets: [...mockSets.values()].map((set) => jest.requireActual("@/core/lib/rom/codec").serializeCharacterSet(set)),
+  }),
+}));
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+import { screen } from "@testing-library/react";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
+import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
+import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import { Page } from "@/tools/character-editor/views/rom-export/Page";
+
+jest.setTimeout(30_000);
+
+const mockSets = new Map<string, CharacterSet>();
+for (const [id, name, count, manufacturer] of [
+  ["a", "Alpha", 4, "Acme"],
+  ["b", "Beta", 2, "Bolt"],
+  ["c", "Gamma", 3, "Acme"],
+] as const) {
+  mockSets.set(id, createMockCharacterSet({ metadata: { id, name, manufacturer }, characterCount: count }));
+}
+
+beforeEach(() => {
+  installCanvas2D();
+  downloads.length = 0;
+  toasts.length = 0;
+  window.history.replaceState(null, "", "/tools/rom-export");
+  getById.mockReset();
+  getById.mockImplementation(async (id: string) => mockSets.get(id) ?? null);
+});
+
+afterEach(uninstallCanvas2D);
+
+const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
+/** Chooses ROMs for a case's arrangement, as an agent would first. */
+const choosing =
+  (...add: string[]) =>
+  async ({ call }: AgentContractContext) => {
+    expect(await call("romexport_set_roms", { add })).toMatchObject({ ok: true });
+  };
+const chosenNames = (outcome: AgentResult) => result<{ chosen: { name: string }[] }>(outcome).chosen.map((rom) => rom.name);
+
+runAgentContracts({
+  surface: "/tools/rom-export",
+  specs: ROM_EXPORT_SPECS,
+  render: () => <Page />,
+  snapshot: () => null,
+  callTimeoutMs: 20_000,
+  cases: {
+    romexport_list_roms: [
+      {
+        name: "lists the library's sets that can be added, with their sizes, and none chosen yet",
+        input: {},
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: {
+              chosen: [],
+              matched: 3,
+              available: [
+                { id: "a", name: "Alpha", characters: 4, size: 32 },
+                { id: "b", name: "Beta", characters: 2, size: 16 },
+                { id: "c", name: "Gamma", characters: 3, size: 24 },
+              ],
+            },
+          }),
+      },
+      {
+        name: "searches as Add ROMs does, leaving out sets already chosen",
+        input: { search: "acme" },
+        arrange: choosing("a"),
+        assert: (outcome) => {
+          expect(chosenNames(outcome)).toEqual(["Alpha"]);
+          expect(result<{ available: { name: string }[] }>(outcome).available.map((set) => set.name)).toEqual(["Gamma"]);
+        },
+      },
+    ],
+    romexport_set_roms: [
+      {
+        name: "adds sets by name, as Add ROMs does, and the page lists them",
+        input: { add: ["Alpha", "b"] },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { totalSize: 48 } });
+          expect(chosenNames(outcome)).toEqual(["Alpha", "Beta"]);
+          expect(await screen.findByText("2 ROMs · 48 B")).toBeInTheDocument();
+          expect(toasts).toContain("Added 2 ROMs");
+        },
+      },
+      {
+        name: "reorders and removes, as dragging and the remove button do",
+        input: { order: ["Gamma", "Alpha"], remove: ["b"] },
+        arrange: choosing("a", "b", "c"),
+        assert: (outcome) => expect(chosenNames(outcome)).toEqual(["Gamma", "Alpha"]),
+      },
+      {
+        name: "refuses a set the library does not have, changing nothing",
+        input: { add: ["Delta"], remove: ["a"] },
+        arrange: choosing("a"),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(chosenNames(await call("romexport_list_roms"))).toEqual(["Alpha"]);
+        },
+      },
+      {
+        name: "refuses an order that leaves a chosen ROM out",
+        input: { order: ["a"] },
+        arrange: choosing("a", "b"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+    ],
+    romexport_set_options: [
+      {
+        name: "chooses a format from its defaults, with a filename to suit, then sets its options",
+        input: { format: "source-code", sourceCode: { language: "assembly", labelName: "font", bytesPerLine: 4 } },
+        arrange: choosing("a"),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { format: "source-code", filename: "alpha.h", options: { language: "assembly", assemblyOptions: { labelName: "font", bytesPerLine: 4 } } },
+          }),
+      },
+      {
+        name: "lays several ROMs out in slots, as ROM Layout does",
+        input: { layout: { mode: "slot", slotSize: 64 } },
+        arrange: choosing("a", "b"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "slot", slotSize: 64 } } } }),
+      },
+      {
+        name: "refuses a layout for one ROM, which shows none",
+        input: { layout: { mode: "pack" } },
+        arrange: choosing("a"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        name: "refuses a field another layout has",
+        input: { layout: { mode: "pack", bankSize: 1024 } },
+        arrange: choosing("a", "b"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("bankSize") } }),
+      },
+      {
+        name: "refuses one format's options while another is chosen",
+        input: { png: { scale: 2 } },
+        arrange: choosing("a"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binary") } }),
+      },
+    ],
+    romexport_get_export: [
+      {
+        name: "reads the step, the ROMs, the format with its options and the filename",
+        input: {},
+        arrange: choosing("a"),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { step: 1, stepName: "Select ROMs", roms: [{ id: "a", name: "Alpha", size: 32 }], format: "binary", options: { padding: "right" }, filename: "alpha.bin" },
+          }),
+      },
+    ],
+    romexport_export_roms: [
+      {
+        name: "returns the binary the Download would save",
+        input: {},
+        arrange: choosing("a", "b"),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "alpha-beta.bin", size: 48, downloaded: false } });
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "returns source code as the text Copy copies",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          await ctx.call("romexport_set_options", { format: "source-code" });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.h", downloaded: false } });
+          expect(result<{ text: string }>(outcome).text).toContain("#ifndef");
+        },
+      },
+      {
+        name: "saves the file when asked, with Download's toast",
+        input: { download: true },
+        arrange: choosing("a"),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.bin", downloaded: true } });
+          expect(downloads.map((download) => download.filename)).toEqual(["alpha.bin"]);
+          expect(toasts).toContain("Exported 1 ROM");
+        },
+      },
+      {
+        name: "refuses before any ROM is chosen",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+    ],
+    romexport_set_view: [
+      {
+        name: "walks forward to the export step, as Next does",
+        input: { step: 4 },
+        arrange: choosing("a"),
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { step: 4, stepName: "Export" } });
+          expect(screen.getByRole("button", { name: /Download/ })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "refuses to leave step 1 with no ROM, as Next is disabled",
+        input: { step: 2 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("romexport_set_roms") } }),
+      },
+    ],
+  },
+});

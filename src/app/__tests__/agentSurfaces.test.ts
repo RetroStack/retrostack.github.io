@@ -48,7 +48,6 @@ const PENDING_AGENT_ROUTES: readonly string[] = [
   "/tools/ide",
   "/tools/logic",
   "/tools/logic/devices",
-  "/tools/rom-export",
 ];
 
 const root = process.cwd();
