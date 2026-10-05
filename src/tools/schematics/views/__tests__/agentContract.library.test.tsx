@@ -1,0 +1,232 @@
+/**
+ * The KiCad project library's agent tools, run against the real page over a
+ * real in-memory file system, seeded from the real hosted index.
+ */
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
+import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
+import type { FileSystem } from "@/core/vfs/lib/FileSystem";
+import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
+import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
+import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
+import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
+import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { Page } from "@/tools/schematics/views/Page";
+
+jest.setTimeout(30_000);
+
+const toasts: string[] = [];
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({ success: (message: string) => toasts.push(message), error: (message: string) => toasts.push(`error: ${message}`) }),
+}));
+const push = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams() }));
+jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
+let hostedIndex: () => Promise<unknown>;
+jest.mock("@/tools/schematics/lib/storage/hostedIndex", () => ({ loadHostedIndex: () => hostedIndex() }));
+
+let fs: FileSystem;
+/** The imported mini fixture's file id. */
+let mini: string;
+
+beforeEach(async () => {
+  const { readProjectIndex } = jest.requireActual<typeof import("@/tools/schematics/lib/readProjectIndex")>("@/tools/schematics/lib/readProjectIndex");
+  hostedIndex = async () => readProjectIndex();
+  fs = await createMemoryFileSystem();
+  setFileSystem(fs);
+  toasts.length = 0;
+  push.mockReset();
+  localStorage.clear();
+  const bundle = await buildBundle({ id: "mini", name: "mini", source: { kind: "directory", name: "mini.zip" }, read: readMini, defaultDrawingSheet: DEFAULT_DRAWING_SHEET });
+  mini = (await saveImportedProject(fs, bundle)).id;
+});
+
+afterEach(() => setFileSystem(null));
+
+type Project = { id: string; name: string; origin: string; hasBoard: boolean; pinned: boolean };
+const listed = (outcome: AgentResult, field: "projects" | "onScreen" = "projects") => (outcome.ok ? (outcome.result as Record<string, Project[]>)[field] : []);
+const names = (outcome: AgentResult, field?: "projects" | "onScreen") => listed(outcome, field).map((project) => project.name);
+/** The cards' headings, in the order shown. */
+const cards = () =>
+  screen
+    .queryAllByRole("heading", { level: 3 })
+    .filter((heading) => heading.closest(".card-retro"))
+    .map((heading) => heading.textContent);
+
+runAgentContracts({
+  surface: "/tools/schematics",
+  specs: LIBRARY_SPECS,
+  render: () => <Page />,
+  snapshot: () => fs.list(PROJECTS_FOLDER).nodes.map((node) => node.name),
+  callTimeoutMs: 20_000,
+  cases: {
+    kicad_list_projects: [
+      {
+        name: "lists the hosted boards and the import, each with its origin and board",
+        input: {},
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { total: 9, matched: 9, offset: 0 } });
+          expect(listed(outcome).find((project) => project.name === "TRS-80 Model I Rev G")).toMatchObject({ origin: "built-in", hasBoard: true });
+          expect(listed(outcome).find((project) => project.id === mini)).toMatchObject({ name: "Mini fixture", origin: "imported", hasBoard: false });
+        },
+      },
+      {
+        name: "filters without changing what the page shows",
+        input: { origin: ["imported"] },
+        assert: (outcome) => {
+          expect(names(outcome)).toEqual(["Mini fixture"]);
+          expect(cards()).toHaveLength(9);
+        },
+      },
+    ],
+    kicad_set_library_view: [
+      {
+        name: "searches the page, as the search box does",
+        input: { search: "XRX-III" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 1 } });
+          expect(names(outcome, "onScreen")).toEqual(["XRX"]);
+          expect(cards()).toEqual(["XRX"]);
+        },
+      },
+      {
+        name: "shows only the projects without a board, as the board filter does",
+        input: { board: ["schematic-only"] },
+        assert: (outcome) => {
+          expect(names(outcome, "onScreen")).toContain("Mini fixture");
+          expect(names(outcome, "onScreen")).not.toContain("TRS-80 Model I Rev G");
+          expect(cards()).toEqual(names(outcome, "onScreen"));
+        },
+      },
+    ],
+    kicad_open_project: [
+      {
+        name: "opens a hosted board at its own address, after returning",
+        input: { id: "TRS-80 Model I Rev G" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/schematics/trs80-model-i-g-e1/" } });
+        },
+      },
+      {
+        name: "opens an import by its file",
+        input: { id: "mini fixture" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: `/tools/schematics/view/?file=${encodeURIComponent(mini)}` } }),
+      },
+      {
+        name: "says so for a project that is not in the library",
+        input: { id: "Model III" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+    ],
+    kicad_rename_project: [
+      {
+        name: "renames an import's file, with the page's toast",
+        input: { id: "Mini fixture", name: "Tiny" },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: mini, name: "Tiny" } });
+          expect(fs.statById(mini)?.name).toBe("Tiny.kicad.json");
+          expect(toasts).toEqual(["Project renamed"]);
+          expect(await screen.findByRole("heading", { name: "Tiny", level: 3 })).toBeInTheDocument();
+        },
+      },
+      {
+        name: "refuses a built-in board, whose card offers no Rename",
+        input: { id: "TRS-80 Model I Rev G", name: "Mine" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(toasts).toEqual([]);
+        },
+      },
+    ],
+    kicad_pin_project: [
+      {
+        name: "pins a project, and the library lists it first",
+        input: { id: "XRX", pinned: true },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { pinned: true } });
+          expect(names(await call("kicad_list_projects", {}))[0]).toBe("XRX");
+          expect(cards()[0]).toBe("XRX");
+        },
+      },
+    ],
+    kicad_delete_projects: [
+      {
+        name: "deletes an import once the user confirms, with the page's toast",
+        input: { ids: ["Mini fixture"] },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: [mini] } });
+          expect(fs.statById(mini)).toBeNull();
+          expect(toasts).toEqual(["Project deleted"]);
+        },
+      },
+      {
+        name: "refuses a built-in board without asking, and deletes nothing",
+        input: { ids: ["Mini fixture", "TRS-80 Model I Rev G"] },
+        confirm: false,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(fs.statById(mini)).not.toBeNull();
+        },
+      },
+    ],
+    kicad_go_to: [
+      {
+        name: "opens the import page, after returning",
+        input: { page: "import" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/schematics/import/" } }),
+      },
+    ],
+  },
+});
+
+/** The library page with its agent tools, as it mounts; the cases above run once it has settled. */
+async function mountLibrary() {
+  const registry = new AgentRegistry({ confirm: async () => false });
+  render(
+    <AgentContext.Provider value={{ registry, pathname: "/tools/schematics" }}>
+      <Page />
+    </AgentContext.Provider>,
+  );
+  await waitFor(() => expect(registry.isReady("/tools/schematics")).toBe(true));
+  return async (name: string, input: unknown) => {
+    let pending!: Promise<AgentResult>;
+    act(() => {
+      pending = registry.call(name, input, { caller: "assistant" });
+    });
+    return act(() => pending);
+  };
+}
+
+describe("the library's agent tools, when the page cannot read everything", () => {
+  it("lists the imports when the hosted list cannot be fetched, with the page's notice", async () => {
+    hostedIndex = () => Promise.reject(new Error("offline"));
+    const call = await mountLibrary();
+    expect(await call("kicad_list_projects", {})).toMatchObject({
+      ok: true,
+      result: { total: 1, projects: [{ name: "Mini fixture" }], hostedProblem: "The hosted projects could not be listed (offline). Projects you imported are still here." },
+    });
+  });
+
+  it("says why when this browser's files cannot be opened", async () => {
+    setFileSystem(null);
+    const indexedDb = Object.getOwnPropertyDescriptor(globalThis, "indexedDB")!;
+    // No storage at all, as in a browser that blocks site data.
+    Object.defineProperty(globalThis, "indexedDB", { value: undefined, configurable: true });
+    try {
+      const call = await mountLibrary();
+      expect(screen.getByText("This browser has no usable storage for files.")).toBeInTheDocument();
+      expect(await call("kicad_list_projects", {})).toEqual({
+        ok: false,
+        error: { code: "unavailable", message: "The library could not be read: This browser has no usable storage for files." },
+      });
+      expect(await call("kicad_pin_project", { id: "XRX", pinned: true })).toMatchObject({ ok: false, error: { code: "unavailable" } });
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", indexedDb);
+    }
+  });
+});

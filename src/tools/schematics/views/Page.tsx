@@ -17,6 +17,7 @@ import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
 import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField } from "@/tools/schematics/lib/library/filters";
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
+import { useLibraryAgentTools } from "@/tools/schematics/views/useLibraryAgentTools";
 
 const IMPORT_PATH = "/tools/schematics/import/";
 
@@ -73,6 +74,27 @@ export function Page() {
   const selectAll = useCallback(() => itemActions.handleSelectAll(page.items.filter((item) => !item.isBuiltIn).map((item) => item.id)), [page.items, itemActions]);
   const clearFilters = useCallback(() => setFilters(createEmptyProjectFilters()), []);
   const toDelete = pageState.deleteId ? items.find((item) => item.id === pageState.deleteId) : undefined;
+
+  useLibraryAgentTools({
+    items,
+    loading,
+    error,
+    hostedProblem,
+    library: { togglePinned, rename, remove },
+    filters,
+    setFilters,
+    sortField: sortPagination.sortField,
+    sortDirection: sortPagination.sortDirection,
+    setSortField: sortPagination.setSortField,
+    setSortDirection: sortPagination.setSortDirection,
+    setCurrentPage: sortPagination.setCurrentPage,
+    setPageSize: sortPagination.setPageSize,
+    setViewMode: pageState.setViewMode,
+    visible: page.items,
+    totalFiltered: filtered.length,
+    push: router.push,
+    toast,
+  });
 
   return (
     <LibraryPageLayout
