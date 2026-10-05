@@ -13,16 +13,10 @@ import Link from "next/link";
 import { Button } from "@/core/components/Button";
 import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
-import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { buildSharedSet } from "@/tools/character-editor/lib/library/newSets";
-
-interface DecodedSet {
-  name: string;
-  description: string;
-  characters: Character[];
-  config: CharacterSetConfig;
-}
+import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
+import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 
 /**
  * A character set someone shared by link: a preview, and Import to Library.
@@ -33,9 +27,11 @@ export function Page() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [decodedSet, setDecodedSet] = useState<DecodedSet | null>(null);
+  const [decodedSet, setDecodedSet] = useState<SharedSet | null>(null);
   const [importing, setImporting] = useState(false);
   const [importName, setImportName] = useState("");
+
+  useSharedAgentTools({ loading, error, shared: decodedSet, importName, save, push: router.push });
 
   // Decode the shared character set from URL hash
   useEffect(() => {
@@ -66,7 +62,7 @@ export function Page() {
     setImporting(true);
     try {
       const savedId = await save(buildSharedSet(decodedSet, importName));
-      router.push(`/tools/character-rom-editor/edit?id=${savedId}`);
+      router.push(editHref(savedId));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to import character set");
     } finally {

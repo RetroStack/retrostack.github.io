@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { LibraryFilters } from "@/tools/character-editor/components/library/LibraryFilters";
@@ -30,6 +31,7 @@ import {
 import { useToast } from "@/core/components/toast/useToast";
 import { triggerDownload } from "@/core/lib/download";
 import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
+import { useExportAllAgentTools } from "@/tools/character-editor/views/export-all/useExportAllAgentTools";
 
 /**
  * Export format for JSON file
@@ -68,6 +70,20 @@ export function Page() {
     }
     return Array.from(sizes.values());
   }, [characterSets]);
+
+  const router = useRouter();
+  useExportAllAgentTools({
+    characterSets,
+    loading,
+    error,
+    filters,
+    sortField,
+    sortDirection,
+    filteredSets,
+    sizes: availableSizes,
+    showToast,
+    push: router.push,
+  });
 
   const availableManufacturers = useMemo(() => getAvailableManufacturers(characterSets), [characterSets]);
   const availableSystems = useMemo(() => getAvailableSystems(characterSets), [characterSets]);

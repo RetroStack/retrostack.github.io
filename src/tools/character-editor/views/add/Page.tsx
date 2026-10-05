@@ -18,6 +18,7 @@ import {
   createDefaultConfig,
 } from "@/tools/character-editor/lib/types";
 import { buildNewSet, copySources } from "@/tools/character-editor/lib/library/newSets";
+import { useAddAgentTools } from "@/tools/character-editor/views/add/useAddAgentTools";
 import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-editor/lib/presets";
 
 type SourceMode = "copy" | "new";
@@ -31,8 +32,11 @@ const ANCHOR_POSITIONS = getAnchorPositions();
  */
 export function Page() {
   const router = useRouter();
-  const { characterSets, save, loading } = useCharacterLibrary();
+  const library = useCharacterLibrary();
+  const { characterSets, save, loading } = library;
   const { backUrl, backLabel } = useToolEditorReturn();
+
+  useAddAgentTools({ library, push: router.push });
 
   // Current step
   const [step, setStep] = useState<WizardStep>(1);

@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { PageLayout } from "@/layout/PageLayout";
+import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
+import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/specs";
 
 interface ImportOption {
   title: string;
@@ -134,6 +138,8 @@ const colorClasses = {
 export function Page() {
   const { backUrl, backLabel, buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
+  const router = useRouter();
+  useAgentTools(IMPORT_HUB_SPECS, { charrom_go_to: charromGoToBinding(router.push) });
 
   return (
     <PageLayout

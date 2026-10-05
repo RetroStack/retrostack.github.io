@@ -26,17 +26,13 @@ import { NAV_ITEMS } from "@/core/lib/constants";
 
 /** Tool routes whose agent tools are not written yet. Remove a route in the commit that serves it. */
 const PENDING_AGENT_ROUTES: readonly string[] = [
-  "/tools/character-rom-editor/add",
   "/tools/character-rom-editor/edit",
-  "/tools/character-rom-editor/export-all",
-  "/tools/character-rom-editor/import",
   "/tools/character-rom-editor/import/bdf",
   "/tools/character-rom-editor/import/binary",
   "/tools/character-rom-editor/import/font",
   "/tools/character-rom-editor/import/image",
   "/tools/character-rom-editor/import/psf",
   "/tools/character-rom-editor/import/text",
-  "/tools/character-rom-editor/shared",
   "/tools/ide",
   "/tools/logic",
   "/tools/logic/devices",

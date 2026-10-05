@@ -75,4 +75,62 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   tour: { excluded: "The tour describes the page's own controls; agents read the tool descriptions instead." },
 };
 
-export const AGENT_COVERAGE = { libraryActions: LIBRARY_ACTIONS, libraryFeatures: LIBRARY_FEATURES };
+type AddFeature = "details-step" | "source-mode" | "copy-search" | "copy-select" | "dimensions" | "dimension-presets" | "anchor" | "character-count" | "count-presets" | "create";
+
+const ADD_FEATURES: AgentCoverageMap<AddFeature, ToolName> = {
+  "details-step": { tool: "charrom_create_set", op: "name and details" },
+  "source-mode": { tool: "charrom_create_set", op: "copyFrom" },
+  "copy-search": { tool: "charrom_list_copy_sources", op: "search" },
+  "copy-select": { tool: "charrom_create_set", op: "copyFrom" },
+  dimensions: { tool: "charrom_create_set", op: "width, height" },
+  "dimension-presets": { tool: "charrom_create_set", op: "width, height" },
+  anchor: { tool: "charrom_create_set", op: "anchor" },
+  "character-count": { tool: "charrom_create_set", op: "characters" },
+  "count-presets": { tool: "charrom_create_set", op: "characters" },
+  create: { tool: "charrom_create_set" },
+};
+
+type ImportHubFeature = "binary" | "image" | "font" | "bdf" | "psf" | "text" | "editor-return";
+
+const IMPORT_HUB_FEATURES: AgentCoverageMap<ImportHubFeature, ToolName> = {
+  binary: { tool: "charrom_go_to", op: "import-binary" },
+  image: { tool: "charrom_go_to", op: "import-image" },
+  font: { tool: "charrom_go_to", op: "import-font" },
+  bdf: { tool: "charrom_go_to", op: "import-bdf" },
+  psf: { tool: "charrom_go_to", op: "import-psf" },
+  text: { tool: "charrom_go_to", op: "import-text" },
+  "editor-return": { excluded: "The links carry where the editor's Back button returns to; an agent opens the imported set itself from the importer's result." },
+};
+
+type SharedFeature = "preview" | "details" | "save-as-name" | "import" | "cancel";
+
+const SHARED_FEATURES: AgentCoverageMap<SharedFeature, ToolName> = {
+  preview: { tool: "charrom_get_shared", op: "glyphs" },
+  details: { tool: "charrom_get_shared" },
+  "save-as-name": { tool: "charrom_save_shared", op: "name" },
+  import: { tool: "charrom_save_shared" },
+  cancel: { tool: "charrom_go_to", op: "library" },
+};
+
+type ExportAllFeature = "filter-bar" | "sort" | "select" | "select-all" | "add-filtered" | "clear-selection" | "size-estimate" | "export" | "empty-results-clear";
+
+const EXPORT_ALL_FEATURES: AgentCoverageMap<ExportAllFeature, ToolName> = {
+  "filter-bar": { tool: "charrom_list_sets" },
+  sort: { tool: "charrom_list_sets", op: "sort, direction" },
+  select: { tool: "charrom_export_sets", op: "ids" },
+  "select-all": { tool: "charrom_export_sets", op: "all" },
+  "add-filtered": { tool: "charrom_export_sets", op: "ids from charrom_list_sets" },
+  "clear-selection": { excluded: "The selection only gathers sets for Export; the tool takes them directly." },
+  "size-estimate": { tool: "charrom_export_sets", op: "the text's total length" },
+  export: { tool: "charrom_export_sets" },
+  "empty-results-clear": { tool: "charrom_list_sets", op: "clearFilters" },
+};
+
+export const AGENT_COVERAGE = {
+  libraryActions: LIBRARY_ACTIONS,
+  libraryFeatures: LIBRARY_FEATURES,
+  addFeatures: ADD_FEATURES,
+  importHubFeatures: IMPORT_HUB_FEATURES,
+  sharedFeatures: SHARED_FEATURES,
+  exportAllFeatures: EXPORT_ALL_FEATURES,
+};
