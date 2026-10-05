@@ -139,6 +139,9 @@ export function useEditAgentTools(state: EditAgentState): void {
     throw new AgentToolError("unavailable", `Could not ${what}.`);
   };
 
+  /** Whether the open-file call in flight asked the user about unsaved changes. */
+  const askedForChanges = useRef(false);
+
   useAgentLeaveGuard(state.editor.isDirty, state.leaveWarning);
 
   useAgentTools(
@@ -471,7 +474,8 @@ export function useEditAgentTools(state: EditAgentState): void {
           await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
           return { restored: found.name, size: latest.current.editor.data.length };
         },
-        needsConfirm: ({ id }) => snapshotOrNull(id) !== null,
+        // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
+        needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
       },
       binrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loadedSnapshots(ctx);
@@ -486,7 +490,8 @@ export function useEditAgentTools(state: EditAgentState): void {
           if (!(await latest.current.actions.deleteSnapshot(found.id))) return unavailable("delete the snapshot");
           return { deleted: found.id };
         },
-        needsConfirm: ({ id }) => snapshotOrNull(id) !== null,
+        // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
+        needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
       },
       binrom_share_document: () => {
         const { document, data } = withBytes();
@@ -506,11 +511,13 @@ export function useEditAgentTools(state: EditAgentState): void {
           editor();
           const { bytes, name } = await readFileArgument(file);
           if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+          // The question was asked, or skipped, before the file was read; changes made since must not be lost unasked.
+          if (latest.current.editor.isDirty && !askedForChanges.current) throw new AgentToolError("conflict", "The document changed while the file was read; call again to be asked about the changes.");
           await ctx.commit(() => latest.current.actions.openFile(new File([new Uint8Array(bytes)], name)));
           await ctx.waitFor(() => latest.current.editor.document?.metadata.fileName === name && !latest.current.editor.isLoading, { what: "the file" });
           return { name: latest.current.editor.document!.name, size: latest.current.editor.data.length };
         },
-        needsConfirm: () => latest.current.editor.isDirty,
+        needsConfirm: () => (askedForChanges.current = latest.current.editor.isDirty),
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },
