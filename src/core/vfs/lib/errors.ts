@@ -23,6 +23,8 @@
  * - `CYCLE` - moving a folder inside itself.
  * - `QUOTA_EXCEEDED` - the browser refused the write. Nothing was stored.
  * - `UNAVAILABLE` - there is no usable IndexedDB at all.
+ * - `BLOCKED` - another tab holds the database at an older version. Nothing is
+ *   wrong with the data; closing the other tabs and reloading clears it.
  * - `IO` - anything else the database reported.
  */
 export type VfsErrorCode =
@@ -38,6 +40,7 @@ export type VfsErrorCode =
   | "CYCLE"
   | "QUOTA_EXCEEDED"
   | "UNAVAILABLE"
+  | "BLOCKED"
   | "IO";
 
 /** A refusal from the filesystem, carrying the code callers branch on. */

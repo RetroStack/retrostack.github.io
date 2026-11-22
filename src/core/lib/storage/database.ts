@@ -269,7 +269,19 @@ let dbInitPromise: Promise<DatabaseOpenResult> | null = null;
  * settles with the outcome of the original request once the other connection
  * closes (or the request fails).
  */
-let pendingBlocked: Promise<DatabaseOpenResult> | null = null;
+/**
+ * True while an open() is waiting for another connection to let go of the old
+ * version. The request stays alive and caches its connection when it lands;
+ * until then every caller is told "blocked" rather than left waiting on it.
+ */
+let openBlocked = false;
+
+const BLOCKED_RESULT: DatabaseOpenResult = {
+  db: null,
+  success: false,
+  reason: "blocked",
+  error: "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.",
+};
 
 /**
  * Open the shared database
@@ -299,10 +311,13 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
     return dbInitPromise;
   }
 
-  // A blocked open is still waiting for another tab to close; wait with it
-  // rather than queuing a second request behind it.
-  if (pendingBlocked) {
-    return pendingBlocked;
+  // A blocked open is still waiting for another tab to close. Answer now,
+  // and do not queue a second request behind it. Waiting on the first one
+  // meant waiting for as long as the other tab stayed open, with the page
+  // showing an empty library and no reason for it.
+  if (openBlocked) {
+    console.warn("[storage] the shared database is still blocked by another tab");
+    return { ...BLOCKED_RESULT };
   }
 
   // Check if IndexedDB is available
@@ -334,15 +349,12 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
 
   // Start initialization
   dbInitPromise = new Promise<DatabaseOpenResult>((resolve) => {
-    // Once onblocked has answered the first caller, every later caller waits
-    // on settleBlocked instead; both are settled together by whichever of
-    // onerror/onsuccess eventually fires on this request.
-    let settleBlocked: ((result: DatabaseOpenResult) => void) | null = null;
+    // Whichever of onerror/onsuccess eventually fires on this request ends
+    // the blocked state as well. After onblocked the promise is already
+    // settled, so resolving it again is a no-op and only the flag matters.
     const settle = (result: DatabaseOpenResult) => {
       resolve(result);
-      settleBlocked?.(result);
-      settleBlocked = null;
-      pendingBlocked = null;
+      openBlocked = false;
     };
 
     // Fired when this open() needs to upgrade the database but another
@@ -352,20 +364,14 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
     // every later caller would be handed that same permanently pending
     // promise, hanging the whole storage layer with no error and no fallback.
     request.onblocked = () => {
-      console.error(
-        "Shared database upgrade is blocked by another open connection (likely this app in another tab)."
+      // Expected whenever a second tab is open across a release, and the user
+      // is told what to do about it: a warning, not an error.
+      console.warn(
+        "[storage] the shared database upgrade is blocked by another open connection (likely this app in another tab)."
       );
       dbInitPromise = null;
-      pendingBlocked = new Promise<DatabaseOpenResult>((resolveBlocked) => {
-        settleBlocked = resolveBlocked;
-      });
-      resolve({
-        db: null,
-        success: false,
-        reason: "blocked",
-        error:
-          "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.",
-      });
+      openBlocked = true;
+      resolve({ ...BLOCKED_RESULT });
     };
 
     request.onerror = () => {
@@ -408,6 +414,9 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
       };
 
       dbInstance.onversionchange = () => {
+        // Another tab is on a newer release and needs to upgrade. Holding on
+        // would block it; the next call here reopens at whatever version exists.
+        console.warn("[storage] closing the shared database so another tab can upgrade it");
         dbInstance?.close();
         dbInstance = null;
         dbInitPromise = null;
@@ -489,7 +498,7 @@ export function closeSharedDatabase(): void {
     dbInstance = null;
   }
   dbInitPromise = null;
-  pendingBlocked = null;
+  openBlocked = false;
 }
 
 /**

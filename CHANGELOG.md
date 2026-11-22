@@ -43,3 +43,6 @@ phase adds its line here.
   the first visit, once, with their pins, tags, notes, snapshots and any
   unsaved session. The old copies are left in place, and the database reset no
   longer clears them.
+- A database upgrade blocked by a second open tab is reported on every page that
+  needs storage, at once. Pages no longer hang on "Loading" or show an empty
+  library with no reason.

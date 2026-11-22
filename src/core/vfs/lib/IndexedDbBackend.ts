@@ -160,10 +160,8 @@ export class IndexedDbBackend implements VfsBackend {
 
     const { db, success, error, reason } = await openSharedDatabase();
     if (!success || !db) {
-      throw new VfsError(
-        reason === "unavailable" ? "UNAVAILABLE" : "IO",
-        error ?? "The file store could not be opened.",
-      );
+      const code = reason === "unavailable" ? "UNAVAILABLE" : reason === "blocked" ? "BLOCKED" : "IO";
+      throw new VfsError(code, error ?? "The file store could not be opened.");
     }
     return db;
   }

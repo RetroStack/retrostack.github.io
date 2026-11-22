@@ -491,23 +491,15 @@ left it.
 
 ### Deployment
 
-- **The next deploy runs a 6 → 15 database upgrade.** The live `gh-pages` build
-  ships `DB_VERSION = 6`; versions 7–15 are unreleased. A user with the live site
-  open in a second tab holds a connection that hits the `blocked` path. This
-  predates the tool — it is surfaced by it, not caused by it — and is worth
-  deciding on before deploying.
-
-- **Only the first blocked open is ever told.** Reproduced while checking the
-  above, and worse than the note implies. `openSharedDatabase`
-  (`src/core/lib/storage/database.ts`) answers the first request with
-  `blocked` — the library and the editor both turn that into the right message —
-  but every later request queues behind the still-pending upgrade and neither
-  resolves nor rejects. With a stale connection holding v6: the first tab
-  explains itself, a second hangs on "Loading song…" for ever, and a third shows
-  an empty library with no error and nothing logged, which reads as data loss.
-  This is shared storage, not chiptune, so it was left out of the defect sweep
-  that found it; it wants a timeout or a shared promise that rejects every
-  waiter.
+- **The next deploy runs a 9 → 16 database upgrade** (6 → 16 for a browser that
+  has not visited since January 2026; the live `gh-pages` build ships
+  `DB_VERSION = 9`). A user with the live site open in a second tab holds a
+  connection that hits the `blocked` path. Every caller is now told so at once
+  (`openSharedDatabase` in `src/core/lib/storage/database.ts`), and the
+  filesystem reports it as `BLOCKED`, so each page says "close other RetroStack
+  tabs and reload" instead of hanging or showing an empty library. What is left
+  is a decision, not a defect: whether a page should also recover by itself
+  when the other tab closes, rather than waiting for the reload.
 
 ### Testing
 

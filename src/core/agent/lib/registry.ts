@@ -222,6 +222,7 @@ const VFS_CODES: Partial<Record<VfsErrorCode, AgentErrorCode>> = {
   INVALID_NAME: "invalid-input",
   INVALID_PATH: "invalid-input",
   UNAVAILABLE: "unavailable",
+  BLOCKED: "unavailable",
 };
 
 function toFailure(error: unknown): AgentResult {

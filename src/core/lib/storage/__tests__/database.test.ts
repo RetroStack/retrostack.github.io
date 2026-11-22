@@ -156,6 +156,9 @@ describe("openSharedDatabase", () => {
     expect(blocked.success).toBe(false);
 
     blocker.close();
+    // The blocked request is still alive and finishes on its own now that
+    // nothing holds the old version; a call after that gets its connection.
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
     const retried = await openSharedDatabase();
     expect(retried.success).toBe(true);
@@ -278,27 +281,41 @@ describe("open failures", () => {
     }
   });
 
-  it("lets a call made while still blocked wait for the same request instead of opening again", async () => {
+  /** The blocked request lands by itself once the other tab lets go; nothing has to re-issue it. */
+  async function untilOpen(openSharedDatabase: () => Promise<{ success: boolean }>): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if ((await openSharedDatabase()).success) return;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    throw new Error("The shared database never opened after the blocking connection closed.");
+  }
+
+  it("tells every call made while still blocked, at once and without opening again", async () => {
     const { openSharedDatabase } = await freshModule();
     const open = jest.spyOn(indexedDB, "open");
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     const blocker = await holdPreviousVersion();
 
     try {
-      const blocked = await openSharedDatabase();
-      expect(blocked).toMatchObject({ success: false, reason: "blocked" });
+      const first = await openSharedDatabase();
+      expect(first).toMatchObject({ success: false, reason: "blocked" });
       const opensBefore = open.mock.calls.length;
 
-      // Still blocked: the retry must not queue a second open behind the first.
-      const retry = openSharedDatabase();
+      // A caller that waited here used to wait for as long as the other tab
+      // stayed open, with nothing on screen: an empty library, read as data loss.
+      const second = await openSharedDatabase();
+      const third = await openSharedDatabase();
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
       expect(open.mock.calls.length).toBe(opensBefore);
 
       blocker.close();
-      const result = await retry;
-      expect(result.success).toBe(true);
+      await untilOpen(openSharedDatabase);
       expect(open.mock.calls.length).toBe(opensBefore);
     } finally {
       blocker.close();
       open.mockRestore();
+      warn.mockRestore();
     }
   });
 
@@ -322,9 +339,10 @@ describe("open failures", () => {
       const blocked = await openSharedDatabase();
       expect(blocked.success).toBe(false);
 
-      // The blocked request is still live; closing the blocker lets it finish
-      // while the retry issues a second open at the same time.
+      // The blocked request is still live; closing the blocker lets it finish,
+      // and the retries that follow must end up sharing its one connection.
       blocker.close();
+      await untilOpen(openSharedDatabase);
       const retried = await openSharedDatabase();
       expect(retried.success).toBe(true);
       await new Promise((resolve) => setTimeout(resolve, 50));

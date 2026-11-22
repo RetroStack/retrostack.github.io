@@ -28,3 +28,31 @@ describeFileSystem("IndexedDB", {
     closeDatabase = null;
   },
 });
+
+describe("the IndexedDB backend when another tab holds the database", () => {
+  it("says the store is blocked, which is not the same as broken", async () => {
+    globalThis.indexedDB = new IDBFactory();
+    jest.resetModules();
+    const { SHARED_DB_CONFIG } = await import("@/core/lib/storage/keyGenerator");
+    const { IndexedDbBackend } = await import("@/core/vfs/lib/IndexedDbBackend");
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    // A tab still on the previous release: its connection holds the old version open.
+    const otherTab = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version - 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    try {
+      await expect(new IndexedDbBackend().load()).rejects.toMatchObject({
+        name: "VfsError",
+        code: "BLOCKED",
+        message: expect.stringMatching(/another tab/i),
+      });
+    } finally {
+      otherTab.close();
+      warn.mockRestore();
+    }
+  });
+});
