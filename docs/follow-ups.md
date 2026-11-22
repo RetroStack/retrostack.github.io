@@ -34,6 +34,16 @@ when IndexedDB is unavailable — but nothing calls that factory yet; the live
 pages construct the IndexedDB storage directly, so the fallback path is
 reachable only from tests.
 
+**The old stores are no longer dead, and must stay.** The library reads the
+virtual filesystem, but the build deployed before it kept sets in the
+`character-editor-sets` store (and under `retrostack-character-editor-sets`
+where IndexedDB would not open). `character-editor/lib/storage/legacyAdoption.ts`
+copies those sets into the filesystem once per browser, with their snapshots
+and autosave, and records what it copied under
+`retrostack-character-editor-vfs-adoption`. The old store, the old key and that
+record are never cleared, by the corruption reset included: a browser that has
+not visited since the old build still depends on them.
+
 ---
 
 ## 2. Architectural coupling

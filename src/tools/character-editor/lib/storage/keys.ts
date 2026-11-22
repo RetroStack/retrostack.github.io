@@ -64,6 +64,13 @@ export const CHARACTER_EDITOR_STORAGE_KEY_FALLBACK = createStorageKey(TOOL_NAME,
 /** localStorage key for auto-save data */
 export const CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE = commonKeys.autosave;
 
+/**
+ * Which sets saved by an earlier release have been brought into the
+ * filesystem, by their old id. See `legacyAdoption.ts`. Never cleared by a
+ * reset: without it the same sets would be copied in again.
+ */
+export const CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION = createStorageKey(TOOL_NAME, "vfs-adoption");
+
 /** localStorage key for selected color preset */
 export const CHARACTER_EDITOR_STORAGE_KEY_COLOR_PRESET = createStorageKey(
   TOOL_NAME,

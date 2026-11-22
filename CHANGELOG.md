@@ -39,3 +39,7 @@ phase adds its line here.
 - Saving a new set opens the set that was stored. "Save & Edit", Save As and
   Duplicate no longer land on "Character set not found".
 - A local deploy can no longer publish the ROMs in `public/roms/`.
+- Character sets saved with the previous release are brought into the library on
+  the first visit, once, with their pins, tags, notes, snapshots and any
+  unsaved session. The old copies are left in place, and the database reset no
+  longer clears them.

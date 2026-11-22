@@ -10,7 +10,7 @@
 
 import { IDBFactory } from "fake-indexeddb";
 import { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES } from "@/core/lib/storage/keyGenerator";
-import { CHARACTER_EDITOR_STORAGE_KEY_FALLBACK } from "../keys";
+import { CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION } from "../keys";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 beforeEach(() => {
@@ -198,30 +198,37 @@ describe("resetDatabase", () => {
     }
   }
 
-  it("clears only the character editor's stores and keys, leaving binary documents intact", async () => {
+  it("clears the character editor's snapshots and autosave, and nothing that holds anyone's documents", async () => {
     const { resetDatabase } = await freshStorage();
     // The shared opener creates the stores; nothing else here would, now that
     // the exported storage is the filesystem adapter.
     await (await import("@/core/lib/storage/database")).openSharedDatabase();
-    // Written into the store directly: the exported storage is the filesystem
-    // adapter now, and this test is about which *stores* the reset clears.
+    // A set an earlier release saved, which may not have been adopted into the
+    // filesystem yet: until it has, this record is the only copy there is.
     await withStore(CHARACTER_EDITOR_STORES.main, "readwrite", (s) =>
-      s.put({ id: "cs-1", metadata: { id: "cs-1", name: "Doomed", updatedAt: 1 } }),
+      s.put({ id: "cs-1", metadata: { id: "cs-1", name: "Mine", updatedAt: 1 } }),
+    );
+    await withStore(CHARACTER_EDITOR_STORES.snapshots, "readwrite", (s) =>
+      s.put({ id: "snap-1", characterSetId: "cs-1", createdAt: 1 }),
     );
     await withStore(BINARY_STORE, "readwrite", (s) =>
       s.put({ id: "rom-1", name: "Keep me", metadata: { updatedAt: 1 } }),
     );
     localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, "[]");
+    localStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION, '{"complete":true,"adopted":{}}');
     localStorage.setItem("retrostack-character-editor-autosave", "{}");
     const reload = jest.fn();
 
     await resetDatabase(reload);
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(await readStoredSets()).toHaveLength(0);
-    expect(await withStore(BINARY_STORE, "readonly", (s) => s.getAll())).toHaveLength(1);
-    expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toBeNull();
+    expect(await withStore(CHARACTER_EDITOR_STORES.snapshots, "readonly", (s) => s.getAll())).toHaveLength(0);
     expect(localStorage.getItem("retrostack-character-editor-autosave")).toBeNull();
+
+    expect(await readStoredSets()).toHaveLength(1);
+    expect(await withStore(BINARY_STORE, "readonly", (s) => s.getAll())).toHaveLength(1);
+    expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toBe("[]");
+    expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION)).not.toBeNull();
   });
 
   it("deletes the whole database only when its stores cannot be cleared", async () => {

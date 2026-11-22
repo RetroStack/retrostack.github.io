@@ -78,8 +78,14 @@ export async function resetDatabase(reload: () => void = () => window.location.r
     // does not touch the sets themselves: a corruption-recovery button for one
     // tool has no business deleting another tool's documents. A set that needs
     // removing is removed from the library or the Files browser.
+    //
+    // The store and the localStorage key an earlier release kept its sets in
+    // are left alone too. They are the only copy of a returning user's sets
+    // until `legacyAdoption.ts` has brought them across, and they stay
+    // afterwards; nor is the record of what was adopted cleared, or the same
+    // sets would be copied in a second time.
     try {
-      await clearStores([CHARACTER_EDITOR_STORE_NAME, CHARACTER_EDITOR_SNAPSHOTS_STORE]);
+      await clearStores([CHARACTER_EDITOR_SNAPSHOTS_STORE]);
     } catch (error) {
       console.error(
         "Could not clear the character editor's stores; deleting the shared database as a last resort:",
@@ -90,7 +96,6 @@ export async function resetDatabase(reload: () => void = () => window.location.r
     }
 
     const kvStorage = createLocalStorageWrapper();
-    kvStorage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK);
     kvStorage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
     sharedDatabaseCorruption.clear();
   } catch (error) {

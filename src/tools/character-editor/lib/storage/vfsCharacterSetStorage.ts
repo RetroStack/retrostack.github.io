@@ -36,6 +36,11 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileSystem } from "@/core/vfs/lib/instance";
 import { VfsError, isVfsError } from "@/core/vfs/lib/errors";
 import { joinPath } from "@/core/vfs/lib/path";
+import {
+  adoptLegacyCharacterSets,
+  browserLegacySource,
+  type LegacyAdoptionOptions,
+} from "@/tools/character-editor/lib/storage/legacyAdoption";
 import type { VfsFacetValue, VfsNode } from "@/core/vfs/lib/types";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import {
@@ -57,8 +62,18 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
   private fs: FileSystem | null = null;
   private opening: Promise<FileSystem> | null = null;
 
-  /** Injected in tests; production opens the shared filesystem. */
-  constructor(private readonly provided?: FileSystem) {}
+  /**
+   * @param provided Injected in tests; production opens the shared filesystem.
+   * @param legacy Where an earlier release's sets are adopted from. Production
+   * reads the browser's old stores; a storage given its own filesystem adopts
+   * nothing unless it is told what from.
+   */
+  constructor(
+    private readonly provided?: FileSystem,
+    private readonly legacy: Pick<LegacyAdoptionOptions, "source" | "kvStorage"> | null = provided
+      ? null
+      : { source: browserLegacySource() },
+  ) {}
 
   /**
    * Open, once.
@@ -98,9 +113,26 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     return this.opening;
   }
 
-  /** Bundled and external sets, reconciled by version. Safe on every load. */
+  /**
+   * Bundled and external sets, reconciled by version, then any sets an earlier
+   * release saved outside the filesystem. Safe on every load.
+   *
+   * In that order, so an adopted set that shares a bundled set's name is the
+   * one that gets a counter, and the bundled set keeps its path.
+   */
   async seedProvidedContent(): Promise<void> {
     await seedCharacterSets(await this.ready());
+    if (!this.legacy) return;
+    try {
+      await adoptLegacyCharacterSets({
+        ...this.legacy,
+        save: (set) => this.save(set),
+        nameExists: (name) => this.nameExists(name),
+      });
+    } catch (error) {
+      // The library is usable without them, and the next load tries again.
+      console.error("[character-editor] sets saved by an earlier version could not be brought across", error);
+    }
   }
 
   // -------------------------------------------------------------------------
