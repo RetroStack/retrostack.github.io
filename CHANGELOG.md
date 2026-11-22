@@ -33,3 +33,9 @@ phase adds its line here.
   the taken paths are reported instead of stopping the rest.
 - The character library still opens, and still lists the user's sets, when the
   bundled sets or the tool's folder could not be stored.
+- A new character set never replaces one that already has its name. Imports and
+  share links save beside it as "Name (2)"; Save As, Duplicate and New say the
+  name is taken, in the dialog, and keep it open.
+- Saving a new set opens the set that was stored. "Save & Edit", Save As and
+  Duplicate no longer land on "Character set not found".
+- A local deploy can no longer publish the ROMs in `public/roms/`.

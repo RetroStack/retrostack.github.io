@@ -11,12 +11,14 @@
 const push = jest.fn();
 let editorReturnParams = "";
 const save = jest.fn();
+const takenNames = new Set<string>();
+const nameExists = jest.fn(async (name: string) => takenNames.has(name));
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
 }));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({ save }),
+  useCharacterLibrary: () => ({ save, nameExists }),
 }));
 jest.mock("@/core/hooks/useToolContext", () => ({
   useToolEditorReturn: () => ({ buildEditorReturnParams: () => editorReturnParams }),
@@ -287,7 +289,9 @@ describe("useImportWizardState", () => {
 
   beforeEach(() => {
     push.mockReset();
-    save.mockReset().mockResolvedValue(undefined);
+    // The library stores a new set under an id of its own, which is the one to open.
+    save.mockReset().mockResolvedValue("stored-1");
+    takenNames.clear();
     editorReturnParams = "";
   });
 
@@ -424,8 +428,19 @@ describe("useImportWizardState", () => {
       await result.current.handleSave(characters, config, true);
     });
 
-    const { id } = save.mock.calls[0][0].metadata;
-    expect(push).toHaveBeenCalledWith(`/tools/character-rom-editor/edit?id=${id}`);
+    expect(save.mock.calls[0][0].metadata.id).not.toBe("stored-1");
+    expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/edit?id=stored-1");
+  });
+
+  it("saves under a free name when the library already has one by that name", async () => {
+    takenNames.add("Alpha").add("Alpha (2)");
+    const { result } = mount({ initialName: "Alpha" });
+
+    await act(async () => {
+      await result.current.handleSave(characters, config);
+    });
+
+    expect(save.mock.calls[0][0].metadata.name).toBe("Alpha (3)");
   });
 
   it("will not save without a name", async () => {

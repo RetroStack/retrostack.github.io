@@ -13,7 +13,7 @@ import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigatio
 import { SHARED_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { characterRows } from "@/tools/character-editor/lib/glyphText";
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
-import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 
 export interface SharedAgentState {
@@ -23,6 +23,7 @@ export interface SharedAgentState {
   /** The name in the page's Save as field. */
   importName: string;
   save(set: CharacterSet): Promise<string>;
+  nameExists(name: string): Promise<boolean>;
   push(href: string): void;
 }
 
@@ -54,8 +55,8 @@ export function useSharedAgentTools(state: SharedAgentState): void {
       },
       charrom_save_shared: async ({ name }) => {
         const set = buildSharedSet(shared(), name ?? latest.current.importName);
-        const id = await latest.current.save(set);
-        return navigateAfterCall(latest.current.push, editHref(id), { id, name: set.metadata.name });
+        const saved = await saveUnderFreeName(latest.current, set);
+        return navigateAfterCall(latest.current.push, editHref(saved.id), saved);
       },
       charrom_go_to: (input) => charromGoToBinding(latest.current.push)(input),
     },

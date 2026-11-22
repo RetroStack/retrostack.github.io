@@ -153,6 +153,41 @@ describe("VfsCharacterSetStorage", () => {
       expect(await storage.count()).toBe(1);
     });
 
+    it("refuses a new set under a name already taken, whatever its case, and leaves the first alone", async () => {
+      const { storage } = await makeStorage();
+      const first = set({ name: "PET" });
+      first.binaryData = bytesToBase64(new Uint8Array(16).fill(0xaa));
+      const firstId = await storage.save(first);
+
+      await expect(storage.save(set({ name: "pet" }))).rejects.toMatchObject({
+        code: "EXISTS",
+        message: 'A character set named "pet" already exists.',
+      });
+
+      expect(await storage.count()).toBe(1);
+      expect((await storage.getById(firstId))?.binaryData).toBe(first.binaryData);
+    });
+
+    it("refuses to rename a set onto another set's name", async () => {
+      const { storage } = await makeStorage();
+      await storage.save(set({ name: "PET" }));
+      const id = await storage.save(set({ name: "C64" }));
+      const stored = (await storage.getById(id)) as SerializedCharacterSet;
+
+      await expect(
+        storage.save({ ...stored, metadata: { ...stored.metadata, name: "PET" } }),
+      ).rejects.toMatchObject({ code: "EXISTS", message: 'A character set named "PET" already exists.' });
+      expect((await storage.getById(id))?.metadata.name).toBe("C64");
+    });
+
+    it("saves a set whose name holds characters a file name cannot", async () => {
+      const { storage } = await makeStorage();
+
+      const id = await storage.save(set({ name: "TRS-80 / Model I\u0007" }));
+
+      expect((await storage.getById(id))?.metadata.name).toBe("TRS-80 - Model I-");
+    });
+
     it("copies under a new name and leaves the original alone", async () => {
       const { storage } = await makeStorage();
       const id = await storage.save(set({ name: "PET" }));

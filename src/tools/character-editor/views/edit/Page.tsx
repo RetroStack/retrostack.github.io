@@ -260,6 +260,9 @@ export function Page() {
   // Input values for dialogs that need associated data
   const [saveAsName, setSaveAsName] = useState("");
   const [duplicateName, setDuplicateName] = useState("");
+  // Why the last Save As or Duplicate was refused, shown in its dialog
+  const [saveAsError, setSaveAsError] = useState<string | null>(null);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
   // Context menu state
   const { contextMenu, showContextMenu, hideContextMenu } = useContextMenu();
@@ -495,19 +498,21 @@ export function Page() {
     }
   }, [autoSave, characterSet, editor, toast]);
 
-  // Save As: the copy is saved and the editor's autosave cleared; the caller opens it
+  // Save As: the copy is saved and the editor's autosave cleared; the caller opens it.
+  // A refusal - a name already taken - goes to `onRefused` when a dialog is there to show it.
   const saveSetAs = useCallback(
-    async (name: string): Promise<string | null> => {
+    async (name: string, onRefused?: (reason: string) => void): Promise<string | null> => {
       if (!characterSet || !name.trim()) return null;
       try {
-        const newSet = copiedSet(characterSet, editor, name);
-        await save(newSet);
+        const newId = await save(copiedSet(characterSet, editor, name));
         autoSave.clearAutoSave();
         toast.success(`Saved as "${name.trim()}"`);
-        return newSet.metadata.id;
+        return newId;
       } catch (e) {
         console.error("Failed to save as:", e);
-        toast.error("Failed to save copy");
+        const reason = e instanceof Error ? e.message : "Failed to save copy";
+        if (onRefused) onRefused(reason);
+        else toast.error(reason);
         return null;
       }
     },
@@ -518,12 +523,15 @@ export function Page() {
   const handleSaveAs = useCallback(async () => {
     if (!saveAsName.trim()) return;
     setSavingAs(true);
-    const newId = await saveSetAs(saveAsName);
+    setSaveAsError(null);
+    const newId = await saveSetAs(saveAsName, setSaveAsError);
     setSavingAs(false);
+    // Refused: the dialog stays open, with the reason, so the name can be changed
+    if (!newId) return;
     modals.close("save-as");
     setSaveAsName("");
     // Navigate to the new character set
-    if (newId) router.push(editHref(newId));
+    router.push(editHref(newId));
   }, [saveAsName, saveSetAs, router, modals]);
 
   // Delete the open set; the caller leaves the page
@@ -580,27 +588,30 @@ export function Page() {
   // Open Save As dialog
   const openSaveAsDialog = useCallback(() => {
     setSaveAsName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
+    setSaveAsError(null);
     modals.open("save-as");
   }, [characterSet?.metadata.name, modals]);
 
   // Open Duplicate dialog
   const openDuplicateDialog = useCallback(() => {
     setDuplicateName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
+    setDuplicateError(null);
     modals.open("duplicate");
   }, [characterSet?.metadata.name, modals]);
 
   // Duplicate the open set, with the editor's changes; the caller opens it
   const duplicateOpenSet = useCallback(
-    async (name: string): Promise<string | null> => {
+    async (name: string, onRefused?: (reason: string) => void): Promise<string | null> => {
       if (!characterSet || !name.trim()) return null;
       try {
-        const newSet = copiedSet(characterSet, editor, name);
-        await save(newSet);
+        const newId = await save(copiedSet(characterSet, editor, name));
         toast.success(`Duplicated as "${name.trim()}"`);
-        return newSet.metadata.id;
+        return newId;
       } catch (e) {
         console.error("Failed to duplicate:", e);
-        toast.error("Failed to duplicate character set");
+        const reason = e instanceof Error ? e.message : "Failed to duplicate character set";
+        if (onRefused) onRefused(reason);
+        else toast.error(reason);
         return null;
       }
     },
@@ -611,12 +622,15 @@ export function Page() {
   const handleDuplicate = useCallback(async () => {
     if (!duplicateName.trim()) return;
     setDuplicating(true);
-    const newId = await duplicateOpenSet(duplicateName);
+    setDuplicateError(null);
+    const newId = await duplicateOpenSet(duplicateName, setDuplicateError);
     setDuplicating(false);
+    // Refused: the dialog stays open, with the reason, so the name can be changed
+    if (!newId) return;
     modals.close("duplicate");
     setDuplicateName("");
     // Navigate to the new character set
-    if (newId) router.push(editHref(newId));
+    router.push(editHref(newId));
   }, [duplicateName, duplicateOpenSet, router, modals]);
 
   // Delete Character's confirm: the selected characters go, as one undoable step
@@ -1646,7 +1660,10 @@ export function Page() {
               <input
                 type="text"
                 value={saveAsName}
-                onChange={(e) => setSaveAsName(e.target.value)}
+                onChange={(e) => {
+                  setSaveAsName(e.target.value);
+                  setSaveAsError(null);
+                }}
                 placeholder="Character set name"
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
@@ -1658,6 +1675,11 @@ export function Page() {
                   }
                 }}
               />
+              {saveAsError && (
+                <p role="alert" className="mt-2 text-sm text-red-400">
+                  {saveAsError}
+                </p>
+              )}
             </div>
             <div className="flex gap-3">
               <button
@@ -1692,7 +1714,10 @@ export function Page() {
               <input
                 type="text"
                 value={duplicateName}
-                onChange={(e) => setDuplicateName(e.target.value)}
+                onChange={(e) => {
+                  setDuplicateName(e.target.value);
+                  setDuplicateError(null);
+                }}
                 placeholder="Character set name"
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
@@ -1704,6 +1729,11 @@ export function Page() {
                   }
                 }}
               />
+              {duplicateError && (
+                <p role="alert" className="mt-2 text-sm text-red-400">
+                  {duplicateError}
+                </p>
+              )}
             </div>
             <div className="flex gap-3">
               <button

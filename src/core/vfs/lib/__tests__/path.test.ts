@@ -6,6 +6,7 @@ import {
   extensionOf,
   foldKey,
   isValidName,
+  freeFileName,
   joinPath,
   matchExtension,
   normalizePath,
@@ -177,5 +178,23 @@ describe("withExtension and stripExtension", () => {
   it("strips the trailing segment when no extension is named", () => {
     expect(stripExtension("font.chr")).toBe("font");
     expect(stripExtension("noextension")).toBe("noextension");
+  });
+});
+
+describe("freeFileName", () => {
+  const taken = (...names: string[]) => (candidate: string) => names.includes(candidate);
+
+  it("returns the name itself when nothing holds it", () => {
+    expect(freeFileName("board.kicad.json", "kicad.json", taken())).toBe("board.kicad.json");
+  });
+
+  it("counts up before the extension until a name is free", () => {
+    expect(
+      freeFileName("board.kicad.json", "kicad.json", taken("board.kicad.json", "board (2).kicad.json")),
+    ).toBe("board (3).kicad.json");
+  });
+
+  it("appends the counter when the name does not end in the extension", () => {
+    expect(freeFileName("notes", "txt", taken("notes"))).toBe("notes (2)");
   });
 });

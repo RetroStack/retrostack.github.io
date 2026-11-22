@@ -134,6 +134,15 @@ describe("names", () => {
     expect(fileNameFor("PET.CHR")).toBe("PET.CHR");
   });
 
+  it("replaces what a file name cannot hold, so a name from a share link still saves", () => {
+    expect(fileNameFor("a/b\\c\u0001d")).toBe("a-b-c-d.chr");
+  });
+
+  it("keeps a very long name inside what the filesystem accepts", () => {
+    const name = fileNameFor("x".repeat(400));
+    expect(name).toBe(`${"x".repeat(200)}.chr`);
+  });
+
   it("names an unnamed set rather than producing a bare extension", () => {
     expect(fileNameFor("   ")).toBe("Untitled.chr");
   });

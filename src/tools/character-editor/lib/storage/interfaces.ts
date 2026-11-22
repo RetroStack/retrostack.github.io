@@ -44,6 +44,9 @@ export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedC
   // - initialize(): Promise<void>
   // - getById(id: string): Promise<SerializedCharacterSet | null>
   // - save(entity: SerializedCharacterSet): Promise<string>
+  //     The id returned is the one to use from then on. A set new to the
+  //     library is stored under an id storage assigns, not the one it came
+  //     with; and it is refused, never merged, when its name is taken.
   // - saveAs(entity: SerializedCharacterSet, newName: string): Promise<string>
   // - delete(id: string): Promise<void>
   // - clear(): Promise<void>

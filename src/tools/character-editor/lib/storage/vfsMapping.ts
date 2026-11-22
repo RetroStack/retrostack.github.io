@@ -31,7 +31,7 @@ import type {
   SerializedCharacterSet,
 } from "@/core/lib/rom/types";
 import { bytesPerCharacter, createDefaultConfig } from "@/core/lib/rom/types";
-import { stripExtension } from "@/core/vfs/lib/path";
+import { stripExtension, toValidName } from "@/core/vfs/lib/path";
 import type { VfsFacets, VfsMeta, VfsNode, VfsNote, VfsPayload } from "@/core/vfs/lib/types";
 
 /** The type every character set is stored under. */
@@ -94,12 +94,17 @@ export function payloadFor(set: SerializedCharacterSet): VfsPayload {
   return { encoding: "bytes", data: base64ToBytes(set.binaryData) };
 }
 
-/** The file name a set is saved under. */
+/**
+ * The file name a set is saved under.
+ *
+ * A set's name is free text and can come from a share link, so whatever a file
+ * name cannot hold is replaced rather than refused.
+ */
 export function fileNameFor(name: string): string {
-  const trimmed = name.trim() || "Untitled";
-  return trimmed.toLowerCase().endsWith(`.${CHARACTER_SET_EXTENSION}`)
-    ? trimmed
-    : `${trimmed}.${CHARACTER_SET_EXTENSION}`;
+  const safe = toValidName(name, "Untitled");
+  return safe.toLowerCase().endsWith(`.${CHARACTER_SET_EXTENSION}`)
+    ? safe
+    : `${safe}.${CHARACTER_SET_EXTENSION}`;
 }
 
 /** The display name of a file, which is its name without the extension. */

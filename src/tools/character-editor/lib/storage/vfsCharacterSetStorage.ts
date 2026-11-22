@@ -159,31 +159,45 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     const existing = entity.metadata.id ? fs.statById(entity.metadata.id) : null;
     const wanted = fileNameFor(entity.metadata.name);
 
-    if (existing) {
-      const renamed = existing.name === wanted ? existing : await fs.rename(existing.path, wanted);
-      await fs.writeFile(renamed.path, payloadFor(entity), {
-        typeId: CHARACTER_SET_TYPE_ID,
-        toolId: CHARACTER_SET_TOOL_ID,
-        facets: facetsFor(entity),
-        meta: metaFor(entity),
-      });
-      await this.applyUserFields(renamed.path, entity, { notes: false });
-      return renamed.id;
-    }
+    try {
+      if (existing) {
+        const renamed = existing.name === wanted ? existing : await fs.rename(existing.path, wanted);
+        await fs.writeFile(renamed.path, payloadFor(entity), {
+          typeId: CHARACTER_SET_TYPE_ID,
+          toolId: CHARACTER_SET_TOOL_ID,
+          facets: facetsFor(entity),
+          meta: metaFor(entity),
+        });
+        await this.applyUserFields(renamed.path, entity, { notes: false });
+        return renamed.id;
+      }
 
-    const written = await fs.writeFile(
-      joinPath(CHARACTER_SETS_FOLDER, wanted),
-      payloadFor(entity),
-      {
-        typeId: CHARACTER_SET_TYPE_ID,
-        toolId: CHARACTER_SET_TOOL_ID,
-        createParents: true,
-        facets: facetsFor(entity),
-        meta: metaFor(entity),
-      },
-    );
-    await this.applyUserFields(written.path, entity, { notes: true });
-    return written.id;
+      // `createOnly`: a set new to the library never replaces one already
+      // there. Names fold case, and a share link chooses its own, so without
+      // it saving "pet" would silently overwrite the user's "PET".
+      const written = await fs.writeFile(
+        joinPath(CHARACTER_SETS_FOLDER, wanted),
+        payloadFor(entity),
+        {
+          createOnly: true,
+          typeId: CHARACTER_SET_TYPE_ID,
+          toolId: CHARACTER_SET_TOOL_ID,
+          createParents: true,
+          facets: facetsFor(entity),
+          meta: metaFor(entity),
+        },
+      );
+      await this.applyUserFields(written.path, entity, { notes: true });
+      return written.id;
+    } catch (error) {
+      if (!isVfsError(error, "EXISTS")) throw error;
+      throw new VfsError(
+        "EXISTS",
+        `A character set named "${entity.metadata.name.trim()}" already exists.`,
+        error.target,
+        error,
+      );
+    }
   }
 
   /** Save a copy under a new name, leaving the original untouched. */

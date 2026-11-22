@@ -31,7 +31,7 @@ import {
 import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { CHARACTER_EDITOR_PATH, editHref } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import type { BitDirection, ByteOrder, Character, CharacterSet, CharacterSetConfig, CharacterSetOrigin, PaddingDirection } from "@/tools/character-editor/lib/types";
 
 /** The metadata step, previewing and where a save goes: what every import call carries. */
@@ -52,6 +52,7 @@ export interface ImportCommonInput {
 
 export interface ImportDeps {
   save(set: CharacterSet): Promise<string>;
+  nameExists(name: string): Promise<boolean>;
   push(href: string): void;
 }
 
@@ -112,8 +113,8 @@ async function finish(input: ImportCommonInput, read: ImportRead, deps: ImportDe
     tags: input.tags ?? [],
   };
   const set = importedSet(details, read.origin, characters, config);
-  const id = await deps.save(set);
-  return navigateAfterCall(deps.push, input.open === false ? CHARACTER_EDITOR_PATH : editHref(id), { id, name: set.metadata.name, ...summary });
+  const saved = await saveUnderFreeName(deps, set);
+  return navigateAfterCall(deps.push, input.open === false ? CHARACTER_EDITOR_PATH : editHref(saved.id), { ...saved, ...summary });
 }
 
 interface EncodingInput {

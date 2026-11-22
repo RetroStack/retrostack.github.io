@@ -1,7 +1,7 @@
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { isVfsError } from "@/core/vfs/lib/errors";
 import { defaultFolderFor } from "@/core/vfs/lib/fileTypes";
-import { joinPath } from "@/core/vfs/lib/path";
+import { freeFileName, joinPath, toValidName } from "@/core/vfs/lib/path";
 import type { VfsFacets, VfsNode } from "@/core/vfs/lib/types";
 import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
@@ -17,24 +17,10 @@ export const PROJECTS_FOLDER = defaultFolderFor(PROJECT_TYPE_ID);
 const HOSTED_PROJECT_VERSION = 1;
 
 /** Characters a file name cannot hold: the separators and control characters. */
-const ILLEGAL = /[/\\\u0000-\u001f\u007f]+/g;
-
-/** The name a project's file goes by: its title block's title, else its KiCad project name. */
 export function projectFileName(entry: Pick<ProjectIndexEntry, "title" | "name">): string {
-  const base = (entry.title || entry.name).replace(ILLEGAL, "-").trim().slice(0, 200) || "KiCad project";
-  return `${base}.${PROJECT_EXTENSION}`;
+  return `${toValidName(entry.title || entry.name, "KiCad project")}.${PROJECT_EXTENSION}`;
 }
 
-/** `name` if the folder has no file by that name, else the first free "name (2)", "name (3)" and so on. */
-export function freeFileName(fs: FileSystem, folder: string, name: string): string {
-  const base = name.slice(0, -`.${PROJECT_EXTENSION}`.length);
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? name : `${base} (${n}).${PROJECT_EXTENSION}`;
-    if (!fs.exists(joinPath(folder, candidate))) return candidate;
-  }
-}
-
-/** The four counts the library shows and sorts by. */
 const LISTED_STATS = ["sheets", "parts", "nets", "footprints"] as const;
 
 /**
@@ -109,7 +95,7 @@ export async function seedHostedProjects(fs: FileSystem, index: ProjectIndexFile
  */
 export async function saveImportedProject(fs: FileSystem, bundle: Pick<ProjectBundle, "entry" | "files">): Promise<VfsNode> {
   await fs.ensureFolder(PROJECTS_FOLDER);
-  const name = freeFileName(fs, PROJECTS_FOLDER, projectFileName(bundle.entry));
+  const name = freeFileName(projectFileName(bundle.entry), PROJECT_EXTENSION, (candidate) => fs.exists(joinPath(PROJECTS_FOLDER, candidate)));
   return fs.writeFile(joinPath(PROJECTS_FOLDER, name), { encoding: "json", data: embeddedProjectDocument(bundle) }, {
     createOnly: true,
     typeId: PROJECT_TYPE_ID,

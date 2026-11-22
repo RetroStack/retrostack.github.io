@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { CharacterSetConfig, Character, CharacterSet, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
 
 export type WizardStep = 1 | 2 | 3;
@@ -69,8 +70,9 @@ export interface UseImportWizardStateResult {
    * @param openEditor - Whether to open the editor after saving
    */
   handleSave: (characters: Character[], config: CharacterSetConfig, openEditor?: boolean) => Promise<void>;
-  /** The library's save, for an import that does not go through the wizard's steps. */
+  /** The library's save and name check, for an import that does not go through the wizard's steps. */
   save: (characterSet: CharacterSet) => Promise<string>;
+  nameExists: (name: string) => Promise<boolean>;
 
   // URLs
   importHubUrl: string;
@@ -118,7 +120,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
   const { origin, initialName = "", totalSteps = 3 } = options;
 
   const router = useRouter();
-  const { save } = useCharacterLibrary();
+  const { save, nameExists } = useCharacterLibrary();
   const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
@@ -176,9 +178,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
         setSaveError(null);
 
         const characterSet = importedSet({ name, description, source, manufacturer, system, chip, locale, tags }, origin, characters, config);
-        const id = characterSet.metadata.id;
-
-        await save(characterSet);
+        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
 
         if (openEditor) {
           router.push(`/tools/character-rom-editor/edit?id=${id}`);
@@ -191,7 +191,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
         setSaving(false);
       }
     },
-    [name, description, source, manufacturer, system, chip, locale, tags, origin, save, router],
+    [name, description, source, manufacturer, system, chip, locale, tags, origin, save, nameExists, router],
   );
 
   return {
@@ -227,6 +227,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
     setSaveError,
     handleSave,
     save,
+    nameExists,
 
     // URLs
     importHubUrl,

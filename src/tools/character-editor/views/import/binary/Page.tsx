@@ -28,6 +28,7 @@ import {
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile } from "@/tools/character-editor/lib/import/importFiles";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importBinary, type HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
@@ -49,7 +50,7 @@ const STEP_LABELS = ["Upload", "Metadata", "Configure"];
 export function Page() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { save } = useCharacterLibrary();
+  const { save, nameExists } = useCharacterLibrary();
   const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
@@ -67,7 +68,7 @@ export function Page() {
   const [handedOff, setHandedOff] = useState<HandedOffBytes | null>(null);
 
   useAgentTools(IMPORT_BINARY_SPECS, {
-    charrom_import_binary: (input) => importBinary(input, { save, push: router.push, handedOff }),
+    charrom_import_binary: (input) => importBinary(input, { save, nameExists, push: router.push, handedOff }),
     charrom_go_to: charromGoToBinding(router.push),
   });
 
@@ -259,9 +260,7 @@ export function Page() {
           characters,
           config,
         );
-        const id = characterSet.metadata.id;
-
-        await save(characterSet);
+        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
 
         if (openEditor) {
           router.push(`/tools/character-rom-editor/edit?id=${id}`);
@@ -274,7 +273,7 @@ export function Page() {
         setSaving(false);
       }
     },
-    [fileData, name, description, source, manufacturer, system, chip, locale, tags, config, characters, save, router],
+    [fileData, name, description, source, manufacturer, system, chip, locale, tags, config, characters, save, nameExists, router],
   );
 
   return (

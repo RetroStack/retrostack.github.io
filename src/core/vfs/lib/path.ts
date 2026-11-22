@@ -129,6 +129,38 @@ export function matchExtension(name: string, candidates: Iterable<string>): stri
   return best;
 }
 
+/** A run of characters no name may hold; `toValidName` replaces each run. */
+const ILLEGAL_RUN = /[/\\\u0000-\u001f\u007f]+/g;
+
+/** Longest name `toValidName` produces, leaving room for an extension and a counter. */
+const MAX_GENERATED_NAME_LENGTH = 200;
+
+/**
+ * Turn free text - a title, a name from a share link - into a name the
+ * filesystem accepts: illegal runs become "-", and the length is capped.
+ */
+export function toValidName(text: string, fallback: string): string {
+  return text.replace(ILLEGAL_RUN, "-").trim().slice(0, MAX_GENERATED_NAME_LENGTH) || fallback;
+}
+
+/**
+ * A name no sibling holds: the name itself, else "name (2).ext", "name (3).ext"
+ * and so on. `isTaken` answers for one candidate, so the caller says which
+ * folder is being asked about.
+ */
+export function freeFileName(
+  name: string,
+  extension: string,
+  isTaken: (candidate: string) => boolean,
+): string {
+  const base = stripExtension(name, extension);
+  const suffix = name.slice(base.length);
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? name : `${base} (${n})${suffix}`;
+    if (!isTaken(candidate)) return candidate;
+  }
+}
+
 /** The name with `extension` appended, unless it already ends with it. */
 export function withExtension(name: string, extension: string): string {
   if (extension.length === 0) return name;

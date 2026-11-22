@@ -19,10 +19,38 @@ export const editHref = (id: string) => `${CHARACTER_EDITOR_PATH}/edit?id=${id}`
 /** Where Export, and Export Selected, open sets: the ROM Export wizard, with them chosen. */
 export const exportHref = (ids: readonly string[]) => `/tools/rom-export?ids=${ids.join(",")}&source=character-rom-editor`;
 
-/** Copies a set as a new one named "<name> (Copy)" unless named otherwise. Null when the set is gone. */
-export async function duplicateSet(library: Pick<UseCharacterLibraryResult, "getById" | "saveAs">, id: string, name?: string): Promise<string | null> {
+/** A name no set in the library holds: the name itself, trimmed, else "name (2)", "name (3)" and so on. */
+export async function freeSetName(name: string, nameExists: (name: string) => Promise<boolean>): Promise<string> {
+  const base = name.trim();
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? base : `${base} (${n})`;
+    if (!(await nameExists(candidate))) return candidate;
+  }
+}
+
+/**
+ * Saves a set that is new to the library under a name nothing there holds yet.
+ *
+ * For imports and share links, where the name comes from a file or a link and
+ * nobody is asked to choose another: a taken name gets a counter instead of
+ * failing, and never replaces the set that has it. Returns the id storage
+ * assigned and the name the set was saved under.
+ */
+export async function saveUnderFreeName(library: Pick<UseCharacterLibraryResult, "save" | "nameExists">, set: CharacterSet): Promise<{ id: string; name: string }> {
+  const name = await freeSetName(set.metadata.name, library.nameExists);
+  const id = await library.save({ ...set, metadata: { ...set.metadata, name } });
+  return { id, name };
+}
+
+/**
+ * Copies a set as a new one. Named "<name> (Copy)", with a counter when that is
+ * taken, unless named otherwise; a name given is used as it is, and fails when
+ * a set already has it. Null when the set is gone.
+ */
+export async function duplicateSet(library: Pick<UseCharacterLibraryResult, "getById" | "saveAs" | "nameExists">, id: string, name?: string): Promise<string | null> {
   const characterSet = await library.getById(id);
-  return characterSet ? library.saveAs(characterSet, name ?? `${characterSet.metadata.name} (Copy)`) : null;
+  if (!characterSet) return null;
+  return library.saveAs(characterSet, name ?? (await freeSetName(`${characterSet.metadata.name} (Copy)`, library.nameExists)));
 }
 
 /**

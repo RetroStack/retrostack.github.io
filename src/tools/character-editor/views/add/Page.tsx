@@ -168,9 +168,7 @@ export function Page() {
         sourceMode === "copy" && selectedSource
           ? buildNewSet(details, { mode: "copy", config, from: selectedSource, anchor })
           : buildNewSet(details, { mode: "new", config, characterCount });
-      const id = characterSet.metadata.id;
-
-      await save(characterSet);
+      const id = await save(characterSet);
       router.push(`/tools/character-rom-editor/edit?id=${id}`);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "Failed to save character set");

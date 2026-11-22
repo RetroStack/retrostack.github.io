@@ -1,4 +1,4 @@
-import { copiedSet, duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { copiedSet, duplicateSet, editHref, exportHref, freeSetName, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 describe("where a set opens", () => {
@@ -10,7 +10,11 @@ describe("where a set opens", () => {
 
 describe("duplicateSet", () => {
   const set = createMockCharacterSet({ metadata: { id: "a", name: "C64" } });
-  const library = () => ({ getById: jest.fn(async (id: string) => (id === "a" ? set : null)), saveAs: jest.fn(async () => "new") });
+  const library = (taken: string[] = []) => ({
+    getById: jest.fn(async (id: string) => (id === "a" ? set : null)),
+    saveAs: jest.fn(async () => "new"),
+    nameExists: jest.fn(async (name: string) => taken.includes(name)),
+  });
 
   it("saves a copy named after the original unless named otherwise", async () => {
     const lib = library();
@@ -20,10 +24,30 @@ describe("duplicateSet", () => {
     expect(lib.saveAs).toHaveBeenLastCalledWith(set, "Mine");
   });
 
+  it("picks a free name for the copy when the usual one is taken, and leaves a chosen name alone", async () => {
+    const lib = library(["C64 (Copy)", "C64 (Copy) (2)", "Mine"]);
+    await duplicateSet(lib, "a");
+    expect(lib.saveAs).toHaveBeenLastCalledWith(set, "C64 (Copy) (3)");
+    await duplicateSet(lib, "a", "Mine");
+    expect(lib.saveAs).toHaveBeenLastCalledWith(set, "Mine");
+  });
+
   it("saves nothing for a set that is gone", async () => {
     const lib = library();
     await expect(duplicateSet(lib, "gone")).resolves.toBeNull();
     expect(lib.saveAs).not.toHaveBeenCalled();
+  });
+});
+
+describe("freeSetName", () => {
+  const taken = (...names: string[]) => async (name: string) => names.includes(name);
+
+  it("keeps a name nothing holds, trimmed", async () => {
+    await expect(freeSetName("  PET ", taken())).resolves.toBe("PET");
+  });
+
+  it("counts up until a name is free", async () => {
+    await expect(freeSetName("PET", taken("PET", "PET (2)"))).resolves.toBe("PET (3)");
   });
 });
 

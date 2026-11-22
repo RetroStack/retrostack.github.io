@@ -33,6 +33,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
       store.saved.push(set);
       return `stored-${store.saved.length}`;
     },
+    nameExists: async (name: string) => store.sets.some((set) => set.metadata.name === name),
     availableSizes: [],
   }),
 }));
@@ -224,6 +225,14 @@ runAgentContracts({
         name: "saves it under another name",
         input: { name: "Friend's font" },
         assert: () => expect(lastSaved().metadata.name).toBe("Friend's font"),
+      },
+      {
+        name: "saves beside a set that already has the name, never over it, and says which name it got",
+        input: { name: "PET" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { id: "stored-1", name: "PET (2)", navigatingTo: "/tools/character-rom-editor/edit?id=stored-1" } });
+          expect(lastSaved().metadata.name).toBe("PET (2)");
+        },
       },
     ],
     charrom_go_to: [

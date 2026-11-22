@@ -48,6 +48,7 @@ export function Page() {
     importHubUrl,
     isMetadataValid,
     save,
+    nameExists,
     router,
   } = useImportWizardState({
     origin: "text",
@@ -55,7 +56,7 @@ export function Page() {
   });
 
   useAgentTools(IMPORT_TEXT_SPECS, {
-    charrom_import_text: (input) => importText(input, { save, push: router.push }),
+    charrom_import_text: (input) => importText(input, { save, nameExists, push: router.push }),
     charrom_go_to: charromGoToBinding(router.push),
   });
 

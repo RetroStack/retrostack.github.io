@@ -39,6 +39,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
       return set ? jest.requireActual("@/core/lib/rom/codec").deserializeCharacterSet(set) : null;
     },
     saveAs,
+    nameExists: async (name: string) => store.sets.some((set) => set.metadata.name === name),
     rename: async (id: string, name: string) => store.update(id, { name }),
     updateMetadata: async (id: string, metadata: Partial<SerializedCharacterSet["metadata"]>) => store.update(id, metadata),
     deleteSet: async (id: string) => {

@@ -72,6 +72,7 @@ export function Page() {
     togglePinned,
     availableSizes,
     getById,
+    nameExists,
   } = library;
 
   // Onboarding tour
@@ -211,7 +212,7 @@ export function Page() {
   const handleDuplicate = useCallback(
     async (id: string) => {
       try {
-        const newId = await duplicateSet({ getById, saveAs }, id);
+        const newId = await duplicateSet({ getById, saveAs, nameExists }, id);
         if (newId) {
           toast.success("Character set duplicated");
           router.push(editHref(newId));
@@ -221,7 +222,7 @@ export function Page() {
         toast.error("Failed to duplicate character set");
       }
     },
-    [getById, saveAs, router, toast],
+    [getById, saveAs, nameExists, router, toast],
   );
 
   const handleImport = useCallback(() => {

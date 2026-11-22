@@ -22,6 +22,7 @@ const library = {
     saved.push(set);
     return `stored-${saved.length}`;
   },
+  nameExists: async (name: string) => saved.some((set) => set.metadata.name === name),
 };
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useCharacterLibrary: () => library }));
 

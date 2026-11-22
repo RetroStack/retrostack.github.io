@@ -15,6 +15,7 @@ import { MetadataStep } from "@/tools/character-editor/components/import/Metadat
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importPsf } from "@/tools/character-editor/lib/agent/imports";
@@ -50,7 +51,7 @@ const ANCHOR_OPTIONS: Array<{ value: PsfImportOptions["anchor"]; label: string }
  */
 export function Page() {
   const router = useRouter();
-  const { save } = useCharacterLibrary();
+  const { save, nameExists } = useCharacterLibrary();
   const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
   const importHubUrl = editorParams
@@ -59,7 +60,7 @@ export function Page() {
 
   // Current step
   useAgentTools(IMPORT_PSF_SPECS, {
-    charrom_import_psf: (input) => importPsf(input, { save, push: router.push }),
+    charrom_import_psf: (input) => importPsf(input, { save, nameExists, push: router.push }),
     charrom_go_to: charromGoToBinding(router.push),
   });
 
@@ -160,9 +161,7 @@ export function Page() {
           parseResult.characters,
           parseResult.config,
         );
-        const id = characterSet.metadata.id;
-
-        await save(characterSet);
+        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
 
         if (openEditor) {
           router.push(`/tools/character-rom-editor/edit?id=${id}`);
@@ -175,7 +174,7 @@ export function Page() {
         setSaving(false);
       }
     },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, router],
+    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, nameExists, router],
   );
 
   return (

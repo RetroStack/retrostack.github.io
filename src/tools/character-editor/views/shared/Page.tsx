@@ -15,7 +15,7 @@ import { CharacterPreviewGrid } from "@/tools/character-editor/components/charac
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
-import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 
 /**
@@ -23,7 +23,7 @@ import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSh
  */
 export function Page() {
   const router = useRouter();
-  const { save } = useCharacterLibrary();
+  const { save, nameExists } = useCharacterLibrary();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function Page() {
   const [importing, setImporting] = useState(false);
   const [importName, setImportName] = useState("");
 
-  useSharedAgentTools({ loading, error, shared: decodedSet, importName, save, push: router.push });
+  useSharedAgentTools({ loading, error, shared: decodedSet, importName, save, nameExists, push: router.push });
 
   // Decode the shared character set from URL hash
   useEffect(() => {
@@ -61,14 +61,14 @@ export function Page() {
 
     setImporting(true);
     try {
-      const savedId = await save(buildSharedSet(decodedSet, importName));
-      router.push(editHref(savedId));
+      const saved = await saveUnderFreeName({ save, nameExists }, buildSharedSet(decodedSet, importName));
+      router.push(editHref(saved.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to import character set");
     } finally {
       setImporting(false);
     }
-  }, [decodedSet, importName, save, router]);
+  }, [decodedSet, importName, save, nameExists, router]);
 
   // Loading state
   if (loading) {
