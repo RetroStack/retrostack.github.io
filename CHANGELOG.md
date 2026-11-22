@@ -13,3 +13,23 @@ One entry per plan, newest first.
   TRS-80 Model I page.
 - https://retrostack.github.io/h/ is the harness's short link; without a diagnosis it opens the
   harness's user guide.
+
+## 0.2.0 - 21 November 2026 - Codebase sweep
+
+A twelve-dimension sweep of the whole repository: dead code, documentation,
+messages, duplication, structure, bugs, logging, UI usability, inconsistencies,
+support, partly built features and security. It lands phase by phase; each
+phase adds its line here.
+
+### Phase 1 - Data integrity: the file system, the shared database and recovery
+
+- A save that could not be stored is now reported as failed. A write whose
+  commit the browser refuses - a full disk, most often - rejects with the
+  reason instead of resolving, and stays in the journal for the next start even
+  when a later write succeeds.
+- Saving a file or a character set keeps its notes. A note added or deleted
+  while a set was open is no longer undone by the next save.
+- Bundled content still seeds when a file of the user's holds one of its names;
+  the taken paths are reported instead of stopping the rest.
+- The character library still opens, and still lists the user's sets, when the
+  bundled sets or the tool's folder could not be stored.

@@ -59,6 +59,8 @@ export type VfsJournalEntry =
       record: VfsNodeRecord;
       payload?: SerializedPayload;
       meta?: VfsMetaRecord;
+      /** See `VfsPut.keepNotes`: a replay must keep the stored notes too. */
+      keepNotes?: boolean;
     }
   | { kind: "delete"; seq: number; id: string; ids: string[] };
 
@@ -154,8 +156,9 @@ export class VfsJournal {
   }
 
   /**
-   * Record a write. Returns false when the payload was too large to journal,
-   * so the caller knows the write is live but not crash-safe.
+   * Record a write and return its entry, for `settle` once the commit lands.
+   * Returns null when the payload was too large to journal, so the caller knows
+   * the write is live but not crash-safe.
    *
    * Never throws: a full or unavailable localStorage must not fail a write that
    * IndexedDB is perfectly able to accept.
@@ -164,10 +167,19 @@ export class VfsJournal {
     record: VfsNodeRecord,
     payload?: SerializedPayload,
     meta?: VfsMetaRecord,
-  ): boolean {
+    keepNotes?: boolean,
+  ): VfsJournalEntry | null {
     this.ensureLoaded();
     this.seq += 1;
-    const entry: VfsJournalEntry = { kind: "put", seq: this.seq, id: record.id, record, payload, meta };
+    const entry: VfsJournalEntry = {
+      kind: "put",
+      seq: this.seq,
+      id: record.id,
+      record,
+      payload,
+      meta,
+      ...(keepNotes ? { keepNotes } : {}),
+    };
 
     if (measure(entry) > VFS_JOURNAL_MAX_ENTRY_BYTES) {
       // Too big to promise crash-safety for. Drop any stale entry for this node
@@ -175,19 +187,19 @@ export class VfsJournal {
       // overwrite.
       this.entries.delete(record.id);
       this.flush();
-      return false;
+      return null;
     }
 
     this.entries.set(record.id, entry);
     this.evictToBudget(record.id);
     this.flush();
-    return true;
+    return entry;
   }
 
   /** Record a delete, including every descendant removed with it. */
-  delete(ids: string[]): boolean {
+  delete(ids: string[]): VfsJournalEntry | null {
     this.ensureLoaded();
-    if (ids.length === 0) return true;
+    if (ids.length === 0) return null;
     this.seq += 1;
 
     // A pending write for a node being deleted is moot; dropping it also keeps
@@ -197,10 +209,15 @@ export class VfsJournal {
     const entry: VfsJournalEntry = { kind: "delete", seq: this.seq, id: ids[0], ids };
     this.entries.set(`delete:${ids[0]}:${this.seq}`, entry);
     this.flush();
-    return true;
+    return entry;
   }
 
-  /** Drop entries whose IndexedDB commit has landed. */
+  /**
+   * Drop entries whose IndexedDB commit has landed.
+   *
+   * Matched by sequence number, so an entry replaced by a newer write to the
+   * same node stays until that newer write lands.
+   */
   settle(entries: readonly VfsJournalEntry[]): void {
     let changed = false;
     for (const [key, entry] of this.entries) {

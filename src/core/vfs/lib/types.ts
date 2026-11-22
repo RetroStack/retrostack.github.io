@@ -17,6 +17,8 @@
  * @module core/vfs/lib/types
  */
 
+import type { VfsErrorCode } from "@/core/vfs/lib/errors";
+
 /** A node is either a folder or a file. Nothing else exists. */
 export type VfsNodeKind = "folder" | "file";
 
@@ -182,6 +184,11 @@ export interface VfsSeedReport {
   written: number;
   updated: number;
   unchanged: number;
+  /**
+   * Paths that something of the user's already holds, so the bundled copy was
+   * not written. Only `seedBuiltins` fills it; a single `seedBuiltin` throws.
+   */
+  blocked: string[];
 }
 
 /** How a listing is ordered. */
@@ -248,7 +255,12 @@ export interface VfsSpaceReport {
 /** What changed, so open views can refresh without polling. */
 export type VfsChangeEvent =
   | { type: "created" | "updated" | "removed"; id: string; path: string; kind: VfsNodeKind }
-  | { type: "moved"; id: string; path: string; fromPath: string; kind: VfsNodeKind };
+  | { type: "moved"; id: string; path: string; fromPath: string; kind: VfsNodeKind }
+  /**
+   * A change that was announced did not reach storage. `journaled` says whether
+   * the next start will replay it; when false, it lasts only as long as the tab.
+   */
+  | { type: "commit-failed"; code: VfsErrorCode; path: string; journaled: boolean };
 
 /** A listener registered through `subscribe`. */
 export type VfsChangeListener = (event: VfsChangeEvent) => void;

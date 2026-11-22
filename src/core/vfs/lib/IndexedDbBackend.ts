@@ -126,7 +126,18 @@ export class IndexedDbBackend implements VfsBackend {
       for (const put of batch.puts) {
         nodes.put(put.record);
         if (put.content) content.put(put.content);
-        if (put.meta) meta.put(put.meta);
+        const next = put.meta;
+        if (next && put.keepNotes) {
+          // Read and write inside this transaction, so a note saved by another
+          // tab a moment ago is merged rather than overwritten.
+          const stored = meta.get(next.id);
+          stored.onsuccess = () => {
+            const notes = (stored.result as VfsMetaRecord | undefined)?.notes ?? [];
+            meta.put({ ...next, notes });
+          };
+        } else if (next) {
+          meta.put(next);
+        }
       }
 
       await promisifyTransaction(transaction, "Save");

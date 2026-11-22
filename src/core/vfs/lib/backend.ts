@@ -21,6 +21,11 @@ export interface VfsPut {
   /** Omitted when only the record changed - a rename, a lock, a pin. */
   content?: VfsContentRecord;
   meta?: VfsMetaRecord;
+  /**
+   * `meta` was written by a caller that could not know the node's notes: the
+   * commit keeps the notes already stored and ignores `meta.notes`.
+   */
+  keepNotes?: boolean;
 }
 
 /**

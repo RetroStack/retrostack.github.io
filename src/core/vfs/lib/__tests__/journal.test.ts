@@ -49,9 +49,8 @@ describe("VfsJournal", () => {
     const journal = new VfsJournal(createMemoryStorage());
     const record = fileRecord({ id: "a", name: "a.chr" });
 
-    expect(journal.put(record, serializePayload({ encoding: "bytes", data: new Uint8Array([1]) }))).toBe(
-      true,
-    );
+    const entry = journal.put(record, serializePayload({ encoding: "bytes", data: new Uint8Array([1]) }));
+    expect(entry).toMatchObject({ kind: "put", id: "a" });
 
     const pending = journal.pending();
     expect(pending).toHaveLength(1);
@@ -179,7 +178,7 @@ describe("VfsJournal", () => {
         serializePayload({ encoding: "bytes", data: huge }),
       );
 
-      expect(journaled).toBe(false);
+      expect(journaled).toBeNull();
       expect(journal.size).toBe(0);
     });
 

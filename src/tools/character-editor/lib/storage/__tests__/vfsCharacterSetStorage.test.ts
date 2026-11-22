@@ -64,6 +64,21 @@ describe("VfsCharacterSetStorage", () => {
     expect(fs.stat(CHARACTER_SETS_FOLDER)?.kind).toBe("folder");
   });
 
+  it("still opens when its folder could not be stored, so a full disk does not hide the library", async () => {
+    const backend = new MemoryBackend();
+    const fs = new FileSystem(backend, { journal: new VfsJournal(createMemoryStorage()) });
+    await fs.initialize();
+    backend.failNextCommit = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(new VfsCharacterSetStorage(fs).getAll()).resolves.toEqual([]);
+
+    expect(warn).toHaveBeenCalled();
+    error.mockRestore();
+    warn.mockRestore();
+  });
+
   it("opens once, however many calls arrive at the same moment", async () => {
     const fs = new FileSystem(new MemoryBackend(), {
       journal: new VfsJournal(createMemoryStorage()),
@@ -428,6 +443,42 @@ describe("VfsCharacterSetStorage", () => {
       await storage.save(stored);
 
       expect(await storage.getNotes(id)).toHaveLength(1);
+    });
+
+    it("keeps a note added after the set was opened, when the open copy is saved", async () => {
+      const { storage } = await makeStorage();
+      const id = await storage.save(set({ name: "PET" }));
+      const opened = (await storage.getById(id)) as SerializedCharacterSet;
+
+      await storage.addNote(id, "added while editing");
+      await storage.save({ ...opened, metadata: { ...opened.metadata, description: "edited" } });
+
+      expect((await storage.getNotes(id)).map((note) => note.text)).toEqual(["added while editing"]);
+    });
+
+    it("does not bring back a note deleted after the set was opened", async () => {
+      const { storage } = await makeStorage();
+      const id = await storage.save(set({ name: "PET" }));
+      const note = await storage.addNote(id, "soon gone");
+      const opened = (await storage.getById(id)) as SerializedCharacterSet;
+
+      await storage.deleteNote(id, note.id);
+      await storage.save(opened);
+
+      expect(await storage.getNotes(id)).toEqual([]);
+    });
+
+    it("carries the notes onto a copy saved under a new name", async () => {
+      const { storage } = await makeStorage();
+      const id = await storage.save(set({ name: "PET" }));
+      await storage.addNote(id, "travels with the copy");
+      const opened = (await storage.getById(id)) as SerializedCharacterSet;
+
+      const copyId = await storage.saveAs(opened, "PET copy");
+
+      expect((await storage.getNotes(copyId)).map((note) => note.text)).toEqual([
+        "travels with the copy",
+      ]);
     });
   });
 

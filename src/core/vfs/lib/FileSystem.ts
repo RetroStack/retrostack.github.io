@@ -20,7 +20,7 @@
  * @module core/vfs/lib/FileSystem
  */
 
-import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
+import { VfsError, codeForDomException, isVfsError } from "@/core/vfs/lib/errors";
 import { VfsIndex } from "@/core/vfs/lib/VfsIndex";
 import { VfsJournal, deserializePayload, serializePayload } from "@/core/vfs/lib/journal";
 import type { VfsJournalEntry } from "@/core/vfs/lib/journal";
@@ -85,9 +85,16 @@ export class FileSystem {
   /** Written but not yet committed. Reads consult these first. */
   private pendingContent = new Map<string, VfsContentRecord>();
   private pendingMeta = new Map<string, VfsMetaRecord>();
+  /** Pending metadata written without knowing the notes; they are still the stored ones. */
+  private pendingKeepsNotes = new Set<string>();
 
-  /** Serialises commits, so two saves of one file land in order. */
+  /**
+   * Serialises commits, so two saves of one file land in order. Never rejects:
+   * one failed commit must not fail every commit queued behind it.
+   */
   private queue: Promise<void> = Promise.resolve();
+  /** Commits queued by the synchronous step `collect` is running, if any. */
+  private collecting: Promise<void>[] | null = null;
   private ready = false;
 
   constructor(
@@ -147,6 +154,7 @@ export class FileSystem {
       const put: VfsPut = { record: entry.record };
       if (entry.payload) put.content = deserializePayload(entry.record.id, entry.payload);
       if (entry.meta) put.meta = entry.meta;
+      if (entry.keepNotes) put.keepNotes = true;
       batch.puts.push(put);
       this.index.upsert(entry.record);
     }
@@ -163,6 +171,7 @@ export class FileSystem {
     this.index.clear();
     this.pendingContent.clear();
     this.pendingMeta.clear();
+    this.pendingKeepsNotes.clear();
     this.journal.reset();
     this.ready = false;
     await this.initialize();
@@ -173,7 +182,10 @@ export class FileSystem {
     return () => this.listeners.delete(listener);
   }
 
-  /** Resolves once every queued commit has landed. For tests and for unload. */
+  /**
+   * Resolves once every queued commit has been attempted. For tests and for
+   * unload. A commit that failed rejects the write that queued it, not this.
+   */
   async flush(): Promise<void> {
     await this.queue;
   }
@@ -222,8 +234,11 @@ export class FileSystem {
 
   async readMeta(id: string): Promise<VfsMeta> {
     const pending = this.pendingMeta.get(id);
-    if (pending) return { meta: pending.meta, notes: pending.notes };
+    if (pending && !this.pendingKeepsNotes.has(id)) {
+      return { meta: pending.meta, notes: pending.notes };
+    }
     const stored = await this.run(() => this.backend.readMeta(id));
+    if (pending) return { meta: pending.meta, notes: stored?.notes ?? [] };
     return stored ? { meta: stored.meta, notes: stored.notes } : EMPTY_META;
   }
 
@@ -233,13 +248,21 @@ export class FileSystem {
 
     for (const id of ids) {
       const pending = this.pendingMeta.get(id);
-      if (pending) out.set(id, { meta: pending.meta, notes: pending.notes });
-      else missing.push(id);
+      if (pending && !this.pendingKeepsNotes.has(id)) {
+        out.set(id, { meta: pending.meta, notes: pending.notes });
+      } else {
+        missing.push(id);
+      }
     }
 
     if (missing.length > 0) {
       const stored = await this.run(() => this.backend.readMetaMany(missing));
-      for (const [id, record] of stored) out.set(id, { meta: record.meta, notes: record.notes });
+      for (const id of missing) {
+        const record = stored.get(id);
+        const pending = this.pendingMeta.get(id);
+        if (pending) out.set(id, { meta: pending.meta, notes: record?.notes ?? [] });
+        else if (record) out.set(id, { meta: record.meta, notes: record.notes });
+      }
     }
     return out;
   }
@@ -316,22 +339,26 @@ export class FileSystem {
    *
    * The journal entry is written synchronously first, so even this form has no
    * window in which a closing tab loses the data.
+   *
+   * Rejects when the commit fails - a full disk, most often - so a caller never
+   * reports a save that did not happen.
    */
   async writeFile(
     path: string,
     payload: VfsPayload,
     options: VfsWriteOptions = {},
   ): Promise<VfsNode> {
-    const node = this.writeFileSync(path, payload, options);
-    await this.flush();
-    return node;
+    const { value, landed } = this.collect(() => this.writeFileSync(path, payload, options));
+    await landed;
+    return value;
   }
 
   /**
    * Write a file and return immediately.
    *
    * Safe from a `pagehide` or `visibilitychange` handler, which is the whole
-   * reason the journal exists.
+   * reason the journal exists. Nobody is waiting, so a commit that fails is
+   * reported only through the `commit-failed` event.
    */
   writeFileSync(path: string, payload: VfsPayload, options: VfsWriteOptions = {}): VfsNode {
     const full = normalizePath(path);
@@ -392,20 +419,30 @@ export class FileSystem {
       encoding: payload.encoding,
       data: payload.data,
     };
-    const meta: VfsMetaRecord | undefined =
-      options.meta === undefined ? undefined : { id: record.id, meta: options.meta, notes: [] };
+    const put: VfsPut = { record, content };
+    if (options.meta !== undefined) {
+      // Notes are the user's, and a write carries none. Keep the ones a pending
+      // write already holds; otherwise only storage knows them, and the commit
+      // keeps what it finds there.
+      const pending = previous ? this.pendingMeta.get(previous.id) : undefined;
+      const known = pending !== undefined && !this.pendingKeepsNotes.has(record.id);
+      put.meta = { id: record.id, meta: options.meta, notes: known ? [...pending.notes] : [] };
+      if (previous && !known) put.keepNotes = true;
+    }
 
-    this.stage({ record, content, meta }, previous ? "updated" : "created");
+    this.stage(put, previous ? "updated" : "created");
     return this.index.getNode(record.id) as VfsNode;
   }
 
   /** Create a folder, failing if a sibling already holds the name. */
   async createFolder(path: string, options: VfsCreateFolderOptions = {}): Promise<VfsNode> {
-    const node = options.createParents
-      ? toNode(this.ensureFolderSync(path, options), normalizePath(path))
-      : this.createFolderSync(normalizePath(path), options);
-    await this.flush();
-    return node;
+    const { value, landed } = this.collect(() =>
+      options.createParents
+        ? toNode(this.ensureFolderSync(path, options), normalizePath(path))
+        : this.createFolderSync(normalizePath(path), options),
+    );
+    await landed;
+    return value;
   }
 
   private createFolderSync(full: string, options: VfsCreateFolderOptions = {}): VfsNode {
@@ -464,8 +501,8 @@ export class FileSystem {
   }
 
   async ensureFolder(path: string): Promise<VfsNode> {
-    const record = this.ensureFolderSync(path);
-    await this.flush();
+    const { value: record, landed } = this.collect(() => this.ensureFolderSync(path));
+    await landed;
     return this.index.getNode(record.id) as VfsNode;
   }
 
@@ -488,8 +525,7 @@ export class FileSystem {
       updatedAt: this.now(),
     };
 
-    this.stage({ record: renamed }, "updated", full);
-    await this.flush();
+    await this.stage({ record: renamed }, "updated", full);
     return this.index.getNode(record.id) as VfsNode;
   }
 
@@ -507,8 +543,7 @@ export class FileSystem {
     }
 
     const moved: VfsNodeRecord = { ...record, parentId: target.id, updatedAt: this.now() };
-    this.stage({ record: moved }, "updated", full);
-    await this.flush();
+    await this.stage({ record: moved }, "updated", full);
     return this.index.getNode(record.id) as VfsNode;
   }
 
@@ -559,8 +594,7 @@ export class FileSystem {
       put.meta = { id: copyRecord.id, meta: meta.meta, notes: [...meta.notes] };
     }
 
-    this.stage(put, "created");
-    await this.flush();
+    await this.stage(put, "created");
     return this.index.getNode(copyRecord.id) as VfsNode;
   }
 
@@ -599,10 +633,9 @@ export class FileSystem {
       this.pendingContent.delete(id);
       this.pendingMeta.delete(id);
     }
-    this.journal.delete(ids);
+    const entry = this.journal.delete(ids);
     this.emit({ type: "removed", id: record.id, path: full, kind: record.kind });
-    this.enqueue({ puts: [], deletes: ids }, []);
-    await this.flush();
+    await this.enqueue({ puts: [], deletes: ids }, entry, full);
   }
 
   // ---------------------------------------------------------------------------
@@ -627,11 +660,10 @@ export class FileSystem {
 
     const existing = await this.readMeta(record.id);
     const updated: VfsNodeRecord = { ...record, updatedAt: this.now() };
-    this.stage(
+    await this.stage(
       { record: updated, meta: { id: record.id, meta, notes: [...existing.notes] } },
       "updated",
     );
-    await this.flush();
     return this.index.getNode(record.id) as VfsNode;
   }
 
@@ -667,11 +699,10 @@ export class FileSystem {
     if (patch.notes !== undefined && record.kind === "file") {
       const existing = await this.readMeta(record.id);
       const updated: VfsNodeRecord = { ...record, ...changes, updatedAt: this.now() };
-      this.stage(
+      await this.stage(
         { record: updated, meta: { id: record.id, meta: existing.meta, notes: [...patch.notes] } },
         "updated",
       );
-      await this.flush();
       return this.index.getNode(record.id) as VfsNode;
     }
 
@@ -700,29 +731,42 @@ export class FileSystem {
     payload: VfsPayload,
     options: VfsSeedOptions,
   ): Promise<VfsSeedReport> {
-    const report = await this.seedOne(path, payload, options);
-    await this.flush();
+    const { report, landed } = await this.seedOne(path, payload, options);
+    await landed;
     return report;
   }
 
-  /** Seed many at once, with a single commit. 117 built-ins is one write. */
+  /**
+   * Seed many, one commit each, and wait for them all.
+   *
+   * A path that something of the user's already holds is reported in `blocked`
+   * and skipped, so one taken name cannot keep the rest of a library out.
+   */
   async seedBuiltins(entries: readonly VfsSeedEntry[]): Promise<VfsSeedReport> {
-    const total: VfsSeedReport = { written: 0, updated: 0, unchanged: 0 };
+    const total: VfsSeedReport = { written: 0, updated: 0, unchanged: 0, blocked: [] };
+    const commits: Promise<void>[] = [];
     for (const entry of entries) {
-      const one = await this.seedOne(entry.path, entry.payload, entry.options);
-      total.written += one.written;
-      total.updated += one.updated;
-      total.unchanged += one.unchanged;
+      try {
+        const { report, landed } = await this.seedOne(entry.path, entry.payload, entry.options);
+        total.written += report.written;
+        total.updated += report.updated;
+        total.unchanged += report.unchanged;
+        commits.push(landed);
+      } catch (error) {
+        if (!isVfsError(error, "EXISTS") && !isVfsError(error, "NOT_A_FILE")) throw error;
+        total.blocked.push(normalizePath(entry.path));
+      }
     }
-    await this.flush();
+    await Promise.all(commits);
     return total;
   }
 
+  /** Stage one bundled file. `landed` settles with its commit, if it needed one. */
   private async seedOne(
     path: string,
     payload: VfsPayload,
     options: VfsSeedOptions,
-  ): Promise<VfsSeedReport> {
+  ): Promise<{ report: VfsSeedReport; landed: Promise<void> }> {
     const full = normalizePath(path);
     const parentPath = parentOf(full);
     if (parentPath === null) {
@@ -735,7 +779,8 @@ export class FileSystem {
       throw new VfsError("INVALID_NAME", "Bundled content needs a builtinKey.", full);
     }
 
-    const parent = this.ensureFolderSync(parentPath);
+    const folders = this.collect(() => this.ensureFolderSync(parentPath));
+    const parent = folders.value;
     const existingId = this.index.childIdByName(parent.id, name);
     const previous = existingId ? this.index.getRecord(existingId) : undefined;
 
@@ -751,7 +796,7 @@ export class FileSystem {
       );
     }
     if (previous && previous.builtinVersion >= options.builtinVersion) {
-      return { written: 0, updated: 0, unchanged: 1 };
+      return { report: { written: 0, updated: 0, unchanged: 1, blocked: [] }, landed: folders.landed };
     }
 
     const timestamp = this.now();
@@ -789,10 +834,13 @@ export class FileSystem {
     const notes = previous ? (await this.readMeta(previous.id)).notes : [];
     const meta: VfsMetaRecord = { id: record.id, meta: options.meta ?? {}, notes: [...notes] };
 
-    this.stage({ record, content, meta }, previous ? "updated" : "created");
-    return previous
-      ? { written: 0, updated: 1, unchanged: 0 }
-      : { written: 1, updated: 0, unchanged: 0 };
+    const staged = this.stage({ record, content, meta }, previous ? "updated" : "created");
+    return {
+      report: previous
+        ? { written: 0, updated: 1, unchanged: 0, blocked: [] }
+        : { written: 1, updated: 0, unchanged: 0, blocked: [] },
+      landed: Promise.all([folders.landed, staged]).then(() => undefined),
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -822,10 +870,31 @@ export class FileSystem {
   // Internals
   // ---------------------------------------------------------------------------
 
-  private patch(record: VfsNodeRecord, changes: Partial<VfsNodeRecord>): Promise<VfsNode> {
+  private async patch(record: VfsNodeRecord, changes: Partial<VfsNodeRecord>): Promise<VfsNode> {
     const updated: VfsNodeRecord = { ...record, ...changes, updatedAt: this.now() };
-    this.stage({ record: updated }, "updated");
-    return this.flush().then(() => this.index.getNode(record.id) as VfsNode);
+    await this.stage({ record: updated }, "updated");
+    return this.index.getNode(record.id) as VfsNode;
+  }
+
+  /**
+   * Run a synchronous step and hand back a promise for the commits it queued.
+   *
+   * For the calls that may stage more than one change - a file plus the folders
+   * above it. The step cannot yield, so the promise covers this caller's writes
+   * and nobody else's.
+   */
+  private collect<T>(step: () => T): { value: T; landed: Promise<void> } {
+    const commits: Promise<void>[] = [];
+    this.collecting = commits;
+    try {
+      const value = step();
+      const landed = Promise.all(commits).then(() => undefined);
+      // Awaited by every caller, but not always in the same tick.
+      landed.catch(() => {});
+      return { value, landed };
+    } finally {
+      this.collecting = null;
+    }
   }
 
   /**
@@ -834,11 +903,17 @@ export class FileSystem {
    * The index and the journal are updated before the commit is queued, which is
    * what makes a read immediately after a write return the new state and what
    * makes `writeFileSync` safe to call as the tab closes.
+   *
+   * The returned promise settles with the commit and rejects if it failed.
    */
-  private stage(put: VfsPut, change: "created" | "updated", fromPath?: string): void {
+  private stage(put: VfsPut, change: "created" | "updated", fromPath?: string): Promise<void> {
     this.index.upsert(put.record);
     if (put.content) this.pendingContent.set(put.record.id, put.content);
-    if (put.meta) this.pendingMeta.set(put.record.id, put.meta);
+    if (put.meta) {
+      this.pendingMeta.set(put.record.id, put.meta);
+      if (put.keepNotes) this.pendingKeepsNotes.add(put.record.id);
+      else this.pendingKeepsNotes.delete(put.record.id);
+    }
 
     const entry = this.journal.put(
       put.record,
@@ -846,8 +921,8 @@ export class FileSystem {
         ? serializePayload(put.content as { encoding: "bytes" | "text" | "json"; data: unknown })
         : undefined,
       put.meta,
+      put.keepNotes,
     );
-    void entry;
 
     const path = this.index.pathOf(put.record.id) ?? "/";
     // A rename or move is reported as "moved" and carries where it came from,
@@ -858,24 +933,47 @@ export class FileSystem {
       this.emit({ type: change, id: put.record.id, path, kind: put.record.kind });
     }
 
-    this.enqueue({ puts: [put], deletes: [] }, this.journal.pending());
+    return this.enqueue({ puts: [put], deletes: [] }, entry, path);
   }
 
-  private enqueue(batch: VfsCommitBatch, journalEntries: readonly VfsJournalEntry[]): void {
-    this.queue = this.queue
-      .then(() => this.backend.commit(batch))
-      .then(() => {
-        for (const put of batch.puts) {
-          this.pendingContent.delete(put.record.id);
-          this.pendingMeta.delete(put.record.id);
-        }
-        this.journal.settle(journalEntries);
-      })
-      .catch((error) => {
-        // The journal keeps the entry, so the next start replays it. Surfacing
-        // it here as well would mean every later queued commit rejected too.
-        console.error("[vfs] a write could not be committed and stays journaled", error);
-      });
+  /**
+   * Queue one commit behind the ones already waiting.
+   *
+   * `entry` is this change's own journal record, or null when it was too large
+   * to journal. Only that entry is settled when the commit lands: an earlier
+   * write whose commit failed keeps its entry, so the next start replays it.
+   */
+  private enqueue(
+    batch: VfsCommitBatch,
+    entry: VfsJournalEntry | null,
+    path: string,
+  ): Promise<void> {
+    const landed = this.queue
+      .then(() => this.run(() => this.backend.commit(batch)))
+      .then(
+        () => {
+          for (const put of batch.puts) {
+            this.pendingContent.delete(put.record.id);
+            this.pendingMeta.delete(put.record.id);
+            this.pendingKeepsNotes.delete(put.record.id);
+          }
+          if (entry) this.journal.settle([entry]);
+        },
+        (error: VfsError) => {
+          console.error(
+            entry
+              ? `[vfs] commit failed for "${path}" (${error.code}); the write stays journaled`
+              : `[vfs] commit failed for "${path}" (${error.code}); not journaled`,
+            error,
+          );
+          this.emit({ type: "commit-failed", code: error.code, path, journaled: entry !== null });
+          throw error;
+        },
+      );
+
+    this.queue = landed.catch(() => {});
+    this.collecting?.push(landed);
+    return landed;
   }
 
   private async run<T>(operation: () => Promise<T>): Promise<T> {

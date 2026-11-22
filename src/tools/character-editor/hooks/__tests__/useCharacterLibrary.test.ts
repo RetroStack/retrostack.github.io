@@ -11,6 +11,7 @@ import {
   createMockCharacterSetStorage,
   createMockCharacterSetStorageWithDefaults,
 } from "@/tools/character-editor/lib/storage/memoryStorage";
+import { createDefaultConfig } from "@/core/lib/rom/types";
 import {
   StorageInitError,
   type ICharacterSetStorage,
@@ -82,5 +83,40 @@ describe("useCharacterLibrary storage initialisation", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.storageBackend).toBeNull();
+  });
+});
+
+describe("useCharacterLibrary when the bundled sets cannot be stored", () => {
+  it("still lists the sets the user has, because seeding is not their data", async () => {
+    const storage = createMockCharacterSetStorage();
+    await storage.save({
+      metadata: {
+        id: "",
+        name: "Mine",
+        description: "",
+        source: "",
+        manufacturer: "",
+        system: "",
+        chip: "",
+        locale: "",
+        createdAt: 0,
+        updatedAt: 0,
+        isBuiltIn: false,
+      },
+      config: createDefaultConfig(),
+      binaryData: "",
+    });
+    storage.seedProvidedContent = jest.fn(async () => {
+      throw new Error("The browser's storage is full.");
+    });
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    const { result } = renderHook(() => useCharacterLibrary({ storage }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.characterSets.map((set) => set.metadata.name)).toEqual(["Mine"]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

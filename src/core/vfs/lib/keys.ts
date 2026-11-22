@@ -17,9 +17,10 @@ import { createStorageKey } from "@/core/lib/storage/keyGenerator";
 /**
  * The synchronous write journal.
  *
- * Every write lands here before it reaches IndexedDB, so a tab killed inside
- * the commit window still has the data on next start. `initialize()` replays
- * and clears it.
+ * Every write that fits (see `VFS_JOURNAL_MAX_ENTRY_BYTES`) lands here before
+ * it reaches IndexedDB, so a tab killed inside the commit window still has the
+ * data on next start, and so does a write whose commit failed. `initialize()`
+ * replays and clears it.
  */
 export const VFS_STORAGE_KEY_JOURNAL = createStorageKey("vfs", "journal");
 

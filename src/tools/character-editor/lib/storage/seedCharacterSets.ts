@@ -67,8 +67,9 @@ export function seedEntryFor(builtInId: string, set: SerializedCharacterSet): Vf
 /**
  * Seed every bundled set, and the external ones if they can be fetched.
  *
- * One commit for the lot. A second call on an unchanged release writes nothing
- * and reports every set as unchanged, so this is safe on every page load.
+ * A second call on an unchanged release writes nothing and reports every set
+ * as unchanged, so this is safe on every page load. A bundled name the user
+ * has taken for a file of their own is skipped and listed in `blocked`.
  */
 export async function seedCharacterSets(fs: FileSystem): Promise<SeedCharacterSetsResult> {
   const entries: VfsSeedEntry[] = [];

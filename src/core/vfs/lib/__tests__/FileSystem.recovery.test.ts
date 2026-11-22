@@ -9,11 +9,12 @@
 
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { VfsError } from "../errors";
 import { FileSystem } from "../FileSystem";
 import { MemoryBackend } from "../MemoryBackend";
 import { VfsJournal } from "../journal";
 import { VFS_JOURNAL_MAX_ENTRY_BYTES } from "../keys";
-import type { VfsPayload } from "../types";
+import type { VfsChangeEvent, VfsPayload } from "../types";
 
 const text = (value: string): VfsPayload => ({ encoding: "text", data: value });
 const bytes = (...values: number[]): VfsPayload => ({
@@ -157,7 +158,7 @@ describe("recovering an interrupted session", () => {
       expect(new VfsJournal(storage).load()).toHaveLength(1);
     });
 
-    it("refuses to journal one over it, and says so by returning false", () => {
+    it("refuses to journal one over it, and says so by returning no entry", () => {
       const journal = new VfsJournal(storage);
       const record = {
         id: "n1",
@@ -185,7 +186,7 @@ describe("recovering an interrupted session", () => {
         base64: "A".repeat(VFS_JOURNAL_MAX_ENTRY_BYTES + 1),
       } as unknown as Parameters<VfsJournal["put"]>[1]);
 
-      expect(journaled).toBe(false);
+      expect(journaled).toBeNull();
       expect(journal.load()).toEqual([]);
     });
 
@@ -239,6 +240,98 @@ describe("recovering an interrupted session", () => {
     error.mockRestore();
 
     expect((await backend.load()).some((entry) => entry.name === "second.chr")).toBe(true);
+  });
+
+  describe("a commit the browser refuses", () => {
+    const quota = (): Error => Object.assign(new Error("full"), { name: "QuotaExceededError" });
+    let error: jest.SpyInstance;
+
+    beforeEach(() => {
+      error = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      error.mockRestore();
+    });
+
+    it("rejects the write that failed, with the reason, and lets the next one land", async () => {
+      const fs = await session();
+      backend.failNextCommit = quota();
+
+      await expect(fs.writeFile("/a.asm", text("A"))).rejects.toMatchObject({
+        name: "VfsError",
+        code: "QUOTA_EXCEEDED",
+      });
+      await fs.writeFile("/b.asm", text("B"));
+
+      const stored = (await backend.load()).map((record) => record.name);
+      expect(stored).toContain("b.asm");
+      expect(stored).not.toContain("a.asm");
+    });
+
+    it("keeps the failed write journaled when a later write lands", async () => {
+      const first = await session();
+      backend.failNextCommit = quota();
+
+      await expect(first.writeFile("/a.asm", text("A"))).rejects.toBeInstanceOf(VfsError);
+      await first.writeFile("/b.asm", text("B"));
+
+      // The later commit settles its own entry only; the failed one is still
+      // there for the next session to replay.
+      const next = await session();
+
+      expect((await next.readFile("/a.asm")).payload.data).toBe("A");
+      expect((await backend.load()).some((record) => record.name === "a.asm")).toBe(true);
+    });
+
+    it("rejects a rename and a delete whose commit failed", async () => {
+      const fs = await session();
+      await fs.writeFile("/a.asm", text("A"));
+
+      backend.failNextCommit = quota();
+      await expect(fs.rename("/a.asm", "b.asm")).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+
+      backend.failNextCommit = quota();
+      await expect(fs.remove("/b.asm")).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+    });
+
+    it("tells subscribers, saying whether the write is journaled", async () => {
+      const fs = await session();
+      const failures: VfsChangeEvent[] = [];
+      fs.subscribe((event) => {
+        if (event.type === "commit-failed") failures.push(event);
+      });
+
+      backend.failNextCommit = quota();
+      await expect(fs.writeFile("/small.asm", text("A"))).rejects.toBeInstanceOf(VfsError);
+
+      backend.failNextCommit = quota();
+      const tooBigToJournal = text("x".repeat(VFS_JOURNAL_MAX_ENTRY_BYTES + 1));
+      await expect(fs.writeFile("/big.asm", tooBigToJournal)).rejects.toBeInstanceOf(VfsError);
+
+      expect(failures).toEqual([
+        { type: "commit-failed", code: "QUOTA_EXCEEDED", path: "/small.asm", journaled: true },
+        { type: "commit-failed", code: "QUOTA_EXCEEDED", path: "/big.asm", journaled: false },
+      ]);
+    });
+
+    it("keeps a file's notes when a replayed write carried new metadata", async () => {
+      const first = await session();
+      await first.writeFile("/a.asm", text("A"), { meta: { rev: 1 } });
+      await first.setUserMeta("/a.asm", {
+        notes: [{ id: "n", text: "keep me", createdAt: 1, updatedAt: 1 }],
+      });
+
+      backend.failNextCommit = new Error("tab closed");
+      first.writeFileSync("/a.asm", text("B"), { meta: { rev: 2 } });
+      await first.flush();
+
+      const next = await session();
+      const meta = await next.readMeta(next.stat("/a.asm")!.id);
+
+      expect(meta.meta).toEqual({ rev: 2 });
+      expect(meta.notes.map((note) => note.text)).toEqual(["keep me"]);
+    });
   });
 });
 

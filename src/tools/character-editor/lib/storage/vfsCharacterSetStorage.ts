@@ -78,7 +78,15 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       const fs = this.provided ?? (await getFileSystem());
       // The tool's folder is created up front rather than on first save, so
       // the Files browser shows where character sets go before there are any.
-      await fs.ensureFolder(CHARACTER_SETS_FOLDER);
+      try {
+        await fs.ensureFolder(CHARACTER_SETS_FOLDER);
+      } catch (error) {
+        // The folder is usable as soon as it is in the index. A commit that
+        // failed - a full disk - must not keep the user from the sets they
+        // already have; the next save reports the same failure where it matters.
+        if (fs.stat(CHARACTER_SETS_FOLDER)?.kind !== "folder") throw error;
+        console.warn("[character-editor] the Character ROMs folder could not be stored", error);
+      }
       this.fs = fs;
       return fs;
     })().catch((error: unknown) => {
@@ -159,7 +167,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
         facets: facetsFor(entity),
         meta: metaFor(entity),
       });
-      await this.applyUserFields(renamed.path, entity);
+      await this.applyUserFields(renamed.path, entity, { notes: false });
       return renamed.id;
     }
 
@@ -174,7 +182,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
         meta: metaFor(entity),
       },
     );
-    await this.applyUserFields(written.path, entity);
+    await this.applyUserFields(written.path, entity, { notes: true });
     return written.id;
   }
 
@@ -376,11 +384,20 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
    * The fields a write does not carry.
    *
    * `writeFile` preserves `isPinned` and `tags` on an existing node and leaves
-   * them empty on a new one, and it never touches notes. Applying them after
-   * the write is what keeps a set's own record the source of truth for them.
+   * them empty on a new one, so the set's own record supplies them.
+   *
+   * Notes are different. They are edited through `addNote` and its siblings
+   * while a set is open, so the copy an editor holds is stale by the time it
+   * saves. A set already stored keeps the notes storage has; only a new node -
+   * a copy, an import - takes them from the entity.
    */
-  private async applyUserFields(path: string, entity: SerializedCharacterSet): Promise<void> {
-    const { isPinned, tags, notes } = entity.metadata;
+  private async applyUserFields(
+    path: string,
+    entity: SerializedCharacterSet,
+    options: { notes: boolean },
+  ): Promise<void> {
+    const { isPinned, tags } = entity.metadata;
+    const notes = options.notes ? entity.metadata.notes : undefined;
     if (isPinned === undefined && tags === undefined && notes === undefined) return;
 
     await (

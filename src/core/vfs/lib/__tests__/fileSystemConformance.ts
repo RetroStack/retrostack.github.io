@@ -517,6 +517,41 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
         expect((await fs.readMeta(fs.stat("/a.bin")!.id)).notes).toHaveLength(1);
       });
 
+      describe("notes across a write that carries new metadata", () => {
+        const note = { id: "n", text: "hello", createdAt: 1, updatedAt: 1 };
+
+        beforeEach(async () => {
+          await fs.writeFile("/a.bin", bytes(1), { meta: { rev: 1 } });
+          await fs.setUserMeta("/a.bin", { notes: [note] });
+        });
+
+        it("keeps them once the write has landed", async () => {
+          await fs.writeFile("/a.bin", bytes(2), { meta: { rev: 2 } });
+
+          expect(await fs.readMeta(fs.stat("/a.bin")!.id)).toEqual({ meta: { rev: 2 }, notes: [note] });
+        });
+
+        it("shows them while the write is still pending, and after it lands", async () => {
+          const id = fs.writeFileSync("/a.bin", bytes(2), { meta: { rev: 2 } }).id;
+
+          expect(await fs.readMeta(id)).toEqual({ meta: { rev: 2 }, notes: [note] });
+          expect((await fs.readMetaMany([id])).get(id)).toEqual({ meta: { rev: 2 }, notes: [note] });
+
+          await fs.flush();
+          fs = await open();
+          expect(await fs.readMeta(id)).toEqual({ meta: { rev: 2 }, notes: [note] });
+        });
+
+        it("keeps a note added while an earlier write was still pending", async () => {
+          fs.writeFileSync("/a.bin", bytes(2), { meta: { rev: 2 } });
+          const later = { id: "m", text: "later", createdAt: 2, updatedAt: 2 };
+          await fs.setUserMeta("/a.bin", { notes: [note, later] });
+          await fs.writeFile("/a.bin", bytes(3), { meta: { rev: 3 } });
+
+          expect((await fs.readMeta(fs.stat("/a.bin")!.id)).notes).toEqual([note, later]);
+        });
+      });
+
       it("returns empty metadata for a file that never had any", async () => {
         await fs.writeFile("/a.bin", bytes(1));
         expect(await fs.readMeta(fs.stat("/a.bin")!.id)).toEqual({ meta: {}, notes: [] });
@@ -746,17 +781,17 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
 
       it("reports what it did, so a tool can log a first run", async () => {
-        expect(await seed(1)).toEqual({ written: 1, updated: 0, unchanged: 0 });
+        expect(await seed(1)).toEqual({ written: 1, updated: 0, unchanged: 0, blocked: [] });
       });
 
       it("leaves an up-to-date copy alone rather than rewriting every startup", async () => {
         await seed(1);
-        expect(await seed(1)).toEqual({ written: 0, updated: 0, unchanged: 1 });
+        expect(await seed(1)).toEqual({ written: 0, updated: 0, unchanged: 1, blocked: [] });
       });
 
       it("leaves a newer stored copy alone, so a downgrade cannot undo an update", async () => {
         await seed(5);
-        expect(await seed(2)).toEqual({ written: 0, updated: 0, unchanged: 1 });
+        expect(await seed(2)).toEqual({ written: 0, updated: 0, unchanged: 1, blocked: [] });
         const file = await fs.readFile("/Songs/demo.rsong.json");
         expect(file.node.builtinVersion).toBe(5);
       });
@@ -764,7 +799,7 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       it("rewrites a stale copy", async () => {
         await seed(1, 120);
 
-        expect(await seed(2, 140)).toEqual({ written: 0, updated: 1, unchanged: 0 });
+        expect(await seed(2, 140)).toEqual({ written: 0, updated: 1, unchanged: 0, blocked: [] });
 
         const file = await fs.readFile("/Songs/demo.rsong.json");
         expect(file.payload.data).toEqual({ bpm: 140 });
@@ -843,8 +878,27 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
           options: { typeId: "song", builtinKey: `demo-${n}`, builtinVersion: 1 },
         }));
 
-        expect(await fs.seedBuiltins(entries)).toEqual({ written: 3, updated: 0, unchanged: 0 });
+        expect(await fs.seedBuiltins(entries)).toEqual({ written: 3, updated: 0, unchanged: 0, blocked: [] });
         expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+      });
+
+      it("seeds the rest when something of the user's holds a bundled path", async () => {
+        await fs.writeFile("/Songs/demo-2.rsong.json", json({ mine: true }), { createParents: true });
+        await fs.createFolder("/Songs/demo-3.rsong.json");
+        const entries = [1, 2, 3, 4].map((n) => ({
+          path: `/Songs/demo-${n}.rsong.json`,
+          payload: song(n * 10),
+          options: { typeId: "song", builtinKey: `demo-${n}`, builtinVersion: 1 },
+        }));
+
+        expect(await fs.seedBuiltins(entries)).toEqual({
+          written: 2,
+          updated: 0,
+          unchanged: 0,
+          blocked: ["/Songs/demo-2.rsong.json", "/Songs/demo-3.rsong.json"],
+        });
+        expect(fs.stat("/Songs/demo-2.rsong.json")?.origin).toBe("user");
+        expect(fs.stat("/Songs/demo-4.rsong.json")?.origin).toBe("builtin");
       });
 
       it("survives a reopen, which is what proves the seed was stored", async () => {

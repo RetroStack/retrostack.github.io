@@ -215,8 +215,9 @@ export function useVfsDocument({
         setIsDirty(false);
         return true;
       } catch {
-        // `pagehide` has no way to report anything and no time to retry. The
-        // journal already holds the entry, so the next open recovers it.
+        // The write was refused before it was staged - a locked file, a name
+        // taken by a folder - so nothing was journaled and nothing was saved.
+        // `pagehide` has no way to report that and no time to retry.
         return false;
       }
     },

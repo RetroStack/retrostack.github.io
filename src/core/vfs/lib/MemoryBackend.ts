@@ -72,7 +72,13 @@ export class MemoryBackend implements VfsBackend {
     const staged = batch.puts.map((put) => ({
       record: copy(put.record),
       content: put.content ? copy(put.content) : undefined,
-      meta: put.meta ? copy(put.meta) : undefined,
+      meta: put.meta
+        ? copy(
+            put.keepNotes
+              ? { ...put.meta, notes: this.meta.get(put.record.id)?.notes ?? [] }
+              : put.meta,
+          )
+        : undefined,
     }));
 
     for (const id of batch.deletes) {

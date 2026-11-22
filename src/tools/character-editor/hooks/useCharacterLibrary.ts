@@ -113,7 +113,13 @@ export function useCharacterLibrary(
       // three blocks that used to live here did by hand - what is missing, what
       // is stale, and carrying the user's pin and notes onto a replacement. A
       // test double offers none of that and simply does not implement it.
-      await storage.seedProvidedContent?.();
+      try {
+        await storage.seedProvidedContent?.();
+      } catch (e) {
+        // Bundled content is not the user's data. If it could not be stored -
+        // a full disk - the sets they saved must still be listed.
+        console.warn("[character-editor] the bundled character sets could not be stored", e);
+      }
 
       setCharacterSets(await storage.getAll());
 
