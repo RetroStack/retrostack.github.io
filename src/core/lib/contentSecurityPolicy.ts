@@ -30,7 +30,7 @@
  * The on-device assistant is the one thing that downloads from elsewhere: its
  * model from Hugging Face and its WebGPU library from GitHub. The policy still
  * says 'self', and must. Every WebLLM request runs in the assistant's worker,
- * a same-origin classic script, and a worker takes its policy from its own
+ * a same-origin module script, and a worker takes its policy from its own
  * response headers, which GitHub Pages does not send. Widening connect-src
  * here would open the page itself and give the worker nothing. If an engine
  * is ever found applying this policy to the worker, the fallback is to add

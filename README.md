@@ -246,12 +246,13 @@ Catalog content has its own workflow: `npm run generate:catalog` rebuilds the da
 ## 🔁 CI & Deployment
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and working-branch push: typecheck, lint, unit tests, device-allowlist drift check and a full build. A second job runs the agent e2e specs (`e2e/agent-*.spec.ts`) in Chromium against the static export. The rest of the Playwright e2e and the visual suites are deliberately not in CI — they need browsers plus a dev server, and the visual baselines are macOS-only; run them locally via `npm run validate`.
-- **Deploy** (`.github/workflows/deploy.yml`) runs on `main`: it calls the CI workflow, builds the static export and publishes `out/` to the `gh-pages` branch. `npm run deploy` does the same from a local machine.
+- **Deploy** (`.github/workflows/deploy.yml`) runs on `main`: it calls the CI workflow, builds the static export and publishes `out/` to the `gh-pages` branch. `npm run deploy` builds and publishes from a local machine, without the CI checks.
+- Both run `scripts/prune-deploy-output.mjs` between the build and the publish. The export copies `public/` whole, so a local `out/` holds whatever is in `public/roms/`; the script removes `out/roms/` and any `.DS_Store` before anything is pushed. Never publish `out/` by another route: the `gh-pages` history cannot be withdrawn.
 
 ## 🔧 Troubleshooting
 
 - **Monaco fails to load (404s under `/monaco/vs`)** — the editor assets are staged, not committed. `npm run dev` / `npm run build` stage them automatically; a bare `next dev` does not.
-- **The IDE asks for ROM files** — machine ROMs are user-supplied. Drop them into `public/roms/` under the names the prompt lists; ROM-gated Jest suites stop skipping once the files exist.
+- **The IDE asks for ROM files** — machine ROMs are user-supplied. Drop them into `public/roms/` under the names the prompt lists; ROM-gated Jest suites stop skipping once the files exist. They are copyrighted and stay on your machine: the folder is gitignored and stripped from every deploy.
 - **Visual tests fail on Linux/Windows** — all committed baselines carry a `-darwin` suffix; the visual suite currently only matches on macOS.
 - **`npm run generate:catalog` can't find its input** — regeneration reads the gitignored `research/` corpus. The generated data is committed, so this only matters when changing the generator or seed.
 - **A deploy shows stale content** — the service worker serves pages network-first and drops the previous build's page cache on activate; a hard reload after a deploy settles it.

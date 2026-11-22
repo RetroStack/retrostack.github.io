@@ -170,6 +170,51 @@ const retrostack = {
         };
       },
     },
+    "no-html-sinks": {
+      meta: {
+        type: "problem",
+        docs: { description: "Disallow sinks that turn a string into markup or code" },
+        schema: [],
+      },
+      create(context) {
+        const report = (node, what) =>
+          context.report({
+            node,
+            message:
+              `${what} turns a string into markup or code, and the page's CSP allows inline script, ` +
+              "so one reachable sink is script injection over everything stored locally. Build DOM nodes or JSX instead.",
+          });
+        const HTML_PROPERTIES = new Set(["innerHTML", "outerHTML", "srcdoc"]);
+        const nameOf = (member) =>
+          member.computed
+            ? member.property.type === "Literal"
+              ? member.property.value
+              : null
+            : member.property.name;
+        return {
+          AssignmentExpression: (n) => {
+            if (n.left.type !== "MemberExpression") return;
+            const name = nameOf(n.left);
+            if (HTML_PROPERTIES.has(name)) report(n.left.property, `Assigning ${name}`);
+          },
+          CallExpression: (n) => {
+            if (n.callee.type !== "MemberExpression") return;
+            const name = nameOf(n.callee);
+            if (name === "insertAdjacentHTML") report(n.callee.property, "insertAdjacentHTML");
+            const onDocument = n.callee.object.type === "Identifier" && n.callee.object.name === "document";
+            if (onDocument && (name === "write" || name === "writeln")) {
+              report(n.callee.property, `document.${name}`);
+            }
+          },
+          NewExpression: (n) => {
+            if (n.callee.type === "Identifier" && n.callee.name === "Function") report(n, "new Function");
+          },
+          JSXAttribute: (n) => {
+            if (n.name.type === "JSXIdentifier" && n.name.name === "srcDoc") report(n.name, "srcDoc");
+          },
+        };
+      },
+    },
     "webllm-in-worker": {
       meta: {
         type: "problem",
@@ -322,6 +367,17 @@ const layering = [
     ignores: ["src/core/agent/lib/webmcp.ts"],
     plugins: { retrostack },
     rules: { "retrostack/no-model-context": "error" },
+  },
+  {
+    // script-src allows 'unsafe-inline' (the static export needs it), so any
+    // sink that turns a string into markup is script injection over the user's
+    // locally stored work. Production code has exactly one, a static install
+    // hook in src/app/layout.tsx, and these rules keep it that way. Tests build
+    // fixtures however they like.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/__tests__/**"],
+    plugins: { retrostack },
+    rules: { "retrostack/no-html-sinks": "error", "react/no-danger": "error" },
   },
   {
     // A tool's views/<view>/components/ is private to that view. Route files and

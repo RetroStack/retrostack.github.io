@@ -84,7 +84,9 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/web-app-manifest-192x192.png" />
         <link rel="manifest" href="/manifest.json" />
+        {/* The one HTML sink in the app: a constant string, with nothing interpolated into it. */}
         <script
+          // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{
             __html: `
               window.__pwaInstallPrompt = null;

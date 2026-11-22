@@ -47,7 +47,7 @@
     "test:visual:update": "playwright test e2e/visual --update-snapshots",
     "test:all": "npm run typecheck && npm run lint && npm run test && npm run test:e2e && npm run test:visual",
     "validate": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:e2e && npm run test:visual",
-    "deploy": "npm run build && gh-pages -d out --dotfiles"
+    "deploy": "npm run build && node scripts/prune-deploy-output.mjs && gh-pages -d out --dotfiles"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

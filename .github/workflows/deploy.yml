@@ -47,6 +47,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      # public/roms/ and .DS_Store are gitignored, so a CI checkout has neither.
+      # The same step guards `npm run deploy` on a developer's machine, where
+      # they do exist; running it here keeps the two paths identical.
+      - name: Strip what must not be published
+        run: node scripts/prune-deploy-output.mjs
+
       - name: Deploy to gh-pages branch
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
