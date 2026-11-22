@@ -13,6 +13,7 @@
  */
 
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
+import { ROOT_ID } from "@/core/vfs/lib/records";
 import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/lib/records";
 
 /** Deep copy through the structured clone algorithm, as storage would. */
@@ -80,6 +81,22 @@ export class MemoryBackend implements VfsBackend {
           )
         : undefined,
     }));
+
+    // The same rule IndexedDB's unique [parentId, nameKey] index enforces, so
+    // a clash is found by this backend's tests and not first in a browser.
+    const deleted = new Set(batch.deletes);
+    const written = new Map(staged.map((put) => [put.record.id, put.record] as const));
+    const taken = new Map<string, string>();
+    for (const record of [...this.nodes.values()].filter((node) => !deleted.has(node.id) && !written.has(node.id))) {
+      taken.set(`${record.parentId}\u0000${record.nameKey}`, record.id);
+    }
+    for (const record of written.values()) {
+      const key = `${record.parentId}\u0000${record.nameKey}`;
+      if (taken.has(key) && record.id !== ROOT_ID) {
+        throw new DOMException(`"${record.name}" is already taken in that folder.`, "ConstraintError");
+      }
+      taken.set(key, record.id);
+    }
 
     for (const id of batch.deletes) {
       this.nodes.delete(id);

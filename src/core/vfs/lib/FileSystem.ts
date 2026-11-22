@@ -36,13 +36,15 @@ import {
   toNode,
 } from "@/core/vfs/lib/records";
 import {
-  ROOT_PATH,
   assertValidName,
   basenameOf,
   foldKey,
+  freeFileName,
   joinPath,
   normalizePath,
   parentOf,
+  ROOT_PATH,
+  stripExtension,
 } from "@/core/vfs/lib/path";
 import { resolveExtension } from "@/core/vfs/lib/fileTypes";
 import type {
@@ -137,32 +139,66 @@ export class FileSystem {
    * did land, and replaying it would undo whatever came after.
    */
   private async replayJournal(): Promise<void> {
-    const pending = this.journal.load();
-    if (pending.length === 0) return;
+    for (const entry of this.journal.load()) {
+      try {
+        if (entry.kind === "delete") {
+          for (const id of entry.ids) this.index.remove(id);
+          await this.enqueue({ puts: [], deletes: entry.ids }, entry, entry.id);
+          continue;
+        }
 
-    const batch: VfsCommitBatch = { puts: [], deletes: [] };
+        const existing = this.index.getRecord(entry.record.id);
+        if (existing && existing.updatedAt > entry.record.updatedAt) {
+          this.journal.settle([entry]);
+          continue;
+        }
 
-    for (const entry of pending) {
-      if (entry.kind === "delete") {
-        batch.deletes.push(...entry.ids);
-        for (const id of entry.ids) this.index.remove(id);
-        continue;
+        const put: VfsPut = { record: entry.record };
+        if (entry.payload) put.content = deserializePayload(entry.record.id, entry.payload);
+        if (entry.meta) put.meta = entry.meta;
+        if (entry.keepNotes) put.keepNotes = true;
+        await this.replayPut(put, existing ? "updated" : "created");
+      } catch {
+        // One entry at a time, so one that will not commit - the disk is still
+        // full - cannot keep the filesystem from opening. `enqueue` has logged
+        // it; the write is live for this session and stays journaled for the
+        // next start.
       }
-      const existing = this.index.getRecord(entry.record.id);
-      if (existing && existing.updatedAt > entry.record.updatedAt) continue;
-
-      const put: VfsPut = { record: entry.record };
-      if (entry.payload) put.content = deserializePayload(entry.record.id, entry.payload);
-      if (entry.meta) put.meta = entry.meta;
-      if (entry.keepNotes) put.keepNotes = true;
-      batch.puts.push(put);
-      this.index.upsert(entry.record);
     }
+  }
 
-    if (batch.puts.length > 0 || batch.deletes.length > 0) {
-      await this.run(() => this.backend.commit(batch));
+  /**
+   * Commit one journaled write.
+   *
+   * If its name has been taken since - by another tab, or by bundled content
+   * seeded in the meantime - the write is kept under a "(recovered)" name
+   * instead of failing. Replaying it as it was would break the unique name
+   * index, and the journal would then fail the same way on every start.
+   */
+  private async replayPut(put: VfsPut, change: "created" | "updated"): Promise<void> {
+    const holder = this.index.childIdByName(put.record.parentId, put.record.name);
+    const clashes = holder !== undefined && holder !== put.record.id;
+    try {
+      await this.stage(clashes ? { ...put, record: this.recoveredRecord(put.record) } : put, change);
+    } catch (error) {
+      // A clash the index could not see: the other write landed after it was loaded.
+      if (clashes || !isVfsError(error, "EXISTS")) throw error;
+      await this.stage({ ...put, record: this.recoveredRecord(put.record) }, change);
     }
-    this.journal.reset();
+  }
+
+  /** The same node under a free "<name> (recovered)" beside the name it lost. */
+  private recoveredRecord(record: VfsNodeRecord): VfsNodeRecord {
+    const stem = record.ext ? stripExtension(record.name, record.ext) : record.name;
+    const name = freeFileName(
+      `${stem} (recovered)${record.name.slice(stem.length)}`,
+      record.ext,
+      (candidate) => {
+        const holder = this.index.childIdByName(record.parentId, candidate);
+        return holder !== undefined && holder !== record.id;
+      },
+    );
+    return { ...record, name, nameKey: foldKey(name) };
   }
 
   /** Drop everything, in the backend and in memory. */
@@ -509,6 +545,7 @@ export class FileSystem {
   async rename(path: string, newName: string): Promise<VfsNode> {
     const full = normalizePath(path);
     const record = this.requireNode(full);
+    this.assertNotRoot(record, full, "renamed");
     assertValidName(newName);
     this.assertWritable(record, full);
 
@@ -532,6 +569,7 @@ export class FileSystem {
   async move(path: string, newParentPath: string): Promise<VfsNode> {
     const full = normalizePath(path);
     const record = this.requireNode(full);
+    this.assertNotRoot(record, full, "moved");
     this.assertWritable(record, full);
 
     const target = this.requireFolder(normalizePath(newParentPath));
@@ -601,9 +639,7 @@ export class FileSystem {
   async remove(path: string, options: { recursive?: boolean } = {}): Promise<void> {
     const full = normalizePath(path);
     const record = this.requireNode(full);
-    if (record.id === ROOT_ID) {
-      throw new VfsError("READ_ONLY", "The root cannot be removed.", full);
-    }
+    this.assertNotRoot(record, full, "removed");
     this.assertWritable(record, full);
 
     const descendants = this.index.descendantsOf(record.id);
@@ -645,6 +681,7 @@ export class FileSystem {
   async setLocked(path: string, locked: boolean): Promise<VfsNode> {
     const full = normalizePath(path);
     const record = this.requireNode(full);
+    this.assertNotRoot(record, full, "locked");
     if (record.readOnly) {
       throw new VfsError("READ_ONLY", `"${full}" is built-in and always read-only.`, full);
     }
@@ -670,6 +707,7 @@ export class FileSystem {
   async setFacets(path: string, facets: VfsFacets): Promise<VfsNode> {
     const full = normalizePath(path);
     const record = this.requireNode(full);
+    this.assertNotRoot(record, full, "tagged");
     this.assertWritable(record, full);
     return this.patch(record, { facets: { ...assertValidFacets(facets, full) } });
   }
@@ -952,10 +990,15 @@ export class FileSystem {
       .then(() => this.run(() => this.backend.commit(batch)))
       .then(
         () => {
+          // Only what this commit wrote: a newer write to the same node may
+          // be queued behind it, and reads must keep seeing that one.
           for (const put of batch.puts) {
-            this.pendingContent.delete(put.record.id);
-            this.pendingMeta.delete(put.record.id);
-            this.pendingKeepsNotes.delete(put.record.id);
+            const id = put.record.id;
+            if (this.pendingContent.get(id) === put.content) this.pendingContent.delete(id);
+            if (this.pendingMeta.get(id) === put.meta) {
+              this.pendingMeta.delete(id);
+              this.pendingKeepsNotes.delete(id);
+            }
           }
           if (entry) this.journal.settle([entry]);
         },
@@ -1017,6 +1060,12 @@ export class FileSystem {
    * Read-only comes first: it can never be cleared, so offering to unlock a
    * built-in would be a dead end.
    */
+  private assertNotRoot(record: VfsNodeRecord, path: string, verb: string): void {
+    if (record.id === ROOT_ID) {
+      throw new VfsError("READ_ONLY", `The root cannot be ${verb}.`, path);
+    }
+  }
+
   private assertWritable(record: VfsNodeRecord, path: string): void {
     if (record.readOnly) {
       throw new VfsError("READ_ONLY", `"${path}" is built-in. Save a copy to make changes.`, path);

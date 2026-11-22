@@ -242,6 +242,125 @@ describe("recovering an interrupted session", () => {
     expect((await backend.load()).some((entry) => entry.name === "second.chr")).toBe(true);
   });
 
+  describe("a journaled write whose name was taken in the meantime", () => {
+    let error: jest.SpyInstance;
+
+    beforeEach(() => {
+      error = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      error.mockRestore();
+    });
+
+    /** A session whose write to `/main.asm` was journaled and never reached the store. */
+    async function interruptedWrite(): Promise<void> {
+      const first = await session();
+      backend.failNextCommit = new Error("tab closed");
+      first.writeFileSync("/main.asm", text("mine"));
+      await first.flush();
+    }
+
+    /** What another tab did meanwhile: stored its own `/main.asm`. */
+    async function otherTabTakesTheName(): Promise<void> {
+      const other = new FileSystem(backend, { journal: new VfsJournal(createMemoryStorage()), now: () => (clock += 1) });
+      await other.initialize();
+      await other.writeFile("/main.asm", text("theirs"));
+    }
+
+    it("still opens, and keeps both files", async () => {
+      await interruptedWrite();
+      await otherTabTakesTheName();
+
+      const next = await session();
+
+      expect((await next.readFile("/main.asm")).payload.data).toBe("theirs");
+      expect((await next.readFile("/main (recovered).asm")).payload.data).toBe("mine");
+      expect(new VfsJournal(storage).load()).toEqual([]);
+    });
+
+    it("opens the same way on every start after, without recovering it twice", async () => {
+      await interruptedWrite();
+      await otherTabTakesTheName();
+      await session();
+
+      const again = await session();
+
+      expect(again.list("/").nodes.map((node) => node.name).sort()).toEqual(["main (recovered).asm", "main.asm"]);
+    });
+
+    it("recovers a clash the index could not see, reported by the store itself", async () => {
+      await interruptedWrite();
+      // The other write lands after this session has loaded the index, so only
+      // the commit finds out.
+      backend.failNextCommit = new DOMException("Unique index violated", "ConstraintError");
+
+      const next = await session();
+
+      expect(next.stat("/main.asm")).toBeNull();
+      expect((await next.readFile("/main (recovered).asm")).payload.data).toBe("mine");
+      expect((await backend.load()).some((record) => record.name === "main (recovered).asm")).toBe(true);
+    });
+  });
+
+  describe("a journaled write that still cannot be stored", () => {
+    it("does not keep the filesystem from opening, stays readable, and stays journaled", async () => {
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      const first = await session();
+      backend.failNextCommit = new Error("tab closed");
+      first.writeFileSync("/main.asm", text("mine"));
+      await first.flush();
+
+      backend.failNextCommit = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+      const next = await session();
+      error.mockRestore();
+
+      expect((await next.readFile("/main.asm")).payload.data).toBe("mine");
+      expect(new VfsJournal(storage).load()).toHaveLength(1);
+
+      // And once there is room, the start after that stores it.
+      await session();
+      expect((await backend.load()).some((record) => record.name === "main.asm")).toBe(true);
+    });
+  });
+
+  describe("reads while two writes to one file are queued", () => {
+    it("keep returning the newer write after the older one lands", async () => {
+      const fs = await session();
+      await fs.writeFile("/a.asm", text("v0"));
+
+      // Hold the first commit open so the second write is queued behind it.
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const commit = backend.commit.bind(backend);
+      let calls = 0;
+      backend.commit = async (batch) => {
+        calls += 1;
+        if (calls === 1) await held;
+        return commit(batch);
+      };
+
+      fs.writeFileSync("/a.asm", text("v1"));
+      fs.writeFileSync("/a.asm", text("v2"));
+
+      // Let the first commit land, and stop before the second one does.
+      let secondStarted!: () => void;
+      const second = new Promise<void>((resolve) => (secondStarted = resolve));
+      const gated = backend.commit;
+      backend.commit = async (batch) => {
+        secondStarted();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return gated(batch);
+      };
+      release();
+      await second;
+
+      expect((await fs.readFile("/a.asm")).payload.data).toBe("v2");
+      await fs.flush();
+      expect((await fs.readFile("/a.asm")).payload.data).toBe("v2");
+    });
+  });
+
   describe("a commit the browser refuses", () => {
     const quota = (): Error => Object.assign(new Error("full"), { name: "QuotaExceededError" });
     let error: jest.SpyInstance;

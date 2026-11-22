@@ -178,13 +178,21 @@ export class IndexedDbBackend implements VfsBackend {
       return await operation();
     } catch (error) {
       if (error instanceof VfsError) throw error;
-      if (isCorruptionError(error)) {
+      const code = codeForDomException(error);
+      // A name already taken, a full disk and a missing record are answers,
+      // not damage. Flagging them opened a recovery dialog whose only button
+      // deletes data, over a store with nothing wrong with it.
+      if (code === "IO" && isCorruptionError(error)) {
+        console.error(
+          "[vfs] treated as corruption:",
+          error instanceof Error ? `${error.name}: ${error.message}` : error,
+        );
         sharedDatabaseCorruption.setCorrupted(
           error instanceof Error ? error.message : "The file store appears to be damaged.",
         );
       }
       throw new VfsError(
-        codeForDomException(error),
+        code,
         error instanceof Error ? error.message : "The file store rejected the operation.",
         undefined,
         error,

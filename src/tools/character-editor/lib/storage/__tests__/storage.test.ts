@@ -112,6 +112,10 @@ describe("CharacterStorage initialisation", () => {
     await characterStorage.initialize().catch(() => undefined);
 
     blocker.close();
+    // The blocked request finishes on its own once nothing holds the old
+    // version. Until it has, an open is still answered "blocked" - at once,
+    // rather than by waiting on it.
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await characterStorage.initialize();
     await characterStorage.save(
       createMockSerializedCharacterSet({ metadata: { name: "Recovered" } }),

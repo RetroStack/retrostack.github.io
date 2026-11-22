@@ -46,3 +46,8 @@ phase adds its line here.
 - A database upgrade blocked by a second open tab is reported on every page that
   needs storage, at once. Pages no longer hang on "Loading" or show an empty
   library with no reason.
+- A save that was interrupted is recovered on the next start even when its name
+  has been taken since: it is kept as "name (recovered)" beside the other file.
+  A recovery that cannot be stored yet no longer stops the file system from
+  opening. A taken name or a full disk no longer opens the "database
+  corrupted" dialog.

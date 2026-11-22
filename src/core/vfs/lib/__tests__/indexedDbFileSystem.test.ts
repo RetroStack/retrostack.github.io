@@ -56,3 +56,25 @@ describe("the IndexedDB backend when another tab holds the database", () => {
     }
   });
 });
+
+describe("the IndexedDB backend when a name is already taken", () => {
+  it("answers EXISTS and does not call the store damaged", async () => {
+    globalThis.indexedDB = new IDBFactory();
+    jest.resetModules();
+    const database = await import("@/core/lib/storage/database");
+    const { sharedDatabaseCorruption } = await import("@/core/lib/storage/corruption");
+    const { IndexedDbBackend } = await import("@/core/vfs/lib/IndexedDbBackend");
+    const { createRootRecord } = await import("@/core/vfs/lib/records");
+    const backend = new IndexedDbBackend();
+    const record = { ...createRootRecord(1), id: "a", parentId: "root", kind: "file" as const, name: "a.bin", nameKey: "a.bin" };
+    await backend.commit({ puts: [{ record }], deletes: [] });
+
+    await expect(backend.commit({ puts: [{ record: { ...record, id: "b" } }], deletes: [] })).rejects.toMatchObject({
+      name: "VfsError",
+      code: "EXISTS",
+    });
+
+    expect(sharedDatabaseCorruption.getState().isCorrupted).toBe(false);
+    database.closeSharedDatabase();
+  });
+});

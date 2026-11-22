@@ -190,7 +190,18 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
 
       it("rejects a name carrying a path separator", async () => {
-        await expectVfsError(fs.rename("/", "a/b"), "INVALID_NAME");
+        await fs.writeFile("/a.bin", bytes(1));
+        await expectVfsError(fs.rename("/a.bin", "a/b"), "INVALID_NAME");
+      });
+
+      it("refuses to rename, move, lock or tag the root, which is not a node anyone owns", async () => {
+        await fs.createFolder("/Songs");
+
+        await expectVfsError(fs.rename("/", "Everything"), "READ_ONLY");
+        await expectVfsError(fs.move("/", "/Songs"), "READ_ONLY");
+        await expectVfsError(fs.setLocked("/", true), "READ_ONLY");
+        await expectVfsError(fs.setFacets("/", { system: "PET" }), "READ_ONLY");
+        expect(fs.stat("/")?.name).toBe("");
       });
     });
 
@@ -956,6 +967,21 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
         fs = await open();
 
         expect(fs.stat("/Assembly")?.facets).toEqual({ machineId: "c64" });
+      });
+    });
+
+    describe("names in storage", () => {
+      it("refuses a commit that would give two nodes one name in a folder, and applies none of it", async () => {
+        const first = await fs.writeFile("/a.bin", bytes(1));
+        const records = await backend.load();
+        const stored = records.find((record) => record.id === first.id) as VfsNodeRecord;
+
+        // What another tab's write looks like to the store: the same folder
+        // and name, under an id this session never issued.
+        const clash = backend.commit({ puts: [{ record: { ...stored, id: "from-another-tab" } }], deletes: [] });
+
+        await expect(clash).rejects.toBeDefined();
+        expect((await backend.load()).filter((record) => record.name === "a.bin")).toHaveLength(1);
       });
     });
 
