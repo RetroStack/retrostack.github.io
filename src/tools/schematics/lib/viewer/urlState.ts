@@ -1,6 +1,7 @@
 import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
+import { markParams, readMarks } from "@/tools/schematics/lib/viewer/partMarks";
 import { boardNetItem, schematicNetItem, type SelectedItem, type SelectionContext } from "@/tools/schematics/lib/viewer/selection";
 import type { FocusTarget, LinkableState, PaneId, PanelId } from "@/tools/schematics/lib/viewer/viewerStore";
 
@@ -34,20 +35,27 @@ function itemToken(ctx: LinkContext, item: SelectedItem): string | undefined {
   return name ? `${item.side === "schematic" ? "net" : "pcb"}:${name}` : undefined;
 }
 
+/** Whether the design has a part by this reference, as a symbol or a footprint. */
+export function hasPart(ctx: LinkContext, ref: string): boolean {
+  return ctx.devices.byRef.has(ref) || (ctx.board?.footprints.some((fp) => fp.reference === ref) ?? false);
+}
+
 function tokenItem(ctx: LinkContext, token: string): SelectedItem | undefined {
   const [kind, ...rest] = token.split(":");
   const value = rest.join(":");
   if (kind === "net") return schematicNetItem(ctx, ctx.netlist.nets.findIndex((net) => net.name === value));
   if (kind === "pcb") return boardNetItem(ctx, ctx.board?.nets.findIndex((net) => net.name === value) ?? -1);
-  if (kind === "ref" && (ctx.devices.byRef.has(value) || ctx.board?.footprints.some((fp) => fp.reference === value))) return { kind: "device", side: "schematic", ref: value };
+  if (kind === "ref" && hasPart(ctx, value)) return { kind: "device", side: "schematic", ref: value };
   return undefined;
 }
 
 /**
  * Reads a link's query: `sheet` (human path), repeated `select` (net:NAME, pcb:NAME,
- * ref:REF), `pin` (REF:PIN, shown and selected when nothing else is), `side=back`,
- * `hide` (layers), and the switch lists `panes`, `panels`, `follow` and `fit`. Names the
- * design no longer has are skipped.
+ * ref:REF), `pin` (REF:PIN, shown and selected when nothing else is), repeated `mark`
+ * (STATE:REFS, references or runs such as `Z1-18` joined by commas, coloured by a diagnosis;
+ * an unknown state drops the parameter, a later one wins for a part), `side=back`, `hide`
+ * (layers), and the switch lists `panes`, `panels`, `follow` and `fit`. Names the design no
+ * longer has are skipped.
  */
 export function readLink(search: string, ctx: LinkContext): { state: Partial<LinkableState>; pin?: FocusTarget } {
   const params = new URLSearchParams(search);
@@ -64,6 +72,8 @@ export function readLink(search: string, ctx: LinkContext): { state: Partial<Lin
     if (item) items.push(item);
   }
   if (items.length > 0) state.selection = { items, origin: "external", focus: items.at(-1), id: 1 };
+  const marks = readMarks(params.getAll("mark"), (ref) => hasPart(ctx, ref));
+  if (marks.size > 0) state.marks = marks;
   const sheet = ctx.instances.find((instance) => instance.humanPath === params.get("sheet"));
   if (sheet) state.sheetPath = sheet.path;
   if (params.get("side") === "back") state.boardSide = "back";
@@ -89,6 +99,7 @@ export function writeLink(state: LinkableState, ctx: LinkContext): string {
     const token = itemToken(ctx, item);
     if (token) params.append("select", token);
   }
+  for (const value of markParams(state.marks)) params.append("mark", value);
   if (state.boardSide === "back") params.set("side", "back");
   if (state.hiddenLayers.size > 0) params.set("hide", [...state.hiddenLayers].sort().join(","));
   writeSwitches(params, "panes", PANES, state.panes, { schematic: true, board: ctx.board !== undefined });

@@ -89,6 +89,7 @@ const VIEWER_ACTIONS: AgentCoverageMap<ActionsOf<ViewerState>, ToolName> = {
   clearSelection: { tool: "kicad_select_items", op: "clear" },
   locate: { tool: "kicad_set_view", op: "locate" },
   zoomPane: { tool: "kicad_set_view", op: "zoom" },
+  setMarks: { tool: "kicad_set_view", op: "marks" },
 };
 
 type ViewerFeature =
@@ -126,7 +127,12 @@ type ViewerFeature =
   | "note-anchor"
   | "capture-screen"
   | "picture"
-  | "probe-markers";
+  | "probe-markers"
+  | "part-marks"
+  | "mark-legend"
+  | "mark-legend-part"
+  | "hide-legend"
+  | "clear-marks";
 
 const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
   "title-and-source": { tool: "kicad_get_project" },
@@ -164,6 +170,11 @@ const VIEWER_FEATURES: AgentCoverageMap<ViewerFeature, ToolName> = {
   "capture-screen": { tool: "kicad_get_notes", op: "id, samples" },
   picture: { tool: "kicad_get_notes", op: "picture" },
   "probe-markers": { tool: "kicad_get_notes", op: "anchors" },
+  "part-marks": { tool: "kicad_set_view", op: "marks" },
+  "mark-legend": { tool: "kicad_get_project", op: "view.marks" },
+  "mark-legend-part": { tool: "kicad_select_items", op: "ref:" },
+  "hide-legend": { excluded: "Hide only folds the legend away to uncover the board; the marks stay, and kicad_get_project still reports them." },
+  "clear-marks": { tool: "kicad_set_view", op: "marks []" },
 };
 
 export const AGENT_COVERAGE = {

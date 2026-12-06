@@ -82,6 +82,16 @@ describe("createViewerStore", () => {
     expect(store.getState()).toMatchObject({ sheetPath: "/R/V/L", focus: { ref: "J9", id: 2 } });
   });
 
+  it("replaces and clears marks, which select nothing and open no sheet", () => {
+    const store = create();
+    store.getState().setMarks(new Map([["Z7", "suspect"]]));
+    store.getState().setMarks(new Map([["Z1", "tested-good"]]));
+    expect([...store.getState().marks]).toEqual([["Z1", "tested-good"]]);
+    expect(store.getState()).toMatchObject({ sheetPath: "/R", selection: { items: [] } });
+    store.getState().setMarks(new Map());
+    expect(store.getState().marks.size).toBe(0);
+  });
+
   it("flips the board view and switches layers off and on again", () => {
     const store = create();
     store.getState().flipBoard();

@@ -18,6 +18,7 @@ import { readCapture } from "@/tools/schematics/hooks/useCapture";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { VIEWER_SPECS } from "@/tools/schematics/lib/agent/specs";
 import {
+  checkMarks,
   describeAnnotation,
   describeCapture,
   describeLayers,
@@ -36,7 +37,7 @@ import { buildDeviceReport, buildNetReport, netReportTsv, unitCounts } from "@/t
 import { buildSearchIndex, searchIndex } from "@/tools/schematics/lib/viewer/netSearch";
 import { selectedDevices, selectedNets } from "@/tools/schematics/lib/viewer/selection";
 import { projectTitle, selectionReportText, sheetLabel, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
-import { writeLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
+import { hasPart, writeLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import type { FocusTarget, PaneId, PanelId, ViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
 
 /** A project open in the viewer: what it loaded, the view's store, and what links are written from. */
@@ -204,6 +205,7 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
         if (!panes.schematic && !panes.board) throw new AgentToolError("conflict", "The last open view cannot be closed.");
         const closed = PANES.filter((pane) => input.zoom?.[pane] && !panes[pane]);
         if (closed.length > 0) throw new AgentToolError("conflict", `The ${closed.join(" and ")} view is closed; open it with panes to zoom it.`);
+        const marks = input.marks === undefined ? undefined : checkMarks(input.marks, (ref) => hasPart(opened.link, ref));
 
         ctx.commit(() => {
           const actions = store.getState();
@@ -221,6 +223,7 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
           for (const layer of input.showLayers ?? []) if (store.getState().hiddenLayers.has(layer)) actions.toggleLayer(layer);
           for (const layer of input.hideLayers ?? []) if (!store.getState().hiddenLayers.has(layer)) actions.toggleLayer(layer);
           if (pin) actions.locate(pin);
+          if (marks) actions.setMarks(marks);
         });
         // Once a pane opened above has its view, which applies a zoom made after it opened.
         if (input.zoom) ctx.commit(() => PANES.forEach((pane) => input.zoom?.[pane] && store.getState().zoomPane(pane, input.zoom[pane])));

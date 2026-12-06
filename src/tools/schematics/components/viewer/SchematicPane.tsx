@@ -9,13 +9,15 @@ import { SCHEMATIC_COLORS } from "@/tools/schematics/lib/render/theme/defaultThe
 import { CanvasView } from "@/tools/schematics/components/viewer/CanvasView";
 import { FollowToggles } from "@/tools/schematics/components/viewer/FollowToggles";
 import { HierarchyTree } from "@/tools/schematics/components/viewer/HierarchyTree";
+import { MarkLegend } from "@/tools/schematics/components/viewer/MarkLegend";
 import { PaneFrame } from "@/tools/schematics/components/viewer/PaneFrame";
 import { SheetBreadcrumb } from "@/tools/schematics/components/viewer/SheetBreadcrumb";
 import { useViewer } from "@/tools/schematics/hooks/useViewer";
-import { describeSchematicHit } from "@/tools/schematics/lib/viewer/hoverText";
+import { describeSchematicHit, withMarkLabel } from "@/tools/schematics/lib/viewer/hoverText";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { netBounds, schematicScene } from "@/tools/schematics/lib/viewer/scenes";
 import { symbolNet } from "@/tools/schematics/lib/viewer/devices";
+import { markOverlay } from "@/tools/schematics/lib/viewer/partMarks";
 import { markerOverlay, probeMarkers } from "@/tools/schematics/lib/viewer/probeMarkers";
 import { selectedDevices, selectedNets } from "@/tools/schematics/lib/viewer/selection";
 import { focusMove, followsSelection } from "@/tools/schematics/lib/viewer/viewerStore";
@@ -41,6 +43,9 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
   const leaveSheet = useViewer((state) => state.leaveSheet);
   const showTree = useViewer((state) => state.panels.sheets);
   const togglePanel = useViewer((state) => state.togglePanel);
+  const marks = useViewer((state) => state.marks);
+  // The board pane shows the legend when it is open.
+  const boardOpen = useViewer((state) => state.panes.board);
   const instance = instances.find((i) => i.path === sheetPath) ?? instances[0]!;
   const scene = useMemo(() => schematicScene(loaded, instance), [loaded, instance]);
   const highlight = useMemo(() => selectedNets(selection).sch, [selection]);
@@ -55,6 +60,18 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
       ),
     [selection, devices, instance.path, scene],
   );
+  // A diagnosis colours each unit of a part on the sheet on screen, in the paper's darker tones.
+  const marked = useMemo(
+    () =>
+      [...marks].flatMap(([ref, state]) =>
+        (devices.byRef.get(ref)?.units ?? []).flatMap((unit): Overlay[] => {
+          if (unit.sheet !== instance.path) return [];
+          const bounds = scene.hits.locate((hit) => hit.kind === "symbol" && hit.key === unit.symbol);
+          return bounds ? [markOverlay(state, inflateBounds(bounds, 0.5), "schematic")] : [];
+        }),
+      ),
+    [marks, devices, instance.path, scene],
+  );
   // Probes sit where they would clip on: the pin's connection end, which KiCad stores as its position.
   const probes = useMemo(
     () =>
@@ -68,7 +85,7 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
       ),
     [loaded.annotations, devices, instance.path, scene],
   );
-  const overlays = useMemo(() => [...boxes, ...probes], [boxes, probes]);
+  const overlays = useMemo(() => [...marked, ...boxes, ...probes], [marked, boxes, probes]);
   const follow = useMemo(() => {
     const { focus: item, origin, id } = selection;
     if (!item || !followsSelection({ followSelection }, "schematic", origin)) return undefined;
@@ -121,7 +138,10 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
             follow={follow}
             focus={focusPin}
             zoom={zoom}
-            describe={(hit) => describeSchematicHit(loaded, instance, hit)}
+            describe={(hit) => {
+              const ref = hit.kind === "symbol" ? devices.refAt(instance.path, hit.key) : undefined;
+              return withMarkLabel(describeSchematicHit(loaded, instance, hit), ref === undefined ? undefined : marks.get(ref));
+            }}
             overlays={overlays}
             onPick={(hit, mode) => {
               const pin = hit?.kind === "pin" ? parsePinKey(hit.key) : undefined;
@@ -140,6 +160,7 @@ export function SchematicPane({ loaded }: { loaded: LoadedProject }) {
             onEscape={clearSelection}
             label={`Schematic sheet ${instance.humanPath}`}
           />
+          {!boardOpen && <MarkLegend />}
         </div>
       </div>
     </PaneFrame>

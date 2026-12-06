@@ -4,6 +4,7 @@ import type { BoardHit } from "@/tools/schematics/lib/render/board/boardPaintCon
 import type { SchHit, SchHitKind } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { netDisplayName } from "@/tools/schematics/lib/viewer/netReport";
+import { markLabel, type MarkState } from "@/tools/schematics/lib/viewer/partMarks";
 
 /** What the pointer is over. */
 export interface HoverText {
@@ -13,6 +14,11 @@ export interface HoverText {
   detail?: string;
   /** Net name as KiCad writes it. */
   net?: string;
+}
+
+/** The text with a part's diagnosis after its title, as "Footprint Z19 · Suspect"; unchanged without one. */
+export function withMarkLabel(text: HoverText, state: MarkState | undefined): HoverText {
+  return state ? { ...text, title: `${text.title} · ${markLabel(state)}` } : text;
 }
 
 const SCH_TITLES: Record<SchHitKind, string> = {

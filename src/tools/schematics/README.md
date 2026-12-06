@@ -120,6 +120,7 @@ optional. A project file's address keeps its `file=<id>` first.
 | `select=pcb:/D6` | Select a board net by name |
 | `select=ref:Z40` | Select a part |
 | `pin=Z40:6` | Show this pin, and select its net if nothing else is selected |
+| `mark=suspect:Z19,Z20` | Colour parts by a diagnosis state; references or runs (`Z1-18`) joined by commas, repeat for each state |
 | `side=back` | View the board from the back |
 | `hide=F.SilkS,B.SilkS` | Hidden board layers |
 | `panes=schematic` | Open panes (`schematic`, `board`) |
@@ -129,6 +130,23 @@ optional. A project file's address keeps its `file=<id>` first.
 
 For example, `/tools/schematics/trs80-model-i-g-e1/?select=ref:Z40&pin=Z40:6&side=back`.
 Without `sheet`, a selection opens the sheet that shows it.
+
+### Diagnosis marks
+
+`mark` colours parts by what a diagnosis says of them, such as the TRS-80
+Model I Test Harness's parts ledger. The states, in the harness's order, are
+`suspect` (red, thick outline), `undecided` (orange, thick outline),
+`not-tested` (yellow outline), `partly-tested` (yellow), `tested-good`,
+`seen-working` and `by-eye` (green), and `not-reached` (grey); the schematic
+draws them in darker tones (`lib/viewer/partMarks.ts`). A mark of an unknown
+state is dropped, parts the design lacks are skipped, and a part named twice
+takes the later state. Marks are not a selection: nothing follows them.
+
+When marks are present, a legend over the board (or the schematic, with the
+board closed) counts each state and lists the suspect and undecided parts; a
+click selects one in both views. Hide folds the legend away, Clear removes
+the marks. Agents set them with `kicad_set_view` (`marks`, `[]` clears) and
+read them in the view that `kicad_get_project` reports.
 
 ## Importing in the browser
 

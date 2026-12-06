@@ -7,11 +7,13 @@ import type { Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer"
 import { CanvasView } from "@/tools/schematics/components/viewer/CanvasView";
 import { FollowToggles } from "@/tools/schematics/components/viewer/FollowToggles";
 import { LayerPanel } from "@/tools/schematics/components/viewer/LayerPanel";
+import { MarkLegend } from "@/tools/schematics/components/viewer/MarkLegend";
 import { PaneFrame } from "@/tools/schematics/components/viewer/PaneFrame";
 import { PaneToggle } from "@/tools/schematics/components/viewer/PaneToggle";
 import { useViewer } from "@/tools/schematics/hooks/useViewer";
-import { describeBoardHit } from "@/tools/schematics/lib/viewer/hoverText";
+import { describeBoardHit, withMarkLabel } from "@/tools/schematics/lib/viewer/hoverText";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
+import { markOverlay } from "@/tools/schematics/lib/viewer/partMarks";
 import { markerOverlay, probeMarkers } from "@/tools/schematics/lib/viewer/probeMarkers";
 import { boardScene, netBounds, paintBoardPicture } from "@/tools/schematics/lib/viewer/scenes";
 import { selectedDevices, selectedNets } from "@/tools/schematics/lib/viewer/selection";
@@ -38,6 +40,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
   const zoomToFit = useViewer((state) => state.zoomToFit);
   const showLayers = useViewer((state) => state.panels.layers);
   const togglePanel = useViewer((state) => state.togglePanel);
+  const marks = useViewer((state) => state.marks);
   const picture = useMemo(() => paintBoardPicture(loaded, side), [loaded, side]);
   const scene = useMemo(() => picture && boardScene(loaded, picture, side, hiddenLayers), [loaded, picture, side, hiddenLayers]);
   const highlight = useMemo(() => selectedNets(selection).pcb, [selection]);
@@ -49,6 +52,15 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
       }),
     [selection, scene],
   );
+  // A diagnosis colours each part's footprint, under the selection's boxes; it is not a selection, so nothing follows it.
+  const marked = useMemo(
+    () =>
+      [...marks].flatMap(([ref, state]): Overlay[] => {
+        const bounds = scene?.hits.locate((hit) => hit.kind === "footprint" && hit.ref === ref);
+        return bounds ? [markOverlay(state, bounds, "board")] : [];
+      }),
+    [marks, scene],
+  );
   const probes = useMemo(
     () =>
       probeMarkers(loaded.annotations).flatMap((marker) => {
@@ -57,7 +69,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
       }),
     [loaded.annotations, scene],
   );
-  const overlays = useMemo(() => [...boxes, ...probes], [boxes, probes]);
+  const overlays = useMemo(() => [...marked, ...boxes, ...probes], [marked, boxes, probes]);
   const pad = useMemo(() => focus && scene?.hits.locate((hit) => hit.kind === "pad" && hit.ref === focus.ref && hit.pin === focus.pin), [focus, scene]);
   const follow = useMemo(() => {
     const { focus: item, origin, id } = selection;
@@ -93,7 +105,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
             follow={follow}
             focus={focusPad}
             zoom={zoom}
-            describe={(hit) => describeBoardHit(loaded, hit)}
+            describe={(hit) => withMarkLabel(describeBoardHit(loaded, hit), hit.ref === undefined ? undefined : marks.get(hit.ref))}
             overlays={overlays}
             onPick={(hit, mode) => {
               if (hit?.kind === "footprint" && hit.ref) return pickDevice("board", hit.ref, mode);
@@ -103,6 +115,7 @@ export function BoardPane({ loaded }: { loaded: LoadedProject }) {
             onEscape={clearSelection}
             label="Printed circuit board"
           />
+          <MarkLegend />
         </div>
         {showLayers && (
           <div className="w-52 shrink-0 border-l border-retro-grid/50 bg-retro-navy">

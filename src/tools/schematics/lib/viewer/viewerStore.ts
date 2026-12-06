@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { BoardSide } from "@/tools/schematics/lib/render/board/boardStyle";
 import { pinPlacement, type DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
+import type { PartMarks } from "@/tools/schematics/lib/viewer/partMarks";
 import { applyPick, boardNetItem, EMPTY_SELECTION, schematicNetItem, type PickMode, type Selection, type SelectionContext, type SelectionOrigin, type Side } from "@/tools/schematics/lib/viewer/selection";
 import { sheetForSelection } from "@/tools/schematics/lib/viewer/sheetNavigation";
 
@@ -60,6 +61,8 @@ export interface ViewerState {
   focus: FocusRequest | undefined;
   /** The latest zoom asked of each pane from outside it. */
   zoomRequests: Partial<Record<PaneId, ZoomRequest>>;
+  /** Parts coloured by a diagnosis, such as a test harness's (`mark` in a link); not a selection. */
+  marks: PartMarks;
   togglePane(pane: PaneId): void;
   togglePanel(panel: PanelId): void;
   /** Shows a sheet instance by its path; unknown paths are ignored. */
@@ -91,12 +94,14 @@ export interface ViewerState {
   locate(target: FocusTarget): void;
   /** Zooms a pane as its zoom buttons do. */
   zoomPane(pane: PaneId, action: ZoomAction): void;
+  /** Replaces every mark; an empty map clears them. */
+  setMarks(marks: PartMarks): void;
 }
 
 export type ViewerStore = StoreApi<ViewerState>;
 
 /** The part of the viewer state a link can carry. */
-export type LinkableState = Pick<ViewerState, "sheetPath" | "selection" | "boardSide" | "hiddenLayers" | "panes" | "panels" | "followSelection" | "zoomToFit">;
+export type LinkableState = Pick<ViewerState, "sheetPath" | "selection" | "boardSide" | "hiddenLayers" | "panes" | "panels" | "followSelection" | "zoomToFit" | "marks">;
 
 /**
  * Whether a pane brings the latest pick into view: always for picks from outside both
@@ -145,6 +150,7 @@ export function createViewerStore({
     selection: EMPTY_SELECTION,
     focus: undefined,
     zoomRequests: {},
+    marks: new Map(),
     ...initial,
     // A link's selection opens the sheet that shows it, unless the link names a sheet.
     ...(initial.selection && initial.sheetPath === undefined && { sheetPath: sheetForSelection(context.netlist, instances, devices, initial.selection, instances[0]!.path) }),
@@ -200,5 +206,6 @@ export function createViewerStore({
         focus: { ...target, origin: "external", id: ++focusId },
       })),
     zoomPane: (pane, action) => set((state) => ({ zoomRequests: { ...state.zoomRequests, [pane]: { id: ++zoomId, action } } })),
+    setMarks: (marks) => set({ marks }),
   }));
 }

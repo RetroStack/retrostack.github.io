@@ -113,6 +113,17 @@ test("finds and selects a pin's net on a hosted board, reads its pins, and turns
   expect(await callAgentTool(page, "kicad_set_view", { boardSide: "back" })).toMatchObject({ ok: true, result: { boardSide: "back" } });
   await expect(page.getByRole("region", { name: "PCB" })).toContainText("PCB · Back");
   await expect.poll(() => param(page, "side")).toBe("back");
+
+  // Parts coloured by a diagnosis, as a test harness link colours them: the legend and the address follow.
+  const marks = [
+    { ref: "Z19", state: "suspect" },
+    { ref: "Z20", state: "suspect" },
+    { ref: "Z1", state: "tested-good" },
+  ];
+  expect(await callAgentTool(page, "kicad_set_view", { marks })).toMatchObject({ ok: true, result: { marks: { suspect: ["Z19", "Z20"], "tested-good": ["Z1"] } } });
+  await expect(page.getByRole("region", { name: "Diagnosis" })).toContainText("Suspect2");
+  await expect.poll(() => param(page, "mark")).toBe("suspect:Z19-20|tested-good:Z1");
+  expect(await callAgentTool(page, "kicad_get_project")).toMatchObject({ ok: true, result: { view: { marks: { suspect: ["Z19", "Z20"] } } } });
 });
 
 test("opens an imported project by its file, where the viewer's tools read it", async ({ page }) => {

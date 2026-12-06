@@ -302,6 +302,49 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
           expect(screen.getByRole("region", { name: "PCB" })).toHaveTextContent("PCB · Front");
         },
       },
+      {
+        name: "colours parts by a diagnosis, as a harness link does: the legend counts them and the link carries them",
+        input: { marks: [{ ref: "U1", state: "suspect" }, { ref: "R10", state: "suspect" }, { ref: "J1", state: "tested-good" }] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { marks: { suspect: ["R10", "U1"], "tested-good": ["J1"] }, link: expect.stringContaining("mark=suspect%3AR10%2CU1&mark=tested-good%3AJ1") },
+          });
+          expect(screen.getByRole("region", { name: "Diagnosis" })).toHaveTextContent("Suspect2R10U1Tested good1");
+        },
+      },
+      {
+        name: "refuses a part the design lacks, or one named twice, and changes nothing",
+        input: { boardSide: "back", marks: [{ ref: "Z99", state: "suspect" }] },
+        arrange: async ({ call }) => {
+          await call("kicad_set_view", { marks: [{ ref: "U1", state: "undecided" }] });
+          expect(
+            await call("kicad_set_view", {
+              marks: [
+                { ref: "U1", state: "suspect" },
+                { ref: "U1", state: "by-eye" },
+              ],
+            }),
+          ).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(screen.getByRole("region", { name: "PCB" })).toHaveTextContent("PCB · Front");
+          expect(screen.getByRole("region", { name: "Diagnosis" })).toHaveTextContent("Undecided1U1");
+        },
+      },
+      {
+        name: "clears every mark with an empty list, as the legend's Clear does",
+        input: { marks: [] },
+        arrange: async ({ call }) => {
+          await call("kicad_set_view", { marks: [{ ref: "U1", state: "suspect" }] });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(outcome.ok && "marks" in (outcome.result as object)).toBe(false);
+          expect(screen.queryByRole("region", { name: "Diagnosis" })).toBeNull();
+        },
+      },
     ],
     kicad_get_sheet: [
       {

@@ -16,6 +16,7 @@ import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import { BOARD_OPTIONS, ORIGIN_OPTIONS, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
+import { MARK_STATES } from "@/tools/schematics/lib/viewer/partMarks";
 
 const values = <T extends string>(options: readonly { value: T }[]) => options.map((option) => option.value) as [T, ...T[]];
 
@@ -193,7 +194,7 @@ export const kicadSetView = defineAgentTool({
   name: "kicad_set_view",
   title: "Change the view",
   description:
-    "Change what the viewer shows: sheet, panes, panels, board side, layers, cross-probing or zoom. It also brings a pin into view. Returns the view.",
+    "Change the view: sheet, panes, panels, board side, layers, cross-probing, zoom or part marks. It also brings a pin into view. Returns the view.",
   inputSchema: s.object({
     sheet: s.string({ minLength: 1, maxLength: 300, description: 'A sheet\'s path ("/ChanA/") or name, "root", or "up" for the parent sheet' }),
     locate: s.string({ minLength: 3, maxLength: 100, description: "A pin as REF:PIN to show on its sheet and board, as clicking its inspector row does" }),
@@ -205,6 +206,10 @@ export const kicadSetView = defineAgentTool({
     showLayers: s.array(s.string({ minLength: 1 }), { maxItems: 100, description: 'Board layers to show, by name ("F.Cu")' }),
     hideLayers: s.array(s.string({ minLength: 1 }), { maxItems: 100, description: "Board layers to hide, by name" }),
     zoom: s.object({ schematic: s.enumOf(["in", "out", "fit"]), board: s.enumOf(["in", "out", "fit"]) }, { description: "Zoom a view in or out a step, or fit it, as its buttons do" }),
+    marks: s.array(s.object({ ref: s.string({ minLength: 1, maxLength: 40 }), state: s.enumOf(MARK_STATES) }, { required: ["ref", "state"] }), {
+      maxItems: 1000,
+      description: "Parts coloured by a diagnosis state, as a test harness link does; replaces every mark, [] clears them",
+    }),
   }),
   effect: "view",
   untrustedOutput: true,

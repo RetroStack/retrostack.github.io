@@ -18,6 +18,7 @@ import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheet
 import type { CaptureFile } from "@/tools/schematics/lib/scope/captureTypes";
 import type { DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
+import { marksByState, type MarkState } from "@/tools/schematics/lib/viewer/partMarks";
 import { netDisplayName, padNote, type NetReport } from "@/tools/schematics/lib/viewer/netReport";
 import { searchExact, type SearchEntry, type SearchResult } from "@/tools/schematics/lib/viewer/netSearch";
 import type { SelectedItem } from "@/tools/schematics/lib/viewer/selection";
@@ -199,6 +200,21 @@ export function describeSheet(loaded: LoadedProject, devices: DeviceIndex, insta
   };
 }
 
+/**
+ * The marks `kicad_set_view` was given, checked before anything changes: a part the design does not
+ * have is not found, a part named twice is invalid.
+ */
+export function checkMarks(marks: readonly { ref: string; state: MarkState }[], hasPart: (ref: string) => boolean): Map<string, MarkState> {
+  const checked = new Map<string, MarkState>();
+  for (const { ref, state } of marks) {
+    if (checked.has(ref)) throw new AgentToolError("invalid-input", `${ref} is marked twice.`);
+    checked.set(ref, state);
+  }
+  const unknown = [...checked.keys()].filter((ref) => !hasPart(ref));
+  if (unknown.length > 0) throw new AgentToolError("not-found", `No part ${unknown.join(", ")} in this design; kicad_get_sheet lists the parts.`);
+  return checked;
+}
+
 /** The viewer's switches and what is on screen, as `kicad_get_project` and `kicad_set_view` report them. */
 export function describeView(loaded: LoadedProject, state: Pick<ViewerState, keyof LinkableState | "hasBoard">, link: string) {
   const sheet = loaded.project.instances.find((instance) => instance.path === state.sheetPath);
@@ -210,6 +226,7 @@ export function describeView(loaded: LoadedProject, state: Pick<ViewerState, key
     zoomToFit: state.zoomToFit,
     ...(state.hasBoard && { boardSide: state.boardSide, hiddenLayers: [...state.hiddenLayers].sort() }),
     selected: state.selection.items.map((item) => selectedToken(loaded, item)),
+    ...(state.marks.size > 0 && { marks: marksByState(state.marks) }),
     link,
   };
 }

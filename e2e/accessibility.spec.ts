@@ -128,6 +128,7 @@ const CONTRAST_TARGETS = [
    */
   { path: "/tools/schematics", text: "Built-in" },
   { path: "/tools/schematics/trs80-model-i-g-e1", text: "← Projects" },
+  { path: "/tools/schematics/trs80-model-i-g-e1?mark=suspect:Z19", text: "Suspect" },
   { path: "/systems/computers/trs80-model-i", text: "Preferred" },
   { path: "/systems/computers/trs80-model-i", text: "Released" },
 ] as const;

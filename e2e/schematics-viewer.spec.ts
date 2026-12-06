@@ -121,6 +121,23 @@ test("restores every view option from a link and keeps the link current", async 
   await expect(pane(page, "PCB").getByRole("button", { name: "Zoom to fit" })).toHaveAttribute("aria-pressed", "false");
 });
 
+test("colours parts from a link's marks, names them on hover, and lets the legend select a suspect and clear them", async ({ page }) => {
+  // The pin brings Z19's pad to the middle of the board.
+  await openViewer(page, `${REV_G}?mark=suspect:Z19,Z20&mark=tested-good:Z1-18&pin=Z19:1`);
+  const legend = page.getByRole("region", { name: "Diagnosis" });
+  await expect(legend).toContainText("Suspect2");
+  await expect(legend).toContainText("Tested good18");
+  const board = boardCanvas(page);
+  await hoverCentre(page, board);
+  await expect(canvasTooltip(board)).toContainText("Pad Z19:1 · Suspect");
+  await legend.getByRole("button", { name: "Z19", exact: true }).click();
+  await expect.poll(() => param(page, "select")).toBe("ref:Z19");
+  expect(param(page, "mark")).toBe("suspect:Z19-20|tested-good:Z1-18");
+  await legend.getByRole("button", { name: "Clear" }).click();
+  await expect(legend).toHaveCount(0);
+  await expect.poll(() => param(page, "mark")).toBe("");
+});
+
 test("opens the sheet of a pad clicked on the board and centres its pin, not the sheet with most of its net", async ({ page }) => {
   // The link centres Z40 pin 14 in both views; Root does not show its net /CPU Gating/ZD0.
   await openViewer(page, `${REV_G}?pin=Z40:14`);

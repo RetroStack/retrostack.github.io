@@ -17,6 +17,7 @@ const DEFAULTS: LinkableState = {
   panels: { inspector: true, sheets: true, layers: false },
   followSelection: { schematic: true, board: true },
   zoomToFit: { schematic: true, board: true },
+  marks: new Map(),
 };
 
 describe("writeLink and readLink", () => {
@@ -44,17 +45,32 @@ describe("writeLink and readLink", () => {
       panels: { inspector: false, sheets: true, layers: true },
       followSelection: { schematic: true, board: false },
       zoomToFit: { schematic: false, board: true },
+      marks: new Map([
+        ["Z7", "suspect"],
+        ["Z1", "tested-good"],
+      ]),
     };
     const query = writeLink(state, ctx);
     expect(query).toBe(
-      "sheet=%2FVideo+Latch%2F&select=net%3A%2FCLK&select=pcb%3A%2FX&select=ref%3AZ7&side=back&hide=B.Cu%2CF.SilkS&panes=schematic&panels=sheets%2Clayers&follow=schematic&fit=board",
+      "sheet=%2FVideo+Latch%2F&select=net%3A%2FCLK&select=pcb%3A%2FX&select=ref%3AZ7&mark=suspect%3AZ7&mark=tested-good%3AZ1&side=back&hide=B.Cu%2CF.SilkS&panes=schematic&panels=sheets%2Clayers&follow=schematic&fit=board",
     );
     const { state: read } = readLink(`?${query}`, ctx);
     expect(read).toEqual({ ...state, selection: { ...state.selection, origin: "external", id: 1 } });
   });
 
   it("skips names the design no longer has", () => {
-    expect(readLink("?select=net:/GONE&select=ref:Z99&sheet=/Gone/", ctx)).toEqual({ state: {} });
+    expect(readLink("?select=net:/GONE&select=ref:Z99&sheet=/Gone/&mark=suspect:Z99", ctx)).toEqual({ state: {} });
+  });
+
+  it("reads marks as runs, drops a mark of an unknown state, and lets a later mark win", () => {
+    const { state } = readLink("?mark=suspect:Z1-2,Z7&mark=glowing:Z1&mark=by-eye:Z7", ctx);
+    expect(state.marks).toEqual(
+      new Map([
+        ["Z1", "suspect"],
+        ["Z7", "by-eye"],
+      ]),
+    );
+    expect(state.selection).toBeUndefined();
   });
 
   it("shows a linked pin and selects its net when nothing else is selected", () => {
