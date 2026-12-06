@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test("lists every hosted project in the library and opens one", async ({ page }) => {
   await page.goto(LIBRARY);
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(7, { timeout: 60_000 });
+  await expect(main.getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(8, { timeout: 60_000 });
   const xrx = main.locator(".card-retro").filter({ has: page.getByRole("heading", { name: "XRX", exact: true }) });
   await xrx.getByRole("button", { name: "Open" }).click();
   await expect(page).toHaveURL(/\/tools\/schematics\/trs80-model-i-xrx-iii\/?$/);

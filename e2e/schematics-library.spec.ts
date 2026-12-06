@@ -32,7 +32,7 @@ const card = (page: Page, name: string) => main(page).locator(".card-retro").fil
 
 async function openLibrary(page: Page) {
   await gotoSettled(page, LIBRARY);
-  await expect(main(page).getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(7, { timeout: 60_000 });
+  await expect(main(page).getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(8, { timeout: 60_000 });
 }
 
 test.describe("the library and Files", () => {
@@ -45,7 +45,7 @@ test.describe("the library and Files", () => {
     const listing = page.getByRole("listbox", { name: "Files" });
     await listing.getByRole("option", { name: /KiCad Projects/ }).dblclick();
     await settle(page);
-    await expect(listing.getByRole("option", { name: /\.kicad\.json/ })).toHaveCount(8);
+    await expect(listing.getByRole("option", { name: /\.kicad\.json/ })).toHaveCount(9);
     await listing.getByRole("option", { name: /TRS-80 Model I Rev G\.kicad\.json/ }).click();
     await page.getByRole("complementary", { name: "Selected item" }).getByRole("button", { name: "Open" }).click();
     await expect(page).toHaveURL(/\/tools\/schematics\/trs80-model-i-g-e1\/?$/, { timeout: 60_000 });
@@ -79,7 +79,7 @@ test.describe("the library and Files", () => {
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(card(page, "Mini renamed")).toHaveCount(0);
-    await expect(main(page).getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(7);
+    await expect(main(page).getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(8);
   });
 });
 

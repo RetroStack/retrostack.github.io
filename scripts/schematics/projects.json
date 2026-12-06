@@ -3,6 +3,7 @@
     { "id": "trs80-model-i-a-e1", "repository": "RetroStack/TRS-80-Model-I-A-E1", "commit": "6edea7cc2badf88ed66177750cbe9b253256a692", "folder": "KiCAD", "license": "MIT" },
     { "id": "trs80-model-i-d-e1", "repository": "RetroStack/TRS-80-Model-I-D-E1", "commit": "76954c41491e3c5c038cc99806e3bf2ee95978e4", "folder": "KiCAD", "license": "MIT" },
     { "id": "trs80-model-i-e-e1", "repository": "RetroStack/TRS-80-Model-I-E-E1", "commit": "5b33a8ae3bd015230b78903989604bf5434724e3", "folder": "KiCAD", "license": "MIT" },
+    { "id": "trs80-model-i-expansion-interface-rev-d", "repository": "RetroStack/TRS-80-Model-I-Expansion-Interface-Rev-D", "commit": "733c8345741487209a5257cd0646f802cd7e03cc", "folder": "KiCAD", "license": "MIT" },
     { "id": "trs80-model-i-g-e1", "repository": "RetroStack/TRS-80-Model-I-G-E1", "commit": "4f668f433abf0a06fecc2df054064d2e61a5aa2a", "folder": "KiCAD", "license": "MIT" },
     { "id": "trs80-model-i-jap20-e1", "repository": "RetroStack/TRS-80-Model-I-Jap20-E1", "commit": "ea755456d0ddfd8899bace53190441d725378eaf", "folder": "KiCAD", "license": "MIT" },
     { "id": "trs80-model-i-jap50-e1", "repository": "RetroStack/TRS-80-Model-I-Jap50-E1", "commit": "d2bd5291af4a8cf342fcefc59bc5cee2572dc840", "folder": "KiCAD", "license": "MIT" },

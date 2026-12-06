@@ -35,7 +35,7 @@ for (const theme of ["dark", "light"] as const) {
     test("the library", async ({ page }) => {
       await gotoSettled(page, "/tools/schematics");
       // Built-in cards show no dates, so nothing on the page depends on when the run started.
-      await expect(page.locator("main").getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(7, { timeout: 60_000 });
+      await expect(page.locator("main").getByRole("heading", { name: /^TRS-80 Model I/ })).toHaveCount(8, { timeout: 60_000 });
       await hideDevIndicator(page);
       await settleForScreenshot(page);
 

@@ -53,17 +53,17 @@ async function importMini() {
 describe("the KiCad Viewer's library", () => {
   it("lists the hosted boards by name, seeded into this browser's files", async () => {
     render(<Page />);
-    await waitFor(() => expect(headings()).toHaveLength(8));
-    expect(headings()[0]).toBe("TRS-80 Model I Keyboard ALPS");
+    await waitFor(() => expect(headings()).toHaveLength(9));
+    expect(headings()[0]).toBe("TRS-80 Model I - Expansion Interface - Rev D");
     expect(headings()).toContain("TRS-80 Model I Rev G");
-    expect(screen.getByText("8 projects")).toBeInTheDocument();
-    expect(fs.list(PROJECTS_FOLDER).nodes).toHaveLength(8);
+    expect(screen.getByText("9 projects")).toBeInTheDocument();
+    expect(fs.list(PROJECTS_FOLDER).nodes).toHaveLength(9);
   });
 
   it("opens a hosted project at its own address, and an imported one by its file", async () => {
     const imported = await importMini();
     render(<Page />);
-    await waitFor(() => expect(headings()).toHaveLength(9));
+    await waitFor(() => expect(headings()).toHaveLength(10));
     const card = (name: string) => screen.getByRole("heading", { name }).closest(".card-retro") as HTMLElement;
     fireEvent.click(within(card("TRS-80 Model I Rev G")).getByRole("button", { name: "Open" }));
     expect(push).toHaveBeenLastCalledWith("/tools/schematics/trs80-model-i-g-e1/");
@@ -73,7 +73,7 @@ describe("the KiCad Viewer's library", () => {
 
   it("finds a project by its repository", async () => {
     render(<Page />);
-    await waitFor(() => expect(headings()).toHaveLength(8));
+    await waitFor(() => expect(headings()).toHaveLength(9));
     fireEvent.change(screen.getByPlaceholderText("Search projects..."), { target: { value: "XRX-III" } });
     expect(headings()).toEqual(["XRX"]);
   });
@@ -81,19 +81,19 @@ describe("the KiCad Viewer's library", () => {
   it("deletes an imported project after asking, and says so", async () => {
     await importMini();
     render(<Page />);
-    await waitFor(() => expect(headings()).toHaveLength(9));
+    await waitFor(() => expect(headings()).toHaveLength(10));
     const card = screen.getByRole("heading", { name: "Mini fixture" }).closest(".card-retro") as HTMLElement;
     fireEvent.click(within(card).getByRole("button", { name: "Project actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(headings()).toHaveLength(8));
+    await waitFor(() => expect(headings()).toHaveLength(9));
     expect(toasts.some((message) => /deleted/i.test(message))).toBe(true);
     expect(fs.exists(`${PROJECTS_FOLDER}/Mini fixture.kicad.json`)).toBe(false);
   });
 
   it("offers no delete for a hosted project", async () => {
     render(<Page />);
-    await waitFor(() => expect(headings()).toHaveLength(8));
+    await waitFor(() => expect(headings()).toHaveLength(9));
     const card = screen.getByRole("heading", { name: "TRS-80 Model I Rev G" }).closest(".card-retro") as HTMLElement;
     fireEvent.click(within(card).getByRole("button", { name: "Project actions" }));
     expect(screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual(["Pin to top", "Open"]);

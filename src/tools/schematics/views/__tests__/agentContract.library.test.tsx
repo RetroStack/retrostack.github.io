@@ -67,7 +67,7 @@ runAgentContracts({
         name: "lists the hosted boards and the import, each with its origin and board",
         input: {},
         assert: (outcome) => {
-          expect(outcome).toMatchObject({ ok: true, result: { total: 9, matched: 9, offset: 0 } });
+          expect(outcome).toMatchObject({ ok: true, result: { total: 10, matched: 10, offset: 0 } });
           expect(listed(outcome).find((project) => project.name === "TRS-80 Model I Rev G")).toMatchObject({ origin: "built-in", hasBoard: true });
           expect(listed(outcome).find((project) => project.id === mini)).toMatchObject({ name: "Mini fixture", origin: "imported", hasBoard: false });
         },
@@ -77,7 +77,7 @@ runAgentContracts({
         input: { origin: ["imported"] },
         assert: (outcome) => {
           expect(names(outcome)).toEqual(["Mini fixture"]);
-          expect(cards()).toHaveLength(9);
+          expect(cards()).toHaveLength(10);
         },
       },
     ],
