@@ -11,3 +11,5 @@ One entry per plan, newest first.
   view, and agents set and read them with `kicad_set_view`.
 - The TRS-80 Model I Expansion Interface Rev D is hosted in the KiCad Viewer and listed on the
   TRS-80 Model I page.
+- https://retrostack.github.io/h/ is the harness's short link; without a diagnosis it opens the
+  harness's user guide.

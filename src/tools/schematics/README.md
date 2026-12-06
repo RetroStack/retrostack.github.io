@@ -19,6 +19,7 @@ captures.
 | `/tools/schematics/<id>/` | A hosted project, one static page each |
 | `/tools/schematics/view/?file=<id>` | A project file opened from Files. A hosted one redirects to its own page |
 | `/tools/schematics/import/` | Import a project from a `.zip`, a folder or a `.kicad.json` |
+| `/h/` | A TRS-80 Model I Test Harness link: its board with each part marked, or the harness's user guide (see "Test harness links") |
 
 The ids `view` and `import` are reserved, so no hosted project can take them.
 
@@ -147,6 +148,37 @@ board closed) counts each state and lists the suspect and undecided parts; a
 click selects one in both views. Hide folds the legend away, Clear removes
 the marks. Agents set them with `kicad_set_view` (`marks`, `[]` clears) and
 read them in the view that `kicad_get_project` reports.
+
+### Test harness links
+
+The TRS-80 Model I Test Harness shows its diagnosis of each board as a QR code
+of a short link, and writes the same link into its serial log
+(`lib/harness/harnessLink.ts`, `views/harness/Page.tsx`). Format v1:
+
+```text
+https://retrostack.github.io/h/?v=1&b=<g|k|i>&p=<part runs>&s=<states>
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `v` | The format's version: a positive whole number; 1 today |
+| `b` | The board, permanently: `g` the Rev G main board (`trs80-model-i-g-e1`), `k` the ALPS keyboard (`trs80-model-i-keyboard-alps`), `i` the Expansion Interface Rev D (`trs80-model-i-expansion-interface-rev-d`). `a`, `d` and `e` are kept for main board revisions |
+| `p` | The parts, in the harness's order and never sorted, as runs joined by `.`: `PREFIX FIRST[-LAST]`, an upper-case prefix, `LAST` above `FIRST`, at most 1000 parts in a run and 512 in a link, none twice |
+| `s` | The states, two parts to a base64url character (`A-Z a-z 0-9 - _`): `state[2i] * 8 + state[2i + 1]`, exactly half the parts rounded up. An odd count pads the last character's low three bits, which are ignored |
+
+The states are those of "Diagnosis marks", in their order: 0 suspect, 1
+undecided, 2 not tested, 3 partly tested, 4 tested good, 5 seen working, 6 by
+eye, 7 not reached. A readable link moves on, in place, to the board with only
+the board pane open and every part marked, at the address the viewer itself
+writes, so nothing rewrites it. A link with none of `v`, `b`, `p` and `s` is
+the harness's Help code and goes to its user guide. A link this site cannot
+read, or one from a newer harness (`v` above 1), says why in one sentence and
+offers the board without the diagnosis. Unknown parameters are ignored.
+
+Agents get the same result with `kicad_open_project` and then
+`kicad_set_view` with `marks`. The harness's tests and these share three
+vectors (`__tests__/harnessLink.test.ts`), and a drift test holds the parts of
+the harness's five lists to the footprints of each committed `board.json`.
 
 ## Importing in the browser
 
