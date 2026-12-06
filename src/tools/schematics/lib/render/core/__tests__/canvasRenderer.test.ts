@@ -93,6 +93,13 @@ describe("CanvasRenderer", () => {
     expect(fake.calls.slice(-5)).toEqual(["fillStyle=rgba(255, 0, 255, 0.1)", "strokeStyle=rgba(255, 0, 255, 1)", "lineWidth=0.2", "fillRect(1,2,3,1)", "strokeRect(1,2,3,1)"]);
   });
 
+  it("gives a box its own outline width in CSS pixels where it says so", () => {
+    const fake = fakeCanvas();
+    const renderer = new CanvasRenderer(fake.canvas, fake.createPath);
+    renderer.render(new DisplayListBuilder().build(), CAMERA, POLICY, new Set(), [{ kind: "box", bounds: { minX: 1, minY: 2, maxX: 4, maxY: 3 }, stroke: [255, 40, 40, 1], fill: [255, 40, 40, 0.4], lineWidth: 3 }]);
+    expect(fake.calls.slice(-3)).toEqual(["lineWidth=0.3", "fillRect(1,2,3,1)", "strokeRect(1,2,3,1)"]);
+  });
+
   it("previews a held picture moved and scaled for a new camera, without drawing the scene", () => {
     const fake = fakeCanvas();
     const copied: unknown[] = [];

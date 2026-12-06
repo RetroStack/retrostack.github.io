@@ -5,8 +5,11 @@ import { toCss } from "@/tools/schematics/lib/render/core/color";
 import { tracePath, type DisplayBatch, type DisplayList } from "@/tools/schematics/lib/render/core/displayList";
 import { planFrame, type RenderPolicy } from "@/tools/schematics/lib/render/core/frame";
 
-/** Drawn above the scene: a box around a selected part, or a marker of fixed screen size on a probed pin. */
-export type Overlay = { kind: "box"; bounds: Bounds; stroke: Rgba; fill: Rgba } | { kind: "marker"; at: Vec2; stroke: Rgba; fill: Rgba };
+/**
+ * Drawn above the scene: a box around a selected or marked part, or a marker of fixed screen size on a
+ * probed pin. A box's `lineWidth` is its outline in CSS pixels, {@link OVERLAY_LINE_PX} when not given.
+ */
+export type Overlay = { kind: "box"; bounds: Bounds; stroke: Rgba; fill: Rgba; lineWidth?: number } | { kind: "marker"; at: Vec2; stroke: Rgba; fill: Rgba };
 
 /** Outline width of overlay boxes, and marker radius and outline, in CSS pixels. */
 const OVERLAY_LINE_PX = 2;
@@ -87,7 +90,7 @@ export class CanvasRenderer {
       if (overlay.kind === "box") {
         const { bounds } = overlay;
         const [x, y, w, h] = [bounds.minX, bounds.minY, bounds.maxX - bounds.minX, bounds.maxY - bounds.minY];
-        ctx.lineWidth = OVERLAY_LINE_PX / camera.scale;
+        ctx.lineWidth = (overlay.lineWidth ?? OVERLAY_LINE_PX) / camera.scale;
         ctx.fillRect(x, y, w, h);
         ctx.strokeRect(x, y, w, h);
       } else {
