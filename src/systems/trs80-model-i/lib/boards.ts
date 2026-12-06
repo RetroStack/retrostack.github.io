@@ -23,6 +23,7 @@ export const MODEL_I_BOARDS: readonly ModelIBoard[] = [
   { projectId: "trs80-model-i-jap20-e1", role: "Japanese main board" },
   { projectId: "trs80-model-i-jap50-e1", role: "Japanese main board", preferred: true },
   { projectId: "trs80-model-i-keyboard-alps", role: "Keyboard" },
+  { projectId: "trs80-model-i-expansion-interface-rev-d", role: "Expansion interface" },
   { projectId: "trs80-model-i-xrx-iii", role: "Cassette loading mod" },
 ];
 

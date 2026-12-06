@@ -21,7 +21,7 @@ test.describe("the TRS-80 Model I page", () => {
     for (const section of ["At a glance", "Memory and I/O map", "Inside the machine", "Board revisions", "Schematics and PCBs", "Links", "Credits"]) {
       await expect(page.getByRole("region", { name: section })).toBeVisible();
     }
-    await expect(page.getByRole("region", { name: "Schematics and PCBs" }).getByRole("article")).toHaveCount(8);
+    await expect(page.getByRole("region", { name: "Schematics and PCBs" }).getByRole("article")).toHaveCount(9);
   });
 
   test("opens a board in the KiCad Viewer from its card", async ({ page }, testInfo) => {
