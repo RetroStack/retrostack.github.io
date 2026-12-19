@@ -57,3 +57,7 @@ phase adds its line here.
 - The database-error dialog lists what its reset really deletes for the tool
   it is shown in, says why a reset did not finish, and offers a reload and a
   link to Files as ways out that delete nothing.
+- A request the browser's storage refused (a taken name, a bad key, an aborted
+  transaction) is no longer reported as a damaged database. A connection the
+  browser closed while the tab slept is reopened and the read or save tried
+  once more; the database-error dialog appears only if that fails too.

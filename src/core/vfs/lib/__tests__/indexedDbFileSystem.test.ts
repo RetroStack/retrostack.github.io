@@ -6,7 +6,7 @@
  * reuse the first one's cached connection to a database that no longer exists.
  */
 
-import { IDBFactory } from "fake-indexeddb";
+import { IDBDatabase as FakeDatabase, IDBFactory } from "fake-indexeddb";
 import type { VfsBackend } from "@/core/vfs/lib/backend";
 import { describeFileSystem } from "./fileSystemConformance";
 
@@ -76,5 +76,76 @@ describe("the IndexedDB backend when a name is already taken", () => {
 
     expect(sharedDatabaseCorruption.getState().isCorrupted).toBe(false);
     database.closeSharedDatabase();
+  });
+});
+
+describe("the IndexedDB backend when its connection fails", () => {
+  async function setUp() {
+    globalThis.indexedDB = new IDBFactory();
+    jest.resetModules();
+    const database = await import("@/core/lib/storage/database");
+    const { sharedDatabaseCorruption } = await import("@/core/lib/storage/corruption");
+    const { IndexedDbBackend } = await import("@/core/vfs/lib/IndexedDbBackend");
+    const { createRootRecord } = await import("@/core/vfs/lib/records");
+    const backend = new IndexedDbBackend();
+    const record = { ...createRootRecord(1), id: "a", parentId: "root", kind: "file" as const, name: "a.bin", nameKey: "a.bin" };
+    await backend.commit({ puts: [{ record }], deletes: [] });
+    return { backend, database, record, corruption: sharedDatabaseCorruption };
+  }
+
+  it("reopens a connection the browser closed under the page, and reads and saves as before", async () => {
+    const { backend, database, record, corruption } = await setUp();
+
+    // What a tab put to sleep leaves behind: the connection is closed, and
+    // nothing told the module that still caches it.
+    database.getSharedDatabaseInstance()!.close();
+
+    await expect(backend.load()).resolves.toEqual([record]);
+
+    database.getSharedDatabaseInstance()!.close();
+    const renamed = { ...record, name: "b.bin", nameKey: "b.bin" };
+    await backend.commit({ puts: [{ record: renamed }], deletes: [] });
+
+    await expect(backend.load()).resolves.toEqual([renamed]);
+    expect(corruption.getState().isCorrupted).toBe(false);
+    database.closeSharedDatabase();
+  });
+
+  it("calls the store damaged once a fresh connection fails the same way", async () => {
+    const { backend, database, corruption } = await setUp();
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    const transaction = jest.spyOn(FakeDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("Internal error opening backing store", "UnknownError");
+    });
+
+    try {
+      await expect(backend.load()).rejects.toMatchObject({ name: "VfsError", code: "IO" });
+      // Once on the cached connection, once on the fresh one, and no third try.
+      expect(transaction).toHaveBeenCalledTimes(2);
+      expect(corruption.getState()).toMatchObject({
+        isCorrupted: true,
+        errorMessage: "Internal error opening backing store",
+      });
+    } finally {
+      transaction.mockRestore();
+      error.mockRestore();
+      database.closeSharedDatabase();
+    }
+  });
+
+  it("does not try a refused save a second time", async () => {
+    const { backend, database, record, corruption } = await setUp();
+    const transaction = jest.spyOn(FakeDatabase.prototype, "transaction");
+
+    try {
+      await expect(
+        backend.commit({ puts: [{ record: { ...record, id: "b" } }], deletes: [] }),
+      ).rejects.toMatchObject({ code: "EXISTS" });
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(corruption.getState().isCorrupted).toBe(false);
+    } finally {
+      transaction.mockRestore();
+      database.closeSharedDatabase();
+    }
   });
 });

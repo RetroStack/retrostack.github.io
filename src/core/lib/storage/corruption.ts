@@ -39,25 +39,33 @@ export interface ICorruptionManager {
 }
 
 /**
+ * The two names a browser uses both for a store it cannot read and for a
+ * connection that was closed under the page (a tab put to sleep, another tab's
+ * upgrade). Only a second failure on a fresh connection tells them apart, so a
+ * caller holding a cached connection reopens it and tries once more before it
+ * reports damage.
+ */
+const CONNECTION_ERROR_NAMES = ["InvalidStateError", "UnknownError"];
+
+/** True for a failure that a fresh connection may well not repeat. */
+export function isConnectionError(error: unknown): boolean {
+  return error instanceof Error && CONNECTION_ERROR_NAMES.includes(error.name);
+}
+
+/**
  * Check if an error indicates database corruption
  *
- * Looks for common IndexedDB error patterns that indicate corruption.
+ * A refused request is not damage: a name already taken (ConstraintError), a
+ * key that is not one (DataError) and an aborted transaction (AbortError) say
+ * something about the request. They used to count, and each one opened a
+ * dialog that offers to delete data from a store with nothing wrong with it.
  *
  * @param error - The error to check
  * @returns True if the error indicates corruption
  */
 export function isCorruptionError(error: unknown): boolean {
   if (error instanceof DOMException) {
-    // Common IndexedDB corruption error names
-    const corruptionErrorNames = [
-      "InvalidStateError",
-      "UnknownError",
-      "DataError",
-      "ConstraintError",
-      "AbortError",
-    ];
-
-    if (corruptionErrorNames.includes(error.name)) {
+    if (CONNECTION_ERROR_NAMES.includes(error.name)) {
       return true;
     }
 
@@ -65,7 +73,6 @@ export function isCorruptionError(error: unknown): boolean {
     const message = error.message?.toLowerCase() ?? "";
     if (
       message.includes("corrupt") ||
-      message.includes("invalid") ||
       message.includes("internal error") ||
       message.includes("backing store")
     ) {
@@ -75,10 +82,7 @@ export function isCorruptionError(error: unknown): boolean {
 
   // Check string errors
   if (typeof error === "string") {
-    const lowerError = error.toLowerCase();
-    if (lowerError.includes("corrupt") || lowerError.includes("invalid")) {
-      return true;
-    }
+    return error.toLowerCase().includes("corrupt");
   }
 
   // Check Error objects

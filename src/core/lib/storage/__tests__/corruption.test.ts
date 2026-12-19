@@ -28,18 +28,21 @@ describe("isCorruptionError", () => {
       expect(isCorruptionError(error)).toBe(true);
     });
 
-    it("returns true for DataError", () => {
+    // A refusal is an answer about one request. None of these says the store
+    // is damaged, and the dialog they used to open offers to delete data.
+    it.each([
+      ["ConstraintError", "A name or key that is already taken"],
+      ["DataError", "The key given to the request was not a valid key"],
+      ["AbortError", "The transaction was aborted"],
+      ["VersionError", "The requested version is lower than the stored one"],
+      ["TransactionInactiveError", "The transaction has finished"],
+      ["ReadOnlyError", "The transaction is read-only"],
+    ])("returns false for %s, a refused request", (name, message) => {
+      expect(isCorruptionError(new DOMException(message, name))).toBe(false);
+    });
+
+    it("still returns true for a refusal whose message names corruption", () => {
       const error = new DOMException("Data is corrupted", "DataError");
-      expect(isCorruptionError(error)).toBe(true);
-    });
-
-    it("returns true for ConstraintError", () => {
-      const error = new DOMException("Constraint violation", "ConstraintError");
-      expect(isCorruptionError(error)).toBe(true);
-    });
-
-    it("returns true for AbortError", () => {
-      const error = new DOMException("Transaction was aborted", "AbortError");
       expect(isCorruptionError(error)).toBe(true);
     });
 
@@ -65,9 +68,11 @@ describe("isCorruptionError", () => {
       expect(isCorruptionError(error)).toBe(true);
     });
 
-    it("returns true for message containing 'invalid'", () => {
-      const error = new DOMException("Invalid database format", "SyntaxError");
-      expect(isCorruptionError(error)).toBe(true);
+    it("returns false for a message that only says 'invalid'", () => {
+      // "The parameter is not a valid key" and its relatives describe the
+      // request, not the store.
+      const error = new DOMException("Invalid key range", "SyntaxError");
+      expect(isCorruptionError(error)).toBe(false);
     });
 
     it("returns true for message containing 'internal error'", () => {
@@ -95,12 +100,9 @@ describe("isCorruptionError", () => {
       expect(isCorruptionError("CORRUPT file detected")).toBe(true);
     });
 
-    it("returns true for string containing 'invalid'", () => {
-      expect(isCorruptionError("Invalid database state")).toBe(true);
-    });
-
-    it("returns true for string containing 'Invalid' (case-insensitive)", () => {
-      expect(isCorruptionError("INVALID data format")).toBe(true);
+    it("returns false for a string that only says 'invalid'", () => {
+      expect(isCorruptionError("Invalid file name")).toBe(false);
+      expect(isCorruptionError("INVALID data format")).toBe(false);
     });
 
     it("returns false for string without corruption keywords", () => {

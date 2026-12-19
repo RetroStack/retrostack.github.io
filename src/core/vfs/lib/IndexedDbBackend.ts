@@ -16,11 +16,12 @@
 
 import {
   VFS_STORES,
+  closeSharedDatabase,
   isIndexedDBAvailable,
   openSharedDatabase,
   sharedDatabaseCorruption,
 } from "@/core/lib/storage/database";
-import { isCorruptionError } from "@/core/lib/storage/corruption";
+import { isConnectionError, isCorruptionError } from "@/core/lib/storage/corruption";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
@@ -30,8 +31,7 @@ const ALL_VFS_STORES = [VFS_STORES.nodes, VFS_STORES.content, VFS_STORES.meta] a
 
 export class IndexedDbBackend implements VfsBackend {
   async load(): Promise<VfsNodeRecord[]> {
-    const db = await this.open();
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction([VFS_STORES.nodes], "readonly");
       const records = (await promisifyRequest(
         transaction.objectStore(VFS_STORES.nodes).getAll(),
@@ -41,8 +41,7 @@ export class IndexedDbBackend implements VfsBackend {
   }
 
   async readContent(id: string): Promise<VfsContentRecord | null> {
-    const db = await this.open();
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction([VFS_STORES.content], "readonly");
       const record = (await promisifyRequest(
         transaction.objectStore(VFS_STORES.content).get(id),
@@ -52,8 +51,7 @@ export class IndexedDbBackend implements VfsBackend {
   }
 
   async readMeta(id: string): Promise<VfsMetaRecord | null> {
-    const db = await this.open();
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction([VFS_STORES.meta], "readonly");
       const record = (await promisifyRequest(transaction.objectStore(VFS_STORES.meta).get(id))) as
         VfsMetaRecord | undefined;
@@ -70,9 +68,7 @@ export class IndexedDbBackend implements VfsBackend {
    */
   async readMetaMany(ids: readonly string[]): Promise<Map<string, VfsMetaRecord>> {
     if (ids.length === 0) return new Map();
-    const db = await this.open();
-
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction([VFS_STORES.meta], "readonly");
       const store = transaction.objectStore(VFS_STORES.meta);
       const found = await Promise.all(
@@ -89,9 +85,7 @@ export class IndexedDbBackend implements VfsBackend {
 
   async readContentMany(ids: readonly string[]): Promise<Map<string, VfsContentRecord>> {
     if (ids.length === 0) return new Map();
-    const db = await this.open();
-
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction([VFS_STORES.content], "readonly");
       const store = transaction.objectStore(VFS_STORES.content);
       const found = await Promise.all(
@@ -108,9 +102,7 @@ export class IndexedDbBackend implements VfsBackend {
 
   async commit(batch: VfsCommitBatch): Promise<void> {
     if (batch.puts.length === 0 && batch.deletes.length === 0) return;
-    const db = await this.open();
-
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction(ALL_VFS_STORES, "readwrite");
       const nodes = transaction.objectStore(VFS_STORES.nodes);
       const content = transaction.objectStore(VFS_STORES.content);
@@ -145,8 +137,7 @@ export class IndexedDbBackend implements VfsBackend {
   }
 
   async clear(): Promise<void> {
-    const db = await this.open();
-    return this.guard(async () => {
+    return this.guard(async (db) => {
       const transaction = db.transaction(ALL_VFS_STORES, "readwrite");
       for (const name of ALL_VFS_STORES) transaction.objectStore(name).clear();
       await promisifyTransaction(transaction, "Clear");
@@ -167,16 +158,32 @@ export class IndexedDbBackend implements VfsBackend {
   }
 
   /**
-   * Translate a storage failure once, and report corruption to the shared
-   * manager on the way past.
+   * Run one operation on the shared connection, translate a storage failure
+   * once, and report corruption to the shared manager on the way past.
    *
    * The manager drives the recovery dialog, so it must hear about a corrupt
    * database exactly once per failure rather than once per translated error.
+   *
+   * A failure that may only mean the connection was closed under the page is
+   * tried once more on a fresh one. That is safe for a save too: a transaction
+   * lands whole or not at all, and writing the same records twice changes
+   * nothing.
    */
-  private async guard<T>(operation: () => Promise<T>): Promise<T> {
+  private async guard<T>(operation: (db: IDBDatabase) => Promise<T>): Promise<T> {
     try {
-      return await operation();
-    } catch (error) {
+      return await operation(await this.open());
+    } catch (first) {
+      let error = first;
+      if (isConnectionError(first)) {
+        console.warn(`[vfs] reopening the file store after ${first instanceof Error ? first.name : "a failure"}`);
+        closeSharedDatabase();
+        try {
+          return await operation(await this.open());
+        } catch (second) {
+          error = second;
+        }
+      }
+
       if (error instanceof VfsError) throw error;
       const code = codeForDomException(error);
       // A name already taken, a full disk and a missing record are answers,
