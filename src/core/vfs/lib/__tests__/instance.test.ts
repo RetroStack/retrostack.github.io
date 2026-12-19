@@ -112,7 +112,10 @@ describe("resetFileSystem", () => {
     });
     // A write that never landed: replayed into the emptied store, it would
     // bring a file back under a folder that no longer exists.
-    localStorage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify([{ op: "delete", id: "gone", seq: 1 }]));
+    // Every tab's journal goes, and the one key earlier releases shared.
+    const leftBehind = JSON.stringify([{ kind: "delete", seq: 1, id: "gone", ids: ["gone"] }]);
+    localStorage.setItem(VFS_STORAGE_KEY_JOURNAL, leftBehind);
+    localStorage.setItem(`${VFS_STORAGE_KEY_JOURNAL}:another-tab`, leftBehind);
     sharedDatabaseCorruption.setCorrupted("Internal error", "files");
     const reload = jest.fn();
 
@@ -120,7 +123,10 @@ describe("resetFileSystem", () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
     expect(getOpenFileSystem()).toBeNull();
-    expect(localStorage.getItem(VFS_STORAGE_KEY_JOURNAL)).toBeNull();
+    expect(Object.keys(localStorage).filter((key) => key.startsWith(VFS_STORAGE_KEY_JOURNAL))).toEqual([
+      // The counter is not a journal, and nothing is lost by keeping it.
+      `${VFS_STORAGE_KEY_JOURNAL}-seq`,
+    ]);
     expect(sharedDatabaseCorruption.isCorrupted()).toBe(false);
 
     const reopened = await getFileSystem();

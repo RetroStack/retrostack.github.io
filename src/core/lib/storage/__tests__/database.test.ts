@@ -158,9 +158,13 @@ describe("openSharedDatabase", () => {
     blocker.close();
     // The blocked request is still alive and finishes on its own now that
     // nothing holds the old version; a call after that gets its connection.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    const retried = await openSharedDatabase();
+    // Asked until it does: the upgrade takes as long as the machine lets it,
+    // and a fixed pause here failed under a loaded test run.
+    let retried = await openSharedDatabase();
+    for (let waited = 0; !retried.success && waited < 5000; waited += 20) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      retried = await openSharedDatabase();
+    }
     expect(retried.success).toBe(true);
     expect(retried.db).not.toBeNull();
   });

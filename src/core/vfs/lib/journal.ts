@@ -12,6 +12,12 @@
  * replays whatever it finds. A tool cannot tell the difference and does not
  * have to choose.
  *
+ * Each tab keeps its journal under a key of its own. With one shared key, every
+ * tab wrote out only the entries it held, so the second tab's first save erased
+ * the first tab's record of a write that had not landed. A start takes over
+ * every journal it finds - a closed tab's, and the single key earlier releases
+ * used - and keeps the entries under its own key until they land.
+ *
  * The one honest limit is size. localStorage is roughly 5 MB of strings, and
  * bytes have to be base64-encoded to live there at all (+33%), so a 16 MB ROM
  * cannot be journaled. Entries above the per-entry ceiling are committed
@@ -24,7 +30,7 @@
  */
 
 import { base64ToBinary, binaryToBase64 } from "@/core/lib/rom/codec";
-import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import type { IEnumerableKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import {
   VFS_JOURNAL_MAX_ENTRY_BYTES,
@@ -92,6 +98,17 @@ export function deserializePayload(id: string, payload: SerializedPayload): VfsC
 }
 
 /**
+ * Every journal in storage: one per tab, and the single key earlier releases
+ * shared. A reset of the file store removes them all.
+ */
+export function journalKeys(storage: IEnumerableKeyValueStorage = createLocalStorageWrapper()): string[] {
+  return storage
+    .keys()
+    .filter((key) => key === VFS_STORAGE_KEY_JOURNAL || key.startsWith(`${VFS_STORAGE_KEY_JOURNAL}:`))
+    .sort();
+}
+
+/**
  * The pending-write log.
  *
  * Coalesced by node id: only the latest state of a node needs replaying, so a
@@ -102,47 +119,75 @@ export class VfsJournal {
   private entries = new Map<string, VfsJournalEntry>();
   private seq = 0;
   private loaded = false;
-
-  constructor(private readonly storage: IKeyValueStorage = createLocalStorageWrapper()) {}
+  private readonly key: string;
 
   /**
-   * Read whatever a previous session left behind.
+   * @param tabId Names this tab's journal. New on every page load: a reload
+   * recovers its own earlier journal the way it recovers any other tab's, so
+   * the id has no need to survive one, and a duplicated tab cannot inherit it.
+   */
+  constructor(
+    private readonly storage: IEnumerableKeyValueStorage = createLocalStorageWrapper(),
+    tabId: string = crypto.randomUUID(),
+  ) {
+    this.key = `${VFS_STORAGE_KEY_JOURNAL}:${tabId}`;
+  }
+
+  /**
+   * Read whatever earlier sessions left behind, in this tab or any other, and
+   * take it over.
    *
    * A journal that will not parse is discarded rather than throwing: it is a
    * crash-recovery aid, and refusing to open the filesystem because the aid is
    * damaged would turn a small loss into a total one.
+   *
+   * A tab that is still open has its journal taken over as well. Its write is
+   * then committed twice with the same record, which changes nothing, and it
+   * writes its own journal out again at its next change.
    */
   load(): VfsJournalEntry[] {
     this.loaded = true;
     this.entries.clear();
+    this.seq = readSeq(this.storage);
 
-    const raw = this.storage.getItem(VFS_STORAGE_KEY_JOURNAL);
-    if (!raw) {
-      this.seq = readSeq(this.storage);
-      return [];
+    const found: VfsJournalEntry[] = [];
+    for (const key of journalKeys(this.storage)) {
+      found.push(...this.read(key));
+      this.storage.removeItem(key);
     }
+
+    for (const entry of found) {
+      this.seq += 1;
+      if (entry.kind === "delete") {
+        this.entries.set(`delete:${entry.id}:${this.seq}`, { ...entry, seq: this.seq });
+        continue;
+      }
+      // Two tabs may each hold a write to one file. Newest wins, as it does
+      // against the stored record.
+      const held = this.entries.get(entry.id);
+      if (held?.kind === "put" && held.record.updatedAt > entry.record.updatedAt) continue;
+      this.entries.set(entry.id, { ...entry, seq: this.seq });
+    }
+
+    if (this.entries.size > 0) this.flush();
+    return this.pending();
+  }
+
+  /** One journal's entries, oldest first. Empty when it cannot be read. */
+  private read(key: string): VfsJournalEntry[] {
+    const raw = this.storage.getItem(key);
+    if (!raw) return [];
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
     } catch {
       console.warn("[vfs] discarding an unreadable write journal");
-      this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
-      this.seq = readSeq(this.storage);
       return [];
     }
 
-    if (!Array.isArray(parsed)) {
-      this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
-      this.seq = readSeq(this.storage);
-      return [];
-    }
-
-    const valid = parsed.filter(isJournalEntry);
-    for (const entry of valid) this.entries.set(entry.id, entry);
-    this.seq = Math.max(readSeq(this.storage), ...valid.map((entry) => entry.seq), 0);
-
-    return this.pending();
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isJournalEntry).sort((a, b) => a.seq - b.seq);
   }
 
   /** Pending entries in the order they were written. */
@@ -229,10 +274,10 @@ export class VfsJournal {
     if (changed) this.flush();
   }
 
-  /** Forget everything. Used after a successful replay and by `clear()`. */
+  /** Forget everything this tab holds. Used by `clear()`. */
   reset(): void {
     this.entries.clear();
-    this.storage.removeItem(VFS_STORAGE_KEY_JOURNAL);
+    this.storage.removeItem(this.key);
   }
 
   private ensureLoaded(): void {
@@ -269,7 +314,10 @@ export class VfsJournal {
    */
   private flush(): void {
     try {
-      this.storage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify(this.pending()));
+      // No empty journal is left behind: each would be one more key for every
+      // later start to read and remove.
+      if (this.entries.size === 0) this.storage.removeItem(this.key);
+      else this.storage.setItem(this.key, JSON.stringify(this.pending()));
       this.storage.setItem(VFS_STORAGE_KEY_JOURNAL_SEQ, String(this.seq));
     } catch {
       console.warn("[vfs] could not record a write in the journal; the commit still proceeds");
@@ -277,7 +325,7 @@ export class VfsJournal {
   }
 }
 
-function readSeq(storage: IKeyValueStorage): number {
+function readSeq(storage: IEnumerableKeyValueStorage): number {
   const raw = storage.getItem(VFS_STORAGE_KEY_JOURNAL_SEQ);
   const parsed = raw === null ? 0 : Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;

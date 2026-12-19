@@ -3,6 +3,7 @@ import { VFS_JOURNAL_MAX_ENTRY_BYTES, VFS_STORAGE_KEY_JOURNAL } from "../keys";
 import {
   VfsJournal,
   deserializePayload,
+  journalKeys,
   serializePayload,
   type VfsJournalEntry,
 } from "../journal";
@@ -272,11 +273,79 @@ describe("VfsJournal", () => {
       const storage = createMemoryStorage();
       const journal = new VfsJournal(storage);
       journal.put(fileRecord({ id: "a" }));
+      expect(journalKeys(storage)).toHaveLength(1);
 
       journal.reset();
 
       expect(journal.size).toBe(0);
+      expect(journalKeys(storage)).toEqual([]);
+    });
+  });
+
+  describe("two tabs on one browser", () => {
+    it("keeps each tab's unlanded writes when the other tab writes", () => {
+      // They used to share one key, and each wrote out only what it held: the
+      // second tab's first save erased the first tab's crash record.
+      const storage = createMemoryStorage();
+      const tabA = new VfsJournal(storage, "tab-a");
+      const tabB = new VfsJournal(storage, "tab-b");
+
+      tabA.put(fileRecord({ id: "from-a" }));
+      tabB.put(fileRecord({ id: "from-b" }));
+      tabA.put(fileRecord({ id: "from-a-again" }));
+
+      // Both tabs are killed. The next start has to find all three.
+      const recovered = new VfsJournal(storage, "tab-c").load();
+      expect(recovered.map((entry) => entry.id).sort()).toEqual(["from-a", "from-a-again", "from-b"]);
+    });
+
+    it("takes over what it recovered, so it is still recorded if this start is cut short too", () => {
+      const storage = createMemoryStorage();
+      new VfsJournal(storage, "tab-a").put(fileRecord({ id: "a" }));
+
+      new VfsJournal(storage, "tab-b").load();
+
+      // One journal now, the recovering tab's, not a copy in each.
+      expect(journalKeys(storage)).toHaveLength(1);
+      expect(new VfsJournal(storage, "tab-c").load().map((entry) => entry.id)).toEqual(["a"]);
+    });
+
+    it("recovers the journal an earlier release kept under one shared key", () => {
+      const storage = createMemoryStorage();
+      const entry: VfsJournalEntry = { kind: "put", seq: 7, id: "a", record: fileRecord({ id: "a" }) };
+      storage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify([entry]));
+
+      const journal = new VfsJournal(storage, "tab-a");
+
+      expect(journal.load().map((found) => found.id)).toEqual(["a"]);
       expect(storage.getItem(VFS_STORAGE_KEY_JOURNAL)).toBeNull();
+    });
+
+    it("keeps the newer of two tabs' writes to one file", () => {
+      // Written straight to storage: a journal's first write is itself a
+      // start, and would take the other tab's entry over before adding its own.
+      const storage = createMemoryStorage();
+      const put = (name: string, updatedAt: number): VfsJournalEntry[] => [
+        { kind: "put", seq: 1, id: "shared", record: fileRecord({ id: "shared", updatedAt, name }) },
+      ];
+      storage.setItem(`${VFS_STORAGE_KEY_JOURNAL}:tab-a`, JSON.stringify(put("newer.bin", 200)));
+      storage.setItem(`${VFS_STORAGE_KEY_JOURNAL}:tab-b`, JSON.stringify(put("older.bin", 100)));
+
+      const [entry, ...rest] = new VfsJournal(storage, "tab-c").load();
+
+      expect(rest).toEqual([]);
+      expect(entry.kind === "put" && entry.record.name).toBe("newer.bin");
+    });
+
+    it("settles what it recovered like its own writes, and leaves no empty journal behind", () => {
+      const storage = createMemoryStorage();
+      new VfsJournal(storage, "tab-a").put(fileRecord({ id: "a" }));
+      const journal = new VfsJournal(storage, "tab-b");
+
+      journal.settle(journal.load());
+
+      expect(journal.size).toBe(0);
+      expect(journalKeys(storage)).toEqual([]);
     });
   });
 });

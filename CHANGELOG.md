@@ -69,3 +69,7 @@ phase adds its line here.
 - When the file store itself is what failed, the database-error dialog now
   resets the file store and says that this deletes every tool's files. It used
   to run the open tool's reset, which never touches the files, and came back.
+- Each tab keeps its own record of saves that have not reached the database
+  yet. With two tabs open, one tab's save used to erase the other's record, so
+  a save cut short by a closed or crashed tab could be lost. The next start
+  now recovers what every tab left.

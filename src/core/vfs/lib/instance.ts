@@ -15,7 +15,8 @@
 import { VFS_STORES, resetToolStores } from "@/core/lib/storage/database";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IndexedDbBackend } from "@/core/vfs/lib/IndexedDbBackend";
-import { VFS_STORAGE_KEY_JOURNAL, VFS_STORAGE_KEY_SEEDED } from "@/core/vfs/lib/keys";
+import { journalKeys } from "@/core/vfs/lib/journal";
+import { VFS_STORAGE_KEY_SEEDED } from "@/core/vfs/lib/keys";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { seedFolders } from "@/core/vfs/lib/seed";
 
@@ -74,8 +75,8 @@ export const FILE_SYSTEM_RESET_EFFECTS: readonly string[] = [
 /**
  * The reset for a fault the file store reported.
  *
- * Empties the file store's three stores and the write journal, forgets the
- * open instance and reloads. The journal goes because a write that never
+ * Empties the file store's three stores and every tab's write journal, forgets
+ * the open instance and reloads. The journals go because a write that never
  * landed would be replayed into the emptied store, under a folder that is no
  * longer there. The seeding marker goes so the folders every tool saves into
  * are created again; built-in files need no marker, they are reconciled
@@ -91,7 +92,7 @@ export const FILE_SYSTEM_RESET_EFFECTS: readonly string[] = [
 export async function resetFileSystem(reload: () => void = () => window.location.reload()): Promise<void> {
   await resetToolStores({
     stores: Object.values(VFS_STORES),
-    localKeys: [VFS_STORAGE_KEY_JOURNAL, VFS_STORAGE_KEY_SEEDED],
+    localKeys: [...journalKeys(), VFS_STORAGE_KEY_SEEDED],
     reload: () => {
       setFileSystem(null);
       reload();

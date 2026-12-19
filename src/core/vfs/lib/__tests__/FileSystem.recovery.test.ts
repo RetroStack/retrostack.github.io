@@ -8,11 +8,11 @@
  */
 
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
-import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import type { IEnumerableKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { VfsError } from "../errors";
 import { FileSystem } from "../FileSystem";
 import { MemoryBackend } from "../MemoryBackend";
-import { VfsJournal } from "../journal";
+import { VfsJournal, journalKeys, type VfsJournalEntry } from "../journal";
 import { VFS_JOURNAL_MAX_ENTRY_BYTES } from "../keys";
 import type { VfsChangeEvent, VfsPayload } from "../types";
 
@@ -24,7 +24,7 @@ const bytes = (...values: number[]): VfsPayload => ({
 
 describe("recovering an interrupted session", () => {
   let backend: MemoryBackend;
-  let storage: IKeyValueStorage;
+  let storage: IEnumerableKeyValueStorage;
   let clock: number;
 
   beforeEach(() => {
@@ -32,6 +32,16 @@ describe("recovering an interrupted session", () => {
     storage = createMemoryStorage();
     clock = 1_000;
   });
+
+  /**
+   * What is journaled, read without taking it over. Loading a journal is what
+   * a start does, and it moves every entry it finds under its own key.
+   */
+  function journalContents(): VfsJournalEntry[] {
+    return journalKeys(storage).flatMap(
+      (key) => JSON.parse(storage.getItem(key) ?? "[]") as VfsJournalEntry[],
+    );
+  }
 
   /** A session sharing the backend and the journal, as a reload would. */
   async function session(): Promise<FileSystem> {
@@ -73,7 +83,7 @@ describe("recovering an interrupted session", () => {
     const third = await session();
 
     expect(third.list("/").total).toBe(1);
-    expect(new VfsJournal(storage).load()).toEqual([]);
+    expect(journalContents()).toEqual([]);
   });
 
   it("replays bytes intact, not as an array-like copy", async () => {
@@ -155,7 +165,7 @@ describe("recovering an interrupted session", () => {
 
       fs.writeFileSync("/small.bin", bytes(1, 2, 3));
 
-      expect(new VfsJournal(storage).load()).toHaveLength(1);
+      expect(journalContents()).toHaveLength(1);
     });
 
     it("refuses to journal one over it, and says so by returning no entry", () => {
@@ -199,19 +209,19 @@ describe("recovering an interrupted session", () => {
       await first.writeFile("/big.rom", oversized(), { typeId: "binary-rom" });
 
       expect(first.exists("/big.rom")).toBe(true);
-      expect(new VfsJournal(storage).load()).toEqual([]);
+      expect(journalContents()).toEqual([]);
     });
 
     it("drops a stale journal entry when the same file is rewritten too large", async () => {
       const first = await session();
       first.writeFileSync("/rom.bin", bytes(1, 2, 3));
-      expect(new VfsJournal(storage).load()).toHaveLength(1);
+      expect(journalContents()).toHaveLength(1);
 
       first.writeFileSync("/rom.bin", oversized());
 
       // A replay must not resurrect the small version over the large one that
       // is about to be committed.
-      expect(new VfsJournal(storage).load()).toEqual([]);
+      expect(journalContents()).toEqual([]);
     });
   });
 
@@ -224,7 +234,7 @@ describe("recovering an interrupted session", () => {
     await fs.flush();
 
     expect(error).toHaveBeenCalled();
-    expect(new VfsJournal(storage).load()).toHaveLength(1);
+    expect(journalContents()).toHaveLength(1);
     error.mockRestore();
   });
 
@@ -276,7 +286,7 @@ describe("recovering an interrupted session", () => {
 
       expect((await next.readFile("/main.asm")).payload.data).toBe("theirs");
       expect((await next.readFile("/main (recovered).asm")).payload.data).toBe("mine");
-      expect(new VfsJournal(storage).load()).toEqual([]);
+      expect(journalContents()).toEqual([]);
     });
 
     it("opens the same way on every start after, without recovering it twice", async () => {
@@ -303,6 +313,27 @@ describe("recovering an interrupted session", () => {
     });
   });
 
+  describe("two tabs open when one of them is killed", () => {
+    it("replays the killed tab's write, which the other tab's saves no longer erase", async () => {
+      const tabA = await session();
+      const tabB = await session();
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+      // Tab A's commit never lands: the tab is killed with the write journaled.
+      backend.failNextCommit = new Error("tab closed");
+      tabA.writeFileSync("/from-a.asm", text("ORG $8000"), { typeId: "assembly" });
+      await tabA.flush();
+      error.mockRestore();
+      // Tab B carries on saving, and its saves land.
+      await tabB.writeFile("/from-b.asm", text("ORG $9000"), { typeId: "assembly" });
+
+      const next = await session();
+
+      expect((await next.readFile("/from-a.asm")).payload.data).toBe("ORG $8000");
+      expect((await next.readFile("/from-b.asm")).payload.data).toBe("ORG $9000");
+    });
+  });
+
   describe("a journaled write that still cannot be stored", () => {
     it("does not keep the filesystem from opening, stays readable, and stays journaled", async () => {
       const error = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -316,7 +347,7 @@ describe("recovering an interrupted session", () => {
       error.mockRestore();
 
       expect((await next.readFile("/main.asm")).payload.data).toBe("mine");
-      expect(new VfsJournal(storage).load()).toHaveLength(1);
+      expect(journalContents()).toHaveLength(1);
 
       // And once there is room, the start after that stores it.
       await session();

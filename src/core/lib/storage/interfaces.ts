@@ -39,6 +39,17 @@ export interface IAsyncKeyValueStorage {
 }
 
 /**
+ * A key-value storage that can also list its keys.
+ *
+ * Needed where the keys are not known in advance: the file system's write
+ * journal is one key per tab, and a start has to find the ones other tabs left.
+ */
+export interface IEnumerableKeyValueStorage extends IKeyValueStorage {
+  /** Every key held now. Empty when the storage cannot be reached. */
+  keys(): string[];
+}
+
+/**
  * Create a localStorage wrapper that implements IKeyValueStorage
  *
  * Handles SSR, where there is no window, and browsers that deny storage
@@ -47,8 +58,16 @@ export interface IAsyncKeyValueStorage {
  * without its preferences. Writes are left to throw so callers can tell the
  * user that a setting or auto-save was not persisted.
  */
-export function createLocalStorageWrapper(): IKeyValueStorage {
+export function createLocalStorageWrapper(): IEnumerableKeyValueStorage {
   return {
+    keys: () => {
+      if (typeof window === "undefined") return [];
+      try {
+        return Object.keys(localStorage);
+      } catch {
+        return [];
+      }
+    },
     getItem: (key: string) => {
       if (typeof window === "undefined") return null;
       try {
@@ -82,9 +101,10 @@ export function createLocalStorageWrapper(): IKeyValueStorage {
  *
  * Useful for unit tests that shouldn't depend on browser APIs.
  */
-export function createMemoryStorage(): IKeyValueStorage {
+export function createMemoryStorage(): IEnumerableKeyValueStorage {
   const store = new Map<string, string>();
   return {
+    keys: () => [...store.keys()],
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => {
       store.set(key, value);
