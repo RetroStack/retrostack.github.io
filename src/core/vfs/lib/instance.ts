@@ -4,7 +4,8 @@
  * One instance per tab. The index it holds is the read path for every list,
  * search and dialog, so a second instance would mean two views of the same
  * database drifting apart - and a change made in one would not reach the other
- * through `subscribe`.
+ * through `subscribe`. Other tabs are kept in step over a BroadcastChannel; see
+ * `channel.ts`.
  *
  * Everything that consumes the filesystem takes it as a parameter, so tests
  * inject a `MemoryBackend`-backed instance instead of reaching for this.
@@ -13,6 +14,7 @@
  */
 
 import { VFS_STORES, resetToolStores } from "@/core/lib/storage/database";
+import { createBroadcastVfsChannel } from "@/core/vfs/lib/channel";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IndexedDbBackend } from "@/core/vfs/lib/IndexedDbBackend";
 import { journalKeys } from "@/core/vfs/lib/journal";
@@ -34,7 +36,7 @@ export function getFileSystem(): Promise<FileSystem> {
   if (opening) return opening;
 
   opening = (async () => {
-    const fs = new FileSystem(new IndexedDbBackend());
+    const fs = new FileSystem(new IndexedDbBackend(), { channel: createBroadcastVfsChannel() });
     await fs.initialize();
     await seedFolders(fs);
     instance = fs;

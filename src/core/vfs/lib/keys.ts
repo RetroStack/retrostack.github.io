@@ -30,6 +30,9 @@ export const VFS_STORAGE_KEY_JOURNAL_SEQ = createStorageKey("vfs", "journal-seq"
 /** Set once the seeded folders have been created, so seeding is done once. */
 export const VFS_STORAGE_KEY_SEEDED = createStorageKey("vfs", "seeded");
 
+/** The BroadcastChannel on which a tab tells the others what it committed. */
+export const VFS_CHANNEL_NAME = createStorageKey("vfs", "changes");
+
 /** Where `toolId` last saved a file. Falls back to the type's default folder. */
 export function vfsLastFolderKey(toolId: string): string {
   return createStorageKey("vfs", `last-folder-${toolId}`);

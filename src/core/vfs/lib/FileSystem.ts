@@ -22,6 +22,7 @@
 
 import { VfsError, codeForDomException, isVfsError } from "@/core/vfs/lib/errors";
 import { VfsIndex } from "@/core/vfs/lib/VfsIndex";
+import { isVfsChannelMessage, type VfsChannel } from "@/core/vfs/lib/channel";
 import { VfsJournal, deserializePayload, serializePayload } from "@/core/vfs/lib/journal";
 import type { VfsJournalEntry } from "@/core/vfs/lib/journal";
 import type { VfsBackend, VfsCommitBatch, VfsPut } from "@/core/vfs/lib/backend";
@@ -71,6 +72,8 @@ import type {
 /** Injected so tests can pin timestamps instead of racing the clock. */
 export interface FileSystemOptions {
   journal?: VfsJournal;
+  /** The line to this browser's other tabs. None by default, so a test stays alone. */
+  channel?: VfsChannel | null;
   now?: () => number;
   newId?: () => string;
 }
@@ -80,6 +83,7 @@ const EMPTY_META: VfsMeta = { meta: {}, notes: [] };
 export class FileSystem {
   private readonly index = new VfsIndex();
   private readonly journal: VfsJournal;
+  private readonly channel: VfsChannel | null;
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly listeners = new Set<VfsChangeListener>();
@@ -104,6 +108,7 @@ export class FileSystem {
     options: FileSystemOptions = {},
   ) {
     this.journal = options.journal ?? new VfsJournal();
+    this.channel = options.channel ?? null;
     this.now = options.now ?? (() => Date.now());
     this.newId = options.newId ?? (() => crypto.randomUUID());
   }
@@ -130,6 +135,48 @@ export class FileSystem {
 
     await this.replayJournal();
     this.ready = true;
+    this.channel?.listen((message) => this.applyFromOtherTab(message));
+  }
+
+  /**
+   * Take in what another tab committed, so this tab stops answering from the
+   * copy it loaded when it opened.
+   *
+   * Removals first, as in a commit: a batch may delete one node and give its
+   * name to another. A record older than the one held here is skipped; this
+   * tab has since written that file itself, and its own write is the newer.
+   */
+  private applyFromOtherTab(message: unknown): void {
+    if (!isVfsChannelMessage(message)) return;
+
+    const gone = new Set(message.deletes);
+    const removed = message.deletes.flatMap((id) => {
+      const record = this.index.getRecord(id);
+      if (!record) return [];
+      return [{ id, kind: record.kind, parentId: record.parentId, path: this.index.pathOf(id) ?? "/" }];
+    });
+    for (const { id } of removed) {
+      this.index.remove(id);
+      this.pendingContent.delete(id);
+      this.pendingMeta.delete(id);
+    }
+    // One announcement for a folder and what was in it, as `remove` makes.
+    for (const { id, kind, parentId, path } of removed) {
+      if (!gone.has(parentId)) this.emit({ type: "removed", id, path, kind });
+    }
+
+    for (const record of message.puts) {
+      const held = this.index.getRecord(record.id);
+      if (held && held.updatedAt > record.updatedAt) continue;
+
+      const fromPath = held ? this.index.pathOf(record.id) : null;
+      this.index.upsert(record);
+      const path = this.index.pathOf(record.id) ?? "/";
+      if (!held) this.emit({ type: "created", id: record.id, path, kind: record.kind });
+      else if (fromPath !== null && fromPath !== path) {
+        this.emit({ type: "moved", id: record.id, path, fromPath, kind: record.kind });
+      } else this.emit({ type: "updated", id: record.id, path, kind: record.kind });
+    }
   }
 
   /**
@@ -1001,6 +1048,7 @@ export class FileSystem {
             }
           }
           if (entry) this.journal.settle([entry]);
+          this.channel?.post({ puts: batch.puts.map((put) => put.record), deletes: [...batch.deletes] });
         },
         (error: VfsError) => {
           console.error(

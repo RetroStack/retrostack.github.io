@@ -73,3 +73,6 @@ phase adds its line here.
   yet. With two tabs open, one tab's save used to erase the other's record, so
   a save cut short by a closed or crashed tab could be lost. The next start
   now recovers what every tab left.
+- A change to a file or folder made in one tab shows in every other open tab
+  at once. A second tab used to keep saving from what it had loaded, which
+  undid a rename made in the first tab and brought back a file deleted there.

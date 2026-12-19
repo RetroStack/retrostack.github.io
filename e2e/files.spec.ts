@@ -83,6 +83,32 @@ test.describe("the Files browser", () => {
     await expect(listing(page).getByRole("option", { name: /Before/ })).toHaveCount(0);
   });
 
+  test("shows a second tab what the first one did, without a reload", async ({ page, context }) => {
+    // Each tab answers from an index it built when it opened. Before tabs told
+    // each other what they committed, the second one went on showing, and
+    // saving from, what it had loaded.
+    await openFiles(page);
+    const other = await context.newPage();
+    await openFiles(other);
+
+    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("textbox", { name: "Name" }).fill("Shared");
+    await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+    await settle(page);
+
+    await expect(listing(other).getByRole("option", { name: /Shared/ })).toBeVisible();
+
+    // And the other way: a rename made in the second tab reaches the first.
+    await listing(other).getByRole("option", { name: /Shared/ }).click();
+    await details(other).getByRole("button", { name: "Rename" }).click();
+    await other.getByRole("textbox", { name: "Name" }).fill("Renamed");
+    await other.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+    await settle(other);
+
+    await expect(listing(page).getByRole("option", { name: /Renamed/ })).toBeVisible();
+    await expect(listing(page).getByRole("option", { name: /Shared/ })).toHaveCount(0);
+  });
+
   test("searches across every folder", async ({ page }) => {
     await openFiles(page);
 
