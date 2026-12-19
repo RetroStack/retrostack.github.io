@@ -8,7 +8,6 @@
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { SerializedCharacterSet, generateId, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import {
-  DB_NAME,
   CHARACTER_EDITOR_STORE_NAME,
   CHARACTER_EDITOR_SNAPSHOTS_STORE,
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
@@ -19,8 +18,7 @@ import { VfsCharacterSetStorage } from "./vfsCharacterSetStorage";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import {
   openSharedDatabase,
-  closeSharedDatabase,
-  clearStores,
+  resetToolStores,
   type DatabaseOpenFailureReason,
 } from "@/core/lib/storage/database";
 import {
@@ -63,56 +61,29 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
  * this used to do - destroyed every binary document while the recovery dialog
  * promised that only character sets would be lost. Deleting the whole database
  * remains the last resort for a database too damaged to run a transaction on,
- * and the dialog says so.
+ * and the dialog says so. Rejects, without reloading, when the reset did not
+ * happen; see `resetToolStores`.
  *
  * @param reload Injected so tests can observe the reload without jsdom's
  * navigation; production always reloads the page.
  */
-export async function resetDatabase(reload: () => void = () => window.location.reload()): Promise<void> {
-  if (typeof window === "undefined") return;
-
-  try {
-    // Character sets are files in the shared filesystem now, and the
-    // filesystem's stores are every tool's. This clears the character editor's
-    // own stores and keys - snapshots and the autosave copy - and deliberately
-    // does not touch the sets themselves: a corruption-recovery button for one
-    // tool has no business deleting another tool's documents. A set that needs
-    // removing is removed from the library or the Files browser.
-    //
-    // The store and the localStorage key an earlier release kept its sets in
-    // are left alone too. They are the only copy of a returning user's sets
-    // until `legacyAdoption.ts` has brought them across, and they stay
-    // afterwards; nor is the record of what was adopted cleared, or the same
-    // sets would be copied in a second time.
-    try {
-      await clearStores([CHARACTER_EDITOR_SNAPSHOTS_STORE]);
-    } catch (error) {
-      console.error(
-        "Could not clear the character editor's stores; deleting the shared database as a last resort:",
-        error
-      );
-      closeSharedDatabase();
-      await deleteSharedDatabase();
-    }
-
-    const kvStorage = createLocalStorageWrapper();
-    kvStorage.removeItem(CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE);
-    sharedDatabaseCorruption.clear();
-  } catch (error) {
-    console.error("Failed to reset database:", error);
-  }
-
-  // Reload the page to reinitialize everything, whatever happened above.
-  reload();
-}
-
-/** Delete the whole shared database; resolves when blocked so the reload can proceed. */
-function deleteSharedDatabase(): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(DB_NAME);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(new Error("Failed to delete database"));
-    request.onblocked = () => resolve();
+export async function resetDatabase(reload?: () => void): Promise<void> {
+  // Character sets are files in the shared filesystem now, and the
+  // filesystem's stores are every tool's. This clears the character editor's
+  // own stores and keys - snapshots and the autosave copy - and deliberately
+  // does not touch the sets themselves: a corruption-recovery button for one
+  // tool has no business deleting another tool's documents. A set that needs
+  // removing is removed from the library or the Files browser.
+  //
+  // The store and the localStorage key an earlier release kept its sets in
+  // are left alone too. They are the only copy of a returning user's sets
+  // until `legacyAdoption.ts` has brought them across, and they stay
+  // afterwards; nor is the record of what was adopted cleared, or the same
+  // sets would be copied in a second time.
+  await resetToolStores({
+    stores: [CHARACTER_EDITOR_SNAPSHOTS_STORE],
+    localKeys: [CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE],
+    reload,
   });
 }
 

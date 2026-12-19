@@ -1,10 +1,10 @@
 /**
  * Seeding the built-in songs.
  *
- * The rules are surprising enough to be worth stating outright: a built-in the
- * user deleted comes back on a version bump, but a song of their own that has
- * taken a built-in's id is never touched, and pinning survives re-seeding
- * because it is the user's own choice.
+ * The rules are surprising enough to be worth stating outright: a built-in that
+ * has gone missing comes back on the next visit, but a song of the user's own
+ * that has taken a built-in's id is never touched, and pinning survives
+ * re-seeding because it is the user's own choice.
  */
 import { seedBuiltinSongs } from "../seed";
 import { BUILTIN_SONGS_VERSION, builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
@@ -38,18 +38,51 @@ describe("seedBuiltinSongs", () => {
     expect(storage.songs.size).toBe(builtinSongs().length);
   });
 
-  it("marks the version it seeded, and does nothing on the next visit", async () => {
+  it("marks the version it seeded, and writes nothing on the next visit", async () => {
     const storage = createStorageDouble();
     const kv = createKv();
 
     await seedBuiltinSongs(storage, kv);
-    storage.songs.clear();
+    const before = new Map(storage.songs);
     const second = await seedBuiltinSongs(storage, kv);
 
     expect(kv.getItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION)).toBe(String(BUILTIN_SONGS_VERSION));
     expect(second).toEqual({ written: 0, skipped: true });
-    // A library someone has emptied on purpose stays empty.
-    expect(storage.songs.size).toBe(0);
+    // Not rewritten: an unchanged record keeps its place in "recently updated".
+    for (const [id, song] of before) expect(storage.songs.get(id)).toBe(song);
+  });
+
+  it("brings back built-ins that have gone missing, without waiting for a version bump", async () => {
+    // What a reset leaves when it was another tool's, or a browser that
+    // cleared the database and kept localStorage: no songs, and a marker that
+    // says they are all there. Nothing in the tool can delete a built-in, so a
+    // missing one was never the user's choice.
+    const storage = createStorageDouble();
+    const kv = createKv();
+    await seedBuiltinSongs(storage, kv);
+    const [first, ...rest] = builtinSongs();
+    storage.songs.delete(first.metadata.id);
+    const kept = rest.map((song) => storage.songs.get(song.metadata.id));
+
+    const result = await seedBuiltinSongs(storage, kv);
+
+    expect(result).toEqual({ written: 1, skipped: false });
+    expect(storage.songs.get(first.metadata.id)?.metadata.isBuiltIn).toBe(true);
+    rest.forEach((song, index) => expect(storage.songs.get(song.metadata.id)).toBe(kept[index]));
+  });
+
+  it("does not count a song of the user's own under a built-in's id as missing", async () => {
+    const storage = createStorageDouble();
+    const kv = createKv();
+    await seedBuiltinSongs(storage, kv);
+    const [first] = builtinSongs();
+    const own = toSerializedSong({ ...first, metadata: { ...first.metadata, name: "My own work", isBuiltIn: undefined } });
+    storage.songs.set(first.metadata.id, own);
+
+    const result = await seedBuiltinSongs(storage, kv);
+
+    expect(result).toEqual({ written: 0, skipped: true });
+    expect(storage.songs.get(first.metadata.id)).toBe(own);
   });
 
   it("brings a deleted built-in back on a version bump", async () => {

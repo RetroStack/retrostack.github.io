@@ -568,6 +568,70 @@ export async function resetSharedDatabase(): Promise<void> {
   });
 }
 
+export interface ResetToolStoresOptions {
+  /** The object stores the tool owns. */
+  stores: readonly string[];
+  /** The tool's localStorage keys that hold documents or recovery copies. */
+  localKeys?: readonly string[];
+  /** Injected so tests can observe it; production reloads the page. */
+  reload?: () => void;
+}
+
+/**
+ * What every tool's "Reset Database" does.
+ *
+ * Empties the tool's own stores and removes its keys, then reloads. The three
+ * tools each had a version of this, and each differed where it mattered: one
+ * reloaded into the same state when another tab held the database, one left
+ * its localStorage copies behind, one never deleted a database it could not
+ * clear.
+ *
+ * Deleting the whole shared database is the last resort, for a database that
+ * opens but cannot run a transaction; it takes every tool's data, and the
+ * recovery dialog says so. A database another tab is holding is not damaged:
+ * nothing is deleted, and the rejection tells the user to close that tab. A
+ * deletion queued behind it would run whenever the tab closed, whatever the
+ * user had chosen by then.
+ *
+ * Rejects without reloading when the reset did not happen.
+ */
+export async function resetToolStores({
+  stores,
+  localKeys = [],
+  reload = () => window.location.reload(),
+}: ResetToolStoresOptions): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  const opened = await openSharedDatabase();
+  if (opened.reason === "blocked") {
+    throw new Error(opened.error);
+  }
+
+  // With no IndexedDB there is nothing to clear, and the keys are all there is.
+  if (opened.reason !== "unavailable") {
+    try {
+      await clearStores(stores);
+    } catch (error) {
+      console.error(
+        `[storage] could not clear ${stores.join(", ")}; deleting the shared database as a last resort:`,
+        error
+      );
+      await resetSharedDatabase();
+    }
+  }
+
+  for (const key of localKeys) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Storage access can be denied; the reload is still worth doing.
+    }
+  }
+
+  sharedDatabaseCorruption.clear();
+  reload();
+}
+
 /**
  * Get the current database instance without opening
  *

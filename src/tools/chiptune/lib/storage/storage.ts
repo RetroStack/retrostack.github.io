@@ -11,7 +11,7 @@
  * data was durable.
  */
 
-import { clearStores, openSharedDatabase } from "@/core/lib/storage/database";
+import { openSharedDatabase, resetToolStores } from "@/core/lib/storage/database";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import {
   createLocalStorageWrapper,
@@ -23,6 +23,7 @@ import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/inte
 import {
   CHIPTUNE_SNAPSHOTS_STORE,
   CHIPTUNE_STORAGE_KEY_AUTOSAVE,
+  CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION,
   CHIPTUNE_STORAGE_KEY_FALLBACK,
   CHIPTUNE_STORE_NAME,
 } from "@/tools/chiptune/lib/storage/keys";
@@ -268,24 +269,16 @@ export function getDatabaseCorruptionState(): DatabaseCorruptionState {
  * Recover from a corrupted database.
  *
  * Clears only this tool's stores. Deleting the whole shared database would take
- * every other tool's data with it, so that is the fallback and not the first
- * move.
+ * every other tool's data with it, so that is the last resort and not the first
+ * move; see `resetToolStores`.
+ *
+ * The seeding marker goes too. Left behind, it told the next visit that the
+ * example songs were all there, and they never came back.
  */
-export async function resetDatabase(reload: () => void = () => window.location.reload()): Promise<void> {
-  try {
-    await clearStores([CHIPTUNE_STORE_NAME, CHIPTUNE_SNAPSHOTS_STORE]);
-  } catch {
-    // Leave the shared database alone even here. Nothing else deletes it
-    // either, so a database too damaged to clear comes back the same after the
-    // reload; this tool will not take every other tool's data with it unasked.
-  }
-
-  try {
-    window.localStorage.removeItem(CHIPTUNE_STORAGE_KEY_FALLBACK);
-    window.localStorage.removeItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE);
-  } catch {
-    // Storage access can be denied; the reload is still worth doing.
-  }
-
-  reload();
+export async function resetDatabase(reload?: () => void): Promise<void> {
+  await resetToolStores({
+    stores: [CHIPTUNE_STORE_NAME, CHIPTUNE_SNAPSHOTS_STORE],
+    localKeys: [CHIPTUNE_STORAGE_KEY_FALLBACK, CHIPTUNE_STORAGE_KEY_AUTOSAVE, CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION],
+    reload,
+  });
 }

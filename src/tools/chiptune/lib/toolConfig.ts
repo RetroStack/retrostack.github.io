@@ -31,6 +31,7 @@ export const chiptuneToolConfig: ToolConfig = {
   resetEffects: [
     "Delete all locally stored songs and their snapshots",
     "Delete the copy of unsaved changes kept for recovery",
+    "Restore the example songs",
   ],
   navigation: {
     basePath: CHIPTUNE_BASE_PATH,

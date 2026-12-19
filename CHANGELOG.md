@@ -61,3 +61,8 @@ phase adds its line here.
   transaction) is no longer reported as a damaged database. A connection the
   browser closed while the tab slept is reopened and the read or save tried
   once more; the database-error dialog appears only if that fails too.
+- "Reset Database" does the same thing in every tool. It never deletes while
+  another tab holds the database, and says to close that tab instead. In the
+  Binary ROM Editor it also removes the documents a browser without IndexedDB
+  kept in localStorage. In Chiptune Studio the example songs come back after
+  it, and whenever one has gone missing.

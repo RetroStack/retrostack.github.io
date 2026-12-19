@@ -25,9 +25,8 @@ import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentS
 import {
   openSharedDatabase,
   closeSharedDatabase,
-  clearStores,
+  resetToolStores,
   sharedDatabaseCorruption,
-  resetSharedDatabase,
   type CorruptionState,
 } from "@/core/lib/storage/database";
 
@@ -36,18 +35,9 @@ import {
 // =============================================================================
 
 /**
- * State tracking for database corruption detection
- * @deprecated Use sharedDatabaseCorruption from @/lib/storage/database instead
- */
-export interface DatabaseCorruptionState {
-  isCorrupted: boolean;
-  errorMessage?: string;
-}
-
-/**
  * Get current database corruption state
  */
-export function getDatabaseCorruptionState(): DatabaseCorruptionState {
+export function getDatabaseCorruptionState(): CorruptionState {
   return sharedDatabaseCorruption.getState();
 }
 
@@ -71,21 +61,16 @@ export function onDatabaseCorruption(listener: (state: CorruptionState) => void)
  *
  * @param reload Injected so tests can observe it; production reloads the page.
  */
-export async function resetDatabase(reload: () => void = () => window.location.reload()): Promise<void> {
+export async function resetDatabase(reload?: () => void): Promise<void> {
   if (typeof window === "undefined") return;
 
-  try {
-    await clearStores([BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE]);
-    sharedDatabaseCorruption.clear();
-  } catch (error) {
-    console.error(
-      "Could not clear the binary editor's stores; deleting the shared database as a last resort:",
-      error,
-    );
-    await resetSharedDatabase();
-  }
-
-  reload();
+  await resetToolStores({
+    stores: [BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE],
+    // The documents a browser without IndexedDB kept in localStorage are
+    // documents too, and the dialog promises that every one is deleted.
+    localKeys: new LocalStorageBinaryDocumentStorage().storageKeys(),
+    reload,
+  });
 }
 
 // =============================================================================

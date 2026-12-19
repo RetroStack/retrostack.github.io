@@ -270,6 +270,11 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
   // Utility Methods
   // ===========================================================================
 
+  /** Every key this fallback has written: what a reset has to remove. */
+  storageKeys(): string[] {
+    return [this.getIndexKey(), ...this.loadIndex().map((entry) => this.getEntityKey(entry.id))];
+  }
+
   /**
    * Get the storage backend type (for debugging)
    */

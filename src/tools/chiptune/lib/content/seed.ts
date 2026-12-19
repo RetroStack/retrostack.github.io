@@ -25,21 +25,24 @@ function readVersion(kv: IKeyValueStorage): number {
 }
 
 /**
- * Write the built-in songs, once per version.
+ * Write the built-in songs: all of them once per version, and after that only
+ * one that has gone missing.
  *
  * A user's own copy of a built-in is never touched: duplicating one gives it a
  * new id, so re-seeding overwrites only records that are still marked built-in.
- * A built-in the user deleted comes back — they are examples, not documents, and
- * an accidental delete should not be permanent.
+ * A missing built-in comes back. Nothing in the tool can delete one, so it went
+ * with a reset or a cleared database, and the marker in localStorage outlived
+ * it; trusting the marker alone left the library without its examples for good.
  */
 export async function seedBuiltinSongs(storage: IChiptuneStorage, kv: IKeyValueStorage): Promise<SeedResult> {
-  if (readVersion(kv) >= BUILTIN_SONGS_VERSION) return { written: 0, skipped: true };
+  const upToDate = readVersion(kv) >= BUILTIN_SONGS_VERSION;
 
   let written = 0;
   const now = Date.now();
 
   for (const song of builtinSongs()) {
     const existing = await storage.getById(song.metadata.id);
+    if (upToDate && existing) continue;
     // Someone has taken this id over — leave it alone rather than overwrite work.
     if (existing && existing.metadata.isBuiltIn !== true) continue;
 
@@ -58,6 +61,6 @@ export async function seedBuiltinSongs(storage: IChiptuneStorage, kv: IKeyValueS
     written += 1;
   }
 
-  kv.setItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION, String(BUILTIN_SONGS_VERSION));
-  return { written, skipped: false };
+  if (!upToDate) kv.setItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION, String(BUILTIN_SONGS_VERSION));
+  return { written, skipped: upToDate && written === 0 };
 }

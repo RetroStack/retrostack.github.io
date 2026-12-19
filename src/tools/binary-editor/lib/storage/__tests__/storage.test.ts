@@ -214,6 +214,22 @@ describe("localStorage fallback", () => {
     expect(Array.from(loaded?.data ?? [])).toEqual([0xde, 0xad, 0xbe, 0xef]);
   });
 
+  it("is emptied by the reset, which promises to delete every stored document", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+    const doc = sampleDocument("fallback.bin");
+    await storage.saveDocument(doc);
+    localStorage.setItem("retrostack-binary-editor-display", "{}");
+    const reload = jest.fn();
+
+    await storage.resetDatabase(reload);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-"))).toEqual([]);
+    // A setting is not a document.
+    expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
+  });
+
   it("lists and deletes documents through the fallback", async () => {
     removeIndexedDB();
     const storage = await freshStorage();

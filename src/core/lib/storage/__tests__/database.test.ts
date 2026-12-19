@@ -395,3 +395,130 @@ describe("resetSharedDatabase", () => {
     }
   });
 });
+
+describe("resetToolStores", () => {
+  const OWN = ["binary-editor-documents", "binary-editor-snapshots"];
+  const KEY = "retrostack-test-recovery-copy";
+
+  beforeEach(() => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    localStorage.setItem(KEY, "kept until the reset");
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  function put(db: IDBDatabase, store: string, value: unknown): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction([store], "readwrite");
+      tx.objectStore(store).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function count(db: IDBDatabase, store: string): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction([store], "readonly").objectStore(store).count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  it("empties the tool's stores and keys, leaves everyone else's, clears the flag and reloads", async () => {
+    const { openSharedDatabase, resetToolStores, sharedDatabaseCorruption, closeSharedDatabase } = await freshModule();
+    const { db } = await openSharedDatabase();
+    await put(db!, "binary-editor-documents", { id: "rom-1" });
+    await put(db!, "chiptune-songs", { metadata: { id: "song-1" } });
+    await put(db!, "vfs-nodes", { id: "file-1", parentId: "root", nameKey: "a" });
+    localStorage.setItem("retrostack-test-someone-elses", "stays");
+    sharedDatabaseCorruption.setCorrupted("could not read");
+    const reload = jest.fn();
+
+    await resetToolStores({ stores: OWN, localKeys: [KEY], reload });
+
+    const after = (await openSharedDatabase()).db!;
+    expect(await count(after, "binary-editor-documents")).toBe(0);
+    expect(await count(after, "chiptune-songs")).toBe(1);
+    expect(await count(after, "vfs-nodes")).toBe(1);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.getItem("retrostack-test-someone-elses")).toBe("stays");
+    expect(sharedDatabaseCorruption.isCorrupted()).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+    closeSharedDatabase();
+  });
+
+  it("deletes nothing while another tab holds the database, and says so", async () => {
+    const { resetToolStores } = await freshModule();
+    // A tab still on the previous release. The database is healthy; it is busy.
+    const otherTab = await openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("binary-editor-documents", { keyPath: "id" });
+    });
+    await put(otherTab, "binary-editor-documents", { id: "rom-1" });
+    const reload = jest.fn();
+
+    try {
+      await expect(resetToolStores({ stores: OWN, localKeys: [KEY], reload })).rejects.toThrow(/another tab/i);
+
+      expect(await count(otherTab, "binary-editor-documents")).toBe(1);
+      expect(localStorage.getItem(KEY)).toBe("kept until the reset");
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      otherTab.close();
+    }
+    // Nothing was queued behind the other tab either: closing it deletes nothing.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await indexedDB.databases()).map((entry) => entry.name)).toContain(SHARED_DB_CONFIG.name);
+  });
+
+  it("deletes the whole database only when the stores cannot be cleared", async () => {
+    const { openSharedDatabase, resetToolStores } = await freshModule();
+    await openSharedDatabase();
+    const transaction = jest.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("Internal error opening backing store", "UnknownError");
+    });
+    const reload = jest.fn();
+
+    try {
+      await resetToolStores({ stores: OWN, localKeys: [KEY], reload });
+    } finally {
+      transaction.mockRestore();
+    }
+
+    expect((await indexedDB.databases()).map((entry) => entry.name)).not.toContain(SHARED_DB_CONFIG.name);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects without reloading when that deletion is blocked", async () => {
+    const { openSharedDatabase, resetToolStores } = await freshModule();
+    await openSharedDatabase();
+    const holder = await openRaw(SHARED_DB_CONFIG.version);
+    const transaction = jest.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("Internal error opening backing store", "UnknownError");
+    });
+    const reload = jest.fn();
+
+    try {
+      await expect(resetToolStores({ stores: OWN, localKeys: [KEY], reload })).rejects.toThrow(/another tab/i);
+      expect(reload).not.toHaveBeenCalled();
+      expect(localStorage.getItem(KEY)).toBe("kept until the reset");
+    } finally {
+      transaction.mockRestore();
+      holder.close();
+    }
+  });
+
+  it("still clears the keys and reloads in a browser with no IndexedDB", async () => {
+    const { resetToolStores } = await freshModule();
+    (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
+    const reload = jest.fn();
+
+    await resetToolStores({ stores: OWN, localKeys: [KEY], reload });
+
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

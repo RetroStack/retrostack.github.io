@@ -1,16 +1,20 @@
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper, createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { closeSharedDatabase, resetSharedDatabase } from "@/core/lib/storage/database";
 import { createSong, DEFAULT_MASTER } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
-import { ChiptuneStorage } from "../storage";
+import { ChiptuneStorage, resetDatabase } from "../storage";
 import { chipsKeyFor, fromSerializedSong, toSerializedSong, type SerializedSong } from "../interfaces";
 import { createMemorySnapshotStorage, createSongSnapshot, restoreSongSnapshot } from "../snapshots";
 import {
   CHIPTUNE_SNAPSHOTS_STORE,
   CHIPTUNE_STORAGE_KEY_AUTOSAVE,
+  CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION,
+  CHIPTUNE_STORAGE_KEY_FALLBACK,
   CHIPTUNE_STORE_NAME,
   DB_VERSION,
 } from "../keys";
+import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
+import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
 
 function song(name: string, chips: Array<"ay" | "sid"> = ["ay"]): SerializedSong {
@@ -381,5 +385,41 @@ describe("shared database", () => {
 
     // Saving proves both the store and its indexes exist.
     await expect(storage.save(song("Schema Check", ["ay", "sid"]))).resolves.toBeTruthy();
+  });
+});
+
+describe("resetDatabase", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("deletes the songs and recovery copies, and lets the example songs come back", async () => {
+    // The reset clears the browser's localStorage, so the seeding marker has
+    // to live there for this to say anything.
+    const kv = createLocalStorageWrapper();
+    const storage = new ChiptuneStorage(kv);
+    await storage.initialize();
+    await storage.clear();
+    await seedBuiltinSongs(storage, kv);
+    await storage.save(song("Mine"));
+    localStorage.setItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE, "{}");
+    localStorage.setItem(CHIPTUNE_STORAGE_KEY_FALLBACK, "[]");
+    const reload = jest.fn();
+
+    await resetDatabase(reload);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).toBeNull();
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_FALLBACK)).toBeNull();
+    // Left behind, this marker told the next visit the examples were all
+    // there, and the dialog's promise to restore them was never kept.
+    expect(localStorage.getItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION)).toBeNull();
+
+    const afterReload = new ChiptuneStorage(kv);
+    await afterReload.initialize();
+    expect(await afterReload.getAll()).toEqual([]);
+    const seeded = await seedBuiltinSongs(afterReload, kv);
+    expect(seeded.written).toBe(builtinSongs().length);
+    expect((await afterReload.getAll()).every((entry) => entry.metadata.isBuiltIn)).toBe(true);
   });
 });

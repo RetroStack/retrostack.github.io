@@ -9,12 +9,10 @@ import { screen, waitFor } from "@testing-library/react";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { EXPORT_SPECS, IMPORT_SPECS, LIBRARY_SPECS, NEW_SONG_SPECS, SHARED_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
-import { BUILTIN_SONGS_VERSION } from "@/tools/chiptune/lib/content/builtinSongs";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
 import { encodeShareUrl, encodeSongFile } from "@/tools/chiptune/lib/export/songFile";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack, sidTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
-import { CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION } from "@/tools/chiptune/lib/storage/keys";
 import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
@@ -42,6 +40,12 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
 }));
 
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
+
+// No seeding, so the songs each test stores are the whole library. A real
+// library always holds the built-ins; the seeding rules have their own suite.
+jest.mock("@/tools/chiptune/lib/content/seed", () => ({
+  seedBuiltinSongs: async () => ({ written: 0, skipped: true }),
+}));
 
 /**
  * A render worker that answers at once with a tenth of a second of silence.
@@ -99,9 +103,7 @@ beforeEach(() => {
   worker.fails = false;
   searchParams.current = new URLSearchParams();
   storageRef.current = createStorageDouble(library());
-  // The built-ins count as seeded, so the songs above are the whole library.
   window.localStorage.clear();
-  window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION, String(BUILTIN_SONGS_VERSION));
 });
 
 type Listed = { id: string; name: string; builtIn: boolean; pinned: boolean }[];
