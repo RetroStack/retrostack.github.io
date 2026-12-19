@@ -8,7 +8,7 @@
  */
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
-import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { triggerDownload } from "@/core/lib/download";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { toEpochMs } from "@/core/lib/storage/timestamps";
@@ -22,6 +22,7 @@ import {
 import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/core/lib/storage/interfaces";
 import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
+import { decodeStoredBytes } from "./storedBytes";
 import {
   openSharedDatabase,
   closeSharedDatabase,
@@ -301,7 +302,7 @@ export async function loadDocument(id: string): Promise<BinaryDocument | null> {
   // Deserialize Base64 data back to Uint8Array; older records carry ISO-string timestamps
   const doc: BinaryDocument = {
     ...result,
-    data: base64ToBytes(result.data) || new Uint8Array(0),
+    data: decodeStoredBytes(id, result.data),
     metadata: {
       ...result.metadata,
       updatedAt: toEpochMs(result.metadata.updatedAt),

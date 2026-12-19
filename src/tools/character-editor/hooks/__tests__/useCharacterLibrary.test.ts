@@ -120,3 +120,38 @@ describe("useCharacterLibrary when the bundled sets cannot be stored", () => {
     warn.mockRestore();
   });
 });
+
+describe("useCharacterLibrary opening a set the store cannot read", () => {
+  function failingStorage() {
+    const storage = createMockCharacterSetStorage();
+    const realGetById = storage.getById.bind(storage);
+    storage.getById = jest.fn(async (id: string) => {
+      if (id === "missing") return realGetById(id);
+      throw new Error("The file store could not be opened.");
+    });
+    return storage;
+  }
+
+  it("answers null by default, and logs which set", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = renderHook(() => useCharacterLibrary({ storage: failingStorage() }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(result.current.getById("set-1")).resolves.toBeNull();
+
+    expect(consoleError.mock.calls.flat().join(" ")).toContain("set-1");
+    consoleError.mockRestore();
+  });
+
+  it("gives the reason to a caller that asks for it", async () => {
+    // The edit page said "Character set not found" for a set that was there
+    // and could not be read, which sends the user looking for a deleted file.
+    const { result } = renderHook(() => useCharacterLibrary({ storage: failingStorage() }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(result.current.getById("set-1", { rethrow: true })).rejects.toThrow(
+      "The file store could not be opened.",
+    );
+    await expect(result.current.getById("missing", { rethrow: true })).resolves.toBeNull();
+  });
+});

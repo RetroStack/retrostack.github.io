@@ -151,6 +151,69 @@ describe("start-up", () => {
     expect(result.current.roms).toEqual([]);
   });
 
+  it("says how many sets named in the link are gone, instead of quietly exporting fewer", async () => {
+    // A link kept from last month. The sets it names that have since been
+    // deleted were skipped without a word, and the export was simply smaller.
+    seed("a", "Alpha");
+    searchParams = new URLSearchParams("ids=a,gone-1,gone-2");
+
+    const { result } = await mount();
+
+    expect(result.current.roms.map((rom) => rom.id)).toEqual(["a"]);
+    expect(toasts).toEqual([{ kind: "warning", message: "2 character sets in this link no longer exist." }]);
+  });
+
+  it("does not say it again each time the selection is read with the same sets missing", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    searchParams = new URLSearchParams("ids=a,gone");
+    const { result } = await mount();
+    toasts.length = 0;
+
+    await act(async () => {
+      await result.current.addRoms(["b"]);
+    });
+
+    expect(toasts.filter((toast) => toast.kind === "warning")).toEqual([]);
+  });
+
+  it("says it in the singular for one", async () => {
+    seed("a", "Alpha");
+    searchParams = new URLSearchParams("ids=a,gone");
+
+    await mount();
+
+    expect(toasts).toEqual([{ kind: "warning", message: "1 character set in this link no longer exists." }]);
+  });
+
+  it("tells a set that could not be read from one that is gone", async () => {
+    seed("a", "Alpha");
+    getById.mockImplementation(async (id: string) => {
+      if (id === "broken") throw new Error("The file store could not be opened.");
+      return sets.get(id) ?? null;
+    });
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    searchParams = new URLSearchParams("ids=a,broken");
+
+    const { result } = await mount();
+
+    expect(result.current.roms.map((rom) => rom.id)).toEqual(["a"]);
+    expect(toasts).toEqual([
+      { kind: "error", message: "1 character set could not be read: The file store could not be opened." },
+    ]);
+    expect(getById).toHaveBeenCalledWith("broken", { rethrow: true });
+    error.mockRestore();
+  });
+
+  it("says nothing when every set in the link is there", async () => {
+    seed("a", "Alpha");
+    searchParams = new URLSearchParams("ids=a");
+
+    await mount();
+
+    expect(toasts).toEqual([]);
+  });
+
   it("restores ids, format, step and filename from the query string", async () => {
     seed("a", "Alpha");
     seed("b", "Beta");

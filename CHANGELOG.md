@@ -98,3 +98,10 @@ phase adds its line here.
 - One answer to what a full store looks like, shared by every tool. A full
   disk in Firefox is now reported as one by Files and the Binary ROM Editor,
   and blocked site data is no longer called "quota exceeded".
+- Opening a document that is stored but cannot be read now says why. The
+  Character ROM Editor said "not found", and the Binary ROM Editor opened an
+  empty document. A binary document whose stored bytes are damaged is refused
+  instead of opening as zero bytes, which the next auto-save then wrote over
+  it.
+- The character export wizard says how many sets named in a link no longer
+  exist, instead of quietly exporting fewer.

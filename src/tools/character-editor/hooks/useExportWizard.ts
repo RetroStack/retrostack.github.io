@@ -201,6 +201,11 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const toast = useToast();
+  // The two callbacks, not the object: the provider hands out a new object on
+  // every render, and `loadRomsFromIds` is a dependency of the effects that
+  // read the URL, which would run again each time a toast was shown.
+  const { warning: warnMissing, error: reportUnreadable } = toast;
+  const reportedSkipped = useRef("|");
   const { getById, loading: libraryLoading } = useCharacterLibrary();
 
   // Track if initial URL state has been applied
@@ -250,11 +255,16 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
 
       const loadedRoms: WizardRomEntry[] = [];
       const loadedSets = new Map<string, CharacterSet>();
+      // What the link names and the library cannot give: said below, once
+      // for the same ids. This runs again on every add and refresh.
+      const gone: string[] = [];
+      const unreadable: { id: string; error: unknown }[] = [];
 
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
         try {
-          const characterSet = await getById(id);
+          const characterSet = await getById(id, { rethrow: true });
+          if (!characterSet) gone.push(id);
           if (characterSet) {
             const size = characterSet.characters.length * bytesPerCharacter(characterSet.config);
             loadedRoms.push({
@@ -269,18 +279,39 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
           }
         } catch (e) {
           console.error(`Failed to load character set ${id}:`, e);
+          unreadable.push({ id, error: e });
         }
       }
 
       setRoms(loadedRoms);
       setLoadedCharacterSets(loadedSets);
 
+      // Skipped without a word, the export was simply smaller than the link.
+      const skipped = [...gone, "|", ...unreadable.map((entry) => entry.id)].join(",");
+      if (skipped !== reportedSkipped.current) {
+        reportedSkipped.current = skipped;
+        if (gone.length > 0) {
+          warnMissing(
+            gone.length === 1
+              ? "1 character set in this link no longer exists."
+              : `${gone.length} character sets in this link no longer exist.`,
+          );
+        }
+        if (unreadable.length > 0) {
+          const first = unreadable[0].error;
+          const reason = first instanceof Error && first.message ? first.message : "the library could not be read.";
+          reportUnreadable(
+            `${unreadable.length} character set${unreadable.length === 1 ? "" : "s"} could not be read: ${reason}`,
+          );
+        }
+      }
+
       // Update filename if not set
       if (!filename && loadedRoms.length > 0) {
         setFilename(generateFilename(loadedRoms, exportFormat));
       }
     },
-    [getById, filename, exportFormat],
+    [getById, filename, exportFormat, warnMissing, reportUnreadable],
   );
 
   // Initial load from URL state - runs once after library is ready

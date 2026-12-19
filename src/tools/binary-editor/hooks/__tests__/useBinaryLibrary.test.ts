@@ -77,6 +77,65 @@ const storageStub: IBinaryLibraryStorage = {
   renameDocument: async () => {},
 };
 
+describe("useBinaryLibrary opening a document the store cannot read", () => {
+  const failing: IBinaryLibraryStorage = {
+    ...storageStub,
+    loadDocument: async (id) => {
+      if (id === "missing") return null;
+      throw new Error("This document's data is damaged and cannot be opened.");
+    },
+  };
+
+  it("answers null by default, which is what the actions and agent tools expect", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = renderHook(() => useBinaryLibrary({ storage: failing, characterStorage: null }));
+
+    await expect(result.current.getById("rom-1")).resolves.toBeNull();
+
+    // And says which document, which the log line never did.
+    expect(consoleError.mock.calls.flat().join(" ")).toContain("rom-1");
+    await act(async () => {});
+    consoleError.mockRestore();
+  });
+
+  it("gives the reason to a caller that asks for it, so a page can say more than 'not found'", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = renderHook(() => useBinaryLibrary({ storage: failing, characterStorage: null }));
+
+    await expect(result.current.getById("rom-1", { rethrow: true })).rejects.toThrow(
+      "This document's data is damaged and cannot be opened.",
+    );
+    // The caller reports it. Logged here as well, the same failure showed twice.
+    expect(consoleError.mock.calls.flat().join(" ")).not.toContain("rom-1");
+    await act(async () => {});
+    consoleError.mockRestore();
+  });
+
+  it("still answers null for a document that is simply not there, either way", async () => {
+    const { result } = renderHook(() => useBinaryLibrary({ storage: failing, characterStorage: null }));
+
+    await expect(result.current.getById("missing")).resolves.toBeNull();
+    await expect(result.current.getById("missing", { rethrow: true })).resolves.toBeNull();
+    await act(async () => {});
+  });
+
+  it("does the same for a character ROM opened as a binary document", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const characterStorage = {
+      ...injectedCharacterStorage,
+      getById: async () => {
+        throw new Error("the file store is closed");
+      },
+    };
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage }));
+
+    await expect(result.current.loadCharacterRom("cs-1")).resolves.toBeNull();
+    await expect(result.current.loadCharacterRom("cs-1", { rethrow: true })).rejects.toThrow("the file store is closed");
+    await act(async () => {});
+    consoleError.mockRestore();
+  });
+});
+
 describe("useBinaryLibrary character ROM readiness", () => {
   // First, while the default adapter has never been resolved in this module.
   it("resolves null when the character storage import fails, and recovers on the next call", async () => {

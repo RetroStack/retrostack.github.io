@@ -179,6 +179,8 @@ export function Page() {
   useEffect(() => {
     const loadDocument = async () => {
       setIsInitialLoading(true);
+      // Which stored document is being opened, for the log.
+      let opening: string | null = null;
 
       try {
         // A file staged by the landing page or library; consumed on read so a
@@ -206,7 +208,8 @@ export function Page() {
           // Check for character set ID in URL params (from character editor link)
           const charSetId = searchParams.get("charSetId");
           if (charSetId) {
-            const doc = await loadCharacterRom(charSetId);
+            opening = `char-${charSetId}`;
+            const doc = await loadCharacterRom(charSetId, { rethrow: true });
             if (doc) {
               setInitialDocument(doc);
             } else {
@@ -216,19 +219,19 @@ export function Page() {
             // Check for document ID in URL params
             const docId = searchParams.get("id");
             if (docId) {
+              opening = docId;
               // Check if this is a character ROM (IDs start with 'char-')
-              let doc: BinaryDocument | null = null;
-              if (docId.startsWith("char-")) {
-                const charId = docId.replace("char-", "");
-                doc = await loadCharacterRom(charId);
-              } else {
-                doc = await getById(docId);
-              }
+              // Asked for with `rethrow`, so a store that could not be read
+              // is told apart from a document that is not there.
+              const doc = docId.startsWith("char-")
+                ? await loadCharacterRom(docId.replace("char-", ""), { rethrow: true })
+                : await getById(docId, { rethrow: true });
 
               if (doc) {
                 setInitialDocument(doc);
               } else {
-                throw new Error("Document not found");
+                showToast("Could not open this document: it no longer exists.", "error");
+                setInitialDocument(createEmptyDocument());
               }
             } else {
               // Create empty document
@@ -237,8 +240,11 @@ export function Page() {
           }
         }
       } catch (error) {
-        console.error("Failed to load document:", error);
-        showToast("Failed to load document", "error");
+        console.error(`[binary-editor] document "${opening ?? "(handed over)"}" could not be opened:`, error);
+        showToast(
+          `Could not open this document: ${error instanceof Error && error.message ? error.message : "it could not be read."}`,
+          "error",
+        );
         setInitialDocument(createEmptyDocument());
       } finally {
         setIsInitialLoading(false);

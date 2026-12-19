@@ -160,11 +160,13 @@ export function Page() {
       try {
         // Check if this is a character ROM (IDs start with 'char-')
         let doc: BinaryDocument | null = null;
+        // Asked for with `rethrow`, so a store that could not be read is
+        // told apart from a document that is not there.
         if (id.startsWith("char-")) {
           const charSetId = id.replace("char-", "");
-          doc = await loadCharacterRom(charSetId);
+          doc = await loadCharacterRom(charSetId, { rethrow: true });
         } else {
-          doc = await getById(id);
+          doc = await getById(id, { rethrow: true });
         }
 
         if (!doc) {
@@ -178,7 +180,8 @@ export function Page() {
           setAssemblyOptions(defaultAssemblyOptions(baseName));
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load document");
+        console.error(`[binary-editor] document "${id}" could not be opened for export:`, e);
+        setError(`Could not open this document: ${e instanceof Error && e.message ? e.message : "it could not be read."}`);
       } finally {
         setLoading(false);
       }

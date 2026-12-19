@@ -44,7 +44,10 @@ jest.mock("@/core/components/toast/useToast", () => ({
   }),
 }));
 
-const mockGetById = jest.fn<Promise<ReturnType<typeof createDocumentFromFile> | null>, [string]>(async () => null);
+const mockGetById = jest.fn<
+  Promise<ReturnType<typeof createDocumentFromFile> | null>,
+  [string, { rethrow?: boolean }?]
+>(async () => null);
 let mockLoadCharacterRom = jest.fn(async () => null);
 const mockSave = jest.fn();
 type SavedDocument = ReturnType<typeof createDocumentFromFile>;
@@ -149,7 +152,47 @@ describe("edit page document load", () => {
     expect(hexCell(0)?.textContent).toBe("FF");
     expect(dirtyBadge()).not.toBeNull();
     expect(screen.getByText("Selected:")).toBeInTheDocument();
-    expect(mockShowToast).not.toHaveBeenCalledWith("Failed to load document", "error");
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringMatching(/^Could not open/), "error");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says why a document that is there could not be opened", async () => {
+    // The library used to answer null for a store it could not read, so the
+    // page logged the real error, then logged "Document not found" over it,
+    // and told the user only that the load had failed.
+    mockGetById.mockImplementation(async () => {
+      throw new Error("This document's data is damaged and cannot be opened.");
+    });
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockSearchParams = new URLSearchParams("id=doc-1");
+
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith(
+        "Could not open this document: This document's data is damaged and cannot be opened.",
+        "error",
+      ),
+    );
+
+    // Asked in the way that lets the reason through.
+    expect(mockGetById).toHaveBeenCalledWith("doc-1", { rethrow: true });
+    const logged = error.mock.calls.filter((call) => String(call[0]).includes("doc-1"));
+    expect(logged).toHaveLength(1);
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says a document is gone when the id names nothing", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockSearchParams = new URLSearchParams("id=ghost");
+
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Could not open this document: it no longer exists.", "error"),
+    );
+    // Nothing failed. There is no error to log.
+    expect(error.mock.calls.filter((call) => String(call[0]).includes("ghost"))).toEqual([]);
+    error.mockRestore();
   }, PAGE_RENDER_TIMEOUT_MS);
 
   it("loads the document named by the route, and a different one when the route changes", async () => {
@@ -169,7 +212,7 @@ describe("edit page document load", () => {
     rerender(wrap(<Page />));
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
-    expect(mockGetById).toHaveBeenLastCalledWith("doc-2");
+    expect(mockGetById).toHaveBeenLastCalledWith("doc-2", { rethrow: true });
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

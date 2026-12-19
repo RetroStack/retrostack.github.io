@@ -56,7 +56,12 @@ export interface UseCharacterLibraryResult {
   /** Refresh the library */
   refresh: () => Promise<void>;
   /** Get a character set by ID */
-  getById: (id: string) => Promise<CharacterSet | null>;
+  /**
+   * Null means "not there". A store that could not be read answers null too,
+   * unless asked with `rethrow`: the edit page asks that way, so it can say
+   * the set exists and could not be read instead of "not found".
+   */
+  getById: (id: string, options?: { rethrow?: boolean }) => Promise<CharacterSet | null>;
   /** Save a character set */
   save: (characterSet: CharacterSet) => Promise<string>;
   /** Save as a new character set with new name */
@@ -144,13 +149,14 @@ export function useCharacterLibrary(
 
   // Get character set by ID
   const getById = useCallback(
-    async (id: string): Promise<CharacterSet | null> => {
+    async (id: string, options?: { rethrow?: boolean }): Promise<CharacterSet | null> => {
       try {
         const serialized = await storage.getById(id);
         if (!serialized) return null;
         return deserializeCharacterSet(serialized);
       } catch (e) {
-        console.error("Failed to get character set:", e);
+        if (options?.rethrow) throw e;
+        console.error(`[character-editor] character set "${id}" could not be read:`, e);
         return null;
       }
     },

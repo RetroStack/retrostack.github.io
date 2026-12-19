@@ -178,6 +178,9 @@ describe("loading a character set", () => {
     getById.mockRejectedValue(new Error("the database is closed"));
     await open("a");
     expect(screen.getByText("the database is closed")).toBeInTheDocument();
+    // Asked for with `rethrow`. Without it the library answers null for a
+    // store it could not read, and this page said "Character set not found".
+    expect(getById).toHaveBeenCalledWith("a", { rethrow: true });
   });
 
   it("offers a way back to the library from every error", async () => {

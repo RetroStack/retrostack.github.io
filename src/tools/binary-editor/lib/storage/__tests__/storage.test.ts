@@ -190,6 +190,26 @@ describe("resetDatabase", () => {
   });
 });
 
+describe("a document whose stored bytes are damaged", () => {
+  it("is refused, not opened as an empty document", async () => {
+    // It opened as zero bytes with nothing logged, and the first edit then
+    // auto-saved that over the stored bytes for good.
+    const { loadDocument, database } = await freshStorage();
+    await database.openSharedDatabase();
+    await putRaw(BINARY_EDITOR_STORES.main, {
+      id: "rom-1",
+      name: "kernel",
+      data: "this is not base64 !!!",
+      metadata: { id: "rom-1", fileName: "kernel.bin", fileSize: 4, createdAt: 1, updatedAt: 1, origin: "uploaded" },
+    });
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(loadDocument("rom-1")).rejects.toThrow("This document's data is damaged and cannot be opened.");
+
+    expect(error.mock.calls.flat().join(" ")).toContain("rom-1");
+  });
+});
+
 describe("localStorage fallback", () => {
   /**
    * Remove IndexedDB entirely, the way a restricted context does. This is the
@@ -228,6 +248,18 @@ describe("localStorage fallback", () => {
     expect(Object.keys(localStorage).filter((key) => key.includes("-ls-"))).toEqual([]);
     // A setting is not a document.
     expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
+  });
+
+  it("refuses a document whose stored bytes are damaged, instead of opening it empty", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+    const doc = sampleDocument("damaged.bin");
+    await storage.saveDocument(doc);
+    const entityKey = `retrostack-binary-editor-ls-entity-${doc.id}`;
+    const stored = JSON.parse(localStorage.getItem(entityKey)!);
+    localStorage.setItem(entityKey, JSON.stringify({ ...stored, binaryData: "this is not base64 !!!" }));
+
+    await expect(storage.loadDocument(doc.id)).rejects.toThrow("This document's data is damaged and cannot be opened.");
   });
 
   it("keeps an index it cannot read instead of saving the next document over it", async () => {

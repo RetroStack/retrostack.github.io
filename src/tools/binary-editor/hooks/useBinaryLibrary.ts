@@ -212,7 +212,7 @@ export interface UseBinaryLibraryResult {
   /** Refresh the library */
   refresh: () => Promise<void>;
   /** Get a document by ID (with full data) */
-  getById: (id: string) => Promise<BinaryDocument | null>;
+  getById: (id: string, options?: OpenOptions) => Promise<BinaryDocument | null>;
   /** Save a document */
   save: (doc: BinaryDocument) => Promise<void>;
   /**
@@ -244,7 +244,20 @@ export interface UseBinaryLibraryResult {
   /** Get the original character set ID for a character ROM document */
   getCharacterSetId: (doc: SerializedBinaryDocument) => string | null;
   /** Load a character ROM as a full binary document for editing */
-  loadCharacterRom: (characterSetId: string) => Promise<BinaryDocument | null>;
+  loadCharacterRom: (characterSetId: string, options?: OpenOptions) => Promise<BinaryDocument | null>;
+}
+
+/**
+ * How a document is asked for.
+ *
+ * Null means "not there", and by default a store that could not be read
+ * answers null as well: the actions and agent tools built on these calls treat
+ * both as nothing to act on. A page that opens a document asks with `rethrow`,
+ * so it can say that the document exists and could not be read, which "not
+ * found" never told anyone.
+ */
+export interface OpenOptions {
+  rethrow?: boolean;
 }
 
 /**
@@ -492,11 +505,12 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
   // Get document by ID
   const getById = useCallback(
-    async (id: string): Promise<BinaryDocument | null> => {
+    async (id: string, options?: OpenOptions): Promise<BinaryDocument | null> => {
       try {
         return await storage.loadDocument(id);
       } catch (e) {
-        console.error("Failed to load document:", e);
+        if (options?.rethrow) throw e;
+        console.error(`[binary-editor] document "${id}" could not be read:`, e);
         return null;
       }
     },
@@ -641,7 +655,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [isCharacterRom],
   );
 
-  const loadCharacterRom = useCallback(async (characterSetId: string): Promise<BinaryDocument | null> => {
+  const loadCharacterRom = useCallback(async (characterSetId: string, openOptions?: OpenOptions): Promise<BinaryDocument | null> => {
     const current = optionsRef.current;
     if (current?.includeCharacterRoms === false) return null;
 
@@ -653,7 +667,8 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     try {
       return await adapter.getAsBinaryDocument(characterSetId);
     } catch (e) {
-      console.error("Failed to load character ROM:", e);
+      if (openOptions?.rethrow) throw e;
+      console.error(`[binary-editor] character ROM "${characterSetId}" could not be read:`, e);
       return null;
     }
   }, []);

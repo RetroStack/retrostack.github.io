@@ -381,7 +381,9 @@ export function Page() {
       }
 
       try {
-        const loaded = await getById(id);
+        // With `rethrow`, so a store that could not be read gives its reason
+        // here instead of reading as "not found".
+        const loaded = await getById(id, { rethrow: true });
         if (!loaded) {
           setError("Character set not found");
         } else {
@@ -389,6 +391,7 @@ export function Page() {
           editor.reset(loaded);
         }
       } catch (e) {
+        console.error(`[character-editor] character set "${id}" could not be opened:`, e);
         setError(e instanceof Error ? e.message : "Failed to load character set");
       } finally {
         setLoading(false);

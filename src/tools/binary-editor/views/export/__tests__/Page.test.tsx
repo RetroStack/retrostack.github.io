@@ -31,7 +31,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-const getById = jest.fn<Promise<BinaryDocument | null>, [string]>(async () => null);
+const getById = jest.fn<Promise<BinaryDocument | null>, [string, { rethrow?: boolean }?]>(async () => null);
 const loadCharacterRom = jest.fn<Promise<BinaryDocument | null>, [string]>(async () => null);
 jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
   useBinaryLibrary: () => ({ getById, loadCharacterRom }),
@@ -114,7 +114,7 @@ describe("loading the document", () => {
 
     await open();
 
-    expect(loadCharacterRom).toHaveBeenCalledWith("abc");
+    expect(loadCharacterRom).toHaveBeenCalledWith("abc", { rethrow: true });
     expect(getById).not.toHaveBeenCalled();
   });
 
@@ -130,12 +130,20 @@ describe("loading the document", () => {
     expect(await screen.findByText("No document ID provided")).toBeInTheDocument();
   });
 
-  it("surfaces the loader's own message when it throws", async () => {
+  it("says why a document that is there could not be opened", async () => {
+    // Asked for with `rethrow`: without it the library answers null for a
+    // store it could not read, and the page said "Document not found".
     getById.mockImplementation(async () => {
       throw new Error("database is closed");
     });
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
     render(<Page />);
-    expect(await screen.findByText("database is closed")).toBeInTheDocument();
+
+    expect(await screen.findByText("Could not open this document: database is closed")).toBeInTheDocument();
+    expect(getById).toHaveBeenCalledWith(expect.any(String), { rethrow: true });
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });
 
