@@ -151,7 +151,10 @@ export class IndexedDbBackend implements VfsBackend {
 
     const { db, success, error, reason } = await openSharedDatabase();
     if (!success || !db) {
-      const code = reason === "unavailable" ? "UNAVAILABLE" : reason === "blocked" ? "BLOCKED" : "IO";
+      // "outdated" is BLOCKED too: the store is sound and this tab cannot
+      // use it until the user acts, and the message says which act.
+      const code =
+        reason === "unavailable" ? "UNAVAILABLE" : reason === "blocked" || reason === "outdated" ? "BLOCKED" : "IO";
       throw new VfsError(code, error ?? "The file store could not be opened.");
     }
     return db;

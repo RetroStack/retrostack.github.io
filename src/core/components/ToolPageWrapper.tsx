@@ -4,6 +4,7 @@
  * Centralizes common page-level concerns for tool pages:
  * - ToolProvider context for tool configuration
  * - Database corruption handling with automatic dialog
+ * - A reload banner once another tab has upgraded or reset the database
  *
  * This wrapper should be used in route files (app/) to wrap tool page views.
  *
@@ -27,10 +28,12 @@
  */
 "use client";
 
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import { ToolProvider, useToolConfig, useToolDatabaseCorruption } from "@/core/hooks/useToolContext";
 import { DatabaseCorruptionDialog } from "@/core/components/dialogs/DatabaseCorruptionDialog";
+import { ReloadBanner } from "@/core/components/ReloadBanner";
+import { staleTab, type StaleTabState } from "@/core/lib/storage/staleTab";
 import { FILE_SYSTEM_RESET_EFFECTS, resetFileSystem } from "@/core/vfs/lib/instance";
 
 export interface ToolPageWrapperProps {
@@ -40,6 +43,8 @@ export interface ToolPageWrapperProps {
   children: ReactNode;
 }
 
+const NOT_STALE: StaleTabState = { isStale: false };
+
 /**
  * Internal component that renders the page content and corruption dialog.
  * Must be used within ToolProvider to access tool context.
@@ -47,6 +52,7 @@ export interface ToolPageWrapperProps {
 function ToolPageContent({ children }: { children: ReactNode }) {
   const config = useToolConfig();
   const { isCorrupted, errorMessage, source } = useToolDatabaseCorruption();
+  const stale = useSyncExternalStore(staleTab.subscribe, staleTab.getState, () => NOT_STALE);
 
   // A fault the file store reported is fixed by the file store's reset. The
   // tool's own never touches those stores: it ran, reloaded, and the same
@@ -57,6 +63,7 @@ function ToolPageContent({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
+      {stale.isStale && stale.message && <ReloadBanner message={stale.message} />}
       <DatabaseCorruptionDialog
         isOpen={isCorrupted}
         errorMessage={errorMessage}

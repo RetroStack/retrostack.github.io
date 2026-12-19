@@ -15,6 +15,7 @@ import {
   CHIPTUNE_STORES,
   VFS_STORES,
 } from "./keyGenerator";
+import { STALE_AFTER_RESET, STALE_AFTER_UPDATE, staleTab } from "@/core/lib/storage/staleTab";
 import {
   isCorruptionError,
   sharedDatabaseCorruption,
@@ -51,9 +52,12 @@ export interface StoreConfig {
  *   localStorage fallback is appropriate for.
  * - "blocked": another connection holds an older version open; a retry after
  *   the other tab closes will succeed.
+ * - "outdated": the database is on a newer version than this page's code
+ *   asks for, because a tab on a newer release upgraded it. The database is
+ *   fine; this tab has to be reloaded.
  * - "failed": the open errored (including a corrupted database).
  */
-export type DatabaseOpenFailureReason = "unavailable" | "blocked" | "failed";
+export type DatabaseOpenFailureReason = "unavailable" | "blocked" | "outdated" | "failed";
 
 /**
  * Database open result
@@ -376,6 +380,18 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
 
     request.onerror = () => {
       const error = request.error;
+
+      // A newer release in another tab has upgraded the database. Nothing is
+      // wrong with it, and the raw "requested version is less than" text told
+      // the user nothing they could act on.
+      if (error?.name === "VersionError") {
+        console.warn("[storage] the shared database is on a newer version than this page; it needs a reload");
+        staleTab.mark(STALE_AFTER_UPDATE);
+        dbInitPromise = null;
+        settle({ db: null, success: false, reason: "outdated", error: STALE_AFTER_UPDATE });
+        return;
+      }
+
       console.error("Failed to open shared database:", error);
 
       // Check for corruption
@@ -413,13 +429,15 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
         dbInitPromise = null;
       };
 
-      dbInstance.onversionchange = () => {
-        // Another tab is on a newer release and needs to upgrade. Holding on
-        // would block it; the next call here reopens at whatever version exists.
-        console.warn("[storage] closing the shared database so another tab can upgrade it");
+      dbInstance.onversionchange = (event) => {
+        // Another tab is on a newer release and needs to upgrade, or is
+        // deleting the database. Holding on would block it. Either way this
+        // page can no longer save, and says so: a null newVersion is a delete.
+        console.warn("[storage] closing the shared database so another tab can upgrade or reset it");
         dbInstance?.close();
         dbInstance = null;
         dbInitPromise = null;
+        staleTab.mark(event.newVersion === null ? STALE_AFTER_RESET : STALE_AFTER_UPDATE);
       };
 
       settle({ db: dbInstance, success: true });

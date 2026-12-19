@@ -79,3 +79,6 @@ phase adds its line here.
 - The page showing the database-error dialog no longer re-renders without end.
   Once a fault was flagged, the hook behind the dialog subscribed again on
   every render and each subscription caused the next render.
+- A tab left open while another tab loads a newer release, or resets the
+  stored data, now shows a banner that says so and offers to reload. Saving in
+  that tab used to stop with the browser's own "requested version" error.

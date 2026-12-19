@@ -22,6 +22,11 @@ import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import type { OnboardingStep } from "@/core/hooks/useOnboarding";
 import { resetFileSystem } from "@/core/vfs/lib/instance";
 
+const mockStale = { state: { isStale: false } as { isStale: boolean; message?: string } };
+jest.mock("@/core/lib/storage/staleTab", () => ({
+  staleTab: { getState: () => mockStale.state, subscribe: () => () => {} },
+}));
+
 jest.mock("@/core/vfs/lib/instance", () => ({
   ...jest.requireActual("@/core/vfs/lib/instance"),
   resetFileSystem: jest.fn().mockResolvedValue(undefined),
@@ -503,6 +508,40 @@ describe("ToolPageWrapper", () => {
 
     expect(resetDatabase).toHaveBeenCalled();
     expect(resetFileSystem).not.toHaveBeenCalled();
+  });
+
+  describe("when another tab has left this one behind", () => {
+    afterEach(() => {
+      mockStale.state = { isStale: false };
+    });
+
+    it("says nothing while the tab is current", () => {
+      render(
+        <ToolPageWrapper config={configWith(false)}>
+          <div>the tool</div>
+        </ToolPageWrapper>,
+      );
+
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps a banner on the page that says why saving stopped, with the way out", () => {
+      mockStale.state = {
+        isStale: true,
+        message: "RetroStack was updated in another tab. Reload this tab to keep saving.",
+      };
+      render(
+        <ToolPageWrapper config={configWith(false)}>
+          <div>the tool</div>
+        </ToolPageWrapper>,
+      );
+
+      const banner = screen.getByRole("alert");
+      expect(banner).toHaveTextContent("RetroStack was updated in another tab. Reload this tab to keep saving.");
+      expect(screen.getByRole("button", { name: "Reload Page" })).toBeInTheDocument();
+      // The page stays usable behind it: what is on screen can still be copied out.
+      expect(screen.getByText("the tool")).toBeInTheDocument();
+    });
   });
 
   it("resets the file store when the fault came from it, and says that every tool's files go", async () => {

@@ -365,6 +365,87 @@ describe("open failures", () => {
   });
 });
 
+describe("a tab left behind by another tab", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  /** The module with the staleness signal that belongs to the same load of it. */
+  async function freshModules() {
+    const database = await freshModule();
+    const { staleTab } = await import("@/core/lib/storage/staleTab");
+    return { ...database, staleTab };
+  }
+
+  it("says the page is outdated when the database is already on a newer release", async () => {
+    // A tab on the next release opened first and upgraded the database. This
+    // tab's open asks for a lower version and the browser refuses it; the page
+    // used to get the raw VersionError text and no hint that a reload fixes it.
+    (await openRaw(SHARED_DB_CONFIG.version + 1)).close();
+    const { openSharedDatabase, sharedDatabaseCorruption, staleTab } = await freshModules();
+
+    const result = await openSharedDatabase();
+
+    expect(result).toEqual({
+      db: null,
+      success: false,
+      reason: "outdated",
+      error: "RetroStack was updated in another tab. Reload this tab to keep saving.",
+    });
+    expect(staleTab.getState()).toEqual({ isStale: true, message: result.error });
+    // The database is fine. Offering to reset it would delete what the newer tab holds.
+    expect(sharedDatabaseCorruption.isCorrupted()).toBe(false);
+  });
+
+  it("tells the page when its connection is closed for another tab's upgrade", async () => {
+    const { openSharedDatabase, staleTab } = await freshModules();
+    await openSharedDatabase();
+    const heard: unknown[] = [];
+    staleTab.subscribe((state) => heard.push(state));
+    expect(staleTab.getState().isStale).toBe(false);
+
+    // The other tab, on the next release.
+    const newer = await openRaw(SHARED_DB_CONFIG.version + 1);
+
+    const expected = {
+      isStale: true,
+      message: "RetroStack was updated in another tab. Reload this tab to keep saving.",
+    };
+    expect(heard).toEqual([expected]);
+    expect(staleTab.getState()).toEqual(expected);
+    newer.close();
+  });
+
+  it("says so differently when the other tab deleted the database instead", async () => {
+    const { openSharedDatabase, staleTab } = await freshModules();
+    await openSharedDatabase();
+
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(SHARED_DB_CONFIG.name);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+
+    expect(staleTab.getState()).toEqual({
+      isStale: true,
+      message: "RetroStack's stored data was reset in another tab. Reload this tab to keep saving.",
+    });
+  });
+
+  it("is not told anything by its own reset", async () => {
+    const { openSharedDatabase, resetSharedDatabase, staleTab } = await freshModules();
+    await openSharedDatabase();
+
+    await resetSharedDatabase();
+
+    expect(staleTab.getState().isStale).toBe(false);
+  });
+});
+
 describe("resetSharedDatabase", () => {
   beforeEach(() => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);

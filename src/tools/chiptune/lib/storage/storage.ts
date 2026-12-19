@@ -11,7 +11,7 @@
  * data was durable.
  */
 
-import { openSharedDatabase, resetToolStores } from "@/core/lib/storage/database";
+import { openSharedDatabase, resetToolStores, type DatabaseOpenFailureReason } from "@/core/lib/storage/database";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import {
   createLocalStorageWrapper,
@@ -29,7 +29,7 @@ import {
 } from "@/tools/chiptune/lib/storage/keys";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
 
-export type StorageInitFailureReason = "blocked" | "failed" | "unavailable";
+export type StorageInitFailureReason = DatabaseOpenFailureReason;
 
 /** Distinguishes "retry might work" from "fall back to localStorage". */
 export class StorageInitError extends Error {
