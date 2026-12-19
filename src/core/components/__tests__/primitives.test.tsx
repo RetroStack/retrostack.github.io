@@ -458,7 +458,7 @@ describe("ToolPageWrapper", () => {
     return {
       id: "test-tool",
       displayName: "Test Tool",
-      itemNoun: "widgets",
+      resetEffects: ["Delete all the widgets"],
       navigation: { basePath: "/tools/test", editPath: "/tools/test/edit" },
       storage: { tipsOverlay: "t", autosave: "a", onboarding: "o" },
       databaseHandlers: {
@@ -483,7 +483,7 @@ describe("ToolPageWrapper", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("raises the corruption dialog, naming what the tool stores, and resets on request", async () => {
+  it("raises the corruption dialog, saying what this tool's reset deletes, and resets on request", async () => {
     const resetDatabase = jest.fn().mockResolvedValue(undefined);
     render(
       <ToolPageWrapper config={configWith(true, resetDatabase)}>
@@ -491,8 +491,8 @@ describe("ToolPageWrapper", () => {
       </ToolPageWrapper>,
     );
 
-    expect(screen.getAllByText(/widgets/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
+    expect(screen.getByText("Delete all the widgets")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
 
     expect(resetDatabase).toHaveBeenCalled();
   });

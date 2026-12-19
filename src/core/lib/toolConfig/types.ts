@@ -56,8 +56,12 @@ export interface ToolConfig {
   id: string;
   /** Display name for the tool */
   displayName: string;
-  /** What the tool stores, plural, for user-facing copy (e.g. "character sets") */
-  itemNoun: string;
+  /**
+   * What the tool's database reset deletes, one line each, as the corruption
+   * dialog lists it. It has to be what `databaseHandlers.resetDatabase` really
+   * does: the user decides whether to press the button on the strength of it.
+   */
+  resetEffects: readonly string[];
   /** Navigation paths */
   navigation: ToolNavigationConfig;
   /** Storage keys */

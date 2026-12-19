@@ -59,7 +59,7 @@ function ToolPageContent({ children }: { children: ReactNode }) {
         isOpen={isCorrupted}
         errorMessage={errorMessage}
         onReset={handleReset}
-        itemNoun={config.itemNoun}
+        resetEffects={config.resetEffects}
       />
     </>
   );

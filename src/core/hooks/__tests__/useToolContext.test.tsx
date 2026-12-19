@@ -19,7 +19,7 @@ jest.mock("next/navigation", () => ({
 const testConfig: ToolConfig = {
   id: "test-tool",
   displayName: "Test Tool",
-  itemNoun: "test items",
+  resetEffects: ["Delete the test items"],
   navigation: { basePath: "/tools/test", editPath: "/tools/test/edit" },
   storage: {
     tipsOverlay: "retrostack-test-tips",

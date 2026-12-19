@@ -1,8 +1,10 @@
 /**
  * Database Corruption Dialog
  *
- * Displayed when IndexedDB corruption is detected during database operations.
- * Provides a way for users to reset the database and recover from corruption.
+ * Shown when a storage operation fails in a way that suggests the local
+ * database is damaged. It offers two exits: reloading, which deletes nothing
+ * and is enough when the cause was a second tab or an interrupted update, and
+ * the tool's reset, which deletes what the tool's configuration says it does.
  *
  * This is a shared component used by ToolPageWrapper for all tool pages.
  *
@@ -11,6 +13,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 
 export interface DatabaseCorruptionDialogProps {
@@ -20,42 +23,47 @@ export interface DatabaseCorruptionDialogProps {
   errorMessage?: string;
   /** Function to call when reset is requested */
   onReset: () => Promise<void>;
-  /** What the tool stores, plural, for the warning message (e.g. "character sets") */
-  itemNoun: string;
+  /** What the reset deletes, one line each, from the tool's configuration. */
+  resetEffects: readonly string[];
+  /** Injected so tests can observe it; production reloads the page. */
+  onReload?: () => void;
 }
 
-/**
- * Dialog shown when database corruption is detected.
- * Allows users to reset the database to recover from corruption.
- */
+const stayOpen = () => {};
+
 export function DatabaseCorruptionDialog({
   isOpen,
   errorMessage,
   onReset,
-  itemNoun,
+  resetEffects,
+  onReload = () => window.location.reload(),
 }: DatabaseCorruptionDialogProps) {
   const [isResetting, setIsResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const handleReset = async () => {
     setIsResetting(true);
+    setResetError(null);
     try {
       await onReset();
       // onReset should reload the page, so we won't reach here
     } catch (error) {
       console.error("Failed to reset database:", error);
+      setResetError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Close other RetroStack tabs and try again.",
+      );
+    } finally {
       setIsResetting(false);
     }
   };
-
-  // There is no alternative to resetting: the cancel button is hidden, and
-  // Escape / the backdrop keep the dialog up rather than pretending to retry.
-  const handleCancel = () => {};
 
   return (
     <ConfirmDialog
       isOpen={isOpen}
       title="Database Error Detected"
-      message="The local database appears to be corrupted and cannot be read. This can happen due to browser issues or incomplete updates."
+      message="The local database could not be read. A second open tab or an interrupted update can cause this, and so can a damaged database."
       details={
         <div className="space-y-3">
           {errorMessage && (
@@ -63,25 +71,37 @@ export function DatabaseCorruptionDialog({
               Error: {errorMessage}
             </p>
           )}
-          <p>To recover, the database needs to be reset. This will:</p>
+          <p>Reload the page first. It deletes nothing, and it is often enough.</p>
+          <p>If this comes back, resetting the database will:</p>
           <ul className="list-disc list-inside space-y-1 ml-2">
-            <li>Delete all locally stored {itemNoun}</li>
+            {resetEffects.map((effect) => (
+              <li key={effect}>{effect}</li>
+            ))}
             <li>Reload the page to reinitialize the database</li>
-            <li>Restore built-in items automatically</li>
           </ul>
           <p className="text-retro-amber">
-            Any custom {itemNoun} you created will be lost. Consider exporting important work before this happens.
+            What a reset deletes cannot be brought back. If it still opens, download what you need from{" "}
+            <Link href="/tools/files/" className="underline">
+              Files
+            </Link>{" "}
+            first.
           </p>
           <p className="text-xs text-gray-400">
             If the database is too damaged to repair in place, all RetroStack data stored in this browser is removed instead.
           </p>
+          {resetError && (
+            <p role="alert" className="text-red-400">
+              The reset did not finish: {resetError}
+            </p>
+          )}
         </div>
       }
-      confirmLabel={isResetting ? "Resetting..." : "Reset Database"}
-      hideCancel
+      confirmLabel={isResetting ? "Resetting..." : resetError ? "Try Again" : "Reset Database"}
+      cancelLabel="Reload Page"
       variant="danger"
       onConfirm={handleReset}
-      onCancel={handleCancel}
+      onCancel={onReload}
+      onDismiss={stayOpen}
     />
   );
 }

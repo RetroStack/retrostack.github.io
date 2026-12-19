@@ -8,7 +8,7 @@ import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
-import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { ZoomControls } from "@/core/components/ZoomControls";
@@ -968,20 +968,16 @@ export function Page() {
         Modelled on character-editor/views/edit/Page.tsx, which does this
         correctly, so both editors offer recovery the same way.
       */}
-      <ConfirmDialog
+      <RecoverChangesDialog
         isOpen={editor.autoSave.hasRecoveryData}
-        title="Recover Unsaved Changes?"
         message="We found unsaved changes to this song from a previous session. Would you like to recover them?"
         details={
           editor.autoSave.recoveryData ? (
             <>Last edited: {new Date(editor.autoSave.recoveryData.timestamp).toLocaleString()}</>
           ) : undefined
         }
-        confirmLabel="Recover"
-        cancelLabel="Discard"
-        variant="info"
-        onConfirm={handleRecover}
-        onCancel={editor.autoSave.discard}
+        onRecover={handleRecover}
+        onDiscard={editor.autoSave.discard}
       />
     </>
   );

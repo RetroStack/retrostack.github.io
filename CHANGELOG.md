@@ -51,3 +51,9 @@ phase adds its line here.
   A recovery that cannot be stored yet no longer stops the file system from
   opening. A taken name or a full disk no longer opens the "database
   corrupted" dialog.
+- Pressing Escape or clicking outside "Recover Unsaved Changes?" no longer
+  deletes the recovered work. Only the Discard button does, and the prompt says
+  that it is for good.
+- The database-error dialog lists what its reset really deletes for the tool
+  it is shown in, says why a reset did not finish, and offers a reload and a
+  link to Files as ways out that delete nothing.

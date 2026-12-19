@@ -43,6 +43,12 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   /** Called when user cancels or closes */
   onCancel: () => void;
+  /**
+   * Called for Escape and a click on the backdrop, in place of onCancel. For a
+   * dialog whose cancel button does something that must be chosen on purpose -
+   * "Discard" - so that leaving the dialog cannot mean the same thing.
+   */
+  onDismiss?: () => void;
 }
 
 const variantStyles = {
@@ -66,6 +72,7 @@ export function ConfirmDialog({
   variant = "info",
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
 }: ConfirmDialogProps) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -89,20 +96,20 @@ export function ConfirmDialog({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onCancel();
+        onDismiss();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onCancel]);
+  }, [isOpen, onDismiss]);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onDismiss} aria-hidden="true" />
 
       {/* Dialog with focus trap */}
       <div

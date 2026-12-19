@@ -129,6 +129,20 @@ describe("ConfirmDialog", () => {
       expect(handleCancel).toHaveBeenCalledTimes(1);
     });
 
+    it("calls onDismiss instead, when given one, for Escape and the backdrop but not for the cancel button", async () => {
+      const onDismiss = jest.fn();
+      const onCancel = jest.fn();
+      render(<ConfirmDialog {...defaultProps} onCancel={onCancel} onDismiss={onDismiss} />);
+
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("alertdialog").parentElement!.firstElementChild!);
+      expect(onDismiss).toHaveBeenCalledTimes(2);
+      expect(onCancel).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
     it("does not call onCancel when other keys are pressed", async () => {
       const handleCancel = jest.fn();
       render(<ConfirmDialog {...defaultProps} onCancel={handleCancel} />);

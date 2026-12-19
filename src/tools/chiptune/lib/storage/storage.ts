@@ -275,8 +275,9 @@ export async function resetDatabase(reload: () => void = () => window.location.r
   try {
     await clearStores([CHIPTUNE_STORE_NAME, CHIPTUNE_SNAPSHOTS_STORE]);
   } catch {
-    // Leave the shared database alone even here: a caller can still delete it
-    // from the corruption dialog, but this tool will not do it unasked.
+    // Leave the shared database alone even here. Nothing else deletes it
+    // either, so a database too damaged to clear comes back the same after the
+    // reload; this tool will not take every other tool's data with it unasked.
   }
 
   try {

@@ -68,6 +68,7 @@ import { SimilarCharactersModal } from "./modals/SimilarCharactersModal";
 import { NotesModal } from "./modals/NotesModal";
 import { HexPasteModal } from "./modals/HexPasteModal";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
 import { useKeyboardShortcuts, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
@@ -1423,16 +1424,12 @@ export function Page() {
     </EditorPageLayout>
 
       {/* Recovery dialog */}
-      <ConfirmDialog
+      <RecoverChangesDialog
         isOpen={autoSave.hasRecoveryData}
-        title="Recover Unsaved Changes?"
         message="We found unsaved changes from a previous session. Would you like to recover them?"
         details={autoSave.recoveryData && <>Last saved: {new Date(autoSave.recoveryData.timestamp).toLocaleString()}</>}
-        confirmLabel="Recover"
-        cancelLabel="Discard"
-        variant="info"
-        onConfirm={handleRecover}
-        onCancel={autoSave.discard}
+        onRecover={handleRecover}
+        onDiscard={autoSave.discard}
       />
 
       {/* Keyboard shortcuts help */}

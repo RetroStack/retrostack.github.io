@@ -28,7 +28,10 @@ export const CHIPTUNE_EDIT_PATH = `${CHIPTUNE_BASE_PATH}/edit`;
 export const chiptuneToolConfig: ToolConfig = {
   id: "chiptune",
   displayName: "Chiptune Studio",
-  itemNoun: "songs",
+  resetEffects: [
+    "Delete all locally stored songs and their snapshots",
+    "Delete the copy of unsaved changes kept for recovery",
+  ],
   navigation: {
     basePath: CHIPTUNE_BASE_PATH,
     editPath: CHIPTUNE_EDIT_PATH,

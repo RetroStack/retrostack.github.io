@@ -25,7 +25,10 @@ import {
 export const binaryEditorConfig: ToolConfig = {
   id: "binary-editor",
   displayName: "Binary ROM Editor",
-  itemNoun: "binary documents",
+  resetEffects: [
+    "Delete all locally stored binary documents",
+    "Delete their snapshots and the copies of unsaved changes kept for recovery",
+  ],
   navigation: {
     basePath: "/tools/binary-rom-editor",
     editPath: "/tools/binary-rom-editor/edit",

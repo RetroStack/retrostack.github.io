@@ -25,7 +25,11 @@ import {
 export const characterEditorConfig: ToolConfig = {
   id: "character-editor",
   displayName: "Character ROM Editor",
-  itemNoun: "character sets",
+  // The sets themselves are files and are not touched; see resetDatabase.
+  resetEffects: [
+    "Delete the snapshots of your character sets",
+    "Delete the copy of unsaved changes kept for recovery",
+  ],
   navigation: {
     basePath: "/tools/character-rom-editor",
     editPath: "/tools/character-rom-editor/edit",
