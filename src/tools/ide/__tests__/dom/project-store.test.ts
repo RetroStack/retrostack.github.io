@@ -7,6 +7,15 @@ import "./setup";
 
 const KEY = "retro-asm-ide:projects";
 
+const KEPT = `${KEY}-corrupt`;
+
+let errors: jest.SpyInstance;
+beforeEach(() => {
+  localStorage.clear();
+  errors = jest.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => errors.mockRestore());
+
 async function freshStore() {
   jest.resetModules();
   const quiet = jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -15,6 +24,15 @@ async function freshStore() {
   } finally {
     quiet.mockRestore();
   }
+}
+
+/** The error toasts raised by the same load of the modules as the store just imported. */
+async function errorToasts(): Promise<string[]> {
+  const { useToastStore } = await import("@/tools/ide/store/toast-store");
+  return useToastStore
+    .getState()
+    .toasts.filter((toast) => toast.type === "error")
+    .map((toast) => toast.message);
 }
 
 const VALID = {
@@ -33,12 +51,70 @@ describe("project storage", () => {
     expect((await freshStore()).getState().projects).toEqual([VALID]);
   });
 
+  it("says nothing when every project could be read", async () => {
+    localStorage.setItem(KEY, JSON.stringify([VALID]));
+    await freshStore();
+
+    expect(await errorToasts()).toEqual([]);
+    expect(localStorage.getItem(KEPT)).toBeNull();
+  });
+
   it.each([
     ["unparseable", "{not json"],
     ["not a list", JSON.stringify({ projects: [VALID] })],
-    ["a list of the wrong shape", JSON.stringify([{ id: 1, files: "main.asm" }])],
-  ])("starts empty when the stored value is %s", async (_, raw) => {
+  ])("starts empty when the stored value is %s, keeps it, and says so", async (_, raw) => {
     localStorage.setItem(KEY, raw);
+
     expect((await freshStore()).getState().projects).toEqual([]);
+    expect(localStorage.getItem(KEPT)).toBe(raw);
+    expect(await errorToasts()).toEqual(["Your saved projects could not be read and were set aside."]);
+  });
+
+  it("loads the projects it can read when one of them is damaged", async () => {
+    // The list was checked as a whole. One bad entry made all of it "no
+    // projects", with only a console warning, and the next save wrote an empty
+    // list over every project the user had.
+    const second = { ...VALID, id: "p2", name: "Second" };
+    const raw = JSON.stringify([VALID, { id: 1, files: "main.asm" }, second]);
+    localStorage.setItem(KEY, raw);
+
+    const store = await freshStore();
+
+    expect(store.getState().projects).toEqual([VALID, second]);
+    expect(localStorage.getItem(KEPT)).toBe(raw);
+    expect(await errorToasts()).toEqual(["1 saved project could not be read and was set aside."]);
+    expect(errors).toHaveBeenCalled();
+  });
+
+  it("counts the damaged projects in what it tells the user", async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ nope: true }, VALID, null, "x"]));
+
+    await freshStore();
+
+    expect(await errorToasts()).toEqual(["3 saved projects could not be read and were set aside."]);
+  });
+
+  it("says it once, however often the list is read before the next save", async () => {
+    localStorage.setItem(KEY, JSON.stringify([VALID, { nope: true }]));
+    await freshStore();
+    const { readJsonList } = await import("@/tools/ide/lib/persistence");
+    const { reportDiscarded } = await import("@/tools/ide/lib/storage-report");
+    const { isProject } = await import("@/tools/ide/store/project-store");
+
+    reportDiscarded(readJsonList(KEY, isProject), "saved project", "saved projects");
+
+    expect(await errorToasts()).toHaveLength(1);
+  });
+
+  it("still holds the damaged project after the next save rewrites the list", async () => {
+    const damaged = { ...VALID, id: "lost", files: "main.asm" };
+    const raw = JSON.stringify([VALID, damaged]);
+    localStorage.setItem(KEY, raw);
+    const store = await freshStore();
+
+    store.getState().createProject("New", "trs80-model1");
+
+    expect(JSON.parse(localStorage.getItem(KEY)!).map((project: { name: string }) => project.name)).toEqual(["Demo", "New"]);
+    expect(localStorage.getItem(KEPT)).toBe(raw);
   });
 });

@@ -11,6 +11,8 @@
 import { STORAGE_OK, storageFailure, type StorageResult } from "./storage-result";
 import { triggerDownload } from "@/core/lib/download";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { readStoredList, type StoredList } from "@/core/lib/storage/storedJson";
 
 const STORAGE_PREFIX = "retro-asm-ide:";
 
@@ -51,6 +53,19 @@ export function readJson<T>(key: string, validate: (v: unknown) => v is T): T | 
     console.warn(`[persistence] discarding unparseable value at ${key}`);
     return null;
   }
+}
+
+/**
+ * Read a stored list entry by entry, keeping every entry that is sound and
+ * setting the stored value aside when any was not. `readJson` checks a value
+ * as a whole, which for a list means one bad entry empties it.
+ */
+export function readJsonList<T>(
+  key: string,
+  validate: (v: unknown) => v is T,
+  listIn?: (parsed: unknown) => unknown,
+): StoredList<T> {
+  return readStoredList(createLocalStorageWrapper(), key, validate, listIn);
 }
 
 /** Save source code to localStorage */

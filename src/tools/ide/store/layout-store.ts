@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import { Model, Actions, DockLocation, TabSetNode } from "flexlayout-react";
 import type { IJsonModel } from "flexlayout-react";
-import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { storageFailure } from "@/tools/ide/lib/storage-result";
-import { isRecord, readJson } from "@/tools/ide/lib/persistence";
+import { isRecord, readJson, readJsonList } from "@/tools/ide/lib/persistence";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { panelLabel } from "@/tools/ide/components/emulator/panel-registry";
 import {
@@ -130,18 +130,23 @@ function isSavedConfig(v: unknown): v is SavedConfig {
   );
 }
 
-function isConfigsStorage(v: unknown): v is ConfigsStorage {
-  return (
-    isRecord(v) &&
-    Array.isArray(v.configs) &&
-    v.configs.every(isSavedConfig) &&
-    (v.activeConfig === null || typeof v.activeConfig === "string")
-  );
-}
-
-/** A corrupt record becomes "no configurations"; the View menu maps over this unguarded. */
+/**
+ * A corrupt record becomes "no configurations"; the View menu maps over this unguarded.
+ *
+ * Read layout by layout, so one damaged entry does not cost the others. The
+ * active name is kept only when the layout it names was read.
+ */
 function loadConfigsFromStorage(): ConfigsStorage {
-  return readJson(CONFIGS_STORAGE_KEY, isConfigsStorage) ?? { configs: [], activeConfig: null };
+  let active: unknown = null;
+  const stored = readJsonList(CONFIGS_STORAGE_KEY, isSavedConfig, (record) => {
+    if (!isRecord(record)) return null;
+    active = record.activeConfig;
+    return record.configs;
+  });
+  reportDiscarded(stored, "saved layout", "saved layouts");
+
+  const activeConfig = stored.items.some((config) => config.name === active) ? (active as string) : null;
+  return { configs: stored.items, activeConfig };
 }
 
 function persistConfigs(data: ConfigsStorage) {

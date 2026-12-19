@@ -139,6 +139,36 @@ describe("saved configurations", () => {
     expect(useLayoutStore.getState().activeConfigName).toBeNull();
   });
 
+  it("keeps the saved layouts it can read when one of them is damaged, and says so", () => {
+    const good = { name: "mine", json: layoutWithoutMemory(), version: LAYOUT_VERSION };
+    const raw = JSON.stringify({ configs: [good, { name: 7 }], activeConfig: "mine" });
+    localStorage.setItem(CONFIGS_KEY, raw);
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      hydrateLayoutStore();
+    } finally {
+      quiet.mockRestore();
+    }
+
+    expect(useLayoutStore.getState().configs.map((config) => config.name)).toEqual(["mine"]);
+    expect(useLayoutStore.getState().activeConfigName).toBe("mine");
+    expect(localStorage.getItem(`${CONFIGS_KEY}-corrupt`)).toBe(raw);
+    expect(lastError()).toBe("1 saved layout could not be read and was set aside.");
+  });
+
+  it("does not stay on a saved layout that could not be read", () => {
+    localStorage.setItem(CONFIGS_KEY, JSON.stringify({ configs: [{ name: 7 }], activeConfig: "gone" }));
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      hydrateLayoutStore();
+    } finally {
+      quiet.mockRestore();
+    }
+
+    expect(useLayoutStore.getState().configs).toEqual([]);
+    expect(useLayoutStore.getState().activeConfigName).toBeNull();
+  });
+
   it("stamps the layout version into a saved configuration", () => {
     useLayoutStore.getState().saveConfigAs("mine");
     expect(useLayoutStore.getState().configs[0]).toMatchObject({ name: "mine", version: LAYOUT_VERSION });

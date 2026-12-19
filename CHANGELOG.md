@@ -88,3 +88,7 @@ phase adds its line here.
 - In a browser without IndexedDB, a song library or document index that can
   no longer be read is kept under its key with "-corrupt" added before the
   next save replaces it. It used to be treated as empty and overwritten.
+- Assembly IDE: one damaged saved project, or saved layout, no longer costs
+  the others. The readable ones load, the stored value is kept as it was, and
+  a message says how many could not be read. The whole list used to load as
+  empty, and the next save wrote that over every project.

@@ -10,7 +10,7 @@
 import { createMemoryStorage } from "../interfaces";
 import { LocalStorageEntityStorage, type LocalStorageEntityConfig } from "../localStorageEntityStorage";
 import { LocalStorageSnapshotStorage } from "../localStorageSnapshotStorage";
-import { corruptKeyFor, readStoredJson } from "../storedJson";
+import { corruptKeyFor, readStoredJson, readStoredList } from "../storedJson";
 
 const KEY = "retrostack-test-songs";
 const isList = (value: unknown): value is string[] => Array.isArray(value);
@@ -83,6 +83,70 @@ describe("readStoredJson", () => {
 
     expect(readStoredJson(storage, KEY, isList)).toBeNull();
     expect(error).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("readStoredList", () => {
+  const isName = (value: unknown): value is string => typeof value === "string";
+
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("returns every entry of a sound list and keeps nothing aside", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(KEY, JSON.stringify(["a", "b"]));
+
+    expect(readStoredList(storage, KEY, isName)).toEqual({ items: ["a", "b"], discarded: 0, keptAs: null });
+    expect(storage.getItem(corruptKeyFor(KEY))).toBeNull();
+  });
+
+  it("is an empty list for a key that was never written", () => {
+    expect(readStoredList(createMemoryStorage(), KEY, isName)).toEqual({ items: [], discarded: 0, keptAs: null });
+  });
+
+  it("keeps the entries it can use, counts the rest, and keeps the whole value as it was", () => {
+    const storage = createMemoryStorage();
+    const raw = JSON.stringify(["a", 7, null, "b"]);
+    storage.setItem(KEY, raw);
+
+    expect(readStoredList(storage, KEY, isName)).toEqual({
+      items: ["a", "b"],
+      discarded: 2,
+      keptAs: corruptKeyFor(KEY),
+    });
+    expect(storage.getItem(corruptKeyFor(KEY))).toBe(raw);
+  });
+
+  it.each([
+    ["will not parse", "[\"a\","],
+    ["is not a list", '{"a":1}'],
+  ])("reports all of it lost when the value %s", (_label, raw) => {
+    const storage = createMemoryStorage();
+    storage.setItem(KEY, raw);
+
+    expect(readStoredList(storage, KEY, isName)).toEqual({ items: [], discarded: "all", keptAs: corruptKeyFor(KEY) });
+    expect(storage.getItem(corruptKeyFor(KEY))).toBe(raw);
+  });
+
+  it("finds the list inside a larger record when told where it is", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(KEY, JSON.stringify({ names: ["a", 1], active: "a" }));
+
+    const list = readStoredList(storage, KEY, isName, (value) => (value as { names?: unknown }).names);
+
+    expect(list).toMatchObject({ items: ["a"], discarded: 1 });
+  });
+
+  it("does not claim to have kept a value it could not keep", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(KEY, "first{");
+    readStoredList(storage, KEY, isName);
+    storage.setItem(KEY, "second{");
+
+    // The first unreadable value is still the one set aside; this one is not.
+    expect(readStoredList(storage, KEY, isName)).toEqual({ items: [], discarded: "all", keptAs: null });
   });
 });
 

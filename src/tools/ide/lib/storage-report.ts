@@ -7,6 +7,7 @@
  */
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import type { StoredList } from "@/core/lib/storage/storedJson";
 import type { StorageResult } from "./storage-result";
 
 const reported = new Set<string>();
@@ -45,4 +46,29 @@ export function clearStorageFailure(context: string): void {
 /** Test helper — drops all dedupe state. */
 export function resetStorageReports(): void {
   reported.clear();
+}
+
+/**
+ * Tell the user, once per load, that stored entries could not be read, and
+ * whether they were kept. The rest loaded; without this the list is simply
+ * shorter than it was, with no sign that anything is wrong.
+ */
+export function reportDiscarded(
+  list: Pick<StoredList<unknown>, "discarded" | "keptAs">,
+  one: string,
+  many: string,
+): void {
+  const { discarded, keptAs } = list;
+  if (discarded === 0) return;
+
+  const single = discarded === 1;
+  const what = discarded === "all" ? `Your ${many}` : `${discarded} ${single ? one : many}`;
+  const kept = keptAs === null ? "" : single ? " and was set aside" : " and were set aside";
+  const message = `${what} could not be read${kept}.`;
+  // A store can be read again before anything is saved; the news is the same.
+  if (reported.has(message)) return;
+  reported.add(message);
+
+  console.error(`[ide] ${discarded} ${many} could not be read`, keptAs ? `(kept as "${keptAs}")` : "(not kept)");
+  useToastStore.getState().addToast(message, "error");
 }

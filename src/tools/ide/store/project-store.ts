@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
-import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { storageFailure } from "@/tools/ide/lib/storage-result";
-import { isRecord, readJson } from "@/tools/ide/lib/persistence";
+import { isRecord, readJsonList } from "@/tools/ide/lib/persistence";
 
 const PROJECT_STORAGE_KEY = "retro-asm-ide:projects";
 
@@ -66,11 +66,16 @@ export function isProject(v: unknown): v is Project {
   );
 }
 
-const isProjectList = (v: unknown): v is Project[] => Array.isArray(v) && v.every(isProject);
-
-/** Runs when the module is evaluated, so a corrupt record must become "no projects", never a throw. */
+/**
+ * Runs when the module is evaluated, so a corrupt record must never throw.
+ *
+ * Read project by project: checked as one list, a single damaged project made
+ * all of them "no projects", and the next save wrote that over the lot.
+ */
 function loadProjects(): Project[] {
-  return readJson(PROJECT_STORAGE_KEY, isProjectList) ?? [];
+  const stored = readJsonList(PROJECT_STORAGE_KEY, isProject);
+  reportDiscarded(stored, "saved project", "saved projects");
+  return stored.items;
 }
 
 function saveProjects(projects: Project[]) {
