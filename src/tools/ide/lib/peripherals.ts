@@ -11,7 +11,7 @@
 
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { storageFailure } from "@/tools/ide/lib/storage-result";
+import { storageFailure } from "@/core/lib/storage/storageErrors";
 import { isRecord, readJson } from "@/tools/ide/lib/persistence";
 import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";

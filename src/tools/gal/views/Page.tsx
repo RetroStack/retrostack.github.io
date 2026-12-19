@@ -17,6 +17,9 @@ import { OutputPanel } from '@/tools/gal/components/Output/OutputPanel';
 import { Examples } from '@/tools/gal/components/Sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
+import { useToast } from '@/core/components/toast/useToast';
+import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
+import { storageFailure } from '@/core/lib/storage/storageErrors';
 import { EXAMPLES } from '@/tools/gal/lib/examples';
 import type { GalOutputTab } from '@/tools/gal/lib/outputTabs';
 import type { InternalsZoomHandle } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
@@ -29,6 +32,8 @@ import type { ToolbarItem } from '@/core/components/ResponsiveToolbar';
 // Default to first example
 const DEFAULT_CODE = EXAMPLES[0].code;
 
+const sourceStorage = createLocalStorageWrapper();
+
 /**
  * The source from the previous visit, or the first built-in example.
  *
@@ -40,15 +45,10 @@ const DEFAULT_CODE = EXAMPLES[0].code;
  * HTML and there is nothing for the client to disagree with.
  */
 function readStoredSource(): string {
-  if (typeof window === 'undefined') return DEFAULT_CODE;
-  try {
-    const saved = window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE);
-    return saved !== null && saved !== '' ? saved : DEFAULT_CODE;
-  } catch {
-    // A restricted context (private mode, blocked storage) just means the
-    // default example, which is what happened every time before this.
-    return DEFAULT_CODE;
-  }
+  // A restricted context (private mode, blocked storage) reads as nothing
+  // stored, which just means the default example.
+  const saved = sourceStorage.getItem(GAL_STORAGE_KEY_SOURCE);
+  return saved !== null && saved !== '' ? saved : DEFAULT_CODE;
 }
 
 export function Page() {
@@ -60,15 +60,30 @@ export function Page() {
 
   useGalAgentTools({ source, setSource, result, isCompiling, compile, outputTab, setOutputTab, internalsZoom });
 
-  /** Persist on every change. */
+  /**
+   * Persist on every change.
+   *
+   * This browser's copy is the only one there is, so a save that fails is said:
+   * once while it keeps failing, and never for the source the page opened
+   * with, which is not the user's work yet. The edit itself is not interrupted.
+   */
+  const { error: showError } = useToast();
+  const opened = useRef(source);
+  const saveFailing = useRef(false);
   useEffect(() => {
     try {
-      window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, source);
-    } catch {
-      // Quota or a blocked store. Losing persistence is not worth interrupting
-      // an edit for, and the source is still in the editor.
+      sourceStorage.setItem(GAL_STORAGE_KEY_SOURCE, source);
+      saveFailing.current = false;
+    } catch (error) {
+      if (source === opened.current || saveFailing.current) return;
+      saveFailing.current = true;
+      const failure = storageFailure(error);
+      console.error('[gal] the source could not be saved', error);
+      showError(
+        `This source is not being saved in this browser: ${failure.ok ? 'the save failed.' : failure.message} Copy it out of the editor to keep it.`,
+      );
     }
-  }, [source]);
+  }, [source, showError]);
 
   /** Open a `.pld` file. Export existed; there was no way back in. */
   const handleOpenFile = useCallback(() => {

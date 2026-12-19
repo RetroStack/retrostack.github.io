@@ -16,6 +16,7 @@ import {
 import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
 import { VfsCharacterSetStorage } from "./vfsCharacterSetStorage";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { storageFailure } from "@/core/lib/storage/storageErrors";
 import {
   openSharedDatabase,
   resetToolStores,
@@ -246,7 +247,10 @@ export class CharacterStorage implements ICharacterSetStorage {
       this.kvStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, JSON.stringify(sets));
     } catch (e) {
       console.error("Failed to save to fallback storage:", e);
-      throw new Error("Storage quota exceeded");
+      // Not always a full store: private mode and blocked site data fail here
+      // too, and were reported as "quota exceeded".
+      const failure = storageFailure(e);
+      throw new Error(failure.ok ? "The character sets could not be saved." : failure.message);
     }
   }
 

@@ -49,6 +49,7 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
+import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { Page } from "@/tools/gal/views/Page";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
@@ -57,6 +58,15 @@ const DEFAULT_CODE = EXAMPLES[0].code;
 
 function source() {
   return screen.getByLabelText("Source") as HTMLTextAreaElement;
+}
+
+/** The page under the toast provider the app keeps at its root. */
+function renderPage() {
+  return render(
+    <ToastProvider>
+      <Page />
+    </ToastProvider>,
+  );
 }
 
 /** Types `text` into the editor and lets the debounced compile settle. */
@@ -79,19 +89,19 @@ afterEach(() => {
 
 describe("Page - the initial source", () => {
   it("starts from the first bundled example on a first visit", () => {
-    render(<Page />);
+    renderPage();
     expect(source().value).toBe(DEFAULT_CODE);
   });
 
   it("restores the source from the previous visit", () => {
     window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, "GAL22V10\nsaved");
-    render(<Page />);
+    renderPage();
     expect(source().value).toBe("GAL22V10\nsaved");
   });
 
   it("falls back to the example when the stored source is empty", () => {
     window.localStorage.setItem(GAL_STORAGE_KEY_SOURCE, "");
-    render(<Page />);
+    renderPage();
     expect(source().value).toBe(DEFAULT_CODE);
   });
 
@@ -101,14 +111,14 @@ describe("Page - the initial source", () => {
     jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    render(<Page />);
+    renderPage();
     expect(source().value).toBe(DEFAULT_CODE);
   });
 });
 
 describe("Page - persistence", () => {
   it("saves the source as it is edited", async () => {
-    render(<Page />);
+    renderPage();
     await type("GAL16V8\nedited");
     expect(window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE)).toBe("GAL16V8\nedited");
   });
@@ -119,14 +129,64 @@ describe("Page - persistence", () => {
     jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
-    expect(() => render(<Page />)).not.toThrow();
+    expect(() => renderPage()).not.toThrow();
     expect(source().value).toBe(DEFAULT_CODE);
+    // Nothing of the user's has been lost yet: opening the tool in a private
+    // window is not something to raise an error about.
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  describe("when an edit cannot be saved", () => {
+    const NOT_SAVED = /not being saved in this browser: Browser storage is full\. Copy it out of the editor to keep it\./;
+
+    function failSaves() {
+      return jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      });
+    }
+
+    it("says so, with the reason and a way to keep the work", async () => {
+      // This browser's copy is the only one there is. The failure was
+      // swallowed, and the source was gone at the next visit.
+      renderPage();
+      failSaves();
+
+      await type("GAL16V8\nmine");
+
+      expect(source().value).toBe("GAL16V8\nmine");
+      expect(screen.getByText(NOT_SAVED)).toBeInTheDocument();
+    });
+
+    it("says it once while it keeps failing, not on every keystroke", async () => {
+      renderPage();
+      failSaves();
+
+      await type("GAL16V8\na");
+      await type("GAL16V8\nab");
+      await type("GAL16V8\nabc");
+
+      expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1);
+    });
+
+    it("says it again if saving worked in between", async () => {
+      renderPage();
+      const failing = failSaves();
+      await type("GAL16V8\na");
+      failing.mockRestore();
+      await type("GAL16V8\nsaved again");
+      expect(window.localStorage.getItem(GAL_STORAGE_KEY_SOURCE)).toBe("GAL16V8\nsaved again");
+
+      failSaves();
+      await type("GAL16V8\nfailing again");
+
+      expect(screen.getAllByText(NOT_SAVED)).toHaveLength(2);
+    });
   });
 });
 
 describe("Page - compiling", () => {
   it("compiles the source and shows the output", async () => {
-    render(<Page />);
+    renderPage();
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
@@ -134,7 +194,7 @@ describe("Page - compiling", () => {
   });
 
   it("hands the compiled pin names to the editor for autocomplete", async () => {
-    render(<Page />);
+    renderPage();
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
@@ -146,7 +206,7 @@ describe("Page - compiling", () => {
   it("leaves the supply and not-connected pins out of the suggestions", async () => {
     // They are keywords the completion provider offers separately; listing
     // them twice would put duplicates in the widget.
-    render(<Page />);
+    renderPage();
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
@@ -159,7 +219,7 @@ describe("Page - compiling", () => {
   });
 
   it("passes compiler errors to the editor so it can mark them", async () => {
-    render(<Page />);
+    renderPage();
     await type("NOT A GAL FILE");
     await waitFor(() =>
       expect(Number(screen.getByTestId("error-count").textContent)).toBeGreaterThan(0)
@@ -167,7 +227,7 @@ describe("Page - compiling", () => {
   });
 
   it("suggests nothing while the source does not compile", async () => {
-    render(<Page />);
+    renderPage();
     await type("NOT A GAL FILE");
     await waitFor(() => expect(screen.getByTestId("pin-names").textContent).toBe(""));
   });
@@ -179,12 +239,12 @@ describe("Page - opening a .pld file", () => {
   }
 
   it("accepts .pld files", () => {
-    render(<Page />);
+    renderPage();
     expect(fileInput().accept).toContain(".pld");
   });
 
   it("loads the file's text into the editor", async () => {
-    render(<Page />);
+    renderPage();
     const file = new File(["GAL22V10\nfrom a file"], "design.pld", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(fileInput(), { target: { files: [file] } });
@@ -193,7 +253,7 @@ describe("Page - opening a .pld file", () => {
   });
 
   it("clears the input so the same file can be chosen twice in a row", async () => {
-    render(<Page />);
+    renderPage();
     const file = new File(["GAL16V8"], "design.pld", { type: "text/plain" });
     await act(async () => {
       fireEvent.change(fileInput(), { target: { files: [file] } });
@@ -204,7 +264,7 @@ describe("Page - opening a .pld file", () => {
   it("leaves the editor untouched when the file cannot be read", async () => {
     // Blanking the editor would lose whatever the user had, for a file they
     // may not even have meant to pick.
-    render(<Page />);
+    renderPage();
     const unreadable = {
       name: "broken.pld",
       text: () => Promise.reject(new Error("unreadable")),
@@ -216,7 +276,7 @@ describe("Page - opening a .pld file", () => {
   });
 
   it("leaves the editor untouched when the picker is dismissed", async () => {
-    render(<Page />);
+    renderPage();
     await act(async () => {
       fireEvent.change(fileInput(), { target: { files: [] } });
     });
@@ -226,12 +286,12 @@ describe("Page - opening a .pld file", () => {
 
 describe("Page - the chrome", () => {
   it("names the tool", () => {
-    render(<Page />);
+    renderPage();
     expect(screen.getAllByText(/GAL Assembler/).length).toBeGreaterThan(0);
   });
 
   it("labels both panes of the split", () => {
-    render(<Page />);
+    renderPage();
     expect(screen.getByText("Source Code (*.pld)")).toBeInTheDocument();
     expect(screen.getByText("Output")).toBeInTheDocument();
   });
@@ -239,19 +299,19 @@ describe("Page - the chrome", () => {
   it("keeps the hook the layout spec measures the split through", () => {
     // The spec used to find this element by its Tailwind classes, which a
     // restyle would have broken silently.
-    const { container } = render(<Page />);
+    const { container } = renderPage();
     expect(container.querySelector("[data-gal-split]")).toBeInTheDocument();
   });
 
   it("lists the devices it supports in the status bar", () => {
-    render(<Page />);
+    renderPage();
     expect(
       screen.getByText(/Supported: GAL16V8, GAL20V8, GAL22V10, GAL20RA10/)
     ).toBeInTheDocument();
   });
 
   it("credits the compiler it is based on", () => {
-    render(<Page />);
+    renderPage();
     expect(screen.getByRole("link", { name: "GALasm" })).toHaveAttribute(
       "href",
       "https://github.com/daveho/GALasm"
@@ -259,7 +319,7 @@ describe("Page - the chrome", () => {
   });
 
   it("loads a chosen example into the editor", async () => {
-    render(<Page />);
+    renderPage();
     fireEvent.click(screen.getByRole("button", { name: /Examples/ }));
     fireEvent.click(screen.getByText(EXAMPLES[0].name));
     await waitFor(() => expect(source().value).toBe(EXAMPLES[0].code));

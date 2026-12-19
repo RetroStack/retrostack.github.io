@@ -8,6 +8,7 @@
  * @module tools/binary-editor/lib/library/documentActions
  */
 
+import { classifyStorageError } from "@/core/lib/storage/storageErrors";
 import { setPendingFile } from "@/core/lib/rom/handoff";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -85,5 +86,4 @@ export function handOffFile(bytes: Uint8Array, fileName: string): void {
 }
 
 /** Whether a hand-off failed because the browser's session storage is full. */
-export const isQuotaError = (error: unknown) =>
-  error instanceof DOMException && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED");
+export const isQuotaError = (error: unknown) => classifyStorageError(error) === "quota";

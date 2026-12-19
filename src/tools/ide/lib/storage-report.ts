@@ -8,7 +8,7 @@
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { StoredList } from "@/core/lib/storage/storedJson";
-import type { StorageResult } from "./storage-result";
+import type { StorageResult } from "@/core/lib/storage/storageErrors";
 
 const reported = new Set<string>();
 

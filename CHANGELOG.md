@@ -92,3 +92,9 @@ phase adds its line here.
   the others. The readable ones load, the stored value is kept as it was, and
   a message says how many could not be read. The whole list used to load as
   empty, and the next save wrote that over every project.
+- GAL Assembler: an edit that cannot be saved in this browser is reported,
+  with the reason, once while it keeps failing. It used to fail silently, and
+  the source was gone at the next visit.
+- One answer to what a full store looks like, shared by every tool. A full
+  disk in Firefox is now reported as one by Files and the Binary ROM Editor,
+  and blocked site data is no longer called "quota exceeded".

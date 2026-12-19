@@ -4,6 +4,7 @@
  * fire-and-forget recent-files bookkeeping does to loading a file.
  */
 
+import { StrictMode } from "react";
 import { renderHook, act } from "@testing-library/react";
 import { useBinaryEditor } from "../useBinaryEditor";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
@@ -168,6 +169,53 @@ describe("useBinaryEditor storage injection", () => {
     });
 
     expect(settingsStorage.setDisplaySettings).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useBinaryEditor when its display settings cannot be stored", () => {
+  it("opens with the defaults and says why, instead of leaving a rejection unhandled", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const settingsStorage = {
+      getDisplaySettings: jest.fn().mockRejectedValue(new DOMException("denied", "SecurityError")),
+      setDisplaySettings: jest.fn().mockRejectedValue(new DOMException("full", "QuotaExceededError")),
+      addRecentFile: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0, settingsStorage }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => {
+      result.current.setDisplaySettings({ bytesPerRow: 8 });
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    // The setting applies for this session even though it could not be kept.
+    expect(result.current.displaySettings.bytesPerRow).toBe(8);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(String(warn.mock.calls[0][0])).toMatch(/display settings/i);
+    warn.mockRestore();
+  });
+
+  it("writes a changed setting once", () => {
+    // The write sat inside the state updater, which React may run twice.
+    const settingsStorage = {
+      getDisplaySettings: jest.fn().mockResolvedValue(null),
+      setDisplaySettings: jest.fn().mockResolvedValue(undefined),
+      addRecentFile: jest.fn().mockResolvedValue(undefined),
+    };
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0, settingsStorage }), {
+      wrapper: StrictMode,
+    });
+
+    act(() => {
+      result.current.setDisplaySettings({ bytesPerRow: 8 });
+    });
+
+    expect(settingsStorage.setDisplaySettings).toHaveBeenCalledTimes(1);
+    expect(settingsStorage.setDisplaySettings).toHaveBeenCalledWith(expect.objectContaining({ bytesPerRow: 8 }));
   });
 });
 

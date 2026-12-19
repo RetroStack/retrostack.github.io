@@ -1,9 +1,15 @@
 /**
- * Result type for storage writes.
+ * Why a storage write failed
  *
- * Every write in this app used to be a bare `try { ... } catch {}`, so a full quota was
- * indistinguishable from success and the user's work vanished silently on the next reload.
- * Writes now report what happened; `storage-report.ts` turns that into a toast.
+ * Every write used to be a bare `try { ... } catch {}`, so a full quota was
+ * indistinguishable from success and the user's work vanished silently on the
+ * next reload. Writes report what happened instead, and this is the one place
+ * that decides what a full store looks like: the tools each had their own
+ * answer, and the answers disagreed.
+ *
+ * Pure, with no reference to `window`: worker bundles import it.
+ *
+ * @module core/lib/storage/storageErrors
  */
 
 export type StorageErrorKind = "quota" | "unavailable" | "unknown";

@@ -196,14 +196,24 @@ export function useBinaryEditor({
 
   // Display settings - start with defaults, load from storage async
   const [displaySettings, setDisplaySettingsState] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
+  // What the next change is applied to; kept in step with the state below.
+  const displaySettingsRef = useRef(displaySettings);
+  useEffect(() => {
+    displaySettingsRef.current = displaySettings;
+  }, [displaySettings]);
 
   // Load display settings from async storage on mount
   useEffect(() => {
-    settingsStorage.getDisplaySettings().then((stored) => {
-      if (stored) {
-        setDisplaySettingsState(stored);
-      }
-    });
+    settingsStorage
+      .getDisplaySettings()
+      .then((stored) => {
+        if (stored) {
+          setDisplaySettingsState(stored);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn("[binary-editor] display settings could not be read; using the defaults", error);
+      });
   }, [settingsStorage]);
 
   // Edit operations with undo/redo and history slider support
@@ -539,14 +549,20 @@ export function useBinaryEditor({
   );
 
   // Update display settings
-  const setDisplaySettings = useCallback((updates: Partial<DisplaySettings>) => {
-    setDisplaySettingsState((prev) => {
-      const newSettings = { ...prev, ...updates };
-      // Async save to storage (fire-and-forget)
-      settingsStorage.setDisplaySettings(newSettings);
-      return newSettings;
-    });
-  }, [settingsStorage]);
+  // The write is made here and not inside the state updater: React may run an
+  // updater twice, and a write there went out twice with it. A setting that
+  // cannot be kept still applies for the session.
+  const setDisplaySettings = useCallback(
+    (updates: Partial<DisplaySettings>) => {
+      const next = { ...displaySettingsRef.current, ...updates };
+      displaySettingsRef.current = next;
+      setDisplaySettingsState(next);
+      settingsStorage.setDisplaySettings(next).catch((error: unknown) => {
+        console.warn("[binary-editor] display settings could not be saved", error);
+      });
+    },
+    [settingsStorage],
+  );
 
   return {
     // Document state

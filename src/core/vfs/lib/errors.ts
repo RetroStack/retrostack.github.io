@@ -9,6 +9,8 @@
  * @module core/vfs/lib/errors
  */
 
+import { classifyStorageError } from "@/core/lib/storage/storageErrors";
+
 /**
  * Why an operation was refused.
  *
@@ -74,11 +76,11 @@ export function isVfsError(error: unknown, code?: VfsErrorCode): error is VfsErr
  */
 export function codeForDomException(error: unknown): VfsErrorCode {
   if (!(error instanceof Error)) return "IO";
+  // One answer, shared with every other store, to what a full disk looks like.
+  if (classifyStorageError(error) === "quota") return "QUOTA_EXCEEDED";
   switch (error.name) {
     case "ConstraintError":
       return "EXISTS";
-    case "QuotaExceededError":
-      return "QUOTA_EXCEEDED";
     case "NotFoundError":
       return "NOT_FOUND";
     default:

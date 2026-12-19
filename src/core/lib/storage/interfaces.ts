@@ -127,17 +127,29 @@ export function createMemoryStorage(): IEnumerableKeyValueStorage {
  */
 export function createAsyncLocalStorageWrapper(): IAsyncKeyValueStorage {
   return {
+    // Guarded like the synchronous wrapper: a read or a removal the browser
+    // refuses is "nothing there". The callers are effects that do not catch,
+    // so a rejection was an unhandled one on every page that mounted them.
     getItem: async (key: string) => {
       if (typeof window === "undefined") return null;
-      return localStorage.getItem(key);
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
     },
+    // Not guarded, for the reason given on the synchronous wrapper.
     setItem: async (key: string, value: string) => {
       if (typeof window === "undefined") return;
       localStorage.setItem(key, value);
     },
     removeItem: async (key: string) => {
       if (typeof window === "undefined") return;
-      localStorage.removeItem(key);
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Nothing to remove from a storage we cannot reach
+      }
     },
   };
 }

@@ -96,5 +96,10 @@ describe("handing a file to the editor", () => {
     expect(isQuotaError(new DOMException("full", "QuotaExceededError"))).toBe(true);
     expect(isQuotaError(new DOMException("full", "NS_ERROR_DOM_QUOTA_REACHED"))).toBe(true);
     expect(isQuotaError(new Error("QuotaExceededError"))).toBe(false);
+    // The legacy code, which is all some browsers set, and an error that is
+    // not a DOMException: both were read as "not quota" and reported as a
+    // generic failure with no hint that space is the problem.
+    expect(isQuotaError({ code: 22 })).toBe(true);
+    expect(isQuotaError(Object.assign(new Error("full"), { name: "QuotaExceededError" }))).toBe(true);
   });
 });

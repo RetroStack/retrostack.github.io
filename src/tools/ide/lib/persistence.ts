@@ -8,7 +8,7 @@
  * they no longer treat corrupt JSON as absent silently.
  */
 
-import { STORAGE_OK, storageFailure, type StorageResult } from "./storage-result";
+import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { triggerDownload } from "@/core/lib/download";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";

@@ -1,4 +1,4 @@
-import { createLocalStorageWrapper, createMemoryStorage } from "../interfaces";
+import { createAsyncLocalStorageWrapper, createLocalStorageWrapper, createMemoryStorage } from "../interfaces";
 
 /** Replace window.localStorage with one whose every access throws, as a browser with storage disabled does. */
 function denyLocalStorage(): () => void {
@@ -51,6 +51,43 @@ describe("createLocalStorageWrapper", () => {
       const storage = createLocalStorageWrapper();
 
       expect(() => storage.setItem("retrostack-test", "value")).toThrow();
+    });
+  });
+});
+
+describe("createAsyncLocalStorageWrapper", () => {
+  it("reads and writes through localStorage", async () => {
+    const storage = createAsyncLocalStorageWrapper();
+    await storage.setItem("retrostack-test", "value");
+
+    expect(await storage.getItem("retrostack-test")).toBe("value");
+    await storage.removeItem("retrostack-test");
+    expect(await storage.getItem("retrostack-test")).toBeNull();
+  });
+
+  describe("when the browser denies storage access", () => {
+    let restore: () => void;
+
+    beforeEach(() => {
+      restore = denyLocalStorage();
+    });
+
+    afterEach(() => {
+      restore();
+    });
+
+    it("reads as absent instead of rejecting", async () => {
+      // The callers are effects that read a preference and do not catch: a
+      // rejection here was an unhandled one on every page that mounted them.
+      await expect(createAsyncLocalStorageWrapper().getItem("retrostack-test")).resolves.toBeNull();
+    });
+
+    it("removes silently instead of rejecting", async () => {
+      await expect(createAsyncLocalStorageWrapper().removeItem("retrostack-test")).resolves.toBeUndefined();
+    });
+
+    it("still lets a failed write surface, so callers can report it", async () => {
+      await expect(createAsyncLocalStorageWrapper().setItem("retrostack-test", "value")).rejects.toThrow();
     });
   });
 });

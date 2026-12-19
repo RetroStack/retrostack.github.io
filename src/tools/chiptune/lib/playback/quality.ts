@@ -8,7 +8,11 @@
  */
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
+import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { CHIPTUNE_STORAGE_KEY_QUALITY } from "@/tools/chiptune/lib/storage/keys";
+
+/** What the preference needs of a store. A `Storage` and the shared wrapper both fit. */
+type QualityStorage = Pick<Storage, "getItem" | "setItem">;
 
 export const QUALITY_TIERS: QualityTier[] = ["fast", "accurate", "maximum"];
 
@@ -33,31 +37,23 @@ function isQualityTier(value: unknown): value is QualityTier {
   return typeof value === "string" && (QUALITY_TIERS as string[]).includes(value);
 }
 
-function safeStorage(injected?: Storage): Storage | null {
-  if (injected) return injected;
-  try {
-    return typeof window !== "undefined" ? window.localStorage : null;
-  } catch {
-    return null;
-  }
+/** The browser's storage through the shared wrapper, unless a test supplies one. */
+function storeFor(injected?: QualityStorage): QualityStorage {
+  return injected ?? createLocalStorageWrapper();
 }
 
-export function readQualityPreference(storage?: Storage): QualityTier {
-  const store = safeStorage(storage);
-  if (!store) return DEFAULT_QUALITY;
+export function readQualityPreference(storage?: QualityStorage): QualityTier {
   try {
-    const stored = store.getItem(CHIPTUNE_STORAGE_KEY_QUALITY);
+    const stored = storeFor(storage).getItem(CHIPTUNE_STORAGE_KEY_QUALITY);
     return isQualityTier(stored) ? stored : DEFAULT_QUALITY;
   } catch {
     return DEFAULT_QUALITY;
   }
 }
 
-export function writeQualityPreference(tier: QualityTier, storage?: Storage): void {
-  const store = safeStorage(storage);
-  if (!store) return;
+export function writeQualityPreference(tier: QualityTier, storage?: QualityStorage): void {
   try {
-    store.setItem(CHIPTUNE_STORAGE_KEY_QUALITY, tier);
+    storeFor(storage).setItem(CHIPTUNE_STORAGE_KEY_QUALITY, tier);
   } catch {
     // A full or disabled store is not worth failing playback over.
   }

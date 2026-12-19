@@ -50,6 +50,8 @@ describe("codeForDomException", () => {
 
   it("maps a refused write to QUOTA_EXCEEDED", () => {
     expect(codeForDomException(domError("QuotaExceededError"))).toBe("QUOTA_EXCEEDED");
+    // Firefox's older name for the same thing, which used to read as a plain IO failure.
+    expect(codeForDomException(domError("NS_ERROR_DOM_QUOTA_REACHED"))).toBe("QUOTA_EXCEEDED");
   });
 
   it("maps a missing store or record to NOT_FOUND", () => {

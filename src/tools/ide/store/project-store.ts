@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { storageFailure } from "@/tools/ide/lib/storage-result";
+import { storageFailure } from "@/core/lib/storage/storageErrors";
 import { isRecord, readJsonList } from "@/tools/ide/lib/persistence";
 
 const PROJECT_STORAGE_KEY = "retro-asm-ide:projects";
