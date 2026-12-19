@@ -13,6 +13,7 @@ import {
   CHIPTUNE_STORE_NAME,
   DB_VERSION,
 } from "../keys";
+import { corruptKeyFor } from "@/core/lib/storage/storedJson";
 import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
@@ -385,6 +386,48 @@ describe("shared database", () => {
 
     // Saving proves both the store and its indexes exist.
     await expect(storage.save(song("Schema Check", ["ay", "sid"]))).resolves.toBeTruthy();
+  });
+});
+
+describe("ChiptuneStorage — without IndexedDB", () => {
+  const original = globalThis.indexedDB;
+  beforeEach(() => {
+    (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    globalThis.indexedDB = original;
+    jest.restoreAllMocks();
+  });
+
+  async function fallbackStorage(kv = createMemoryStorage()) {
+    const storage = new ChiptuneStorage(kv);
+    await storage.initialize();
+    return { storage, kv };
+  }
+
+  it("keeps songs in localStorage", async () => {
+    const { storage, kv } = await fallbackStorage();
+
+    await storage.save(song("Neon Arcade"));
+
+    expect(storage.backend).toBe("localstorage");
+    expect(JSON.parse(kv.getItem(CHIPTUNE_STORAGE_KEY_FALLBACK)!)).toHaveLength(1);
+  });
+
+  it("keeps a library it cannot read instead of saving the next song over it", async () => {
+    // The read failed, the library looked empty, and the first save wrote a
+    // one-song list over every song there had been.
+    const kv = createMemoryStorage();
+    const unreadable = '[{"metadata":{"id":"a","name":"Three months of work"},"tracks":[';
+    kv.setItem(CHIPTUNE_STORAGE_KEY_FALLBACK, unreadable);
+    const { storage } = await fallbackStorage(kv);
+
+    expect(await storage.getAll()).toEqual([]);
+    await storage.save(song("Started over"));
+
+    expect(kv.getItem(corruptKeyFor(CHIPTUNE_STORAGE_KEY_FALLBACK))).toBe(unreadable);
+    expect((await storage.getAll()).map((entry) => entry.metadata.name)).toEqual(["Started over"]);
   });
 });
 

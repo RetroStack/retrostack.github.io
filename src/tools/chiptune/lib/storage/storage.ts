@@ -18,6 +18,7 @@ import {
   type IKeyValueStorage,
 } from "@/core/lib/storage/interfaces";
 import { sharedDatabaseCorruption, type DatabaseCorruptionState } from "@/core/lib/storage/corruption";
+import { readStoredJson } from "@/core/lib/storage/storedJson";
 import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import {
@@ -28,6 +29,8 @@ import {
   CHIPTUNE_STORE_NAME,
 } from "@/tools/chiptune/lib/storage/keys";
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
+
+const isSongList = (value: unknown): value is SerializedSong[] => Array.isArray(value);
 
 export type StorageInitFailureReason = DatabaseOpenFailureReason;
 
@@ -89,14 +92,9 @@ export class ChiptuneStorage implements IChiptuneStorage {
   }
 
   private fallbackGetAll(): SerializedSong[] {
-    try {
-      const raw = this.kvStorage.getItem(CHIPTUNE_STORAGE_KEY_FALLBACK);
-      if (!raw) return [];
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as SerializedSong[]) : [];
-    } catch {
-      return [];
-    }
+    // An unreadable library is kept aside by the read, since every save here
+    // writes the whole list back over it.
+    return readStoredJson(this.kvStorage, CHIPTUNE_STORAGE_KEY_FALLBACK, isSongList) ?? [];
   }
 
   private fallbackSaveAll(songs: SerializedSong[]): void {

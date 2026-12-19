@@ -15,6 +15,7 @@
 import type { IEntityStorageExtended } from "./entityStorageInterface";
 import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
+import { readStoredJson } from "@/core/lib/storage/storedJson";
 
 // =============================================================================
 // Types
@@ -117,14 +118,10 @@ export class LocalStorageEntityStorage<TEntity>
   // ===========================================================================
 
   private loadIndex(): EntityIndexEntry[] {
-    const data = this.kvStorage.getItem(this.getIndexKey());
-    if (!data) return [];
-    try {
-      return JSON.parse(data) as EntityIndexEntry[];
-    } catch {
-      console.warn("Failed to parse localStorage index, returning empty array");
-      return [];
-    }
+    // An unreadable index is kept aside by the read: the next save writes a
+    // new one over it, and everything it listed can no longer be found.
+    const isIndex = (value: unknown): value is EntityIndexEntry[] => Array.isArray(value);
+    return readStoredJson(this.kvStorage, this.getIndexKey(), isIndex) ?? [];
   }
 
   private saveIndex(index: EntityIndexEntry[]): void {

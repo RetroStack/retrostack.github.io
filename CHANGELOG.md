@@ -85,3 +85,6 @@ phase adds its line here.
 - When Files cannot open its storage it gives the one reason that applies.
   It used to add a hint about private browsing under every cause, including
   the one fixed by closing another tab, and agents got both run together.
+- In a browser without IndexedDB, a song library or document index that can
+  no longer be read is kept under its key with "-corrupt" added before the
+  next save replaces it. It used to be treated as empty and overwritten.

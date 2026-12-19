@@ -13,6 +13,7 @@ import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/co
 import type { IBinaryDocumentStorage } from "./interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { readStoredJson } from "@/core/lib/storage/storedJson";
 
 // =============================================================================
 // localStorage Key Prefix
@@ -66,14 +67,10 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
   // ===========================================================================
 
   private loadIndex(): BinaryDocumentIndexEntry[] {
-    const data = this.kvStorage.getItem(this.getIndexKey());
-    if (!data) return [];
-    try {
-      return JSON.parse(data) as BinaryDocumentIndexEntry[];
-    } catch {
-      console.warn("Failed to parse localStorage index, returning empty array");
-      return [];
-    }
+    // An unreadable index is kept aside by the read: the next save writes a
+    // new one over it, and everything it listed can no longer be found.
+    const isIndex = (value: unknown): value is BinaryDocumentIndexEntry[] => Array.isArray(value);
+    return readStoredJson(this.kvStorage, this.getIndexKey(), isIndex) ?? [];
   }
 
   private saveIndex(index: BinaryDocumentIndexEntry[]): void {

@@ -230,6 +230,23 @@ describe("localStorage fallback", () => {
     expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
   });
 
+  it("keeps an index it cannot read instead of saving the next document over it", async () => {
+    // Every document is found through the index. Unreadable, it read as empty,
+    // and the next save wrote an index of one: the others were still stored
+    // and could no longer be listed, opened or deleted.
+    removeIndexedDB();
+    const indexKey = "retrostack-binary-editor-ls-index";
+    const unreadable = '[{"id":"rom-1","name":"kernel.bin"},{"id":"rom-2"';
+    localStorage.setItem(indexKey, unreadable);
+    const storage = await freshStorage();
+
+    const saved = sampleDocument("new.bin");
+    await storage.saveDocument(saved);
+
+    expect(localStorage.getItem(`${indexKey}-corrupt`)).toBe(unreadable);
+    expect((await storage.listDocuments()).map((doc) => doc.id)).toEqual([saved.id]);
+  });
+
   it("lists and deletes documents through the fallback", async () => {
     removeIndexedDB();
     const storage = await freshStorage();

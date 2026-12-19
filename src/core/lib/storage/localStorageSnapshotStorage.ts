@@ -15,6 +15,7 @@
 import type { SnapshotBase, ISnapshotStorageBase } from "./snapshotInterfaces";
 import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
+import { readStoredJson } from "@/core/lib/storage/storedJson";
 import { DEFAULT_MAX_SNAPSHOTS } from "./snapshotUtils";
 
 // =============================================================================
@@ -97,16 +98,10 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
   // ===========================================================================
 
   private loadIndex(): SnapshotIndexEntry[] {
-    const data = this.kvStorage.getItem(this.getIndexKey());
-    if (!data) return [];
-    try {
-      return JSON.parse(data) as SnapshotIndexEntry[];
-    } catch {
-      console.warn(
-        "Failed to parse localStorage snapshot index, returning empty array"
-      );
-      return [];
-    }
+    // An unreadable index is kept aside by the read: the next save writes a
+    // new one over it, and everything it listed can no longer be found.
+    const isIndex = (value: unknown): value is SnapshotIndexEntry[] => Array.isArray(value);
+    return readStoredJson(this.kvStorage, this.getIndexKey(), isIndex) ?? [];
   }
 
   private saveIndex(index: SnapshotIndexEntry[]): void {
