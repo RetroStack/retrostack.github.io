@@ -1,6 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { gotoSettled, reloadSettled } from "./support/settle";
-import { libraryEditButtons, openFirstCharacterSet, waitForLibrary } from "./support/characterEditor";
+import {
+  canvasPixels,
+  editorCanvas,
+  libraryEditButtons,
+  openFirstCharacterSet,
+  waitForLibrary,
+} from "./support/characterEditor";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 
 /**
@@ -20,6 +26,14 @@ import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 test.beforeEach(async ({ page }) => {
   await suppressFirstRunOverlays(page);
 });
+
+/** Click the editor canvas at a fraction of its width and height, which toggles the pixel there. */
+async function clickCanvas(page: Page, xFraction: number, yFraction: number): Promise<void> {
+  const canvas = editorCanvas(page);
+  const box = await canvas.boundingBox();
+  expect(box, "the editor canvas is laid out").not.toBeNull();
+  await canvas.click({ position: { x: box!.width * xFraction, y: box!.height * yFraction } });
+}
 
 test.describe("Character Editor - Library Page", () => {
   test.beforeEach(async ({ page }) => {
@@ -62,257 +76,136 @@ test.describe("Character Editor - Links made before sets were files", () => {
 });
 
 test.describe("Character Editor - Library Pagination", () => {
+  // The library ships with over a hundred bundled sets, so it always has
+  // several pages. These tests used to wrap everything in
+  // `if (await control.isVisible({ timeout }))` - and `isVisible` does not
+  // wait, so a control that rendered a moment late, or not at all, skipped
+  // every assertion and the test passed.
   test.beforeEach(async ({ page }) => {
     await gotoSettled(page, "/tools/character-rom-editor");
     await waitForLibrary(page);
   });
 
-  test("displays pagination controls when there are enough items", async ({ page }) => {
-    // Pagination controls should be visible when there are >= 20 items
-    // Look for the page size dropdown (labeled "Show:")
-    const showLabel = page.locator("text=Show:");
+  const pageSizeDropdown = (page: Page) => page.getByRole("button", { name: "Items per page" });
+  const pageIndicator = (page: Page) => page.getByText(/^\d+\s*\/\s*\d+$/);
+  const option = (page: Page, name: string) => page.getByRole("option", { name, exact: true });
 
-    // If pagination is visible, verify the controls exist
-    if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Page size dropdown should be present
-      const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
-      await expect(pageSizeDropdown).toBeVisible();
-    }
+  /** "3 / 6" as [3, 6]. */
+  async function readPages(page: Page): Promise<[number, number]> {
+    const match = /^(\d+)\s*\/\s*(\d+)$/.exec((await pageIndicator(page).textContent()) ?? "");
+    expect(match, "the page indicator reads as current / total").not.toBeNull();
+    return [Number(match![1]), Number(match![2])];
+  }
+
+  /** The "117 character sets" line, as a number. */
+  async function readTotal(page: Page): Promise<number> {
+    const text = await page.getByText(/^\d+ character sets?$/).textContent();
+    return Number.parseInt(text ?? "", 10);
+  }
+
+  test("displays pagination controls when there are enough items", async ({ page }) => {
+    await expect(page.getByText("Show:")).toBeVisible();
+    await expect(pageSizeDropdown(page)).toBeVisible();
+
+    const [current, total] = await readPages(page);
+    expect(current).toBe(1);
+    expect(total).toBeGreaterThan(1);
   });
 
   test("page size dropdown contains expected options", async ({ page }) => {
-    const showLabel = page.locator("text=Show:");
+    await pageSizeDropdown(page).click();
 
-    if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Click on the page size dropdown to open it
-      const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
-      await pageSizeDropdown.click();
-
-      // Verify dropdown options are visible
-      const option20 = page.locator('[role="option"]').filter({ hasText: "20" });
-      const option50 = page.locator('[role="option"]').filter({ hasText: "50" });
-      const option100 = page.locator('[role="option"]').filter({ hasText: "100" });
-      const optionAll = page.locator('[role="option"]').filter({ hasText: "All" });
-
-      await expect(option20).toBeVisible();
-      await expect(option50).toBeVisible();
-      await expect(option100).toBeVisible();
-      await expect(optionAll).toBeVisible();
+    for (const size of ["20", "50", "100", "All"]) {
+      await expect(option(page, size)).toBeVisible();
     }
   });
 
   test("changing page size updates displayed items", async ({ page }) => {
-    const showLabel = page.locator("text=Show:");
+    const total = await readTotal(page);
+    expect(total).toBeGreaterThan(20);
+    // The default page holds twenty.
+    await expect(libraryEditButtons(page)).toHaveCount(20);
 
-    if (await showLabel.isVisible({ timeout: 3000 })) {
-      // One Edit action per card
-      const editLinks = libraryEditButtons(page);
-      const initialCount = await editLinks.count();
+    await pageSizeDropdown(page).click();
+    await option(page, "All").click();
 
-      // Click on page size dropdown and select a different option
-      const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
-      await pageSizeDropdown.click();
-
-      // Select "All" to show all items
-      const optionAll = page.locator('[role="option"]').filter({ hasText: "All" });
-      await optionAll.click();
-
-      // Wait for dropdown to close and content to update
-      await expect(optionAll).not.toBeVisible({ timeout: 3000 });
-
-      // Count cards after selecting "All"
-      const newCount = await editLinks.count();
-
-      // If there were more items than initial page size, count should increase
-      // At minimum, count should be >= initial count
-      expect(newCount).toBeGreaterThanOrEqual(initialCount);
-    }
+    await expect(libraryEditButtons(page)).toHaveCount(total);
   });
 
   test("page navigation buttons work correctly", async ({ page }) => {
-    // Check if page navigation is visible (only when multiple pages exist)
-    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
+    const [, total] = await readPages(page);
+    const next = page.getByRole("button", { name: "Next page" });
+    const previous = page.getByRole("button", { name: "Previous page" });
 
-    if (await pageIndicator.isVisible({ timeout: 3000 })) {
-      // Get current page info
-      const pageText = await pageIndicator.textContent();
-      const match = pageText?.match(/(\d+)\s*\/\s*(\d+)/);
+    // Nothing comes before the first page.
+    await expect(previous).toBeDisabled();
 
-      if (match) {
-        const currentPage = parseInt(match[1]);
-        const totalPages = parseInt(match[2]);
+    await next.click();
+    await expect(pageIndicator(page)).toHaveText(new RegExp(`^2\\s*/\\s*${total}$`));
 
-        if (totalPages > 1) {
-          // Click next page button
-          const nextButton = page.locator('button[aria-label="Next page"]');
-          if (await nextButton.isEnabled()) {
-            await nextButton.click();
-            await page.waitForLoadState("domcontentloaded");
-
-            // Verify page changed
-            const newPageText = await pageIndicator.textContent();
-            const newMatch = newPageText?.match(/(\d+)\s*\/\s*(\d+)/);
-            if (newMatch) {
-              expect(parseInt(newMatch[1])).toBe(currentPage + 1);
-            }
-          }
-
-          // Click previous page button to go back
-          const prevButton = page.locator('button[aria-label="Previous page"]');
-          if (await prevButton.isEnabled()) {
-            await prevButton.click();
-            await page.waitForLoadState("domcontentloaded");
-          }
-        }
-      }
-    }
+    await previous.click();
+    await expect(pageIndicator(page)).toHaveText(new RegExp(`^1\\s*/\\s*${total}$`));
   });
 
   test("first and last page buttons work", async ({ page }) => {
-    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
+    const [, total] = await readPages(page);
 
-    if (await pageIndicator.isVisible({ timeout: 3000 })) {
-      const pageText = await pageIndicator.textContent();
-      const match = pageText?.match(/(\d+)\s*\/\s*(\d+)/);
+    await page.getByRole("button", { name: "Last page" }).click();
+    await expect(pageIndicator(page)).toHaveText(new RegExp(`^${total}\\s*/\\s*${total}$`));
+    // Nothing comes after the last page.
+    await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
 
-      if (match) {
-        const totalPages = parseInt(match[2]);
-
-        if (totalPages > 1) {
-          // Click last page button
-          const lastButton = page.locator('button[aria-label="Last page"]');
-          if (await lastButton.isEnabled()) {
-            await lastButton.click();
-            await page.waitForLoadState("domcontentloaded");
-
-            // Verify we're on last page
-            const newPageText = await pageIndicator.textContent();
-            const newMatch = newPageText?.match(/(\d+)\s*\/\s*(\d+)/);
-            if (newMatch) {
-              expect(parseInt(newMatch[1])).toBe(totalPages);
-            }
-          }
-
-          // Click first page button to go back
-          const firstButton = page.locator('button[aria-label="First page"]');
-          if (await firstButton.isEnabled()) {
-            await firstButton.click();
-            await page.waitForLoadState("domcontentloaded");
-
-            // Verify we're on first page
-            const finalPageText = await pageIndicator.textContent();
-            const finalMatch = finalPageText?.match(/(\d+)\s*\/\s*(\d+)/);
-            if (finalMatch) {
-              expect(parseInt(finalMatch[1])).toBe(1);
-            }
-          }
-        }
-      }
-    }
+    await page.getByRole("button", { name: "First page" }).click();
+    await expect(pageIndicator(page)).toHaveText(new RegExp(`^1\\s*/\\s*${total}$`));
   });
 
   test("filters still show correct total count with pagination", async ({ page }) => {
-    // The filter result count line ("117 character sets"); anchored so the
-    // card descriptions mentioning "character set" don't collide.
-    const resultCount = page.getByText(/^\d+ character sets?$/);
-    await expect(resultCount).toBeVisible({ timeout: 5000 });
+    const total = await readTotal(page);
 
-    // Apply a filter (e.g., search)
-    const searchInput = page.locator('input[placeholder*="Search"]');
-    if (await searchInput.isVisible()) {
-      await searchInput.fill("Commodore");
-      await page.waitForLoadState("domcontentloaded");
+    const searchInput = page.getByPlaceholder(/Search/);
+    await searchInput.fill("Commodore");
 
-      // Result count should update to show filtered count
-      const filteredText = page.locator("text=/Showing \\d+ of \\d+/");
-      if (await filteredText.isVisible({ timeout: 2000 })) {
-        const text = await filteredText.textContent();
-        expect(text).toMatch(/Showing \d+ of \d+ character sets/);
-      }
+    // The count line names both numbers once a filter hides some of the sets.
+    const filtered = page.getByText(/^Showing \d+ of \d+ character sets$/);
+    await expect(filtered).toBeVisible();
+    const [, shown, of] = /^Showing (\d+) of (\d+)/.exec((await filtered.textContent()) ?? "") ?? [];
+    expect(Number(of)).toBe(total);
+    expect(Number(shown)).toBeGreaterThan(0);
+    expect(Number(shown)).toBeLessThan(total);
 
-      // Clear search
-      await searchInput.clear();
-    }
+    await searchInput.clear();
+    await expect(page.getByText(new RegExp(`^${total} character sets$`))).toBeVisible();
   });
 
   test("page resets to 1 when filters change", async ({ page }) => {
-    const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
+    await page.getByRole("button", { name: "Next page" }).click();
+    await expect(pageIndicator(page)).toHaveText(/^2\s*\//);
 
-    if (await pageIndicator.isVisible({ timeout: 3000 })) {
-      // Go to page 2 first (if possible)
-      const nextButton = page.locator('button[aria-label="Next page"]');
-      if (await nextButton.isEnabled()) {
-        await nextButton.click();
-        await page.waitForLoadState("domcontentloaded");
+    // "characters" is in most of the bundled names, so the filtered list still
+    // has several pages and the indicator stays on screen to be read.
+    await page.getByPlaceholder(/Search/).fill("characters");
 
-        // Verify we're on page 2
-        let pageText = await pageIndicator.textContent();
-        let match = pageText?.match(/(\d+)\s*\/\s*(\d+)/);
-        if (match && parseInt(match[1]) > 1) {
-          // Now apply a filter
-          const searchInput = page.locator('input[placeholder*="Search"]');
-          if (await searchInput.isVisible()) {
-            await searchInput.fill("a");
-            await page.waitForLoadState("domcontentloaded");
-
-            // Page should reset to 1 after filter change
-            if (await pageIndicator.isVisible()) {
-              pageText = await pageIndicator.textContent();
-              match = pageText?.match(/(\d+)\s*\/\s*(\d+)/);
-              if (match) {
-                expect(parseInt(match[1])).toBe(1);
-              }
-            }
-          }
-        }
-      }
-    }
+    await expect(pageIndicator(page)).toHaveText(/^1\s*\//);
   });
 
   test("selecting 'All' hides page navigation but shows page size selector", async ({ page }) => {
-    const showLabel = page.locator("text=Show:");
+    await pageSizeDropdown(page).click();
+    await option(page, "All").click();
 
-    if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Select "All" from page size dropdown
-      const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
-      await pageSizeDropdown.click();
-
-      const optionAll = page.locator('[role="option"]').filter({ hasText: "All" });
-      await optionAll.click();
-      await page.waitForLoadState("domcontentloaded");
-
-      // Page navigation should be hidden (no page indicator when showing all)
-      const pageIndicator = page.getByText(/^\d+\s*\/\s*\d+$/);
-      await expect(pageIndicator).not.toBeVisible();
-
-      // But page size selector should still be visible
-      await expect(pageSizeDropdown).toBeVisible();
-    }
+    // One page holds everything, so there is nothing to step through.
+    await expect(pageIndicator(page)).toHaveCount(0);
+    await expect(pageSizeDropdown(page)).toBeVisible();
   });
 
   test("page size preference persists after page reload", async ({ page }) => {
-    const showLabel = page.locator("text=Show:");
+    await pageSizeDropdown(page).click();
+    await option(page, "50").click();
+    await expect(libraryEditButtons(page)).toHaveCount(50);
 
-    if (await showLabel.isVisible({ timeout: 3000 })) {
-      // Change page size to 50
-      const pageSizeDropdown = page.locator('button[aria-label="Items per page"]');
-      await pageSizeDropdown.click();
+    await reloadSettled(page);
 
-      const option50 = page.locator('[role="option"]').filter({ hasText: "50" });
-      await option50.click();
-      await page.waitForLoadState("domcontentloaded");
-
-      // Reload the page
-      await reloadSettled(page);
-
-      // Wait for dropdown to be visible
-      const dropdownButton = page.locator('button[aria-label="Items per page"]');
-      await expect(dropdownButton).toBeVisible({ timeout: 5000 });
-
-      // Verify page size is still 50
-      const buttonText = await dropdownButton.textContent();
-      expect(buttonText).toContain("50");
-    }
+    await expect(pageSizeDropdown(page)).toContainText("50", { timeout: 30_000 });
+    await expect(libraryEditButtons(page)).toHaveCount(50, { timeout: 30_000 });
   });
 });
 
@@ -395,20 +288,15 @@ test.describe("Character Editor - Character Navigation", () => {
   });
 
   test("clicking character in grid changes selection", async ({ page }) => {
-    // Find character grid items
-    const gridItems = page.locator('[role="option"], [data-grid-index]');
-    const itemCount = await gridItems.count();
+    const first = page.locator('[data-grid-index="0"]');
+    const second = page.locator('[data-grid-index="1"]');
+    // The editor opens on the first character.
+    await expect(first).toHaveAttribute("aria-selected", "true");
 
-    if (itemCount > 1) {
-      // Get the second item
-      const secondItem = gridItems.nth(1);
+    await second.click();
 
-      // Click on it
-      await secondItem.click();
-
-      // It should now be selected (aria-selected or ring styling)
-      await expect(secondItem).toHaveAttribute("aria-selected", "true");
-    }
+    await expect(second).toHaveAttribute("aria-selected", "true");
+    await expect(first).toHaveAttribute("aria-selected", "false");
   });
 
   test("selected character is visually highlighted", async ({ page }) => {
@@ -419,20 +307,12 @@ test.describe("Character Editor - Character Navigation", () => {
   });
 
   test("navigation updates character index display", async ({ page }) => {
-    // Look for character index display in header/footer
-    const indexDisplay = page.getByText(/^\d+\s*(of|\/)\s*\d+$/i).first();
+    // The header names the character being edited: "Char 0/64".
+    await expect(page.getByText(/^Char 0\/\d+$/)).toBeVisible();
 
-    if (await indexDisplay.isVisible({ timeout: 2000 })) {
-      // Click on a different character
-      const gridItems = page.locator('[role="option"], [data-grid-index]');
-      if ((await gridItems.count()) > 1) {
-        await gridItems.nth(1).click();
-        await page.waitForLoadState("domcontentloaded");
+    await page.locator('[data-grid-index="1"]').click();
 
-        // Index display should update (or at least be visible)
-        await expect(indexDisplay).toBeVisible();
-      }
-    }
+    await expect(page.getByText(/^Char 1\/\d+$/)).toBeVisible();
   });
 });
 
@@ -463,25 +343,13 @@ test.describe("Character Editor - Keyboard Navigation", () => {
   });
 
   test("keyboard shortcuts for undo work", async ({ page }) => {
-    // Make a change first by clicking on canvas pixel
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-    // Get canvas position
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Click in the middle of the canvas to toggle a pixel
-      await canvas.click({
-        position: { x: box.width / 2, y: box.height / 2 },
-      });
-    }
-
-    // Now press Ctrl+Z to undo
     await page.keyboard.press("Control+z");
-    await page.waitForLoadState("domcontentloaded");
 
-    // Undo button should still be available (or disabled if nothing to undo)
-    // The test passes if no error occurred
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("Help shortcut opens help modal", async ({ page }) => {
@@ -500,26 +368,14 @@ test.describe("Character Editor - Pixel Editing", () => {
   });
 
   test("clicking on canvas pixel toggles it", async ({ page }) => {
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    const original = await canvasPixels(page);
 
-    // Get canvas position
-    const box = await canvas.boundingBox();
-    expect(box).not.toBeNull();
+    await clickCanvas(page, 1 / 3, 1 / 3);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-    // Click to toggle a pixel
-    const clickX = box!.width / 3;
-    const clickY = box!.height / 3;
-
-    await canvas.click({ position: { x: clickX, y: clickY } });
-    await page.waitForLoadState("domcontentloaded");
-
-    // The canvas should re-render (we can't easily verify pixel state,
-    // but we verify the interaction doesn't cause errors)
-
-    // Click again to toggle back
-    await canvas.click({ position: { x: clickX, y: clickY } });
-    await page.waitForLoadState("domcontentloaded");
+    // The same pixel again puts it back.
+    await clickCanvas(page, 1 / 3, 1 / 3);
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("drag painting works on canvas", async ({ page }) => {
@@ -535,13 +391,18 @@ test.describe("Character Editor - Pixel Editing", () => {
     const endX = box!.x + (box!.width * 3) / 4;
     const endY = box!.y + (box!.height * 3) / 4;
 
+    const original = await canvasPixels(page);
+
     await page.mouse.move(startX, startY);
     await page.mouse.down();
     await page.mouse.move(endX, endY, { steps: 10 });
     await page.mouse.up();
 
-    // The operation should complete without errors
-    await page.waitForLoadState("domcontentloaded");
+    // A stroke across the diagonal changes more than the one pixel a click does.
+    const afterStroke = await canvasPixels(page);
+    expect(afterStroke).not.toBe(original);
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("canvas shows crosshair cursor for interactive mode", async ({ page }) => {
@@ -563,93 +424,66 @@ test.describe("Character Editor - Transform Operations", () => {
   });
 
   test("rotate buttons are visible in toolbar", async ({ page }) => {
-    // Look for rotate buttons in the transform toolbar
-    const rotateLeftBtn = page.getByRole("button", { name: /rotate.*left/i }).first();
-    const rotateRightBtn = page.getByRole("button", { name: /rotate.*right/i }).first();
-
-    // Or find by tooltip/title
-    const rotateButtons = page.locator('button[title*="Rotate"], button[aria-label*="Rotate"]');
-
-    // Check if any rotate button is visible
-    const leftVisible = await rotateLeftBtn.isVisible().catch(() => false);
-    const rightVisible = await rotateRightBtn.isVisible().catch(() => false);
-    const genericVisible = await rotateButtons.first().isVisible().catch(() => false);
-
-    expect(leftVisible || rightVisible || genericVisible).toBeTruthy();
+    const toolbar = page.getByTestId("transform-toolbar");
+    await expect(toolbar.getByRole("button", { name: "Rotate Left", exact: true })).toBeVisible();
+    await expect(toolbar.getByRole("button", { name: "Rotate Right", exact: true })).toBeVisible();
   });
 
   test("flip horizontal button is functional", async ({ page }) => {
-    // Find flip horizontal button
-    const flipHBtn = page.locator('button[title*="Flip Horizontal"], button[aria-label*="Flip Horizontal"]').first();
+    const flip = page.getByRole("button", { name: "Flip Horizontal", exact: true });
+    const original = await canvasPixels(page);
 
-    if (await flipHBtn.isVisible({ timeout: 2000 })) {
-      // Click the button
-      await flipHBtn.click();
-      await page.waitForLoadState("domcontentloaded");
+    await flip.click();
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-      // Verify no errors occurred (button should still be visible)
-      await expect(flipHBtn).toBeVisible();
-    }
+    // A mirror image mirrored is the character again.
+    await flip.click();
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("invert button toggles all pixels", async ({ page }) => {
-    // Find invert button
-    const invertBtn = page.locator('button[title*="Invert"], button[aria-label*="Invert"]').first();
+    const invert = page.getByRole("button", { name: "Invert Colors", exact: true });
+    const original = await canvasPixels(page);
 
-    if (await invertBtn.isVisible({ timeout: 2000 })) {
-      // Click invert
-      await invertBtn.click();
-      await page.waitForLoadState("domcontentloaded");
+    await invert.click();
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-      // Click again to invert back
-      await invertBtn.click();
-      await page.waitForLoadState("domcontentloaded");
-
-      // Button should still be functional
-      await expect(invertBtn).toBeEnabled();
-    }
+    await invert.click();
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("shift buttons move character content", async ({ page }) => {
-    // Find shift up button
-    const shiftUpBtn = page.locator('button[title*="Shift Up"], button[aria-label*="Shift Up"]').first();
+    const original = await canvasPixels(page);
 
-    if (await shiftUpBtn.isVisible({ timeout: 2000 })) {
-      await shiftUpBtn.click();
-      await page.waitForLoadState("domcontentloaded");
-      await expect(shiftUpBtn).toBeEnabled();
-    }
+    await page.getByRole("button", { name: "Shift Up", exact: true }).click();
+    const shifted = await canvasPixels(page);
+    expect(shifted).not.toBe(original);
+
+    // Up then down is where it started: rows wrap rather than fall off.
+    await page.getByRole("button", { name: "Shift Down", exact: true }).click();
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("keyboard shortcut R rotates character", async ({ page }) => {
-    // Make sure we have a character with some pixels
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    const original = await canvasPixels(page);
 
-    // Draw something first
-    const box = await canvas.boundingBox();
-    if (box) {
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 3 } });
-    }
-
-    // Press R to rotate
     await page.keyboard.press("r");
-    await page.waitForLoadState("domcontentloaded");
+    const quarterTurn = await canvasPixels(page);
+    expect(quarterTurn).not.toBe(original);
 
-    // No error should occur
+    // Four quarter turns make a full one.
+    for (let turn = 0; turn < 3; turn += 1) await page.keyboard.press("r");
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("keyboard shortcut I inverts character", async ({ page }) => {
-    // Focus the page
-    await page.locator("body").click();
+    const original = await canvasPixels(page);
 
-    // Press I to invert
     await page.keyboard.press("i");
-    await page.waitForLoadState("domcontentloaded");
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-    // Press I again to invert back
     await page.keyboard.press("i");
-    await page.waitForLoadState("domcontentloaded");
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 });
 
@@ -669,91 +503,59 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 
   test("Ctrl+Z undoes last change", async ({ page }) => {
-    // Make a change first
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
 
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Make a pixel change
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForLoadState("domcontentloaded");
+    await page.keyboard.press("Control+z");
 
-      // Undo with Ctrl+Z
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-    }
-
-    // Undo button might now be disabled (no more history)
-    // or we should see the change reverted
+    await expect.poll(() => canvasPixels(page)).toBe(original);
   });
 
   test("Ctrl+Y redoes undone change", async ({ page }) => {
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
+    const edited = await canvasPixels(page);
 
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Make a change
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForLoadState("domcontentloaded");
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => canvasPixels(page)).toBe(original);
 
-      // Undo
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-
-      // Redo with Ctrl+Y
-      await page.keyboard.press("Control+y");
-      await page.waitForLoadState("domcontentloaded");
-    }
+    await page.keyboard.press("Control+y");
+    await expect.poll(() => canvasPixels(page)).toBe(edited);
   });
 
   test("Ctrl+Shift+Z also redoes (alternative)", async ({ page }) => {
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
+    const edited = await canvasPixels(page);
 
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Make a change
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForLoadState("domcontentloaded");
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => canvasPixels(page)).toBe(original);
 
-      // Undo
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-
-      // Redo with Ctrl+Shift+Z
-      await page.keyboard.press("Control+Shift+z");
-      await page.waitForLoadState("domcontentloaded");
-    }
+    await page.keyboard.press("Control+Shift+z");
+    await expect.poll(() => canvasPixels(page)).toBe(edited);
   });
 
   test("multiple undo/redo operations work correctly", async ({ page }) => {
-    const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible();
-
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Make multiple changes
-      await canvas.click({ position: { x: box.width / 3, y: box.height / 3 } });
-      await page.waitForLoadState("domcontentloaded");
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForLoadState("domcontentloaded");
-      await canvas.click({ position: { x: (box.width * 2) / 3, y: (box.height * 2) / 3 } });
-      await page.waitForLoadState("domcontentloaded");
-
-      // Undo multiple times
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-      await page.keyboard.press("Control+z");
-      await page.waitForLoadState("domcontentloaded");
-
-      // Redo once
-      await page.keyboard.press("Control+y");
-      await page.waitForLoadState("domcontentloaded");
+    // Three edits, and what the canvas showed after each.
+    const states = [await canvasPixels(page)];
+    for (const at of [1 / 3, 1 / 2, 2 / 3]) {
+      await clickCanvas(page, at, at);
+      await expect.poll(() => canvasPixels(page)).not.toBe(states[states.length - 1]);
+      states.push(await canvasPixels(page));
     }
+
+    // Undo walks back through them one at a time...
+    for (const expected of [states[2], states[1], states[0]]) {
+      await page.keyboard.press("Control+z");
+      await expect.poll(() => canvasPixels(page)).toBe(expected);
+    }
+
+    // ...and one redo brings back the first edit only.
+    await page.keyboard.press("Control+y");
+    await expect.poll(() => canvasPixels(page)).toBe(states[1]);
   });
 });
 
@@ -766,20 +568,21 @@ test.describe("Character Editor - Mobile/Touch Support", () => {
 
     await openFirstCharacterSet(page);
 
-    // Check toolbar buttons have adequate touch target size (44px minimum)
-    const buttons = page.locator("button");
-    const count = await buttons.count();
+    // The first buttons on screen: the site header's and the editor toolbar's.
+    // 44px is the ideal for touch and 32px the floor this holds them to.
+    const buttons = page.locator("button:visible");
+    await expect(buttons.first()).toBeVisible();
+    const sizes = await buttons.evaluateAll((elements) =>
+      elements.slice(0, 5).map((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        return { label: element.getAttribute("aria-label") ?? element.textContent ?? "", width, height };
+      }),
+    );
 
-    for (let i = 0; i < Math.min(count, 5); i++) {
-      const button = buttons.nth(i);
-      if (await button.isVisible()) {
-        const box = await button.boundingBox();
-        if (box) {
-          // Should be at least 32x32 for touch (44 ideal, 32 minimum)
-          expect(box.width).toBeGreaterThanOrEqual(32);
-          expect(box.height).toBeGreaterThanOrEqual(32);
-        }
-      }
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const size of sizes) {
+      expect(size.width, `"${size.label}" is wide enough to touch`).toBeGreaterThanOrEqual(32);
+      expect(size.height, `"${size.label}" is tall enough to touch`).toBeGreaterThanOrEqual(32);
     }
   });
 

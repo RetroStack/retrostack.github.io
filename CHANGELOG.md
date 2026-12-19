@@ -119,6 +119,15 @@ phase adds its line here.
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist
   for macOS only; `npm run test:visual` runs them. `validate` and `test:all`
   ran every visual spec twice.
+- The older end-to-end tests of the character and binary editors now check
+  what they say they check. Twenty of them wrapped every assertion in a
+  visibility test that does not wait, so they passed whether or not the control
+  was there; the editing, undo, transform and shortcut tests pressed keys and
+  asserted nothing; the binary editor's ran with the tips overlay covering the
+  grid. They now compare what the canvas has drawn, read where the hex cursor
+  is, and fail on anything the page throws. The screensaver's "does not start
+  early" test runs with the screensaver switched on, and the transform toolbar
+  has the screenshot its test never took.
 - CI keeps the Playwright report and traces for a week when the agent e2e run
   fails, and no longer buries the test output under the static server's
   request log. A suite that is skipped for want of ROMs or KiCad sources

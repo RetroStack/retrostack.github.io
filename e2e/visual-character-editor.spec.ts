@@ -14,7 +14,7 @@ import { gotoSettled, settleForScreenshot } from "./support/settle";
  * 1. Library view - character set listing
  * 2. Editor default state - first character selected
  * 3. Character selected - different character highlighted
- * 4. Transform toolbar visible
+ * 4. Transform toolbar, in the large-screen layout
  * 5. Mobile responsive layouts
  * 6. Dark and light themes
  */
@@ -183,11 +183,9 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
 
     // Capture just the sidebar area
     const sidebar = page.locator('[class*="sidebar"], [class*="Sidebar"]').first();
-    if (await sidebar.isVisible()) {
-      await expect(sidebar).toHaveScreenshot("editor-sidebar-selection.png", {
-        maxDiffPixelRatio: 0.02,
-      });
-    }
+    await expect(sidebar).toHaveScreenshot("editor-sidebar-selection.png", {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 });
 
@@ -318,31 +316,26 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
 
     // Capture the toolbar area
     const toolbar = page.locator('[class*="toolbar"], [class*="Toolbar"], [role="toolbar"]').first();
-    if (await toolbar.isVisible()) {
-      await expect(toolbar).toHaveScreenshot("editor-toolbar.png", {
-        maxDiffPixelRatio: 0.02,
-      });
-    }
+    await expect(toolbar).toHaveScreenshot("editor-toolbar.png", {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 
   test("transform toolbar visible", async ({ page }) => {
+    // The toolbar is the column to the right of the canvas in the large-screen
+    // layout. This test used to look for it by `title` and by a class name
+    // containing "transform", neither of which the toolbar has, behind two
+    // `if (await x.isVisible())` guards - so it never took a screenshot, and
+    // there was no baseline to miss.
+    const vp = page.viewportSize();
+    test.skip(!vp || vp.width < 1024, "the transform toolbar is a column only in the large-screen layout");
+
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
 
-    // The transform toolbar is on the right sidebar
-    // Look for transform buttons
-    const transformButtons = page.locator('button[title*="Rotate"], button[title*="Flip"], button[title*="Invert"]');
-    const firstTransform = transformButtons.first();
-
-    if (await firstTransform.isVisible({ timeout: 3000 })) {
-      // Find the parent container of transform tools
-      const transformSection = page.locator('[class*="transform"], [class*="Transform"]').first();
-      if (await transformSection.isVisible()) {
-        await expect(transformSection).toHaveScreenshot("editor-transform-toolbar.png", {
-          maxDiffPixelRatio: 0.02,
-        });
-      }
-    }
+    await expect(page.getByTestId("transform-toolbar")).toHaveScreenshot("editor-transform-toolbar.png", {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 
   test("editor canvas area", async ({ page }) => {
@@ -364,11 +357,9 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
 
     // Find the character grid
     const characterGrid = page.locator('[role="listbox"][aria-label*="haracter"]').first();
-    if (await characterGrid.isVisible({ timeout: 3000 })) {
-      await expect(characterGrid).toHaveScreenshot("editor-character-grid.png", {
-        maxDiffPixelRatio: 0.02,
-      });
-    }
+    await expect(characterGrid).toHaveScreenshot("editor-character-grid.png", {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 });
 
@@ -433,14 +424,12 @@ test.describe("Character Editor Visual Regression - Error State", () => {
     // Wait for error state to render
     await page.waitForTimeout(2000);
 
-    // Check if error message is visible
-    const errorMessage = page.locator("text=/not found|error/i").first();
-    if (await errorMessage.isVisible({ timeout: 3000 })) {
-      await expect(page).toHaveScreenshot("editor-error-state.png", {
-        fullPage: true,
-        maxDiffPixelRatio: 0.02,
-      });
-    }
+    // An id that names nothing ends on the editor's own error screen.
+    await expect(page.getByText("Character set not found")).toBeVisible();
+    await expect(page).toHaveScreenshot("editor-error-state.png", {
+      fullPage: true,
+      maxDiffPixelRatio: 0.02,
+    });
   });
 });
 
@@ -461,10 +450,8 @@ test.describe("Character Editor Visual Regression - Header States", () => {
 
     // Capture the header which should show dirty indicator
     const header = page.locator("header, [class*='header'], [class*='Header']").first();
-    if (await header.isVisible()) {
-      await expect(header).toHaveScreenshot("editor-header-dirty.png", {
-        maxDiffPixelRatio: 0.02,
-      });
-    }
+    await expect(header).toHaveScreenshot("editor-header-dirty.png", {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 });

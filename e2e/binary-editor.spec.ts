@@ -7,7 +7,9 @@
  * - Basic interactions
  */
 
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { collectPageErrors } from "./support/pageErrors";
 import { gotoSettled, reloadSettled } from "./support/settle";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
@@ -19,6 +21,36 @@ const sessionKeys = {
   file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 };
+
+// The editor opens its tips overlay on a first visit, a moment after the
+// document. Its backdrop takes every click meant for the grid.
+test.beforeEach(async ({ page }) => {
+  await suppressFirstRunOverlays(page);
+});
+
+/** The hex cell at `offset`. The ASCII column carries the same attribute and comes after it. */
+function hexCell(page: Page, offset: number) {
+  return page.getByTestId("hex-data-grid").locator(`[data-offset="${offset}"]`).first();
+}
+
+/**
+ * Where the cursor is, read from the cell that is drawn as the cursor.
+ *
+ * The status bar says it in words, but only in the large-screen layout, and
+ * these tests run at every width.
+ */
+async function cursorOffset(page: Page): Promise<number | null> {
+  const offsets = await page
+    .getByTestId("hex-data-grid")
+    .locator("[data-offset]")
+    .evaluateAll((cells) =>
+      cells
+        .filter((cell) => cell.classList.contains("bg-retro-cyan/40"))
+        .map((cell) => Number(cell.getAttribute("data-offset"))),
+    );
+  const distinct = [...new Set(offsets)];
+  return distinct.length === 1 ? distinct[0] : null;
+}
 
 test.describe("Binary ROM Editor - Landing Page", () => {
   test.beforeEach(async ({ page }) => {
@@ -118,17 +150,12 @@ test.describe("Binary ROM Editor - Edit View", () => {
     // Reload to pick up the session data
     await reloadSettled(page);
 
-    // Wait for content to load
-    await page.waitForLoadState("domcontentloaded");
-
-    // The page content should now include hex bytes
-    const pageContent = await page.content();
-    // Should contain some hex values
-    const hasHexContent =
-      pageContent.includes("00") ||
-      pageContent.includes("FF") ||
-      pageContent.includes("0F");
-    expect(hasHexContent).toBe(true);
+    // The bytes are 00 to FF in order, so each cell shows its own offset. The
+    // page's HTML holds "00" somewhere whether or not a file loaded, which is
+    // all this used to look for.
+    await expect(hexCell(page, 0)).toHaveText("00", { timeout: 30_000 });
+    await expect(hexCell(page, 15)).toHaveText("0F");
+    await expect(hexCell(page, 16)).toHaveText("10");
   });
 
   test("displays file size after loading", async ({ page }) => {
@@ -156,6 +183,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
   });
 
   test("clicking hex cell updates selection", async ({ page }) => {
+    const errors = collectPageErrors(page);
     await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     const testData = new Uint8Array(256);
@@ -173,18 +201,15 @@ test.describe("Binary ROM Editor - Edit View", () => {
     );
 
     await reloadSettled(page);
-    await page.waitForLoadState("domcontentloaded");
 
-    // Try to click on a hex cell
-    const hexCell = page.locator('[data-offset]').first();
-    if (await hexCell.isVisible({ timeout: 2000 })) {
-      await hexCell.click();
-      // Just verify no errors occurred
-      const errors = await page.evaluate(() => {
-        return (window as Window & { __testErrors?: string[] }).__testErrors || [];
-      });
-      expect(errors.length).toBe(0);
-    }
+    // A document opens with the cursor on its first byte.
+    await expect(hexCell(page, 0)).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => cursorOffset(page)).toBe(0);
+
+    await hexCell(page, 5).click();
+
+    await expect.poll(() => cursorOffset(page)).toBe(5);
+    expect(errors).toEqual([]);
   });
 });
 
@@ -207,44 +232,49 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
     );
 
     await reloadSettled(page);
-    await page.waitForLoadState("domcontentloaded");
+    await expect(hexCell(page, 0)).toBeVisible({ timeout: 30_000 });
+  }
+
+  /** Press `key` with the grid focused and wait for the cursor to land on `offset`. */
+  async function pressAndExpect(page: Page, key: string, offset: number): Promise<void> {
+    await page.keyboard.press(key);
+    await expect.poll(() => cursorOffset(page), { message: `${key} moves the cursor to ${offset}` }).toBe(offset);
   }
 
   test("arrow keys navigate without errors", async ({ page }) => {
+    const errors = collectPageErrors(page);
     await loadTestFile(page);
+    await page.getByTestId("hex-data-grid").focus();
+    await expect.poll(() => cursorOffset(page)).toBe(0);
 
-    // Focus the hex grid area
-    const focusableArea = page.locator('[tabindex="0"]').first();
-    if (await focusableArea.isVisible({ timeout: 2000 })) {
-      await focusableArea.focus();
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("ArrowLeft");
-      await page.keyboard.press("ArrowUp");
+    // Sixteen bytes to a row: right and left step by one, down and up by a row.
+    await pressAndExpect(page, "ArrowRight", 1);
+    await pressAndExpect(page, "ArrowDown", 17);
+    await pressAndExpect(page, "ArrowLeft", 16);
+    await pressAndExpect(page, "ArrowUp", 0);
+    // The first byte is as far as left and up go.
+    await pressAndExpect(page, "ArrowLeft", 0);
+    await pressAndExpect(page, "ArrowUp", 0);
 
-      // No errors should occur
-      const errors = await page.evaluate(() => {
-        return (window as Window & { __testErrors?: string[] }).__testErrors || [];
-      });
-      expect(errors.length).toBe(0);
-    }
+    expect(errors).toEqual([]);
   });
 
   test("Home and End keys work", async ({ page }) => {
+    const errors = collectPageErrors(page);
     await loadTestFile(page);
 
-    const focusableArea = page.locator('[tabindex="0"]').first();
-    if (await focusableArea.isVisible({ timeout: 2000 })) {
-      await focusableArea.focus();
-      await page.keyboard.press("Home");
-      await page.keyboard.press("End");
-      await page.keyboard.press("Control+Home");
-      await page.keyboard.press("Control+End");
+    // Start in the middle of the second row.
+    await hexCell(page, 21).click();
+    await page.getByTestId("hex-data-grid").focus();
+    await expect.poll(() => cursorOffset(page)).toBe(21);
 
-      // No errors should occur
-      const hasError = await page.locator(".error").count();
-      expect(hasError).toBe(0);
-    }
+    // Home and End go to the ends of the row; with Ctrl, to the ends of the file.
+    await pressAndExpect(page, "Home", 16);
+    await pressAndExpect(page, "End", 31);
+    await pressAndExpect(page, "Control+Home", 0);
+    await pressAndExpect(page, "Control+End", 255);
+
+    expect(errors).toEqual([]);
   });
 });
 

@@ -14,21 +14,26 @@ import type { Page } from "@playwright/test";
  * that want to be rid of it.
  */
 
-/** Turn the screensaver on, optionally with a timeout short enough to wait for. */
-export async function enableScreensaver(page: Page, timeoutMs = 300_000): Promise<void> {
+/**
+ * Turn the screensaver on, optionally with a timeout short enough to wait for.
+ *
+ * Without a timeout nothing is stored for it, so the one the site ships with
+ * applies - which is the point of a spec that checks that one.
+ */
+export async function enableScreensaver(page: Page, timeoutMs?: number): Promise<void> {
   await page.addInitScript(
-    (ms: number) => {
+    (ms: number | null) => {
       try {
         localStorage.setItem(
           "retrostack-screensaver",
-          JSON.stringify({ enabled: true, timeoutMs: ms, driveLetter: "C" }),
+          JSON.stringify({ enabled: true, ...(ms === null ? {} : { timeoutMs: ms }), driveLetter: "C" }),
         );
       } catch {
         // A restricted context. The screensaver stays off, which the spec
         // asserting on it will report as a visible failure.
       }
     },
-    timeoutMs,
+    timeoutMs ?? null,
   );
 }
 

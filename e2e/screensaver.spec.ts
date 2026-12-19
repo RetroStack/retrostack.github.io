@@ -13,10 +13,14 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.describe("automatic start", () => {
   test("does not fire on its own shortly after load", async ({ page }) => {
     // Cheap insurance that the five-minute constant was not shipped as five
-    // seconds - the sort of typo nothing else here would catch.
-    await disableScreensaver(page);
+    // seconds - the sort of typo nothing else here would catch. Enabled, and
+    // with no timeout of the test's own, so it is the shipped one that runs:
+    // switched off, as this used to be, the overlay could not have appeared
+    // whatever the constant said. The idle check polls every fifteen seconds,
+    // so the wait has to outlast the first poll to see anything either.
+    await enableScreensaver(page);
     await gotoSettled(page, "/");
-    await page.waitForTimeout(8000);
+    await page.waitForTimeout(20_000);
     await expect(page.locator(OVERLAY)).toHaveCount(0);
   });
 

@@ -20,6 +20,21 @@ export async function waitForLibrary(page: Page): Promise<void> {
   await expect(libraryEditButtons(page).first()).toBeVisible({ timeout: 30_000 });
 }
 
+/** The editor's drawing canvas. The sidebar's thumbnails are canvases too, and come first in the DOM. */
+export function editorCanvas(page: Page) {
+  return page.getByTestId("editor-canvas").locator("canvas").first();
+}
+
+/**
+ * What the editor canvas has drawn, as a string to compare with an earlier one.
+ *
+ * Read from the canvas itself rather than a screenshot of it, so a tooltip or
+ * a toast over the canvas is not mistaken for a change to the character.
+ */
+export function canvasPixels(page: Page): Promise<string> {
+  return editorCanvas(page).evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+}
+
 /**
  * Open the first character set in the library the way a user does: from the
  * library page, through its card's Edit action. Waits for the editor canvas.
