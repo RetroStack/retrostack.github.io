@@ -13,9 +13,10 @@
  * them.
  */
 const push = jest.fn();
+const replace = jest.fn();
 let searchParams = new URLSearchParams();
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push, replace, back: jest.fn() }),
   useSearchParams: () => searchParams,
   usePathname: () => "/tools/character-rom-editor/edit",
 }));
@@ -138,6 +139,7 @@ beforeEach(() => {
   toasts.length = 0;
   libraryLoading = false;
   push.mockReset();
+  replace.mockReset();
   save.mockReset().mockResolvedValue(undefined);
   deleteSet.mockReset().mockResolvedValue(undefined);
   getById.mockReset();
@@ -172,6 +174,33 @@ describe("loading a character set", () => {
   it("says so when the id names nothing", async () => {
     await open("ghost");
     expect(screen.getByText("Character set not found")).toBeInTheDocument();
+  });
+
+  it("moves the address on to the set's own id when it was opened by an older one", async () => {
+    // A link made before sets were files names a bundled set by its key, or a
+    // saved set by its old id. The library still finds the set, and the page
+    // then works under the id the set has now: autosave and snapshots are
+    // keyed on what the address says.
+    const stored = seed("file-id-1", "Apple I", { isBuiltIn: true });
+    getById.mockImplementation(async (id: string) => (id === "apple-i-chargen" ? stored : (sets.get(id) ?? null)));
+
+    searchParams = new URLSearchParams("id=apple-i-chargen");
+    render(
+      <ToolProvider config={characterEditorConfig}>
+        <Page />
+      </ToolProvider>,
+    );
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/tools/character-rom-editor/edit?id=file-id-1"));
+    // Still loading until the address has moved, never "not found" in between.
+    expect(screen.getByText("Loading character set...")).toBeInTheDocument();
+    expect(screen.queryByText("Character set not found")).toBeNull();
+  });
+
+  it("leaves the address alone when it already names the set", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("reports a read that fails", async () => {

@@ -38,6 +38,7 @@ import { VfsError, isVfsError } from "@/core/vfs/lib/errors";
 import { joinPath } from "@/core/vfs/lib/path";
 import {
   adoptLegacyCharacterSets,
+  adoptedIdFor,
   browserLegacySource,
   type LegacyAdoptionOptions,
 } from "@/tools/character-editor/lib/storage/legacyAdoption";
@@ -139,10 +140,34 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
   // Reading
   // -------------------------------------------------------------------------
 
+  /**
+   * The id a set has as a file, for an id it may have had before.
+   *
+   * Until sets were files, a bundled set's id was its key in the bundle and a
+   * saved set's id was whatever the old store gave it. Every link and bookmark
+   * made on the published site carries one of those, and so do the binary
+   * editor's "open in the character editor" and the export wizard's `ids=`.
+   * The key is now the file's `builtinKey`, and adoption recorded which file
+   * each saved set became. The set comes back under its id of today, so a
+   * caller that goes on to save or snapshot works with that one.
+   */
+  private async currentIdFor(fs: FileSystem, id: string): Promise<string | null> {
+    if (!id) return null;
+    if (fs.statById(id)) return id;
+
+    const bundled = (await this.nodes()).find((node) => node.builtinKey === id);
+    if (bundled) return bundled.id;
+
+    const adopted = this.legacy ? adoptedIdFor(id, this.legacy.kvStorage) : null;
+    return adopted !== null && fs.statById(adopted) ? adopted : null;
+  }
+
   async getById(id: string): Promise<SerializedCharacterSet | null> {
     const fs = await this.ready();
+    const current = await this.currentIdFor(fs, id);
+    if (current === null) return null;
     try {
-      const file = await fs.readFileById(id);
+      const file = await fs.readFileById(current);
       return toSerialized(file.node, file.meta, file.payload.data as Uint8Array);
     } catch (error) {
       if (isVfsError(error, "NOT_FOUND")) return null;

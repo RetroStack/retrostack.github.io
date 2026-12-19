@@ -380,12 +380,21 @@ export function Page() {
         return;
       }
 
+      let moving = false;
       try {
         // With `rethrow`, so a store that could not be read gives its reason
         // here instead of reading as "not found".
         const loaded = await getById(id, { rethrow: true });
         if (!loaded) {
           setError("Character set not found");
+        } else if (loaded.metadata.id !== id) {
+          // Opened by an id from before sets were files: a bundled set's key,
+          // or the id an earlier release gave a saved set. The address moves
+          // on to the id the set has now, since autosave and snapshots are
+          // keyed on what the address says; this effect then runs again, and
+          // the page stays on its spinner until it does.
+          moving = true;
+          router.replace(`/tools/character-rom-editor/edit?id=${loaded.metadata.id}`);
         } else {
           setCharacterSet(loaded);
           editor.reset(loaded);
@@ -394,7 +403,7 @@ export function Page() {
         console.error(`[character-editor] character set "${id}" could not be opened:`, e);
         setError(e instanceof Error ? e.message : "Failed to load character set");
       } finally {
-        setLoading(false);
+        if (!moving) setLoading(false);
       }
     }
 

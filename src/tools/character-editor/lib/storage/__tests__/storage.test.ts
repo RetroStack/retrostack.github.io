@@ -114,8 +114,16 @@ describe("CharacterStorage initialisation", () => {
     blocker.close();
     // The blocked request finishes on its own once nothing holds the old
     // version. Until it has, an open is still answered "blocked" - at once,
-    // rather than by waiting on it.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // rather than by waiting on it. Asked until it has: the upgrade takes as
+    // long as the machine lets it, and a fixed pause failed under load.
+    for (let waited = 0; waited < 5000; waited += 20) {
+      const opened = await characterStorage.initialize().then(
+        () => true,
+        () => false,
+      );
+      if (opened) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     await characterStorage.initialize();
     await characterStorage.save(
       createMockSerializedCharacterSet({ metadata: { name: "Recovered" } }),

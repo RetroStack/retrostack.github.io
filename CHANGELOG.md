@@ -105,6 +105,10 @@ phase adds its line here.
   it.
 - The character export wizard says how many sets named in a link no longer
   exist, instead of quietly exporting fewer.
+- A link or bookmark to a character set made before sets were files opens it
+  again: a bundled set by the id it always had, a saved set by its old id. The
+  editor then moves the address on to the set's current id. These links
+  answered "Character set not found".
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

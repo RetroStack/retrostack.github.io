@@ -636,3 +636,44 @@ describe("VfsCharacterSetStorage", () => {
     expect(await reopened.getNotes(id)).toHaveLength(1);
   });
 });
+
+describe("VfsCharacterSetStorage, asked for a set by an id from before sets were files", () => {
+  // A bundled set's id used to be its key in the bundle ("apple-i-chargen"),
+  // and every link and bookmark made on the published site carries one. As a
+  // file it has an id the filesystem gave it, and the key became `builtinKey`.
+  async function withBundledSet() {
+    const made = await makeStorage();
+    const { seedEntryFor } = await import("../seedCharacterSets");
+    const entry = seedEntryFor("apple-i-chargen", set({ name: "Apple I", isBuiltIn: true }));
+    const node = (await made.fs.seedBuiltin(entry.path, entry.payload, entry.options)).written
+      ? made.fs.stat(entry.path)!
+      : null;
+    return { ...made, node: node! };
+  }
+
+  it("opens a bundled set by the id it always had", async () => {
+    const { storage, node } = await withBundledSet();
+
+    const opened = await storage.getById("apple-i-chargen");
+
+    expect(opened?.metadata).toMatchObject({ name: "Apple I", isBuiltIn: true });
+    // The set comes back under the id it has now, which is what saving and
+    // snapshots are keyed on.
+    expect(opened?.metadata.id).toBe(node.id);
+    expect(await storage.getById(node.id)).toEqual(opened);
+  });
+
+  it("still answers null for an id that names nothing", async () => {
+    const { storage } = await withBundledSet();
+
+    expect(await storage.getById("no-such-chargen")).toBeNull();
+    expect(await storage.getById("")).toBeNull();
+  });
+
+  it("does not open a file of the user's own that only shares the name", async () => {
+    const { storage } = await makeStorage();
+    await storage.save(set({ name: "apple-i-chargen" }));
+
+    expect(await storage.getById("apple-i-chargen")).toBeNull();
+  });
+});

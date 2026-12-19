@@ -47,6 +47,20 @@ test.describe("Character Editor - Library Page", () => {
   });
 });
 
+test.describe("Character Editor - Links made before sets were files", () => {
+  test("opens a bundled set by the id it always had, and moves the address on to its file", async ({ page }) => {
+    // What a bookmark made on the published site looks like: the set named by
+    // its key in the bundle, opened cold. Sets are files now and have ids of
+    // their own, and this used to answer "Character set not found".
+    await gotoSettled(page, "/tools/character-rom-editor/edit?id=apple-i-chargen");
+
+    await expect(page.getByText("Apple I", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Character set not found")).toHaveCount(0);
+    // Autosave and snapshots are keyed on the address, so it has to name the file.
+    await expect(page).toHaveURL(/\/edit\/?\?id=[0-9a-f]{8}-[0-9a-f-]{27}$/);
+  });
+});
+
 test.describe("Character Editor - Library Pagination", () => {
   test.beforeEach(async ({ page }) => {
     await gotoSettled(page, "/tools/character-rom-editor");

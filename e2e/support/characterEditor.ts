@@ -43,14 +43,21 @@ export async function openFirstCharacterSet(page: Page): Promise<void> {
  * Navigating straight to the edit URL removes any dependency on library
  * markup (the visual editor baselines used to fail on every project because
  * the click-through navigation broke). The library is still visited first so
- * the built-in sets are seeded into IndexedDB before the editor reads one
- * back by id; the pauses give that seeding, and then the editor's entry
- * animations, time to finish before a shot is taken.
+ * the built-in sets are stored before the editor reads one back.
+ *
+ * `id` is a bundled set's key, which is stable where a file's own id is not.
+ * The editor finds the set by it and moves the address on to the file's id,
+ * so this waits for the canvas, which is the editor's own readiness signal: a
+ * fixed pause was shorter than that second load on a busy machine, and the
+ * shot was of the spinner. The last pause is for the entry animations.
  */
 export async function openCharacterSet(page: Page, id: string): Promise<void> {
   await gotoSettled(page, "/tools/character-rom-editor");
-  await page.waitForTimeout(1500);
+  await waitForLibrary(page);
 
   await gotoSettled(page, `/tools/character-rom-editor/edit?id=${id}`);
+  await expect(page.getByText("Loading character set...")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 30_000 });
+  await settle(page);
   await page.waitForTimeout(1000);
 }

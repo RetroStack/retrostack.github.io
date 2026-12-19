@@ -99,6 +99,20 @@ function readRecord(kvStorage: IKeyValueStorage): AdoptionRecord {
   return { complete: false, adopted: {} };
 }
 
+/**
+ * The id an adopted set has now, for the id the earlier release gave it.
+ *
+ * Bookmarks, and links kept in notes or sent to someone, still carry the old
+ * id. Null when that id was never adopted.
+ */
+export function adoptedIdFor(
+  legacyId: string,
+  kvStorage: IKeyValueStorage = createLocalStorageWrapper(),
+): string | null {
+  const adopted = readRecord(kvStorage).adopted;
+  return Object.prototype.hasOwnProperty.call(adopted, legacyId) ? adopted[legacyId] : null;
+}
+
 /** True when the record was written and reads back, which is the condition for adopting anything. */
 function writeRecord(kvStorage: IKeyValueStorage, record: AdoptionRecord): boolean {
   const serialized = JSON.stringify(record);

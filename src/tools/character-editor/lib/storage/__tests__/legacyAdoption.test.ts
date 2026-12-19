@@ -160,6 +160,33 @@ describe("adopting character sets saved by an earlier release", () => {
     expect(sets.filter((set) => set.metadata.name === "C64" && !set.metadata.isBuiltIn)).toEqual([]);
   });
 
+  it("still opens an adopted set by the id the earlier release gave it", async () => {
+    // Bookmarks, links in notes and the binary editor's "open in character
+    // editor" all carry that id. The set is a file with a new one now.
+    await seedLegacyDatabase(9, [legacySet("old-1", "My PET")]);
+    const { storage } = await openLibrary(kvStorage);
+    await storage.seedProvidedContent();
+    const adopted = (await storage.getAll()).find((entry) => entry.metadata.name === "My PET")!;
+
+    const opened = await storage.getById("old-1");
+
+    expect(opened?.metadata.name).toBe("My PET");
+    expect(opened?.metadata.id).toBe(adopted.metadata.id);
+    expect(opened?.metadata.id).not.toBe("old-1");
+    // An id that was never anyone's still names nothing.
+    expect(await storage.getById("old-2")).toBeNull();
+  });
+
+  it("does not answer for an adopted set the user has since deleted", async () => {
+    await seedLegacyDatabase(9, [legacySet("old-1", "My PET")]);
+    const { storage } = await openLibrary(kvStorage);
+    await storage.seedProvidedContent();
+    const adopted = (await storage.getAll()).find((entry) => entry.metadata.name === "My PET")!;
+    await storage.delete(adopted.metadata.id);
+
+    expect(await storage.getById("old-1")).toBeNull();
+  });
+
   it("brings the set's snapshots and its unsaved autosave along, under the new id", async () => {
     await seedLegacyDatabase(9, [legacySet("old-1", "My PET")], [snapshot("s1", "old-1"), snapshot("s2", "old-1"), snapshot("s3", "other")]);
     kvStorage.setItem(
