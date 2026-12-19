@@ -8,6 +8,7 @@
  * These tests read the keyword list out of research/rom_a_L2_v13.bin so the table cannot
  * drift from the machine it targets.
  */
+import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import {
@@ -59,7 +60,7 @@ const romAvailable = existsSync(ROM_PATH);
 if (!romAvailable) {
   // research/ is gitignored, so a fresh clone and CI have no ROM dump: say so rather than
   // let a skipped suite look like a passing one.
-  console.warn(`[ROMs] ${ROM_PATH} is absent; the Level II token-table suite DID NOT RUN.`);
+  announceSkippedSuite("The Level II token-table suite", `${ROM_PATH} is absent`);
 }
 
 (!romAvailable ? describe.skip : describe)("token table matches the Level II ROM", () => {

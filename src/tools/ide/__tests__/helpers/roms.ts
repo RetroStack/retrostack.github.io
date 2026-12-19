@@ -6,13 +6,22 @@
  * skipped LOUDLY: a suite that quietly reports "0 failed" when it never ran is how a
  * regression reaches a release.
  */
+import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import fs from "node:fs";
 import path from "node:path";
 
 const ROMS_DIR = path.join(process.cwd(), "public/roms");
 
 export function romsPresent(...files: string[]): boolean {
-  return files.every((f) => fs.existsSync(path.join(ROMS_DIR, f)));
+  const absent = files.filter((f) => !fs.existsSync(path.join(ROMS_DIR, f)));
+  // Every caller skips its suites on a false, so this is where to say so.
+  if (absent.length > 0) {
+    announceSkippedSuite(
+      path.basename(expect.getState().testPath ?? "A ROM-gated suite"),
+      `${absent.join(", ")} not found in public/roms (machine ROMs are user-supplied)`,
+    );
+  }
+  return absent.length === 0;
 }
 
 /** Every ROM any shipped machine asks for, and whether it is on disk. */

@@ -112,6 +112,21 @@ jobs:
       # E2E_STATIC_EXPORT serves out/ with Python's http.server on port 3100
       # (see playwright.config.ts).
       - name: Agent e2e
-        run: npx playwright test e2e/agent-*.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/agent-*.spec.ts --project=chromium --reporter=line,html
         env:
           E2E_STATIC_EXPORT: "1"
+
+      # A failure that only happens here cannot be looked at anywhere else: the
+      # retry traces and the HTML report were written and then discarded with
+      # the runner. Kept for a week. Pinned to the commit the v4 tag pointed at
+      # on 2026-12-19, as the actions above are.
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: agent-e2e-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore

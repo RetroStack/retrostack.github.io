@@ -7,11 +7,15 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { EVIDENCE_DIR, OVERLAY_PATH, shardOf } from "../emit";
 import type { Overlay, PartFacts } from "../types";
 
 const indexPath = path.join(EVIDENCE_DIR, "index.json");
 const hasArtifacts = fs.existsSync(indexPath) && fs.existsSync(OVERLAY_PATH);
+if (!hasArtifacts) {
+  announceSkippedSuite("The committed evidence layer's checks", `${indexPath} or ${OVERLAY_PATH} is missing`);
+}
 
 describe("shardOf", () => {
   it("is deterministic", () => {

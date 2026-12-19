@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /*
@@ -17,6 +19,12 @@ const port = staticExport ? 3100 : 3000;
  * both scripts, from running every visual spec twice.
  */
 const visual = !!process.env.PW_VISUAL;
+
+// Without this the only sign of a missing build is the web server timing out
+// a minute later, on a server that started and has nothing to serve.
+if (staticExport && !existsSync(join(__dirname, 'out', 'index.html'))) {
+  throw new Error('E2E_STATIC_EXPORT is set but out/index.html does not exist. Run `npm run build` first.');
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -142,5 +150,8 @@ export default defineConfig({
     command: staticExport ? `python3 -m http.server ${port} --directory out` : 'npm run dev',
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
+    // Python's server writes a line per request to stderr, which buried the
+    // test output in CI. The dev server's stderr is where its errors are.
+    stderr: staticExport ? 'ignore' : 'pipe',
   },
 });

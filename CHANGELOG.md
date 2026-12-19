@@ -111,3 +111,7 @@ phase adds its line here.
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist
   for macOS only; `npm run test:visual` runs them. `validate` and `test:all`
   ran every visual spec twice.
+- CI keeps the Playwright report and traces for a week when the agent e2e run
+  fails, and no longer buries the test output under the static server's
+  request log. A suite that is skipped for want of ROMs or KiCad sources
+  raises a warning in the run's summary.

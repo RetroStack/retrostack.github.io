@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
@@ -66,7 +67,7 @@ const cached = existsSync(XRX.dir);
 
 describe("importing a hosted board in the browser", () => {
   it("is possible only with the board's sources cached", () => {
-    if (!cached) console.warn(`Skipping the XRX-III browser import: ${XRX.dir} is missing (npm run schematics:fetch).`);
+    if (!cached) announceSkippedSuite("The XRX-III browser import", `${XRX.dir} is missing (npm run schematics:fetch)`);
     expect(typeof cached).toBe("boolean");
   });
 

@@ -6,6 +6,7 @@ import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist"
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
 import { buildSheetHierarchy } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { goldenDifferences, readGolden } from "./goldenNetlist";
 
 const projects: { id: string; commit: string; folder: string }[] = JSON.parse(readFileSync(path.join(process.cwd(), "scripts/schematics/projects.json"), "utf8")).projects;
@@ -22,10 +23,9 @@ describe("connectivity against KiCad 9.0.7", () => {
   it("says which projects' sources are on disk", () => {
     expect(withGolden.length).toBeGreaterThan(0); // every pinned project comes with a golden netlist
     if (missing.length > 0) {
-      console.warn(
-        `\n[KiCad sources] ${present.length}/${withGolden.length} present. The golden connectivity checks for these DID NOT RUN:\n` +
-          missing.map((project) => `  - ${project.id}: ${sourceDir(project)}`).join("\n") +
-          '\nRun "npm run schematics:fetch" to download them.\n',
+      announceSkippedSuite(
+        `The golden connectivity checks for ${missing.length} of ${withGolden.length} KiCad projects`,
+        `no sources for ${missing.map((project) => project.id).join(", ")}. Run "npm run schematics:fetch" to download them.`,
       );
     }
   });
