@@ -36,6 +36,10 @@ phase adds its line here.
 - A new character set never replaces one that already has its name. Imports and
   share links save beside it as "Name (2)"; Save As, Duplicate and New say the
   name is taken, in the dialog, and keep it open.
+- A character set whose name holds a "/" is saved under that name with a "-"
+  in its place, instead of as a file inside a folder named after the first
+  half. The two bundled TRS-80 Model 4 sets ("... for Model 4/4P") were listed
+  as "4P" because of it.
 - Saving a new set opens the set that was stored. "Save & Edit", Save As and
   Duplicate no longer land on "Character set not found".
 - A local deploy can no longer publish the ROMs in `public/roms/`.
