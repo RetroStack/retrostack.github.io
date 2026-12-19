@@ -88,6 +88,56 @@ describe("the shared filesystem instance", () => {
   });
 });
 
+describe("resetFileSystem", () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    jest.resetModules();
+  });
+
+  it("empties the file store and the write journal, leaves other tools' stores, and opens afresh", async () => {
+    const { getFileSystem, getOpenFileSystem, resetFileSystem } = await import("@/core/vfs/lib/instance");
+    const { VFS_STORAGE_KEY_JOURNAL } = await import("@/core/vfs/lib/keys");
+    const database = await import("@/core/lib/storage/database");
+    const { sharedDatabaseCorruption } = await import("@/core/lib/storage/corruption");
+    const fs = await getFileSystem();
+    await fs.writeFile("/Songs/mine.bin", { encoding: "bytes", data: new Uint8Array([1, 2, 3]) });
+    expect(fs.stat("/Songs/mine.bin")?.kind).toBe("file");
+    const { db } = await database.openSharedDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction(["binary-editor-documents"], "readwrite");
+      tx.objectStore("binary-editor-documents").put({ id: "rom-1" });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    // A write that never landed: replayed into the emptied store, it would
+    // bring a file back under a folder that no longer exists.
+    localStorage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify([{ op: "delete", id: "gone", seq: 1 }]));
+    sharedDatabaseCorruption.setCorrupted("Internal error", "files");
+    const reload = jest.fn();
+
+    await resetFileSystem(reload);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(getOpenFileSystem()).toBeNull();
+    expect(localStorage.getItem(VFS_STORAGE_KEY_JOURNAL)).toBeNull();
+    expect(sharedDatabaseCorruption.isCorrupted()).toBe(false);
+
+    const reopened = await getFileSystem();
+    expect(reopened).not.toBe(fs);
+    expect(reopened.stat("/Songs/mine.bin")).toBeNull();
+    // The folders every tool expects are seeded again on that open.
+    expect(reopened.stat("/Songs")?.kind).toBe("folder");
+    const kept = await new Promise<number>((resolve, reject) => {
+      const request = db!.transaction(["binary-editor-documents"], "readonly").objectStore("binary-editor-documents").count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    expect(kept).toBe(1);
+    database.closeSharedDatabase();
+  });
+});
+
 describe("createMemoryFileSystem", () => {
   it("gives an opened filesystem with no seeded folders", async () => {
     jest.resetModules();

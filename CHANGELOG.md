@@ -66,3 +66,6 @@ phase adds its line here.
   Binary ROM Editor it also removes the documents a browser without IndexedDB
   kept in localStorage. In Chiptune Studio the example songs come back after
   it, and whenever one has gone missing.
+- When the file store itself is what failed, the database-error dialog now
+  resets the file store and says that this deletes every tool's files. It used
+  to run the open tool's reset, which never touches the files, and came back.

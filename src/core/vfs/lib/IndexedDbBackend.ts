@@ -196,6 +196,7 @@ export class IndexedDbBackend implements VfsBackend {
         );
         sharedDatabaseCorruption.setCorrupted(
           error instanceof Error ? error.message : "The file store appears to be damaged.",
+          "files",
         );
       }
       throw new VfsError(

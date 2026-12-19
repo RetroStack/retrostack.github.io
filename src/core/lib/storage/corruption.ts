@@ -8,6 +8,13 @@
  */
 
 /**
+ * Who reported the fault, which decides the reset that can fix it: a tool's
+ * own reset empties that tool's stores and never the file store, which is
+ * every tool's.
+ */
+export type CorruptionSource = "database" | "files";
+
+/**
  * Database corruption state
  */
 export interface CorruptionState {
@@ -15,6 +22,8 @@ export interface CorruptionState {
   isCorrupted: boolean;
   /** Error message describing the corruption */
   errorMessage?: string;
+  /** Set while corrupted. */
+  source?: CorruptionSource;
 }
 
 /**
@@ -31,7 +40,7 @@ export interface ICorruptionManager {
   /** Check if database is corrupted */
   isCorrupted(): boolean;
   /** Mark database as corrupted */
-  setCorrupted(errorMessage: string): void;
+  setCorrupted(errorMessage: string, source?: CorruptionSource): void;
   /** Clear corruption state */
   clear(): void;
   /** Subscribe to corruption state changes */
@@ -145,8 +154,8 @@ export function createCorruptionManager(): ICorruptionManager {
       return state.isCorrupted;
     },
 
-    setCorrupted(errorMessage: string): void {
-      state = { isCorrupted: true, errorMessage };
+    setCorrupted(errorMessage: string, source: CorruptionSource = "database"): void {
+      state = { isCorrupted: true, errorMessage, source };
       notifyListeners();
     },
 

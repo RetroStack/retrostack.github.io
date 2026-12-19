@@ -361,10 +361,15 @@ describe("useDatabaseCorruption", () => {
 
       const { result } = renderHook(() => useDatabaseCorruption(handlers));
 
-      const keys = Object.keys(result.current);
-      expect(keys).toHaveLength(2);
-      expect(keys).toContain("isCorrupted");
-      expect(keys).toContain("errorMessage");
+      expect(Object.keys(result.current).sort()).toEqual(["errorMessage", "isCorrupted", "source"]);
+    });
+
+    it("passes on who reported the fault, which decides the reset that is offered", () => {
+      const handlers = createMockHandlers({ isCorrupted: true, errorMessage: "Test error", source: "files" });
+
+      const { result } = renderHook(() => useDatabaseCorruption(handlers));
+
+      expect(result.current.source).toBe("files");
     });
   });
 

@@ -12,6 +12,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { CorruptionSource } from "@/core/lib/storage/corruption";
 
 /**
  * Database corruption state
@@ -21,6 +22,8 @@ export interface DatabaseCorruptionState {
   isCorrupted: boolean;
   /** Error message describing the corruption */
   errorMessage?: string;
+  /** Who reported it: the file store's faults need the file store's reset. */
+  source?: CorruptionSource;
 }
 
 /**
@@ -40,12 +43,7 @@ export interface DatabaseCorruptionHandlers {
   getDatabaseCorruptionState: () => DatabaseCorruptionState;
 }
 
-export interface UseDatabaseCorruptionResult {
-  /** Whether the database is corrupted */
-  isCorrupted: boolean;
-  /** Error message describing the corruption */
-  errorMessage?: string;
-}
+export type UseDatabaseCorruptionResult = DatabaseCorruptionState;
 
 /**
  * Hook for tracking database corruption state.
@@ -85,5 +83,6 @@ export function useDatabaseCorruption(handlers: DatabaseCorruptionHandlers): Use
   return {
     isCorrupted: state.isCorrupted,
     errorMessage: state.errorMessage,
+    source: state.source,
   };
 }

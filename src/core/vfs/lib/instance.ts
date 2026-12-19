@@ -12,8 +12,10 @@
  * @module core/vfs/lib/instance
  */
 
+import { VFS_STORES, resetToolStores } from "@/core/lib/storage/database";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IndexedDbBackend } from "@/core/vfs/lib/IndexedDbBackend";
+import { VFS_STORAGE_KEY_JOURNAL, VFS_STORAGE_KEY_SEEDED } from "@/core/vfs/lib/keys";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { seedFolders } from "@/core/vfs/lib/seed";
 
@@ -54,13 +56,47 @@ export function getOpenFileSystem(): FileSystem | null {
 }
 
 /**
- * Replace the shared instance, for tests and for the corruption reset path.
+ * Replace the shared instance, for tests and for `resetFileSystem`.
  *
  * Passing nothing forgets the current one so the next call opens afresh.
  */
 export function setFileSystem(next: FileSystem | null): void {
   instance = next;
   opening = null;
+}
+
+/** What `resetFileSystem` does, in the words the recovery dialog shows. */
+export const FILE_SYSTEM_RESET_EFFECTS: readonly string[] = [
+  "Delete every file and folder in Files, whichever tool it belongs to",
+  "Bring the built-in files back the next time each tool opens",
+];
+
+/**
+ * The reset for a fault the file store reported.
+ *
+ * Empties the file store's three stores and the write journal, forgets the
+ * open instance and reloads. The journal goes because a write that never
+ * landed would be replayed into the emptied store, under a folder that is no
+ * longer there. The seeding marker goes so the folders every tool saves into
+ * are created again; built-in files need no marker, they are reconciled
+ * against what is stored.
+ *
+ * This deletes every tool's files, so it runs only for a fault the file store
+ * itself raised, and the dialog lists `FILE_SYSTEM_RESET_EFFECTS` rather than
+ * the open tool's own. Rejects without reloading when nothing was reset; see
+ * `resetToolStores`.
+ *
+ * @param reload Injected so tests can observe it; production reloads the page.
+ */
+export async function resetFileSystem(reload: () => void = () => window.location.reload()): Promise<void> {
+  await resetToolStores({
+    stores: Object.values(VFS_STORES),
+    localKeys: [VFS_STORAGE_KEY_JOURNAL, VFS_STORAGE_KEY_SEEDED],
+    reload: () => {
+      setFileSystem(null);
+      reload();
+    },
+  });
 }
 
 /** A filesystem backed by memory, opened and seeded. For tests. */

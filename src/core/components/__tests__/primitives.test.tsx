@@ -10,7 +10,7 @@
  * the drawer's handle reports to a screen reader, and that the corruption
  * dialog appears when — and only when — the tool says the database is broken.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Card, CardHeader, CardTitle, CardContent } from "../Card";
 import { OnboardingTour } from "../OnboardingTour";
 import { PullUpDrawer } from "../PullUpDrawer";
@@ -20,6 +20,12 @@ import { TabbedPanel } from "../TabbedPanel";
 import { ToolPageWrapper } from "../ToolPageWrapper";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import type { OnboardingStep } from "@/core/hooks/useOnboarding";
+import { resetFileSystem } from "@/core/vfs/lib/instance";
+
+jest.mock("@/core/vfs/lib/instance", () => ({
+  ...jest.requireActual("@/core/vfs/lib/instance"),
+  resetFileSystem: jest.fn().mockResolvedValue(undefined),
+}));
 
 describe("Card", () => {
   it("composes a header, a title and content", () => {
@@ -454,7 +460,7 @@ describe("OnboardingTour", () => {
 });
 
 describe("ToolPageWrapper", () => {
-  function configWith(corrupted: boolean, resetDatabase = jest.fn()): ToolConfig {
+  function configWith(corrupted: boolean, resetDatabase = jest.fn(), source?: "database" | "files"): ToolConfig {
     return {
       id: "test-tool",
       displayName: "Test Tool",
@@ -466,6 +472,7 @@ describe("ToolPageWrapper", () => {
         getDatabaseCorruptionState: () => ({
           isCorrupted: corrupted,
           errorMessage: corrupted ? "Object store missing" : undefined,
+          source,
         }),
         resetDatabase,
       },
@@ -495,5 +502,24 @@ describe("ToolPageWrapper", () => {
     fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
 
     expect(resetDatabase).toHaveBeenCalled();
+    expect(resetFileSystem).not.toHaveBeenCalled();
+  });
+
+  it("resets the file store when the fault came from it, and says that every tool's files go", async () => {
+    // The tool's own reset never touches the file store, so it used to run,
+    // reload, and leave the same dialog on screen.
+    const resetDatabase = jest.fn().mockResolvedValue(undefined);
+    render(
+      <ToolPageWrapper config={configWith(true, resetDatabase, "files")}>
+        <div>the tool</div>
+      </ToolPageWrapper>,
+    );
+
+    expect(screen.getByText(/every file and folder in Files/i)).toBeInTheDocument();
+    expect(screen.queryByText("Delete all the widgets")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
+
+    await waitFor(() => expect(resetFileSystem).toHaveBeenCalledTimes(1));
+    expect(resetDatabase).not.toHaveBeenCalled();
   });
 });

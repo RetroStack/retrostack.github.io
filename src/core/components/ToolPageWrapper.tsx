@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import { ToolProvider, useToolConfig, useToolDatabaseCorruption } from "@/core/hooks/useToolContext";
 import { DatabaseCorruptionDialog } from "@/core/components/dialogs/DatabaseCorruptionDialog";
+import { FILE_SYSTEM_RESET_EFFECTS, resetFileSystem } from "@/core/vfs/lib/instance";
 
 export interface ToolPageWrapperProps {
   /** Tool configuration */
@@ -45,12 +46,13 @@ export interface ToolPageWrapperProps {
  */
 function ToolPageContent({ children }: { children: ReactNode }) {
   const config = useToolConfig();
-  const { isCorrupted, errorMessage } = useToolDatabaseCorruption();
+  const { isCorrupted, errorMessage, source } = useToolDatabaseCorruption();
 
-  const handleReset = async () => {
-    await config.databaseHandlers.resetDatabase();
-    // resetDatabase should reload the page
-  };
+  // A fault the file store reported is fixed by the file store's reset. The
+  // tool's own never touches those stores: it ran, reloaded, and the same
+  // dialog came back. Both reload the page when they are done.
+  const fromFiles = source === "files";
+  const handleReset = () => (fromFiles ? resetFileSystem() : config.databaseHandlers.resetDatabase());
 
   return (
     <>
@@ -59,7 +61,7 @@ function ToolPageContent({ children }: { children: ReactNode }) {
         isOpen={isCorrupted}
         errorMessage={errorMessage}
         onReset={handleReset}
-        resetEffects={config.resetEffects}
+        resetEffects={fromFiles ? FILE_SYSTEM_RESET_EFFECTS : config.resetEffects}
       />
     </>
   );

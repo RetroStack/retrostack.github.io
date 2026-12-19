@@ -125,6 +125,8 @@ describe("the IndexedDB backend when its connection fails", () => {
       expect(corruption.getState()).toMatchObject({
         isCorrupted: true,
         errorMessage: "Internal error opening backing store",
+        // Which reset can fix it: the tool's own never touches these stores.
+        source: "files",
       });
     } finally {
       transaction.mockRestore();

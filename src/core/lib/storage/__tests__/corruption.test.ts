@@ -212,6 +212,7 @@ describe("createCorruptionManager", () => {
       expect(state).toEqual({
         isCorrupted: true,
         errorMessage: "Database error",
+        source: "database",
       });
     });
 
@@ -262,7 +263,25 @@ describe("createCorruptionManager", () => {
       expect(callback).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "New error",
+        source: "database",
       });
+    });
+
+    it("says the fault came from the database unless told otherwise", () => {
+      manager.setCorrupted("Could not open");
+      expect(manager.getState().source).toBe("database");
+    });
+
+    it("records a fault the file store reported, since a different reset fixes it", () => {
+      manager.setCorrupted("Could not read the files", "files");
+      expect(manager.getState()).toEqual({
+        isCorrupted: true,
+        errorMessage: "Could not read the files",
+        source: "files",
+      });
+
+      manager.clear();
+      expect(manager.getState()).toEqual({ isCorrupted: false });
     });
 
     it("can be called multiple times with different messages", () => {
@@ -342,6 +361,7 @@ describe("createCorruptionManager", () => {
       expect(callback).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "Pre-existing error",
+        source: "database",
       });
     });
 
@@ -354,6 +374,7 @@ describe("createCorruptionManager", () => {
       expect(callback).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "New error",
+        source: "database",
       });
     });
 
@@ -381,14 +402,17 @@ describe("createCorruptionManager", () => {
       expect(callback1).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "Error",
+        source: "database",
       });
       expect(callback2).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "Error",
+        source: "database",
       });
       expect(callback3).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "Error",
+        source: "database",
       });
     });
 
@@ -452,6 +476,7 @@ describe("createCorruptionManager", () => {
       expect(callback2).toHaveBeenCalledWith({
         isCorrupted: true,
         errorMessage: "Error",
+        source: "database",
       });
     });
 
@@ -603,6 +628,7 @@ describe("sharedDatabaseCorruption", () => {
     expect(callback).toHaveBeenCalledWith({
       isCorrupted: true,
       errorMessage: "Shared error",
+      source: "database",
     });
 
     unsubscribe();
