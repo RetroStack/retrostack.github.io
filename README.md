@@ -143,8 +143,8 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 | `npm run typecheck`              | Run TypeScript type checking                                            |
 | `npm run test`                   | Run Jest unit tests                                                     |
 | `npm run test:coverage`          | Run tests with coverage report                                          |
-| `npm run test:e2e`               | Run Playwright end-to-end tests                                         |
-| `npm run test:visual`            | Run visual regression tests                                             |
+| `npm run test:e2e`               | Run Playwright end-to-end tests (the visual specs are left out)         |
+| `npm run test:visual`            | Run visual regression tests (macOS only)                                |
 | `npm run test:visual:update`     | Regenerate visual baselines                                             |
 | `npm run test:devices`           | Run only the logic-simulator device suites                              |
 | `npm run test:devices:report`    | Device test report; fails on drift against the known-failing allowlist  |
@@ -253,7 +253,7 @@ Catalog content has its own workflow: `npm run generate:catalog` rebuilds the da
 
 - **Monaco fails to load (404s under `/monaco/vs`)** — the editor assets are staged, not committed. `npm run dev` / `npm run build` stage them automatically; a bare `next dev` does not.
 - **The IDE asks for ROM files** — machine ROMs are user-supplied. Drop them into `public/roms/` under the names the prompt lists; ROM-gated Jest suites stop skipping once the files exist. They are copyrighted and stay on your machine: the folder is gitignored and stripped from every deploy.
-- **Visual tests fail on Linux/Windows** — all committed baselines carry a `-darwin` suffix; the visual suite currently only matches on macOS.
+- **Visual tests fail on Linux/Windows** — all committed baselines carry a `-darwin` suffix; the visual suite currently only matches on macOS. `npm run test:e2e` does not run them, so it is the script to use there.
 - **`npm run generate:catalog` can't find its input** — regeneration reads the gitignored `research/` corpus. The generated data is committed, so this only matters when changing the generator or seed.
 - **A deploy shows stale content** — the service worker serves pages network-first and drops the previous build's page cache on activate; a hard reload after a deploy settles it.
 

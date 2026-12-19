@@ -43,8 +43,8 @@
     "check:datasheets": "node scripts/check-datasheet-links.mjs",
     "assistant:pin": "node scripts/assistant/pin-models.mjs",
     "assistant:eval": "tsx scripts/assistant/eval.ts",
-    "test:visual": "playwright test e2e/visual",
-    "test:visual:update": "playwright test e2e/visual --update-snapshots",
+    "test:visual": "PW_VISUAL=1 playwright test e2e/visual",
+    "test:visual:update": "PW_VISUAL=1 playwright test e2e/visual --update-snapshots",
     "test:all": "npm run typecheck && npm run lint && npm run test && npm run test:e2e && npm run test:visual",
     "validate": "npm run typecheck && npm run lint && npm run test:coverage && npm run test:e2e && npm run test:visual",
     "deploy": "npm run build && node scripts/prune-deploy-output.mjs && gh-pages -d out --dotfiles"

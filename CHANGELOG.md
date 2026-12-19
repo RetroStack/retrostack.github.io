@@ -105,3 +105,9 @@ phase adds its line here.
   it.
 - The character export wizard says how many sets named in a link no longer
   exist, instead of quietly exporting fewer.
+
+### Phase 8 - Test and CI safety net (the part needed before Phase 2)
+
+- `npm run test:e2e` no longer runs the visual specs, whose baselines exist
+  for macOS only; `npm run test:visual` runs them. `validate` and `test:all`
+  ran every visual spec twice.

@@ -9,8 +9,18 @@ import { defineConfig, devices } from '@playwright/test';
 const staticExport = !!process.env.E2E_STATIC_EXPORT;
 const port = staticExport ? 3100 : 3000;
 
+/*
+ * The visual specs run only when asked for: `npm run test:visual` sets
+ * PW_VISUAL. Their baselines are recorded on macOS, so anywhere else they can
+ * only fail, and `npm run test:e2e` is what a contributor on Linux or Windows
+ * runs. Leaving them out of it also stops `validate` and `test:all`, which run
+ * both scripts, from running every visual spec twice.
+ */
+const visual = !!process.env.PW_VISUAL;
+
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: visual ? [] : /\/visual[^/]*\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
