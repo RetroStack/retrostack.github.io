@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import {
   ToolProvider,
@@ -7,7 +7,9 @@ import {
   useToolEditorReturn,
   useToolTipsOverlay,
   useToolOnboarding,
+  useToolDatabaseCorruption,
 } from "../useToolContext";
+import { createCorruptionManager } from "@/core/lib/storage/corruption";
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 
@@ -92,5 +94,81 @@ describe("useToolOnboarding", () => {
     const storage = createMemoryStorage();
     const { result } = renderHook(() => useToolOnboarding({ steps: [], storage }), { wrapper });
     expect(result.current.totalSteps).toBe(0);
+  });
+});
+
+describe("useToolDatabaseCorruption", () => {
+  /** A tool wired to a real manager, as every tool's config is. */
+  function wiredTo(manager: ReturnType<typeof createCorruptionManager>) {
+    const config: ToolConfig = {
+      ...testConfig,
+      databaseHandlers: {
+        onDatabaseCorruption: (callback) => manager.subscribe(callback),
+        getDatabaseCorruptionState: () => manager.getState(),
+        resetDatabase: async () => {},
+      },
+    };
+    let renders = 0;
+    const view = renderHook(
+      () => {
+        renders += 1;
+        return useToolDatabaseCorruption();
+      },
+      { wrapper: ({ children }: { children: ReactNode }) => <ToolProvider config={config}>{children}</ToolProvider> },
+    );
+    return { ...view, renders: () => renders };
+  }
+
+  it("reports a database that was already flagged, and settles", () => {
+    // The manager answers a new subscriber at once when it is already flagged.
+    // The hook used to subscribe again on every render, so each answer caused
+    // the render that asked for the next: the page with the recovery dialog on
+    // it never stopped rendering.
+    const manager = createCorruptionManager();
+    manager.setCorrupted("Could not open", "files");
+
+    const { result, renders } = wiredTo(manager);
+
+    expect(result.current).toEqual({ isCorrupted: true, errorMessage: "Could not open", source: "files" });
+    expect(renders()).toBeLessThanOrEqual(3);
+  });
+
+  it("hears a fault raised after the page opened, once", () => {
+    const manager = createCorruptionManager();
+    const { result, renders } = wiredTo(manager);
+    expect(result.current.isCorrupted).toBe(false);
+    const before = renders();
+
+    act(() => manager.setCorrupted("Could not read"));
+
+    expect(result.current).toEqual({ isCorrupted: true, errorMessage: "Could not read", source: "database" });
+    expect(renders() - before).toBeLessThanOrEqual(2);
+  });
+
+  it("does not render again for the same fault reported twice", () => {
+    const manager = createCorruptionManager();
+    manager.setCorrupted("Could not read");
+    const { renders } = wiredTo(manager);
+    const before = renders();
+
+    act(() => manager.setCorrupted("Could not read"));
+
+    expect(renders()).toBe(before);
+  });
+
+  it("stops listening when the page goes away", () => {
+    const manager = createCorruptionManager();
+    const subscribe = jest.spyOn(manager, "subscribe");
+    const { unmount, rerender } = wiredTo(manager);
+    rerender();
+    rerender();
+
+    // One subscription for the life of the page, and it is given back.
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    const unsubscribed = jest.fn();
+    manager.subscribe(unsubscribed);
+    unmount();
+    manager.setCorrupted("after unmount");
+    expect(unsubscribed).toHaveBeenCalledTimes(1);
   });
 });

@@ -71,14 +71,24 @@ export function useDatabaseCorruption(handlers: DatabaseCorruptionHandlers): Use
     return handlers.getDatabaseCorruptionState();
   });
 
+  // Keyed on the subscribe function, not on `handlers`: callers build that
+  // object inline, so it is new on every render. The manager answers a new
+  // subscriber at once when it is already flagged, and with the object as the
+  // dependency each answer caused the render that subscribed again, without
+  // end, on exactly the page that has to show the recovery dialog.
+  const { onDatabaseCorruption } = handlers;
   useEffect(() => {
-    // Subscribe to corruption state changes
-    const unsubscribe = handlers.onDatabaseCorruption((newState) => {
-      setState(newState);
+    return onDatabaseCorruption((next) => {
+      // The manager hands out a fresh copy each time; the same fault is not news.
+      setState((current) =>
+        current.isCorrupted === next.isCorrupted &&
+        current.errorMessage === next.errorMessage &&
+        current.source === next.source
+          ? current
+          : next,
+      );
     });
-
-    return unsubscribe;
-  }, [handlers]);
+  }, [onDatabaseCorruption]);
 
   return {
     isCorrupted: state.isCorrupted,

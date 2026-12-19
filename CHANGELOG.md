@@ -76,3 +76,6 @@ phase adds its line here.
 - A change to a file or folder made in one tab shows in every other open tab
   at once. A second tab used to keep saving from what it had loaded, which
   undid a rename made in the first tab and brought back a file deleted there.
+- The page showing the database-error dialog no longer re-renders without end.
+  Once a fault was flagged, the hook behind the dialog subscribed again on
+  every render and each subscription caused the next render.
