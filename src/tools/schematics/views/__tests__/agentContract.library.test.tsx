@@ -219,10 +219,12 @@ describe("the library's agent tools, when the page cannot read everything", () =
     Object.defineProperty(globalThis, "indexedDB", { value: undefined, configurable: true });
     try {
       const call = await mountLibrary();
-      expect(screen.getByText("This browser has no usable storage for files.")).toBeInTheDocument();
+      // The reason and its two usual causes, from the file store, shown as they are.
+      const reason = "This browser has no usable storage for files. Private browsing and blocked site data both prevent it.";
+      expect(screen.getByText(reason)).toBeInTheDocument();
       expect(await call("kicad_list_projects", {})).toEqual({
         ok: false,
-        error: { code: "unavailable", message: "The library could not be read: This browser has no usable storage for files." },
+        error: { code: "unavailable", message: `The library could not be read: ${reason}` },
       });
       expect(await call("kicad_pin_project", { id: "XRX", pinned: true })).toMatchObject({ ok: false, error: { code: "unavailable" } });
     } finally {
