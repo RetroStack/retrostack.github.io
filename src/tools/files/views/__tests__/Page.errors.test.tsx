@@ -13,6 +13,8 @@
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry } from "@/core/agent/lib/registry";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
@@ -69,9 +71,45 @@ describe("when the filesystem will not open", () => {
     );
 
     expect(await screen.findByText("This browser has no usable storage.")).toBeInTheDocument();
-    // The line that explains a private window, which is where this happens.
-    expect(screen.getByText(/Private browsing and blocked site data/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("gives the store's own reason and no second one beside it", async () => {
+    // The page used to add "Private browsing and blocked site data..." under
+    // every failure. Here that is the wrong cause: the fix is to close a tab.
+    const blocked = "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.";
+    open.mockRejectedValue(new VfsError("BLOCKED", blocked));
+
+    render(
+      <ToastProvider>
+        <Page />
+      </ToastProvider>,
+    );
+
+    expect(await screen.findByText(blocked)).toBeInTheDocument();
+    expect(screen.queryByText(/Private browsing/)).toBeNull();
+  });
+
+  it("gives an agent the same one reason, as a sentence that ends once", async () => {
+    // The agent's copy read "...and reload.. Private browsing and blocked site
+    // data both stop the app storing files." for a tab that only had to close.
+    const blocked = "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.";
+    open.mockRejectedValue(new VfsError("BLOCKED", blocked));
+    const registry = new AgentRegistry({ confirm: async () => true });
+
+    render(
+      <ToastProvider>
+        <AgentContext.Provider value={{ registry, pathname: "/tools/files" }}>
+          <Page />
+        </AgentContext.Provider>
+      </ToastProvider>,
+    );
+    await screen.findByText(blocked);
+    await waitFor(() => expect(registry.isReady("/tools/files")).toBe(true));
+
+    const outcome = await registry.call("files_list_folder", { path: "/" }, { caller: "assistant" });
+
+    expect(outcome).toEqual({ ok: false, error: { code: "unavailable", message: blocked } });
   });
 
   it("says something useful about a failure that is not a VFS error", async () => {

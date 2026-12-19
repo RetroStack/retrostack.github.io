@@ -57,6 +57,28 @@ describe("the IndexedDB backend when another tab holds the database", () => {
   });
 });
 
+describe("the IndexedDB backend in a browser that will not store anything", () => {
+  it("says so once, with the two usual causes, in a sentence that can be shown as it is", async () => {
+    const original = globalThis.indexedDB;
+    (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
+    jest.resetModules();
+    const { IndexedDbBackend } = await import("@/core/vfs/lib/IndexedDbBackend");
+
+    try {
+      await expect(new IndexedDbBackend().load()).rejects.toMatchObject({
+        name: "VfsError",
+        code: "UNAVAILABLE",
+        // The hint lives here, with the one cause it explains. The Files page
+        // and its agent tools used to append it to every failure.
+        message:
+          "This browser has no usable storage for files. Private browsing and blocked site data both prevent it.",
+      });
+    } finally {
+      globalThis.indexedDB = original;
+    }
+  });
+});
+
 describe("the IndexedDB backend when a name is already taken", () => {
   it("answers EXISTS and does not call the store damaged", async () => {
     globalThis.indexedDB = new IDBFactory();

@@ -156,9 +156,6 @@ export function Page({ fs: provided }: PageProps = {}) {
       <PageLayout title="Files" titleColor="cyan" backUrl="/tools" backText="Back to Tools">
         <div className="border-retro-grid/50 flex flex-col items-start gap-3 rounded-lg border p-6">
           <p className="text-retro-pink text-sm">{error.message}</p>
-          <p className="text-sm text-gray-400">
-            Private browsing and blocked site data both prevent the app from storing files.
-          </p>
           <Button onClick={retry}>Try again</Button>
         </div>
       </PageLayout>

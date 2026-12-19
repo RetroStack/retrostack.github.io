@@ -59,7 +59,7 @@ export function useFilesAgentTools(state: FilesAgentState): void {
 
   const open = () => {
     const { fs, actions, error } = latest.current;
-    if (!fs || !actions) throw new AgentToolError("unavailable", `${error ?? "Storage is not open"}. Private browsing and blocked site data both stop the app storing files.`);
+    if (!fs || !actions) throw new AgentToolError("unavailable", error ?? "The file store is not open yet.");
     return { fs, actions };
   };
 

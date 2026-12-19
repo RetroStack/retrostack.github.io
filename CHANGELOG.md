@@ -82,3 +82,6 @@ phase adds its line here.
 - A tab left open while another tab loads a newer release, or resets the
   stored data, now shows a banner that says so and offers to reload. Saving in
   that tab used to stop with the browser's own "requested version" error.
+- When Files cannot open its storage it gives the one reason that applies.
+  It used to add a hint about private browsing under every cause, including
+  the one fixed by closing another tab, and agents got both run together.

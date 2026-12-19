@@ -29,6 +29,9 @@ import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/
 
 const ALL_VFS_STORES = [VFS_STORES.nodes, VFS_STORES.content, VFS_STORES.meta] as const;
 
+const NO_STORAGE =
+  "This browser has no usable storage for files. Private browsing and blocked site data both prevent it.";
+
 export class IndexedDbBackend implements VfsBackend {
   async load(): Promise<VfsNodeRecord[]> {
     return this.guard(async (db) => {
@@ -145,9 +148,7 @@ export class IndexedDbBackend implements VfsBackend {
   }
 
   private async open(): Promise<IDBDatabase> {
-    if (!isIndexedDBAvailable()) {
-      throw new VfsError("UNAVAILABLE", "This browser has no usable storage for files.");
-    }
+    if (!isIndexedDBAvailable()) throw new VfsError("UNAVAILABLE", NO_STORAGE);
 
     const { db, success, error, reason } = await openSharedDatabase();
     if (!success || !db) {
@@ -155,7 +156,12 @@ export class IndexedDbBackend implements VfsBackend {
       // use it until the user acts, and the message says which act.
       const code =
         reason === "unavailable" ? "UNAVAILABLE" : reason === "blocked" || reason === "outdated" ? "BLOCKED" : "IO";
-      throw new VfsError(code, error ?? "The file store could not be opened.");
+      // Each reason arrives with its own remedy, so callers show the message
+      // as it is. A page that adds a hint of its own gets one of them wrong.
+      throw new VfsError(
+        code,
+        reason === "unavailable" ? NO_STORAGE : (error ?? "The file store could not be opened."),
+      );
     }
     return db;
   }
