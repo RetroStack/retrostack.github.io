@@ -459,6 +459,12 @@ export function Page() {
       showToast("Cannot delete built-in documents", "error");
       return false;
     }
+    // A character set seen as a ROM has no record of its own here. Deleting
+    // it said "Document deleted" and removed nothing.
+    if (isCharacterRomDocument(editor.document)) {
+      showToast("This ROM is a character set. Delete it in the Character ROM Editor.", "error");
+      return false;
+    }
     await deleteDocument(editor.document.id);
     showToast("Document deleted", "success");
     return true;

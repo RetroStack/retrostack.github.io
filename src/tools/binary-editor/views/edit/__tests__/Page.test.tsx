@@ -136,6 +136,7 @@ beforeEach(() => {
   mockSaveAs.mockClear();
   mockSaveAs.mockImplementation(async () => "new-doc-id");
   mockDocumentStorage.saveDocument.mockReset().mockResolvedValue(undefined);
+  mockDeleteDocument.mockReset();
 });
 
 describe("shortcuts while a question is open over the editor", () => {
@@ -226,6 +227,23 @@ describe("saving a character ROM", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /back/i })[0]!);
 
     expect(await screen.findByRole("alertdialog")).toHaveTextContent(/kept in the document/i);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("does not claim to delete the set: Delete says where a character set is deleted", async () => {
+    // The ROM has no record of its own in this tool's store. Deleting it
+    // removed nothing and said "Document deleted".
+    await openRomWithAnEdit();
+
+    fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^delete/i }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^delete$/i }));
+
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("This ROM is a character set. Delete it in the Character ROM Editor.", "error"),
+    );
+    expect(mockDeleteDocument).not.toHaveBeenCalled();
+    expect(mockShowToast).not.toHaveBeenCalledWith("Document deleted", "success");
+    expect(mockPush).not.toHaveBeenCalled();
   }, PAGE_RENDER_TIMEOUT_MS);
 
   it("says why a ROM could not go into its set, and leaves it unsaved", async () => {

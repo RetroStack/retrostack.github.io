@@ -20,6 +20,7 @@ import { LibraryFilters } from "@/tools/binary-editor/components/library/Library
 import { LibraryGrid, type LibraryViewMode } from "@/tools/binary-editor/components/library/LibraryGrid";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import { isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { useToast } from "@/core/components/toast/useToast";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToolOnboarding } from "@/core/hooks/useToolContext";
@@ -250,7 +251,8 @@ export function Page() {
 
   // Select all callback (needs access to paginatedDocuments)
   const handleSelectAll = useCallback(() => {
-    const allIds = library.paginatedDocuments.items.map((d) => d.metadata.id);
+    // Character sets listed as ROMs cannot be selected, so "all" does not count them.
+    const allIds = library.paginatedDocuments.items.filter((d) => !isCharacterRomDocument(d)).map((d) => d.metadata.id);
     itemActions.handleSelectAll(allIds);
   }, [library.paginatedDocuments.items, itemActions]);
 

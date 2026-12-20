@@ -23,6 +23,7 @@ import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCom
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
 import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/core/components/icons/UIIcons";
@@ -51,13 +52,6 @@ function toLibraryItem(document: SerializedBinaryDocument): BinaryDocumentItem {
     metadata: document.metadata,
     binaryData: document.binaryData,
   };
-}
-
-/**
- * Check if a document is a character ROM
- */
-function isCharacterRomDocument(doc: SerializedBinaryDocument): boolean {
-  return doc.metadata.origin === "character-editor" && !!doc.metadata.linkedCharacterSetId;
 }
 
 /**

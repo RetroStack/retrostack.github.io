@@ -57,6 +57,7 @@ import {
   CharacterRomAdapter,
   isCharacterRomDocument,
 } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
+import { recoverCharacterRomShadows } from "@/tools/binary-editor/lib/integration/characterRomShadows";
 import type { EditorDocumentStorage } from "@/tools/binary-editor/hooks/useBinaryEditor";
 
 /**
@@ -489,6 +490,13 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       setLoading(true);
       setError(null);
 
+      // Records from when a character ROM was saved under `char-<id>`. Without
+      // this each of them is listed beside its set under the same id, and
+      // opens the set: the edits in it cannot be reached.
+      if (includeCharacterRoms && characterAdapter) {
+        await recoverCharacterRomShadows(storage, characterAdapter);
+      }
+
       await loadBinaryDocuments();
 
       if (includeCharacterRoms && characterAdapter) {
@@ -500,7 +508,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     } finally {
       setLoading(false);
     }
-  }, [loadBinaryDocuments, loadCharacterRomDocuments, includeCharacterRoms, characterAdapter]);
+  }, [loadBinaryDocuments, loadCharacterRomDocuments, includeCharacterRoms, characterAdapter, storage]);
 
   // Initial load
   useEffect(() => {
@@ -652,9 +660,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   );
 
   // Character ROM helper functions
-  const isCharacterRom = useCallback((doc: SerializedBinaryDocument): boolean => {
-    return doc.metadata.origin === "character-editor" && !!doc.metadata.linkedCharacterSetId;
-  }, []);
+  const isCharacterRom = useCallback((doc: SerializedBinaryDocument): boolean => isCharacterRomDocument(doc), []);
 
   const getCharacterSetId = useCallback(
     (doc: SerializedBinaryDocument): string | null => {

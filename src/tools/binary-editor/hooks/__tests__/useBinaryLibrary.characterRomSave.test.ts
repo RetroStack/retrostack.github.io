@@ -5,12 +5,12 @@
  * binary store under that id - a record nothing ever read back. The edit was
  * "saved", and gone from both editors on the next visit.
  */
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
 import { useBinaryEditor } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import { useBinaryLibrary, type IBinaryLibraryStorage } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { CharacterRomSyncError } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
-import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+import { createDocumentFromFile, type BinaryDocument } from "@/tools/binary-editor/lib/types";
 
 jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   indexedDBDocumentStorage: { saveDocument: jest.fn() },
@@ -206,5 +206,65 @@ describe("saving a character ROM from the binary editor", () => {
     expect(copy.id).toBe(newId);
     expect(copy.id.startsWith("char-")).toBe(false);
     expect(copy.metadata.linkedCharacterSetId).toBeUndefined();
+  });
+});
+
+describe("a library that holds a record from before, saved under the set's char- id", () => {
+  it("lists the set once, and the record's edits as a document of their own", async () => {
+    // Listed as they were, the record and the set shared one id: two rows,
+    // both opening the set, and the edits in the record out of reach.
+    const edited = new Uint8Array(16).fill(0xaa);
+    edited[0] = 0x3c;
+    const held = new Map<string, BinaryDocument>([
+      [
+        "char-cs-1",
+        {
+          id: "char-cs-1",
+          name: "Fixture ROM",
+          data: edited,
+          metadata: {
+            id: "char-cs-1",
+            name: "Fixture ROM",
+            fileName: "fixture.bin",
+            fileSize: 16,
+            createdAt: 1,
+            updatedAt: 2,
+            origin: "character-editor",
+            linkedCharacterSetId: "cs-1",
+          },
+          regions: [],
+          bookmarks: [],
+        },
+      ],
+    ]);
+    const storage: IBinaryLibraryStorage = {
+      ...binaryStore().storage,
+      getAllSerializedDocuments: async () =>
+        [...held.values()].map((doc) => ({
+          metadata: doc.metadata,
+          binaryData: Buffer.from(doc.data).toString("base64"),
+          regions: doc.regions,
+          bookmarks: doc.bookmarks,
+        })),
+      loadDocument: async (id) => held.get(id) ?? null,
+      saveDocument: async (doc) => {
+        held.set(doc.id, doc);
+      },
+      deleteDocument: async (id) => {
+        held.delete(id);
+      },
+    };
+    const options = { storage, characterStorage: characterStore() };
+
+    const { result } = renderHook(() => useBinaryLibrary(options));
+
+    await waitFor(() => expect(result.current.documents.map((doc) => doc.metadata.id).sort()).toEqual(["char-cs-1", "recovered-char-cs-1"]));
+    const recovered = result.current.documents.find((doc) => doc.metadata.id === "recovered-char-cs-1")!;
+    expect(recovered.metadata.name).toBe("Fixture ROM (binary edits)");
+    expect(result.current.isCharacterRom(recovered)).toBe(false);
+    // The row that is the set still is, and the set itself was not written to.
+    expect(result.current.isCharacterRom(result.current.documents.find((doc) => doc.metadata.id === "char-cs-1")!)).toBe(true);
+    expect(options.characterStorage.save).not.toHaveBeenCalled();
+    expect([...held.keys()]).toEqual(["recovered-char-cs-1"]);
   });
 });

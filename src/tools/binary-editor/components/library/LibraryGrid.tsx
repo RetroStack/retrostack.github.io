@@ -11,6 +11,7 @@
 
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
+import { isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { LibraryGridBase, LibraryListSkeleton, type ViewMode } from "@/core/library/components/LibraryGridBase";
 
 /**
@@ -142,23 +143,29 @@ export function LibraryGrid({
       onRetry={onRetry}
       gridClassName={GRID_CLASS}
       renderEmptyState={() => <LibraryCardEmpty onOpen={onOpenFile} onCreate={onCreate} />}
-      renderCompactCard={(doc) => (
-        <LibraryCardCompact
-          document={doc}
-          isSelected={selectedIds.has(doc.metadata.id)}
-          selectionMode={selectionMode}
-          onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
-          onClick={onOpen ? () => onOpen(doc.metadata.id) : undefined}
-          onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}
-          onTogglePinned={onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
-        />
-      )}
+      renderCompactCard={(doc) => {
+        // A character set seen as a ROM has nothing of its own in this store
+        // to pin, delete or select for deleting: Delete said "deleted" and
+        // removed nothing, and Pin failed.
+        const own = !isCharacterRomDocument(doc);
+        return (
+          <LibraryCardCompact
+            document={doc}
+            isSelected={selectedIds.has(doc.metadata.id)}
+            selectionMode={selectionMode}
+            onSelect={own && onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
+            onClick={onOpen ? () => onOpen(doc.metadata.id) : undefined}
+            onDelete={own && onDelete ? () => onDelete(doc.metadata.id) : undefined}
+            onTogglePinned={own && onTogglePin ? () => onTogglePin(doc.metadata.id) : undefined}
+          />
+        );
+      }}
       renderCard={(doc) => (
         <LibraryCard
           document={doc}
           isSelected={selectedIds.has(doc.metadata.id)}
           selectionMode={selectionMode}
-          onSelect={onSelect ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
+          onSelect={onSelect && !isCharacterRomDocument(doc) ? (selected) => onSelect(doc.metadata.id, selected) : undefined}
           onEdit={onOpen ? () => onOpen(doc.metadata.id) : undefined}
           onExport={onExport ? () => onExport(doc.metadata.id) : undefined}
           onDelete={onDelete ? () => onDelete(doc.metadata.id) : undefined}

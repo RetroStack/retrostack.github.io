@@ -218,6 +218,14 @@ phase adds its line here.
   editors on the next visit. A built-in set, or a ROM whose size was changed,
   is refused with the reason and "use Save As"; for those the leave dialog
   says the changes are lost instead of promising to keep them.
+- Binary ROM Editor: edits that were saved under a character set's id before
+  this, where nothing could read them, come back as documents of their own,
+  named "<set> (binary edits)". A record holding exactly what its set holds is
+  removed; nothing else is.
+- Binary ROM Editor: a character set listed as a ROM offers no Pin, Delete or
+  selection in the library, in list view as in the grid, and Select All does
+  not count it. Delete said "deleted" and removed nothing, Pin failed, and
+  Delete on the open ROM did the same.
 - Binary ROM Editor: Reset goes back to the last saved version, as its dialog
   said and as the Character ROM Editor's does ("Reset to Last Saved?"). It went
   back to the document as the page first loaded it: after a save that was
