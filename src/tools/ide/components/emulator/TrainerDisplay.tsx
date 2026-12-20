@@ -12,8 +12,8 @@ interface TrainerDisplayProps {
   darkColor: string;
   gridColumns: number;
   buttonStyle?: (label: string, col: number) => React.CSSProperties | undefined;
-  onKeyDown?: (key: number) => void;
-  onKeyUp?: (key: number) => void;
+  onKeyDown?: (code: number, label: string) => void;
+  onKeyUp?: (code: number, label: string) => void;
 }
 
 export default function TrainerDisplay({
@@ -63,11 +63,11 @@ export default function TrainerDisplay({
             return (
               <button
                 key={`${ri}-${ci}`}
-                onMouseDown={() => onKeyDown?.(keypadValues[ri][ci])}
-                onMouseUp={() => onKeyUp?.(keypadValues[ri][ci])}
-                onMouseLeave={() => onKeyUp?.(keypadValues[ri][ci])}
-                onTouchStart={(e) => { e.preventDefault(); onKeyDown?.(keypadValues[ri][ci]); }}
-                onTouchEnd={() => onKeyUp?.(keypadValues[ri][ci])}
+                onMouseDown={() => onKeyDown?.(keypadValues[ri][ci], label)}
+                onMouseUp={() => onKeyUp?.(keypadValues[ri][ci], label)}
+                onMouseLeave={() => onKeyUp?.(keypadValues[ri][ci], label)}
+                onTouchStart={(e) => { e.preventDefault(); onKeyDown?.(keypadValues[ri][ci], label); }}
+                onTouchEnd={() => onKeyUp?.(keypadValues[ri][ci], label)}
                 style={{
                   width: 56,
                   height: 36,

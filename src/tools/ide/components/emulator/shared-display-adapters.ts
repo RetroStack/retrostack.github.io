@@ -8,6 +8,7 @@ import { displayRegistry } from "./display-registry";
 import type { DisplayComponentProps } from "./display-registry";
 import { PHOSPHOR_COLORS } from "./phosphor-colors";
 import type { PhosphorType } from "@/tools/ide/store/display-store";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
 
 // Lazy imports for code splitting
 import AltairPanel from "./AltairPanel";
@@ -45,24 +46,30 @@ function ImsaiAdapter(p: DisplayComponentProps) {
 
 // --- Seven-segment adapters ---
 
+/** A keypad's buttons: the key goes to the machine as a host key does, for as long as the button is held. */
+const keypad = {
+  onKeyDown: (code: number, label: string) => useActionsStore.getState().send?.({ type: "keyDown", key: label, code }),
+  onKeyUp: (code: number, label: string) => useActionsStore.getState().send?.({ type: "keyUp", key: label, code }),
+};
+
 function Mpf1Adapter(p: DisplayComponentProps) {
   const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Mpf1Display, { digits });
+  return React.createElement(Mpf1Display, { digits, ...keypad });
 }
 
 function Sdk85Adapter(p: DisplayComponentProps) {
   const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Sdk85Display, { digits });
+  return React.createElement(Sdk85Display, { digits, ...keypad });
 }
 
 function Kim1Adapter(p: DisplayComponentProps) {
   const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Kim1Display, { digits });
+  return React.createElement(Kim1Display, { digits, ...keypad });
 }
 
 function Et3400Adapter(p: DisplayComponentProps) {
   const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Et3400Display, { digits });
+  return React.createElement(Et3400Display, { digits, ...keypad });
 }
 
 // --- Terminal adapters ---

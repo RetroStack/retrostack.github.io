@@ -451,6 +451,12 @@ phase adds its line here.
 - Assembly IDE: the C64's keyboard reaches the machine. CIA 1 reads the
   8 by 8 key matrix as the KERNAL scans it, and host keys go by the C64's
   own key map; they went by the TRS-80's, to a chip that took no key.
+- Assembly IDE: the trainers' on-screen keypads press keys. The buttons on
+  the KIM-1, MPF-1, ET-3400 and SDK-85 were drawn and connected to nothing.
+  The MPF-1's keypad gains the keys it lacked (ADDR, DATA, PC, REG, CBR,
+  SBR, INS, DEL, MOVE, RELA, RS), the ET-3400's seventeenth key is RESET,
+  as on the board, and its rows no longer run into one another. An agent
+  presses any of these keys by its label, with `keys` in `ide_type_keys`.
 - Assembly IDE: a key pressed on the Apple I, or on any machine but the TRS-80
   with its Expansion Interface, no longer sends the CPU through its NMI
   vector as well as latching the key.

@@ -286,7 +286,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   screenshot: { tool: "ide_export_file", op: "screenshot" },
   "record-video": { excluded: "a video of the screen in real time is for people; agents read the screen as text with ide_read_output" },
   "front-panel-switches": { excluded: "the Altair and IMSAI switches are drawn but not wired to the machine; reported" },
-  "keypad-buttons": { excluded: "the trainers' on-screen keypads are drawn but not wired to the machine; ide_type_keys types the hex keys" },
+  "keypad-buttons": { tool: "ide_type_keys" },
   "machine-keyboard": { tool: "ide_type_keys" },
   "share-link-in-address-bar": { tool: "ide_open_share_link" },
   "load-address": { tool: "ide_set_options", op: "loadAddress" },

@@ -66,6 +66,20 @@ test.describe("on the IDE", () => {
     expect(run).toMatchObject({ ok: true, result: { runState: "paused", pc: "0002" } });
   });
 
+  test("presses a key on the KIM-1's keypad where the machine's own scan reads it", async ({ page }) => {
+    // Row 1 of the keypad selected as the monitor selects it; the program stores at $10 what the row read once a key is down.
+    const scan = ["    .ORG $0200", "    LDA #$1E", "    STA $1743", "    LDA #$00", "    STA $1741", "    LDA #$02", "    STA $1742", "SCAN:", "    LDA $1740", "    CMP #$FF", "    BEQ SCAN", "    STA $10", "DONE:", "    JMP DONE", ""].join("\n");
+    expect(await callAgentTool(page, "ide_switch_machine", { machine: "kim1" })).toMatchObject({ ok: true, result: { machine: "kim1" } });
+    expect(await callAgentTool(page, "ide_write_source", { text: scan })).toMatchObject({ ok: true });
+    expect(await callAgentTool(page, "ide_build", { run: true })).toMatchObject({ ok: true, result: { ok: true, runState: "running" } });
+
+    expect(await callAgentTool(page, "ide_type_keys", { keys: ["A"], holdMs: 200 })).toMatchObject({ ok: true, result: { typed: 1, skipped: [] } });
+
+    // A is in row 1 on PA3: every line high but that one.
+    const memory = await callAgentTool(page, "ide_read_memory", { address: 0x10, length: 1 });
+    expect((memory.result as { rows: string[] }).rows[0]).toMatch(/^0010: F7/);
+  });
+
   test("replaces the user's program only once they confirm", async ({ page }) => {
     // The user writes a program of their own in the editor.
     await ide.setSource(page, "; my own program\n");

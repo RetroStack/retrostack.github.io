@@ -11,13 +11,15 @@
  * the rendered elements instead.
  */
 import "./setup";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
 import { displayRegistry } from "@/tools/ide/components/emulator/display-registry";
 import type { DisplayComponentProps } from "@/tools/ide/components/emulator/display-registry";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import { useActionsStore } from "@/tools/ide/store/actions-store";
 import {
   installScreenCanvas,
   lastScreen,
@@ -227,6 +229,69 @@ describe("the seven-segment trainers", () => {
   it("renders with no digits at all rather than throwing", () => {
     const config = machines.find((m) => m.id === "mpf1")!;
     expect(() => renderMachine(config, { cpuState: {} })).not.toThrow();
+  });
+
+  describe("a key on the keypad", () => {
+    const sent: WorkerCommand[] = [];
+    beforeEach(() => {
+      sent.length = 0;
+      useActionsStore.setState({ send: (command) => sent.push(command) });
+    });
+    afterEach(() => useActionsStore.setState({ send: null }));
+
+    // Trainer, the key's label, and the code its machine is wired to take for it.
+    it.each([
+      ["kim1", "GO", 0x13],
+      ["kim1", "A", 0x0a],
+      ["mpf1", "ADDR", 0x18],
+      ["mpf1", "USER KEY", 0x12],
+      ["et3400", "RESET", 0x10],
+      ["sdk85", "7", 0x07],
+    ] as const)("on the %s sends %s to the machine while it is held", (id, label, code) => {
+      // The buttons were drawn and connected to nothing.
+      renderMachine(machines.find((m) => m.id === id)!, { cpuState: { displayDigits: [] } });
+      const key = screen.getByRole("button", { name: label });
+
+      fireEvent.mouseDown(key);
+      expect(sent).toEqual([{ type: "keyDown", key: label, code }]);
+
+      fireEvent.mouseUp(key);
+      expect(sent.at(-1)).toEqual({ type: "keyUp", key: label, code });
+    });
+
+    it("is one the machine is wired for: every key drawn has a code in its machine's keypad wiring", () => {
+      for (const id of ["kim1", "mpf1", "et3400"] as const) {
+        const config = machines.find((m) => m.id === id)!;
+        const keyboard = config.components.find((component) => component.id === config.keyboard?.componentId)!;
+        const wiring = keyboard.config.keypad as { keys: Record<string, unknown>; lines?: Record<string, unknown>; direct?: Record<string, unknown> };
+        const wired = new Set([...Object.keys(wiring.keys), ...Object.keys(wiring.lines ?? {}), ...Object.keys(wiring.direct ?? {})].map(Number));
+        const { unmount } = renderMachine(config, { cpuState: { displayDigits: [] } });
+
+        for (const key of screen.getAllByRole("button")) {
+          sent.length = 0;
+          fireEvent.mouseDown(key);
+          const command = sent[0] as { code: number };
+          expect([id, key.textContent, wired.has(command.code)]).toEqual([id, key.textContent, true]);
+        }
+        unmount();
+      }
+    });
+
+    it("keeps the ET-3400's rows as rows: four hex keys in each, under one another", () => {
+      // Rows of four in a grid of five let the next row's first key flow up beside B.
+      const { container } = renderMachine(machines.find((m) => m.id === "et3400")!, { cpuState: { displayDigits: [] } });
+      const cells = [...container.querySelectorAll("button")[0]!.parentElement!.children].map((cell) => cell.textContent);
+
+      expect(cells).toEqual(["C", "D", "E", "F", "RESET", "8", "9", "A", "B", "", "4", "5", "6", "7", "", "0", "1", "2", "3", ""]);
+    });
+
+    it("draws the whole MPF-1 keypad, the keys that address and change memory included", () => {
+      renderMachine(machines.find((m) => m.id === "mpf1")!, { cpuState: { displayDigits: [] } });
+
+      // 16 hex keys and 19 of the board's 20 others: INTR is on a line no CPU core takes a key on.
+      expect(screen.getAllByRole("button")).toHaveLength(35);
+      for (const label of ["ADDR", "DATA", "PC", "REG", "CBR", "SBR", "INS", "DEL", "MOVE", "RELA", "RS", "MONI"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
+    });
   });
 
   it("gives each trainer its own keypad, not a shared one", () => {

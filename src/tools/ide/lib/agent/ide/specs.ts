@@ -440,11 +440,12 @@ export const ideTypeKeys = defineAgentTool({
   name: "ide_type_keys",
   title: "Type on the machine",
   description:
-    "Type text on the running machine's keyboard. \\n is Enter. A hex keypad takes 0-9 and A-F.",
-  inputSchema: s.object(
-    { text: s.string({ minLength: 1, maxLength: 1000 }), holdMs: s.integer({ minimum: 10, maximum: 500, description: "How long each key is held (default 60)" }) },
-    { required: ["text"] },
-  ),
+    "Type text on the running machine's keyboard, or press its keypad's keys by their labels. \\n is Enter in text. A trainer's keypad takes 0-9 and A-F in text, and any of its keys in keys, each by the label on it: [\"AD\", \"0\", \"2\", \"GO\"]. A label the keypad does not have is refused with the ones it has.",
+  inputSchema: s.object({
+    text: s.string({ minLength: 1, maxLength: 1000, description: "The characters to type; this or keys" }),
+    keys: s.array(s.string({ minLength: 1, maxLength: 16 }), { minItems: 1, maxItems: 200, description: "Keypad keys to press in order, by label; this or text" }),
+    holdMs: s.integer({ minimum: 10, maximum: 500, description: "How long each key is held (default 60)" }),
+  }),
   effect: "edit",
   untrustedOutput: true,
 });

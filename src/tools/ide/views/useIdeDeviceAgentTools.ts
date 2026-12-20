@@ -14,6 +14,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
+import { keypadCode, keypadLabels } from "@/tools/ide/lib/keypads";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { clearUserRom, saveUserRom } from "@/tools/ide/lib/rom-loader";
 import { romForChoice } from "@/tools/ide/lib/rom-choice";
@@ -119,16 +120,36 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         needsConfirm: ({ device }) => (device === "printer" ? usePrinterStore.getState().text.length > 0 : useEditorStore.getState().basicLog.length > 0),
       },
 
-      ide_type_keys: async ({ text, holdMs }, ctx) => {
+      ide_type_keys: async ({ text, keys, holdMs }, ctx) => {
         const s = latest.current;
         const config = loadedMachine(s);
+        if (text === undefined && keys === undefined) throw new AgentToolError("invalid-input", "Give the text to type, or the keypad keys to press.");
         if (config.keyboard?.type === "front-panel") throw new AgentToolError("conflict", "This machine is driven from its front panel, which takes no typed keys.");
         if (!s.keyboardHandler) throw new AgentToolError("conflict", "This machine has no keyboard.");
+        // Every label is looked up before any key is pressed: half a sequence is worse than none.
+        const labels = keypadLabels(config.id);
+        if (keys && labels.length === 0) throw new AgentToolError("conflict", "This machine has no keypad; type on its keyboard with text.");
+        const presses: { label: string; code: number }[] = [];
+        const unknown: string[] = [];
+        for (const label of keys ?? []) {
+          const code = keypadCode(config.id, label);
+          if (code === undefined) unknown.push(label);
+          else presses.push({ label, code });
+        }
+        if (unknown.length > 0) throw new AgentToolError("invalid-input", `This keypad has no key ${unknown.join(", ")}. Its keys are ${labels.join(", ")}.`);
         if (useEmulatorStore.getState().runState !== "running") throw new AgentToolError("conflict", "The machine reads keys only while it runs; start it with ide_control run.");
         const hold = holdMs ?? 60;
         const skipped: string[] = [];
         let typed = 0;
-        for (const char of text) {
+        for (const { label, code } of presses) {
+          // As the keypad's own button does, held long enough for the machine to scan it.
+          latest.current.worker.send({ type: "keyDown", key: label, code });
+          await sleep(hold, ctx.signal);
+          latest.current.worker.send({ type: "keyUp", key: label, code });
+          await sleep(hold, ctx.signal);
+          typed++;
+        }
+        for (const char of text ?? "") {
           const handler = latest.current.keyboardHandler;
           if (!handler) break;
           // As the page forwards a key the user presses, held long enough for the machine to scan it.

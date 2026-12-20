@@ -96,6 +96,34 @@ const steppedOnce = () => {
 
 const base64 = (bytes: number[] | Uint8Array) => Buffer.from(bytes).toString("base64");
 
+/**
+ * A KIM-1 running a program that scans keypad row 1 as the monitor does and
+ * stores at $10 what the row read as soon as a key is down in it.
+ */
+const KIM1_SCAN = [
+  "    .ORG $0200",
+  "START:",
+  "    LDA #$1E",
+  "    STA $1743      ; PB1-PB4 out: the row number",
+  "    LDA #$00",
+  "    STA $1741      ; port A in: the keys",
+  "    LDA #$02",
+  "    STA $1742      ; row 1",
+  "SCAN:",
+  "    LDA $1740",
+  "    CMP #$FF",
+  "    BEQ SCAN",
+  "    STA $10",
+  "DONE:",
+  "    JMP DONE",
+  "",
+].join("\n");
+const scanningKim1 = async ({ call }: { call: (name: string, input: Record<string, unknown>) => Promise<unknown> }) => {
+  expect(await call("ide_switch_machine", { machine: "kim1" })).toMatchObject({ ok: true });
+  built(KIM1_SCAN)();
+  expect(await call("ide_control", { op: "run" })).toMatchObject({ ok: true, result: { runState: "running" } });
+};
+
 runAgentContracts({
   surface: "/tools/ide",
   specs: IDE_SPECS,
@@ -927,6 +955,37 @@ runAgentContracts({
         name: "says a front panel takes no typed keys",
         input: { text: "HELLO" },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/front panel/) } }),
+      },
+      {
+        // The KIM-1's keypad as its monitor reads it: row 1 selected, and the A key pulls bit 3 of it low.
+        name: "presses a keypad key by its label, where the machine's own scan finds it",
+        input: { keys: ["a"], holdMs: 100 },
+        arrange: scanningKim1,
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toEqual({ typed: 1, skipped: [] });
+          expect(await ctx.call("ide_read_memory", { address: 0x10, length: 1 })).toMatchObject({ ok: true, result: { rows: [expect.stringMatching(/^0010: F7/)] } });
+        },
+      },
+      {
+        name: "presses the keys in order, hex digits among them",
+        input: { keys: ["AD", "0", "2", "GO"], holdMs: 20 },
+        arrange: scanningKim1,
+        assert: (outcome) => expect(result(outcome)).toEqual({ typed: 4, skipped: [] }),
+      },
+      {
+        name: "names the keypad's keys when asked for one it does not have, and presses none",
+        input: { keys: ["A", "ENTER"], holdMs: 20 },
+        arrange: scanningKim1,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/ENTER.*AD, DA.*GO.*ST/) } });
+          // The scan is still waiting for its first key.
+          expect(await ctx.call("ide_read_memory", { address: 0x10, length: 1 })).toMatchObject({ ok: true, result: { rows: [expect.stringMatching(/^0010: 00/)] } });
+        },
+      },
+      {
+        name: "asks for text or keys when given neither",
+        input: {},
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
     ],
 
