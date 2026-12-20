@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { DiskInfo } from "@/tools/ide/lib/disk-converter/types";
+import type { ConversionReport } from "@/tools/ide/lib/disk-converter/convert";
 
 interface DiskConverterState {
   // Input
@@ -8,6 +9,8 @@ interface DiskConverterState {
   inputFormatId: string | null;
   inputFormatName: string | null;
   inputDiskInfo: DiskInfo | null;
+  /** What converting the open image to each other format would lose, by format id. Empty when none is open. */
+  conversions: Record<string, ConversionReport>;
   parseError: string | null;
 
   // Raw data (non-reactive)
@@ -17,7 +20,7 @@ interface DiskConverterState {
   loadFile: (name: string, data: Uint8Array) => void;
   reset: () => void;
   setParseError: (err: string | null) => void;
-  setInputFormat: (id: string, name: string, info: DiskInfo) => void;
+  setInputFormat: (id: string, name: string, info: DiskInfo, conversions: Record<string, ConversionReport>) => void;
 }
 
 export const useDiskConverterStore = create<DiskConverterState>((set) => ({
@@ -26,6 +29,7 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
   inputFormatId: null,
   inputFormatName: null,
   inputDiskInfo: null,
+  conversions: {},
   parseError: null,
   _inputData: null,
 
@@ -36,6 +40,7 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
       inputFormatId: null,
       inputFormatName: null,
       inputDiskInfo: null,
+      conversions: {},
       parseError: null,
       _inputData: data,
     }),
@@ -47,12 +52,13 @@ export const useDiskConverterStore = create<DiskConverterState>((set) => ({
       inputFormatId: null,
       inputFormatName: null,
       inputDiskInfo: null,
+      conversions: {},
       parseError: null,
       _inputData: null,
     }),
 
   setParseError: (err) => set({ parseError: err }),
 
-  setInputFormat: (id, name, info) =>
-    set({ inputFormatId: id, inputFormatName: name, inputDiskInfo: info }),
+  setInputFormat: (id, name, info, conversions) =>
+    set({ inputFormatId: id, inputFormatName: name, inputDiskInfo: info, conversions }),
 }));

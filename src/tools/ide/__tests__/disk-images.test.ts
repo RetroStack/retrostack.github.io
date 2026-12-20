@@ -16,10 +16,10 @@
 import { JV3DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv3";
 import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/dmk";
 import { blankDisk } from "@/tools/ide/lib/blank-disk";
-import { crc16, dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
+import { crc16 } from "@/tools/ide/lib/core/emulator/disk/crc";
 import { convertDisk } from "@/tools/ide/lib/disk-converter/convert";
+import { dmkImage as dmk, pattern } from "./helpers/disk-fixtures";
 
-const pattern = (seed: number, length = 256) => Uint8Array.from({ length }, (_, index) => (seed + index * 3) & 0xff);
 
 describe("a blank JV3 disk", () => {
   it("has ten sectors of 256 bytes a track, and keeps a whole sector written to it", () => {
@@ -45,39 +45,6 @@ describe("a JV3 image written by the converter", () => {
     expect(convertDisk(new Uint8Array(35 * 10 * 256), "jv1", "jv3")[2901 * 3]).toBe(0xff);
   });
 });
-
-/** A DMK image of one side, built as the format says. */
-function dmk(options: number, tracks: { density: "single" | "double"; doubled: boolean; sectors: { track: number; sector: number; data: Uint8Array }[] }[]) {
-  const TRACK_LENGTH = 0x1900;
-  const out = new Uint8Array(16 + tracks.length * TRACK_LENGTH);
-  out[1] = tracks.length;
-  out[2] = TRACK_LENGTH & 0xff;
-  out[3] = TRACK_LENGTH >> 8;
-  out[4] = options;
-  tracks.forEach(({ density, doubled, sectors }, t) => {
-    const start = 16 + t * TRACK_LENGTH;
-    const double = density === "double";
-    let at = start + 128;
-    const put = (...bytes: number[]) => {
-      for (const byte of bytes) for (let copy = 0; copy < (doubled ? 2 : 1); copy++) out[at++] = byte;
-    };
-    sectors.forEach(({ track, sector, data }, index) => {
-      put(...new Array<number>(8).fill(double ? 0x4e : 0xff));
-      if (double) put(0xa1, 0xa1, 0xa1);
-      const pointer = (at - start) | (double ? 0x8000 : 0);
-      out[start + index * 2] = pointer & 0xff;
-      out[start + index * 2 + 1] = pointer >> 8;
-      const id = [track, 0, sector, 1];
-      const idCheck = idCrc(id, double);
-      put(0xfe, ...id, idCheck >> 8, idCheck & 0xff);
-      put(...new Array<number>(11).fill(double ? 0x4e : 0xff));
-      if (double) put(0xa1, 0xa1, 0xa1);
-      const dataCheck = dataCrc(0xfb, data, double);
-      put(0xfb, ...data, dataCheck >> 8, dataCheck & 0xff);
-    });
-  });
-  return out;
-}
 
 const SECTORS = [
   { track: 0, sector: 0, data: pattern(1) },

@@ -133,9 +133,64 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   return { formatId, formatName, disk, info };
 }
 
+/** What converting a disk to one format would do to it, worked out before it is done. */
+export interface ConversionReport {
+  /** Why the disk cannot be written in the format at all, or null when it can. */
+  refused: string | null;
+  /** What the disk holds that the converted image will not, a sentence each. */
+  losses: string[];
+}
+
+const count = (sectors: readonly unknown[]) => (sectors.length === 1 ? "1 sector" : `${sectors.length} sectors`);
+
+/**
+ * What converting `source` to `targetFormat` would lose, and whether it can
+ * be done at all.
+ *
+ * The converter carries a disk across as the drive reads it: side 0, in
+ * 256-byte sectors, and writes it single density with normal data marks.
+ * Whatever else the file held used to be dropped without a word. And two
+ * conversions were written that could not be read back: a JV1 is ten
+ * sectors a track end to end and nothing else, and the DMK tracks written
+ * here have room for ten.
+ */
+export function conversionReport(source: DiskImage, targetFormat: string): ConversionReport {
+  const all = source.sectors();
+  const side0 = all.filter((sector) => sector.side === 0);
+  const sizes = [...new Set(side0.filter((sector) => sector.size !== 256).map((sector) => sector.size))].sort((a, b) => a - b);
+  const perTrack = `${source.sectorsPerTrack} sectors a track`;
+
+  if (targetFormat === "jv1") {
+    const has = [...(source.sectorsPerTrack !== 10 ? [perTrack] : []), ...(sizes.length > 0 ? [`sectors of ${sizes.join(", ")} bytes`] : [])];
+    if (has.length > 0) {
+      return { refused: `JV1 holds 10 sectors of 256 bytes on every track and nothing else. This disk has ${has.join(" and ")}.`, losses: [] };
+    }
+  }
+  if (targetFormat === "dmk" && source.sectorsPerTrack > 10) {
+    return { refused: `The DMK images written here are single density, and a single-density track holds 10 sectors. This disk has ${perTrack}.`, losses: [] };
+  }
+
+  const side1 = all.filter((sector) => sector.side !== 0);
+  const double = side0.filter((sector) => sector.doubleDensity);
+  const otherSizes = side0.filter((sector) => sector.size !== 256);
+  const special = side0.filter((sector) => sector.specialMark);
+  return {
+    refused: null,
+    losses: [
+      ...(side1.length > 0 ? [`Side 1 (${count(side1)}): left out. Only side 0 is converted.`] : []),
+      ...(double.length > 0 ? [`Double density (${count(double)}): written as single density.`] : []),
+      ...(otherSizes.length > 0 ? [`Sectors that are not 256 bytes (${count(otherSizes)}, of ${sizes.join(", ")} bytes): written as 256 bytes, cut short or filled out with zeros.`] : []),
+      ...(special.length > 0 ? [`Deleted-data and other special data marks (${count(special)}): written as normal data marks.`] : []),
+    ],
+  };
+}
+
 /**
  * Convert a disk image to another format by reading all sectors
  * and writing them to the target format.
+ *
+ * Throws, with the reason, for a disk the format cannot hold: see
+ * `conversionReport`.
  */
 export function convertDisk(
   sourceData: Uint8Array,
@@ -145,6 +200,8 @@ export function convertDisk(
   ensureRegistered();
 
   const source = diskFormatRegistry.create(sourceData, sourceFormat);
+  const { refused } = conversionReport(source, targetFormat);
+  if (refused) throw new Error(refused);
 
   switch (targetFormat) {
     case "jv1": {

@@ -13,7 +13,7 @@
  *
  * Sector data follows the header, in entry order.
  */
-import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
 
 const JV3_HEADER_ENTRIES = 2901;
 const JV3_HEADER_SIZE = JV3_HEADER_ENTRIES * 3 + 1; // 8704 bytes
@@ -37,6 +37,7 @@ interface SectorEntry {
 export class JV3DiskImage implements DiskImage {
   private data: Uint8Array;
   private sectorIndex = new Map<string, SectorEntry>();
+  private stored: StoredSector[] = [];
   readonly tracks: number;
   readonly sectorsPerTrack: number;
 
@@ -65,6 +66,8 @@ export class JV3DiskImage implements DiskImage {
 
       const size = SECTOR_SIZES_USED[flags & 0x03];
       const side = (flags >> 4) & 1;
+      // Bit 7 is density; bits 6-5 the data mark, 00 for the normal FBH.
+      this.stored.push({ track, side, sector, size, doubleDensity: (flags & 0x80) !== 0, specialMark: (flags & 0x60) !== 0 });
 
       // Only index side 0 sectors for the Model 1 (single-sided)
       if (side === 0) {
@@ -104,5 +107,9 @@ export class JV3DiskImage implements DiskImage {
 
   toBytes(): Uint8Array {
     return new Uint8Array(this.data);
+  }
+
+  sectors(): StoredSector[] {
+    return this.stored;
   }
 }

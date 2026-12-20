@@ -11,6 +11,7 @@
  * are copyrighted and none are in the repo; a disk written here and read back
  * here is self-describing, and the spec-level assertions live next door.
  */
+import { blankDisk } from "@/tools/ide/lib/blank-disk";
 import { convertDisk, detectAndParse, DISK_FORMATS, formatBytes } from "@/tools/ide/lib/disk-converter/convert";
 
 const SECTORS_PER_TRACK = 10;
@@ -229,30 +230,6 @@ describe("a blank disk, as the floppy panel creates one", () => {
     return new Uint8Array(tracks * SECTORS_PER_TRACK * SECTOR_SIZE);
   }
 
-  /**
-   * The JV3 branch, reproduced **including its size code**, which is the point.
-   */
-  function blankJv3(tracks: number, sizeCode: number): Uint8Array {
-    const headerSize = 2901 * 3 + 1;
-    const totalSectors = tracks * SECTORS_PER_TRACK;
-    const data = new Uint8Array(headerSize + totalSectors * SECTOR_SIZE);
-    for (let i = 0; i < 2901; i += 1) {
-      data[i * 3] = 0xff;
-      data[i * 3 + 1] = 0xff;
-      data[i * 3 + 2] = 0xfc;
-    }
-    let entry = 0;
-    for (let t = 0; t < tracks; t += 1) {
-      for (let s = 0; s < SECTORS_PER_TRACK && entry < 2901; s += 1) {
-        data[entry * 3] = t;
-        data[entry * 3 + 1] = s;
-        data[entry * 3 + 2] = sizeCode;
-        entry += 1;
-      }
-    }
-    return data;
-  }
-
   it("parses a blank JV1 with the geometry it was asked for", () => {
     const parsed = detectAndParse(blankJv1(40), "blank-40t.jv1");
     if ("error" in parsed) throw new Error(parsed.error);
@@ -277,50 +254,41 @@ describe("a blank disk, as the floppy panel creates one", () => {
     }
   });
 
-  /** A JV3 laid out in 256-byte slots, each stamped with its own index. */
-  function stampedJv3(tracks: number, sizeCode: number): Uint8Array {
-    const data = blankJv3(tracks, sizeCode);
+  /** New Disk's blank JV3, its 256-byte slots each stamped with its own index. */
+  function stampedJv3(tracks: number, sizeCode?: number): Uint8Array {
+    const data = blankDisk("jv3", tracks).data;
     const headerSize = 2901 * 3 + 1;
     for (let i = 0; i < tracks * SECTORS_PER_TRACK; i += 1) {
       data.fill(i + 1, headerSize + i * SECTOR_SIZE, headerSize + (i + 1) * SECTOR_SIZE);
+      if (sizeCode !== undefined) data[i * 3 + 2] = sizeCode;
     }
     return data;
   }
 
-  it("overlaps every sector of a blank JV3, because the size code is wrong", () => {
+  it("lays a blank JV3 out so that each sector reads its own 256 bytes", () => {
     /*
-     * `FloppyDrivePanel.handleCreate` writes size code `0x01` with the comment
-     * "256 bytes, single density". The codes are **not** in ascending order:
-     * for a used entry 0 is 256 bytes and 1 is 128 - the same mistake
-     * `convertDisk` used to make and had fixed, with `disk-formats.test.ts`
-     * pinning the correct mapping.
-     *
-     * The reader advances by the declared size, so with code 1 each sector
-     * starts 128 bytes after the last while the data was laid out in 256-byte
-     * slots: sector 1 reads the back half of sector 0. It is invisible on a
-     * freshly created disk because every byte is zero, and corrupts the moment
-     * the emulator writes to it. Pinned as it stands. Reported, not fixed.
+     * New Disk wrote size code `0x01` with the comment "256 bytes, single
+     * density". The codes are **not** in ascending order: for a used entry 0
+     * is 256 bytes and 1 is 128. The reader advances by the declared size, so
+     * each sector started 128 bytes after the last while the data was laid out
+     * in 256-byte slots: sector 1 read the back half of sector 0. It was
+     * invisible on a new disk, every byte being zero, and corrupted the disk
+     * the moment the emulator wrote to it.
      */
-    const asWritten = detectAndParse(stampedJv3(2, 0x01), "blank.jv3");
-    const asItShouldBe = detectAndParse(stampedJv3(2, 0x00), "blank.jv3");
-    if ("error" in asWritten || "error" in asItShouldBe) throw new Error("fixture did not parse");
-
-    // Correct: consecutive sectors carry consecutive stamps.
-    expect(asItShouldBe.disk.readSector(0, 0)?.[0]).toBe(1);
-    expect(asItShouldBe.disk.readSector(0, 1)?.[0]).toBe(2);
-
-    // As written: sector 1 lands inside sector 0.
-    expect(asWritten.disk.readSector(0, 0)?.[0]).toBe(1);
-    expect(asWritten.disk.readSector(0, 1)?.[0]).toBe(1);
-  });
-
-  it("is invisible on a disk that is still all zeros", () => {
-    // Which is why it has survived: a blank disk reads back correctly whatever
-    // the size code says.
-    const parsed = detectAndParse(blankJv3(2, 0x01), "blank.jv3");
+    const parsed = detectAndParse(stampedJv3(2), "blank.jv3");
     if ("error" in parsed) throw new Error(parsed.error);
 
-    expect(Array.from(parsed.disk.readSector(0, 1)!.subarray(0, 16))).toEqual(new Array(16).fill(0));
+    expect(parsed.info).toMatchObject({ tracks: 2, sectorsPerTrack: SECTORS_PER_TRACK });
+    expect([0, 1, 9].map((sector) => parsed.disk.readSector(0, sector)?.[0])).toEqual([1, 2, 10]);
+    expect(parsed.disk.readSector(1, 0)?.[0]).toBe(11);
+  });
+
+  it("would overlap them with the size code it used to write", () => {
+    // The control: the same image with the old code in its table.
+    const asItWas = detectAndParse(stampedJv3(2, 0x01), "blank.jv3");
+    if ("error" in asItWas) throw new Error(asItWas.error);
+
+    expect([0, 1].map((sector) => asItWas.disk.readSector(0, sector)?.[0])).toEqual([1, 1]);
   });
 });
 

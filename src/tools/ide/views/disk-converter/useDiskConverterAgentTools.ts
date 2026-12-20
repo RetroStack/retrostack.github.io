@@ -15,14 +15,19 @@ import { DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import { convertOpenImage, openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 
-/** The open image's format and geometry, and the formats it converts to, as the info panel shows them. */
+/**
+ * The open image's format and geometry, the formats it converts to, and what
+ * each conversion would lose or why it is not offered, as the page shows them.
+ */
 function imageInfo() {
   const state = useDiskConverterStore.getState();
+  const targets = state.inputFormatId ? DISK_FORMATS.filter((format) => format.id !== state.inputFormatId) : [];
   return {
     size: state.inputFileSize,
     format: state.inputFormatId ? { id: state.inputFormatId, name: state.inputFormatName } : null,
     geometry: state.inputDiskInfo,
-    convertsTo: state.inputFormatId ? DISK_FORMATS.filter((format) => format.id !== state.inputFormatId).map((format) => format.id) : [],
+    convertsTo: targets.filter((format) => !state.conversions[format.id]?.refused).map((format) => format.id),
+    conversions: targets.map((format) => ({ to: format.id, refused: state.conversions[format.id]?.refused ?? null, losses: state.conversions[format.id]?.losses ?? [] })),
   };
 }
 
@@ -52,9 +57,12 @@ export function useDiskConverterAgentTools(): void {
       if (to === state.inputFormatId) {
         throw new AgentToolError("conflict", `The image is already ${state.inputFormatName}; convert it to ${imageInfo().convertsTo.join(" or ")}.`);
       }
+      // A format the disk cannot be written in: the page's button for it is disabled, with this beside it.
+      const report = state.conversions[to];
+      if (report?.refused) throw new AgentToolError("conflict", `${report.refused} Convert it to ${imageInfo().convertsTo.join(" or ") || "no other format: none here holds it"}.`);
       const converted = convertOpenImage(to);
       if (!converted) throw new AgentToolError("failed", useDiskConverterStore.getState().parseError ?? "The conversion failed.");
-      return fileOutput(converted.bytes, { name: converted.fileName, download });
+      return { ...(await fileOutput(converted.bytes, { name: converted.fileName, download })), losses: report?.losses ?? [] };
     },
     disk_clear_image: () => {
       useDiskConverterStore.getState().reset();

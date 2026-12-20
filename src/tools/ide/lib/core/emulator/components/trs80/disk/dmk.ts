@@ -25,7 +25,7 @@
  * a time, a doubled track gave FEH for a track number and data with every
  * byte repeated.
  */
-import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
 import { dataCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 const DMK_HEADER_SIZE = 16;
@@ -44,6 +44,7 @@ interface ParsedSector {
 export class DMKDiskImage implements DiskImage {
   private data: Uint8Array;
   private sectorIndex = new Map<string, ParsedSector>();
+  private stored: StoredSector[] = [];
   readonly tracks: number;
   readonly sectorsPerTrack: number;
   private trackLength: number;
@@ -93,9 +94,6 @@ export class DMKDiskImage implements DiskImage {
           const N = data[idamOffset + 4 * step]; // size code
           const sectorSize = 128 << N;
 
-          // Only index side 0 for Model 1
-          if (H !== 0 && side !== 0) continue;
-
           // Find DAM byte after the ID field + CRC
           // Scan forward from IDAM + 7 bytes, looking for 0xFB or 0xF8
           let damPos = idamOffset + 7 * step;
@@ -111,6 +109,10 @@ export class DMKDiskImage implements DiskImage {
 
           const dataStart = damPos + step;
           if (dataStart + sectorSize * step > data.length) continue;
+          this.stored.push({ track: C, side, sector: R, size: sectorSize, doubleDensity, specialMark: data[damPos] !== 0xfb });
+
+          // Only index side 0 for Model 1
+          if (H !== 0 && side !== 0) continue;
 
           const key = `${C}:${R}`;
           if (!this.sectorIndex.has(key)) {
@@ -155,6 +157,10 @@ export class DMKDiskImage implements DiskImage {
       this.put(entry, entry.size + 1, crc & 0xff);
     }
     return true;
+  }
+
+  sectors(): StoredSector[] {
+    return this.stored;
   }
 
   /** One byte of a sector's field, as many times over as its track holds each byte. */

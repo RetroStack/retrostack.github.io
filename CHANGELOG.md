@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Disk Converter: a conversion says what it would lose before it is made. A
+  second side, double density, sectors that are not 256 bytes and
+  deleted-data marks were dropped without a word; each is now listed beside
+  the format's button, and returned to an agent with the file. A JV1 is no
+  longer written from a disk it cannot hold (it came out scrambled from a
+  disk of 18 sectors a track), nor a DMK from more than 10 sectors a track;
+  the button is disabled and says why. The format notes no longer claim the
+  formats' fidelity for the converter.
 - Assembly IDE: Apple I tapes are the Apple I's. The Apple 1 ACI encoding
   wrote a 1 as the 2 kHz cycle where the machine writes it as the 1 kHz one,
   and could not read its own tapes at all; a tape made here loaded into an

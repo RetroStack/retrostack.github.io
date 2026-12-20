@@ -4,7 +4,7 @@
  * do its agent tools.
  */
 
-import { convertDisk, detectAndParse, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
+import { conversionReport, convertDisk, detectAndParse, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 
 /** Open a file: detect its format and read its geometry, or record why it is not a disk image. */
@@ -20,7 +20,11 @@ export function openDiskImage(name: string, data: Uint8Array): void {
       store.setParseError(result.error);
       return;
     }
-    store.setInputFormat(result.formatId, result.formatName, result.info);
+    // What each conversion would lose, before any is asked for: the page says it beside the buttons.
+    const conversions = Object.fromEntries(
+      DISK_FORMATS.filter((format) => format.id !== result.formatId).map((format) => [format.id, conversionReport(result.disk, format.id)]),
+    );
+    store.setInputFormat(result.formatId, result.formatName, result.info, conversions);
   } catch (e) {
     store.setParseError(e instanceof Error ? e.message : String(e));
   }

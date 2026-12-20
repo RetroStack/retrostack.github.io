@@ -9,7 +9,7 @@
  *
  * Sector offset = (track * 10 + sector) * 256
  */
-import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
 
 export class JV1DiskImage implements DiskImage {
   private data: Uint8Array;
@@ -37,5 +37,16 @@ export class JV1DiskImage implements DiskImage {
 
   toBytes(): Uint8Array {
     return new Uint8Array(this.data);
+  }
+
+  /** Ten plain sectors a track: the format has nowhere to say anything else. */
+  sectors(): StoredSector[] {
+    const sectors: StoredSector[] = [];
+    for (let track = 0; track < this.tracks; track++) {
+      for (let sector = 0; sector < this.sectorsPerTrack; sector++) {
+        sectors.push({ track, side: 0, sector, size: this.bytesPerSector, doubleDensity: false, specialMark: false });
+      }
+    }
+    return sectors;
   }
 }

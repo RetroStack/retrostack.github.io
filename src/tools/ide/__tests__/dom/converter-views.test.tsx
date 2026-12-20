@@ -11,7 +11,7 @@
  * than pushed through a `FileReader` the test would then have to await.
  */
 import "./setup";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 import { getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
@@ -24,6 +24,7 @@ import { convertDisk, detectAndParse as detectDisk } from "@/tools/ide/lib/disk-
 import { Page as TapePage } from "@/tools/ide/views/tape-converter/Page";
 import { Page as DiskPage } from "@/tools/ide/views/disk-converter/Page";
 import { openDiskImage } from "@/tools/ide/lib/disk-converter/session";
+import { jv3Image, sectorsOf } from "@/tools/ide/__tests__/helpers/disk-fixtures";
 
 const downloads: { blob: Blob; name: string }[] = [];
 jest.mock("@/core/lib/download", () => ({
@@ -318,6 +319,50 @@ describe("the disk converter, with a disk", () => {
     expect(parsed.disk.readSector(0, 1)?.[0]).toBe(2);
   });
 
+  it("says nothing more of a conversion that loses nothing", () => {
+    render(<DiskPage />);
+    seedDisk(jv1(), "disk.jv1");
+
+    expect(screen.queryByRole("list", { name: "What converting this disk would lose" })).toBeNull();
+    expect(screen.getByRole("button", { name: /DMK/ })).toBeEnabled();
+  });
+
+  it("says beside the button what a conversion would leave behind, and still makes it", () => {
+    // Side 1 was dropped without a word, and the page called DMK "highest fidelity".
+    render(<DiskPage />);
+    seedDisk(jv3Image([...sectorsOf(2, 10), ...sectorsOf(2, 10, { side: 1 })]), "two-sided.jv3");
+
+    const notes = screen.getByRole("list", { name: "What converting this disk would lose" });
+    expect(within(notes).getAllByText("Side 1 (20 sectors): left out. Only side 0 is converted.")).toHaveLength(2);
+    const dmk = screen.getByRole("button", { name: /DMK/ });
+    expect(dmk).toBeEnabled();
+    expect(dmk).toHaveAccessibleDescription(/Side 1 \(20 sectors\): left out/);
+
+    fireEvent.click(dmk);
+    expect(downloads.map((download) => download.name)).toEqual(["two-sided.dmk"]);
+  });
+
+  it("does not offer a conversion that could not be read back, and says why", () => {
+    // A JV1 was written from a disk of eighteen sectors a track, and read back scrambled.
+    render(<DiskPage />);
+    seedDisk(jv3Image(sectorsOf(2, 18, { doubleDensity: true })), "double.jv3");
+
+    const jv1Button = screen.getByRole("button", { name: /JV1/ });
+    expect(jv1Button).toBeDisabled();
+    expect(jv1Button).toHaveAccessibleDescription(/JV1 holds 10 sectors of 256 bytes on every track and nothing else\. This disk has 18 sectors a track\./);
+    expect(screen.getByRole("button", { name: /DMK/ })).toBeDisabled();
+
+    fireEvent.click(jv1Button);
+    expect(downloads).toEqual([]);
+  });
+
+  it("says what the converter writes, where it claimed the formats' own fidelity for itself", () => {
+    render(<DiskPage />);
+
+    expect(screen.getByText(/one side, single density, in 256-byte sectors with normal data marks/)).toBeInTheDocument();
+    expect(screen.queryByText(/Highest fidelity/)).toBeNull();
+  });
+
   it("explains a file that is not a disk rather than offering to convert it", () => {
     render(<DiskPage />);
     seedDisk(new TextEncoder().encode("this is prose, not a disk image at all"), "prose.jv1");
@@ -380,12 +425,7 @@ describe("the conversion the two views share", () => {
     // source format through rather than re-detecting and possibly differing.
     render(<DiskPage />);
     const source = jv1();
-    act(() => {
-      const store = useDiskConverterStore.getState();
-      store.loadFile("disk.jv1", source);
-      const parsed = detectDisk(source, "disk.jv1");
-      if (!("error" in parsed)) store.setInputFormat(parsed.formatId, parsed.formatName, parsed.info);
-    });
+    act(() => openDiskImage("disk.jv1", source));
 
     fireEvent.click(screen.getByRole("button", { name: /JV3/ }));
 

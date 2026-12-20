@@ -15,6 +15,7 @@ export function Page() {
   const inputFormatId = useDiskConverterStore((s) => s.inputFormatId);
   const inputFormatName = useDiskConverterStore((s) => s.inputFormatName);
   const inputDiskInfo = useDiskConverterStore((s) => s.inputDiskInfo);
+  const conversions = useDiskConverterStore((s) => s.conversions);
   const parseError = useDiskConverterStore((s) => s.parseError);
 
   const handleFile = useCallback((name: string, data: Uint8Array) => {
@@ -33,6 +34,10 @@ export function Page() {
   }, []);
 
   useDiskConverterAgentTools();
+
+  const targets = DISK_FORMATS.filter((f) => f.id !== inputFormatId);
+  /** Whether a conversion has anything to say for itself: a refusal, or something it would lose. */
+  const noted = (id: string) => Boolean(conversions[id]?.refused) || (conversions[id]?.losses.length ?? 0) > 0;
 
   return (
     <PageLayout
@@ -90,16 +95,38 @@ export function Page() {
             <div>
               <h3 className="text-sm font-medium text-text-muted mb-2">Convert to:</h3>
               <div className="flex flex-wrap gap-2">
-                {DISK_FORMATS.filter((f) => f.id !== inputFormatId).map((f) => (
+                {targets.map((f) => (
                   <button
                     key={f.id}
                     onClick={() => handleConvert(f.id)}
-                    className="px-4 py-2 rounded bg-retro-grid/30 border border-retro-grid/50 text-sm text-text-primary hover:bg-retro-grid/50 hover:border-retro-grid transition-colors"
+                    disabled={Boolean(conversions[f.id]?.refused)}
+                    aria-describedby={noted(f.id) ? `conversion-note-${f.id}` : undefined}
+                    className="px-4 py-2 rounded bg-retro-grid/30 border border-retro-grid/50 text-sm text-text-primary hover:bg-retro-grid/50 hover:border-retro-grid transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-retro-grid/30 disabled:hover:border-retro-grid/50"
                   >
                     {f.name} ({f.extension})
                   </button>
                 ))}
               </div>
+              {/* What each conversion would lose, said before it is made: it used to be dropped without a word. */}
+              {targets.some((f) => noted(f.id)) && (
+                <ul aria-label="What converting this disk would lose" className="mt-3 space-y-2 text-xs text-text-secondary">
+                  {targets.filter((f) => noted(f.id)).map((f) => (
+                    <li key={f.id} id={`conversion-note-${f.id}`} className="border-l-2 border-status-warn pl-3">
+                      <span className="font-medium text-text-primary">{f.name}</span>{" "}
+                      {conversions[f.id].refused ? (
+                        <>cannot be written. {conversions[f.id].refused}</>
+                      ) : (
+                        <>
+                          will not hold everything on this disk.
+                          {conversions[f.id].losses.map((loss) => (
+                            <span key={loss} className="block">{loss}</span>
+                          ))}
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         )}
@@ -112,10 +139,13 @@ export function Page() {
               <span className="text-text-secondary font-medium">JV1</span> &mdash; Simplest TRS-80 format. Raw sequential sectors, 256 bytes each, 10 sectors/track. No headers or metadata.
             </div>
             <div>
-              <span className="text-text-secondary font-medium">JV3</span> &mdash; Flexible TRS-80 format. Header with up to 2901 sector entries supporting variable sector sizes, single/double density, and double-sided disks.
+              <span className="text-text-secondary font-medium">JV3</span> &mdash; Flexible TRS-80 format. A table of up to 2901 sectors, each with its own size, density, side and data mark.
             </div>
             <div>
-              <span className="text-text-secondary font-medium">DMK</span> &mdash; Raw track-level format preserving exact sector layout including address marks, gaps, and CRC bytes. Highest fidelity for TRS-80 disk images.
+              <span className="text-text-secondary font-medium">DMK</span> &mdash; Raw track-level format: each track as it was written, with its address marks, gaps and CRC bytes. It can hold what the other two cannot.
+            </div>
+            <div>
+              <span className="text-text-secondary font-medium">What the converter writes</span> &mdash; Whichever format it writes, the image is one side, single density, in 256-byte sectors with normal data marks. Where a disk holds more than that, the conversion says what it would lose before you make it, and is not offered where the result could not be read back.
             </div>
           </div>
         </div>
