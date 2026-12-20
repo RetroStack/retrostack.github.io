@@ -218,6 +218,12 @@ phase adds its line here.
   editors on the next visit. A built-in set, or a ROM whose size was changed,
   is refused with the reason and "use Save As"; for those the leave dialog
   says the changes are lost instead of promising to keep them.
+- Character ROM Editor, Binary ROM Editor and Chiptune Studio say when
+  auto-save has stopped working: one message when it starts failing, and a
+  note in the status bar for as long as it does. A full browser store, or a
+  character set that would not take a ROM's bytes, only ever reached the
+  console. The Character ROM Editor's tip no longer says "Your work is never
+  lost".
 - Character ROM Editor, Binary ROM Editor and Chiptune Studio: on a small
   screen Back asks before it leaves unsaved changes, as it does on a large
   one. Under 1024px the compact header is the only way out of an editor, and

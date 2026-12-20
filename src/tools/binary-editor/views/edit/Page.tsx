@@ -3,6 +3,8 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
+import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
+import { useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import {
   HeaderFileSize,
@@ -128,6 +130,12 @@ export function Page() {
     isCharacterRomDocument(openDocument) &&
     (openDocument.metadata.isBuiltIn === true || (openedSize !== null && editor.data.length !== openedSize));
   const leaveWarning = cannotKeepChanges ? LEAVE_WARNING_UNSAVABLE : LEAVE_WARNING;
+
+  // Auto-save runs unattended every 30 seconds. When it cannot write - a full
+  // store, or a character set that will not take these bytes - say so once,
+  // and keep saying so in the status bar.
+  const autoSaveFailure = editor.autoSaveError ? `Auto-save failed: ${editor.autoSaveError}` : null;
+  useAutoSaveFailureNotice(autoSaveFailure !== null, autoSaveFailure ?? "");
 
   // Snapshots management
   const snapshots = useBinarySnapshots(editor.document?.id || null);
@@ -841,11 +849,14 @@ export function Page() {
             />
           ),
           rightSlot: (
-            <StatusRight
-              fileSize={editor.data.length}
-              isDirty={editor.isDirty}
-              onShowShortcuts={() => modals.open("keyboardShortcuts")}
-            />
+            <span className="flex items-center gap-3">
+              {autoSaveFailure && <AutoSaveFailedBadge label="Auto-save failed" detail={autoSaveFailure} />}
+              <StatusRight
+                fileSize={editor.data.length}
+                isDirty={editor.isDirty}
+                onShowShortcuts={() => modals.open("keyboardShortcuts")}
+              />
+            </span>
           ),
         }}
         responsiveConfig={RESPONSIVE_CONFIG}

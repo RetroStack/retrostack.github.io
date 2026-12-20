@@ -159,6 +159,11 @@ export interface UseBinaryEditorResult {
    * Null with no document open. Not an edit: the history starts again.
    */
   revertToSaved: () => BinaryDocument | null;
+  /**
+   * Why the last auto-save did not land, or null when it did (or none has
+   * run). Auto-save is unattended, so this is the only place it can say so.
+   */
+  autoSaveError: string | null;
   /** Export document as file download */
   exportFile: () => void;
   /** Export selection as file download */
@@ -311,6 +316,8 @@ export function useBinaryEditor({
     dataLength: data.length,
   });
 
+  const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+
   // The document as the store holds it: as it was opened, and after that as
   // each save and auto-save wrote it. This is what Reset goes back to. It used
   // to be a copy the page kept from when it loaded, which a save made stale -
@@ -337,6 +344,7 @@ export function useBinaryEditor({
       // Another document was opened while this one was being written.
       if (!now || now.id !== written.id) return;
       savedRef.current = written;
+      setAutoSaveError(null);
       markClean(written.data);
       setBookmarksDirty(!sameBookmarks(now.bookmarks, written.bookmarks));
     },
@@ -365,6 +373,7 @@ export function useBinaryEditor({
         }
       } catch (error) {
         console.error("Auto-save failed:", error);
+        setAutoSaveError(error instanceof Error && error.message ? error.message : "The document could not be written.");
       }
     }, autoSaveInterval);
 
@@ -407,6 +416,7 @@ export function useBinaryEditor({
   const loadDocument = useCallback(
     (doc: BinaryDocument) => {
       savedRef.current = doc;
+      setAutoSaveError(null);
       setDocument(doc);
       setBookmarksDirty(false);
       setData(doc.data);
@@ -697,6 +707,7 @@ export function useBinaryEditor({
     updateMetadata,
     replaceData,
     revertToSaved,
+    autoSaveError,
     exportFile,
     exportSelection,
 

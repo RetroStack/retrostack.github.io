@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
+import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
+import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
@@ -426,6 +428,9 @@ export function Page() {
     [edit, selectedPattern],
   );
 
+  // The crash copy is written unattended. When it cannot be, say so once.
+  useAutoSaveFailureNotice(editor.autoSave.saveFailed, RECOVERY_COPY_NOT_SAVED.detail);
+
   /**
    * Take the crash copy the auto-save left behind.
    *
@@ -784,6 +789,7 @@ export function Page() {
           ),
           rightSlot: (
             <span className="flex items-center gap-2 text-[10px] text-gray-400">
+              {editor.autoSave.saveFailed && <AutoSaveFailedBadge {...RECOVERY_COPY_NOT_SAVED} />}
               <IssuesButton song={song} onClick={() => setIssuesOpen(true)} />
               <button
                 type="button"

@@ -77,6 +77,8 @@ import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
+import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
+import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import { useKeyboardShortcuts, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useNotes } from "@/tools/character-editor/hooks/useNotes";
@@ -288,6 +290,9 @@ export function Page() {
     isDirty: editor.isDirty,
     enabled: !!characterSet,
   });
+
+  // The recovery copy is written unattended. When it cannot be, say so once.
+  useAutoSaveFailureNotice(autoSave.saveFailed, RECOVERY_COPY_NOT_SAVED.detail);
 
   // Snapshots
   const snapshots = useSnapshots({
@@ -1268,10 +1273,15 @@ export function Page() {
       }}
       statusBarProps={{
         centerSlot: <KeyboardShortcutsDisplay />,
-        rightSlot: hoverCoords && (
-          <div className="hidden sm:flex items-center gap-1 text-[10px] text-gray-400 font-mono">
-            <span className="text-gray-400">Pixel:</span>
-            <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
+        rightSlot: (autoSave.saveFailed || hoverCoords) && (
+          <div className="flex items-center gap-3 text-[10px] text-gray-400 font-mono">
+            {autoSave.saveFailed && <AutoSaveFailedBadge {...RECOVERY_COPY_NOT_SAVED} />}
+            {hoverCoords && (
+              <span className="hidden sm:flex items-center gap-1">
+                <span className="text-gray-400">Pixel:</span>
+                <span className="text-retro-cyan">({hoverCoords.x}, {hoverCoords.y})</span>
+              </span>
+            )}
           </div>
         ),
       }}

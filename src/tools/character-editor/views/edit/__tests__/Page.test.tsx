@@ -57,7 +57,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -433,6 +433,53 @@ describe("leaving through New, Import or Export with unsaved changes", () => {
     expect(screen.queryByRole("button", { name: "Save and Export" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export Built-In Set" }));
     expect(push).toHaveBeenCalledWith(EXPORT);
+  });
+});
+
+describe("when the recovery copy cannot be written", () => {
+  // The copy that the recovery prompt offers back is written unattended. With
+  // the browser's storage full it was not written, and only the console knew.
+  const press = (key: string) =>
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+  /** What triggers a write outside the timer: the page is about to go away. */
+  const leaving = () =>
+    act(() => {
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    });
+  const told = () => toasts.filter((t) => t.kind === "error" && /recovery copy/i.test(t.message));
+
+  it("says so once, keeps saying so in the status bar, and stops when a write lands", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    press("i");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
+
+    const realSetItem = Storage.prototype.setItem;
+    const full = jest.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE) throw new DOMException("full", "QuotaExceededError");
+      realSetItem.call(this, key, value);
+    });
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      leaving();
+      leaving();
+      leaving();
+
+      // Three failed writes, one failure to report.
+      await waitFor(() => expect(told()).toHaveLength(1));
+      expect(told()[0]!.message).toMatch(/Save now/);
+      expect(within(screen.getByTestId("editor-status-bar")).getByRole("status")).toHaveTextContent("Recovery copy not saved");
+    } finally {
+      full.mockRestore();
+      quiet.mockRestore();
+    }
+
+    leaving();
+
+    await waitFor(() => expect(within(screen.getByTestId("editor-status-bar")).queryByRole("status")).toBeNull());
+    expect(told()).toHaveLength(1);
   });
 });
 

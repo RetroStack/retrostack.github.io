@@ -72,8 +72,13 @@ export interface UseAutoSaveResult {
   discard: () => void;
   /** Clear auto-save (call after manual save) */
   clearAutoSave: () => void;
-  /** Force save now */
-  saveNow: () => void;
+  /** Write the recovery copy now; false when it could not be written */
+  saveNow: () => boolean;
+  /**
+   * True while the last attempt to write the recovery copy failed - a full
+   * store, say. For the page to tell the user: nothing else will.
+   */
+  saveFailed: boolean;
 }
 
 /**
@@ -120,9 +125,9 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveResult {
 
   // Transform the result to match the expected interface
   // (base uses generic naming, we use character-editor-specific naming)
-  const { hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow } = base;
+  const { hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow, saveFailed } = base;
   return useMemo(
-    () => ({ hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow }),
-    [hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow],
+    () => ({ hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow, saveFailed }),
+    [hasRecoveryData, recoveryData, recover, discard, clearAutoSave, saveNow, saveFailed],
   );
 }

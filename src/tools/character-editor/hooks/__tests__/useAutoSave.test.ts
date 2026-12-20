@@ -811,3 +811,48 @@ describe("result identity", () => {
     expect(result.current).toBe(first);
   });
 });
+
+describe("useAutoSave when the recovery copy cannot be written", () => {
+  // The base hook has always known. The wrapper dropped what it knew, so no
+  // page could tell the user their crash copy was not being kept.
+  it("says so, and stops saying so when a write lands again", () => {
+    const storage = createMockKeyValueStorage();
+    let full = true;
+    const real = storage.setItem;
+    storage.setItem = (key: string, value: string) => {
+      if (full) throw new Error("QuotaExceededError");
+      real.call(storage, key, value);
+    };
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { result } = renderHook(() =>
+        useAutoSave({
+          characterSetId: "set-1",
+          characters: createMockCharacters(4, 8, 8, ["checkerboard"]),
+          config: createMockConfig(),
+          selectedIndex: 0,
+          isDirty: true,
+          enabled: true,
+          kvStorage: storage,
+        }),
+      );
+      expect(result.current.saveFailed).toBe(false);
+
+      let landed = true;
+      act(() => {
+        landed = result.current.saveNow();
+      });
+      expect(landed).toBe(false);
+      expect(result.current.saveFailed).toBe(true);
+
+      full = false;
+      act(() => {
+        landed = result.current.saveNow();
+      });
+      expect(landed).toBe(true);
+      expect(result.current.saveFailed).toBe(false);
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+});

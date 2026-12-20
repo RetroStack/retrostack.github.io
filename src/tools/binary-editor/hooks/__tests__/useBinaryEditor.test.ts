@@ -292,6 +292,66 @@ describe("useBinaryEditor, Reset to the last saved version", () => {
   });
 });
 
+describe("useBinaryEditor, an auto-save that fails", () => {
+  // It reached the console and nowhere else. The editor went on looking as
+  // if its 30 second auto-save were keeping up.
+  function openWithEdit() {
+    const hook = renderHook(() => useBinaryEditor({ autoSaveInterval: 1000 }));
+    act(() => hook.result.current.loadDocument(sampleDocument()));
+    act(() => hook.result.current.overwrite(0, new Uint8Array([0xff])));
+    return hook;
+  }
+  const tick = () =>
+    act(async () => {
+      jest.advanceTimersByTime(1500);
+    });
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("says so, with the reason, and stays unsaved", async () => {
+    mockSaveDocument.mockRejectedValue(new Error("The storage is full."));
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result } = openWithEdit();
+    expect(result.current.autoSaveError).toBeNull();
+
+    await tick();
+
+    expect(result.current.autoSaveError).toBe("The storage is full.");
+    expect(result.current.isDirty).toBe(true);
+    // Still in the console, for whoever is looking there.
+    expect(quiet).toHaveBeenCalledWith("Auto-save failed:", expect.any(Error));
+    quiet.mockRestore();
+  });
+
+  it("stops saying so once a save lands, auto or by hand", async () => {
+    mockSaveDocument.mockRejectedValueOnce(new Error("The storage is full."));
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result } = openWithEdit();
+    await tick();
+    expect(result.current.autoSaveError).not.toBeNull();
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(result.current.autoSaveError).toBeNull();
+    quiet.mockRestore();
+  });
+
+  it("does not carry one document's failure over to the next one opened", async () => {
+    mockSaveDocument.mockRejectedValue(new Error("The storage is full."));
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result } = openWithEdit();
+    await tick();
+
+    act(() => result.current.loadDocument(sampleDocument()));
+
+    expect(result.current.autoSaveError).toBeNull();
+    quiet.mockRestore();
+  });
+});
+
 describe("useBinaryEditor persistence on exit", () => {
   it("flushes unsaved edits when the editor unmounts", () => {
     const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));

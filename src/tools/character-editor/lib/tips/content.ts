@@ -359,7 +359,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "autosave",
         title: "Auto-Save Recovery",
         description:
-          "The editor automatically saves your work in progress. If your browser closes unexpectedly or you navigate away, you'll be prompted to recover your unsaved changes when you return. Your work is never lost.",
+          "The editor automatically saves your work in progress. If your browser closes unexpectedly or you navigate away, you'll be prompted to recover your unsaved changes when you return. The recovery copy is kept in your browser's storage, so save your work as well - the status bar says so if the copy could not be written.",
         image: "/images/tips/saving/autosave.png",
         imageAlt: "Editor header showing character set name and status",
       },
