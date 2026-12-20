@@ -1300,20 +1300,26 @@ export function useSchematicState(
   /**
    * Unsaved work: the document differs from what Save, New or Open left.
    *
-   * The signature carries `schematicVersion`, which every undo and redo bumps,
-   * so undoing back to the saved drawing still counts as unsaved. That errs on
-   * the side of asking.
+   * Two things say the document changed, and it takes both to cover what Save
+   * writes. The signature is the drawing. `configVersion` is everything set on
+   * a device or a pin - a label, a ROM's contents, an inverted input - which
+   * is in the file and moves nothing on the drawing.
+   *
+   * Both only ever count up: undo and redo bump them, and so does a
+   * truth-table run, which drives its inputs through their config. So an edit
+   * that was undone, or a table that was run, still counts as unsaved. That
+   * errs on the side of asking.
    */
-  const [saved, setSaved] = useState({ signature: documentSignature, documentsReplaced });
+  const [saved, setSaved] = useState({ signature: documentSignature, configVersion, documentsReplaced });
   if (saved.documentsReplaced !== documentsReplaced) {
     // New or Open: what is on the sheet now is the saved state. Adopted while
     // rendering, so no render ever reports the fresh document as unsaved.
-    setSaved({ signature: documentSignature, documentsReplaced });
+    setSaved({ signature: documentSignature, configVersion, documentsReplaced });
   }
-  const isDirty = saved.signature !== documentSignature;
+  const isDirty = saved.signature !== documentSignature || saved.configVersion !== configVersion;
   const markSaved = useCallback(
-    () => setSaved({ signature: documentSignature, documentsReplaced }),
-    [documentSignature, documentsReplaced],
+    () => setSaved({ signature: documentSignature, configVersion, documentsReplaced }),
+    [documentSignature, configVersion, documentsReplaced],
   );
   const { saveSchematic: downloadSchematic } = fileOps;
   const saveSchematic = useCallback(

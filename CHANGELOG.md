@@ -225,7 +225,8 @@ phase adds its line here.
   browser confirm box that came up over a blank sheet too. The agent's
   `logic_new_schematic` and `logic_open_file` follow the same rule, and
   `logic_get_state` reports `unsavedChanges`. The Open button's tooltip reads
-  "Open Schematic".
+  "Open Schematic". A change to a device's or a pin's configuration counts as
+  unsaved work too, though it moves nothing on the drawing.
 - Chiptune Studio: saving keeps the crash copy of an edit made while the save
   was still being written. The save cleared it when it finished, leaving that
   edit in no store at all.

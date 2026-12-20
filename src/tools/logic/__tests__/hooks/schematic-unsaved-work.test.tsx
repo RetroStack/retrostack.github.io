@@ -153,6 +153,54 @@ describe("the schematic's unsaved work", () => {
     }
   });
 
+  describe("a change to a device's configuration", () => {
+    // A label, a ROM's contents, an inverted pin: all of it is in the file
+    // Save writes, and none of it moves or adds anything on the drawing. A
+    // flag that watched only the drawing called such a sheet saved, so New,
+    // Open and leaving dropped the change without asking.
+    it("is unsaved work, though nothing on the drawing moved", () => {
+      const { result } = open();
+
+      act(() => result.current.runtime.runtime.setConfig(GATE, "label", "RESET"));
+
+      expect(result.current.file.isDirty).toBe(true);
+    });
+
+    it("is unsaved work when it is a pin option", () => {
+      const { result } = open();
+
+      act(() => result.current.runtime.runtime.setPinConfigOption(GATE, "A", "inverted", true));
+
+      expect(result.current.file.isDirty).toBe(true);
+    });
+
+    it("is saved by Save, and unsaved again when changed after it", () => {
+      const { result } = open();
+      act(() => result.current.runtime.runtime.setConfig(GATE, "label", "RESET"));
+
+      act(() => result.current.file.saveSchematic());
+      expect(result.current.file.isDirty).toBe(false);
+
+      act(() => result.current.runtime.runtime.setConfig(GATE, "label", "CLEAR"));
+      expect(result.current.file.isDirty).toBe(true);
+    });
+
+    it("does not make a freshly opened file or a new sheet look unsaved", async () => {
+      // Opening and clearing load the runtime, which counts as a config change.
+      const { result } = open();
+      act(() => result.current.runtime.runtime.setConfig(GATE, "label", "RESET"));
+
+      await act(async () => {
+        await result.current.file.loadSchematic(fileWith(bufferFile()));
+      });
+      expect(result.current.file.isDirty).toBe(false);
+
+      act(() => result.current.runtime.runtime.setConfig("D0" as DeviceId, "label", "BUF"));
+      act(() => result.current.file.newSchematic());
+      expect(result.current.file.isDirty).toBe(false);
+    });
+  });
+
   it("can be told the sheet went to a file by another road", () => {
     // The agent's save hands the user a download without going through Save.
     const { result, edit } = open();

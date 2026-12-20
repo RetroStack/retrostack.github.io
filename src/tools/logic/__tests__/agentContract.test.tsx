@@ -510,6 +510,35 @@ runAgentContracts({
         },
       },
       {
+        name: "asks over a label changed since the save, though nothing on the drawing moved",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40);
+          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
+          await ok(ctx, "logic_configure_device", { device: "D0", config: [{ key: "label", value: "RESET" }] });
+          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(devicesDrawn()).toBe(1);
+        },
+      },
+      {
+        name: "asks over a pin option changed since the save",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await place(ctx, "SHEET_INPUT", 40, 40);
+          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
+          await ok(ctx, "logic_configure_device", { device: "D0", pinOptions: [{ pin: "OUT", option: "inverted", value: true }] });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(devicesDrawn()).toBe(1);
+        },
+      },
+      {
         name: "still asks after a save that only returned the text: the user has no file",
         input: {},
         confirm: false,
