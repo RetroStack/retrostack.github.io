@@ -52,8 +52,11 @@ export function dashPath(points: Vec2[], pattern: number[]): Vec2[][] {
   let pathLength = 0;
   for (let i = 1; i < points.length; i++) pathLength += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
   const period = pattern.reduce((sum, length) => sum + length, 0);
-  // Every second entry of the pattern is a drawn piece.
-  if ((pathLength / period) * (pattern.length / 2) > MAX_DASH_PIECES) return [points];
+  // Every second entry of the pattern is a drawn piece. Asked this way round
+  // so that a count that is no number - a path of coordinates too large to
+  // have a length - is refused with the ones that are too many.
+  const expected = (pathLength / period) * (pattern.length / 2);
+  if (!(expected <= MAX_DASH_PIECES)) return [points];
   const pieces: Vec2[][] = [];
   let index = 0;
   let remaining = pattern[0]!;

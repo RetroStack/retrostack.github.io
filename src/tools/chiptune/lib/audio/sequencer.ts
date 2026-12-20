@@ -135,7 +135,8 @@ export function sequenceTrack(song: Song, track: Track, songEndRow: number, budg
   for (const { pattern, startRow, endRow } of timeline) {
     if (pattern.lengthRows <= 0 || endRow <= startRow) continue;
     budget.left -= Math.ceil((endRow - startRow) / pattern.lengthRows) * pattern.notes.length;
-    if (budget.left < 0) throw new SongHasTooManyNotes();
+    // Asked this way round so that a count that is no number is refused too, and does not switch the limit off for the tracks after it.
+    if (!(budget.left >= 0)) throw new SongHasTooManyNotes();
   }
 
   // Kept beside the notes, not on them: what plays is the voice a note got.

@@ -65,6 +65,14 @@ describe("a project whose sheets are reused at every level", () => {
     expect(() => buildSheetHierarchy(nested(13), "root.kicad_sch")).toThrow("This project has more than 2,000 sheet instances");
   });
 
+  it("is refused the same when most of what it places is not there", () => {
+    // A placement of a missing file is not an instance, but it is a line in the report: 183 sheets and 2,197 of those.
+    const files = nested(13);
+    files.delete("c.kicad_sch");
+
+    expect(() => buildSheetHierarchy(files, "root.kicad_sch")).toThrow("This project has more than 2,000 sheet instances");
+  });
+
   it("is read as before when it stays under", () => {
     // Twelve wide: 1 + 12 + 144 + 1,728.
     expect(buildSheetHierarchy(nested(12), "root.kicad_sch").instances).toHaveLength(1885);

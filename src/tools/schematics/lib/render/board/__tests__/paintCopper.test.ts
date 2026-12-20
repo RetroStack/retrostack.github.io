@@ -67,6 +67,26 @@ describe("a hatch pitch finer than any board has", () => {
     expect(zoneHatchLines(large(1e-20)).length).toBeLessThanOrEqual(2 * 10_000);
   });
 
+  it("is drawn coarser across an outline of many edges, which every line is tested against", () => {
+    // A comb of 200 teeth, 10 mm wide: 1,700 lines at this pitch, each crossing 400 edges.
+    const comb: [number, number][] = [];
+    for (let tooth = 0; tooth < 200; tooth++) comb.push([tooth * 0.05, 0], [tooth * 0.05 + 0.025, 10]);
+    const zone: Zone = { ...square("full"), hatch: { style: "full", pitch: 0.005 }, outline: [[...comb, [10, 10.5], [0, 10.5]]] };
+
+    // Every piece lies on its line y = a - 0.707106 x: count the lines by their a. Half a million tests over 402 edges are 1,243 of them.
+    const drawn = new Set(zoneHatchLines(zone).map(([from]) => Math.round((from[1] + 0.707106 * from[0]) * 1e6)));
+    expect(drawn.size).toBeGreaterThan(1_000);
+    expect(drawn.size).toBeLessThanOrEqual(Math.floor(500_000 / 402) + 1);
+  });
+
+  it("still ends when the zone is so far from the origin that a pitch does not move a line", () => {
+    // At 1e18 the next representable number is 128 away: a line a pitch further on is the same line.
+    const far = 1e18;
+    const zone: Zone = { ...square("edge"), outline: [[[far, far], [far + 1024, far], [far + 1024, far + 1024], [far, far + 1024]]] };
+
+    expect(zoneHatchLines(zone).length).toBeLessThanOrEqual(2 * 10_000);
+  });
+
   it("is drawn at its own pitch when that is a pitch a board has", () => {
     // Half a millimetre over a 10 mm square, as before: a line every pitch along 24 mm of diagonal span.
     expect(zoneHatchLines(square("edge")).length).toBe(zoneHatchLines({ ...square("edge"), hatch: { style: "edge", pitch: 0.5 } }).length);

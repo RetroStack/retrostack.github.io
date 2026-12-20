@@ -16,6 +16,10 @@ const LABEL_REPEAT_PX = 1000;
 const MAX_NAMES_PER_TRACK = 256;
 /** The most hatch lines drawn across one zone. A pitch that asks for more is drawn at the pitch that gives this many. */
 export const MAX_HATCH_LINES = 10_000;
+/** The most outline edges those lines are tested against, in all: every line is tested against every edge. */
+const MAX_HATCH_TESTS = 500_000;
+/** The most layers one zone is drawn on. A board has a few dozen. */
+const MAX_ZONE_LAYERS = 128;
 
 /** `NETINFO_ITEM::GetDisplayNetname`: the last path element, unescaped. */
 export function displayNetName(name: string): string {
@@ -144,11 +148,20 @@ export function zoneHatchLines(zone: Zone): [Vec2, Vec2][] {
   const fromA = flag === 1 ? minY - slope * maxX : minY - slope * minX;
   // The pitch is the file's. A thousandth of a millimetre across a 100 mm
   // zone was 170,000 lines, and one too small to move a coordinate never
-  // reached the far side. Lines are counted first, and placed by their number.
-  const spacing = Math.max(pitched, (maxA - fromA) / MAX_HATCH_LINES);
+  // reached the far side. So the lines are counted first - fewer of them
+  // the more edges each has to be tested against - and the loop runs by
+  // their number, not until a coordinate passes the far side: far enough
+  // from the origin, adding a pitch to one does not change it.
+  const span = maxA - fromA;
+  if (!(span > 0) || !Number.isFinite(span)) return [];
+  const mostLines = Math.max(1, Math.min(MAX_HATCH_LINES, Math.floor(MAX_HATCH_TESTS / vertices.length)));
+  const spacing = Math.max(pitched, span / mostLines);
   const minA = Math.trunc(fromA / spacing) * spacing;
   const lines: [Vec2, Vec2][] = [];
-  for (let n = 0, a = minA; a < maxA; a = minA + ++n * spacing) {
+  // One more than the count: the first line is rounded towards zero, and may lie before the zone.
+  for (let n = 0; n <= mostLines + 1; n++) {
+    const a = minA + n * spacing;
+    if (!(a < maxA)) break;
     const hits: Vec2[] = [];
     for (const ring of zone.outline) {
       ring.forEach((p, i) => {
@@ -185,7 +198,8 @@ export function paintZones(ctx: BoardPaintContext, zones: readonly Zone[], keyPr
       addBoardHit(ctx, { kind: "zone", key, net: zone.net, layer: fill.layer }, { kind: "polygon", rings: [fill.points] });
     }
     const hatch = zoneHatchLines(zone);
-    for (const layer of zone.layers) {
+    // Each layer once, and no more of them than a board has: the list is the file's, and the hatch is drawn again for every entry.
+    for (const layer of [...new Set(zone.layers)].slice(0, MAX_ZONE_LAYERS)) {
       const style = { layer, role: layer, net };
       for (const ring of zone.outline) ctx.builder.stroke(style, 0, { kind: "polyline", points: ring, closed: true });
       for (const line of hatch) ctx.builder.stroke(style, 0, { kind: "polyline", points: line });

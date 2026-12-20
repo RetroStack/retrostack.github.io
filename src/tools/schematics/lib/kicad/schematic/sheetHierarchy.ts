@@ -52,6 +52,12 @@ export function buildSheetHierarchy(
     const schematic = files.get(parent.file);
     if (!schematic) return;
     for (const sheet of schematic.sheets) {
+      // Counted here, whatever becomes of the placement: one of a missing or
+      // a recursive file is no instance, but it is a line in the report, and
+      // there can be as many of those.
+      if (instances.length + issues.length > MAX_SHEET_INSTANCES) {
+        throw new Error(`This project has more than ${MAX_SHEET_INSTANCES.toLocaleString("en-US")} sheet instances, which is more than the viewer reads.`);
+      }
       const path = `${parent.path}/${sheet.uuid}`;
       const child: SheetInstance = {
         path,
@@ -72,9 +78,6 @@ export function buildSheetHierarchy(
         continue;
       }
       instances.push(child);
-      if (instances.length > MAX_SHEET_INSTANCES) {
-        throw new Error(`This project has more than ${MAX_SHEET_INSTANCES.toLocaleString("en-US")} sheet instances, which is more than the viewer reads.`);
-      }
       visit(child, [...chain, sheet.file]);
     }
   };

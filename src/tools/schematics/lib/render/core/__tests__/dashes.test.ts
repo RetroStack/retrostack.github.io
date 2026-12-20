@@ -66,6 +66,14 @@ describe("a dash pattern a file can ask for and nobody could see", () => {
     expect(dashPath(line, [1e-9, 1e-9])).toEqual([line]);
   });
 
+  it("is drawn solid when the path has no length a number can hold", () => {
+    // Coordinates of 1e308 make the length Infinity, and Infinity less a dash is Infinity: the walk never ended.
+    const endless: Vec2[] = [[0, 0], [1e308, 1e308]];
+
+    expect(dashPath(endless, [1, 1])).toEqual([endless]);
+    expect(dashPath([[0, 0], [Number.NaN, 0]], [1, 1])).toEqual([[[0, 0], [Number.NaN, 0]]]);
+  });
+
   it("is still dashed when it is fine, and not that fine", () => {
     // A dash and a gap every 0.05 mm: two thousand pieces.
     expect(dashPath(line, [0.025, 0.025])).toHaveLength(2_000);
