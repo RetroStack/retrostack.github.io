@@ -79,7 +79,7 @@ export function useEditAgentTools(state: EditAgentState): void {
 
   const editor = () => {
     const { editor } = latest.current;
-    if (!editor.document) throw new AgentToolError("not-found", "No document is open.");
+    if (!editor.document) throw new AgentToolError("conflict", "No document is open.");
     return editor;
   };
   const withBytes = () => {
@@ -136,8 +136,9 @@ export function useEditAgentTools(state: EditAgentState): void {
     editor();
     return ctx.waitFor(() => !latest.current.snapshots.loading, { what: "the snapshots" });
   };
-  const unavailable = (what: string) => {
-    throw new AgentToolError("unavailable", `Could not ${what}.`);
+  /** A write the store did not take. The browser can do it, so this is not "unavailable". */
+  const failed = (what: string) => {
+    throw new AgentToolError("failed", `Could not ${what}.`);
   };
 
   /** Whether the open-file call in flight asked the user about unsaved changes. */
@@ -368,14 +369,14 @@ export function useEditAgentTools(state: EditAgentState): void {
       },
       binrom_save_document: async (_input, ctx) => {
         editor();
-        if (!(await latest.current.actions.save())) return unavailable("save the document");
+        if (!(await latest.current.actions.save())) return failed("save the document");
         await ctx.waitFor(() => !latest.current.editor.isDirty, { what: "the save" });
         return { name: latest.current.editor.document!.name, unsavedChanges: false };
       },
       binrom_save_document_as: async ({ name, description }) => {
         editor();
         const id = await latest.current.actions.saveAs(name, description);
-        if (!id) return unavailable("save the document");
+        if (!id) return failed("save the document");
         return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${id}`, { id, name });
       },
       binrom_update_document: async ({ id, pinned, ...details }) => {
@@ -401,14 +402,14 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_duplicate_document: async ({ id, name, open }) => {
         openDocument(id);
         const newId = await latest.current.actions.duplicate(name);
-        if (!newId) return unavailable("duplicate the document");
+        if (!newId) return failed("duplicate the document");
         return open === false ? { id: newId } : navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${newId}`, { id: newId });
       },
       binrom_delete_documents: {
         run: async ({ ids }) => {
           const [document] = [...new Set(ids.map(openDocument))];
           if (document!.metadata.isBuiltIn) throw new AgentToolError("conflict", "Cannot delete built-in documents");
-          if (!(await latest.current.actions.remove())) return unavailable("delete the document");
+          if (!(await latest.current.actions.remove())) return failed("delete the document");
           return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/`, { deleted: [document!.id] });
         },
         // Ask only when the open document is named and can be deleted; otherwise the call fails without a question.
@@ -464,28 +465,28 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_create_snapshot: async ({ name, description }, ctx) => {
         await loadedSnapshots(ctx);
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The document has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
-        if (!(await latest.current.actions.createSnapshot(name, description))) return unavailable("create the snapshot");
+        if (!(await latest.current.actions.createSnapshot(name, description))) return failed("create the snapshot");
         await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => entry.name === name), { what: "the new snapshot" });
         return { id: latest.current.snapshots.snapshots.find((entry) => entry.name === name)!.id, name };
       },
       binrom_restore_snapshot: async ({ id }, ctx) => {
         await loadedSnapshots(ctx);
         const found = snapshot(id);
-        if (!(await latest.current.actions.restoreSnapshot(found.id))) return unavailable("restore the snapshot");
+        if (!(await latest.current.actions.restoreSnapshot(found.id))) return failed("restore the snapshot");
         await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
         return { restored: found.name, size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
       },
       binrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loadedSnapshots(ctx);
         const found = snapshot(id);
-        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return unavailable("rename the snapshot");
+        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return failed("rename the snapshot");
         return { id: found.id, name };
       },
       binrom_delete_snapshot: {
         run: async ({ id }, ctx) => {
           await loadedSnapshots(ctx);
           const found = snapshot(id);
-          if (!(await latest.current.actions.deleteSnapshot(found.id))) return unavailable("delete the snapshot");
+          if (!(await latest.current.actions.deleteSnapshot(found.id))) return failed("delete the snapshot");
           return { deleted: found.id };
         },
         // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.

@@ -183,7 +183,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
 
   const song = (): Song => {
     if (editor.song) return editor.song;
-    throw new AgentToolError("unavailable", editor.error ?? "No song is open.");
+    throw new AgentToolError("conflict", editor.error ?? "No song is open.");
   };
 
   /** Apply an edit built from the latest song, as the controls do, and return what it made. */
@@ -197,7 +197,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
     }
     let made: T | undefined;
     editor.edit((current) => (made = produce(current)));
-    if (!made) throw new AgentToolError("unavailable", "No song is open.");
+    if (!made) throw new AgentToolError("conflict", "No song is open.");
     return made;
   };
 
@@ -631,7 +631,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_recover: {
         run: ({ action }) => {
-          if (!state.recovery.available) throw new AgentToolError("not-found", "No changes from a previous session are waiting to be recovered.");
+          if (!state.recovery.available) throw new AgentToolError("conflict", "No changes from a previous session are waiting to be recovered.");
           if (action === "recover") state.recovery.recover();
           else state.recovery.discard();
           return { action };

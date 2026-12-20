@@ -27,7 +27,7 @@ const toast = {
 };
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
-const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[], deleted: [] as string[] };
+const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[], deleted: [] as string[], refuseSaves: false };
 const library = {
   get characterSets() {
     return store.sets;
@@ -40,6 +40,7 @@ const library = {
     return set ? jest.requireActual("@/core/lib/rom/codec").deserializeCharacterSet(set) : null;
   },
   save: async (set: CharacterSet) => {
+    if (store.refuseSaves) throw new Error("The storage is full.");
     store.saved.push(set);
     return set.metadata.id;
   },
@@ -100,6 +101,7 @@ beforeEach(() => {
   if (expect.getState().currentTestName?.includes("built-in")) store.sets[0]!.metadata.isBuiltIn = true;
   store.saved = [];
   store.deleted = [];
+  store.refuseSaves = false;
   toasts.length = 0;
   push.mockReset();
   localStorage.clear();
@@ -385,12 +387,36 @@ runAgentContracts({
         },
       },
       {
+        name: "answers failed, and stays unsaved, when the library refuses the save",
+        input: {},
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "invert", indices: [7] });
+          store.refuseSaves = true;
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "failed" } });
+          expect((await opened(ctx)).unsavedChanges).toBe(true);
+        },
+      },
+      {
         name: "refuses a built-in set, which saves only as a copy",
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
       },
     ],
     charrom_save_set_as: [
+      {
+        name: "answers failed when the library refuses the copy: the browser can do it, the write did not land",
+        input: { name: "Agent copy" },
+        arrange: () => {
+          store.refuseSaves = true;
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "failed" } });
+          expect(store.saved).toEqual([]);
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
       {
         name: "saves the characters as a new set and opens it",
         input: { name: "Agent copy" },

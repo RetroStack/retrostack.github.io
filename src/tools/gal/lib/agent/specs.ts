@@ -44,6 +44,7 @@ export const galSetSource = defineAgentTool({
     { required: ["text"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const galOpenFile = defineAgentTool({
@@ -52,6 +53,7 @@ export const galOpenFile = defineAgentTool({
   description: "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary.",
   inputSchema: s.object({ file: fileArgument("The .pld file") }, { required: ["file"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const galLoadExample = defineAgentTool({
@@ -60,6 +62,7 @@ export const galLoadExample = defineAgentTool({
   description: `Replace the source with a built-in example and compile it. Returns the compile summary. Examples: ${EXAMPLE_NAMES.join(", ")}.`,
   inputSchema: s.object({ name: s.enumOf(EXAMPLE_NAMES) }, { required: ["name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const galGetOutput = defineAgentTool({

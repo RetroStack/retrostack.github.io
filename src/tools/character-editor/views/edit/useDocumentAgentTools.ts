@@ -27,8 +27,9 @@ export function useDocumentAgentTools(state: EditAgentState): void {
     latest.current = state;
   });
 
-  const unavailable = (what: string): never => {
-    throw new AgentToolError("unavailable", `Could not ${what}.`);
+  /** A write the store did not take. The browser can do it, so this is not "unavailable". */
+  const failed = (what: string): never => {
+    throw new AgentToolError("failed", `Could not ${what}.`);
   };
 
   /** The open set, when a library call names it by id or exact name; the editor acts on no other. */
@@ -75,7 +76,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       charrom_save_set: async (_input, ctx) => {
         const { metadata } = openSet(latest.current);
         if (metadata.isBuiltIn) throw new AgentToolError("conflict", `"${metadata.name}" is built in; save a copy (charrom_save_set_as).`);
-        if (!(await latest.current.actions.save())) return unavailable("save the set");
+        if (!(await latest.current.actions.save())) return failed("save the set");
         await ctx.waitFor(() => !latest.current.editor.isDirty, { what: "the save" });
         return { name: metadata.name, unsavedChanges: false };
       },
@@ -83,7 +84,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         openSet(latest.current);
         if (!name.trim()) throw new AgentToolError("invalid-input", "A character set needs a name.");
         const id = await latest.current.actions.saveAs(name);
-        if (!id) return unavailable("save the copy");
+        if (!id) return failed("save the copy");
         return navigateAfterCall(latest.current.push, editHref(id), { id, name: name.trim() });
       },
       charrom_update_set: async ({ id, pinned, ...details }) => {
@@ -102,20 +103,20 @@ export function useDocumentAgentTools(state: EditAgentState): void {
           tags: details.tags ?? metadata.tags ?? [],
           isPinned: pinned ?? metadata.isPinned ?? false,
         });
-        if (!(await latest.current.actions.updateMetadata(updated))) return unavailable("update the details");
+        if (!(await latest.current.actions.updateMetadata(updated))) return failed("update the details");
         return { id: metadata.id, ...updated };
       },
       charrom_duplicate_set: async ({ id, name, open }) => {
         const { metadata } = named(id);
         const newId = await latest.current.actions.duplicate(name ?? `${metadata.name} (copy)`);
-        if (!newId) return unavailable("duplicate the set");
+        if (!newId) return failed("duplicate the set");
         return open === false ? { id: newId } : navigateAfterCall(latest.current.push, editHref(newId), { id: newId });
       },
       charrom_delete_sets: {
         run: async ({ ids }) => {
           const [set] = [...new Set(ids.map(named))];
           if (set!.metadata.isBuiltIn) throw new AgentToolError("conflict", `"${set!.metadata.name}" is built in and cannot be deleted.`);
-          if (!(await latest.current.actions.remove())) return unavailable("delete the set");
+          if (!(await latest.current.actions.remove())) return failed("delete the set");
           return navigateAfterCall(latest.current.push, `${CHARACTER_EDITOR_PATH}/`, { deleted: [set!.metadata.id] });
         },
         // Ask only when the open set is named and can be deleted; otherwise the call fails without a question.
@@ -176,7 +177,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         await loaded(ctx, "snapshots");
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The set has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
         const before = new Set(latest.current.snapshots.snapshots.map((entry) => entry.id));
-        if (!(await latest.current.actions.createSnapshot(name))) return unavailable("save the snapshot");
+        if (!(await latest.current.actions.createSnapshot(name))) return failed("save the snapshot");
         await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => !before.has(entry.id)), { what: "the new snapshot" });
         return { id: latest.current.snapshots.snapshots.find((entry) => !before.has(entry.id))!.id, name };
       },
@@ -185,26 +186,26 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         await loaded(ctx, "snapshots");
         const found = snapshot(id);
         const restored = await latest.current.snapshots.restore(found.id);
-        if (!restored) return unavailable("read the snapshot");
+        if (!restored) return failed("read the snapshot");
         const { characters } = restored;
         const past = indices?.find((index) => index >= characters.length);
         if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${characters.length} characters; there is no ${past}.`);
         const chosen = new Set(indices ?? characters.map((_, index) => index));
         const plan = ctx.commit(() => latest.current.actions.applySnapshot(restored, chosen, found.name));
-        if (!plan) return unavailable("restore the snapshot");
+        if (!plan) return failed("restore the snapshot");
         return { restored: found.name, ...describeRestore(plan) };
       },
       charrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loaded(ctx, "snapshots");
         const found = snapshot(id);
-        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return unavailable("rename the snapshot");
+        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return failed("rename the snapshot");
         return { id: found.id, name };
       },
       charrom_delete_snapshot: {
         run: async ({ id }, ctx) => {
           await loaded(ctx, "snapshots");
           const found = snapshot(id);
-          if (!(await latest.current.actions.deleteSnapshot(found.id))) return unavailable("delete the snapshot");
+          if (!(await latest.current.actions.deleteSnapshot(found.id))) return failed("delete the snapshot");
           return { deleted: found.id };
         },
         // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
@@ -222,11 +223,11 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         if (!text.trim()) throw new AgentToolError("invalid-input", "A note needs text.");
         if (id !== undefined) {
           note(id);
-          if (!(await latest.current.notes.updateNote(id, text.trim()))) return unavailable("change the note");
+          if (!(await latest.current.notes.updateNote(id, text.trim()))) return failed("change the note");
           return { id, text: text.trim() };
         }
         const before = new Set(latest.current.notes.notes.map((entry) => entry.id));
-        if (!(await latest.current.notes.addNote(text.trim()))) return unavailable("add the note");
+        if (!(await latest.current.notes.addNote(text.trim()))) return failed("add the note");
         await ctx.waitFor(() => latest.current.notes.notes.some((entry) => !before.has(entry.id)), { what: "the new note" });
         return { id: latest.current.notes.notes.find((entry) => !before.has(entry.id))!.id, text: text.trim() };
       },
@@ -234,7 +235,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         run: async ({ id }, ctx) => {
           await loaded(ctx, "notes");
           note(id);
-          if (!(await latest.current.notes.deleteNote(id))) return unavailable("delete the note");
+          if (!(await latest.current.notes.deleteNote(id))) return failed("delete the note");
           return { deleted: id };
         },
         // Skip the question only when the loaded notes prove there is no such note; while they load, ask.

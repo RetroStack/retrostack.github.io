@@ -263,6 +263,7 @@ export const chiptuneSave = defineAgentTool({
   description: "Save the song to the library, as Save does. A built-in song cannot be saved; duplicate it in the library first.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneSaveFile = defineAgentTool({

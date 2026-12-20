@@ -220,6 +220,7 @@ export const binromSaveDocument = defineAgentTool({
   description: "Save the document's changes to the library. As Save does.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromSaveDocumentAs = defineAgentTool({

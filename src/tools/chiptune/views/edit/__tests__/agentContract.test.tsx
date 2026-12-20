@@ -686,6 +686,9 @@ runAgentContracts({
           expect(tempo()).toHaveValue(99);
           expect(await screen.findByText("Changes recovered")).toBeInTheDocument();
           expect(await call("chiptune_get_song")).toMatchObject({ result: { dirty: true } });
+          // Taken once, there is nothing waiting: the page is not in a state
+          // for it, which is conflict. It named nothing that could be "not found".
+          expect(await call("chiptune_recover", { action: "recover" })).toMatchObject({ ok: false, error: { code: "conflict" } });
         },
       },
       {

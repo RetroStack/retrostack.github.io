@@ -280,6 +280,12 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Agent tools answer with the error code that says what happened: `failed`
+  when a save, snapshot or note could not be written (it was `unavailable`,
+  which means the browser cannot do it), and `conflict` when nothing is open
+  or nothing is waiting to be recovered. Seven tools that hand back a name, a
+  source or a converted listing now mark their result as text the site did
+  not write.
 - On-device assistant: a failed call's message reaches the model fenced as
   data, escaped and cut to the room the turn has left, as a result does. It
   went in raw, though tools quote file names, zip paths and link fields in it.

@@ -64,7 +64,7 @@ export interface EditAgentState {
 
 /** The open set, or why there is none. */
 export function openSet(state: EditAgentState): CharacterSet {
-  if (!state.characterSet) throw new AgentToolError("not-found", "No character set is open.");
+  if (!state.characterSet) throw new AgentToolError("conflict", "No character set is open.");
   return state.characterSet;
 }
 

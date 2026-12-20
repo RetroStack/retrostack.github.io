@@ -128,6 +128,16 @@ describe("agent surfaces", () => {
     expect(problems).toEqual([]);
   });
 
+  it("mark as untrusted the results that carry text the site did not write", () => {
+    // Each of these hands back a name, a source or a converted listing that
+    // came from the user, a file or a link. Without the flag a browser's
+    // agent is told the text is the site's own.
+    const echoing = ["binrom_save_document", "chiptune_save", "gal_set_source", "gal_open_file", "gal_load_example", "asmconv_convert", "asmconv_swap"];
+    const specs = new Map(SURFACES.flatMap((surface) => surface.specs).map((spec) => [spec.name, spec]));
+    expect(echoing.filter((name) => !specs.has(name))).toEqual([]);
+    expect(echoing.filter((name) => specs.get(name)?.untrustedOutput !== true)).toEqual([]);
+  });
+
   it("give every destructive tool the confirmation the user sees", () => {
     // The types already demand it; this catches a spec cast past them.
     const unconfirmed = SURFACES.flatMap(({ specs }) => specs).filter(

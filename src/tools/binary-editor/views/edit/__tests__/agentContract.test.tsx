@@ -419,6 +419,18 @@ runAgentContracts({
           expect(toasts).toContain("Saved Boot");
         },
       },
+      {
+        name: "answers failed, and stays unsaved, when the write does not land: the browser can do it, the store refused",
+        input: {},
+        arrange: async (ctx) => {
+          await writing(ctx);
+          jest.spyOn(indexedDBDocumentStorage, "saveDocument").mockRejectedValueOnce(new Error("The storage is full."));
+        },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "failed" } });
+          expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { unsavedChanges: true } });
+        },
+      },
     ],
     binrom_save_document_as: [
       {

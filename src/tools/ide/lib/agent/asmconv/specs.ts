@@ -39,6 +39,7 @@ export const asmconvConvert = defineAgentTool({
     ...pageArguments,
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const asmconvGetText = defineAgentTool({
@@ -64,6 +65,7 @@ export const asmconvSwap = defineAgentTool({
   description: "Swap the source and target sides, as the swap button does. The output becomes the source and is converted back.",
   inputSchema: s.object({ ...pageArguments }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ASMCONV_SPECS = [asmconvListSyntaxes, asmconvConvert, asmconvGetText, asmconvLoadExample, asmconvSwap] as const;

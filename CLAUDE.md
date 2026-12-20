@@ -257,7 +257,8 @@ The rules:
    - **Descriptions** open with a first sentence of at most 100 characters that says what the tool is for on its own; it is all the assistant sees when choosing. A page's first sentences, with the site's, must fit the assistant's route budget.
    - **Shape:** one tool per verb on a noun, with operations as enums, and one `set_view` per surface.
    - **Effects** are `read`, `view`, `edit`, `destructive`, `navigate` or `export`. `destructive` means anything undo cannot restore; it carries a `confirm`, and the user answers in the agent dialog. Use `needsConfirm` when a call is only sometimes destructive.
-   - **`untrustedOutput`** marks results that carry text the site did not write.
+   - **`untrustedOutput`** marks results that carry text the site did not write: a name, a source or a listing that came from the user, a file or a link.
+   - **Errors** use the registry's codes for what they mean (`src/core/agent/lib/registry.ts`): `conflict` when the page is not in a state for the call (nothing open, nothing to recover), `not-found` only for something the input names, `failed` when a write did not land, and `unavailable` only when this browser cannot do it.
    - **Never tools:** tips, tours and shortcut sheets, and opening a modal. The modal's confirm action is the tool.
 7. **Coverage.** `lib/agent/coverage.ts` maps every entry of the tool's catalogues (modal unions, shortcut tables, reducer and command catalogues) to the tool that serves it, or to a reason it is not an agent feature. A new entry fails typecheck until it is mapped.
 8. **Tests.**
