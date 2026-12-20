@@ -26,18 +26,9 @@
  */
 
 import { test, expect, Page } from "@playwright/test";
+import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
-import {
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-} from "@/core/lib/storage/keys";
-
-// Browser-side code cannot see Node imports, so the keys are passed in.
-const sessionKeys = {
-  file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-};
 
 /**
  * The document wait in `openEditorWithDocument` is allowed 30s, and the test
@@ -68,75 +59,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * Deterministic 1 KiB fixture: a repeating 0x00..0xFF ramp.
- *
- * Fixed content matters - the hex grid, the file size in the header and the
- * checksum readout all render from it, so anything random would make the
- * baselines unstable.
- */
-function rampBytes(length = 1024): Uint8Array {
-  const data = new Uint8Array(length);
-  for (let i = 0; i < length; i += 1) data[i] = i % 256;
-  return data;
-}
-
-/**
- * Open the edit page with a document already loaded.
- *
- * The handoff is one-shot: the page's load effect reads the two sessionStorage
- * keys and removes them in the same pass (`views/edit/Page.tsx`), and the
- * `pendingFileRef` that makes a re-run of that effect safe lives in the
- * component instance, so it survives a re-run but not a reload - while the
- * removal survives both. Whichever page instance runs the effect first after
- * the keys appear consumes the file.
- *
- * The first version of this helper wrote the keys into an already-open edit
- * page with `page.evaluate` and then reloaded. That left the pre-reload page
- * two chances to eat the file: `networkidle` is a network condition, not a
- * hydration one, so under the full 11-project matrix its first effect run
- * could land after the seed; and, until `useBinaryLibrary` made
- * `loadCharacterRom` identity-stable, the effect re-ran when the lazy import
- * of the character storage module finished - a route compile later under
- * `next dev`. Either way the reloaded page fell through to an
- * empty document and the wait below timed out on a page that was never going
- * to change. The failing run's step timings separated cleanly on the length
- * of the reload.
- *
- * Seeding through `addInitScript` closes both windows: the keys are in place
- * before any page script runs, and there is one navigation, so there is no
- * second page instance to lose a race to. The script re-runs on every later
- * navigation of this page, so a test that navigated twice would import the
- * file twice; none here does.
+ * Open the edit page with a document already loaded: a deterministic 1 KiB
+ * ramp. Fixed content matters - the hex grid, the file size in the header and
+ * the checksum readout all render from it, so anything random would make the
+ * baselines unstable. `openBinaryEditorWithBytes` has the story of why it is
+ * seeded the way it is.
  */
 async function openEditorWithDocument(page: Page): Promise<void> {
-  const base64 = Buffer.from(rampBytes()).toString("base64");
-
-  await page.addInitScript(
-    ({ data, keys }) => {
-      try {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "visual-fixture.bin");
-      } catch {
-        // Unlike the overlay helper, a throw here is not a visible degradation:
-        // the document never loads, and the wait below fails on the missing
-        // grid rather than silently baselining the empty state.
-      }
-    },
-    { data: base64, keys: sessionKeys },
-  );
-
-  await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-  // A positive signal, not the absence of a negative one. The previous wait -
-  // for "No file loaded" to have a count of 0 - was wrong in two ways: it is
-  // also satisfied while the page shows its "Loading editor..." spinner, and
-  // on the success path there is a render between the two load effects where
-  // the empty state is briefly real. Hex and ASCII cells carry `data-offset`
-  // and exist only once the grid has data; the grid is the layout's content at
-  // every viewport, and rows render from offset 0, so the first cell is always
-  // the same one. 30s is an upper bound for a cold route compile under the
-  // full matrix, not a delay - it resolves in a few seconds.
-  await expect(page.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
+  await openBinaryEditorWithBytes(page, rampBytes(1024), "visual-fixture.bin");
 
   // Both sidebars keep working after the document lands, and both transients
   // sit inside the full-page shots: the file-info panel shows "Calculating..."

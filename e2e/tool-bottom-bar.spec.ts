@@ -1,11 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { gotoSettled, reloadSettled, settle } from "./support/settle";
+import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
+import { settle } from "./support/settle";
 import { PHONE } from "./support/layout";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
-import {
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-} from "@/core/lib/storage/keys";
 
 /**
  * The fixed bottom bar covered the bottom of every small-screen tool.
@@ -18,11 +15,6 @@ import {
  * added no note. Even with no footer the tab row alone is 72px, so the padding
  * under-reserved on every small-screen tool, footer or not.
  */
-
-const sessionKeys = {
-  file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-};
 
 test.beforeEach(async ({ page }) => {
   await suppressFirstRunOverlays(page);
@@ -37,18 +29,7 @@ test.describe("small screen bottom bar", () => {
     test.skip(testInfo.project.name !== "chromium", "seeding is slow; one project is enough");
 
     await page.setViewportSize(PHONE);
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    const bytes = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) bytes[i] = i;
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "bottom-bar-probe.bin");
-      },
-      { data: Buffer.from(bytes).toString("base64"), keys: sessionKeys },
-    );
-    await reloadSettled(page);
+    await openBinaryEditorWithBytes(page, rampBytes(), "bottom-bar-probe.bin");
     await settle(page);
 
     // The bar only exists once a document is open — before that the editor

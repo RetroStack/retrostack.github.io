@@ -8,19 +8,10 @@
  */
 
 import { test, expect, type Page } from "@playwright/test";
+import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 import { collectPageErrors } from "./support/pageErrors";
-import { gotoSettled, reloadSettled } from "./support/settle";
-import {
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-} from "@/core/lib/storage/keys";
-
-// Browser-side code cannot see Node imports, so the keys are passed in.
-const sessionKeys = {
-  file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-};
+import { gotoSettled } from "./support/settle";
 
 // The editor opens its tips overlay on a first visit, a moment after the
 // document. Its backdrop takes every click meant for the grid.
@@ -129,53 +120,18 @@ test.describe("Binary ROM Editor - Edit View", () => {
   });
 
   test("loads file from session storage and displays hex", async ({ page }) => {
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    // Create test data: 256 bytes with values 0x00 to 0xFF
-    const testData = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) {
-      testData[i] = i;
-    }
-
-    // Store test file in sessionStorage
-    const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "test-file.bin");
-      },
-      { data: base64, keys: sessionKeys },
-    );
-
-    // Reload to pick up the session data
-    await reloadSettled(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
 
     // The bytes are 00 to FF in order, so each cell shows its own offset. The
     // page's HTML holds "00" somewhere whether or not a file loaded, which is
     // all this used to look for.
-    await expect(hexCell(page, 0)).toHaveText("00", { timeout: 30_000 });
+    await expect(hexCell(page, 0)).toHaveText("00");
     await expect(hexCell(page, 15)).toHaveText("0F");
     await expect(hexCell(page, 16)).toHaveText("10");
   });
 
   test("displays file size after loading", async ({ page }) => {
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    const testData = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) {
-      testData[i] = i;
-    }
-
-    const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "test-file.bin");
-      },
-      { data: base64, keys: sessionKeys },
-    );
-
-    await reloadSettled(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
 
     // The file-info panel reports the size once the document has loaded; a
     // one-shot read of page.content() raced that load.
@@ -184,26 +140,9 @@ test.describe("Binary ROM Editor - Edit View", () => {
 
   test("clicking hex cell updates selection", async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    const testData = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) {
-      testData[i] = i;
-    }
-
-    const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "test-file.bin");
-      },
-      { data: base64, keys: sessionKeys },
-    );
-
-    await reloadSettled(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
 
     // A document opens with the cursor on its first byte.
-    await expect(hexCell(page, 0)).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => cursorOffset(page)).toBe(0);
 
     await hexCell(page, 5).click();
@@ -214,27 +153,6 @@ test.describe("Binary ROM Editor - Edit View", () => {
 });
 
 test.describe("Binary ROM Editor - Keyboard Navigation", () => {
-  async function loadTestFile(page: import("@playwright/test").Page) {
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    const testData = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) {
-      testData[i] = i;
-    }
-
-    const base64 = Buffer.from(testData).toString("base64");
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "test-file.bin");
-      },
-      { data: base64, keys: sessionKeys },
-    );
-
-    await reloadSettled(page);
-    await expect(hexCell(page, 0)).toBeVisible({ timeout: 30_000 });
-  }
-
   /** Press `key` with the grid focused and wait for the cursor to land on `offset`. */
   async function pressAndExpect(page: Page, key: string, offset: number): Promise<void> {
     await page.keyboard.press(key);
@@ -243,7 +161,7 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
 
   test("arrow keys navigate without errors", async ({ page }) => {
     const errors = collectPageErrors(page);
-    await loadTestFile(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
     await page.getByTestId("hex-data-grid").focus();
     await expect.poll(() => cursorOffset(page)).toBe(0);
 
@@ -261,7 +179,7 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
 
   test("Home and End keys work", async ({ page }) => {
     const errors = collectPageErrors(page);
-    await loadTestFile(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
 
     // Start in the middle of the second row.
     await hexCell(page, 21).click();
@@ -286,26 +204,11 @@ test.describe("Binary ROM Editor - Scrolling", () => {
    * the virtualiser, which is what this checks - jsdom has no layout, so the
    * unit tests can only fake the scroll.
    *
-   * Seeded with `addInitScript` rather than the reload pattern the tests above
-   * use: the keys are in place before the page's own scripts run, so no page
-   * instance can consume the one-shot handoff ahead of the one under test.
    */
   test("renders rows beyond the first screen after scrolling", async ({ page }) => {
-    const bytes = new Uint8Array(64 * 1024);
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = i % 256;
-    const base64 = Buffer.from(bytes).toString("base64");
-
-    await page.addInitScript(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "scroll-fixture.bin");
-      },
-      { data: base64, keys: sessionKeys },
-    );
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
+    await openBinaryEditorWithBytes(page, rampBytes(64 * 1024), "scroll-fixture.bin");
 
     const grid = page.getByTestId("hex-data-grid");
-    await expect(grid.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
     // Row 2,048 is nowhere near the first window.
     await expect(grid.locator('[data-offset="32768"]')).toHaveCount(0);
 

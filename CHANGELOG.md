@@ -157,6 +157,12 @@ phase adds its line here.
   is, and fail on anything the page throws. The screensaver's "does not start
   early" test runs with the screensaver switched on, and the transform toolbar
   has the screenshot its test never took.
+- The end-to-end tests that open a document in the Binary ROM Editor hand it
+  over before the page loads, through one helper. They used to write it into an
+  open page and reload, and the page being replaced could take the file first:
+  once the tests checked that the document was there, three runs in twenty
+  failed on WebKit. The page-error check ignores the dev server's own cancelled
+  requests.
 - CI keeps the Playwright report and traces for a week when the agent e2e run
   fails, and no longer buries the test output under the static server's
   request log. A suite that is skipped for want of ROMs or KiCad sources

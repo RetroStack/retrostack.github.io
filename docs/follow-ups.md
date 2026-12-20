@@ -215,12 +215,15 @@ and what it recorded rather than changed:
   `createEmptyDocument()`. Under `next dev` the load never completed at all;
   the production build runs effects once and was never affected. Fixed in
   `8fdee96` by caching the payload in a ref — the test now passes unchanged.
-  Still deliberately undone: every fixture in that spec seeds the keys into an
-  already-open edit page and then reloads, so any run of the load effect in
-  between consumes them and the reloaded page shows "No file loaded" — the
-  race `e2e/visual-binary-editor.spec.ts` was cured of by seeding through
-  `addInitScript`. The spec passes today but is exposed under the full
-  11-project matrix.
+  The fixtures were the other half: every one in that spec seeded the keys
+  into an already-open edit page and then reloaded, so any run of the load
+  effect in between consumed them and the reloaded page showed "No file
+  loaded". **Done in the November 2026 sweep:** all of them, with
+  `library-layout.spec.ts`, `tool-bottom-bar.spec.ts` and the visual spec, go
+  through `openBinaryEditorWithBytes` (`e2e/support/binaryEditor.ts`), which
+  seeds through `addInitScript` once per tab and waits for the grid. The race
+  was real: once the tests asserted on the document it failed three runs in
+  twenty on WebKit.
 - **Dead modal UI in the binary editor.** Outcome recorded in item 1: the
   sweep wired `SearchModal` and `GoToOffsetModal` into the edit page, deleted
   `ExportModal`, and left `ChecksumModal` as the one still-unrendered modal.

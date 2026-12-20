@@ -1,11 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { gotoSettled, reloadSettled, settle } from "./support/settle";
+import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
+import { gotoSettled, settle } from "./support/settle";
 import { PHONE, TABLET, expectNoHorizontalOverflow } from "./support/layout";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
-import {
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-} from "@/core/lib/storage/keys";
 
 /**
  * The three library pages scroll sideways on a phone.
@@ -20,12 +17,6 @@ import {
  * measurable and always wrong: it means content the user can only reach with a
  * gesture no phone UI suggests.
  */
-
-/** Browser-side code cannot see Node imports, so the keys are passed in. */
-const sessionKeys = {
-  file: ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
-  name: ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
-};
 
 // The tips overlay and the onboarding tour both open on a first visit, and
 // their backdrops intercept clicks — and a tour panel of its own is wide enough
@@ -92,20 +83,7 @@ test.describe("binary ROM editor library", () => {
     // same IndexedDB store either way — so driving the wide toolbar is the
     // simpler route to the state this test is actually about.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await gotoSettled(page, "/tools/binary-rom-editor/edit");
-
-    const bytes = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) bytes[i] = i;
-
-    await page.evaluate(
-      ({ data, keys }) => {
-        sessionStorage.setItem(keys.file, data);
-        sessionStorage.setItem(keys.name, "overflow-probe.bin");
-      },
-      { data: Buffer.from(bytes).toString("base64"), keys: sessionKeys },
-    );
-
-    await reloadSettled(page);
+    await openBinaryEditorWithBytes(page, rampBytes(), "overflow-probe.bin");
 
     // "Save As", not "Save": a freshly opened file is not dirty, so Save is
     // disabled — and Save As is what puts a new document into the library.
