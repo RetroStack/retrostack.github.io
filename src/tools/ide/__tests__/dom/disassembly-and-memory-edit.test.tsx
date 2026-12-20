@@ -319,6 +319,42 @@ describe("MemoryEditModal", () => {
     expect(screen.getAllByRole("button", { name: /LE|BE|Little|Big/i }).length).toBeGreaterThan(0);
   });
 
+  describe("as text, on a processor that stores a word high byte first", () => {
+    // The ASCII field read the value's bytes low byte first whatever the byte
+    // order: on a 6800, whose default is big-endian, "AB" in memory was shown
+    // as "BA", and "AB" typed in was written as B, A.
+    it("shows the characters in the order they are in memory", () => {
+      open([0x41, 0x42, 0x43, 0x44], "big");
+
+      fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+      expect(field("Hex")).toHaveValue("4142");
+      expect(field("ASCII")).toHaveValue("AB");
+
+      fireEvent.click(screen.getByRole("button", { name: "32-bit" }));
+      expect(field("ASCII")).toHaveValue("ABCD");
+    });
+
+    it("writes what is typed in the order it is typed", () => {
+      open([0x00, 0x00], "big");
+      fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+
+      fireEvent.focus(field("ASCII"));
+      fireEvent.change(field("ASCII"), { target: { value: "Hi" } });
+      expect(field("Hex")).toHaveValue("4869");
+      fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+      expect(onWrite).toHaveBeenCalledWith(0x8000, [0x48, 0x69]);
+    });
+
+    it("does the same low byte first, as it always did", () => {
+      open([0x41, 0x42], "little");
+      fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+
+      expect(field("Hex")).toHaveValue("4241");
+      expect(field("ASCII")).toHaveValue("AB");
+    });
+  });
+
   it("goes up to 64 bits, which needs BigInt rather than a number", () => {
     open([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
 

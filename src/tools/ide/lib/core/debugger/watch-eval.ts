@@ -12,7 +12,7 @@
 
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { parseNumOrNull } from "@/tools/ide/lib/parse-num";
-import { getRegisterValue, type RegisterValue } from "./register-value";
+import { getRegisterValue, hasByteStackPointer, type RegisterValue } from "./register-value";
 
 // All recognized Z80/8080 register names (case-insensitive)
 const REG_NAMES = new Set([
@@ -53,6 +53,18 @@ export function evaluateWatch(
   const trimmed = expr.trim();
   if (!trimmed) return "";
 
+  // A word as this processor stores one: the 6800 high byte first, the rest low
+  // byte first. Every word was read low byte first, and came out swapped on a 6800.
+  const bigEndian = cpuType !== undefined && /^m68/.test(cpuType);
+  const readWord = (addr: number) => {
+    const first = readByte(addr & 0xffff);
+    const second = readByte((addr + 1) & 0xffff);
+    return bigEndian ? (first << 8) | second : first | (second << 8);
+  };
+  // Where a register points. The 6502's stack pointer is the low byte of an
+  // address in the stack page; taken as it stood, (SP) read zero page.
+  const pointer = (name: string, value: number) => (name.toLowerCase() === "sp" && hasByteStackPointer(cpuType) ? 0x0100 | (value & 0xff) : value & 0xffff);
+
   // Range: $4000-$400F
   const rangeMatch = trimmed.match(/^(\$[0-9a-fA-F]+|0x[0-9a-fA-F]+)-(\$[0-9a-fA-F]+|0x[0-9a-fA-F]+)$/);
   if (rangeMatch) {
@@ -73,11 +85,7 @@ export function evaluateWatch(
   const wIndirectMatch = trimmed.match(/^w\(([a-zA-Z']+)\)$/i);
   if (wIndirectMatch) {
     const reg = getRegisterValue(wIndirectMatch[1], cpuState, cpuType);
-    if (reg) {
-      const lo = readByte(reg.value & 0xffff);
-      const hi = readByte((reg.value + 1) & 0xffff);
-      return hexWord(lo | (hi << 8));
-    }
+    if (reg) return hexWord(readWord(pointer(wIndirectMatch[1], reg.value)));
     return "??";
   }
 
@@ -85,18 +93,14 @@ export function evaluateWatch(
   const indirectMatch = trimmed.match(/^\(([a-zA-Z']+)\)$/i);
   if (indirectMatch) {
     const reg = getRegisterValue(indirectMatch[1], cpuState, cpuType);
-    if (reg) return hexByte(readByte(reg.value & 0xffff));
+    if (reg) return hexByte(readByte(pointer(indirectMatch[1], reg.value)));
     return "??";
   }
 
   // Word at address: w$4000 or w0x4000
   if (trimmed.toLowerCase().startsWith("w")) {
     const addr = parseHexAddr(trimmed.slice(1));
-    if (addr !== null) {
-      const lo = readByte(addr);
-      const hi = readByte((addr + 1) & 0xffff);
-      return hexWord(lo | (hi << 8));
-    }
+    if (addr !== null) return hexWord(readWord(addr));
   }
 
   // Byte at address: $4000 or 0x4000

@@ -1305,7 +1305,8 @@ function startEmulationLoop() {
             const cpuState = cpu.getState();
             let logMsg = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
             if (logExpr) {
-              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, (a: number) => machine!.bus.readByte(a))}`;
+              // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
+              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, (a: number) => machine!.bus.readByte(a), cpu.type)}`;
             }
             logPush({
               address: cpu.pc,

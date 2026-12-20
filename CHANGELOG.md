@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: watch expressions follow the processor. On a 6800 a word is
+  read high byte first (`w$1000` and `w(IX)` came out byte-swapped), and `X`
+  and `CC` name its index register and flags; on a 6502 `(SP)` reads the
+  stack page, not zero page; and a logging breakpoint prints the 6502's
+  stack pointer as the byte it is.
+- Assembly IDE: the memory value editor shows and takes text in memory
+  order on a big-endian processor ("AB" was shown as "BA"), and works on
+  the machine's own bytes: a 16-bit edit of the last byte on show used to
+  write 00 over the byte after it.
 - Assembly IDE: the 8085 runs to its own clock. It took every instruction's
   T-states from the 8080's table; a third of them differ (register moves and
   increments are shorter, stack and 16-bit ones longer, a conditional jump

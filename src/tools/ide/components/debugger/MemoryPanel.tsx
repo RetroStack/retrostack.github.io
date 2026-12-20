@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { breakpointMarks, useDebuggerStore, getWriteMemory, getRefreshMemory } from "@/tools/ide/store/debugger-store";
+import { breakpointMarks, useDebuggerStore, getReadMemory, getWriteMemory, getRefreshMemory } from "@/tools/ide/store/debugger-store";
 import { hexInputHint, parseHexInput } from "@/tools/ide/lib/parse-num";
 import type { AddressSpace } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
@@ -56,7 +56,8 @@ export default function MemoryPanel() {
   const [editingAddress, setEditingAddress] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-  const [modalAddress, setModalAddress] = useState<number | null>(null);
+  /** The value editor: the address it is on, and the eight bytes there. */
+  const [modal, setModal] = useState<{ address: number; bytes: Uint8Array } | null>(null);
   const [conditionEditAddress, setConditionEditAddress] = useState<number | null>(null);
   const [conditionValue, setConditionValue] = useState("");
   const [showInspector, setShowInspector] = useState(true);
@@ -274,9 +275,22 @@ export default function MemoryPanel() {
 
   const handleMenuEditValue = useCallback(() => {
     if (!contextMenu) return;
-    setModalAddress(contextMenu.address);
+    const address = contextMenu.address;
     setContextMenu(null);
-  }, [contextMenu]);
+    // The eight bytes the editor works on, from the machine. They were cut
+    // from what the panel shows, with zeros for any past its end: a 16-bit
+    // edit of the last byte on show wrote 00 over the one after it.
+    const shown = () => {
+      const offset = address - memoryViewAddress;
+      return Uint8Array.from({ length: 8 }, (_, i) => memoryData?.[offset + i] ?? 0);
+    };
+    const read = getReadMemory();
+    if (!read) return setModal({ address, bytes: shown() });
+    read(address, 8).then(
+      (bytes) => setModal({ address, bytes }),
+      () => setModal({ address, bytes: shown() }),
+    );
+  }, [contextMenu, memoryData, memoryViewAddress]);
 
   const handleMenuToggleBreakpoint = useCallback(() => {
     if (!contextMenu) return;
@@ -310,17 +324,6 @@ export default function MemoryPanel() {
   const rowCount = memoryData
     ? Math.min(Math.ceil(memoryData.length / BYTES_PER_ROW), visibleRows)
     : 0;
-
-  const modalBytes = useMemo(() => {
-    if (modalAddress === null || !memoryData) return new Uint8Array(8);
-    const offset = modalAddress - memoryViewAddress;
-    const slice = new Uint8Array(8);
-    for (let i = 0; i < 8; i++) {
-      const idx = offset + i;
-      slice[i] = idx >= 0 && idx < memoryData.length ? memoryData[idx] : 0;
-    }
-    return slice;
-  }, [modalAddress, memoryData, memoryViewAddress]);
 
   // Which memory region is the current view in?
   const currentRegionLabel = useMemo(() => {
@@ -718,13 +721,13 @@ export default function MemoryPanel() {
       )}
 
       {/* Memory Edit Modal */}
-      {modalAddress !== null && (
+      {modal !== null && (
         <MemoryEditModal
-          address={modalAddress}
-          currentBytes={modalBytes}
+          address={modal.address}
+          currentBytes={modal.bytes}
           defaultEndianness={cpuEndianness}
           onWrite={handleModalWrite}
-          onClose={() => setModalAddress(null)}
+          onClose={() => setModal(null)}
         />
       )}
     </div>

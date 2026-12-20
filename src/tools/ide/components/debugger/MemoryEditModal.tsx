@@ -81,7 +81,7 @@ function valueToBytes(
   return bytes;
 }
 
-function formatValue(value: bigint, bits: BitWidth, fmt: Format): string {
+function formatValue(value: bigint, bits: BitWidth, fmt: Format, byteOrder: "little" | "big"): string {
   const v = value & mask(bits);
   switch (fmt) {
     case "hex":
@@ -94,25 +94,17 @@ function formatValue(value: bigint, bits: BitWidth, fmt: Format): string {
       return v.toString(8);
     case "bin":
       return v.toString(2).padStart(bits, "0");
-    case "ascii": {
-      const count = bits / 8;
-      let s = "";
-      let tmp = v;
-      const bytes: number[] = [];
-      for (let i = 0; i < count; i++) {
-        bytes.push(Number(tmp & FF));
-        tmp >>= EIGHT;
-      }
-      // Display in memory order (little-endian stored)
-      for (const b of bytes) {
-        s += b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : ".";
-      }
-      return s;
-    }
+    case "ascii":
+      // In the order the bytes are in memory, which is the order text is read
+      // in. It was always low byte first: on a big-endian processor "AB" in
+      // memory came out "BA".
+      return valueToBytes(v, bits, byteOrder)
+        .map((b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : "."))
+        .join("");
   }
 }
 
-function parseInput(input: string, fmt: Format, bits: BitWidth): bigint | null {
+function parseInput(input: string, fmt: Format, bits: BitWidth, byteOrder: "little" | "big"): bigint | null {
   const s = input.trim();
   if (s === "") return null;
   try {
@@ -127,14 +119,9 @@ function parseInput(input: string, fmt: Format, bits: BitWidth): bigint | null {
         return BigInt("0o" + s);
       case "bin":
         return BigInt("0b" + s);
-      case "ascii": {
-        const count = bits / 8;
-        let val = ZERO;
-        for (let i = 0; i < count && i < s.length; i++) {
-          val |= BigInt(s.charCodeAt(i) & 0xff) << (BigInt(i) * EIGHT);
-        }
-        return val;
-      }
+      case "ascii":
+        // The characters are the bytes in memory order; the value is those bytes read in the byte order.
+        return readValueFromBytes(Uint8Array.from({ length: bits / 8 }, (_, i) => (i < s.length ? s.charCodeAt(i) & 0xff : 0)), bits, byteOrder);
     }
   } catch {
     return null;
@@ -203,7 +190,7 @@ export default function MemoryEditModal({
     (fmt: Format, input: string) => {
       setActiveField(fmt);
       setFieldText((prev) => ({ ...prev, [fmt]: input }));
-      const parsed = parseInput(input, fmt, bits);
+      const parsed = parseInput(input, fmt, bits, byteOrder);
       if (parsed !== null) {
         if (fmt === "sdec") {
           setValue(fromSigned(parsed, bits));
@@ -212,7 +199,7 @@ export default function MemoryEditModal({
         }
       }
     },
-    [bits]
+    [bits, byteOrder]
   );
 
   const handleWrite = useCallback(() => {
@@ -381,14 +368,14 @@ export default function MemoryEditModal({
                 value={
                   activeField === key
                     ? fieldText[key]
-                    : formatValue(value, bits, key)
+                    : formatValue(value, bits, key, byteOrder)
                 }
                 onChange={(e) => handleFieldChange(key, e.target.value)}
                 onFocus={() => {
                   setActiveField(key);
                   setFieldText((prev) => ({
                     ...prev,
-                    [key]: formatValue(value, bits, key),
+                    [key]: formatValue(value, bits, key, byteOrder),
                   }));
                 }}
                 onBlur={() => setActiveField(null)}

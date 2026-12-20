@@ -13,7 +13,7 @@
  */
 import "./setup";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import {
+import { setReadMemory,
   useDebuggerStore,
   setWriteMemory,
   setRefreshMemory,
@@ -570,5 +570,45 @@ describe("a breakpoint from the memory dump's menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add Breakpoint" }));
 
     expect(store().breakpoints.map((bp) => [bp.line, bp.address])).toEqual([[undefined, 0x0030]]);
+  });
+});
+
+describe("the value editor, opened from the dump's menu", () => {
+  /** A machine's memory: every byte its own address's low byte, plus 80H. */
+  const inMachine = (address: number) => ((address & 0xff) + 0x80) & 0xff;
+
+  beforeEach(() => {
+    setReadMemory(async (address, length) => Uint8Array.from({ length }, (_, index) => inMachine(address + index)));
+  });
+  afterEach(() => setReadMemory(null));
+
+  /** Open the editor on `address`, as Edit Value... does. */
+  async function edit(address: number, shown: number) {
+    fireEvent.contextMenu(cell(address, shown));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Value..." }));
+    await screen.findByRole("heading", { name: new RegExp(address.toString(16).toUpperCase().padStart(4, "0")) });
+  }
+
+  it("works on the machine's own bytes, not on what the panel happens to show", async () => {
+    // Sixteen bytes are on show. The editor took its eight from those, and
+    // zeros for any beyond: a 16-bit edit of the last one wrote 00 over the
+    // byte after it, which nobody had seen or changed.
+    open(Uint8Array.from({ length: 16 }, (_, index) => inMachine(index)));
+
+    await edit(0x000f, inMachine(0x0f));
+    fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    expect(writes).toEqual([{ address: 0x000f, data: [inMachine(0x0f), inMachine(0x10)] }]);
+  });
+
+  it("still opens when the machine cannot be asked", async () => {
+    setReadMemory(null);
+    open(Uint8Array.from({ length: 16 }, (_, index) => inMachine(index)));
+
+    await edit(0x0002, inMachine(0x02));
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+
+    expect(writes).toEqual([{ address: 0x0002, data: [inMachine(0x02)] }]);
   });
 });

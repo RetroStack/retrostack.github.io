@@ -70,6 +70,44 @@ describe("evaluateWatch: register width is a property of the register, not the v
   });
 });
 
+describe("evaluateWatch: each processor's own byte order, stack and register names", () => {
+  // $1000: 12 34. $01FD: AB CD, on the 6502's stack page. $00FD: 99, in zero page.
+  const bytes = new Map<number, number>([[0x1000, 0x12], [0x1001, 0x34], [0x01fd, 0xab], [0x01fe, 0xcd], [0x00fd, 0x99]]);
+  const peek = (addr: number) => bytes.get(addr) ?? 0;
+  const m6800 = { a: 0, b: 0, ix: 0x1000, sp: 0xa07f, pc: 0, ccr: 0xd0 };
+  const m6502 = { a: 0, x: 0x05, y: 0, sp: 0xfd, pc: 0, p: 0x24 };
+
+  it("reads a word on the 6800 high byte first, as the 6800 stores one", () => {
+    // Both came out 3412: the bytes of a little-endian word, on a big-endian processor.
+    expect(evaluateWatch("w$1000", m6800, peek, "m6800-cpu")).toBe("1234");
+    expect(evaluateWatch("w(IX)", m6800, peek, "m6800-cpu")).toBe("1234");
+  });
+
+  it("still reads a word low byte first everywhere else", () => {
+    expect(evaluateWatch("w$1000", z80, peek, "z80-cpu")).toBe("3412");
+    expect(evaluateWatch("w$1000", m6502, peek, "m6502-cpu")).toBe("3412");
+    expect(evaluateWatch("w$1000", z80, peek)).toBe("3412");
+  });
+
+  it("knows the 6800's index register as X and its flags as CC, as its listings write them", () => {
+    // The state calls them ix and ccr: X and CC were "??".
+    expect(evaluateWatch("X", m6800, peek, "m6800-cpu")).toBe("1000");
+    expect(evaluateWatch("w(X)", m6800, peek, "m6800-cpu")).toBe("1234");
+    expect(evaluateWatch("CC", m6800, peek, "m6800-cpu")).toBe("D0");
+    expect(evaluateCondition("X == $1000", m6800)).toEqual({ result: true });
+  });
+
+  it("leaves the 6502's X the eight-bit register it is there", () => {
+    expect(evaluateWatch("X", m6502, peek, "m6502-cpu")).toBe("05");
+  });
+
+  it("looks through the 6502's stack pointer into the stack page, not into zero page", () => {
+    // SP is the low byte of an address in $0100-$01FF. (SP) read $00FD.
+    expect(evaluateWatch("(SP)", m6502, peek, "m6502-cpu")).toBe("AB");
+    expect(evaluateWatch("w(SP)", m6502, peek, "m6502-cpu")).toBe("CDAB");
+  });
+});
+
 describe("evaluateCondition agrees with evaluateWatch on pairs", () => {
   it("compares composed pairs and direct 16-bit registers", () => {
     expect(evaluateCondition("HL = 0x4000", z80)).toEqual({ result: true });

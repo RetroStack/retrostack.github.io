@@ -27,9 +27,16 @@ const PAIRS: Record<string, [string, string]> = {
 const WORD_REGISTERS = new Set(["pc", "sp", "ix", "iy"]);
 
 /** The 6502 family keeps an 8-bit stack pointer (the low byte of the $01xx page). */
-function hasByteStackPointer(cpuType: string | undefined): boolean {
+export function hasByteStackPointer(cpuType: string | undefined): boolean {
   return cpuType !== undefined && /^m65(02|10)/.test(cpuType);
 }
+
+/**
+ * Names a register goes by in a 6800 listing that its state does not use:
+ * X for the index register, CC for the condition codes. Taken only where the
+ * state has no register of the name itself, so the 6502's X stays its own.
+ */
+const OTHER_NAMES: Record<string, string> = { x: "ix", cc: "ccr" };
 
 /**
  * Resolve a register name (case-insensitive; shadow registers as `A'`, `HL'`) against a
@@ -52,8 +59,10 @@ export function getRegisterValue(
     }
   }
 
-  const direct = state[lower.replace("'", "_")];
+  const named = lower.replace("'", "_");
+  const key = typeof state[named] !== "number" && OTHER_NAMES[named] !== undefined ? OTHER_NAMES[named] : named;
+  const direct = state[key];
   if (typeof direct !== "number") return null;
-  const word = lower === "sp" ? !hasByteStackPointer(cpuType) : WORD_REGISTERS.has(lower);
+  const word = key === "sp" ? !hasByteStackPointer(cpuType) : WORD_REGISTERS.has(key);
   return { value: direct, width: word ? 16 : 8 };
 }

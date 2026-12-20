@@ -395,3 +395,16 @@ export function setRefreshMemory(fn: (() => void) | null) {
 export function getRefreshMemory() {
   return _refreshMemory;
 }
+
+/**
+ * Read bytes of the active address space from the machine itself, wherever
+ * the memory panel's window is. The window holds what is on show and nothing
+ * past it.
+ */
+let _readMemory: ((address: number, length: number) => Promise<Uint8Array>) | null = null;
+export function setReadMemory(fn: ((address: number, length: number) => Promise<Uint8Array>) | null) {
+  _readMemory = fn;
+}
+export function getReadMemory() {
+  return _readMemory;
+}

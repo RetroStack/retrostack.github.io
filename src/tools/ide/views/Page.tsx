@@ -15,7 +15,7 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { isHelpKeyTarget, isMachineKey } from "@/tools/ide/lib/shortcuts";
 import { lineAddresses } from "@/tools/ide/lib/breakpoint-lines";
-import { useDebuggerStore, setWriteMemory, setRefreshMemory } from "@/tools/ide/store/debugger-store";
+import { useDebuggerStore, setWriteMemory, setRefreshMemory, setReadMemory } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
@@ -411,9 +411,15 @@ export function Page() {
       const s = useDebuggerStore.getState();
       worker.send({ type: "readMemory", address: s.memoryViewAddress, length: s.memoryViewSize, space: s.activeAddressSpace });
     });
+    setReadMemory(async (address: number, length: number) => {
+      const answer = await worker.request({ type: "readMemory", address, length, space: useDebuggerStore.getState().activeAddressSpace });
+      if (answer.type !== "memoryData") throw new Error(answer.type === "error" ? answer.message : "The machine did not answer with memory.");
+      return new Uint8Array(answer.data);
+    });
     return () => {
       setWriteMemory(null);
       setRefreshMemory(null);
+      setReadMemory(null);
     };
   }, [worker]);
 
