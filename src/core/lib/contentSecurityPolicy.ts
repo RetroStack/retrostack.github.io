@@ -18,7 +18,11 @@
  * - script-src 'unsafe-inline': Next inlines its flight data and the root layout
  *   inlines the PWA install-prompt hook. No 'unsafe-eval': neither the app,
  *   the self-hosted Monaco AMD build, nor the emulator worker evaluates
- *   strings.
+ *   strings. After the build, `scripts/stamp-csp.mjs` puts each exported page
+ *   under a second copy of this policy that also names the hash of every
+ *   inline script the page has. A browser that reads hashes ignores
+ *   'unsafe-inline' beside one, so only those scripts run; an older one falls
+ *   back on it. A directive added here reaches that copy by itself.
  * - style-src 'unsafe-inline': next/font and Monaco inject style elements.
  * - worker-src blob:: Monaco bootstraps its language workers from blob URLs;
  *   'self' covers the emulator worker and the service worker.

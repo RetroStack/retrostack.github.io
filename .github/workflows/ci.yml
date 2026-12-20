@@ -141,8 +141,19 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # The policy every exported page ships, in a browser: the inline scripts
+      # the build wrote run, and one injected afterwards does not. The policy
+      # and its hashes exist only in a production build, so nothing but this
+      # would notice a page whose own scripts it refuses. First, because such
+      # a page fails everything after it.
+      #
       # E2E_STATIC_EXPORT serves out/ with Python's http.server on port 3100
       # (see playwright.config.ts).
+      - name: Content security policy
+        run: npx playwright test e2e/static-export-csp.spec.ts --project=chromium --reporter=line,html
+        env:
+          E2E_STATIC_EXPORT: "1"
+
       - name: Agent e2e
         run: npx playwright test e2e/agent-*.spec.ts --project=chromium --reporter=line,html
         env:

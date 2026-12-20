@@ -10,7 +10,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/copy-monaco.mjs",
     "build": "next build",
-    "postbuild": "node scripts/stamp-sw.mjs",
+    "postbuild": "node scripts/stamp-sw.mjs && node scripts/stamp-csp.mjs",
     "start": "next start",
     "clean": "rm -rf .next out coverage playwright-report test-results",
     "lint": "eslint .",

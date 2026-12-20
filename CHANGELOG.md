@@ -285,6 +285,10 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Content security policy: an exported page now runs only the inline scripts
+  the build wrote into it. A build step hashes them and adds the hashes in a
+  second policy tag on every page, and CI opens every tool page in a browser
+  to check that the page's own scripts run and an injected one does not.
 - Datasheet corpus: `npm run import:corpus:check` now runs in CI, and also
   holds the committed artefacts to what the importer is known to publish:
   no key it does not write (a claim's `quote` among them), no object where a
