@@ -123,6 +123,62 @@ describe("what a BDF file's glyphs add up to", () => {
   });
 });
 
+describe("the work a BDF file can ask for", () => {
+  const header = ["STARTFONT 2.1", "FONT test", "SIZE 8 75 75", "FONTBOUNDINGBOX 8 8 0 0"];
+
+  it("does not grow with the square of the file: a glyph that never ends is read once", () => {
+    // Each glyph's lines were searched to the end of the file for the line
+    // that ends it. Sixty thousand glyphs with no such line is 1.8 billion
+    // line reads, in a file of under a megabyte.
+    const lines = [...header];
+    for (let code = 0; code < 60_000; code++) lines.push(`STARTCHAR U${code}`);
+
+    promptly(() => parseBdfFont(lines.join("\n")));
+  });
+
+  it("does not take the lines after a short bitmap for more of it", () => {
+    // A glyph whose bitmap has fewer rows than its box says. The rows it
+    // lacked were read from whatever came next - the next glyph's own lines,
+    // some of whose letters are hex digits.
+    const font = parseBdfFont(
+      [
+        ...header,
+        "STARTCHAR A",
+        "ENCODING 65",
+        "BBX 8 4 0 0",
+        "BITMAP",
+        "FF",
+        "ENDCHAR",
+        "STARTCHAR B",
+        "ENCODING 66",
+        "BBX 8 1 0 0",
+        "BITMAP",
+        "81",
+        "ENDCHAR",
+        "ENDFONT",
+      ].join("\n"),
+    );
+
+    const blank = new Array(8).fill(false);
+    expect(font.glyphs.get(65)?.bitmap).toEqual([new Array(8).fill(true), blank, blank, blank]);
+    expect(font.glyphs.get(66)?.bitmap).toEqual([[true, false, false, false, false, false, false, true]]);
+  });
+
+  it("reads the glyph after one it leaves out, such as one with no encoding", () => {
+    const font = parseBdfFont(
+      [...header, "STARTCHAR none", "ENCODING -1", "BBX 8 1 0 0", "BITMAP", "FF", "ENDCHAR", "STARTCHAR B", "ENCODING 66", "BBX 8 1 0 0", "BITMAP", "81", "ENDCHAR", "ENDFONT"].join("\n"),
+    );
+
+    expect([...font.glyphs.keys()]).toEqual([66]);
+  });
+
+  it("reads a row only as far as the glyph is wide", () => {
+    const font = parseBdfFont([...header, "STARTCHAR A", "ENCODING 65", "BBX 4 1 0 0", "BITMAP", `A${"F".repeat(50_000)}`, "ENDCHAR", "ENDFONT"].join("\n"));
+
+    expect(font.glyphs.get(65)?.bitmap).toEqual([[true, false, true, false]]);
+  });
+});
+
 describe("a font file's size", () => {
   const big = (name: string) => {
     const file = new File([new Uint8Array(8)], name);

@@ -188,15 +188,10 @@ export function parseBdfFont(content: string): BdfFont {
       if (++budget.glyphs > MAX_BDF_GLYPHS) {
         throw new Error(`Not a valid BDF font file: a font can have ${MAX_BDF_GLYPHS.toLocaleString("en-US")} glyphs at most`);
       }
-      const glyph = parseGlyph(lines, lineIndex - 1, budget);
-      if (glyph) {
-        font.glyphs.set(glyph.encoding, glyph);
-        // Skip to after ENDCHAR
-        while (lineIndex < lines.length && lines[lineIndex].trim() !== "ENDCHAR") {
-          lineIndex++;
-        }
-        lineIndex++; // Skip ENDCHAR
-      }
+      const { glyph, nextLine } = parseGlyph(lines, lineIndex - 1, budget);
+      if (glyph) font.glyphs.set(glyph.encoding, glyph);
+      // Past what the glyph took, kept or not, so no line is read twice.
+      lineIndex = nextLine;
     } else if (line === "ENDFONT") {
       break;
     }
@@ -205,15 +200,24 @@ export function parseBdfFont(content: string): BdfFont {
   return font;
 }
 
+/** Where a glyph's own lines end when it has no ENDCHAR: at the next glyph, or the end of the font. */
+const startsAnother = (line: string) => line.startsWith("STARTCHAR ") || line === "ENDFONT";
+
 /**
- * Parse a single glyph from BDF content
+ * Parse a single glyph from BDF content.
+ *
+ * Returns the glyph (null when it has no usable encoding) and the line after
+ * the last one it read. It reads its own lines and no further: up to its
+ * ENDCHAR, or - when that is missing - up to the line that starts the next
+ * glyph. It used to look for ENDCHAR to the end of the file, once for every
+ * glyph, which is the square of the file for a font whose glyphs never end.
  */
-function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): BdfGlyph | null {
+function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): { glyph: BdfGlyph | null; nextLine: number } {
   let lineIndex = startLine;
   const line = lines[lineIndex].trim();
 
   if (!line.startsWith("STARTCHAR ")) {
-    return null;
+    return { glyph: null, nextLine: startLine + 1 };
   }
 
   const glyph: BdfGlyph = {
@@ -232,6 +236,8 @@ function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): BdfG
   // Parse glyph header
   while (lineIndex < lines.length) {
     const glyphLine = lines[lineIndex].trim();
+    // The next glyph's first line is the next glyph's to read.
+    if (startsAnother(glyphLine)) break;
     lineIndex++;
 
     if (glyphLine.startsWith("ENCODING ")) {
@@ -253,21 +259,26 @@ function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): BdfG
       if (budget.pixels > MAX_BDF_PIXELS) {
         throw new Error(`Not a valid BDF font file: its glyphs add up to more than ${MAX_BDF_PIXELS.toLocaleString("en-US")} pixels in all`);
       }
-      // Parse bitmap data
+      // A row is as many hex digits as the glyph is wide, and no more are
+      // read: what is built is what the budget above was charged for.
+      const digits = Math.ceil(glyph.width / 4);
       const bitmap: boolean[][] = [];
+      let drawn = true;
       for (let row = 0; row < glyph.height; row++) {
-        const bitmapLine = lines[lineIndex]?.trim();
-        lineIndex++;
-
-        if (!bitmapLine || bitmapLine === "ENDCHAR") {
-          // Pad with empty row
+        const bitmapLine = drawn ? lines[lineIndex]?.trim() : undefined;
+        // The bitmap is shorter than the box: the rest is blank. The lines
+        // that follow belong to whatever comes next, and stay unread.
+        if (bitmapLine === undefined || bitmapLine === "" || bitmapLine === "ENDCHAR" || startsAnother(bitmapLine)) {
+          if (bitmapLine === "") lineIndex++;
+          else drawn = false;
           bitmap.push(Array(glyph.width).fill(false));
           continue;
         }
+        lineIndex++;
 
         // Parse hex string to bits
         const rowBits: boolean[] = [];
-        for (let i = 0; i < bitmapLine.length; i++) {
+        for (let i = 0; i < bitmapLine.length && i < digits; i++) {
           const nibble = parseInt(bitmapLine[i], 16);
           if (!isNaN(nibble)) {
             rowBits.push((nibble & 0x8) !== 0);
@@ -289,13 +300,20 @@ function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): BdfG
       }
 
       glyph.bitmap = bitmap;
+      // On to this glyph's ENDCHAR, and past it.
+      while (lineIndex < lines.length) {
+        const rest = lines[lineIndex].trim();
+        if (startsAnother(rest)) break;
+        lineIndex++;
+        if (rest === "ENDCHAR") break;
+      }
       break;
     } else if (glyphLine === "ENDCHAR") {
       break;
     }
   }
 
-  return glyph.encoding >= 0 ? glyph : null;
+  return { glyph: glyph.encoding >= 0 ? glyph : null, nextLine: lineIndex };
 }
 
 /**
