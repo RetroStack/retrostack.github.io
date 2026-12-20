@@ -60,8 +60,12 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
 
   function markHalf() { return halfPeriodTStates(clockHz, MARK_FREQ); }
   function spaceHalf() { return halfPeriodTStates(clockHz, SPACE_FREQ); }
-  function markCycles() { return Math.round(MARK_FREQ / baudRate); }
-  function spaceCycles() { return Math.round(SPACE_FREQ / baudRate); }
+  // At least one cycle a bit. The baud rate is the file's, and above a few
+  // thousand a bit is less than a cycle of either tone: rounded to none, a
+  // bit added nothing to the tape, so the loops over a file's bits ran
+  // without anything for the budget to count.
+  function markCycles() { return Math.max(1, Math.round(MARK_FREQ / baudRate)); }
+  function spaceCycles() { return Math.max(1, Math.round(SPACE_FREQ / baudRate)); }
 
   let offset = 4; // Skip "FUJI" header
 

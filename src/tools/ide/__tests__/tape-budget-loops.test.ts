@@ -134,6 +134,18 @@ describe("the readers that play a file's bytes at their machine's own rate", () 
     expect(highestSeen).toBeLessThanOrEqual(LIMIT + 10 * 5_327 * 2);
   });
 
+  it("stops an Atari CAS file whose baud rate is faster than the tones that carry it", () => {
+    // At 65,535 baud a bit is less than one cycle of either tone. Rounded to
+    // none, a gap of 2.5 s was 167,000 turns of a loop that added nothing, so
+    // nothing was ever counted: a megabyte of empty chunks was 22 billion turns.
+    const text = (word: string) => [...word].map((c) => c.charCodeAt(0));
+    const emptyChunk = [...text("data"), 0, 0, 255, 0];
+    const file = new Uint8Array([...text("FUJI"), ...text("baud"), 0, 0, 0xff, 0xff, ...new Array<number[]>(50).fill(emptyChunk).flat()]);
+
+    expect(() => casAtariFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(LIMIT + 2);
+  });
+
   it("stops an MSX CAS file within a byte of its first leader", () => {
     // The four-second leader is 4,800 bits of two cycles; a byte is eleven bits of at most two.
     const file = new Uint8Array([0x1f, 0xa6, 0xde, 0xba, 0xcc, 0x13, 0x7d, 0x74, ...data]);
