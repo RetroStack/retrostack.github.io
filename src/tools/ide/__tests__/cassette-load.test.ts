@@ -7,6 +7,8 @@ import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
+import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const trs80 = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/trs80-model1.json"), "utf8");
@@ -52,5 +54,30 @@ describe("a tape loaded into the TRS-80's deck", () => {
     session.loadCassette(fuji, "tape.cas");
 
     expect(errors()).toEqual([expect.stringContaining("CAS (Atari 8-bit / FUJI)")]);
+  });
+});
+
+describe("switching to another machine", () => {
+  const kim1 = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/kim1.json"), "utf8");
+
+  it("leaves no tape in the deck, no disk in a drive and nothing on the terminal from the one before", () => {
+    // The panels are fed by the machine, and a machine without a deck or a
+    // drive feeds them nothing: after TRS-80 to KIM-1 the deck still said
+    // Playing, with the old tape's name, and the drives stayed loaded with
+    // Eject enabled.
+    session.loadCassette(SYSTEM_TAPE, "recording.cas");
+    session.step();
+    useCassetteStore.getState().setFileName("recording.cas");
+    useDiskStore.getState().setDrives([{ drive: 1, track: 17, loaded: true }]);
+    useDiskStore.getState().setFileName(1, "dos.dsk");
+    useTerminalStore.getState().appendOutput([0x48, 0x49]);
+    expect(useCassetteStore.getState()).toMatchObject({ mode: "playing", fileName: "recording.cas" });
+    expect(useTerminalStore.getState().cursorX).toBe(2);
+
+    session.loadMachine(kim1);
+
+    expect(useCassetteStore.getState()).toMatchObject({ mode: "idle", position: 0, length: 0, fileName: null, recordedData: null });
+    expect(useDiskStore.getState().drives).toEqual([0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, fileName: null })));
+    expect(useTerminalStore.getState()).toMatchObject({ cursorX: 0, cursorY: 0 });
   });
 });

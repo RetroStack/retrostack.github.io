@@ -11,15 +11,15 @@ interface DiskState {
   drives: DriveState[];
   setDrives: (drives: { drive: number; track: number; loaded: boolean }[]) => void;
   setFileName: (drive: number, name: string | null) => void;
+  /** Four empty drives: what a machine that has just been loaded has. */
+  reset: () => void;
 }
 
+const emptyDrives = (): DriveState[] => [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: false, fileName: null }));
+
 export const useDiskStore = create<DiskState>((set) => ({
-  drives: [
-    { drive: 0, track: 0, loaded: false, fileName: null },
-    { drive: 1, track: 0, loaded: false, fileName: null },
-    { drive: 2, track: 0, loaded: false, fileName: null },
-    { drive: 3, track: 0, loaded: false, fileName: null },
-  ],
+  drives: emptyDrives(),
+  reset: () => set({ drives: emptyDrives() }),
   // The worker posts diskState on every frame, so this runs ~60x/s for any machine with
   // a floppy controller. Allocating a new array and new drive objects unconditionally
   // meant Object.is failed for all four FloppyDrivePanel selectors every single frame.

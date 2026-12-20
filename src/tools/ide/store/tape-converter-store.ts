@@ -279,14 +279,25 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
   },
 
   convertAll: async () => {
-    if (!get()._transitions) return;
+    // The tape this run is for. It used to look only for there being one: with
+    // another tape opened mid-run it went on, against that one.
+    const tape = get()._transitions;
+    if (!tape) return;
     const keys = ["direct-wav", "direct-csw"];
     if (get().decodedBytes) {
       for (const adapter of encodingAdapters) keys.push(`re-${adapter.id}-wav`, `re-${adapter.id}-csw`);
     }
     for (const key of keys) {
-      if (!get()._transitions) return; // the tape was replaced or cleared mid-run
+      if (get().conversionCache.has(key) || get().conversionErrors.has(key)) continue;
+      // Marked as the one in hand before the pause, so the page paints it:
+      // set and cleared around the work with no pause between, it never showed.
+      set({ convertingId: key });
       await yieldToEventLoop();
+      if (get()._transitions !== tape) {
+        // The tape was replaced or cleared while this waited. Stop, and take the mark back if it is still this run's.
+        if (get().convertingId === key) set({ convertingId: null });
+        return;
+      }
       get().runConversion(key);
     }
   },

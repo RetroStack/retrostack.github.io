@@ -17,6 +17,8 @@ interface CassetteState {
   ) => void;
   setFileName: (name: string | null) => void;
   setRecordedData: (data: Uint8Array | null) => void;
+  /** An empty deck: what a machine that has just been loaded has. */
+  reset: () => void;
 }
 
 export const useCassetteStore = create<CassetteState>((set) => ({
@@ -39,4 +41,5 @@ export const useCassetteStore = create<CassetteState>((set) => ({
     ),
   setFileName: (fileName) => set({ fileName }),
   setRecordedData: (recordedData) => set({ recordedData }),
+  reset: () => set({ mode: "idle", position: 0, length: 0, fileName: null, recordedData: null }),
 }));

@@ -212,6 +212,13 @@ export class EmulatorSession {
         // decoded with the 6502 table under an 8080 machine.
         emuStore.clearMachineState();
         dbgStore.clearMachineState();
+        // The deck, the drives and the terminal are the machine's too, and a
+        // machine without one of them never says anything about it: after
+        // TRS-80 to KIM-1 the deck still said Playing and the drives stayed
+        // loaded, with Eject enabled.
+        useCassetteStore.getState().reset();
+        useDiskStore.getState().reset();
+        useTerminalStore.getState().resetTerminal();
         this.lastFrame = null;
         this.clockSamples = [];
         // Re-add the peripherals the user enabled for this machine. The worker rebuilds

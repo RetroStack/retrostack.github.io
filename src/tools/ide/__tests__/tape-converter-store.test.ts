@@ -76,6 +76,54 @@ describe("convertAll", () => {
   });
 });
 
+describe("convertAll, when another tape is opened while it runs", () => {
+  /** The store as it is once another tape has been opened: its own transitions, and nothing converted yet. */
+  function openAnother() {
+    useTapeConverterStore.setState({
+      inputFileName: "other.cas",
+      _transitions: adapter.encode(new Uint8Array([0x01, 0x02, 0x03]), adapter.referenceClockHz),
+      decodedBytes: new Uint8Array([0x01, 0x02, 0x03]),
+      conversionCache: new Map(),
+      conversionErrors: new Map(),
+    });
+  }
+
+  it("stops, and leaves the new tape with nothing it was not asked for", async () => {
+    // The run only looked for there being a tape. With another one open it
+    // went on, and filled that tape's list with conversions and "csw boom"s
+    // from a Convert All nobody had pressed for it.
+    const run = useTapeConverterStore.getState().convertAll();
+    openAnother();
+    await run;
+
+    const s = useTapeConverterStore.getState();
+    expect([s.inputFileName, [...s.conversionCache.keys()], [...s.conversionErrors.keys()], s.convertingId]).toEqual(["other.cas", [], [], null]);
+  });
+
+  it("stops when the tape is replaced part of the way through, too", async () => {
+    const run = useTapeConverterStore.getState().convertAll();
+    // Let the first two through, then open the other tape.
+    while (useTapeConverterStore.getState().conversionCache.size + useTapeConverterStore.getState().conversionErrors.size < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    openAnother();
+    await run;
+
+    const s = useTapeConverterStore.getState();
+    expect([s.conversionCache.size, s.conversionErrors.size, s.convertingId]).toEqual([0, 0, null]);
+  });
+
+  it("says which one it is on before it starts on it, so the page can show it", async () => {
+    // The mark was set and cleared around the work without a pause between: no frame ever showed it.
+    const run = useTapeConverterStore.getState().convertAll();
+
+    expect(useTapeConverterStore.getState().convertingId).toBe("direct-wav");
+
+    await run;
+    expect(useTapeConverterStore.getState().convertingId).toBeNull();
+  });
+});
+
 describe("loadFile", () => {
   it("reports a failed read as a parse error instead of waiting forever", async () => {
     const gone = { name: "gone.cas", arrayBuffer: () => Promise.reject(new Error("NotReadableError")) } as unknown as File;

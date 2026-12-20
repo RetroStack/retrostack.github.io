@@ -440,6 +440,18 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: switching machines empties the cassette deck, the floppy
+  drives and the terminal. After TRS-80 to KIM-1 the deck still said Playing
+  and the drives stayed loaded.
+- Assembly IDE: a screen recording is stopped and saved when its panel goes
+  away, is made as MP4 where the browser cannot make a WebM, and says so
+  when the browser cannot record at all; the screenshot and record buttons
+  say when there is no screen to capture. They used to do nothing.
+- Tape Converter: Convert All stops when another tape is opened while it
+  runs, where it went on against the new tape, and shows which conversion it
+  is on.
+- Assembly IDE: the shortcuts sheet is the one the character and binary
+  editors use.
 - Assembly IDE: watch expressions follow the processor. On a 6800 a word is
   read high byte first (`w$1000` and `w(IX)` came out byte-swapped), and `X`
   and `CC` name its index register and flags; on a 6502 `(SP)` reads the

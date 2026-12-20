@@ -22,6 +22,7 @@ import BasicOutputPanel from "@/tools/ide/components/ui/BasicOutputPanel";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
 import { ErrorBoundary } from "@/tools/ide/components/ui/ErrorBoundary";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const downloads: { blob: Blob; name: string }[] = [];
 jest.mock("@/core/lib/download", () => ({
@@ -381,12 +382,49 @@ describe("EmulatorControls", () => {
     document.querySelectorAll("canvas[data-emulator-display]").forEach((c) => c.remove());
   });
 
-  it("does nothing at all when no emulator screen is on the page", () => {
+  const errors = () => useToastStore.getState().toasts.filter((toast) => toast.type === "error").map((toast) => toast.message);
+
+  /** A MediaRecorder that records what was asked of it, and a stream with one track to stop. */
+  function fakeRecording(supported: string[] = ["video/webm"]) {
+    const made: { mimeType?: string; stopped: number }[] = [];
+    const track = { stop: jest.fn() };
+    class FakeRecorder {
+      static isTypeSupported = (type: string) => supported.includes(type);
+      state = "inactive";
+      onstop: (() => void) | null = null;
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      private readonly record: { mimeType?: string; stopped: number };
+      constructor(_stream: MediaStream, options?: { mimeType?: string }) {
+        this.record = { mimeType: options?.mimeType, stopped: 0 };
+        made.push(this.record);
+      }
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.record.stopped += 1;
+        this.ondataavailable?.({ data: new Blob(["frame"]) });
+        this.onstop?.();
+      }
+    }
+    Object.defineProperty(globalThis, "MediaRecorder", { value: FakeRecorder, configurable: true, writable: true });
+    const canvas = addDisplayCanvas();
+    (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () => ({ getTracks: () => [track] }) as unknown as MediaStream;
+    return { made, track };
+  }
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "MediaRecorder", { value: undefined, configurable: true, writable: true });
+  });
+
+  it("says there is no screen to capture when none is on the page, where it did nothing at all", () => {
     render(<EmulatorControls />);
 
     fireEvent.click(screen.getByTitle("Save screenshot"));
 
     expect(downloads).toHaveLength(0);
+    return waitFor(() => expect(errors()).toEqual(["No emulator screen to capture."]));
   });
 
   it("downloads a PNG of the screen", async () => {
@@ -397,69 +435,94 @@ describe("EmulatorControls", () => {
     fireEvent.click(screen.getByTitle("Save screenshot"));
 
     await waitFor(() => expect(downloads[0]?.name).toMatch(/^screenshot-\d+\.png$/));
+    expect(errors()).toEqual([]);
   });
 
-  it("downloads nothing when the canvas yields no blob", async () => {
+  it("says so when the canvas yields no picture", async () => {
     const canvas = addDisplayCanvas();
     canvas.toBlob = (callback) => callback(null);
     render(<EmulatorControls />);
 
     fireEvent.click(screen.getByTitle("Save screenshot"));
-    await Promise.resolve();
 
+    await waitFor(() => expect(errors()).toEqual(["No emulator screen to capture."]));
     expect(downloads).toHaveLength(0);
   });
 
   it("records the screen and downloads the WebM when stopped", () => {
-    const canvas = addDisplayCanvas();
-    (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () =>
-      ({}) as MediaStream;
-
-    let onstop: (() => void) | null = null;
-    let ondataavailable: ((e: { data: Blob }) => void) | null = null;
-    class FakeRecorder {
-      set onstop(fn: () => void) {
-        onstop = fn;
-      }
-      set ondataavailable(fn: (e: { data: Blob }) => void) {
-        ondataavailable = fn;
-      }
-      start() {}
-      stop() {
-        ondataavailable?.({ data: new Blob(["frame"]) });
-        onstop?.();
-      }
-    }
-    Object.defineProperty(globalThis, "MediaRecorder", {
-      value: FakeRecorder,
-      configurable: true,
-      writable: true,
-    });
-
+    const { made, track } = fakeRecording();
     render(<EmulatorControls />);
 
-    fireEvent.click(screen.getByTitle("Record screen (WebM)"));
+    fireEvent.click(screen.getByTitle("Record screen"));
     fireEvent.click(screen.getByTitle("Stop recording"));
 
+    expect(made).toEqual([{ mimeType: "video/webm", stopped: 1 }]);
     expect(downloads[0].name).toMatch(/^recording-\d+\.webm$/);
+    expect(downloads[0].blob.type).toBe("video/webm");
+    // The stream is let go of, so the browser stops capturing the canvas.
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(screen.getByTitle("Record screen")).toBeInTheDocument();
   });
 
-  it("stays un-armed when the browser has no MediaRecorder", () => {
-    const canvas = addDisplayCanvas();
-    (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () =>
-      ({}) as MediaStream;
-    Object.defineProperty(globalThis, "MediaRecorder", {
-      value: undefined,
-      configurable: true,
-      writable: true,
-    });
-
+  it("records as MP4 where the browser cannot make a WebM, and names the file for what it is", () => {
+    // WebM was asked for by name. Where it cannot be made the constructor
+    // throws, and the button did nothing: Safari was one such for years.
+    const { made } = fakeRecording(["video/mp4"]);
     render(<EmulatorControls />);
-    fireEvent.click(screen.getByTitle("Record screen (WebM)"));
 
-    // The constructor throws and the catch swallows it, so the button must not
-    // have flipped to "Stop recording" and left the user with a dead control.
-    expect(screen.getByTitle("Record screen (WebM)")).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Record screen"));
+    fireEvent.click(screen.getByTitle("Stop recording"));
+
+    expect(made).toEqual([{ mimeType: "video/mp4", stopped: 1 }]);
+    expect(downloads[0].name).toMatch(/^recording-\d+\.mp4$/);
+    expect(downloads[0].blob.type).toBe("video/mp4");
+  });
+
+  it("stops the recording and keeps it when the panel goes away mid-recording", () => {
+    // Dragging the Emulator tab elsewhere unmounts its controls. The recorder
+    // was dropped with them, still running, and what it had recorded was lost.
+    const { made, track } = fakeRecording();
+    const { unmount } = render(<EmulatorControls />);
+    fireEvent.click(screen.getByTitle("Record screen"));
+
+    unmount();
+
+    expect(made).toEqual([{ mimeType: "video/webm", stopped: 1 }]);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(downloads.map((download) => download.name)).toEqual([expect.stringMatching(/^recording-\d+\.webm$/)]);
+  });
+
+  it("stops nothing on the way out when nothing was being recorded", () => {
+    const { made } = fakeRecording();
+    render(<EmulatorControls />).unmount();
+
+    expect(made).toEqual([]);
+    expect(downloads).toEqual([]);
+  });
+
+  it.each([
+    ["has no MediaRecorder", () => {
+      const canvas = addDisplayCanvas();
+      (canvas as unknown as { captureStream: () => MediaStream }).captureStream = () => ({ getTracks: () => [] }) as unknown as MediaStream;
+    }],
+    ["can record neither WebM nor MP4", () => void fakeRecording([])],
+  ])("says so when the browser %s, where the button did nothing", (_what, arrange) => {
+    arrange();
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Record screen"));
+
+    expect(errors()).toEqual(["Screen recording is not supported in this browser."]);
+    // And the button has not flipped to "Stop recording" and left a dead control.
+    expect(screen.getByTitle("Record screen")).toBeInTheDocument();
+  });
+
+  it("says there is no screen to record when none is on the page", () => {
+    render(<EmulatorControls />);
+
+    fireEvent.click(screen.getByTitle("Record screen"));
+
+    expect(errors()).toEqual(["No emulator screen to capture."]);
   });
 });
 

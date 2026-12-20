@@ -5,7 +5,8 @@
 import "./setup";
 import { workerMockModule, workerCalls, resetWorkerCalls } from "./helpers/worker-mock";
 import { stubGlobal, unstubAllGlobals } from "./helpers/stub-global";
-import { render, act, waitFor, screen } from "@testing-library/react";
+import { render, act, fireEvent, waitFor, screen, within } from "@testing-library/react";
+import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
 /**
@@ -606,6 +607,27 @@ describe("the ? that opens the shortcuts sheet", () => {
     expect(sheet()).not.toBeNull();
 
     press();
+    expect(sheet()).toBeNull();
+  });
+
+  it("opens the sheet the other editors have, with every IDE shortcut on it", async () => {
+    // The IDE drew a sheet of its own in its own modal: no tip, another
+    // button, another layout from the character and binary editors' sheets.
+    await renderBootedPage();
+
+    press();
+
+    const dialog = screen.getByRole("dialog", { name: "Keyboard Shortcuts" });
+    expect(within(dialog).getByRole("button", { name: "Got it" })).toBeInTheDocument();
+    for (const group of IDE_SHORTCUTS) {
+      expect(within(dialog).getByRole("heading", { name: group.category })).toBeInTheDocument();
+      for (const item of group.items) {
+        const row = within(dialog).getByText(item.action).parentElement!;
+        expect([item.action, row.querySelector("kbd")?.textContent]).toEqual([item.action, item.keys]);
+      }
+    }
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Got it" }));
     expect(sheet()).toBeNull();
   });
 
