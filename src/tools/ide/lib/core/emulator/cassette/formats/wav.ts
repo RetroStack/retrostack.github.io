@@ -179,7 +179,10 @@ function transitionsToWav(transitions: Transition[], clockHz: number): Uint8Arra
   let currentLevel = false;
 
   for (let i = 0; i < numSamples; i++) {
-    const tState = (i / sampleRate) * clockHz;
+    // A sample has the level the signal is at by its end. Taken from where
+    // the sample starts, the last one started before the tape's last change,
+    // and that edge was never written.
+    const tState = ((i + 1) / sampleRate) * clockHz;
     while (tIdx < transitions.length && transitions[tIdx].tState <= tState) {
       currentLevel = transitions[tIdx].level;
       tIdx++;

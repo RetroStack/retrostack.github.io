@@ -287,6 +287,50 @@ describe("implied versus manual encoding", () => {
     expect([...(bytes as Uint8Array)]).toEqual([...original]);
   });
 
+  describe("a tape saved as audio and opened again", () => {
+    // The WAV writer took each sample's level from where the sample starts,
+    // and the last sample starts before the tape's last change: that edge was
+    // never written. A Spectrum bit is two pulses, so a saved Spectrum WAV
+    // lost its last bit's second pulse, and with it the checksum and a byte.
+    const through = (adapterId: string, write: typeof transitionsToWav, name: string) => {
+      const adapter = getEncodingAdapter(adapterId)!;
+      const original = sample(24);
+      const file = write(adapter.encode(original, adapter.referenceClockHz), adapter.referenceClockHz);
+      const parsed = detectAndParse(file, name);
+      if ("error" in parsed) throw new Error(parsed.error);
+      const bytes = decodeWithEncoding(parsed.transitions, adapterId, parsed.clockHz);
+      if (!(bytes instanceof Uint8Array)) throw new Error(bytes.error);
+      return { original: [...original], decoded: [...bytes] };
+    };
+
+    /**
+     * Encodings a 44.1 kHz WAV cannot carry, and why. `it.failing`, so that
+     * the list cannot outlive its reason: the case fails the suite the day
+     * the round trip starts to work.
+     */
+    const TOO_FINE_FOR_THE_WAV: Record<string, string> = {
+      atari: "half a cycle of its two tones is 4.1 and 5.5 samples, which come out as 4 or 5 and 5 or 6: the decoder cannot tell them apart",
+    };
+
+    it.each(IDENTICAL.map((adapter) => adapter.id).filter((id) => !(id in TOO_FINE_FOR_THE_WAV)))("%s comes back from a WAV as the bytes it was", (id) => {
+      const { original, decoded } = through(id, transitionsToWav, "tape.wav");
+
+      expect(decoded).toEqual(original);
+    });
+
+    it.failing.each(Object.keys(TOO_FINE_FOR_THE_WAV))("%s does not come back from a WAV yet", (id) => {
+      const { original, decoded } = through(id, transitionsToWav, "tape.wav");
+
+      expect(decoded).toEqual(original);
+    });
+
+    it.each(IDENTICAL.map((adapter) => adapter.id))("%s comes back from a CSW as the bytes it was", (id) => {
+      const { original, decoded } = through(id, transitionsToCsw, "tape.csw");
+
+      expect(decoded).toEqual(original);
+    });
+  });
+
   it("does not throw when the wrong encoding is picked", () => {
     // The failure a user hits by choosing the wrong entry in the dropdown: it
     // comes back short or empty, or as a named error - never as an exception

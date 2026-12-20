@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a tape saved as a WAV keeps its last edge. A Spectrum,
+  TRS-80 or Apple I tape saved as WAV and opened again came back a byte
+  short or not at all.
+- Tape Converter: an MSX CAS file's markers are no longer written onto the
+  tape as eight bytes of data at the head of every block, and each file's
+  header block gets the long leader, with silence before every block.
 - Tape Converter: the BASIC tab no longer takes any bytes for a program.
   A word of text was "Detected: Commodore BASIC 2.0", with a listing of
   nonsense. A Microsoft BASIC program is now known by its chain of lines,
