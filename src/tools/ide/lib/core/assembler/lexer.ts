@@ -141,7 +141,21 @@ export class Lexer {
   }
 
   private isCommentStart(ch: string): boolean {
+    // A star opens a comment only as the first thing on its line. After
+    // anything else it multiplies, or stands for the current address: taken
+    // for a comment there, `LDAA #4*8` assembled as `LDAA #4`.
+    if (ch === "*" && !this.atLineStart()) return false;
     return this.profile.commentPrefixes.includes(ch);
+  }
+
+  /** Whether only blanks stand between the start of the line and here. */
+  private atLineStart(): boolean {
+    for (let i = this.pos - 1; i >= 0; i--) {
+      const before = this.source[i];
+      if (before === "\n" || before === "\r") return true;
+      if (before !== " " && before !== "\t") return false;
+    }
+    return true;
   }
 
   private readComment(): void {

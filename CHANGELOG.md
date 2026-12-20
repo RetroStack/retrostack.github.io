@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: in the Motorola, Motorola AS, EDTASM and Merlin syntaxes a
+  star multiplies, and alone in a value's place it is the current address,
+  so `LDAA #4*8` loads 32 and `BRA *` branches to itself. A star was a
+  comment wherever it stood, and `LDAA #4*8` assembled as `LDAA #4` without
+  a word. **Changed:** a star still opens a comment at the start of a line,
+  but a comment after an instruction now needs a semicolon.
 - Assembly IDE: a symbol used before the line that defines it has its real
   value in `EQU`, in a reserved size and in `ORG`. `COUNT: EQU TEND-TABLE`
   above its table assembled as zero and reported success; a `DS SIZE` above

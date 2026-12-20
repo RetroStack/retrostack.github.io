@@ -385,6 +385,12 @@ export class Parser {
       return { type: "expression", value: "$", tokens: [t] };
     }
 
+    // A star alone is the current address, in the syntaxes that write it that way: `BRA *`.
+    if (t.type === "star" && this.profile.commentPrefixes.includes("*")) {
+      this.pos++;
+      return { type: "expression", value: "*", tokens: [t] };
+    }
+
     // Identifier (register, label, or expression)
     if (t.type === "identifier") {
       this.pos++;

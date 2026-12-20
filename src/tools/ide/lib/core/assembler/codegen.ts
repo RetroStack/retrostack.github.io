@@ -36,6 +36,14 @@ export class CodeGenerator {
   private address = 0;
   /** What `$` evaluates to: the start address of the instruction or directive being processed. */
   private exprPc = 0;
+  /**
+   * Whether a star in a value's place is that address too. It is in the
+   * syntaxes whose comment lines open with a star: Motorola's and Merlin's
+   * write the current address as `*`, and EDTASM is given the same reading.
+   */
+  private get starIsAddress(): boolean {
+    return this.profile.commentPrefixes.includes("*");
+  }
 
   constructor(nodes: ASTNode[], opcodeTable: OpcodeTable, profile: SyntaxProfile) {
     this.nodes = nodes;
@@ -286,6 +294,7 @@ export class CodeGenerator {
 
     // $ = address of the current instruction or directive
     if (expr === "$") return this.exprPc;
+    if (expr === "*" && this.starIsAddress) return this.exprPc;
 
     // Try parsing as plain number
     const num = parseInt(expr, 10);
@@ -346,6 +355,11 @@ export class CodeGenerator {
       }
       // $ = address of the current instruction or directive
       if (peek() === "$" && (pos + 1 >= s.length || /[+\-*/()&|^~<>]/.test(s[pos + 1]))) {
+        consume();
+        return this.exprPc;
+      }
+      // So is a star where a value is expected, in the syntaxes that write it that way: `BRA *`, `FDB *+2`.
+      if (peek() === "*" && this.starIsAddress) {
         consume();
         return this.exprPc;
       }
