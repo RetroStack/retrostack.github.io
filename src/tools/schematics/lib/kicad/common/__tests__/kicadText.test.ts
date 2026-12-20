@@ -51,9 +51,23 @@ describe("expandTextVariables", () => {
     const expanded = expandTextVariables("Title: ${A}", resolveChain);
 
     expect(expanded.startsWith("Title: ")).toBe(true);
-    // One value may carry it past the limit; nothing is added after that.
-    expect(expanded.length).toBeLessThanOrEqual("Title: ${A}".length + MAX_EXPANDED_GROWTH + chain.A.length);
+    expect(expanded.length).toBeLessThanOrEqual("Title: ${A}".length + MAX_EXPANDED_GROWTH);
     expect(lookups).toBeLessThan(5000);
+  });
+
+  it("leaves a reference as written when its value alone would take the text past the limit", () => {
+    // The limit was looked at before a value went in, so one long value
+    // went in whole: a megabyte of variable, once in each of a sheet's texts.
+    const big = "y".repeat(2 * MAX_EXPANDED_GROWTH);
+    const resolveBig = (name: string) => (name === "BIG" ? big : name === "REV" ? "E1C" : undefined);
+
+    expect(expandTextVariables("${BIG}", resolveBig)).toBe("${BIG}");
+    // What still fits is still expanded, after the one that did not.
+    expect(expandTextVariables("${BIG} rev ${REV}", resolveBig)).toBe("${BIG} rev E1C");
+    // Exactly the growth allowed still goes in: the reference's own six characters, and 4,096 more.
+    const fits = "z".repeat("${BIG}".length + MAX_EXPANDED_GROWTH);
+    expect(expandTextVariables("${BIG}", (name) => (name === "BIG" ? fits : undefined))).toBe(fits);
+    expect(expandTextVariables("${BIG}", (name) => (name === "BIG" ? `${fits}z` : undefined))).toBe("${BIG}");
   });
 
   it("still expands a variable in a text that is long to begin with", () => {

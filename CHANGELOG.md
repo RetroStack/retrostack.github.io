@@ -288,7 +288,8 @@ phase adds its line here.
 - KiCad Viewer: a project's text variables cannot multiply each other
   without end. A thousand of one inside another, three deep, asked for a
   gigabyte of text on import and again when a sheet was drawn; a text now
-  grows by 4,096 characters at most. `${constructor}` and other names every
+  grows by 4,096 characters at most, and a reference whose value would take
+  it further stays as written. `${constructor}` and other names every
   object has are no longer taken for variables.
 - Agent file input: a file named by its Files path is refused by its recorded
   size before it is read, and a KiCad folder import's files are held to the

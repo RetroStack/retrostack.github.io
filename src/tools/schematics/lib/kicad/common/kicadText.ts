@@ -61,22 +61,25 @@ export const MAX_EXPANDED_GROWTH = 4096;
  *
  * Two things a project file can do are held off here. Variables that hold
  * many references to one another multiply with every pass - a thousand B in
- * A, a thousand C in B - so the expansion stops once the text has grown by
- * MAX_EXPANDED_GROWTH and keeps what it has. And a resolver that looks names
- * up in a plain object finds `constructor` and `toString` on it, which are
- * not variables: only a string is a value.
+ * A, a thousand C in B - and one variable can be a megabyte by itself. So a
+ * text grows by MAX_EXPANDED_GROWTH at the most: a reference whose value
+ * would take it further stays as written, as an unknown one does. And a
+ * resolver that looks names up in a plain object finds `constructor` and
+ * `toString` on it, which are not variables: only a string is a value.
  */
 export function expandTextVariables(text: string, resolve: VariableResolver, depth = 4): string {
   if (!text.includes("${")) return text;
   const limit = text.length + MAX_EXPANDED_GROWTH;
   let result = text;
-  for (let pass = 0; pass < depth && result.length <= limit && result.includes("${"); pass++) {
+  for (let pass = 0; pass < depth && result.includes("${"); pass++) {
     let length = result.length;
     const next = result.replace(/\$\{([^{}]+)\}/g, (match, name: string) => {
-      if (length > limit) return match;
       const value: unknown = resolve(name);
       if (typeof value !== "string") return match;
-      length += value.length - match.length;
+      // Looked at before the value goes in, so the limit holds whatever one value's size.
+      const grown = length + value.length - match.length;
+      if (grown > limit) return match;
+      length = grown;
       return value;
     });
     if (next === result) break;
