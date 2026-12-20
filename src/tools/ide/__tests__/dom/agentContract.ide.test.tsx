@@ -38,6 +38,7 @@ jest.mock("@/core/lib/download", () => ({
 /** A project as Export Project writes it, and a share link, built once the page's globals exist. */
 let archive = "";
 let sharedLink = "";
+let sharedBasicLink = "";
 
 jest.setTimeout(20_000);
 
@@ -57,6 +58,7 @@ beforeAll(async () => {
   });
   archive = Buffer.from(await zip.arrayBuffer()).toString("base64");
   sharedLink = encodeShareUrl({ source: "; shared program", machineId: "altair8800", cpu: "i8080", syntax: "i8080-intel" });
+  sharedBasicLink = encodeShareUrl({ source: "", machineId: "altair8800", cpu: "i8080", syntax: "i8080-intel", mode: "basic", basicSource: "10 PRINT 1\n20 END" });
 });
 
 beforeEach(() => {
@@ -287,6 +289,7 @@ runAgentContracts({
         assert: async (outcome, { call }) => {
           const url = result(outcome).url as string;
           expect(url).toContain("#share=");
+          expect(result(outcome).mode).toBe("assembly");
           editor().setSource("; something else");
           await call("ide_open_share_link", { url });
           expect(editor().source).toBe("; shared");
@@ -368,7 +371,7 @@ runAgentContracts({
           editor().setSource("; new");
         },
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ saved: "demo" });
+          expect(result(outcome)).toEqual({ saved: "demo", mode: "assembly" });
           expect(loadNamedSource("demo")).toEqual({ source: "; new", machineId: "altair8800" });
           expect(editor()).toMatchObject({ fileName: "demo", dirty: false });
         },
@@ -381,7 +384,7 @@ runAgentContracts({
           saveNamedSource("other", "; on the imsai", "imsai8080");
         },
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ opened: "other", machine: "imsai8080" });
+          expect(result(outcome)).toEqual({ opened: "other", machine: "imsai8080", mode: "assembly" });
           expect(editor()).toMatchObject({ source: "; on the imsai", machineId: "imsai8080", fileName: "other" });
           expect(emulator().loadedMachineId).toBe("imsai8080");
         },
@@ -575,8 +578,23 @@ runAgentContracts({
         input: { get url() { return sharedLink; } },
         arrange: () => editor().setSource("; my own program\n"),
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ machine: "altair8800", lines: 1 });
+          expect(result(outcome)).toEqual({ machine: "altair8800", mode: "assembly", lines: 1 });
           expect(editor()).toMatchObject({ source: "; shared program", fileName: "shared" });
+        },
+      },
+      {
+        name: "puts a BASIC link's program in the BASIC buffer, and does not strand a machine without BASIC in that mode",
+        // The Altair has no BASIC. The text goes where it belongs and the
+        // assembly program is left alone - and the editor comes back to
+        // assembly, since BASIC mode here could build nothing.
+        input: { get url() { return sharedBasicLink; } },
+        arrange: () => {
+          editor().replaceSource("; my own program\n");
+        },
+        assert: async (outcome) => {
+          expect(result(outcome)).toEqual({ machine: "altair8800", mode: "basic", lines: 2 });
+          expect(editor()).toMatchObject({ basicSource: "10 PRINT 1\n20 END", source: "; my own program\n" });
+          await waitFor(() => expect(editor().editorMode).toBe("assembly"));
         },
       },
       {

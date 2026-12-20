@@ -133,7 +133,7 @@ export const ideExportFile = defineAgentTool({
   inputSchema: s.object(
     {
       kind: s.enumOf(["source", "binary", "listing", "project", "log_csv", "cassette_recording", "screenshot", "share_link"], {
-        description: "What to export; share_link is a link that opens this program on this machine",
+        description: "What to export; source and share_link are the program the editor shows, assembly or BASIC",
       }),
       download: downloadArgument,
       ...pageArguments,
@@ -180,7 +180,7 @@ export const ideManageSource = defineAgentTool({
   name: "ide_manage_source",
   title: "Save or open a program",
   description:
-    "Save, open or delete a program saved by name. Saving over a name or deleting asks first.",
+    "Save, open or delete a program saved by name. Save stores the program the editor shows, assembly or BASIC, and open shows it again in that mode. Saving over a name or deleting asks first.",
   inputSchema: s.object(
     { op: s.enumOf(["save", "open", "delete"]), name: s.string({ minLength: 1, maxLength: 120, description: "The saved program's name" }) },
     { required: ["op", "name"] },
@@ -229,7 +229,7 @@ export const ideImportProject = defineAgentTool({
 export const ideOpenShareLink = defineAgentTool({
   name: "ide_open_share_link",
   title: "Open a share link",
-  description: "Open a program from a share link. It replaces the program in the editor, so it asks first.",
+  description: "Open a program from a share link. It replaces the assembly or the BASIC program in the editor, so it asks first.",
   inputSchema: s.object({ url: s.string({ minLength: 1, description: "A link with #share=, or just its hash" }) }, { required: ["url"] }),
   effect: "destructive",
   confirm: () => ({

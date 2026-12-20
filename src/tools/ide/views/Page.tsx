@@ -22,7 +22,7 @@ import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { expandMacros, buildMacroVars } from "@/tools/ide/lib/macro-expand";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
-import { downloadBinary, downloadSource } from "@/tools/ide/lib/persistence";
+import { downloadBuiltBinary, downloadProgram, showOpenedProgram } from "@/tools/ide/lib/programs";
 import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
 import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
 import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
@@ -69,6 +69,9 @@ export function Page() {
   // the flag flips in the same commit, so nothing is skipped on the first pass.
   useEffect(() => {
     useEditorStore.getState().hydrate();
+    // Only a link to a BASIC program, read from the address bar, has put the
+    // editor in BASIC mode by now: nothing else is in that mode on arrival.
+    if (useEditorStore.getState().editorMode === "basic") showOpenedProgram();
   }, []);
 
   // A share link pasted into a tab that already has the IDE open. `hydrate` runs
@@ -76,7 +79,7 @@ export function Page() {
   // and nothing else did — the link only worked in a fresh tab.
   useEffect(() => {
     const onHashChange = () => {
-      useEditorStore.getState().applyShareFromUrl();
+      if (useEditorStore.getState().applyShareFromUrl()) showOpenedProgram();
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -125,7 +128,6 @@ export function Page() {
       if (cancelled || !config) return;
       setMachineConfig(config);
       useEditorStore.getState().bindToMachineConfig(config);
-      leaveBasicWithoutDialect(config);
       if (config.programLoad?.address) {
         useEditorStore.getState().setDefaultLoadAddress(String(config.programLoad.address));
       }
@@ -133,6 +135,13 @@ export function Page() {
     });
     return () => { cancelled = true; };
   }, [machineId, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A machine without BASIC cannot show the BASIC editor, however the editor
+  // came to be in that mode: a machine switch, a saved program or a share link.
+  const editorMode = useEditorStore((s) => s.editorMode);
+  useEffect(() => {
+    if (machineConfig) leaveBasicWithoutDialect(machineConfig);
+  }, [machineConfig, editorMode]);
 
   // The character set chosen from the machine's bank, once the bank has loaded.
   const charRomChoice = useMachineOptionsStore((s) => s.charRom);
@@ -512,13 +521,11 @@ export function Page() {
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "S") {
         claim(e);
-        downloadSource(source, `${machineId}.asm`);
+        downloadProgram();
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "E") {
         claim(e);
-        if (assemblyResult?.success && assemblyResult.binary.length > 0) {
-          downloadBinary(assemblyResult.binary, `${machineId}.bin`);
-        }
+        downloadBuiltBinary();
       }
       // Only outside the editor: "?" is a character there, not a shortcut.
       if (e.key === "?" && !(e.target as HTMLElement)?.closest?.(".monaco-editor")) {

@@ -11,18 +11,19 @@ import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
-import { deleteSavedSource, listSavedSources, loadNamedSource, saveNamedSource } from "@/tools/ide/lib/persistence";
+import { deleteSavedSource, listSavedSources, loadNamedSource } from "@/tools/ide/lib/persistence";
+import { openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
 import { captureScreen } from "@/tools/ide/lib/screenshot";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { decodeShareUrl, encodeShareUrl } from "@/tools/ide/lib/url-share";
+import { decodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
-import { machineLoaded, programText, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { machineLoaded, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 
 export function useIdeFileAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
@@ -57,10 +58,8 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
       ide_export_file: async ({ kind, download, offset, limit }) => {
         const editor = useEditorStore.getState();
         switch (kind) {
-          case "source": {
-            const basic = editor.editorMode === "basic";
-            return textOutput(programText(editor.editorMode), { name: `${editor.machineId}.${basic ? "bas" : "asm"}`, download, offset, limit });
-          }
+          case "source":
+            return textOutput(programText(editor.editorMode), { name: programFileName(), download, offset, limit });
           case "binary": {
             const result = editor.assemblyResult;
             if (!result?.success || result.binary.length === 0) throw new AgentToolError("conflict", "There is no assembled binary; run ide_build first.");
@@ -93,7 +92,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
             return fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: `screenshot-${Date.now()}.png`, type: "image/png", download });
           }
           case "share_link":
-            return { url: encodeShareUrl({ source: editor.source, machineId: editor.machineId, cpu: editor.cpu, syntax: editor.syntaxVariant }) };
+            return { url: shareLink(), mode: editor.editorMode };
         }
       },
 
@@ -101,11 +100,10 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         run: async ({ op, name }, ctx) => {
           const editor = useEditorStore.getState();
           if (op === "save") {
-            const result = saveNamedSource(name, editor.source, editor.machineId);
+            const result = saveProgramAs(name);
             reportStorageFailure(result, `"${name}"`);
             if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be saved.`);
-            editor.saveFile(name);
-            return { saved: name };
+            return { saved: name, mode: editor.editorMode };
           }
           const data = loadNamedSource(name);
           if (!data) throw new AgentToolError("not-found", `No program is saved as ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
@@ -114,11 +112,11 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
             if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be deleted.`);
             return { deleted: name };
           }
-          if (!ctx.commit(() => editor.openNamedSource(name, data.source, data.machineId))) {
+          if (ctx.commit(() => openSavedProgram(name)) !== "opened") {
             throw new AgentToolError("conflict", `"${name}" was saved for a machine this build does not have.`);
           }
           await machineLoaded(ctx, () => latest.current.machineConfig);
-          return { opened: name, machine: data.machineId };
+          return { opened: name, machine: data.machineId, mode: data.mode ?? "assembly" };
         },
         needsConfirm: ({ op, name }) => (op === "open" ? unsavedWork() : listSavedSources().includes(name)),
       },
@@ -181,12 +179,15 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           const hash = url.slice(url.indexOf("#"));
           const data = url.includes("#") ? decodeShareUrl(hash) : null;
           if (!data) throw new AgentToolError("invalid-input", "That is not a share link: it needs #share= followed by the program.");
-          if (!ctx.commit(() => useEditorStore.getState().applyShare(data))) {
+          if (!ctx.commit(() => openShare(data))) {
             throw new AgentToolError("conflict", `The link names a machine this build does not have (${JSON.stringify(data.machineId)}).`);
           }
-          latest.current.programs.wrote("assembly", data.source);
+          // A link to a BASIC program opens in the BASIC buffer, an assembly one in the other.
+          const mode: EditorMode = data.mode === "basic" ? "basic" : "assembly";
+          const text = mode === "basic" ? (data.basicSource ?? "") : data.source;
+          latest.current.programs.wrote(mode, text);
           await machineLoaded(ctx, () => latest.current.machineConfig);
-          return { machine: data.machineId, lines: data.source.split("\n").length };
+          return { machine: data.machineId, mode, lines: text.split("\n").length };
         },
         needsConfirm: () => !disposable() || unsavedWork(),
       },

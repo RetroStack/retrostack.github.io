@@ -190,6 +190,16 @@ phase adds its line here.
   program and a project file were deleted by one click on their ×, and a
   project through the browser's `confirm()`. The question uses the wording the
   agent's confirmation already had.
+- Assembly IDE: Save, Share and Ctrl+Shift+S work on the program the editor
+  shows. In BASIC mode Save stored the assembly program under the name given
+  to the BASIC one, Share linked to the assembly program and the download was
+  the assembly program as `.asm`. A saved program and a share link now carry
+  which of the two they are and open there, in that mode; programs saved and
+  links made before open as assembly, as they always were. Ctrl+Shift+E offers
+  no binary in BASIC mode, since the one in hand is the assembly program's.
+- Assembly IDE: opening a saved program or a share link for the machine already
+  selected no longer takes its BASIC away until the next machine switch, and a
+  link the page opens on keeps the machine's other stored program.
 - Assembly IDE: each buffer - a machine's assembly program, its BASIC program,
   each project file - has its own undo history. They shared one, so the first
   Ctrl+Z after switching to Basic brought the assembly program into the BASIC

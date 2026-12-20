@@ -137,20 +137,29 @@ const SAVED_PREFIX = `${STORAGE_PREFIX}saved:`;
 export interface NamedSource {
   source: string;
   machineId: string;
+  /** Which of the machine's two programs this is. Absent means assembly: every program saved before had no mode. */
+  mode?: "basic";
 }
 
 function isNamedSource(v: unknown): v is NamedSource {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
-  return typeof o.source === "string" && typeof o.machineId === "string";
+  return (
+    typeof o.source === "string" &&
+    typeof o.machineId === "string" &&
+    (o.mode === undefined || o.mode === "basic")
+  );
 }
 
 export function saveNamedSource(
   name: string,
   source: string,
   machineId: string,
+  mode: "assembly" | "basic" = "assembly",
 ): StorageResult {
-  return write(`${SAVED_PREFIX}${name}`, JSON.stringify({ source, machineId }));
+  // An assembly program is stored exactly as it always was, without a mode.
+  const saved: NamedSource = mode === "basic" ? { source, machineId, mode } : { source, machineId };
+  return write(`${SAVED_PREFIX}${name}`, JSON.stringify(saved));
 }
 
 export function loadNamedSource(name: string): NamedSource | null {

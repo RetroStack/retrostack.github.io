@@ -25,7 +25,8 @@ import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store"
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
-import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, programText, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { programText } from "@/tools/ide/lib/programs";
+import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 
 const MAX_ERRORS = 20;
 

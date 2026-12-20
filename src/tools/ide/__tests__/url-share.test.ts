@@ -24,6 +24,30 @@ describe("share URLs", () => {
     expect(decodeShareUrl(`#share=${legacy}`)).toEqual(data);
   });
 
+  describe("a BASIC program", () => {
+    const basic: ShareData = { ...data, source: "", mode: "basic", basicSource: '10 PRINT "HELLO ü"\n20 END' };
+
+    it("round-trips with its mode", () => {
+      const url = encodeShareUrl(basic);
+      expect(decodeShareUrl(url.slice(url.indexOf("#")))).toEqual(basic);
+    });
+
+    it("leaves a link without a mode an assembly link, as every link made so far is", () => {
+      const url = encodeShareUrl(data);
+      const decoded = decodeShareUrl(url.slice(url.indexOf("#")));
+      expect(decoded?.mode).toBeUndefined();
+      expect(decoded?.basicSource).toBeUndefined();
+    });
+
+    it("does not call a link BASIC unless it carries a BASIC program", () => {
+      // A mode with no text to go with it would open the BASIC buffer on nothing.
+      const hash = (payload: object) => `#share=${Buffer.from(JSON.stringify(payload), "utf8").toString("base64")}`;
+      expect(decodeShareUrl(hash({ ...data, mode: "basic" }))).toEqual(data);
+      expect(decodeShareUrl(hash({ ...data, mode: "basic", basicSource: 42 }))).toEqual(data);
+      expect(decodeShareUrl(hash({ ...data, mode: "forth", basicSource: "x" }))).toEqual(data);
+    });
+  });
+
   it("returns null for hashes that are not share links or not decodable", () => {
     expect(decodeShareUrl("#other")).toBeNull();
     expect(decodeShareUrl("#share=%%%")).toBeNull();

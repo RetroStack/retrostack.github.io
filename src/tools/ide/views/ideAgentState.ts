@@ -9,6 +9,7 @@
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { KeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
+import { programText } from "@/tools/ide/lib/programs";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import type { AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
@@ -67,12 +68,6 @@ export function loadedMachine(state: IdeAgentState): MachineConfig {
   const config = state.machineConfig;
   if (!config || config.id !== useEditorStore.getState().machineId) throw new AgentToolError("conflict", "The machine is still loading; try again.");
   return config;
-}
-
-/** The program for a mode, as the editor holds it. */
-export function programText(mode: EditorMode): string {
-  const editor = useEditorStore.getState();
-  return mode === "basic" ? editor.basicSource : editor.source;
 }
 
 /** The mode a call names, or the editor's, refusing BASIC on a machine without one. */

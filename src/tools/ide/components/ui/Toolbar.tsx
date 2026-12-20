@@ -17,13 +17,12 @@ import { ResetIcon } from "./icons/ResetIcon";
 import { PowerIcon } from "./icons/PowerIcon";
 import { TurboIcon } from "./icons/TurboIcon";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
-import { saveNamedSource, loadNamedSource } from "@/tools/ide/lib/persistence";
+import { openSavedProgram, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import LoadModal from "./LoadModal";
 import ExampleModal from "./ExampleModal";
 import { examplesFor, type Example } from "@/tools/ide/lib/examples";
 import MachineDropdown from "./MachineDropdown";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
-import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 import SettingsModal from "./SettingsModal";
 import ToolbarToolsMenu from "./ToolbarToolsMenu";
 import ToolbarViewMenu from "./ToolbarViewMenu";
@@ -39,8 +38,8 @@ registerAllCpus();
 
 export default function Toolbar() {
   const {
-    machineId, source, fileName, loadExample, saveFile,
-    switchMachine, openNamedSource, replaceSource, replaceBasicSource,
+    machineId, fileName, loadExample,
+    switchMachine, replaceSource, replaceBasicSource,
   } = useEditorStore();
   const editorMode = useEditorStore((s) => s.editorMode);
   const hasBasic = useEditorStore((s) => s.basicDialect) !== null;
@@ -181,11 +180,7 @@ export default function Toolbar() {
         Load
       </button>
       <button
-        onClick={() => {
-          const { source: src, machineId: mid, cpu: c, syntaxVariant: sv } = useEditorStore.getState();
-          const url = encodeShareUrl({ source: src, machineId: mid, cpu: c, syntax: sv });
-          void copyToClipboard(url, "Share URL copied to clipboard!");
-        }}
+        onClick={() => void copyToClipboard(shareLink(), "Share URL copied to clipboard!")}
         className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
         title="Copy shareable URL to clipboard"
       >
@@ -244,17 +239,11 @@ export default function Toolbar() {
         <TextPromptModal
           title="Save Source"
           label="Name"
-          initialValue={fileName ?? ""}
+          // The name on offer is the assembly buffer's; a BASIC program starts without one.
+          initialValue={editorMode === "basic" ? "" : (fileName ?? "")}
           placeholder="my-program"
           confirmLabel="Save"
-          onConfirm={(name) => {
-            // Only mark the buffer saved if the write actually landed — saveFile
-            // clears `dirty`, which would otherwise tell the user their work is
-            // safe when it is not.
-            const result = saveNamedSource(name, source, machineId);
-            reportStorageFailure(result, `"${name}"`);
-            if (result.ok) saveFile(name);
-          }}
+          onConfirm={(name) => reportStorageFailure(saveProgramAs(name), `"${name}"`)}
           onClose={() => setSavePromptOpen(false)}
         />
       )}
@@ -262,11 +251,8 @@ export default function Toolbar() {
       {loadModalOpen && (
         <LoadModal
           onLoad={(name) => {
-            const data = loadNamedSource(name);
-            // One action so machineId and source can never be applied in separate
-            // renders — and so the outgoing buffer is flushed first.
             // A refused file (unknown machine) leaves the modal open to pick another.
-            if (data && !openNamedSource(name, data.source, data.machineId)) return;
+            if (openSavedProgram(name) === "unknown-machine") return;
             setLoadModalOpen(false);
           }}
           onClose={() => setLoadModalOpen(false)}

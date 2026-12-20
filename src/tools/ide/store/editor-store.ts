@@ -104,8 +104,11 @@ interface EditorState {
   /** The file the editor held is gone: show the machine's own program again. Writes nothing. */
   closeProjectFile: () => void;
   replaceBasicSource: (source: string) => void;
-  /** False, with a toast, when the file names a machine this build does not ship. */
-  openNamedSource: (name: string, source: string, machineId: string) => boolean;
+  /**
+   * Open a saved program in the buffer for its mode, and make that the mode.
+   * False, with a toast, when the file names a machine this build does not ship.
+   */
+  openNamedSource: (name: string, source: string, machineId: string, mode?: EditorMode) => boolean;
   applyShare: (data: ShareData) => boolean;
   /**
    * Read a `#share=` payload out of the address bar and apply it.
@@ -183,6 +186,38 @@ function basicFor(machineId: string): Pick<EditorState, "basicSource" | "basicDi
     basicCompileResult: null,
     basicErrors: [],
   };
+}
+
+/**
+ * The state for the machine a saved program or a share link is for.
+ *
+ * Staying on the same machine changes nothing here - in particular not the
+ * BASIC dialect, which only a machine change binds again. Arriving at one
+ * brings that machine's own two programs: whichever of them the opened
+ * program then replaces, the other is never the previous machine's.
+ */
+function arriveAt(machineId: string, s: EditorState): Partial<EditorState> {
+  // Before hydrate nothing stored has been read, so a link the page opens on
+  // arrives at its machine even when that is the default one.
+  if (machineId === s.machineId && s.hydrated) return {};
+  return {
+    machineId,
+    basicDialect: null,
+    source: loadSource(machineId) ?? WELCOME_SOURCE,
+    fileName: null,
+    projectFile: null,
+    dirty: false,
+    assemblyResult: null,
+    errors: [],
+    ...basicFor(machineId),
+  };
+}
+
+/** A program put in the buffer for its mode. Only the assembly buffer carries a name. */
+function openedIn(mode: EditorMode, text: string, name: string): Partial<EditorState> {
+  return mode === "basic"
+    ? { basicSource: text, basicDirty: false, basicCompileResult: null, basicErrors: [] }
+    : { source: text, fileName: name, projectFile: null, dirty: false, assemblyResult: null, errors: [] };
 }
 
 /** Load the first example for a machine and install it, if the user has not moved on. */
@@ -367,7 +402,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ basicSource: source, basicDirty: false, basicCompileResult: null, basicErrors: [] });
   },
 
-  openNamedSource: (name, source, machineId) => {
+  openNamedSource: (name, source, machineId, mode = "assembly") => {
     if (!isKnownMachine(machineId)) {
       useToastStore
         .getState()
@@ -375,21 +410,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return false;
     }
     reportStorageFailure(get().flushOutgoing(), "the current program");
-    // Set both together. Note this deliberately does NOT re-read the target machine's
-    // assembly autosave — that would discard the file the user just chose to open. The
-    // BASIC buffer is not the file's, so it does become the target machine's. The cpu
-    // and syntax follow when the machine's config binds.
-    set({
-      machineId,
-      basicDialect: null,
-      source,
-      ...(machineId === get().machineId ? {} : basicFor(machineId)),
-      fileName: name,
-      projectFile: null,
-      dirty: false,
-      assemblyResult: null,
-      errors: [],
-    });
+    set({ ...arriveAt(machineId, get()), ...openedIn(mode, source, name), editorMode: mode });
     return true;
   },
 
@@ -417,17 +438,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return false;
     }
     reportStorageFailure(get().flushOutgoing(), "the current program");
+    const basic = data.mode === "basic" && data.basicSource !== undefined;
     set({
-      source: data.source,
-      machineId: data.machineId,
-      basicDialect: null,
-      ...(data.machineId === get().machineId ? {} : basicFor(data.machineId)),
-      ...(validPair(data.cpu, data.syntax) ?? {}),
-      fileName: "shared",
-      projectFile: null,
-      dirty: false,
-      assemblyResult: null,
-      errors: [],
+      ...arriveAt(data.machineId, get()),
+      ...(basic ? openedIn("basic", data.basicSource ?? "", "shared") : openedIn("assembly", data.source, "shared")),
+      ...(basic ? {} : (validPair(data.cpu, data.syntax) ?? {})),
+      editorMode: basic ? "basic" : "assembly",
     });
     useToastStore
       .getState()

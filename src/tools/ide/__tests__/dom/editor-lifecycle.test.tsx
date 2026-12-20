@@ -404,6 +404,42 @@ describe("share links", () => {
       window.history.replaceState(null, "", window.location.pathname);
     });
 
+    it("keeps the machine's other stored program when a link is what the page opens on", () => {
+      // The link's machine was the default one, so nothing counted as arriving
+      // anywhere and neither stored program was read. The BASIC buffer showed
+      // the welcome text, and the first edit to it replaced the stored program.
+      localStorage.setItem("retro-asm-ide:basic-source:trs80-model1", "10 REM MY STORED BASIC");
+      window.location.hash = new URL(
+        encodeShareUrl({ source: "; SHARED", machineId: "trs80-model1", cpu: "z80", syntax: "z80-zilog" }),
+      ).hash;
+
+      useEditorStore.getState().hydrate();
+
+      expect(useEditorStore.getState()).toMatchObject({ source: "; SHARED", basicSource: "10 REM MY STORED BASIC" });
+    });
+
+    it("opens a BASIC link on the BASIC buffer, with the machine's stored assembly program beside it", () => {
+      saveSource("trs80-model1", "; MY STORED ASSEMBLY");
+      window.location.hash = new URL(
+        encodeShareUrl({
+          source: "",
+          machineId: "trs80-model1",
+          cpu: "z80",
+          syntax: "z80-zilog",
+          mode: "basic",
+          basicSource: "10 REM SHARED",
+        }),
+      ).hash;
+
+      useEditorStore.getState().hydrate();
+
+      expect(useEditorStore.getState()).toMatchObject({
+        editorMode: "basic",
+        basicSource: "10 REM SHARED",
+        source: "; MY STORED ASSEMBLY",
+      });
+    });
+
     it("applies a payload already sitting in the hash", () => {
       window.location.hash = shareHash("FROM THE HASH");
 

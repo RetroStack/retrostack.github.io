@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { settle } from "./support/settle";
+import { gotoSettled, settle } from "./support/settle";
 import { ide, hasTrs80Roms, announceRomSkip, TRS80_ROMS } from "./support/importedTools";
 
 /**
@@ -180,6 +180,54 @@ test.describe("IDE buffers", () => {
     expect(await page.evaluate(() => localStorage.getItem("retro-asm-ide:basic-source:trs80-model1"))).not.toContain(
       "ASSEMBLY",
     );
+  });
+});
+
+test.describe("IDE share links to a BASIC program", () => {
+  test.beforeAll(() => {
+    announceRomSkip("IDE share links to a BASIC program", TRS80_ROMS);
+  });
+
+  test("a link to a BASIC program opens in the BASIC editor", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
+
+    // Share took the assembly program whatever the editor showed, so there was
+    // no such thing as a link to a BASIC program. One made in BASIC mode now
+    // carries it, and opens where it was made: the BASIC buffer, shown.
+    const link = {
+      source: "",
+      machineId: "trs80-model1",
+      cpu: "z80",
+      syntax: "z80-zilog",
+      mode: "basic",
+      basicSource: '10 PRINT "FROM A LINK"\n20 END\n',
+    };
+    await gotoSettled(page, `/tools/ide/#share=${Buffer.from(JSON.stringify(link), "utf8").toString("base64")}`);
+    await expect(page.getByRole("button", { name: /Build & Run/ })).toBeVisible();
+
+    await expect.poll(() => ide.text(page)).toContain('PRINT "FROM A LINK"');
+    // The BASIC panels came with the mode, as they do from the Basic button.
+    await expect(page.locator(".flexlayout__tab_button", { hasText: /^BASIC Output$/i }).first()).toBeVisible();
+    // The link has been taken out of the address bar, so a reload does not apply it again.
+    expect(new URL(page.url()).hash).toBe("");
+
+    // Sharing from here gives a BASIC link back.
+    await page.getByRole("button", { name: "Basic", exact: true }).waitFor();
+    await page.evaluate(() => {
+      (window as unknown as { __copied?: string }).__copied = undefined;
+      navigator.clipboard.writeText = async (text: string) => {
+        (window as unknown as { __copied?: string }).__copied = text;
+      };
+    });
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const copied = await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied))
+      .toBeTruthy()
+      .then(() => page.evaluate(() => (window as unknown as { __copied?: string }).__copied!));
+    const shared = JSON.parse(Buffer.from(new URL(copied).hash.slice("#share=".length), "base64").toString("utf8"));
+    expect(shared).toMatchObject({ mode: "basic", machineId: "trs80-model1" });
+    expect(shared.basicSource).toContain('PRINT "FROM A LINK"');
   });
 });
 
