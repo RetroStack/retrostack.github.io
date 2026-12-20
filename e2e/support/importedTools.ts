@@ -360,11 +360,13 @@ export const ide = {
       const m = (window as unknown as { monaco?: { editor: { getModels(): unknown[] } } }).monaco;
       return !!m && m.editor.getModels().length > 0;
     });
+    // The model the editor is showing, not the first one Monaco holds: each
+    // buffer (a machine's assembly, its BASIC, a project file) has its own.
     await page.evaluate((src) => {
       const monaco = (window as unknown as {
-        monaco: { editor: { getModels(): { setValue(v: string): void }[] } };
+        monaco: { editor: { getEditors(): { getModel(): { setValue(v: string): void } | null }[] } };
       }).monaco;
-      monaco.editor.getModels()[0].setValue(src);
+      monaco.editor.getEditors()[0]?.getModel()?.setValue(src);
     }, source);
   },
 
@@ -445,10 +447,33 @@ export const ide = {
   async text(page: Page): Promise<string> {
     return page.evaluate(() => {
       const monaco = (window as unknown as {
-        monaco?: { editor: { getModels(): { getValue(): string }[] } };
+        monaco?: { editor: { getEditors(): { getModel(): { getValue(): string } | null }[] } };
       }).monaco;
-      return monaco?.editor.getModels()[0]?.getValue() ?? "";
+      return monaco?.editor.getEditors()[0]?.getModel()?.getValue() ?? "";
     });
+  },
+
+  /** Put the caret in the editor, through Monaco: a click on its container does not reliably land in its input. */
+  async focusEditor(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const monaco = (window as unknown as { monaco: { editor: { getEditors(): { focus(): void }[] } } }).monaco;
+      monaco.editor.getEditors()[0]?.focus();
+    });
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest(".monaco-editor"))).toBe(true);
+  },
+
+  /**
+   * Press the editor's undo key.
+   *
+   * Not `ControlOrMeta+z`: that follows the machine the test runs on, while
+   * Monaco picks Cmd or Ctrl from the browser's user agent - and Playwright's
+   * desktop Chromium reports Windows on a Mac. The wrong one is not an error,
+   * it simply does nothing, and a test of what undo must not do then passes.
+   */
+  async undo(page: Page): Promise<void> {
+    await ide.focusEditor(page);
+    const mac = await page.evaluate(() => navigator.userAgent.includes("Macintosh"));
+    await page.keyboard.press(mac ? "Meta+z" : "Control+z");
   },
 
   /** The machine selector's current label, e.g. "TRS-80 Model 1". */

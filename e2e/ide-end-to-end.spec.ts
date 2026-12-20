@@ -111,12 +111,12 @@ test.describe("IDE assembly", () => {
       const monaco = (window as unknown as {
         monaco?: {
           editor: {
-            getModels(): { uri: unknown }[];
+            getEditors(): { getModel(): { uri: unknown } | null }[];
             getModelMarkers(f: { resource: unknown }): { startLineNumber: number }[];
           };
         };
       }).monaco;
-      const model = monaco?.editor.getModels()[0];
+      const model = monaco?.editor.getEditors()[0]?.getModel();
       if (!monaco || !model) return [];
       return monaco.editor.getModelMarkers({ resource: model.uri }).map((m) => m.startLineNumber);
     });
@@ -132,6 +132,57 @@ test.describe("IDE assembly", () => {
  * clone these skip. The skip is announced rather than silent: a suite where
  * everything skipped looks exactly like one where everything passed.
  */
+test.describe("IDE buffers", () => {
+  test.beforeAll(() => {
+    announceRomSkip("IDE buffers", TRS80_ROMS);
+  });
+
+  test("undo in the BASIC buffer does not bring the assembly program into it", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
+
+    await ide.goto(page);
+    await ide.setSource(page, "; AN ASSEMBLY PROGRAM\n");
+
+    await page.getByRole("button", { name: "Basic", exact: true }).click();
+    await expect.poll(() => ide.text(page)).toContain("REM Welcome to BASIC");
+
+    // The defect: both buffers lived in one Monaco model, so showing the BASIC
+    // program was an edit to the assembly one - and the first Ctrl+Z undid it.
+    // The assembly text came back into the BASIC buffer, and auto-save stored
+    // it as the machine's BASIC program half a second later.
+    await ide.undo(page);
+    await settle(page);
+
+    expect(await ide.text(page)).toContain("REM Welcome to BASIC");
+    expect(await ide.text(page)).not.toContain("AN ASSEMBLY PROGRAM");
+
+    // The key does reach the editor: what is typed here, undo takes back.
+    await page.keyboard.type("5 REM MINE");
+    await expect.poll(() => ide.text(page)).toContain("5 REM MINE");
+    await ide.undo(page);
+    await expect.poll(() => ide.text(page)).not.toContain("5 REM MINE");
+    await page.keyboard.type("5 REM KEPT");
+    await expect.poll(() => ide.text(page)).toContain("5 REM KEPT");
+
+    await page.getByRole("button", { name: "Assembly", exact: true }).click();
+    await expect.poll(() => ide.text(page)).toBe("; AN ASSEMBLY PROGRAM\n");
+
+    // And undo here belongs to the assembly buffer: it does not paste BASIC in.
+    await ide.undo(page);
+    await settle(page);
+    expect(await ide.text(page)).not.toContain("REM");
+
+    // What auto-save stored for each is its own.
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("retro-asm-ide:basic-source:trs80-model1")))
+      .toContain("5 REM KEPT");
+    expect(await page.evaluate(() => localStorage.getItem("retro-asm-ide:basic-source:trs80-model1"))).not.toContain(
+      "ASSEMBLY",
+    );
+  });
+});
+
 test.describe("IDE emulator", () => {
   test.beforeAll(() => {
     announceRomSkip("IDE emulator end-to-end", TRS80_ROMS);

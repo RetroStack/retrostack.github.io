@@ -14,6 +14,7 @@ import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { registerBasicLanguages, getBasicLanguageId } from "./basic-language";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { decorationsNeedUpdate } from "./decoration-gate";
+import { editorModelPath } from "./model-path";
 import { useResolvedTheme } from "@/core/hooks/useResolvedTheme";
 import { defineRetroMonacoThemes, monacoThemeFor, RETRO_DARK_THEME } from "@/core/lib/monaco/themes";
 
@@ -154,6 +155,10 @@ export default function MonacoEditor() {
   const fontSize = useDisplayStore((s) => s.fontSize);
   const basicDialect = useEditorStore((s) => s.basicDialect);
   const setBasicSource = useEditorStore((s) => s.setBasicSource);
+  const machineId = useEditorStore((s) => s.machineId);
+  const projectFile = useEditorStore((s) => s.projectFile);
+  // One Monaco model, and so one undo history, per buffer.
+  const modelPath = editorModelPath({ machineId, editorMode, projectFile });
 
   /**
    * Keep Monaco's theme in step with the site's, in either mount order.
@@ -450,6 +455,9 @@ export default function MonacoEditor() {
         updateDecorations();
       });
       const unsubEditor = useEditorStore.subscribe(() => updateDecorations());
+      // Monaco drops this editor's decorations from a model it stops showing,
+      // so the buffer that comes into view starts with none until they are redrawn.
+      const modelChange = editor.onDidChangeModel(() => updateDecorations());
 
       // Initial decoration pass
       updateDecorations();
@@ -459,6 +467,7 @@ export default function MonacoEditor() {
         unsubDebugger();
         unsubEmulator();
         unsubEditor();
+        modelChange.dispose();
       };
     },
     []
@@ -507,7 +516,8 @@ export default function MonacoEditor() {
     }));
 
     monaco.editor.setModelMarkers(model, "assembler", markers);
-  }, [errors, basicErrors, editorMode]);
+    // `modelPath`: markers belong to a model, so a buffer coming into view is given its own.
+  }, [errors, basicErrors, editorMode, modelPath]);
 
   // Update language when CPU changes
   useEffect(() => {
@@ -531,6 +541,11 @@ export default function MonacoEditor() {
         // marking the buffer dirty and, 500ms later, overwriting the target machine's
         // stored program. Controlled value also preserves undo and cursor position,
         // because the library uses executeEdits rather than setValue.
+        //
+        // `path` gives each buffer its own model. With one model for all of them,
+        // that executeEdits was how another buffer's text arrived - as an edit,
+        // which the next Ctrl+Z undid into the wrong buffer.
+        path={modelPath}
         value={editorMode === "basic" ? basicSource : source}
         onChange={(value) => {
           if (editorMode === "basic") {

@@ -190,6 +190,10 @@ phase adds its line here.
   program and a project file were deleted by one click on their ×, and a
   project through the browser's `confirm()`. The question uses the wording the
   agent's confirmation already had.
+- Assembly IDE: each buffer - a machine's assembly program, its BASIC program,
+  each project file - has its own undo history. They shared one, so the first
+  Ctrl+Z after switching to Basic brought the assembly program into the BASIC
+  buffer, and auto-save stored it as the machine's BASIC program.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
