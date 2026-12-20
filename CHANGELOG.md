@@ -292,7 +292,11 @@ phase adds its line here.
   glyph a hundred thousand pixels wide, a sheet a billion columns across, an
   image over 16.7 million pixels - and say which number is wrong. Each of
   these hung the tab or ran it out of memory. PSF and BDF files over 5 MB are
-  refused before they are read.
+  refused before they are read. A BDF font may have 65,536 glyphs and 16.7
+  million pixels in all, is read one line at a time however it is broken,
+  and a glyph with fewer bitmap rows than its box says no longer draws the
+  next glyph's lines into itself. A PNG sheet's own grid settings are used
+  only when the grid fits the image.
 - Character ROM Editor: a share link may hold 65,536 characters, 262,144
   rows and 16.7 million pixels at most, checked when a link is made and when
   one is opened.
