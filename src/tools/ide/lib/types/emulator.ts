@@ -48,8 +48,12 @@ export interface BusComponent {
   /** Called each frame/step with elapsed T-states for timing-sensitive components */
   tick?(tStates: number): void;
 
-  /** Return extra state to include in frame data for UI rendering */
-  getFrameState?(): Record<string, unknown>;
+  /**
+   * Return extra state to include in frame data for UI rendering. `running`
+   * says whether the machine is executing, for the few things that look
+   * different then: a front panel's lamps.
+   */
+  getFrameState?(running?: boolean): Record<string, unknown>;
 
   /** Assert INT/IRQ line */
   interruptRequest?(): boolean;

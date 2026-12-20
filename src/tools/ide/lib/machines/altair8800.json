@@ -33,5 +33,5 @@
     "type": "front-panel",
     "componentId": "panel"
   },
-  "examples": [{"title": "Altair 8800 — LED Pattern", "source": "; Altair 8800 — Rotating LED Pattern\n; Output a rotating bit pattern to port 0xFF\n\n    ORG 0000H\n\nSTART:\n    MVI A,01H         ; start with bit 0\nLOOP:\n    OUT 0FFH          ; output to LEDs\n    RLC               ; rotate left\n    MVI B,0FFH        ; delay counter\nDELAY:\n    DCR B\n    JNZ DELAY\n    JMP LOOP          ; repeat forever\n"}]
+  "examples": [{"title": "Altair 8800 — LED Pattern", "source": "; Altair 8800 — Rotating LED Pattern\n; Put a rotating bit out at port 0FFH. The panel holds what a program\n; last put out there on its data lamps.\n\n    ORG 0000H\n\nSTART:\n    MVI B,01H         ; start with bit 0\nLOOP:\n    MOV A,B\n    OUT 0FFH          ; output to LEDs\n    RLC               ; rotate left\n    MOV B,A\n    LXI D,6000H       ; delay counter: about a third of a second\nDELAY:\n    DCX D\n    MOV A,D\n    ORA E\n    JNZ DELAY\n    JMP LOOP          ; repeat forever\n"}]
 }

@@ -8,6 +8,7 @@ import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { CpuComponent, CassetteCapable, DiskCapable } from "@/tools/ide/lib/types/emulator";
 import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
 import { Machine } from "@/tools/ide/lib/core/emulator/machine";
+import { FrontPanel } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
@@ -680,6 +681,25 @@ function handleKeyUp(cmd: Cmd<"keyUp">) {
 }
 
 /** Release every key the worker is holding; the browser sends no keyup on focus loss. */
+function handleFrontPanel(cmd: Cmd<"frontPanel">) {
+  if (!machine) return;
+  const panel = machine.bus.getComponents().find((component): component is FrontPanel => component instanceof FrontPanel);
+  if (!panel) return;
+  if (cmd.action === "switches") {
+    // The switches move whether or not the machine runs: a program reads them.
+    if (cmd.value !== undefined) panel.setSwitches(cmd.value);
+  } else if (cmd.action !== "read" && !running) {
+    // EXAMINE and DEPOSIT do nothing to a running machine, on the board as here.
+    panel.press(cmd.action);
+    sendDebugInfo();
+  }
+  sendFrame();
+  if (cmd.requestId !== undefined) {
+    const lamps = panel.getFrameState(running) as { addressBus: number; dataBus: number; statusLeds: number };
+    post({ type: "frontPanelState", address: lamps.addressBus, data: lamps.dataBus, status: lamps.statusLeds, switches: panel.getSwitches(), requestId: cmd.requestId });
+  }
+}
+
 function handleReleaseAllKeys() {
   keyQueue.length = 0;
   if (cachedKeyboard) {
@@ -1092,6 +1112,7 @@ const handlers: CommandHandlers = {
   stepOut: handleStepOut,
   getDisassembly: handleGetDisassembly,
   keyDown: handleKeyDown,
+  frontPanel: handleFrontPanel,
   keyUp: handleKeyUp,
   releaseAllKeys: handleReleaseAllKeys,
   getStack: handleGetStack,
@@ -1404,7 +1425,7 @@ function sendFrame() {
   // Collect extra frame state from components (e.g., TRS-80 wideMode)
   for (const comp of machine.bus.getComponents()) {
     if (comp.getFrameState) {
-      Object.assign(cpuState, comp.getFrameState());
+      Object.assign(cpuState, comp.getFrameState(running));
     }
   }
 

@@ -182,6 +182,7 @@ describe("shipped examples produce the correct bytes", () => {
     const c = caseFor("altair8800", 0);
     const r = assemble(c.source, c.syntax);
     expect(r.origin).toBe(0x0000);
-    expect([...r.binary.slice(0, 5)]).toEqual([0x3e, 0x01, 0xd3, 0xff, 0x07]);
+    // MVI B,01H ; MOV A,B ; OUT 0FFH ; RLC
+    expect([...r.binary.slice(0, 6)]).toEqual([0x06, 0x01, 0x78, 0xd3, 0xff, 0x07]);
   });
 });

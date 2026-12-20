@@ -9,6 +9,7 @@ import type { DisplayComponentProps } from "./display-registry";
 import { PHOSPHOR_COLORS } from "./phosphor-colors";
 import type { PhosphorType } from "@/tools/ide/store/display-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { pressFrontPanelButton, setFrontPanelSwitches } from "@/tools/ide/lib/front-panel";
 
 // Lazy imports for code splitting
 import AltairPanel from "./AltairPanel";
@@ -26,22 +27,23 @@ function phosphor(type: PhosphorType) {
 
 // --- Front panel adapters ---
 
+/** A front panel's lamps and switches from the frame, and its switches' way back to the machine. */
+const frontPanel = (p: DisplayComponentProps) => ({
+  addressLeds: Number(p.cpuState.addressBus ?? 0),
+  dataLeds: Number(p.cpuState.dataBus ?? 0),
+  statusLeds: Number(p.cpuState.statusLeds ?? 0),
+  running: p.running,
+  switches: Number(p.cpuState.panelSwitches ?? 0),
+  onSwitches: setFrontPanelSwitches,
+  onButton: pressFrontPanelButton,
+});
+
 function AltairAdapter(p: DisplayComponentProps) {
-  return React.createElement(AltairPanel, {
-    addressLeds: Number(p.cpuState.addressBus ?? 0),
-    dataLeds: Number(p.cpuState.dataBus ?? 0),
-    statusLeds: Number(p.cpuState.statusLeds ?? 0),
-    running: p.running,
-  });
+  return React.createElement(AltairPanel, frontPanel(p));
 }
 
 function ImsaiAdapter(p: DisplayComponentProps) {
-  return React.createElement(ImsaiPanel, {
-    addressLeds: Number(p.cpuState.addressBus ?? 0),
-    dataLeds: Number(p.cpuState.dataBus ?? 0),
-    statusLeds: Number(p.cpuState.statusLeds ?? 0),
-    running: p.running,
-  });
+  return React.createElement(ImsaiPanel, frontPanel(p));
 }
 
 // --- Seven-segment adapters ---

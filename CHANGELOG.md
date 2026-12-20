@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the Altair 8800's and the IMSAI 8080's front panels work.
+  The switches set the machine's sixteen switches and stand where it has
+  them; EXAMINE, DEPOSIT and their NEXT forms, RUN, STOP, SINGLE STEP and
+  RESET do what they do on the machine; the lamps show the program counter
+  and the byte there while it is stopped, and what a program last put out
+  at port FF while it runs. Nothing on either panel was connected. A
+  program reads the left-hand eight switches at port FF. Agents work the
+  panel through `ide_type_keys` (`switches`, and the control switches in
+  `keys`). Both examples step slowly enough to watch.
 - Assembly IDE: Reset reaches the monitor on the KIM-1 and the SWTPC 6800.
   Each monitor ROM answers at the top of memory as on the board, where the
   CPU reads its vectors; nothing did, so Reset, NMI, IRQ and BRK went to

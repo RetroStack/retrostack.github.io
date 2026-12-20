@@ -14,11 +14,12 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
+import { FRONT_PANEL_BUTTONS, isFrontPanelButton, pressFrontPanelButton, setFrontPanelSwitches } from "@/tools/ide/lib/front-panel";
 import { keypadCode, keypadLabels } from "@/tools/ide/lib/keypads";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { clearUserRom, saveUserRom } from "@/tools/ide/lib/rom-loader";
 import { romForChoice } from "@/tools/ide/lib/rom-choice";
-import { screenText } from "@/tools/ide/lib/screen-text";
+import { frontPanelText, screenText } from "@/tools/ide/lib/screen-text";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { getRefreshMemory, useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -120,11 +121,25 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         needsConfirm: ({ device }) => (device === "printer" ? usePrinterStore.getState().text.length > 0 : useEditorStore.getState().basicLog.length > 0),
       },
 
-      ide_type_keys: async ({ text, keys, holdMs }, ctx) => {
+      ide_type_keys: async ({ text, keys, switches, holdMs }, ctx) => {
         const s = latest.current;
         const config = loadedMachine(s);
-        if (text === undefined && keys === undefined) throw new AgentToolError("invalid-input", "Give the text to type, or the keypad keys to press.");
-        if (config.keyboard?.type === "front-panel") throw new AgentToolError("conflict", "This machine is driven from its front panel, which takes no typed keys.");
+        if (text === undefined && keys === undefined && switches === undefined) throw new AgentToolError("invalid-input", "Give the text to type, the keys to press, or a front panel's switches.");
+        if (config.keyboard?.type === "front-panel") {
+          if (text !== undefined) throw new AgentToolError("conflict", "This machine is driven from its front panel, which takes no typed text: set its switches with switches and work its control switches with keys.");
+          // Every label is looked up before anything is pressed: half a sequence is worse than none.
+          const buttons = (keys ?? []).filter(isFrontPanelButton);
+          const unknown = (keys ?? []).filter((label) => !isFrontPanelButton(label));
+          if (unknown.length > 0) throw new AgentToolError("invalid-input", `This panel has no switch ${unknown.join(", ")}. Its control switches are ${FRONT_PANEL_BUTTONS.join(", ")}.`);
+          // As the panel's own switches do.
+          if (switches !== undefined) setFrontPanelSwitches(switches);
+          for (const button of buttons) pressFrontPanelButton(button);
+          // The worker takes commands in order, so its answer to this one comes once all of that is done.
+          const answer = await s.worker.request({ type: "frontPanel", action: "read" });
+          if (answer.type !== "frontPanelState") throw new AgentToolError("failed", "The front panel did not answer.");
+          return { typed: buttons.length, skipped: [], lamps: frontPanelText(answer) };
+        }
+        if (switches !== undefined) throw new AgentToolError("conflict", "This machine has no front panel: switches is for the Altair and the IMSAI.");
         if (!s.keyboardHandler) throw new AgentToolError("conflict", "This machine has no keyboard.");
         // Every label is looked up before any key is pressed: half a sequence is worse than none.
         const labels = keypadLabels(config.id);

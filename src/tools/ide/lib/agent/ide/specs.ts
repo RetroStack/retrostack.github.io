@@ -440,10 +440,11 @@ export const ideTypeKeys = defineAgentTool({
   name: "ide_type_keys",
   title: "Type on the machine",
   description:
-    "Type text on the running machine's keyboard, or press its keypad's keys by their labels. \\n is Enter in text. A trainer's keypad takes 0-9 and A-F in text, and any of its keys in keys, each by the label on it: [\"AD\", \"0\", \"2\", \"GO\"]. A label the keypad does not have is refused with the ones it has.",
+    "Type on the machine's keyboard, press its keypad's keys by label, or work its front panel. \\n is Enter in text. A trainer's keypad takes 0-9 and A-F in text, and any of its keys in keys, each by the label on it: [\"AD\", \"0\", \"2\", \"GO\"]. An Altair's or IMSAI's front panel takes switches, its sixteen switches as a number, and then its control switches in keys: EXAMINE, EXAMINE NEXT, DEPOSIT, DEPOSIT NEXT, RUN, STOP, SINGLE STEP, RESET. It answers with its lamps. A label the machine does not have is refused with the ones it has.",
   inputSchema: s.object({
     text: s.string({ minLength: 1, maxLength: 1000, description: "The characters to type; this or keys" }),
-    keys: s.array(s.string({ minLength: 1, maxLength: 16 }), { minItems: 1, maxItems: 200, description: "Keypad keys to press in order, by label; this or text" }),
+    keys: s.array(s.string({ minLength: 1, maxLength: 16 }), { minItems: 1, maxItems: 200, description: "Keypad keys or front-panel control switches to press in order, by label" }),
+    switches: s.integer({ minimum: 0, maximum: 65535, description: "A front panel's sixteen switches, set before any keys: the low eight are what DEPOSIT stores, the high eight what a program reads at port FF" }),
     holdMs: s.integer({ minimum: 10, maximum: 500, description: "How long each key is held (default 60)" }),
   }),
   effect: "edit",

@@ -80,6 +80,35 @@ test.describe("on the IDE", () => {
     expect((memory.result as { rows: string[] }).rows[0]).toMatch(/^0010: F7/);
   });
 
+  test("toggles a program in on the Altair's front panel and runs it, the agent and the panel's own switches alike", async ({ page }) => {
+    // MVI A,81H / OUT 0FFH / JMP 0002H, as it is done on the panel: the address and EXAMINE, a byte and DEPOSIT, then DEPOSIT NEXT.
+    const program = [0x3e, 0x81, 0xd3, 0xff, 0xc3, 0x02, 0x00];
+    expect(await callAgentTool(page, "ide_type_keys", { switches: 0x0000, keys: ["EXAMINE"] })).toMatchObject({ ok: true });
+    for (const [index, byte] of program.entries()) {
+      const deposited = await callAgentTool(page, "ide_type_keys", { switches: byte, keys: [index === 0 ? "DEPOSIT" : "DEPOSIT NEXT"] });
+      expect((deposited.result as { lamps: { data: string } }).lamps.data).toBe(byte.toString(2).padStart(8, "0"));
+    }
+    const memory = await callAgentTool(page, "ide_read_memory", { address: 0, length: 7 });
+    expect((memory.result as { rows: string[] }).rows[0]).toMatch(/^0000: 3E 81 D3 FF C3 02 00/);
+
+    // The panel's own switches: every one down for address 0000, EXAMINE, and RUN.
+    const panel = page.getByText("ALTAIR 8800", { exact: true }).locator("..");
+    for (const up of await panel.getByRole("switch", { checked: true }).all()) await up.click();
+    await expect(panel.getByRole("switch", { checked: true })).toHaveCount(0);
+    await panel.getByRole("button", { name: "EXAMINE", exact: true }).click();
+    await panel.getByRole("button", { name: "RUN", exact: true }).click();
+
+    // What the program puts out at port FF is on the lamps: an output cycle, with 81H on the data bus.
+    await expect
+      .poll(async () => (await callAgentTool(page, "ide_read_output", { device: "screen" })).result, { timeout: 10_000 })
+      .toMatchObject({ kind: "lamps", data: "10000001", lit: ["OUT"] });
+
+    await panel.getByRole("button", { name: "STOP", exact: true }).click();
+    await expect
+      .poll(async () => (await callAgentTool(page, "ide_read_output", { device: "screen" })).result, { timeout: 10_000 })
+      .toMatchObject({ lit: ["MEMR", "M1", "WO"] });
+  });
+
   test("replaces the user's program only once they confirm", async ({ page }) => {
     // The user writes a program of their own in the editor.
     await ide.setSource(page, "; my own program\n");

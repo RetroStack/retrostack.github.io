@@ -9,6 +9,7 @@
  * @module tools/ide/lib/screen-text
  */
 
+import { FRONT_PANEL_STATUS_LAMPS } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 
 /** A terminal's lines: printable ASCII as itself, anything else as a space. */
@@ -104,10 +105,27 @@ export const sevenSegmentChar = (mask: number) => SEGMENT_CHARS.get(mask & 0x7f)
 
 const word = (value: unknown, bits: number) => (Number(value ?? 0) >>> 0).toString(2).padStart(bits, "0").slice(-bits);
 
+/**
+ * A front panel as rows of bits, the highest on the left as on the panel:
+ * the address and data lamps, the status lamps (and which of them are lit,
+ * by name), and where the sixteen switches stand.
+ */
+export function frontPanelText(panel: { address: unknown; data: unknown; status: unknown; switches: unknown }) {
+  const status = Number(panel.status ?? 0);
+  return {
+    kind: "lamps" as const,
+    address: word(panel.address, 16),
+    data: word(panel.data, 8),
+    status: word(status, 8),
+    lit: FRONT_PANEL_STATUS_LAMPS.filter((_, bit) => status & (1 << bit)),
+    switches: word(panel.switches, 16),
+  };
+}
+
 export type ScreenText =
   | { kind: "text"; cols: number; rows: number; lines: string[]; cursor?: { x: number; y: number } }
   | { kind: "digits"; text: string; segments: string[] }
-  | { kind: "lamps"; address: string; data: string; status: string }
+  | { kind: "lamps"; address: string; data: string; status: string; lit: string[]; switches: string }
   | { kind: "none"; reason: string };
 
 /** What a machine's display shows, as text. */
@@ -152,7 +170,7 @@ export function screenText(input: {
       return { kind: "digits", text: digits.map(sevenSegmentChar).join(""), segments: digits.map((mask) => word(mask, 8)) };
     }
     case "front-panel":
-      return { kind: "lamps", address: word(cpuState.addressBus, 16), data: word(cpuState.dataBus, 8), status: word(cpuState.statusLeds, 8) };
+      return frontPanelText({ address: cpuState.addressBus, data: cpuState.dataBus, status: cpuState.statusLeds, switches: cpuState.panelSwitches });
     default:
       return { kind: "none", reason: `This machine's display (${display?.type ?? "none"}) has no text form.` };
   }

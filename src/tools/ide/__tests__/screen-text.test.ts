@@ -66,11 +66,14 @@ describe("screenText", () => {
   });
 
   it("reads a front panel's lamps", () => {
-    expect(screenText({ display: { type: "front-panel", componentId: "panel" }, buffer: null, cpuState: { addressBus: 0x8001, dataBus: 0xa5, statusLeds: 2 } })).toEqual({
+    // MEMR, M1 and WO: a fetch, which is where a stopped 8080 sits.
+    expect(screenText({ display: { type: "front-panel", componentId: "panel" }, buffer: null, cpuState: { addressBus: 0x8001, dataBus: 0xa5, statusLeds: 0x45, panelSwitches: 0x0100 } })).toEqual({
       kind: "lamps",
       address: "1000000000000001",
       data: "10100101",
-      status: "00000010",
+      status: "01000101",
+      lit: ["MEMR", "M1", "WO"],
+      switches: "0000000100000000",
     });
   });
 

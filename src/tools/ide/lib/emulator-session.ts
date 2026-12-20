@@ -330,6 +330,9 @@ export class EmulatorSession {
       case "stateList":
         // The savestate UI prompts for a slot name rather than offering a list.
         break;
+      case "frontPanelState":
+        // The lamps reach the panel with the frame; this answers whoever asked.
+        break;
 
       default: {
         const unhandled: never = msg;

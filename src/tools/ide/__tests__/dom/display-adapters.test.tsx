@@ -321,6 +321,68 @@ describe("the front panels", () => {
       displayRegistry.resolve("altair8800", "front-panel"),
     );
   });
+
+  describe.each(["altair8800", "imsai8080"])("the switches of the %s", (id) => {
+    const sent: WorkerCommand[] = [];
+    const called: string[] = [];
+    beforeEach(() => {
+      sent.length = 0;
+      called.length = 0;
+      useActionsStore.setState({ send: (command) => sent.push(command), onPause: () => called.push("pause"), onStep: () => called.push("step"), onRun: () => called.push("run") });
+    });
+    afterEach(() => useActionsStore.setState({ send: null, onPause: null, onStep: null, onRun: null }));
+
+    const panel = (cpuState: Record<string, unknown> = {}) => renderMachine(machines.find((m) => m.id === id)!, { cpuState });
+    const up = () => screen.getAllByRole("switch").map((toggle) => (toggle.getAttribute("aria-checked") === "true" ? "1" : "0")).join("");
+
+    it("stand where the machine has them, A15 on the left", () => {
+      // Each switch kept its own up or down on the page, and the machine never heard of it:
+      // a panel drawn again showed them all down whatever the machine held.
+      panel({ panelSwitches: 0x8101 });
+
+      expect(up()).toBe("1000000100000001");
+    });
+
+    it("send the machine the whole row with the one that was thrown changed", () => {
+      panel({ panelSwitches: 0x0101 });
+
+      fireEvent.click(screen.getByRole("switch", { name: "Switch 8" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Switch 15" }));
+
+      expect(sent).toEqual([
+        { type: "frontPanel", action: "switches", value: 0x0001 },
+        { type: "frontPanel", action: "switches", value: 0x8101 },
+      ]);
+    });
+
+    // The label on the control switch, and what the machine is sent for it.
+    it.each([
+      ["EXAMINE", { type: "frontPanel", action: "examine" }],
+      ["EXAMINE NEXT", { type: "frontPanel", action: "examineNext" }],
+      ["DEPOSIT", { type: "frontPanel", action: "deposit" }],
+      ["DEPOSIT NEXT", { type: "frontPanel", action: "depositNext" }],
+      ["RUN", { type: "start" }],
+      ["RESET", { type: "cpuReset" }],
+    ] as const)("%s reaches the machine", (label, command) => {
+      // The control switches were drawn and connected to nothing.
+      panel();
+
+      fireEvent.click(screen.getByRole("button", { name: label }));
+
+      expect(sent).toEqual([command]);
+      // RUN starts the machine as it stands. The toolbar's Run would build the editor's program over what was toggled in.
+      expect(called).toEqual([]);
+    });
+
+    it("STOP and SINGLE STEP do what the toolbar's Pause and Step do", () => {
+      panel();
+
+      fireEvent.click(screen.getByRole("button", { name: "STOP" }));
+      fireEvent.click(screen.getByRole("button", { name: "SINGLE STEP" }));
+
+      expect(called).toEqual(["pause", "step"]);
+    });
+  });
 });
 
 describe("the terminals", () => {

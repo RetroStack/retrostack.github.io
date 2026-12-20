@@ -979,9 +979,56 @@ runAgentContracts({
 
     ide_type_keys: [
       {
-        name: "says a front panel takes no typed keys",
+        name: "says a front panel takes no typed text, and what it does take",
         input: { text: "HELLO" },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/front panel/) } }),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/front panel.*switches.*keys/) } }),
+      },
+      {
+        // As a program is toggled in on the panel: the address on the switches and EXAMINE, then a byte and DEPOSIT.
+        name: "examines the address on a front panel's switches, and deposits a byte there",
+        input: { switches: 0x0100, keys: ["EXAMINE"] },
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toMatchObject({ typed: 1, skipped: [], lamps: { address: "0000000100000000", data: "00000000", lit: ["MEMR", "M1", "WO"], switches: "0000000100000000" } });
+
+          const deposited = (await ctx.call("ide_type_keys", { switches: 0x3e, keys: ["DEPOSIT"] })) as Outcome;
+          expect(result(deposited).lamps).toMatchObject({ address: "0000000100000000", data: "00111110" });
+          const next = (await ctx.call("ide_type_keys", { switches: 0x42, keys: ["DEPOSIT NEXT"] })) as Outcome;
+          expect(result(next).lamps).toMatchObject({ address: "0000000100000001", data: "01000010" });
+          expect(await ctx.call("ide_read_memory", { address: 0x0100, length: 2 })).toMatchObject({ ok: true, result: { rows: [expect.stringMatching(/^0100: 3E 42/)] } });
+        },
+      },
+      {
+        name: "sets a front panel's switches and presses nothing",
+        input: { switches: 0xa500 },
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ typed: 0, lamps: { switches: "1010010100000000" } }),
+      },
+      {
+        // The panel's RUN starts the machine where EXAMINE left it, and STOP stops it.
+        name: "runs the machine from a front panel, and stops it",
+        input: { switches: 0x0000, keys: ["EXAMINE", "RUN"] },
+        arrange: built(LOOP),
+        assert: async (outcome, ctx) => {
+          expect(result(outcome)).toMatchObject({ typed: 2 });
+          expect(emulator().runState).toBe("running");
+
+          expect(await ctx.call("ide_type_keys", { keys: ["STOP"] })).toMatchObject({ ok: true, result: { lamps: { lit: ["MEMR", "M1", "WO"] } } });
+          expect(emulator().runState).toBe("paused");
+        },
+      },
+      {
+        name: "names a front panel's control switches when asked for one it does not have, and works none",
+        input: { switches: 0x0100, keys: ["EXAMINE", "GO"] },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/GO.*EXAMINE, EXAMINE NEXT, DEPOSIT, DEPOSIT NEXT, RUN, STOP, SINGLE STEP, RESET/) } });
+          // Nothing moved: the switches are where they were and the machine still stands at 0000.
+          expect(await ctx.call("ide_read_output", { device: "screen" })).toMatchObject({ ok: true, result: { address: "0000000000000000", switches: "0000000000000000" } });
+        },
+      },
+      {
+        name: "says a machine with no front panel has no switches",
+        input: { switches: 1 },
+        arrange: scanningKim1,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/no front panel/) } }),
       },
       {
         // The KIM-1's keypad as its monitor reads it: row 1 selected, and the A key pulls bit 3 of it low.
@@ -1010,7 +1057,7 @@ runAgentContracts({
         },
       },
       {
-        name: "asks for text or keys when given neither",
+        name: "asks for text, keys or switches when given none of them",
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },

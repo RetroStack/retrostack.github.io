@@ -1,33 +1,36 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Led } from "./Led";
-import { STATUS_LABELS, CONTROL_BUTTONS } from "./front-panel-shared";
+import { FRONT_PANEL_STATUS_LAMPS } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
+import { FRONT_PANEL_BUTTONS, type FrontPanelButton } from "@/tools/ide/lib/front-panel";
 
 interface ImsaiPanelProps {
   addressLeds: number;
   dataLeds: number;
   statusLeds: number;
   running: boolean;
-  onSwitch?: (action: string, value?: number) => void;
+  /** The sixteen switches as the machine has them, A15 on the left. */
+  switches: number;
+  onSwitches?: (value: number) => void;
+  onButton?: (button: FrontPanelButton) => void;
 }
 
 function PaddleSwitch({
   index,
+  up,
   onToggle,
 }: {
   index: number;
-  onToggle: (index: number, up: boolean) => void;
+  up: boolean;
+  onToggle: (index: number) => void;
 }) {
-  const [up, setUp] = useState(false);
-
   return (
     <div
-      onClick={() => {
-        const next = !up;
-        setUp(next);
-        onToggle(index, next);
-      }}
+      role="switch"
+      aria-checked={up}
+      aria-label={`Switch ${index}`}
+      onClick={() => onToggle(index)}
       style={{
         width: 18,
         height: 32,
@@ -60,11 +63,12 @@ export default function ImsaiPanel({
   dataLeds,
   statusLeds,
   running,
-  onSwitch,
+  switches,
+  onSwitches,
+  onButton,
 }: ImsaiPanelProps) {
-  const handleToggle = (index: number, up: boolean) => {
-    onSwitch?.("toggle", up ? index : -(index + 1));
-  };
+  // The switches are the machine's: where they stand comes back with every frame.
+  const handleToggle = (index: number) => onSwitches?.(switches ^ (1 << index));
 
   return (
     <div
@@ -83,7 +87,7 @@ export default function ImsaiPanel({
 
       {/* Status LEDs */}
       <div style={{ display: "flex", gap: 4, marginBottom: 8, justifyContent: "center" }}>
-        {STATUS_LABELS.map((label, i) => (
+        {FRONT_PANEL_STATUS_LAMPS.map((label, i) => (
           <div key={label} style={{ textAlign: "center", fontSize: 8 }}>
             <Led on={!!(statusLeds & (1 << i))} />
             <div>{label}</div>
@@ -119,7 +123,7 @@ export default function ImsaiPanel({
       <div style={{ marginBottom: 12, textAlign: "center" }}>
         <div style={{ display: "flex", justifyContent: "center" }}>
           {Array.from({ length: 16 }, (_, i) => (
-            <PaddleSwitch key={i} index={15 - i} onToggle={handleToggle} />
+            <PaddleSwitch key={i} index={15 - i} up={!!(switches & (1 << (15 - i)))} onToggle={handleToggle} />
           ))}
         </div>
       </div>
@@ -133,10 +137,10 @@ export default function ImsaiPanel({
           flexWrap: "wrap",
         }}
       >
-        {CONTROL_BUTTONS.map((label) => (
+        {FRONT_PANEL_BUTTONS.map((label) => (
           <button
             key={label}
-            onClick={() => onSwitch?.(label)}
+            onClick={() => onButton?.(label)}
             style={{
               padding: "4px 8px",
               fontSize: 9,

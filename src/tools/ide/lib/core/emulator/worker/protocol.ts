@@ -1,6 +1,7 @@
 /**
  * Worker ↔ Main thread message protocol.
  */
+import type { FrontPanelAction } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
 import type { BasicVariable } from "@/tools/ide/lib/types/basic";
 import type { PeripheralOutput } from "@/tools/ide/lib/types/peripheral-port";
 
@@ -41,6 +42,12 @@ export type WorkerCommand =
   | { type: "getAddressSpaces" }
   | { type: "keyDown"; key: string; code: number }
   | { type: "keyUp"; key: string; code: number }
+  /**
+   * An Altair's or IMSAI's front panel: set its sixteen switches (`value`),
+   * work EXAMINE or DEPOSIT, or just read it. Asked with an id, it answers
+   * with the lamps as that left them.
+   */
+  | ({ type: "frontPanel"; action: "switches" | "read" | FrontPanelAction; value?: number } & Requested)
   /** Let go of every key the worker is holding down (focus loss, pause, breakpoint). */
   | { type: "releaseAllKeys" }
   | ({ type: "getDisassembly"; address: number; count: number } & Requested)
@@ -129,6 +136,7 @@ export type WorkerEvent =
       }[];
     } & Requested)
   | ({ type: "stackData"; entries: { address: number; value: number }[] } & Requested)
+  | ({ type: "frontPanelState"; address: number; data: number; status: number; switches: number } & Requested)
   | { type: "memoryMap"; regions: MemoryRegion[] }
   | { type: "throttleChanged"; throttled: boolean }
   | { type: "executionLog"; entries: ExecutionLogEntry[] }
