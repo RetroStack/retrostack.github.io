@@ -7,6 +7,7 @@
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { bytesPerCharacter } from "@/core/lib/rom/types";
 import {
   base64urlEncode,
   base64urlDecode,
@@ -56,6 +57,27 @@ function assertShareableDimensions(width: number, height: number): void {
 }
 
 /**
+ * How much a shared set may hold. The decompressed payload may be 4 MB, which
+ * for a 1x1 set is four million characters - each an object with its own
+ * pixel rows, built by the page the link opens before anything is shown. No
+ * set comes near either number: the largest bundled one has 1,024 characters.
+ */
+export const MAX_SHARE_CHARACTERS = 65_536;
+export const MAX_SHARE_PIXELS = 16_777_216;
+
+/** Checked when a link is minted and again when one is opened, so every link that can be made opens. */
+function assertShareableSize(characterCount: number, width: number, height: number): void {
+  const count = (value: number) => value.toLocaleString("en-US");
+  if (characterCount > MAX_SHARE_CHARACTERS) {
+    throw new Error(`It holds ${count(characterCount)} characters; a shared set can hold ${count(MAX_SHARE_CHARACTERS)} at most`);
+  }
+  const pixels = characterCount * width * height;
+  if (pixels > MAX_SHARE_PIXELS) {
+    throw new Error(`Its characters add up to ${count(pixels)} pixels; a shared set can hold ${count(MAX_SHARE_PIXELS)} at most`);
+  }
+}
+
+/**
  * Encode a character set for sharing using v2 compressed format.
  *
  * Binary format before compression:
@@ -75,6 +97,7 @@ export function encodeCharacterSet(
   config: CharacterSetConfig,
 ): string {
   assertShareableDimensions(config.width, config.height);
+  assertShareableSize(characters.length, config.width, config.height);
   const binaryData = serializeCharacterRom(characters, config);
 
   // Encode name and description as UTF-8
@@ -184,6 +207,8 @@ export function decodeCharacterSet(encoded: string): {
       byteOrder: byteOrder as CharacterSetConfig["byteOrder"],
     };
 
+    // Before a single character is built from them.
+    assertShareableSize(Math.floor(binaryData.length / bytesPerCharacter(config)), width, height);
     const characters = parseCharacterRom(binaryData, config);
 
     return {

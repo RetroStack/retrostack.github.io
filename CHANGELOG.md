@@ -280,6 +280,10 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Character ROM Editor: a share link may hold 65,536 characters and 16.7
+  million pixels at most, checked when a link is made and when one is opened.
+  A link of about 4 KB could carry four million 1x1 characters, and opening
+  it froze the tab.
 - Agent calls: when a call is cancelled or times out while its binding is
   still running, the next call waits for that binding to finish (two seconds
   at most) instead of starting beside it, and the page it would have opened

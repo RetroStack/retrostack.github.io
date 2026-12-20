@@ -23,6 +23,8 @@ import {
 } from "../../__tests__/testUtils";
 import type { CharacterSetConfig } from "../../types";
 import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
+import { getDefaultCharacterSets } from "@/tools/character-editor/lib/defaults";
 
 // ============================================================================
 // Encode/Decode Round-trip Tests
@@ -206,6 +208,59 @@ describe("encodeCharacterSet / decodeCharacterSet", () => {
 // ============================================================================
 // v2 Format Tests
 // ============================================================================
+
+describe("how much a link may hold", () => {
+  // The decompressed payload is capped at 4 MB. For a 1x1 set that is four
+  // million characters, each an object with its own pixel rows, built in the
+  // mount effect of the page the link opens: opening the link froze the tab.
+  const config1x1 = createMockConfig({ width: 1, height: 1 });
+  const link = (width: number, height: number, dataBytes: number) => {
+    const payload = new Uint8Array(5 + dataBytes);
+    payload[0] = width;
+    payload[1] = height;
+    // flags 0, empty name, empty description, then the character data.
+    return "2:" + base64urlEncode(compressData(payload));
+  };
+
+  it("refuses a link with more characters than any set has, promptly and in words", () => {
+    const started = Date.now();
+
+    expect(() => decodeCharacterSet(link(1, 1, 4 * 1024 * 1024 - 5))).toThrow(/holds 4,194,299 characters; a shared set can hold 65,536 at most/);
+
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it("refuses a link whose characters add up to more pixels than a set can have", () => {
+    // 300 characters of 248x255: far under the count, and 2.4 MB of the 4 MB
+    // a link may decompress to - but 19 million pixels.
+    const bytes = 300 * 31 * 255;
+
+    expect(() => decodeCharacterSet(link(248, 255, bytes))).toThrow(/18,972,000 pixels; a shared set can hold 16,777,216 at most/);
+  });
+
+  it("opens a link that is exactly as large as allowed", () => {
+    const decoded = decodeCharacterSet(link(1, 1, 65_536));
+
+    expect(decoded.characters).toHaveLength(65_536);
+  });
+
+  it("does not mint a link it would refuse to open", () => {
+    const tooMany = Array.from({ length: 65_537 }, () => createMockCharacter(1, 1));
+
+    expect(() => encodeCharacterSet("Big", "", tooMany, config1x1)).toThrow(/holds 65,537 characters; a shared set can hold 65,536 at most/);
+  });
+
+  it("round-trips every bundled set", () => {
+    const sets = getDefaultCharacterSets().map(deserializeCharacterSet);
+    expect(sets.length).toBeGreaterThan(0);
+    for (const set of sets) {
+      const encoded = encodeCharacterSet(set.metadata.name, set.metadata.description, set.characters, set.config);
+      const decoded = decodeCharacterSet(encoded);
+      expect([set.metadata.name, decoded.characters.length]).toEqual([set.metadata.name, set.characters.length]);
+      expect(decoded.characters).toEqual(set.characters);
+    }
+  });
+});
 
 describe("v2 format", () => {
   it("encoded string starts with '2:' prefix", () => {
