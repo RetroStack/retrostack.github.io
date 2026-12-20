@@ -32,9 +32,15 @@ export function arcCenter(start: Vec2, mid: Vec2, end: Vec2): Vec2 | undefined {
   return [(a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d, (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d];
 }
 
+/** The most steps an arc is drawn in. Enough for a full circle a hundred metres across at the board's accuracy. */
+export const MAX_ARC_STEPS = 10_000;
+
 /**
  * Points of an arc through start → mid → end, including both ends. Steps are
- * chosen so the chord deviates from the true arc by at most `maxError` mm.
+ * chosen so the chord deviates from the true arc by at most `maxError` mm, up
+ * to `MAX_ARC_STEPS` of them: the count follows the radius, which is the
+ * file's, and past the point where a step cannot be told from none it had no
+ * end.
  */
 export function tessellateArc(start: Vec2, mid: Vec2, end: Vec2, maxError = 0.001): Vec2[] {
   const center = arcCenter(start, mid, end);
@@ -47,7 +53,7 @@ export function tessellateArc(start: Vec2, mid: Vec2, end: Vec2, maxError = 0.00
   const toEnd = norm(angleOf(end) - a0);
   const sweep = toMid <= toEnd ? toEnd : toEnd - 2 * Math.PI;
   const maxStep = r > maxError ? 2 * Math.acos(1 - maxError / r) : Math.PI / 2;
-  const steps = Math.max(2, Math.ceil(Math.abs(sweep) / Math.min(maxStep, Math.PI / 18)));
+  const steps = Math.min(MAX_ARC_STEPS, Math.max(2, Math.ceil(Math.abs(sweep) / Math.min(maxStep, Math.PI / 18))));
   const points: Vec2[] = [start];
   for (let i = 1; i < steps; i++) {
     const a = a0 + (sweep * i) / steps;

@@ -124,3 +124,21 @@ describe("paper and title block", () => {
     });
   });
 });
+
+describe("an arc of a radius no drawing has", () => {
+  it("is drawn in ten thousand steps at most, coarser than asked", () => {
+    // Steps follow the radius: ten thousand kilometres across was 218,000 points, and a larger one any number.
+    const radius = 1e7;
+    const points = tessellateArc([radius, 0], [-radius, 0], [radius * Math.cos(-0.1), radius * Math.sin(-0.1)], 0.001);
+
+    expect(points.length).toBe(10_000 + 1);
+    expect(points[0]).toEqual([radius, 0]);
+  });
+
+  it("ends when the radius is too large for the step to be told from none", () => {
+    const radius = 1e18;
+    const points = tessellateArc([radius, 0], [-radius, 0], [radius * Math.cos(-0.1), radius * Math.sin(-0.1)], 0.001);
+
+    expect(points.length).toBeLessThanOrEqual(10_000 + 1);
+  });
+});

@@ -47,6 +47,30 @@ describe("buildSheetHierarchy", () => {
   });
 });
 
+describe("a project whose sheets are reused at every level", () => {
+  // Each file places the next one `width` times, so the instances multiply
+  // with the depth: thirteen wide and three deep is 2,379 sheets from four
+  // small files, and twenty wide and five deep is three million.
+  const nested = (width: number) => {
+    const uses = (file: string) => Array.from({ length: width }, (_, i) => sheet(`${file}-${i}`, `S${i}`, file, "/R", "")).join("\n");
+    return project({
+      "root.kicad_sch": `(kicad_sch (version 20231120) (uuid "R") ${uses("a.kicad_sch")})`,
+      "a.kicad_sch": `(kicad_sch (version 20231120) (uuid "A") ${uses("b.kicad_sch")})`,
+      "b.kicad_sch": `(kicad_sch (version 20231120) (uuid "B") ${uses("c.kicad_sch")})`,
+      "c.kicad_sch": `(kicad_sch (version 20231120) (uuid "C"))`,
+    });
+  };
+
+  it("is refused past 2,000 sheet instances, which no project has", () => {
+    expect(() => buildSheetHierarchy(nested(13), "root.kicad_sch")).toThrow("This project has more than 2,000 sheet instances");
+  });
+
+  it("is read as before when it stays under", () => {
+    // Twelve wide: 1 + 12 + 144 + 1,728.
+    expect(buildSheetHierarchy(nested(12), "root.kicad_sch").instances).toHaveLength(1885);
+  });
+});
+
 describe("resolveSymbolInstance", () => {
   const doc = parseSchematic(
     `(kicad_sch (version 20231120) (uuid "R")

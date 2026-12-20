@@ -47,3 +47,27 @@ describe("dashPath", () => {
     expect(dashPath([[1, 1]], [1, 1])).toEqual([[[1, 1]]]);
   });
 });
+
+describe("a dash pattern a file can ask for and nobody could see", () => {
+  const line: Vec2[] = [[0, 0], [100, 0]];
+
+  it("is drawn solid when a length in it is nothing, or less", () => {
+    // A stroke of no width gives the pattern [0, 0]: a step of no length that
+    // never used the line up, so the loop over it never ended.
+    expect(dashPath(line, [0, 0])).toEqual([line]);
+    expect(dashPath(line, [-1, -1])).toEqual([line]);
+    expect(dashPath(line, [1, Number.NaN])).toEqual([line]);
+    expect(dashPath(line, [1, Infinity])).toEqual([line]);
+  });
+
+  it("is drawn solid when it would be more than ten thousand pieces", () => {
+    // A stroke a thousandth of a millimetre wide over a 100 mm line was 50,000 pieces, and a millionth 50 million.
+    expect(dashPath(line, [0.001, 0.001])).toEqual([line]);
+    expect(dashPath(line, [1e-9, 1e-9])).toEqual([line]);
+  });
+
+  it("is still dashed when it is fine, and not that fine", () => {
+    // A dash and a gap every 0.05 mm: two thousand pieces.
+    expect(dashPath(line, [0.025, 0.025])).toHaveLength(2_000);
+  });
+});

@@ -22,6 +22,14 @@ export interface HierarchyIssue {
   message: string;
 }
 
+/**
+ * The most sheet instances a project may have. A file that is placed several
+ * times is an instance each time, at every level, so a handful of small
+ * files that each place the next twenty times are millions of instances, all
+ * of them walked again for connectivity. The hosted projects have tens.
+ */
+export const MAX_SHEET_INSTANCES = 2000;
+
 const naturalCompare = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 
 /**
@@ -64,6 +72,9 @@ export function buildSheetHierarchy(
         continue;
       }
       instances.push(child);
+      if (instances.length > MAX_SHEET_INSTANCES) {
+        throw new Error(`This project has more than ${MAX_SHEET_INSTANCES.toLocaleString("en-US")} sheet instances, which is more than the viewer reads.`);
+      }
       visit(child, [...chain, sheet.file]);
     }
   };

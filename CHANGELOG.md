@@ -276,6 +276,12 @@ phase adds its line here.
 
 ### Phase 3 - Security hardening
 
+- KiCad Viewer: a board or project file can no longer ask the viewer for
+  unbounded work. A dashed line of no width hung the page; a hatch pitch, a
+  track width or an arc radius far outside what boards have asked for
+  millions of lines, labels or points; and sheets reused at every level
+  multiplied into millions of instances. Each now has a limit well above
+  real boards, and is drawn or refused at it.
 - Chiptune Studio: a song may play half a million notes at most. A pattern
   repeats until its clip ends, so a shared song of a kilobyte could ask for
   tens of millions of notes, laid out on the page's own thread for a MIDI

@@ -51,6 +51,29 @@ describe("zoneHatchLines", () => {
   });
 });
 
+describe("a hatch pitch finer than any board has", () => {
+  const large = (pitch: number): Zone => ({ ...square("edge"), hatch: { style: "edge", pitch }, outline: [[[0, 0], [100, 0], [100, 100], [0, 100]]] });
+
+  it("is drawn at ten thousand lines across the zone, not at its own count", () => {
+    // A thousandth of a millimetre across 100 mm was 170,000 lines, and 341,000 pieces to draw.
+    const lines = zoneHatchLines(large(0.001));
+
+    expect(lines.length).toBeGreaterThan(1_000);
+    expect(lines.length).toBeLessThanOrEqual(2 * 10_000);
+  });
+
+  it("still ends when the pitch is too small to move a coordinate at all", () => {
+    // Added to 100, 1e-20 is 100: the line never advanced.
+    expect(zoneHatchLines(large(1e-20)).length).toBeLessThanOrEqual(2 * 10_000);
+  });
+
+  it("is drawn at its own pitch when that is a pitch a board has", () => {
+    // Half a millimetre over a 10 mm square, as before: a line every pitch along 24 mm of diagonal span.
+    expect(zoneHatchLines(square("edge")).length).toBe(zoneHatchLines({ ...square("edge"), hatch: { style: "edge", pitch: 0.5 } }).length);
+    expect(zoneHatchLines(large(0.5)).length).toBeGreaterThan(600);
+  });
+});
+
 describe("displayNetName", () => {
   it("drops the sheet path and unescapes the name", () => {
     expect(displayNetName("/CPU/~{RD}")).toBe("~{RD}");
@@ -96,5 +119,23 @@ describe("paintTracks", () => {
     const names = ctx.builder.build().layers.get("netname:F.Cu")!;
     expect(names.map((b) => b.net)).toEqual([1]);
     expect(names[0]!.minScale).toBeCloseTo((4 * 96) / 25.4 / 0.5, 6);
+  });
+
+  it("repeats a name along a track a bounded number of times, however thin the track", () => {
+    // The repeat distance follows the width: a track a thousandth of a millimetre wide and 100 mm long was 1,512 names.
+    const ctx = createBoardPaintContext(board({ tracks: [{ kind: "segment", start: [0, 0], end: [100, 0], width: 0.001, layer: "F.Cu", net: 2 }] }), COPPER, "front");
+    paintTracks(ctx);
+    const letters = ctx.builder.build().layers.get("netname:F.Cu")![0]!.shapes.length;
+
+    // "GND" is three letters a name.
+    expect(letters).toBe(3 * 256);
+  });
+
+  it("repeats it as often as before on a track a board has", () => {
+    const ctx = createBoardPaintContext(board({ tracks: [{ kind: "segment", start: [0, 0], end: [300, 0], width: 0.25, layer: "F.Cu", net: 2 }] }), COPPER, "front");
+    paintTracks(ctx);
+
+    // A name every 16.5 mm of a 300 mm track.
+    expect(ctx.builder.build().layers.get("netname:F.Cu")![0]!.shapes.length).toBe(3 * 18);
   });
 });

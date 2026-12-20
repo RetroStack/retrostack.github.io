@@ -34,12 +34,26 @@ export function dashPattern(style: LineStyle, width: number, ratios: DashRatios 
   }
 }
 
+/** The most pieces one path is cut into. Finer than this, a dashed line is a solid one to look at. */
+export const MAX_DASH_PIECES = 10_000;
+
 /**
  * Splits a path into its drawn pieces, walking the pattern from the path start.
  * Pieces at even pattern positions are drawn; the last one is clipped at the end.
+ *
+ * The pattern's lengths follow the stroke's width, which is the file's. A
+ * width of nothing gave lengths of nothing, and the walk below never used the
+ * path up; a width of a millionth of a millimetre gave fifty million pieces.
+ * Either is drawn as the solid line it would look like.
  */
 export function dashPath(points: Vec2[], pattern: number[]): Vec2[][] {
   if (pattern.length === 0 || points.length < 2) return [points];
+  if (pattern.some((length) => !Number.isFinite(length) || length <= 0)) return [points];
+  let pathLength = 0;
+  for (let i = 1; i < points.length; i++) pathLength += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
+  const period = pattern.reduce((sum, length) => sum + length, 0);
+  // Every second entry of the pattern is a drawn piece.
+  if ((pathLength / period) * (pattern.length / 2) > MAX_DASH_PIECES) return [points];
   const pieces: Vec2[][] = [];
   let index = 0;
   let remaining = pattern[0]!;

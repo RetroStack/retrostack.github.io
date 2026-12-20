@@ -87,3 +87,15 @@ describe("paintBoardText", () => {
     expect(minScales({ ...text(0), renderCache: [[[0, 0], [1, 0], [1, 1]]] })).toEqual([3]);
   });
 });
+
+describe("a dashed line a file gives no width", () => {
+  it("is painted, and painting it ends", () => {
+    // (gr_line (start 0 0) (end 10 0) (stroke (width 0) (type dash)) (layer "F.SilkS")): its dashes had no
+    // length, and the loop that cut the line into them never used the line up.
+    const ctx = createBoardPaintContext(emptyBoard({}), ["F.Cu"], "front");
+
+    paintBoardShape(ctx, { kind: "line", start: [0, 0], end: [10, 0], width: 0, strokeType: "dash", layer: "F.SilkS", fill: false });
+
+    expect(ctx.builder.build().layers.get("F.SilkS")![0]!.shapes).toHaveLength(1);
+  });
+});

@@ -12,6 +12,10 @@ const ARC_ERROR = 0.005;
 export const MAX_LABEL_SIZE = 10;
 /** Net labels repeat about once per screen width at the zoom where they appear (~1000 px). */
 const LABEL_REPEAT_PX = 1000;
+/** The most times a net's name is written along one track. The distance between names follows the track's width, which is the file's. */
+const MAX_NAMES_PER_TRACK = 256;
+/** The most hatch lines drawn across one zone. A pitch that asks for more is drawn at the pitch that gives this many. */
+export const MAX_HATCH_LINES = 10_000;
 
 /** `NETINFO_ITEM::GetDisplayNetname`: the last path element, unescaped. */
 export function displayNetName(name: string): string {
@@ -28,7 +32,7 @@ function trackNetName(ctx: BoardPaintContext, track: Track): void {
   if (angle < -90) angle += 180;
   else if (angle > 90) angle -= 180;
   const minScale = (4 * PX_PER_MM) / track.width;
-  const count = Math.max(1, Math.round(length / (LABEL_REPEAT_PX / minScale)));
+  const count = Math.min(MAX_NAMES_PER_TRACK, Math.max(1, Math.round(length / (LABEL_REPEAT_PX / minScale))));
   const style = { layer: netnameLayer(track.layer), role: netnameRole(track.layer), net: batchNet(track.net), minScale };
   for (let i = 1; i <= count; i++) {
     const t = i / (count + 1);
@@ -132,14 +136,19 @@ export function zoneHatchLines(zone: Zone): [Vec2, Vec2][] {
   const xs = vertices.map((p) => p[0]);
   const ys = vertices.map((p) => p[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const spacing = style === "edge" ? pitch : 2 * pitch;
+  const pitched = style === "edge" ? pitch : 2 * pitch;
   // KiCad 9 numbers copper layers even and all others odd; the slope follows the first layer.
   const flag = isCopperLayer(zone.layers[0] ?? "") ? -1 : 1;
   const slope = 0.707106 * flag;
   const maxA = flag === 1 ? maxY - slope * minX : maxY - slope * maxX;
-  const minA = Math.trunc((flag === 1 ? minY - slope * maxX : minY - slope * minX) / spacing) * spacing;
+  const fromA = flag === 1 ? minY - slope * maxX : minY - slope * minX;
+  // The pitch is the file's. A thousandth of a millimetre across a 100 mm
+  // zone was 170,000 lines, and one too small to move a coordinate never
+  // reached the far side. Lines are counted first, and placed by their number.
+  const spacing = Math.max(pitched, (maxA - fromA) / MAX_HATCH_LINES);
+  const minA = Math.trunc(fromA / spacing) * spacing;
   const lines: [Vec2, Vec2][] = [];
-  for (let a = minA; a < maxA; a += spacing) {
+  for (let n = 0, a = minA; a < maxA; a = minA + ++n * spacing) {
     const hits: Vec2[] = [];
     for (const ring of zone.outline) {
       ring.forEach((p, i) => {
