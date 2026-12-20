@@ -5,7 +5,8 @@
  *   Byte 0:   write-protect (0x00=writable, 0xFF=protected)
  *   Byte 1:   number of tracks
  *   Bytes 2-3: track length (little-endian, includes 128-byte IDAM table)
- *   Byte 4:   flags (bit 7: single-sided)
+ *   Byte 4:   options (0x10: single-sided, 0x40: single density throughout,
+ *             0x80: ignore density)
  *
  * Each track:
  *   128 bytes: IDAM offset table (up to 64 entries, 2 bytes each LE)
@@ -16,9 +17,16 @@
  *
  * Each IDAM at its offset:
  *   0xFE, C (track), H (head), R (sector), N (size code), CRC1, CRC2
- *   Followed by gap bytes, then DAM (0xFB/0xF8), then sector data.
+ *   Followed by gap bytes, then DAM (0xFB/0xF8), then sector data and its CRC.
+ *
+ * A single-density track holds every byte twice, so that it is as long as a
+ * double-density one; options 0x40 and 0x80 both say the bytes are there
+ * once. (What a byte means is taken from xtrs's trs_disk.c.) Read a byte at
+ * a time, a doubled track gave FEH for a track number and data with every
+ * byte repeated.
  */
 import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import { dataCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 const DMK_HEADER_SIZE = 16;
 interface ParsedSector {
@@ -26,6 +34,11 @@ interface ParsedSector {
   sector: number;
   size: number;
   dataOffset: number; // absolute offset into file data
+  /** How far apart the sector's bytes are in the file: 2 where the track holds each byte twice. */
+  step: 1 | 2;
+  /** The data mark before the data, and the density it was written in: what the data's CRC runs over. */
+  mark: number;
+  doubleDensity: boolean;
 }
 
 export class DMKDiskImage implements DiskImage {
@@ -47,6 +60,7 @@ export class DMKDiskImage implements DiskImage {
     // read as double-sided — which doubles the per-track stride and makes every track
     // after track 0 read from the wrong offset.
     this.sides = (data[4] & 0x10) ? 1 : 2;
+    const bytesOnce = (data[4] & 0xc0) !== 0;
 
     let maxSector = 0;
 
@@ -63,14 +77,20 @@ export class DMKDiskImage implements DiskImage {
           if (entry === 0) break; // end of table
 
           const idamOffset = trackOffset + (entry & 0x3fff);
-          if (idamOffset + 7 > data.length) continue;
+          const doubleDensity = (entry & 0x8000) !== 0;
+          // A single-density track holds each byte twice unless the header
+          // says otherwise. One that holds them once without saying so is
+          // what this converter used to write, and is told by its mark not
+          // being doubled; it is still read.
+          const step = doubleDensity || bytesOnce || data[idamOffset + 1] !== 0xfe ? 1 : 2;
+          if (idamOffset + 7 * step > data.length) continue;
 
           // Read IDAM: FE C H R N CRC CRC
           if (data[idamOffset] !== 0xfe) continue;
-          const C = data[idamOffset + 1]; // track
-          const H = data[idamOffset + 2]; // head/side
-          const R = data[idamOffset + 3]; // sector number
-          const N = data[idamOffset + 4]; // size code
+          const C = data[idamOffset + 1 * step]; // track
+          const H = data[idamOffset + 2 * step]; // head/side
+          const R = data[idamOffset + 3 * step]; // sector number
+          const N = data[idamOffset + 4 * step]; // size code
           const sectorSize = 128 << N;
 
           // Only index side 0 for Model 1
@@ -78,19 +98,19 @@ export class DMKDiskImage implements DiskImage {
 
           // Find DAM byte after the ID field + CRC
           // Scan forward from IDAM + 7 bytes, looking for 0xFB or 0xF8
-          let damPos = idamOffset + 7;
-          const scanLimit = Math.min(damPos + 80, trackOffset + this.trackLength);
+          let damPos = idamOffset + 7 * step;
+          const scanLimit = Math.min(damPos + 80 * step, trackOffset + this.trackLength);
           while (damPos < scanLimit) {
             if (data[damPos] === 0xfb || data[damPos] === 0xf8 ||
                 data[damPos] === 0xfa || data[damPos] === 0xf9) {
               break;
             }
-            damPos++;
+            damPos += step;
           }
           if (damPos >= scanLimit) continue;
 
-          const dataStart = damPos + 1;
-          if (dataStart + sectorSize > data.length) continue;
+          const dataStart = damPos + step;
+          if (dataStart + sectorSize * step > data.length) continue;
 
           const key = `${C}:${R}`;
           if (!this.sectorIndex.has(key)) {
@@ -99,6 +119,9 @@ export class DMKDiskImage implements DiskImage {
               sector: R,
               size: sectorSize,
               dataOffset: dataStart,
+              step,
+              mark: data[damPos],
+              doubleDensity,
             });
           }
           if (R > maxSector) maxSector = R;
@@ -111,20 +134,32 @@ export class DMKDiskImage implements DiskImage {
 
   readSector(track: number, sector: number): Uint8Array | null {
     const entry = this.sectorIndex.get(`${track}:${sector}`);
-    if (!entry || entry.dataOffset + entry.size > this.data.length) return null;
-    const raw = this.data.subarray(entry.dataOffset, entry.dataOffset + entry.size);
-    if (raw.length >= 256) return raw.subarray(0, 256);
-    const padded = new Uint8Array(256);
-    padded.set(raw);
-    return padded;
+    if (!entry || entry.dataOffset + entry.size * entry.step > this.data.length) return null;
+    // Always 256 bytes, padded or cut to what the controller expects.
+    const sectorData = new Uint8Array(256);
+    for (let i = 0; i < Math.min(entry.size, 256); i++) sectorData[i] = this.data[entry.dataOffset + i * entry.step];
+    return sectorData;
   }
 
   writeSector(track: number, sector: number, sectorData: Uint8Array): boolean {
     const entry = this.sectorIndex.get(`${track}:${sector}`);
-    if (!entry || entry.dataOffset + entry.size > this.data.length) return false;
+    if (!entry || entry.dataOffset + entry.size * entry.step > this.data.length) return false;
     const writeLen = Math.min(sectorData.length, entry.size);
-    this.data.set(sectorData.subarray(0, writeLen), entry.dataOffset);
+    for (let i = 0; i < writeLen; i++) this.put(entry, i, sectorData[i]);
+    // The CRC after the data is of the data: left as it was, every sector
+    // written here read as bad anywhere that checks it.
+    if (entry.dataOffset + (entry.size + 2) * entry.step <= this.data.length) {
+      const stored = Uint8Array.from({ length: entry.size }, (_, i) => this.data[entry.dataOffset + i * entry.step]);
+      const crc = dataCrc(entry.mark, stored, entry.doubleDensity);
+      this.put(entry, entry.size, crc >> 8);
+      this.put(entry, entry.size + 1, crc & 0xff);
+    }
     return true;
+  }
+
+  /** One byte of a sector's field, as many times over as its track holds each byte. */
+  private put(entry: ParsedSector, index: number, value: number): void {
+    for (let copy = 0; copy < entry.step; copy++) this.data[entry.dataOffset + index * entry.step + copy] = value;
   }
 
   toBytes(): Uint8Array {

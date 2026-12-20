@@ -176,6 +176,8 @@ export function convertDisk(
         output[i * 3 + 1] = 0xff;
         output[i * 3 + 2] = 0xfc;
       }
+      // The byte after the table: FF for a disk that can be written. Left 00, the image said it was protected.
+      output[headerEntries * 3] = 0xff;
 
       let entryIdx = 0;
       let dataOffset = headerSize;
@@ -212,8 +214,10 @@ export function convertDisk(
       output[2] = trackLength & 0xff;
       output[3] = (trackLength >> 8) & 0xff;
       // Single-sided is bit 4. 0x80 is "ignore density", so this wrote an image that
-      // declared itself double-sided.
-      output[4] = 0x10; // single-sided
+      // declared itself double-sided. Bit 6 says single density throughout,
+      // with every byte there once, which is how the tracks below are laid
+      // out; without it a single-density track is read as holding each byte twice.
+      output[4] = 0x50; // single-sided, single density
 
       // Write each track
       for (let t = 0; t < source.tracks; t++) {

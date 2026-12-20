@@ -47,7 +47,8 @@ describe("blank disks", () => {
     const { data } = blankDisk("jv3", 40);
     expect(data.length).toBe(2901 * 3 + 1 + 40 * 10 * 256);
     // Track 1, sector 2 is entry 12.
-    expect([...data.subarray(12 * 3, 12 * 3 + 3)]).toEqual([1, 2, 0x01]);
+    // Size code 0 is 256 bytes in a used entry.
+    expect([...data.subarray(12 * 3, 12 * 3 + 3)]).toEqual([1, 2, 0x00]);
     // Past the 400 sectors, entries are free.
     expect([...data.subarray(400 * 3, 400 * 3 + 3)]).toEqual([0xff, 0xff, 0xfc]);
   });

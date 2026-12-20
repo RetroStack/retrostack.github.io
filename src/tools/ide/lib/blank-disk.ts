@@ -48,10 +48,16 @@ export function blankDisk(format: BlankDiskFormat, tracks: number): { data: Uint
       for (let s = 0; s < sectorsPerTrack && entryIdx < 2901; s++) {
         data[entryIdx * 3] = t;
         data[entryIdx * 3 + 1] = s;
-        data[entryIdx * 3 + 2] = 0x01; // 256 bytes, single density
+        // Size code 0 is 256 bytes in a used entry; the codes are not in
+        // order. This wrote 1, which is 128: half of every sector a program
+        // saved to a new disk was dropped.
+        data[entryIdx * 3 + 2] = 0x00; // 256 bytes, single density, DAM FB
         entryIdx++;
       }
     }
+    // The byte after the table: FF for a disk that can be written, 00 for a
+    // protected one. It was left 00.
+    data[2901 * 3] = 0xff;
   }
 
   return { data, name: `blank-${tracks}t.${format}` };

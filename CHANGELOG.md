@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a new JV3 disk keeps whole sectors. New Disk wrote a JV3
+  whose entries said 128 bytes, so the second half of every sector a program
+  saved was dropped; its entries say 256. New JV3 disks, and JV3 images from
+  the Disk Converter, are no longer marked write-protected.
+- Assembly IDE: DMK images are read and written as the format lays them
+  out. A single-density track that holds every byte twice is read (it gave
+  nonsense), a sector written into an image gets its CRC, and the Disk
+  Converter's DMK output says it is single density, which is how it is laid
+  out. Images the converter wrote before are still read.
 - Assembly IDE: disks carry their CRCs. A DMK image written by the Disk
   Converter has the CRC after every ID field and after every sector's data,
   where it had zeros and nothing; the double-density controller's Read
