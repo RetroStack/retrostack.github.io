@@ -53,6 +53,16 @@ describe("readFileArgument", () => {
     await expect(readFileArgument({ path: "/ROMs/missing.bin" }, { openFileSystem })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
+  it("refuses a file from Files that is over the limit by its recorded size, without reading it", async () => {
+    // The whole file was read into memory first, and measured afterwards.
+    const fs = await createMemoryFileSystem();
+    await fs.writeFile("/ROMs/huge.bin", { encoding: "bytes", data: new Uint8Array(MAX_FILE_INPUT_BYTES + 1) }, { createParents: true });
+    const read = jest.spyOn(fs, "readFile");
+
+    await expect(readFileArgument({ path: "/ROMs/huge.bin" }, { openFileSystem: async () => fs })).rejects.toMatchObject({ code: "too-large" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("wants exactly one source, and says which it got", async () => {
     await expect(readFileArgument({ name: "a" })).rejects.toEqual(new AgentToolError("invalid-input", "Give exactly one of base64, text or path, not none."));
     await expect(readFileArgument({ text: "a", path: "/a" })).rejects.toEqual(

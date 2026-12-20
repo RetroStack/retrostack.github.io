@@ -12,7 +12,7 @@
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
-import { readFileArgument } from "@/core/agent/lib/files";
+import { assertFileInputTexts, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { basenameOf } from "@/core/vfs/lib/path";
@@ -119,6 +119,8 @@ export function useImportAgentTools(state: KicadImportAgentState): void {
           await run(() => latest.current.importCandidate(candidate), ctx);
           return outcome();
         }
+        // A folder's files are a file argument each in all but form, and held to its limit together.
+        if (files) assertFileInputTexts(files.map((entry) => entry.text));
         const read = file ? await readFileArgument(file) : null;
         const picked = read ? [new File([new Uint8Array(read.bytes)], read.name)] : files!.map((entry) => folderFile(entry.relativePath, entry.text));
         await run(() => latest.current.importFiles(picked), ctx);

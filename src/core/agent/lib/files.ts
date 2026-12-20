@@ -68,8 +68,24 @@ function decodeBase64(value: string): Uint8Array {
   return bytes;
 }
 
-function tooBig(): never {
-  throw new AgentToolError("too-large", `The file is over ${MAX_FILE_INPUT_BYTES / 1024 / 1024} MB.`);
+function tooBig(what = "The file is", how = ""): never {
+  throw new AgentToolError("too-large", `${what} over ${MAX_FILE_INPUT_BYTES / 1024 / 1024} MB${how}.`);
+}
+
+/**
+ * Refuse texts that a call hands over as files when together they are over
+ * the limit one file argument has. For a tool that takes several.
+ */
+export function assertFileInputTexts(texts: readonly string[]): void {
+  const refuse = () => tooBig("The files are", " together");
+  // A character is a byte at least, so this is enough to refuse without encoding anything.
+  if (texts.reduce((sum, text) => sum + text.length, 0) > MAX_FILE_INPUT_BYTES) refuse();
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  for (const text of texts) {
+    bytes += encoder.encode(text).length;
+    if (bytes > MAX_FILE_INPUT_BYTES) refuse();
+  }
 }
 
 function encodeBase64(bytes: Uint8Array): string {
@@ -96,6 +112,8 @@ export async function readFileArgument(
     bytes = new TextEncoder().encode(file.text);
   } else {
     const fs = await (deps.openFileSystem ?? getFileSystem)();
+    // By its recorded size, before any of it is read into memory.
+    if ((fs.stat(file.path as string)?.size ?? 0) > MAX_FILE_INPUT_BYTES) tooBig();
     const { node, payload } = await fs.readFile(file.path as string);
     name ??= node.name;
     if (payload.encoding === "bytes") bytes = payload.data;

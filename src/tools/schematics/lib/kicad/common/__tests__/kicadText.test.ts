@@ -1,5 +1,6 @@
 /** @jest-environment node */
-import { escapeNetName, expandTextVariables, printableCharCount, strNumCompare, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { escapeNetName, expandTextVariables, MAX_EXPANDED_GROWTH, printableCharCount, strNumCompare, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { sheetVariableResolver } from "@/tools/schematics/lib/render/wks/drawingSheet";
 
 describe("unescapeKicadString", () => {
   it("restores characters escaped in net and label names", () => {
@@ -34,6 +35,52 @@ describe("expandTextVariables", () => {
 
   it("stops on self-referencing variables", () => {
     expect(expandTextVariables("${LOOP}", (n) => (n === "LOOP" ? "${LOOP}" : undefined))).toBe("${LOOP}");
+  });
+
+  it("stops growing when variables multiply each other, and keeps what it has expanded", () => {
+    // A is a thousand B, B a thousand C, C a thousand D: a few kilobytes of
+    // project file that asked for a gigabyte of text, pass by pass, on the
+    // import worker and again whenever a sheet was drawn.
+    const chain: Record<string, string> = { A: "${B}".repeat(1000), B: "${C}".repeat(1000), C: "${D}".repeat(1000), D: "x".repeat(10) };
+    let lookups = 0;
+    const resolveChain = (name: string) => {
+      lookups++;
+      return chain[name];
+    };
+
+    const expanded = expandTextVariables("Title: ${A}", resolveChain);
+
+    expect(expanded.startsWith("Title: ")).toBe(true);
+    // One value may carry it past the limit; nothing is added after that.
+    expect(expanded.length).toBeLessThanOrEqual("Title: ${A}".length + MAX_EXPANDED_GROWTH + chain.A.length);
+    expect(lookups).toBeLessThan(5000);
+  });
+
+  it("still expands a variable in a text that is long to begin with", () => {
+    const notes = `${"Build notes. ".repeat(1000)}Revision \${REV}.`;
+
+    expect(expandTextVariables(notes, resolve).endsWith("Revision E1C.")).toBe(true);
+  });
+
+  it("leaves a name every object has as written, whichever resolver looks it up", () => {
+    // A lookup in a plain object finds `constructor` and `toString` on it,
+    // and the function it found was drawn on the sheet as its source text.
+    const inherited = "${constructor} ${toString} ${__proto__} ${hasOwnProperty}";
+    const sheet = sheetVariableResolver({
+      titleBlock: { comments: {} } as never,
+      paper: "A4",
+      pageNumber: "1",
+      sheetCount: 1,
+      sheetName: "Root",
+      sheetPath: "/",
+      fileName: "a.kicad_sch",
+      kicadVersion: "9",
+      project: { REV: "E1C" },
+    });
+
+    expect(expandTextVariables(inherited, resolve)).toBe(inherited);
+    expect(expandTextVariables(inherited, sheet)).toBe(inherited);
+    expect(expandTextVariables("${REV} ${SHEETNAME}", sheet)).toBe("E1C Root");
   });
 });
 

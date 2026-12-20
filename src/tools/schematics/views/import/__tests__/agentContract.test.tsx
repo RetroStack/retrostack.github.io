@@ -180,6 +180,16 @@ runAgentContracts({
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
+      {
+        // Rule 5 caps what a call may hand over as a file at 16 MB. The
+        // folder form took 2,000 texts of any length each.
+        name: "refuses a folder's files that together are over the size a call may hand over",
+        input: { files: [{ relativePath: "big/big.kicad_pro", text: "{}" }, { relativePath: "big/big.kicad_sch", text: "x".repeat(17 * 1024 * 1024) }] },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "too-large", message: "The files are over 16 MB together." } });
+          expect(projectFiles()).toEqual([]);
+        },
+      },
     ],
     kicad_go_to: [
       {

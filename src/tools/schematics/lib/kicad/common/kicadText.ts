@@ -50,14 +50,35 @@ export function escapeNetName(text: string): string {
 export type VariableResolver = (name: string) => string | undefined;
 
 /**
+ * How much longer its variables may make a text. A title block's fields are
+ * a line each; this is room for pages.
+ */
+export const MAX_EXPANDED_GROWTH = 4096;
+
+/**
  * Expands `${NAME}` references. Unknown variables stay as written, as in KiCad.
  * Nested references are resolved up to a small depth to avoid cycles.
+ *
+ * Two things a project file can do are held off here. Variables that hold
+ * many references to one another multiply with every pass - a thousand B in
+ * A, a thousand C in B - so the expansion stops once the text has grown by
+ * MAX_EXPANDED_GROWTH and keeps what it has. And a resolver that looks names
+ * up in a plain object finds `constructor` and `toString` on it, which are
+ * not variables: only a string is a value.
  */
 export function expandTextVariables(text: string, resolve: VariableResolver, depth = 4): string {
   if (!text.includes("${")) return text;
+  const limit = text.length + MAX_EXPANDED_GROWTH;
   let result = text;
-  for (let pass = 0; pass < depth && result.includes("${"); pass++) {
-    const next = result.replace(/\$\{([^{}]+)\}/g, (match, name: string) => resolve(name) ?? match);
+  for (let pass = 0; pass < depth && result.length <= limit && result.includes("${"); pass++) {
+    let length = result.length;
+    const next = result.replace(/\$\{([^{}]+)\}/g, (match, name: string) => {
+      if (length > limit) return match;
+      const value: unknown = resolve(name);
+      if (typeof value !== "string") return match;
+      length += value.length - match.length;
+      return value;
+    });
     if (next === result) break;
     result = next;
   }

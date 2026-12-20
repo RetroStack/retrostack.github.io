@@ -285,6 +285,14 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- KiCad Viewer: a project's text variables cannot multiply each other
+  without end. A thousand of one inside another, three deep, asked for a
+  gigabyte of text on import and again when a sheet was drawn; a text now
+  grows by 4,096 characters at most. `${constructor}` and other names every
+  object has are no longer taken for variables.
+- Agent file input: a file named by its Files path is refused by its recorded
+  size before it is read, and a KiCad folder import's files are held to the
+  16 MB of one file argument together.
 - Compressed files are unpacked up to a size, not whole. A gzipped UEF and a
   Z-RLE CSW tape stop at 32 MB with "The tape's compressed data unpacks to
   more than 32 MB"; a megabyte of either used to be a gigabyte built on the
