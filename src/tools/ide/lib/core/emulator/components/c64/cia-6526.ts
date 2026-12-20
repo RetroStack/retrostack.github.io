@@ -4,6 +4,10 @@ import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/co
 /**
  * MOS 6526 CIA (Complex Interface Adapter).
  * Used by: C64 (CIA1 keyboard, CIA2 serial/userport)
+ *
+ * The keyboard is an 8 by 8 matrix across CIA 1's two ports: a port A line
+ * held low selects its eight keys, and port B reads them, low for a pressed
+ * key. `keyDown(line, bit)` presses the key at that crossing.
  */
 export class CIA6526 implements BusComponent {
   readonly id: string;
@@ -36,6 +40,9 @@ export class CIA6526 implements BusComponent {
   private inputA = 0xff;
   private inputB = 0xff;
 
+  /** The keys held down, a byte of port B bits for each port A line. */
+  private readonly keys = new Uint8Array(8);
+
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
     const range = parseComponentRange(config, { size: 16 });
@@ -51,7 +58,7 @@ export class CIA6526 implements BusComponent {
 
     switch (offset) {
       case 0x00: return (this.pra & this.ddra) | (this.inputA & ~this.ddra);
-      case 0x01: return (this.prb & this.ddrb) | (this.inputB & ~this.ddrb);
+      case 0x01: return (this.prb & this.ddrb) | (this.senseB() & ~this.ddrb);
       case 0x02: return this.ddra;
       case 0x03: return this.ddrb;
       case 0x04: return this.timerACounter & 0xff;
@@ -132,6 +139,26 @@ export class CIA6526 implements BusComponent {
     this.timerARunning = this.timerBRunning = false;
     this.icrMask = this.icrData = 0;
     this.inputA = this.inputB = 0xff;
+    this.keys.fill(0);
+  }
+
+  /** Port B's input pins: pulled high, and low where a key is down on a port A line that is held low. */
+  private senseB(): number {
+    // A line that is an input drives nothing and selects nothing.
+    const pinsA = (this.pra & this.ddra) | (~this.ddra & 0xff);
+    let lines = this.inputB;
+    for (let line = 0; line < 8; line++) {
+      if (!(pinsA & (1 << line))) lines &= ~this.keys[line];
+    }
+    return lines & 0xff;
+  }
+
+  keyDown(line: number, bit: number): void {
+    if (line < 8 && bit < 8) this.keys[line] |= 1 << bit;
+  }
+
+  keyUp(line: number, bit: number): void {
+    if (line < 8 && bit < 8) this.keys[line] &= ~(1 << bit);
   }
 
   getState(): Record<string, unknown> {

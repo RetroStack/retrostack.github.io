@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
+import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 const machine = (id: string) => readFileSync(path.join(process.cwd(), `src/tools/ide/lib/machines/${id}.json`), "utf8");
@@ -228,5 +230,70 @@ describe("the ET-3400's keypad", () => {
     press(0x10);
 
     expect(registers().pc).toBe(vector);
+  });
+});
+
+describe("the C64's keyboard", () => {
+  // CIA 1: the KERNAL drives one line of port A low and reads port B, where
+  // a pressed key on that line is a low bit. A key's number in the KERNAL's
+  // table is its port A line times eight plus its port B bit.
+  const PRA = 0xdc00;
+  const PRB = 0xdc01;
+  const DDRA = 0xdc02;
+  const DDRB = 0xdc03;
+
+  /** The KERNAL's SCNKEY, one line of it; `lines` are the port A lines held low. */
+  const scan = async (...lines: number[]) => {
+    write(DDRA, 0xff);
+    write(DDRB, 0x00);
+    write(PRA, lines.reduce((value, line) => value & ~(1 << line), 0xff));
+    return read(PRB);
+  };
+
+  /** A key pressed on the host, through the handler the page gives the machine. */
+  const hostKey = (key: string) => {
+    const handler = createKeyboardHandler((JSON.parse(machine("c64")) as MachineConfig).keyboard!);
+    const event = { key, preventDefault() {} } as KeyboardEvent;
+    return { down: () => handler.handleKeyDown(event, session), up: () => handler.handleKeyUp(event, session) };
+  };
+
+  // Host key → the KERNAL's number for the key it should be.
+  const KEYS: [string, string, number][] = [
+    ["A", "a", 10], ["RETURN", "Enter", 1], ["SPACE", " ", 60], ["Q", "q", 62], ["1", "1", 56], ["2", "2", 59], ["0", "0", 35],
+    ["DEL", "Backspace", 0], ["CRSR DOWN", "ArrowDown", 7], ["left SHIFT", "Shift", 15], ["M", "m", 36], ["/", "/", 55], [";", ";", 50],
+  ];
+
+  beforeEach(() => session.loadMachine(machine("c64")));
+
+  it("reads every line high with no key down", async () => {
+    for (const line of [0, 1, 2, 3, 4, 5, 6, 7]) expect([line, await scan(line)]).toEqual([line, 0xff]);
+  });
+
+  it.each(KEYS)("puts %s where the KERNAL looks for it", async (_name, key, number) => {
+    const [line, bit] = [number >> 3, number & 7];
+    const pressed = hostKey(key);
+
+    expect(pressed.down()).toBe(true);
+
+    for (const scanned of [0, 1, 2, 3, 4, 5, 6, 7]) expect([scanned, await scan(scanned)]).toEqual([scanned, scanned === line ? 0xff & ~(1 << bit) : 0xff]);
+
+    pressed.up();
+    expect(await scan(line)).toBe(0xff);
+  });
+
+  it("shows a key with every line low, which is how the KERNAL asks whether any is down", async () => {
+    hostKey("a").down();
+
+    expect(await scan(0, 1, 2, 3, 4, 5, 6, 7)).toBe(0xff & ~0x04);
+    expect(await scan()).toBe(0xff);
+  });
+
+  it("selects nothing through a port A line that is an input", async () => {
+    hostKey("a").down();
+    write(DDRA, 0x00);
+    write(DDRB, 0x00);
+    write(PRA, 0x00);
+
+    expect(await read(PRB)).toBe(0xff);
   });
 });

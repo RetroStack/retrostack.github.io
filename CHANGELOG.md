@@ -448,6 +448,9 @@ phase adds its line here.
   lines; the ET-3400's 16 are read at $C003, $C005 and $C006, with RESET on
   the reset line. Nothing a key did got there before. **Changed:** the
   ET-3400 no longer has a PIA at $C000, which the board never had.
+- Assembly IDE: the C64's keyboard reaches the machine. CIA 1 reads the
+  8 by 8 key matrix as the KERNAL scans it, and host keys go by the C64's
+  own key map; they went by the TRS-80's, to a chip that took no key.
 - Assembly IDE: a key pressed on the Apple I, or on any machine but the TRS-80
   with its Expansion Interface, no longer sends the CPU through its NMI
   vector as well as latching the key.
