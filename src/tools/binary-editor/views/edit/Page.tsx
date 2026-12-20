@@ -14,6 +14,7 @@ import { EmptyState } from "@/tools/binary-editor/views/edit/components/InlinePa
 import { FileInfoPanel } from "@/tools/binary-editor/views/edit/components/FileInfoPanel";
 import { DataInspectorPanel } from "@/tools/binary-editor/views/edit/components/DataInspectorPanel";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { OPEN_FILE_OVER_CHANGES } from "@/tools/binary-editor/lib/confirmQuestions";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
 import { useModalManager } from "@/core/hooks/useModalManager";
@@ -298,6 +299,29 @@ export function Page() {
     [editor],
   );
 
+  /**
+   * A file chosen in the picker while the document holds unsaved changes.
+   * Opening clears the unsaved flag and the auto-save with it, so nothing
+   * replaces the document until the question is answered - the question an
+   * agent's call is asked.
+   */
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const isDirty = editor.isDirty;
+
+  const openOrReport = useCallback(
+    async (file: File) => {
+      try {
+        await openFile(file);
+        return true;
+      } catch (error) {
+        console.error("Failed to open file:", error);
+        showToast("Failed to open file", "error");
+        return false;
+      }
+    },
+    [openFile, showToast],
+  );
+
   // Handle file open
   const handleOpenFile = useCallback(async () => {
     const input = window.document.createElement("input");
@@ -308,16 +332,12 @@ export function Page() {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
 
-      try {
-        await openFile(file);
-      } catch (error) {
-        console.error("Failed to open file:", error);
-        showToast("Failed to open file", "error");
-      }
+      if (isDirty) setPendingFile(file);
+      else await openOrReport(file);
     };
 
     input.click();
-  }, [openFile, showToast]);
+  }, [isDirty, openOrReport]);
 
   // Handle save; whether it saved
   const handleSave = useCallback(async () => {
@@ -477,22 +497,16 @@ export function Page() {
 
   const handleRestoreSnapshot = useCallback(
     async (snapshotId: string) => {
+      const name = snapshots.snapshots.find((snapshot) => snapshot.id === snapshotId)?.name;
       const data = await snapshots.restoreSnapshot(snapshotId);
       if (!data || !editor.document) {
         showToast("Could not restore the snapshot", "error");
         return false;
       }
-      const restoredDoc: BinaryDocument = {
-        ...editor.document,
-        data,
-        metadata: {
-          ...editor.document.metadata,
-          fileSize: data.length,
-          updatedAt: Date.now(),
-        },
-      };
-      editor.loadDocument(restoredDoc);
-      showToast("Snapshot restored", "success");
+      // One edit, not a document opened afresh: undo takes it back, and the
+      // bytes count as unsaved, which they are until something stores them.
+      editor.replaceData(data, name ? `Restore snapshot "${name}"` : "Restore snapshot");
+      showToast(name ? `Restored: ${name}. Not saved yet.` : "Snapshot restored. Not saved yet.", "success");
       return true;
     },
     [snapshots, editor, showToast],
@@ -530,14 +544,13 @@ export function Page() {
   const handleSaveMetadata = useCallback(
     async (metadata: BinaryDocument["metadata"]) => {
       if (!editor.document) return;
-      const updatedDoc: BinaryDocument = {
-        ...editor.document,
-        name: metadata.name,
-        metadata,
-      };
-      // Update the document in editor state and save
-      editor.loadDocument(updatedDoc);
-      await editor.save();
+      // Written first, with the bytes as they are, and only then taken into
+      // the editor. This went through loadDocument and save(): the save wrote
+      // the document from before the edit, so the new details were gone after
+      // a reload, and loading started the undo history again. A write that
+      // fails rejects here, and the dialog that called shows why.
+      await editor.save({ name: metadata.name, metadata }, { quiet: true });
+      editor.updateMetadata(metadata);
       modals.close("metadata");
       showToast("Metadata saved", "success");
     },
@@ -905,6 +918,20 @@ export function Page() {
         cancelLabel="Cancel"
         onConfirm={handleReset}
         onCancel={() => modals.close("resetConfirm")}
+        variant="danger"
+      />
+
+      {/* Open File over unsaved changes */}
+      <ConfirmDialog
+        isOpen={pendingFile !== null}
+        {...OPEN_FILE_OVER_CHANGES}
+        cancelLabel="Cancel"
+        onConfirm={async () => {
+          const file = pendingFile;
+          setPendingFile(null);
+          if (file && (await openOrReport(file))) showToast(`Opened "${file.name}"`, "success");
+        }}
+        onCancel={() => setPendingFile(null)}
         variant="danger"
       />
 

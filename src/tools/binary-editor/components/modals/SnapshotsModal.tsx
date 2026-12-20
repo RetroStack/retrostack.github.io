@@ -242,11 +242,9 @@ export function SnapshotsModal({
   const [showNewForm, setShowNewForm] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [restoreId, setRestoreId] = useState<string | null>(null);
 
   // Get snapshot name for delete/restore confirmations
   const deleteSnapshot = snapshots.find((s) => s.id === deleteId);
-  const restoreSnapshot = snapshots.find((s) => s.id === restoreId);
 
   // Handle create
   const handleCreate = useCallback(
@@ -264,15 +262,13 @@ export function SnapshotsModal({
     [onCreateSnapshot],
   );
 
-  // Handle restore
-  const handleRestore = useCallback(async () => {
-    if (!restoreId) return;
-    const restored = await onRestoreSnapshot(restoreId);
-    setRestoreId(null);
-    if (restored) {
-      onClose();
-    }
-  }, [restoreId, onRestoreSnapshot, onClose]);
+  // Restoring is one edit that undo takes back, so there is nothing to ask first.
+  const handleRestore = useCallback(
+    async (id: string) => {
+      if (await onRestoreSnapshot(id)) onClose();
+    },
+    [onRestoreSnapshot, onClose],
+  );
 
   // Handle delete
   const handleDelete = useCallback(async () => {
@@ -341,7 +337,7 @@ export function SnapshotsModal({
                 <SnapshotItem
                   key={snapshot.id}
                   snapshot={snapshot}
-                  onRestore={setRestoreId}
+                  onRestore={(id) => void handleRestore(id)}
                   onRename={handleRename}
                   onDelete={setDeleteId}
                 />
@@ -371,17 +367,6 @@ export function SnapshotsModal({
         variant="danger"
       />
 
-      {/* Restore confirmation */}
-      <ConfirmDialog
-        isOpen={!!restoreId}
-        title="Restore Snapshot"
-        message={`This will replace your current work with the snapshot "${restoreSnapshot?.name}". Any unsaved changes will be lost.`}
-        confirmLabel="Restore"
-        cancelLabel="Cancel"
-        onConfirm={handleRestore}
-        onCancel={() => setRestoreId(null)}
-        variant="warning"
-      />
     </>
   );
 }

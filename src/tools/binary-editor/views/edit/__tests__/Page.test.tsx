@@ -16,6 +16,8 @@ import { render, screen, fireEvent, waitFor, act, within } from "@testing-librar
 import { Page } from "../Page";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
+import { BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
@@ -116,6 +118,11 @@ const PAGE_RENDER_TIMEOUT_MS = 60_000;
 
 beforeEach(() => {
   sessionStorage.clear();
+  // A first visit opens the tips over the editor a second after the document
+  // loads, and the editor's shortcuts are off while they are up. Alone these
+  // tests finish before that; in a full run they did not, and a shortcut then
+  // did nothing. The tips have been seen, as in the browser tests.
+  localStorage.setItem(BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY, JSON.stringify({ ...DEFAULT_TIPS_PREFERENCES, hasSeen: true }));
   mockSearchParams = new URLSearchParams();
   mockLoadCharacterRom = jest.fn(async () => null);
   mockGetById.mockReset();
@@ -158,8 +165,87 @@ describe("shortcuts while a question is open over the editor", () => {
     await act(async () => {
       fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
     });
-    // The whole grid re-renders for an undo, which takes its time under a full run.
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"), { timeout: 10_000 });
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+describe("Open File over changes that are not saved", () => {
+  /** Press Ctrl+O and hand the picker's answer back, as choosing a file does. */
+  async function pickFile(file: File) {
+    const pickers: HTMLInputElement[] = [];
+    const createElement = document.createElement.bind(document);
+    const spy = jest.spyOn(document, "createElement").mockImplementation((tag: string, options?: ElementCreationOptions) => {
+      const element = createElement(tag, options);
+      if (tag === "input") pickers.push(element as HTMLInputElement);
+      return element;
+    });
+    try {
+      await act(async () => {
+        fireEvent.keyDown(window, { code: "KeyO", ctrlKey: true });
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    const picker = pickers.find((input) => input.type === "file");
+    expect(picker).toBeDefined();
+    Object.defineProperty(picker, "files", { value: [file] });
+    await act(async () => {
+      fireEvent.change(picker as HTMLInputElement);
+    });
+  }
+
+  async function openWithAnEdit() {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+  }
+
+  const other = () => new File([new Uint8Array([0xaa, 0xbb, 0xcc])], "other.bin");
+
+  it("asks first, and keeps the document and its edit when the answer is Cancel", async () => {
+    // The file replaced the document at once. The edit was gone with it:
+    // opening clears the unsaved flag and the auto-save that would have kept it.
+    await openWithAnEdit();
+
+    await pickFile(other());
+
+    const question = await screen.findByRole("alertdialog");
+    expect(within(question).getByText("Open a file over your changes?")).toBeInTheDocument();
+    expect(hexCell(0)?.textContent).toBe("FF");
+
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(hexCell(0)?.textContent).toBe("FF");
+    expect(dirtyBadge()).not.toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("opens the file once confirmed, and says so", async () => {
+    await openWithAnEdit();
+    await pickFile(other());
+
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Open" }));
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("AA"), { timeout: 10_000 });
+    expect(hexCell(3)).toBeNull();
+    expect(mockShowToast).toHaveBeenCalledWith('Opened "other.bin"', "success");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("opens straight away when nothing would be lost", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await pickFile(other());
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("AA"), { timeout: 10_000 });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(mockShowToast).not.toHaveBeenCalledWith('Opened "other.bin"', "success");
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

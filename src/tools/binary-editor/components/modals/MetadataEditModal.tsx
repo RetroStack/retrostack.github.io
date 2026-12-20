@@ -29,7 +29,7 @@ export interface MetadataEditModalProps {
   /** Current metadata */
   metadata: BinaryDocumentMetadata | null;
   /** Callback when metadata is saved */
-  onSave: (metadata: BinaryDocumentMetadata) => void;
+  onSave: (metadata: BinaryDocumentMetadata) => void | Promise<void>;
   /** Whether saving is in progress */
   isSaving?: boolean;
 }
@@ -42,7 +42,7 @@ function MetadataEditForm({
   isSaving,
 }: {
   metadata: BinaryDocumentMetadata;
-  onSave: (metadata: BinaryDocumentMetadata) => void;
+  onSave: (metadata: BinaryDocumentMetadata) => void | Promise<void>;
   onClose: () => void;
   isSaving: boolean;
 }) {
@@ -57,10 +57,23 @@ function MetadataEditForm({
   const [tags, setTags] = useState<string[]>(metadata.tags || []);
   const [isPinned, setIsPinned] = useState(metadata.isPinned || false);
 
-  const handleSave = () => {
-    if (!name.trim()) return;
+  // The dialog's own, beside the page's `isSaving`: the save it asked for, and why it did not land.
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
-    onSave(applyMetadataEdit(metadata, { name, description, manufacturer, system, chip, locale, source, tags, isPinned }));
+  const handleSave = async () => {
+    if (!name.trim() || saving) return;
+
+    setSaving(true);
+    setFailure(null);
+    try {
+      await onSave(applyMetadataEdit(metadata, { name, description, manufacturer, system, chip, locale, source, tags, isPinned }));
+    } catch (error) {
+      // Still open, with what was typed: the details were not stored.
+      setFailure(`Could not save the document details${error instanceof Error && error.message ? `: ${error.message}` : "."}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -99,11 +112,17 @@ function MetadataEditForm({
         </div>
       </ModalContent>
 
+      {failure && (
+        <p role="alert" className="px-6 pb-2 text-sm text-red-400">
+          {failure}
+        </p>
+      )}
+
       <ModalActions
         onCancel={onClose}
-        onConfirm={handleSave}
-        confirmLabel={isSaving ? "Saving..." : "Save"}
-        confirmDisabled={!name.trim() || isSaving}
+        onConfirm={() => void handleSave()}
+        confirmLabel={isSaving || saving ? "Saving..." : "Save"}
+        confirmDisabled={!name.trim() || isSaving || saving}
       />
     </>
   );

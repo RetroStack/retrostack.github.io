@@ -447,6 +447,101 @@ describe("useBinaryHistory", () => {
     });
   });
 
+  describe("dirty follows what the stored copy holds, not whether an edit was ever made", () => {
+    const bytes = () => new Uint8Array([0x00, 0x01]);
+    const open = (onChange?: jest.Mock) => renderHook(() => useBinaryHistory({ initialData: bytes(), onChange }));
+
+    it("is dirty after an undo that leaves the saved bytes behind", () => {
+      // Undo, redo and the history slider never touched the flag: after a
+      // save, undoing showed bytes the store did not hold and called it clean,
+      // so neither auto-save nor the save on leaving wrote them.
+      const { result } = open();
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      act(() => result.current.markClean());
+
+      act(() => result.current.undo());
+      expect(result.current.isDirty).toBe(true);
+
+      act(() => result.current.redo());
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("is dirty after a jump along the history away from the saved bytes, and clean again back on them", () => {
+      const { result } = open();
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      act(() => result.current.overwrite(1, new Uint8Array([0xee])));
+      act(() => result.current.markClean());
+
+      act(() => result.current.jumpToHistory(0));
+      expect(result.current.isDirty).toBe(true);
+
+      act(() => result.current.jumpToHistory(2));
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("is clean again after undoing back to the bytes that were saved", () => {
+      const { result } = open();
+      act(() => result.current.markClean());
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      expect(result.current.isDirty).toBe(true);
+
+      act(() => result.current.undo());
+
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("stays dirty when what was saved is not what the editor holds any more", () => {
+      // A save takes time. An edit made while it ran was marked clean with it.
+      const { result } = open();
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      const sent = result.current.data;
+      act(() => result.current.overwrite(1, new Uint8Array([0xee])));
+
+      act(() => result.current.markClean(sent));
+
+      expect(result.current.isDirty).toBe(true);
+    });
+
+    it("is clean after markClean with the bytes the editor holds", () => {
+      const { result } = open();
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+
+      act(() => result.current.markClean(result.current.data));
+
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("tells its listener about a jump along the history, as it does about undo", () => {
+      // The document kept the bytes from before the jump, so the checksums
+      // and the size in the file panel described data no longer on screen.
+      const onChange = jest.fn();
+      const { result } = open(onChange);
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      onChange.mockClear();
+
+      act(() => result.current.jumpToHistory(0));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(Array.from(onChange.mock.calls[0]![0] as Uint8Array)).toEqual([0x00, 0x01]);
+    });
+
+    it("keeps the history when the whole buffer is replaced as an edit, so the replacement can be undone", () => {
+      const { result } = open();
+      act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+      act(() => result.current.markClean());
+
+      act(() => result.current.replaceAll(new Uint8Array([9, 9, 9]), "Restore snapshot"));
+
+      expect(Array.from(result.current.data)).toEqual([9, 9, 9]);
+      expect(result.current.isDirty).toBe(true);
+      expect(result.current.history.at(-1)?.label).toBe("Restore snapshot");
+
+      act(() => result.current.undo());
+      expect(Array.from(result.current.data)).toEqual([0xff, 0x01]);
+      expect(result.current.isDirty).toBe(false);
+    });
+  });
+
   describe("batch operations", () => {
     it("commits a batch as one history entry and one onChange call", () => {
       const onChange = jest.fn();

@@ -9,7 +9,7 @@
  */
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { execFileSync } from "node:child_process";
 import { SnapshotsModal } from "../SnapshotsModal";
@@ -123,15 +123,14 @@ describe("SnapshotsModal", () => {
     await waitFor(() => expect(handlers.onDeleteSnapshot).toHaveBeenCalledWith("s1"));
   });
 
-  it("warns that restoring discards unsaved work, then closes once it has", async () => {
+  it("restores at once, without a question, and closes once it has", async () => {
+    // It used to warn that unsaved changes would be lost. A restore is one
+    // edit now, which undo takes back, so there is nothing to warn about.
     const user = open();
+
     await user.click(within(row("After edits")).getByRole("button", { name: "Restore" }));
-    expect(await screen.findByText(/unsaved changes will be lost/i)).toBeInTheDocument();
 
-    // Every row also has a "Restore" button, so this is scoped to the
-    // confirmation, which is an alertdialog.
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
-
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(handlers.onRestoreSnapshot).toHaveBeenCalledWith("s2"));
     await waitFor(() => expect(handlers.onClose).toHaveBeenCalled());
   });
@@ -139,9 +138,8 @@ describe("SnapshotsModal", () => {
   it("stays open when the restore did not happen", async () => {
     handlers.onRestoreSnapshot.mockResolvedValue(false);
     const user = open();
+
     await user.click(within(row("After edits")).getByRole("button", { name: "Restore" }));
-    await screen.findByText(/unsaved changes will be lost/i);
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Restore" }));
 
     await waitFor(() => expect(handlers.onRestoreSnapshot).toHaveBeenCalled());
     expect(handlers.onClose).not.toHaveBeenCalled();
@@ -303,6 +301,35 @@ describe("MetadataEditModal", () => {
     await user.click(screen.getByRole("button", { name: /save/i }));
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: "doc-1", name: "Kernal v2" }));
+  });
+
+  it("says so when the details could not be stored, and keeps what was typed", async () => {
+    // The save was not waited for: a write that failed was an unhandled
+    // rejection, and the page said "Metadata saved" regardless.
+    onSave.mockRejectedValueOnce(new Error("The storage is full."));
+    const user = open();
+    const field = screen.getByDisplayValue("Kernal");
+    await user.clear(field);
+    await user.type(field, "Kernal v2");
+
+    await user.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the document details: The storage is full.");
+    expect(screen.getByDisplayValue("Kernal v2")).toBeInTheDocument();
+    // And it can be tried again.
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("cannot be confirmed twice while the save it asked for is running", async () => {
+    let finish!: () => void;
+    onSave.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    const user = open();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+    await act(async () => finish());
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
 

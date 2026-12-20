@@ -82,6 +82,108 @@ describe("useBinaryEditor bookmarks", () => {
   });
 });
 
+describe("useBinaryEditor, what counts as saved", () => {
+  /** A save that finishes when the test says so. */
+  function deferredSave() {
+    let finish!: () => void;
+    mockSaveDocument.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    return () => finish();
+  }
+
+  function openSample() {
+    const hook = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    act(() => hook.result.current.loadDocument(sampleDocument()));
+    return hook;
+  }
+
+  it("stays dirty when a byte was changed while the save was still being written", async () => {
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+    const finish = deferredSave();
+
+    let saving!: Promise<void>;
+    act(() => {
+      saving = result.current.save();
+    });
+    act(() => result.current.overwrite(1, new Uint8Array([0xee])));
+    await act(async () => {
+      finish();
+      await saving;
+    });
+
+    // What was written is the document as it was when Save was pressed.
+    expect(Array.from((mockSaveDocument.mock.calls[0]![0] as { data: Uint8Array }).data)).toEqual([0xff, 2, 3, 4]);
+    // The second edit is not in it, and the editor says so.
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it("stays dirty when a bookmark was added while the save was still being written", async () => {
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+    const finish = deferredSave();
+
+    let saving!: Promise<void>;
+    act(() => {
+      saving = result.current.save();
+    });
+    act(() => result.current.updateBookmarks([{ id: "b1", offset: 2, name: "IRQ vector", createdAt: 1 }]));
+    await act(async () => {
+      finish();
+      await saving;
+    });
+
+    expect((mockSaveDocument.mock.calls[0]![0] as { bookmarks: unknown[] }).bookmarks).toEqual([]);
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it("is dirty after undoing past a save, so the save on leaving writes what is on screen", async () => {
+    const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));
+    act(() => result.current.loadDocument(sampleDocument()));
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.isDirty).toBe(false);
+    mockSaveDocument.mockClear();
+
+    act(() => result.current.undo());
+    expect(result.current.isDirty).toBe(true);
+
+    unmount();
+
+    expect(mockSaveDocument).toHaveBeenCalledTimes(1);
+    expect(Array.from((mockSaveDocument.mock.calls[0]![0] as { data: Uint8Array }).data)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps the document's bytes in step with a jump along the history", () => {
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+    expect(Array.from(result.current.document!.data)).toEqual([0xff, 2, 3, 4]);
+
+    act(() => result.current.jumpToHistory(0));
+
+    expect(Array.from(result.current.document!.data)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("replaces the bytes as one edit that can be undone, and is not saved by doing so", () => {
+    // Restoring a snapshot loaded the document afresh: the history was gone,
+    // and the editor called the restored bytes saved when no store held them.
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+
+    act(() => result.current.replaceData(new Uint8Array([7, 7]), "Restore snapshot"));
+
+    expect(Array.from(result.current.data)).toEqual([7, 7]);
+    expect(result.current.document?.metadata.fileSize).toBe(2);
+    expect(result.current.isDirty).toBe(true);
+    expect(mockSaveDocument).not.toHaveBeenCalled();
+
+    act(() => result.current.undo());
+    expect(Array.from(result.current.data)).toEqual([0xff, 2, 3, 4]);
+    expect(result.current.canUndo).toBe(true);
+  });
+});
+
 describe("useBinaryEditor persistence on exit", () => {
   it("flushes unsaved edits when the editor unmounts", () => {
     const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));

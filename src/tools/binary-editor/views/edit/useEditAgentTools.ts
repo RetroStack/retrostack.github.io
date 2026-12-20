@@ -12,7 +12,7 @@ import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
-import { deleteQuestion, quoteName } from "@/core/agent/lib/confirmText";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/tools/binary-editor/hooks/useDataInspector";
@@ -468,21 +468,12 @@ export function useEditAgentTools(state: EditAgentState): void {
         await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => entry.name === name), { what: "the new snapshot" });
         return { id: latest.current.snapshots.snapshots.find((entry) => entry.name === name)!.id, name };
       },
-      binrom_restore_snapshot: {
-        run: async ({ id }, ctx) => {
-          await loadedSnapshots(ctx);
-          const found = snapshot(id);
-          if (!(await latest.current.actions.restoreSnapshot(found.id))) return unavailable("restore the snapshot");
-          await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
-          return { restored: found.name, size: latest.current.editor.data.length };
-        },
-        // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
-        needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
-        confirmation: ({ id }) => ({
-          title: `Restore ${quoteName(snapshotOrNull(id)?.name ?? id)}?`,
-          message: "The document's current bytes and its history are replaced, and undo cannot bring them back.",
-          confirmLabel: "Restore",
-        }),
+      binrom_restore_snapshot: async ({ id }, ctx) => {
+        await loadedSnapshots(ctx);
+        const found = snapshot(id);
+        if (!(await latest.current.actions.restoreSnapshot(found.id))) return unavailable("restore the snapshot");
+        await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
+        return { restored: found.name, size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
       },
       binrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loadedSnapshots(ctx);

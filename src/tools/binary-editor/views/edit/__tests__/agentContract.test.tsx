@@ -41,6 +41,7 @@ import { runAgentContracts, type AgentContractContext } from "@/core/agent/testi
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
@@ -76,6 +77,7 @@ beforeEach(async () => {
   library.deleteDocument.mockClear();
   sessionStorage.clear();
   await deleteAllSnapshotsForDocument("doc-1");
+  await indexedDBDocumentStorage.deleteDocument("doc-1");
 });
 
 const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
@@ -433,12 +435,34 @@ runAgentContracts({
     ],
     binrom_update_document: [
       {
-        name: "changes the open document's details, as Edit Metadata does",
+        name: "changes the open document's details, as Edit Metadata does, and stores them",
         input: { id: "doc-1", system: " C64 ", tags: ["kernal"] },
+        // A byte edit first: the details are saved with the bytes as they are, and the edit stays undoable.
+        arrange: writing,
         assert: async (outcome, { call }) => {
           expect(outcome).toMatchObject({ ok: true, result: { id: "doc-1", name: "Boot", manufacturer: "Acme", system: "C64", tags: ["kernal"], pinned: false } });
           expect(toasts).toContain("Metadata saved");
-          expect(await call("binrom_get_document")).toMatchObject({ result: { system: "C64" } });
+          // One thing was done, and one thing is said.
+          expect(toasts).not.toContain("Saved Boot");
+
+          // The record the next visit reads. It used to be written from the
+          // document as it was before the edit, so the toast said "saved" and
+          // the new details were gone after a reload.
+          const stored = await indexedDBDocumentStorage.loadDocument("doc-1");
+          expect(stored?.metadata).toMatchObject({ system: "C64", tags: ["kernal"], manufacturer: "Acme" });
+          expect(stored?.data[0]).toBe(0xff);
+
+          // And the editor: the details are in, the bytes are saved, the edit can still be undone.
+          expect(await call("binrom_get_document")).toMatchObject({ result: { system: "C64", unsavedChanges: false, undo: 1 } });
+        },
+      },
+      {
+        name: "stores a new name under the document, not only on screen",
+        input: { id: "doc-1", name: "Boot v2" },
+        assert: async (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Boot v2" } });
+          const stored = await indexedDBDocumentStorage.loadDocument("doc-1");
+          expect([stored?.name, stored?.metadata.name]).toEqual(["Boot v2", "Boot v2"]);
         },
       },
       {
@@ -561,16 +585,23 @@ runAgentContracts({
     ],
     binrom_restore_snapshot: [
       {
-        name: "puts a snapshot's bytes back once the user confirms",
+        name: "puts a snapshot's bytes back as one step, which undo takes back",
+        // Restoring replaced the document and its history, and called the
+        // result saved though no store held it. It is an edit now: nothing is
+        // asked, because nothing is lost.
         input: { id: "Clean" },
+        confirm: false,
         arrange: async (ctx) => {
           await snapshotting("Clean")(ctx);
           await writing(ctx);
         },
         assert: async (outcome, ctx) => {
-          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", size: 64 } });
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", size: 64, unsavedChanges: true } });
           expect(await bytesAt(ctx, 0, 1)).toBe("00");
-          expect(toasts).toContain("Snapshot restored");
+          expect(toasts).toContain("Restored: Clean. Not saved yet.");
+
+          expect(await ctx.call("binrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await bytesAt(ctx, 0, 1)).toBe("FF");
         },
       },
       {

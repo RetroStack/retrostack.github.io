@@ -11,6 +11,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { OPEN_FILE_OVER_CHANGES } from "@/tools/binary-editor/lib/confirmQuestions";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/hooks/useBookmarks";
@@ -295,14 +296,9 @@ export const binromCreateSnapshot = defineAgentTool({
 export const binromRestoreSnapshot = defineAgentTool({
   name: "binrom_restore_snapshot",
   title: "Restore a snapshot",
-  description: "Put a snapshot's bytes back. As Restore does; the history starts again from there.",
+  description: "Put a snapshot's bytes back. As Restore does: one step that undo takes back, and unsaved until saved.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
-  effect: "destructive",
-  confirm: () => ({
-    title: "Restore this snapshot?",
-    message: "The document's current bytes and its history are replaced, and undo cannot bring them back.",
-    confirmLabel: "Restore",
-  }),
+  effect: "edit",
 });
 
 export const binromRenameSnapshot = defineAgentTool({
@@ -346,11 +342,7 @@ export const binromLoadFile = defineAgentTool({
   description: "Open a ROM file in place of the document. As Open File does; unsaved changes are lost.",
   inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
   effect: "destructive",
-  confirm: () => ({
-    title: "Open a file over your changes?",
-    message: "The open document has unsaved changes, which are lost, and undo cannot bring them back.",
-    confirmLabel: "Open",
-  }),
+  confirm: () => OPEN_FILE_OVER_CHANGES,
 });
 
 export const EDIT_SPECS = [

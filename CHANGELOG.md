@@ -200,6 +200,22 @@ phase adds its line here.
 - Assembly IDE: opening a saved program or a share link for the machine already
   selected no longer takes its BASIC away until the next machine switch, and a
   link the page opens on keeps the machine's other stored program.
+- Binary ROM Editor: "unsaved" now means the editor holds bytes the store does
+  not. Undo, redo and the history slider never touched the flag, so undoing
+  past a save looked saved and was not written by auto-save or on leaving; an
+  edit made while a save was still running was marked saved with it. Undoing
+  back to the saved bytes is clean again.
+- Binary ROM Editor: restoring a snapshot is one step that undo takes back, and
+  the document is unsaved until it is saved. It replaced the document and its
+  history and called the result saved, so it asked first; now it does not ask.
+- Binary ROM Editor: Edit Metadata stores the new name and details and keeps the
+  undo history. It saved the document from before the edit and said "Metadata
+  saved"; the details were gone after a reload. A save that fails is shown in
+  the dialog.
+- Binary ROM Editor: Open File asks before it replaces a document with unsaved
+  changes, in the words an agent's call is asked.
+- Binary ROM Editor: the file panel's size and checksums follow a jump along the
+  history.
 - Assembly IDE: the menus ask before they write over or throw away what an
   agent's call was already asked about. Save under a name that is taken, Save
   State into a slot that holds one and Save Layout As over a layout ask

@@ -144,8 +144,15 @@ export interface UseBinaryEditorResult {
   pasteInsert: () => Promise<void>;
 
   // Save/Export
-  /** Save document to IndexedDB */
-  save: () => Promise<void>;
+  /**
+   * Save document to IndexedDB, with `changes` (a new name and details)
+   * written alongside. `quiet` skips the onSave callback.
+   */
+  save: (changes?: Pick<BinaryDocument, "name" | "metadata">, options?: { quiet?: boolean }) => Promise<void>;
+  /** Give the document a new name and details, keeping the bytes and their history */
+  updateMetadata: (metadata: BinaryDocument["metadata"]) => void;
+  /** Replace the bytes as one undoable edit, which leaves the document unsaved */
+  replaceData: (bytes: Uint8Array, label: string) => void;
   /** Export document as file download */
   exportFile: () => void;
   /** Export selection as file download */
@@ -223,6 +230,7 @@ export function useBinaryEditor({
     overwrite,
     insert,
     deleteByte,
+    replaceAll,
     undo,
     redo,
     canUndo,
@@ -297,6 +305,30 @@ export function useBinaryEditor({
     dataLength: data.length,
   });
 
+  // What the editor holds now, for code that finishes later than it started.
+  const latestRef = useRef({ document, data, isDirty, documentStorage });
+  useEffect(() => {
+    latestRef.current = { document, data, isDirty, documentStorage };
+  });
+
+  /**
+   * A write has landed: record what the store now holds.
+   *
+   * What was written, not what the editor holds by now - a save takes time,
+   * and a byte or a bookmark changed while it ran is not in it. Marking those
+   * clean is how they were lost: nothing was left to say they needed saving.
+   */
+  const persisted = useCallback(
+    (written: BinaryDocument) => {
+      const now = latestRef.current.document;
+      // Another document was opened while this one was being written.
+      if (!now || now.id !== written.id) return;
+      markClean(written.data);
+      setBookmarksDirty(!sameBookmarks(now.bookmarks, written.bookmarks));
+    },
+    [markClean],
+  );
+
   // Auto-save timer
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -313,12 +345,9 @@ export function useBinaryEditor({
     autoSaveTimerRef.current = setTimeout(async () => {
       try {
         if (document && isDirty) {
-          await documentStorage.saveDocument({
-            ...document,
-            data,
-          });
-          markClean();
-          setBookmarksDirty(false);
+          const written = { ...document, data };
+          await documentStorage.saveDocument(written);
+          persisted(written);
         }
       } catch (error) {
         console.error("Auto-save failed:", error);
@@ -330,7 +359,7 @@ export function useBinaryEditor({
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [autoSaveInterval, document, isDirty, data, markClean, documentStorage]);
+  }, [autoSaveInterval, document, isDirty, data, persisted, documentStorage]);
 
   // Flush a pending auto-save when the editor unmounts (a client-side route
   // change) or the page unloads. The interval timer alone dropped whatever it
@@ -341,10 +370,6 @@ export function useBinaryEditor({
   // views/edit/Page.tsx is worded to match; if this flush is ever removed, that
   // wording has to go back to the shared default or it will lie in the other
   // direction.
-  const latestRef = useRef({ document, data, isDirty, documentStorage });
-  useEffect(() => {
-    latestRef.current = { document, data, isDirty, documentStorage };
-  });
   useEffect(() => {
     if (autoSaveInterval <= 0) return;
 
@@ -512,24 +537,53 @@ export function useBinaryEditor({
     selectRange(insertOffset, insertOffset + bytes.length - 1);
   }, [selection, cursorOffset, insert, selectRange]);
 
-  // Save to IndexedDB
-  const save = useCallback(async () => {
-    if (!document) return;
+  /**
+   * Save to IndexedDB. `changes` are written with the document - a new name
+   * and details, say - without first becoming the editor's state, so a write
+   * that fails leaves the editor as it was. `quiet` skips `onSave`, for a
+   * caller that reports the save in its own words.
+   */
+  const save = useCallback(
+    async (changes?: Pick<BinaryDocument, "name" | "metadata">, options?: { quiet?: boolean }) => {
+      if (!document) return;
 
-    const docToSave: BinaryDocument = {
-      ...document,
-      data,
-      metadata: {
-        ...document.metadata,
-        updatedAt: Date.now(),
-      },
-    };
+      const docToSave: BinaryDocument = {
+        ...document,
+        ...changes,
+        data,
+        metadata: {
+          ...(changes?.metadata ?? document.metadata),
+          updatedAt: Date.now(),
+        },
+      };
 
-    await documentStorage.saveDocument(docToSave);
-    markClean();
-    setBookmarksDirty(false);
-    onSave?.(docToSave);
-  }, [document, data, markClean, onSave, documentStorage]);
+      await documentStorage.saveDocument(docToSave);
+      persisted(docToSave);
+      if (!options?.quiet) onSave?.(docToSave);
+    },
+    [document, data, persisted, onSave, documentStorage],
+  );
+
+  /**
+   * Give the document a new name and details. The bytes and their history are
+   * untouched: this used to go through loadDocument, which starts the history
+   * again.
+   */
+  const updateMetadata = useCallback((metadata: BinaryDocument["metadata"]) => {
+    setDocument((current) => (current ? { ...current, name: metadata.name, metadata } : current));
+  }, []);
+
+  /**
+   * Replace the bytes as one edit: undoable, and unsaved until it is saved.
+   * Restoring a snapshot is this, not opening a document.
+   */
+  const replaceData = useCallback(
+    (bytes: Uint8Array, label: string) => {
+      replaceAll(bytes, label);
+      clearSelection();
+    },
+    [replaceAll, clearSelection],
+  );
 
   // Export document
   const exportFile = useCallback(() => {
@@ -619,6 +673,8 @@ export function useBinaryEditor({
 
     // Save/Export
     save,
+    updateMetadata,
+    replaceData,
     exportFile,
     exportSelection,
 
