@@ -27,7 +27,11 @@ concurrency:
 jobs:
   verify:
     name: Typecheck, lint, unit tests and build
-    runs-on: ubuntu-latest
+    # A named image, not `ubuntu-latest`. That label moved to Ubuntu 26.04 in
+    # December 2026, which the Playwright this repository is on (1.57) cannot
+    # install a browser for, and the first deploy in a year stopped at "Install
+    # Chromium". Raise this together with Playwright, on purpose.
+    runs-on: ubuntu-24.04
     steps:
       # First-party actions pinned to the commits their v4 tags pointed at on
       # 2026-08-22, for the same reason deploy.yml pins the Pages action: a
@@ -89,7 +93,7 @@ jobs:
   # as WebMCP ships there; the specs inject the WebMCP polyfill.
   agent-e2e:
     name: Agent tools through WebMCP, on the static export
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

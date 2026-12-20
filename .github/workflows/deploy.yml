@@ -25,7 +25,8 @@ jobs:
 
   build-and-deploy:
     needs: verify
-    runs-on: ubuntu-latest
+    # The image ci.yml names, for the reason given there.
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:

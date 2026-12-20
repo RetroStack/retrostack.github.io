@@ -176,6 +176,9 @@ phase adds its line here.
 - The Substitution Finder's end-to-end tests wait for the page to be ready
   before typing. On WebKit all four typed into a search box nothing was
   listening to yet, and timed out.
+- CI and the deploy run on a named runner image (Ubuntu 24.04). `ubuntu-latest`
+  had moved to an image Playwright 1.57 cannot install a browser on, and the
+  deploy stopped before it built anything.
 - CI keeps the Playwright report and traces for a week when the agent e2e run
   fails, and no longer buries the test output under the static server's
   request log. A suite that is skipped for want of ROMs or KiCad sources
