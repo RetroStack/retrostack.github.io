@@ -285,6 +285,12 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Offline cache: the service worker removes the hashed files of builds that
+  are gone. It kept every deploy's chunks for good, about 15 MB each time,
+  in the storage the user's files are written to. It now keeps this build's
+  and the previous build's, from a list the build stamps into it; the first
+  deploy with this worker removes nothing, and the next one clears the rest.
+  Each caching strategy also looks only in the cache it writes to.
 - GAL Assembler and Assembly IDE: a call that asks nothing no longer makes
   the user's work the agent's own. Writing a GAL design back unchanged, or
   inserting a line into an IDE program, was followed by a replacement that

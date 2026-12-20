@@ -9,8 +9,10 @@
  * drives them with synthetic install/activate/fetch events.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
 
 type Handler = (event: unknown) => unknown;
@@ -70,6 +72,12 @@ function createCaches() {
         async match(request: StubRequest | string) {
           return store.get(keyOf(request));
         },
+        async keys() {
+          return [...store.keys()].map((pathname) => ({ url: ORIGIN + pathname }));
+        },
+        async delete(request: StubRequest | string) {
+          return store.delete(keyOf(request));
+        },
       };
     },
     async match(request: StubRequest | string, options?: { cacheName?: string }) {
@@ -90,8 +98,9 @@ function createCaches() {
     entries(name: string): string[] {
       return [...(stores.get(name)?.keys() ?? [])];
     },
-    seed(name: string) {
-      openStore(name);
+    seed(name: string, paths: string[] = []) {
+      const store = openStore(name);
+      for (const path of paths) store.set(path, new Response(`body of ${path}`));
     },
   };
   return caches;
@@ -102,11 +111,34 @@ let caches: ReturnType<typeof createCaches>;
 let handlers: Record<string, Handler>;
 let context: Record<string, unknown>;
 
-function loadWorker() {
-  const source = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
+/** The worker as `scripts/stamp-sw.mjs` leaves it for a build with this id and these static files. */
+function stampedAs(build: string, assets: string[]): string {
+  const dir = mkdtempSync(join(tmpdir(), "stamp-sw-"));
+  try {
+    mkdirSync(join(dir, ".next"));
+    writeFileSync(join(dir, ".next", "BUILD_ID"), build);
+    mkdirSync(join(dir, "out"));
+    writeFileSync(join(dir, "out", "sw.js"), readFileSync(join(process.cwd(), "public", "sw.js")));
+    for (const asset of assets) {
+      mkdirSync(join(dir, "out", dirname(asset)), { recursive: true });
+      writeFileSync(join(dir, "out", asset), "");
+    }
+    execFileSync(process.execPath, [join(process.cwd(), "scripts", "stamp-sw.mjs")], { cwd: dir, stdio: "pipe" });
+    return readFileSync(join(dir, "out", "sw.js"), "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Load the worker. A source given is a stamped one; `keep` carries the
+ * browser's Cache Storage over from the worker it replaces.
+ */
+function loadWorker(stamped?: string, keep?: ReturnType<typeof createCaches>) {
+  const source = stamped ?? readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
   handlers = {};
   fetchMock = jest.fn(async (request: StubRequest) => new Response(`body of ${keyOf(request)}`, { status: 200 }));
-  caches = createCaches();
+  caches = keep ?? createCaches();
   const self = {
     addEventListener: (type: string, handler: Handler) => {
       handlers[type] = handler;
@@ -284,5 +316,123 @@ describe("public/sw.js", () => {
     // The write's failure is the worker's to absorb: a rejected waitUntil
     // promise would end the fetch event with an error in a real browser.
     await expect(Promise.all(waits)).resolves.toBeDefined();
+  });
+
+  describe("the static cache across deploys", () => {
+    // Hashed chunks are kept across deploys so a new build fetches only what
+    // changed. Nothing ever took one out again: each deploy left about 15 MB
+    // behind for good, in storage the browser is asked not to evict.
+    const A = ["/_next/static/chunks/a1.js", "/_next/static/chunks/shared.js", "/_next/static/buildA/_buildManifest.js"];
+    const B = ["/_next/static/chunks/b1.js", "/_next/static/chunks/shared.js", "/_next/static/buildB/_buildManifest.js"];
+    const C = ["/_next/static/chunks/c1.js", "/_next/static/chunks/shared.js", "/_next/static/buildC/_buildManifest.js"];
+    const held = () => caches.entries("retrostack-static").sort();
+
+    /** Deploy a build over whatever the browser holds, and cache every file it serves. */
+    async function deploy(build: string, assets: string[]) {
+      loadWorker(stampedAs(build, assets), caches);
+      await install();
+      await activate();
+      for (const asset of assets) await dispatchFetch(makeRequest(asset));
+    }
+
+    it("is stamped with the build's own files, and with nothing else from the export", () => {
+      const source = stampedAs("buildA", [...A, "/index.html", "/images/logo.png"]);
+
+      const list = source.match(/^const BUILD_ASSETS = (\[.*\]);$/m);
+      expect(JSON.parse(list![1])).toEqual([...A].sort());
+      expect(cacheVersion(source)).toBe("buildA");
+    });
+
+    it("drops the chunks of a build two deploys back, and keeps the last build's for tabs still open on it", async () => {
+      caches = createCaches();
+      await deploy("buildA", A);
+      await deploy("buildB", B);
+      // A tab opened on build A may still ask for its chunks.
+      expect(held()).toEqual([...new Set([...A, ...B])].sort());
+
+      await deploy("buildC", C);
+
+      expect(held()).toEqual([...new Set([...B, ...C])].sort());
+    });
+
+    it("clears what earlier workers left behind, one deploy after it first learns what a build holds", async () => {
+      caches = createCaches();
+      // Years of chunks from workers that kept no list.
+      caches.seed("retrostack-static", ["/_next/static/chunks/ancient1.js", "/_next/static/chunks/ancient2.js"]);
+
+      await deploy("buildA", A);
+      // The build before this one kept no list: its chunks cannot be told from older ones, and a tab may be open on it.
+      expect(held()).toEqual(["/_next/static/chunks/ancient1.js", "/_next/static/chunks/ancient2.js", ...A].sort());
+
+      await deploy("buildB", B);
+      expect(held()).toEqual([...new Set([...A, ...B])].sort());
+    });
+
+    it("removes nothing when the same build's worker activates again", async () => {
+      caches = createCaches();
+      await deploy("buildA", A);
+      await deploy("buildB", B);
+
+      loadWorker(stampedAs("buildB", B), caches);
+      await activate();
+
+      expect(held()).toEqual([...new Set([...A, ...B])].sort());
+    });
+
+    it("removes nothing in development, where the worker is not stamped and knows no build", async () => {
+      loadWorker();
+      caches.seed("retrostack-static", ["/_next/static/chunks/dev.js"]);
+
+      await activate();
+
+      expect(held()).toEqual(["/_next/static/chunks/dev.js"]);
+    });
+
+    it("starts over from this build when the record of the last one cannot be read", async () => {
+      caches = createCaches();
+      await deploy("buildA", A);
+      const meta = await caches.open("retrostack-meta");
+      const [record] = await meta.keys();
+      await meta.put(record.url, new Response("not json"));
+
+      await deploy("buildB", B);
+      expect(held()).toEqual([...new Set([...A, ...B])].sort());
+
+      await deploy("buildC", C);
+      expect(held()).toEqual([...new Set([...B, ...C])].sort());
+    });
+
+    it("keeps its record through later deploys, in a cache of its own", async () => {
+      caches = createCaches();
+      await deploy("buildA", A);
+      await deploy("buildB", B);
+
+      expect(await caches.keys()).toEqual(expect.arrayContaining(["retrostack-meta", "retrostack-static", "retrostack-pages-buildB"]));
+      expect(await caches.keys()).not.toContain("retrostack-pages-buildA");
+    });
+  });
+
+  describe("which cache answers a request", () => {
+    it("serves a hashed chunk from the static cache only, not from a copy another cache holds", async () => {
+      loadWorker();
+      caches.seed("someone-elses-cache", ["/_next/static/chunks/app.js"]);
+
+      const { response } = await dispatchFetch(makeRequest("/_next/static/chunks/app.js"));
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await response!.text()).toBe("body of /_next/static/chunks/app.js");
+      expect(caches.entries("retrostack-static")).toEqual(["/_next/static/chunks/app.js"]);
+    });
+
+    it("answers a failed page request from this build's pages only, not from another build's copy", async () => {
+      const { source } = loadWorker();
+      caches.seed("retrostack-pages-oldbuild", ["/tools/"]);
+      fetchMock.mockRejectedValue(new Error("offline"));
+
+      const { response } = await dispatchFetch(makeRequest("/tools/", { accept: "text/html" }));
+
+      expect(response!.status).toBe(503);
+      expect(cacheVersion(source)).toBeTruthy();
+    });
   });
 });

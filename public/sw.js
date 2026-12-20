@@ -3,11 +3,14 @@
  *
  * Provides offline functionality for the RetroStack PWA.
  *
- * Two caches:
+ * Three caches:
  * - STATIC_CACHE ("retrostack-static"): content-hashed /_next/static/ assets
  *   only. Their URLs change whenever their content does, so entries never go
  *   stale and the cache deliberately survives deploys - a new build re-downloads
- *   only the chunks that actually changed.
+ *   only the chunks that actually changed. On activate it is pruned to this
+ *   build's files and the files of the build it replaced.
+ * - META_CACHE ("retrostack-meta"): one record, of which files those two
+ *   builds hold. It is what the pruning goes by.
  * - PAGES_CACHE ("retrostack-pages-<build>"): everything else served from this
  *   origin - HTML, the router data payloads (*.txt), images, fonts, the
  *   manifest and any other unhashed URL. These can change under the same URL,
@@ -24,13 +27,18 @@
  *   for navigations only
  * - Everything else same-origin: network-first
  *
- * CACHE_VERSION is rewritten at build time from the build ID; the literal
- * below is only the development fallback.
+ * CACHE_VERSION and BUILD_ASSETS are rewritten at build time by
+ * scripts/stamp-sw.mjs, from the build ID and the export's /_next/static/
+ * folder; the literals below are only the development fallback.
  */
 
 const CACHE_VERSION = "v4";
+const BUILD_ASSETS = [];
 const STATIC_CACHE = "retrostack-static";
+const META_CACHE = "retrostack-meta";
 const PAGES_CACHE = `retrostack-pages-${CACHE_VERSION}`;
+/** Where META_CACHE keeps its record. Not a URL anything is served at. */
+const BUILDS_RECORD = "/__retrostack/builds.json";
 
 /**
  * Assets to precache on install. None of these are content-hashed, so they
@@ -112,6 +120,8 @@ self.addEventListener("activate", (event) => {
       );
     })
   );
+  // Tidying must never keep a new worker from activating.
+  event.waitUntil(pruneStaticCache().catch(() => undefined));
   // Take control of all clients immediately
   self.clients.claim();
 });
@@ -231,6 +241,55 @@ function isRouteDataPayload(url) {
 }
 
 /**
+ * The builds META_CACHE has on record, or null when there is none it can read.
+ */
+async function readBuilds(meta) {
+  try {
+    const record = await (await meta.match(BUILDS_RECORD))?.json();
+    const sound = (build) => build === null || (typeof build?.version === "string" && Array.isArray(build.assets));
+    return record?.current && sound(record.current) && sound(record.previous ?? null) ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Delete the hashed chunks of builds that are gone.
+ *
+ * The static cache outlives deploys on purpose, and nothing ever took an
+ * entry out of it: each deploy left its chunks behind for good, about 15 MB
+ * of them, in storage the browser is asked not to evict - the same storage
+ * the user's files are written to.
+ *
+ * Kept are this build's files and those of the build it replaced, because a
+ * tab opened on that one may still be asking for them. Which files a build
+ * holds is known only from its own stamped list, so a worker that finds no
+ * record of the build before it removes nothing yet: that build's chunks
+ * cannot be told from older ones. It leaves its own list for the next.
+ */
+async function pruneStaticCache() {
+  // Not stamped: development, where no list of the build exists.
+  if (BUILD_ASSETS.length === 0) return;
+
+  const meta = await caches.open(META_CACHE);
+  const recorded = await readBuilds(meta);
+  // The same build activating again has replaced nothing.
+  const previous = (recorded?.current.version === CACHE_VERSION ? recorded.previous : recorded?.current) ?? null;
+  await meta.put(
+    BUILDS_RECORD,
+    new Response(JSON.stringify({ current: { version: CACHE_VERSION, assets: BUILD_ASSETS }, previous }), {
+      headers: { "Content-Type": "application/json" },
+    })
+  );
+  if (!previous) return;
+
+  const kept = new Set([...BUILD_ASSETS, ...previous.assets]);
+  const cache = await caches.open(STATIC_CACHE);
+  const stale = (await cache.keys()).filter((request) => !kept.has(new URL(request.url).pathname));
+  await Promise.all(stale.map((request) => cache.delete(request)));
+}
+
+/**
  * Store a response without holding up the reply. The write is handed to
  * event.waitUntil so the worker is not shut down mid-write, and a failed write
  * (storage quota, an opaque response) is absorbed: it must neither fail the
@@ -246,10 +305,15 @@ function storeInCache(event, cacheName, request, response) {
 }
 
 /**
- * Cache-first strategy: Try cache, then network
+ * Cache-first strategy: Try cache, then network.
+ *
+ * Both strategies look in the cache they write to and in no other. A lookup
+ * across every cache on the origin would also answer from another build's
+ * pages before activate has dropped them, and from any cache something else
+ * on the site keeps.
  */
 async function cacheFirst(event, request, cacheName) {
-  const cached = await caches.match(request);
+  const cached = await caches.match(request, { cacheName });
   if (cached) {
     return cached;
   }
@@ -278,7 +342,7 @@ async function networkFirst(event, request, cacheName) {
     return response;
   } catch {
     // Network failed, try cache
-    const cached = await caches.match(request);
+    const cached = await caches.match(request, { cacheName });
     if (cached) {
       return cached;
     }
