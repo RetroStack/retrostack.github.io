@@ -21,6 +21,7 @@ export type CharacterEditorModal =
   | "reset-confirm"
   | "clear-history-confirm"
   | "delete-character-confirm"
+  | "leave-confirm"
   // Document operations
   | "save-as"
   | "duplicate"

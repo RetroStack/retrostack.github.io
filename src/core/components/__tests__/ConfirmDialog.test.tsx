@@ -244,6 +244,42 @@ describe("ConfirmDialog", () => {
     });
   });
 
+  describe("A third choice", () => {
+    // "Save", "Don't Save", "Cancel": leaving unsaved work is not a yes-or-no question.
+    const threeWay = { ...defaultProps, confirmLabel: "Save", secondaryLabel: "Don't Save" };
+
+    it("shows it between cancel and confirm", () => {
+      render(<ConfirmDialog {...threeWay} onSecondary={jest.fn()} />);
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Cancel", "Don't Save", "Save"]);
+    });
+
+    it("calls only its own handler", async () => {
+      const onSecondary = jest.fn();
+      render(<ConfirmDialog {...threeWay} onSecondary={onSecondary} />);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Don't Save" }));
+
+      expect(onSecondary).toHaveBeenCalledTimes(1);
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
+      expect(defaultProps.onCancel).not.toHaveBeenCalled();
+    });
+
+    it("is not what Escape means: leaving the dialog cancels", async () => {
+      const onSecondary = jest.fn();
+      render(<ConfirmDialog {...threeWay} onSecondary={onSecondary} />);
+
+      await userEvent.setup().keyboard("{Escape}");
+
+      expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
+      expect(onSecondary).not.toHaveBeenCalled();
+    });
+
+    it("is left out without a handler, so a label alone cannot make a dead button", () => {
+      render(<ConfirmDialog {...threeWay} />);
+      expect(screen.getAllByRole("button")).toHaveLength(2);
+    });
+  });
+
   describe("Edge Cases", () => {
     it("handles empty title", () => {
       render(<ConfirmDialog {...defaultProps} title="" />);

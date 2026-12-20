@@ -53,6 +53,7 @@ import {
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
 import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
+import { leaveQuestion, type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
 import {
   planSnapshotRestore,
   type RestoredSnapshot,
@@ -478,12 +479,48 @@ export function Page() {
     }
   }, [characterSet, editor, save, autoSave, toast]);
 
+  // New Set, Import Set and Export Set leave the editor. With unsaved changes
+  // they ask first, and go nowhere until the question is answered.
+  const [pendingLeave, setPendingLeave] = useState<{ href: string; reason: LeaveReason } | null>(null);
+
+  const leaveFor = useCallback(
+    (href: string, reason: LeaveReason) => {
+      if (!editor.isDirty) {
+        router.push(href);
+        return;
+      }
+      setPendingLeave({ href, reason });
+      modals.open("leave-confirm");
+    },
+    [editor.isDirty, router, modals],
+  );
+
+  const closeLeaveQuestion = useCallback(() => {
+    modals.close("leave-confirm");
+    setPendingLeave(null);
+  }, [modals]);
+
+  const saveAndLeave = useCallback(async () => {
+    const target = pendingLeave;
+    closeLeaveQuestion();
+    // A save that fails says so itself, and the page stays where the changes are.
+    if (target && (await handleSave())) router.push(target.href);
+  }, [pendingLeave, closeLeaveQuestion, handleSave, router]);
+
+  const leaveWithoutSaving = useCallback(() => {
+    const target = pendingLeave;
+    closeLeaveQuestion();
+    if (!target) return;
+    // New and Import leave the set behind, as Back does. Export comes back
+    // here, and what autosave kept is then offered for recovery.
+    if (target.reason !== "export") autoSave.clearAutoSave();
+    router.push(target.href);
+  }, [pendingLeave, closeLeaveQuestion, autoSave, router]);
+
   // Handle export
   const handleExport = useCallback(() => {
-    if (id) {
-      router.push(`/tools/rom-export?ids=${id}&source=character-rom-editor`);
-    }
-  }, [id, router]);
+    if (id) leaveFor(`/tools/rom-export?ids=${id}&source=character-rom-editor`, "export");
+  }, [id, leaveFor]);
 
   // Handle reset to last saved state
   const handleReset = useCallback(() => {
@@ -880,7 +917,7 @@ export function Page() {
     snapshotCount: snapshots.snapshots.length,
     hasNotes: notes.hasNotes,
     handlers: {
-      new: () => router.push(`/tools/character-rom-editor/add?from=editor&editId=${id}`),
+      new: () => leaveFor(`/tools/character-rom-editor/add?from=editor&editId=${id}`, "new"),
       save: handleSave,
       saveAs: openSaveAsDialog,
       duplicate: openDuplicateDialog,
@@ -989,7 +1026,7 @@ export function Page() {
           label: "Import Set",
           tooltip: "Import a character set from file",
           icon: <ImportSetIcon className="w-4 h-4" />,
-          onClick: () => router.push(`/tools/character-rom-editor/import?from=editor&editId=${id}`),
+          onClick: () => leaveFor(`/tools/character-rom-editor/import?from=editor&editId=${id}`, "import"),
           priority: 1,
         },
         {
@@ -1132,6 +1169,11 @@ export function Page() {
       ],
     },
   };
+
+  const leaveAsk =
+    pendingLeave && modals.isOpen("leave-confirm")
+      ? leaveQuestion(pendingLeave.reason, characterSet?.metadata.isBuiltIn === true)
+      : null;
 
   return (
     <>
@@ -1818,6 +1860,21 @@ export function Page() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Asked before New Set, Import Set or Export Set leaves unsaved changes */}
+      {leaveAsk && (
+        <ConfirmDialog
+          isOpen
+          title={leaveAsk.title}
+          message={leaveAsk.message}
+          variant={leaveAsk.saveLabel ? "info" : "warning"}
+          confirmLabel={leaveAsk.saveLabel ?? leaveAsk.continueLabel}
+          onConfirm={leaveAsk.saveLabel ? saveAndLeave : leaveWithoutSaving}
+          secondaryLabel={leaveAsk.saveLabel ? leaveAsk.continueLabel : undefined}
+          onSecondary={leaveWithoutSaving}
+          onCancel={closeLeaveQuestion}
+        />
       )}
 
       {/* Reset confirmation dialog */}

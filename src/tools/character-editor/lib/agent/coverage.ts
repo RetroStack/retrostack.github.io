@@ -363,6 +363,7 @@ const EDITOR_MODALS: AgentCoverageMap<CharacterEditorModal, ToolName> = {
   "reset-confirm": { tool: "charrom_reset_set" },
   "clear-history-confirm": { tool: "charrom_clear_history" },
   "delete-character-confirm": { tool: "charrom_edit_characters", op: "delete" },
+  "leave-confirm": { tool: "charrom_go_to" },
   "save-as": { tool: "charrom_save_set_as" },
   duplicate: { tool: "charrom_duplicate_set" },
   resize: { tool: "charrom_resize_set" },

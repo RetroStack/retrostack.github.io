@@ -32,6 +32,13 @@ export interface ConfirmDialogProps {
   /** Text for cancel button */
   cancelLabel?: string;
   /**
+   * A third choice, between cancel and confirm: "Don't Save" beside "Save".
+   * Shown when both the label and the handler are given.
+   */
+  secondaryLabel?: string;
+  /** Called when the user takes the third choice */
+  onSecondary?: () => void;
+  /**
    * Omit the cancel button. For dialogs that offer no alternative to
    * confirming (Escape and the backdrop still call onCancel, which such a
    * dialog keeps as a no-op).
@@ -68,6 +75,8 @@ export function ConfirmDialog({
   details,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
+  secondaryLabel,
+  onSecondary,
   hideCancel = false,
   variant = "info",
   onConfirm,
@@ -106,6 +115,8 @@ export function ConfirmDialog({
 
   if (!isOpen) return null;
 
+  const threeChoices = Boolean(secondaryLabel && onSecondary);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
@@ -127,13 +138,22 @@ export function ConfirmDialog({
           {message}
         </p>
         {details && <div className="text-xs text-gray-400 mb-6">{details}</div>}
-        <div className={`flex gap-3 ${!details ? "mt-2" : ""}`}>
+        {/* Three labels do not fit one row at every width, so that row may wrap; each label stays on one line */}
+        <div className={`flex gap-3 ${threeChoices ? "flex-wrap whitespace-nowrap" : ""} ${!details ? "mt-2" : ""}`}>
           {!hideCancel && (
             <button
               onClick={onCancel}
               className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
             >
               {cancelLabel}
+            </button>
+          )}
+          {threeChoices && (
+            <button
+              onClick={onSecondary}
+              className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+            >
+              {secondaryLabel}
             </button>
           )}
           <button

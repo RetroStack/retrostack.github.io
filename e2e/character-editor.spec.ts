@@ -559,6 +559,35 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 });
 
+test.describe("Character Editor - Leaving with unsaved changes", () => {
+  test.beforeEach(async ({ page }) => {
+    await openFirstCharacterSet(page);
+  });
+
+  test("Export asks first, because the export is made from the saved set", async ({ page, viewport }) => {
+    // The E shortcut is a keyboard's; the phone projects have none.
+    test.skip(!viewport || viewport.width < 1024, "Keyboard shortcut; large-screen layout");
+    const editing = page.url();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
+    const edited = await canvasPixels(page);
+
+    // It used to leave for the export wizard at once, which reads the library:
+    // the exported file lacked everything drawn since the last save.
+    await page.keyboard.press("e");
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByText("Unsaved Changes")).toBeVisible();
+    expect(page.url()).toBe(editing);
+
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(page.url()).toBe(editing);
+    expect(await canvasPixels(page)).toBe(edited);
+  });
+});
+
 test.describe("Character Editor - Mobile/Touch Support", () => {
   test("touch targets are adequately sized on mobile", async ({ page, isMobile, viewport }) => {
     // At 1024px and up the editor renders its large-screen layout with

@@ -154,6 +154,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   installCanvas2D();
+  // What autosave kept of one test's edits is offered to the next one for
+  // recovery - a dialog over the page that no test here asked for.
+  localStorage.clear();
   sets.clear();
   toasts.length = 0;
   libraryLoading = false;
@@ -314,6 +317,120 @@ describe("editing and saving", () => {
 
     await waitFor(() => expect(toasts.some((t) => t.kind === "error")).toBe(true));
     expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+  });
+});
+
+describe("leaving through New, Import or Export with unsaved changes", () => {
+  // All three used to `router.push` at once. New and Import dropped the
+  // unsaved work without a word; Export went to a wizard that reads the
+  // library, so the exported file lacked everything drawn since the last save.
+  const EXPORT = "/tools/rom-export?ids=a&source=character-rom-editor";
+
+  async function openDirty(overrides: Partial<{ isBuiltIn: boolean }> = {}) {
+    seed("a", "Alpha", overrides);
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
+    return user;
+  }
+
+  it("leaves at once when nothing is unsaved", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+
+    await toolbar(user, /^Export Set$/);
+
+    expect(push).toHaveBeenCalledWith(EXPORT);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("asks before Export leaves, and goes nowhere until it is answered", async () => {
+    const user = await openDirty();
+
+    await toolbar(user, /^Export Set$/);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Unsaved Changes");
+    expect(dialog).toHaveTextContent(/made from the saved set/);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("saves and then exports", async () => {
+    const user = await openDirty();
+    await toolbar(user, /^Export Set$/);
+
+    await user.click(await screen.findByRole("button", { name: "Save and Export" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(EXPORT));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("stays on the page when that save fails", async () => {
+    save.mockRejectedValue(new Error("quota exceeded"));
+    const user = await openDirty();
+    await toolbar(user, /^Export Set$/);
+
+    await user.click(await screen.findByRole("button", { name: "Save and Export" }));
+
+    await waitFor(() => expect(toasts.some((t) => t.kind === "error")).toBe(true));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+  });
+
+  it("exports the set as last saved when told to, without saving", async () => {
+    const user = await openDirty();
+    await toolbar(user, /^Export Set$/);
+
+    await user.click(await screen.findByRole("button", { name: "Export Last Saved" }));
+
+    expect(push).toHaveBeenCalledWith(EXPORT);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("stays, with the changes, on Cancel", async () => {
+    const user = await openDirty();
+    await toolbar(user, /^Export Set$/);
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+  });
+
+  it("asks before New Set leaves, and saves first when asked to", async () => {
+    const user = await openDirty();
+
+    await toolbar(user, /^New Set$/);
+    expect(push).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/add?from=editor&editId=a"));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before Import Set leaves, and leaves without saving when told to", async () => {
+    const user = await openDirty();
+
+    await toolbar(user, /^Import Set$/);
+    expect(push).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Don't Save" }));
+
+    expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/import?from=editor&editId=a");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("offers no save for a built-in set, which cannot be saved, and says what the export holds", async () => {
+    const user = await openDirty({ isBuiltIn: true });
+
+    await toolbar(user, /^Export Set$/);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(/Save As/);
+    expect(screen.queryByRole("button", { name: "Save and Export" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Export Built-In Set" }));
+    expect(push).toHaveBeenCalledWith(EXPORT);
   });
 });
 

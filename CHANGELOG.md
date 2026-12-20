@@ -148,6 +148,10 @@ phase adds its line here.
 - Character ROM Editor: a selection being moved is committed to the character
   it was moved on. Going to another character first wrote the moved pixels
   over that one and left the original untouched.
+- Character ROM Editor: New Set, Import Set and Export Set (and the E shortcut)
+  ask before leaving unsaved changes: Save, Don't Save or Cancel. Export says
+  that the file is made from the saved set and offers "Save and Export"; it
+  used to export without the unsaved drawing and say nothing.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
