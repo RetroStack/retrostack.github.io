@@ -30,6 +30,46 @@ function localLabels(body: string[]): Set<string> {
   return names;
 }
 
+/** A line without its comment: what comes before a semicolon that is not inside quotes. */
+function withoutComment(line: string): string {
+  let quote = "";
+  for (let at = 0; at < line.length; at++) {
+    const ch = line[at];
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === ";") return line.slice(0, at);
+  }
+  return line;
+}
+
+/**
+ * A call's arguments, or a macro's parameters: the text cut at its commas,
+ * but not at one inside quotes or brackets. `"A,B"` and `($20,X)` are one
+ * argument each.
+ */
+function splitAtCommas(text: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  let quote = "";
+  for (const ch of text) {
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+    else if (ch === "," && depth === 0) {
+      parts.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim() || parts.length > 0) parts.push(current.trim());
+  return parts;
+}
+
 /** A number as it is written in a source, in any of the ways one is; undefined for anything else. */
 function literal(text: string): number | undefined {
   const binary = /^%([01]+)$/.exec(text) ?? /^0b([01]+)$/i.exec(text) ?? /^([01]+)b$/i.exec(text);
@@ -89,6 +129,8 @@ export function preprocess(
   source: string,
   symbols: Record<string, string | number>,
   fileResolver?: FileResolver,
+  /** Whether the syntax takes a word in the first column for a label, with no colon after it. */
+  labelsWithoutColon = false,
 ): PreprocessorResult {
   const errors: PreprocessorResult["errors"] = [];
   const macros = new Map<string, MacroDef>();
@@ -150,16 +192,24 @@ export function preprocess(
     // Definitions are removed entirely, so track where each surviving line came from.
     const outputIndex: number[] = [];
     let i = 0;
+    /** The line the user wrote that line `index` of this phase came from. */
+    const writtenAt = (index: number) => (includePhase.srcIndex[index] ?? index) + 1;
 
     // First pass: collect macro definitions
     while (i < lines.length) {
-      const macroMatch = lines[i].match(/^\s*(\w+)\s+MACRO\s*(.*)/i) ??
-                         lines[i].match(/^\s*MACRO\s+(\w+)\s*(.*)/i);
+      // Without its comment: one on the MACRO line was part of the last
+      // parameter's name, which then matched nothing in the body.
+      const header = withoutComment(lines[i]);
+      const macroMatch = header.match(/^\s*(\w+)\s+MACRO\s*(.*)/i) ??
+                         header.match(/^\s*MACRO\s+(\w+)\s*(.*)/i);
       if (macroMatch) {
         const name = macroMatch[1].toUpperCase();
-        const params = macroMatch[2]
-          ? macroMatch[2].split(",").map((p) => p.trim()).filter(Boolean)
-          : [];
+        const params: string[] = [];
+        for (const param of splitAtCommas(macroMatch[2]).filter(Boolean)) {
+          // Each becomes a pattern to find in the body. One that is no name found nothing, or threw.
+          if (/^\w+$/.test(param)) params.push(param);
+          else errors.push({ message: `${name} MACRO: "${param}" cannot be the name of a parameter. A name is letters, digits and underscores.`, line: writtenAt(i), severity: "error" });
+        }
         const body: string[] = [];
         i++;
         while (i < lines.length) {
@@ -181,22 +231,33 @@ export function preprocess(
     for (let oi = 0; oi < output.length; oi++) {
       const line = output[oi];
       const origin = outputIndex[oi];
-      const trimmed = line.trimStart();
-      // Extract potential mnemonic (first word, ignoring labels)
-      let mnemonic = "";
-      const parts = trimmed.split(/\s+/);
-      if (parts[0] && parts[0].endsWith(":")) {
-        mnemonic = (parts[1] ?? "").toUpperCase();
-      } else {
-        mnemonic = (parts[0] ?? "").toUpperCase();
-      }
+      // A call is a macro's name where an instruction's would be: after a
+      // label and its colon, first on the line, or, where a label needs no
+      // colon, after a word in the first column. Each is the label, the name
+      // and what follows it. The comment is no part of the arguments.
+      const code = withoutComment(line);
+      const call = [
+        /^(\s*[^\s:;"']+:)\s*(\w+)(.*)$/.exec(code),
+        // Not a word with a colon after it: that is a label, whatever its name.
+        /^(\s*)(\w+)(?!\w|\s*:)(.*)$/.exec(code),
+        labelsWithoutColon ? /^([^\s:;"']+)\s+(\w+)(?!\w|\s*:)(.*)$/.exec(code) : null,
+      ].find((match) => match && macros.has(match[2].toUpperCase()));
 
-      const macro = macros.get(mnemonic);
-      if (macro) {
-        // Extract arguments
-        const argStart = trimmed.toUpperCase().indexOf(mnemonic) + mnemonic.length;
-        const argStr = trimmed.substring(argStart).trim();
-        const args = argStr ? argStr.split(",").map((a) => a.trim()) : [];
+      const macro = call ? macros.get(call[2].toUpperCase()) : undefined;
+      if (call && macro) {
+        // The label is a line of its own, ahead of the expansion. It used to
+        // go with the call: `START: PUSHALL` left START undefined.
+        if (call[1].trim()) {
+          result.push(call[1]);
+          srcIndex.push(origin);
+        }
+        const args = splitAtCommas(call[3].trim());
+        if (args.length !== macro.params.length) {
+          // One not given used to be a "0", and one too many was dropped.
+          const takes = macro.params.length === 0 ? "no arguments" : `${macro.params.length} argument${macro.params.length === 1 ? "" : "s"} (${macro.params.join(", ")})`;
+          errors.push({ message: `${macro.name} takes ${takes}. This call has ${args.length || "none"}.`, line: writtenAt(origin), severity: "error" });
+          continue;
+        }
         macroCounter++;
         const localPrefix = `__M${macroCounter}_`;
 
@@ -217,7 +278,7 @@ export function preprocess(
           // Replace parameters (longest first to avoid partial matches)
           for (const p of sortedParamIndices) {
             const re = new RegExp(`\\b${macro.params[p]}\\b`, "gi");
-            expanded = expanded.replace(re, args[p] ?? "0");
+            expanded = expanded.replace(re, () => args[p]);
           }
           // Replace local labels (@@label or .label → unique). Only the
           // dotted names the macro defines as labels, and nothing inside

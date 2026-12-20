@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembler: a macro call keeps its label (`START: PUSHALL`, and
+  `LOOP PUSHALL` where a label needs no colon). A comment beside a call or
+  a MACRO line is no part of its arguments or parameters, arguments are
+  cut only at commas outside quotes and brackets, and a call with too few
+  or too many arguments is an error where a missing one was a "0".
 - Assembly IDE: a Level II BASIC program is stored as the ROM stores it. An
   apostrophe remark after a statement was `?SN ERROR` when run: it is now
   a colon, REM and the apostrophe's token, and ELSE has its colon. A

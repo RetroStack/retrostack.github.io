@@ -87,7 +87,7 @@ export function assemble(
   }
 
   // Run preprocessor (INCLUDE, MACRO, IF/IFDEF)
-  const ppResult = preprocess(source, options?.defines ?? {}, options?.fileResolver);
+  const ppResult = preprocess(source, options?.defines ?? {}, options?.fileResolver, !profile.labelRequiresColon);
   if (ppResult.errors.length > 0) {
     const ppErrors = ppResult.errors.map((e) => ({
       message: e.message,
