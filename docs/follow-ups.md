@@ -112,15 +112,31 @@ or delete the shared modal (item 1).
 
 ## 6. Known defects not yet fixed
 
-- **Transitive advisories.** `npm audit` reports 11 advisories (1 low, 3
-  moderate, 6 high, 1 critical). The only ones that reach production are the
-  `dompurify` moderate (XSS), pulled in twice — by `jspdf` and by
-  `monaco-editor`, which bundles it (npm flags `monaco-editor` itself as a
-  direct moderate for that reason); the rest — including the `handlebars`
-  critical — are dev-tooling transitives (`ws`, `minimatch`,
-  `brace-expansion`, `js-yaml`, `ajv`, `flatted`, `picomatch`,
-  `@babel/core`). The production CSP now shipped (no `unsafe-eval`) narrows
-  the blast radius but does not clear the advisory; watch item.
+- **Open advisories** (as of 20 December 2026). `npm audit` reports 40 (1
+  low, 22 moderate, 14 high, 3 critical); `npm audit --omit=dev`, which is
+  what CI now prints on every run, reports six in what ships or builds it:
+  - `next` (critical, direct): server-side advisories. The site is a static
+    export, so no Next.js server is deployed, but `next dev` runs on a
+    developer's machine. An upgrade clears it.
+  - `dompurify` (high) and `monaco-editor` (moderate, direct, for bundling
+    it). `jspdf` resolves `dompurify` 3.4.8 from the lockfile. Monaco 0.55.1
+    carries its own copy, 3.2.7, inside its bundle, where `npm audit fix`
+    cannot reach it: clearing it needs a `monaco-editor` release that bundles
+    a fixed one. The November 2026 review found no path from user input to
+    that copy's sanitizer, and the production CSP (no `unsafe-eval`) narrows
+    what a bypass could do.
+  - `sharp` (high) and `semver` under it (moderate): Next.js's image
+    optimizer, which the export does not use (`images.unoptimized`).
+  - `source-map-js` (high): under `postcss`, build tooling.
+
+  All six come in through `next` or `monaco-editor`.
+
+  The rest are dev-tooling transitives (`handlebars`, `ws`, `minimatch`,
+  `brace-expansion`, `js-yaml`, `ajv`, `flatted`, `picomatch`, `@babel/core`
+  and the Jest packages above them). Dependabot (`.github/dependabot.yml`)
+  opens weekly update pull requests; none of these upgrades has been made
+  yet. Once the production six are cleared, drop `continue-on-error` from the
+  audit step in `ci.yml` so a new one fails the run.
 - **The ROM handoff cannot carry files as large as advertised.**
   `MAX_FILE_SIZE` is 16 MB, but the landing page transfers ROMs to the editor
   by base64-encoding into `sessionStorage`, whose quota is roughly 5 MB. The
@@ -346,7 +362,8 @@ deliberately deferred. Re-verified after the sweep:
   The ESLint worker guard is one hop deep (`lib/core` may import `lib/*`).
 - **Playwright** still runs only against `next dev` (item 5); the static export
   was verified by hand for the worker, Monaco and the schematic editor.
-- Dependabot (Z80 had it) was not adopted.
+- Dependabot (Z80 had it) was adopted in December 2026:
+  `.github/dependabot.yml`, weekly, for npm and for the pinned actions.
 - **The pre-existing e2e rot is now actually resolved.** The failures
   recorded here previously (stale URLs, removed headings, strict-mode
   collisions) persisted through several rounds because every Playwright run

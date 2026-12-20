@@ -1,0 +1,24 @@
+# Weekly update pull requests, so a new advisory or a moved action is seen
+# without anybody having to go and look.
+version: 2
+updates:
+  # Minor and patch releases arrive as two pull requests, one for what ships
+  # and one for the tooling. A major release gets a pull request of its own.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # The workflows pin every action to a commit SHA. Dependabot moves the pin
+  # and the version comment beside it together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

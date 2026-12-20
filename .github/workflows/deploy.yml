@@ -6,8 +6,8 @@ on:
       - main
   workflow_dispatch:
 
-# No workflow-level permissions: checkout, install and build need only the
-# default read access. Write is granted to the deploy job alone, below.
+# Read access for the workflow: checkout, install and build need no more.
+# Write is granted to the deploy job alone, below.
 permissions:
   contents: read
 
@@ -23,18 +23,21 @@ jobs:
   verify:
     uses: ./.github/workflows/ci.yml
 
-  build-and-deploy:
+  # Installs and builds with read access only. `npm ci` runs the install
+  # scripts of every dependency, and the build runs their code: neither may
+  # hold a token that can write to the repository, so this job has none
+  # (`persist-credentials: false` keeps even the read token out of
+  # .git/config) and hands its output to the deploy job as an artifact.
+  build:
     needs: verify
     # The image ci.yml names, for the reason given there.
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
-      # Every action in this job runs with a token that can write to the
-      # repository, so all of them are pinned to commit SHAs (tags as of
-      # 2026-08-22), not movable tags.
+      # Pinned to commit SHAs (tags as of 2026-08-22), not movable tags.
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -54,6 +57,40 @@ jobs:
       - name: Strip what must not be published
         run: node scripts/prune-deploy-output.mjs
 
+      # One archive, not the folder: the artifact action leaves dotfiles out
+      # by default, and out/ has .nojekyll.
+      - name: Pack the export
+        run: tar -cf site.tar -C out .
+
+      # Pinned to the commit the v4 tag pointed at on 2026-12-19, as in ci.yml.
+      - name: Hand the export to the deploy job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: site.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with write access, and it runs no code from the repository
+  # or its dependencies: no checkout, no npm. It unpacks what the build job
+  # made and publishes it.
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # Pinned to the commit the v4 tag pointed at on 2026-12-20.
+      - name: Fetch the export
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+
+      - name: Unpack the export
+        run: mkdir out && tar -xf site.tar -C out
+
+      # Runs with a token that can write to the repository, so it is pinned to
+      # a commit SHA (tag as of 2026-08-22), not a movable tag.
       - name: Deploy to gh-pages branch
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:

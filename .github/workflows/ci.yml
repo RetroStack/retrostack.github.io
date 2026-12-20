@@ -48,6 +48,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # What is installed is what the registry published: every package's
+      # signature, and its provenance attestation where it has one.
+      - name: Registry signatures
+        run: npm audit signatures
+
+      # Known advisories in what ships (dev tooling left out), high and up.
+      # Reported, not yet a gate: docs/follow-ups.md section 6 lists the ones
+      # open today, and failing on them would fail every run. Remove
+      # continue-on-error once they are cleared.
+      - name: Advisories in production dependencies
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
       - name: Typecheck
         run: npm run typecheck
 

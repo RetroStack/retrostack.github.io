@@ -274,6 +274,17 @@ phase adds its line here.
   Ctrl+Z after switching to Basic brought the assembly program into the BASIC
   buffer, and auto-save stored it as the machine's BASIC program.
 
+### Phase 3 - Security hardening
+
+- Deploys: the job that can write to the repository no longer installs or
+  builds anything. Dependencies are installed and the site is built by a job
+  with read access only, which hands the export to a second job that does
+  nothing but publish it.
+- CI checks the registry signatures of what it installs and prints the open
+  advisories in what ships. Dependabot opens weekly update pull requests for
+  the npm packages and for the pinned actions. `docs/follow-ups.md` lists the
+  advisories open today.
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist
