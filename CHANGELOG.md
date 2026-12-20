@@ -421,6 +421,13 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a program with more than one `ORG` assembles and loads each
+  stretch of code at the address it declares. It used to come out as one run
+  of bytes at the last `ORG`, so a vector at `$FFFE` landed straight after
+  the code and the code itself at the vector's address. The listing shows
+  every line's own bytes, the binary download is the image from the lowest
+  address to the highest, a load address other than the origin moves every
+  segment alike, and the agent's build summary says where each segment went.
 - Assembly IDE: a TRS-80 `.cas` tape loads into the cassette deck. The deck
   went by the file's extension, which Atari and MSX tapes share, so every
   TRS-80 tape - the IDE's own recordings included - was given to the Atari

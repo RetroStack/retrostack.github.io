@@ -23,7 +23,7 @@ export interface Requested {
 // Messages from Main → Worker
 export type WorkerCommand =
   | { type: "loadMachine"; configJson: string }
-  | { type: "loadProgram"; binary: ArrayBuffer; address: number; debug?: boolean }
+  | { type: "loadProgram"; binary: ArrayBuffer; address: number; debug?: boolean; /** False for every segment of a build but the first: execution starts at the first. */ setPc?: boolean }
   | { type: "loadRom"; componentId: string; data: ArrayBuffer }
   | { type: "start" }
   | { type: "pause" }

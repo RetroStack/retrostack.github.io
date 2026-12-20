@@ -52,6 +52,7 @@ export function buildSummary(): JsonValue {
     ok: result.success,
     bytes: result.binary.length,
     origin: hex(result.origin),
+    segments: result.segments.map((segment) => ({ address: hex(segment.address), bytes: segment.bytes.length })),
     loadAddress: editor.loadAddress,
     symbols: result.symbols.size,
     errorCount: result.errors.length,

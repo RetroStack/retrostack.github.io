@@ -9,7 +9,7 @@
  * Usage:
  *   jest.mock("@/tools/ide/lib/use-emulator-worker", () => workerMockModule());
  *   ...
- *   expect(workerCalls.map(c => c.name)).toEqual(["loadProgram", "start"]);
+ *   expect(workerCalls.map(c => c.name)).toEqual(["loadSegments", "start"]);
  *
  * Most commands reach the worker as `send({ type, ... })`; map those calls to
  * `args[0].type` when asserting on them (see emulator-orchestration's `commandsOf`).
@@ -24,7 +24,7 @@ export const workerCalls: WorkerCall[] = [];
 
 /** Mirrors what useEmulatorWorker returns; typecheck fails on a consumer the stub lacks. */
 const METHODS = [
-  "loadMachine", "loadProgram", "loadRomBuffer",
+  "loadMachine", "loadProgram", "loadSegments", "loadRomBuffer",
   "start", "step", "stepOver", "stepOut",
   "loadCassette", "loadDisk", "sendSerialInput",
   "send",

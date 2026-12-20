@@ -262,6 +262,23 @@ runAgentContracts({
         },
       },
       {
+        name: "says where each ORG's bytes went",
+        input: {},
+        arrange: () => editor().setSource(["    ORG 0000H", "START:", "    MVI A,42H", "    HLT", "    ORG 0080H", "    DW 1234H", ""].join("\n")),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({
+            ok: true,
+            bytes: 5,
+            origin: "0000",
+            segments: [{ address: "0000", bytes: 3 }, { address: "0080", bytes: 2 }],
+          });
+          // In the machine, each is where it says: the Memory panel's view runs from zero.
+          const memory = useDebuggerStore.getState().memoryData!;
+          expect([...memory.subarray(0, 3)]).toEqual([0x3e, 0x42, 0x76]);
+          expect([...memory.subarray(0x80, 0x82)]).toEqual([0x34, 0x12]);
+        },
+      },
+      {
         name: "builds and runs",
         input: { run: true },
         arrange: () => editor().setSource(LOOP),

@@ -18,6 +18,7 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
 import { assemble } from "@/tools/ide/lib/assembler-service";
+import { relocateSegments } from "@/tools/ide/lib/core/assembler/segments";
 import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { expandMacros, buildMacroVars } from "@/tools/ide/lib/macro-expand";
@@ -290,7 +291,8 @@ export function Page() {
         const parsed = parseInt(addrStr, addrStr.toLowerCase().startsWith("0x") ? 16 : 10);
         const effectiveAddress = !isNaN(parsed) ? parsed & 0xffff : result.origin;
         if (resetFirst) worker.send({ type: "reset" });
-        worker.loadProgram(result.binary, effectiveAddress);
+        // Each segment at its own address. A load address other than the origin moves them all alike.
+        worker.loadSegments(relocateSegments(result.segments, result.origin, effectiveAddress));
 
         // Refresh memory panel and disassembly to reflect newly loaded program
         const dbg = useDebuggerStore.getState();

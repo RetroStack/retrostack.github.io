@@ -18,7 +18,12 @@ export class CodeGenerator {
   private errors: AssemblerError[] = [];
   private output: number[] = [];
   private sourceMap: SourceMapEntry[] = [];
-  private origin = 0;
+  /** The first ORG, which is where a program that assembles to nothing still says it starts. */
+  private firstOrg: number | undefined;
+  /** Every stretch of bytes that an ORG, or the start of the source, opened. */
+  private segments: { address: number; bytes: number[] }[] = [];
+  /** The segment being written; none until a byte follows the last ORG. */
+  private segment: { address: number; bytes: number[] } | null = null;
   private address = 0;
   /** What `$` evaluates to: the start address of the instruction or directive being processed. */
   private exprPc = 0;
@@ -36,13 +41,14 @@ export class CodeGenerator {
     // Pass 2: emit bytes
     this.output = [];
     this.sourceMap = [];
-    this.address = this.origin;
     this.pass2();
 
+    const segments = this.segments.map((segment) => ({ address: segment.address, bytes: new Uint8Array(segment.bytes) }));
     return {
       success: this.errors.filter((e) => e.severity === "error").length === 0,
       binary: new Uint8Array(this.output),
-      origin: this.origin,
+      origin: segments[0]?.address ?? this.firstOrg ?? 0,
+      segments,
       sourceMap: this.sourceMap,
       symbols: new Map(this.symbols),
       errors: [...this.errors],
@@ -50,8 +56,21 @@ export class CodeGenerator {
     };
   }
 
+  /** One assembled byte: into the program, and into the segment for the address it is at. */
+  private emit(byte: number): void {
+    if (!this.segment) {
+      this.segment = { address: this.address, bytes: [] };
+      this.segments.push(this.segment);
+    }
+    this.segment.bytes.push(byte);
+    this.output.push(byte);
+    this.address++;
+  }
+
   private pass1(): void {
-    this.address = this.origin;
+    // Both passes start from zero and move at each ORG. Pass 2 used to start
+    // at the last ORG pass 1 had seen, and wrote one run of bytes from there.
+    this.address = 0;
     for (const node of this.nodes) {
       if (node.type === "comment" || node.type === "blank") continue;
 
@@ -67,7 +86,7 @@ export class CodeGenerator {
           this.profile.endianness === "big"
         );
         if (result.org !== undefined) {
-          this.origin = result.org;
+          this.firstOrg ??= result.org;
           this.address = result.org;
         }
         if (result.equ && node.label) {
@@ -88,7 +107,7 @@ export class CodeGenerator {
   }
 
   private pass2(): void {
-    this.address = this.origin;
+    this.address = 0;
 
     for (const node of this.nodes) {
       if (node.type === "comment" || node.type === "blank") continue;
@@ -106,20 +125,20 @@ export class CodeGenerator {
         }
         if (result.org !== undefined) {
           this.address = result.org;
+          // What follows goes to a segment of its own, at this address.
+          this.segment = null;
         }
         if (result.bytes) {
           const startAddr = this.address;
           for (const b of result.bytes) {
-            this.output.push(b & 0xff);
-            this.address++;
+            this.emit(b & 0xff);
           }
           this.sourceMap.push({ line: node.line, address: startAddr, size: result.bytes.length });
         }
         if (result.reserve) {
           const startAddr = this.address;
           for (let i = 0; i < result.reserve.count; i++) {
-            this.output.push(result.reserve.fill & 0xff);
-            this.address++;
+            this.emit(result.reserve.fill & 0xff);
           }
           this.sourceMap.push({ line: node.line, address: startAddr, size: result.reserve.count });
         }
@@ -148,8 +167,7 @@ export class CodeGenerator {
       // Advance address by estimated size so subsequent labels resolve correctly
       const estSize = this.estimateInstructionSize(node);
       for (let i = 0; i < estSize; i++) {
-        this.output.push(0x00); // placeholder NOP
-        this.address++;
+        this.emit(0x00); // placeholder NOP
       }
       this.sourceMap.push({ line: node.line, address: startAddr, size: estSize });
       return;
@@ -157,8 +175,7 @@ export class CodeGenerator {
 
     // Emit opcode bytes
     for (const b of entry.bytes) {
-      this.output.push(b);
-      this.address++;
+      this.emit(b);
     }
 
     // Emit operand bytes
@@ -175,21 +192,17 @@ export class CodeGenerator {
               severity: "error",
             });
           }
-          this.output.push(offset & 0xff);
-          this.address++;
+          this.emit(offset & 0xff);
         } else if (immSpec.size === 1) {
-          this.output.push(value & 0xff);
-          this.address++;
+          this.emit(value & 0xff);
         } else if (immSpec.bigEndian) {
           // 16-bit big-endian (Motorola)
-          this.output.push((value >> 8) & 0xff);
-          this.output.push(value & 0xff);
-          this.address += 2;
+          this.emit((value >> 8) & 0xff);
+          this.emit(value & 0xff);
         } else {
           // 16-bit little-endian (Intel/Zilog)
-          this.output.push(value & 0xff);
-          this.output.push((value >> 8) & 0xff);
-          this.address += 2;
+          this.emit(value & 0xff);
+          this.emit((value >> 8) & 0xff);
         }
       }
     }

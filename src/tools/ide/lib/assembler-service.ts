@@ -16,11 +16,16 @@ import type { AssemblerResult as AsmResult } from "@/tools/ide/lib/types/assembl
 
 function generateListing(originalSource: string, result: AsmResult): string {
   const lines = originalSource.split("\n");
-  const lineToMap = new Map<number, { address: number; size: number }>();
+  // Where each entry's bytes are in `binary`, which holds them in the order
+  // they were written: the entries are in that order too. An address says
+  // nothing about that once a second ORG has moved it.
+  const lineToMap = new Map<number, { address: number; size: number; offset: number }>();
+  let written = 0;
   for (const entry of result.sourceMap) {
     if (!lineToMap.has(entry.line)) {
-      lineToMap.set(entry.line, { address: entry.address, size: entry.size });
+      lineToMap.set(entry.line, { address: entry.address, size: entry.size, offset: written });
     }
+    written += entry.size;
   }
 
   const output: string[] = [];
@@ -28,12 +33,11 @@ function generateListing(originalSource: string, result: AsmResult): string {
     const lineNum = i + 1;
     const entry = lineToMap.get(lineNum);
     if (entry) {
-      // Get the bytes at this address
-      const offset = entry.address - result.origin;
+      // Get this line's bytes
       const bytes: string[] = [];
       for (let j = 0; j < Math.min(entry.size, 4); j++) {
-        if (offset + j >= 0 && offset + j < result.binary.length) {
-          bytes.push(result.binary[offset + j].toString(16).toUpperCase().padStart(2, "0"));
+        if (entry.offset + j < result.binary.length) {
+          bytes.push(result.binary[entry.offset + j].toString(16).toUpperCase().padStart(2, "0"));
         }
       }
       const addrStr = entry.address.toString(16).toUpperCase().padStart(4, "0");
@@ -74,6 +78,7 @@ export function assemble(
       success: false,
       binary: new Uint8Array(0),
       origin: 0,
+      segments: [],
       sourceMap: [],
       symbols: new Map(),
       errors: [{ message: `Unknown syntax variant: ${variant}`, line: 0, severity: "error" }],
@@ -95,6 +100,7 @@ export function assemble(
         success: false,
         binary: new Uint8Array(0),
         origin: 0,
+        segments: [],
         sourceMap: [],
         symbols: new Map(),
         errors: ppErrors,

@@ -9,6 +9,7 @@
  */
 
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
 import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -382,12 +383,18 @@ export class EmulatorSession {
     this.send({ type: "loadMachine", configJson });
   };
 
-  loadProgram = (binary: Uint8Array, address: number) => {
+  loadProgram = (binary: Uint8Array, address: number, setPc = true) => {
     this.send({
       type: "loadProgram",
       binary: (binary.buffer as ArrayBuffer).slice(binary.byteOffset, binary.byteOffset + binary.byteLength),
       address,
+      ...(setPc ? {} : { setPc: false }),
     });
+  };
+
+  /** Load a build: each segment at its address, in the order the source wrote them, to start at the first. */
+  loadSegments = (segments: ProgramSegment[]) => {
+    segments.forEach((segment, index) => this.loadProgram(segment.bytes, segment.address, index === 0));
   };
 
   start = () => {

@@ -100,13 +100,21 @@ export interface AssemblerError {
   severity: "error" | "warning";
 }
 
+/** A stretch of assembled bytes, and the address it was assembled for. */
+export interface ProgramSegment {
+  address: number;
+  bytes: Uint8Array;
+}
+
 export interface AssemblerResult {
   /** true if assembly succeeded with no errors */
   success: boolean;
-  /** Output binary */
+  /** Every assembled byte, in the order the source wrote them */
   binary: Uint8Array;
-  /** Load address (from ORG directive or default) */
+  /** Where the program starts: the address of its first segment (its first ORG, or zero) */
   origin: number;
+  /** The bytes by where they go: one segment for each ORG that code follows, in source order */
+  segments: ProgramSegment[];
   /** Source line → address mapping */
   sourceMap: SourceMapEntry[];
   /** Symbol table: label → address */

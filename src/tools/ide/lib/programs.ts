@@ -20,6 +20,7 @@ import {
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { encodeShareUrl, type ShareData } from "@/tools/ide/lib/url-share";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
+import { programImage } from "@/tools/ide/lib/core/assembler/segments";
 
 /** The program for a mode, as the editor holds it. */
 export function programText(mode: EditorMode): string {
@@ -93,6 +94,6 @@ export function downloadProgram(): void {
 export function downloadBuiltBinary(): boolean {
   const { editorMode, assemblyResult, machineId } = useEditorStore.getState();
   if (editorMode === "basic" || !assemblyResult?.success || assemblyResult.binary.length === 0) return false;
-  downloadBinary(assemblyResult.binary, `${machineId}.bin`);
+  downloadBinary(programImage(assemblyResult.segments).bytes, `${machineId}.bin`);
   return true;
 }

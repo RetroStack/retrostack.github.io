@@ -232,7 +232,8 @@ describe("downloading", () => {
   });
 
   it("offers no binary in BASIC mode: the one in hand is the assembly program's", () => {
-    const built = { success: true, binary: new Uint8Array([0x3e, 0x01]), errors: [] } as unknown as AssemblerResult;
+    const binary = new Uint8Array([0x3e, 0x01]);
+    const built = { success: true, binary, segments: [{ address: 0x4000, bytes: binary }], errors: [] } as unknown as AssemblerResult;
     setup("basic");
     useEditorStore.setState({ assemblyResult: built });
 

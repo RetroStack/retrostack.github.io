@@ -321,6 +321,7 @@ describe("dirty semantics", () => {
       cpu: "z80",
       binary: new Uint8Array(),
       origin: 0,
+      segments: [],
       symbols: new Map(),
       errors: [],
       sourceMap: [],

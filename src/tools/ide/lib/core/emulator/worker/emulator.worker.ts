@@ -310,8 +310,9 @@ function handleLoadProgram(cmd: Cmd<"loadProgram">) {
       machine.bus.writeByte((loadAddr + i) & 0xffff, binary[i]);
     }
   }
-  // Only set PC when stopped — don't hijack a running machine
-  if (!running) {
+  // Only set PC when stopped — don't hijack a running machine. And only for the
+  // segment a build starts at: the others are loaded after it.
+  if (!running && cmd.setPc !== false) {
     machine.getCpu().pc = loadAddr;
   }
   if (wasRunning) {

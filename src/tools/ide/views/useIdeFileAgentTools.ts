@@ -24,6 +24,7 @@ import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { machineLoaded, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { programImage } from "@/tools/ide/lib/core/assembler/segments";
 
 export function useIdeFileAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
@@ -66,7 +67,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           case "binary": {
             const result = editor.assemblyResult;
             if (!result?.success || result.binary.length === 0) throw new AgentToolError("conflict", "There is no assembled binary; run ide_build first.");
-            return fileOutput(result.binary, { name: `${editor.machineId}.bin`, download });
+            return fileOutput(programImage(result.segments).bytes, { name: `${editor.machineId}.bin`, download });
           }
           case "listing": {
             const listing = editor.assemblyResult?.listing;

@@ -51,7 +51,7 @@ const commandsOf = () =>
   workerCalls.map((c) => (c.name === "send" ? (c.args[0] as { type: string }).type : c.name));
 
 /** The commands this suite reasons about; the rest is refresh noise. */
-const SEQUENCED = new Set(["reset", "loadProgram", "loadBasicProgram", "start"]);
+const SEQUENCED = new Set(["reset", "loadSegments", "loadBasicProgram", "start"]);
 const sequence = () => commandsOf().filter((name) => SEQUENCED.has(name));
 
 async function renderPage() {
@@ -145,7 +145,7 @@ describe("build and run", () => {
       useActionsStore.getState().onBuildAndRun!();
     });
 
-    expect(sequence()).toEqual(["reset", "loadProgram", "start"]);
+    expect(sequence()).toEqual(["reset", "loadSegments", "start"]);
   });
 
   it("starts without any setTimeout in between", () => {
@@ -163,6 +163,36 @@ describe("build and run", () => {
     }
   });
 
+  it("loads each segment of the build at its own address", () => {
+    act(() => {
+      useEditorStore.getState().setSource(".ORG 0x4000\n  NOP\n.ORG 0x0038\n  RET\n");
+      useEditorStore.getState().setLoadAddress("");
+    });
+    resetWorkerCalls();
+
+    act(() => {
+      useActionsStore.getState().onAssemble!();
+    });
+
+    const [segments] = workerCalls.find((call) => call.name === "loadSegments")!.args as [{ address: number; bytes: Uint8Array }[]];
+    expect(segments.map((segment) => [segment.address, [...segment.bytes]])).toEqual([[0x4000, [0x00]], [0x0038, [0xc9]]]);
+  });
+
+  it("moves every segment alike when the load address is not where the program starts", () => {
+    act(() => {
+      useEditorStore.getState().setSource(".ORG 0x4000\n  NOP\n.ORG 0x4100\n  RET\n");
+      useEditorStore.getState().setLoadAddress("0x5000");
+    });
+    resetWorkerCalls();
+
+    act(() => {
+      useActionsStore.getState().onAssemble!();
+    });
+
+    const [segments] = workerCalls.find((call) => call.name === "loadSegments")!.args as [{ address: number; bytes: Uint8Array }[]];
+    expect(segments.map((segment) => segment.address)).toEqual([0x5000, 0x5100]);
+  });
+
   it("does not touch the machine when the build fails", () => {
     act(() => {
       useEditorStore.getState().setSource("THIS IS NOT AN INSTRUCTION\n");
@@ -174,7 +204,7 @@ describe("build and run", () => {
     });
 
     expect(commandsOf()).not.toContain("reset");
-    expect(commandsOf()).not.toContain("loadProgram");
+    expect(commandsOf()).not.toContain("loadSegments");
     expect(commandsOf()).not.toContain("start");
   });
 });
@@ -271,7 +301,7 @@ describe("shortcuts reach the page from inside the editor", () => {
     editor.press({ key: "b", ctrlKey: true });
 
     // Assemble loads the program into the machine without starting it.
-    expect(sequence()).toContain("loadProgram");
+    expect(sequence()).toContain("loadSegments");
     expect(sequence()).not.toContain("start");
     editor.cleanup();
   });
@@ -283,7 +313,7 @@ describe("shortcuts reach the page from inside the editor", () => {
 
     editor.press({ key: "B", ctrlKey: true, shiftKey: true });
 
-    expect(sequence()).toEqual(["reset", "loadProgram", "start"]);
+    expect(sequence()).toEqual(["reset", "loadSegments", "start"]);
     editor.cleanup();
   });
 
@@ -295,7 +325,7 @@ describe("shortcuts reach the page from inside the editor", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
     });
 
-    expect(sequence()).toContain("loadProgram");
+    expect(sequence()).toContain("loadSegments");
   });
 });
 

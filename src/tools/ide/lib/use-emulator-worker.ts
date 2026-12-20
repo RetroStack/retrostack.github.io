@@ -38,6 +38,7 @@ export function useEmulatorWorker() {
     () => ({
       loadMachine: session.loadMachine,
       loadProgram: session.loadProgram,
+      loadSegments: session.loadSegments,
       loadRomBuffer: session.loadRomBuffer,
       start: session.start,
       step: session.step,
