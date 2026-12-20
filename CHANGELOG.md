@@ -280,6 +280,10 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Agent calls: when a call is cancelled or times out while its binding is
+  still running, the next call waits for that binding to finish (two seconds
+  at most) instead of starting beside it, and the page it would have opened
+  at its end is not opened.
 - Agent confirmations: allowing a call to leave a page with unsaved work no
   longer toasts "Open a page: allowed". Reset in the Character and Binary ROM
   Editors asks only over unsaved changes, and does nothing without them

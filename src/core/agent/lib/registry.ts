@@ -20,6 +20,7 @@
  * @module core/agent/lib/registry
  */
 
+import { cancelNavigation } from "@/core/agent/lib/navigation";
 import { formatSchemaErrors, validate } from "@/core/agent/lib/schema";
 import type { AgentConfirmation, AgentToolSpec } from "@/core/agent/lib/types";
 import { isVfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
@@ -130,6 +131,11 @@ export interface AgentRegistryOptions {
   callTimeoutMs?: number;
   /** How long a confirmation may wait for the user. Defaults to 55 seconds, inside WebMCP's own patience. */
   confirmTimeoutMs?: number;
+  /**
+   * How long the queue waits for a binding whose call was given up (cancelled
+   * or timed out) to finish before the next call runs. Defaults to 2 seconds.
+   */
+  abandonedSettleMs?: number;
 }
 
 /** A result, as JSON, is capped here; paged and file outputs stay far below it. */
@@ -137,6 +143,19 @@ export const MAX_RESULT_CHARS = 256 * 1024;
 
 const DEFAULT_CALL_TIMEOUT_MS = 120_000;
 const DEFAULT_CONFIRM_TIMEOUT_MS = 55_000;
+const DEFAULT_ABANDONED_SETTLE_MS = 2_000;
+
+/** Resolves when `promise` settles, or after `ms`, whichever is first. */
+function settledWithin(promise: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    promise.then(done, done);
+  });
+}
 const DEFAULT_WAIT_TIMEOUT_MS = 5_000;
 /** How long a call waits for its page to load, as long as `site_navigate` waits for a page to open. */
 const READY_TIMEOUT_MS = 30_000;
@@ -256,6 +275,7 @@ export class AgentRegistry {
       confirm: options.confirm,
       callTimeoutMs: options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS,
       confirmTimeoutMs: options.confirmTimeoutMs ?? DEFAULT_CONFIRM_TIMEOUT_MS,
+      abandonedSettleMs: options.abandonedSettleMs ?? DEFAULT_ABANDONED_SETTLE_MS,
     };
   }
 
@@ -328,8 +348,12 @@ export class AgentRegistry {
 
     this.queued++;
     this.emit();
-    const turn = this.tail.then(() => this.run(handler, args, options));
-    this.tail = turn.catch(() => undefined);
+    // Giving a call up answers its caller at once but cannot stop its
+    // binding, which runs on. The queue waits for that binding to finish, for
+    // a moment at most, so the next call never runs beside it on one page.
+    let abandoned: Promise<unknown> | undefined;
+    const turn = this.tail.then(() => this.run(handler, args, options, (binding) => (abandoned = binding)));
+    this.tail = turn.catch(() => undefined).then(() => (abandoned ? settledWithin(abandoned, this.options.abandonedSettleMs) : undefined));
     try {
       return await turn;
     } finally {
@@ -342,6 +366,8 @@ export class AgentRegistry {
     handler: AgentToolHandler<unknown>,
     input: unknown,
     { caller, signal: external }: { caller: AgentCaller; signal?: AbortSignal },
+    /** Told the binding's own promise when the call ends while it is still running. */
+    onAbandoned: (binding: Promise<unknown>) => void,
   ): Promise<AgentResult> {
     const { spec } = handler;
     if (external?.aborted) return failure("aborted", "The call was cancelled before it ran.");
@@ -372,8 +398,24 @@ export class AgentRegistry {
         signal: controller.signal,
         waitFor: (predicate, options) => waitFor(predicate, controller.signal, options),
       };
-      const value = await raceAbort(Promise.resolve(handler.execute(input, ctx)), controller.signal);
-      return toResult(value);
+      const binding = Promise.resolve(handler.execute(input, ctx));
+      let settled = false;
+      const settling = binding.then(
+        (returned) => {
+          settled = true;
+          // Given up while it ran: the caller was told it did not happen, so
+          // a page change it ends with must not happen either.
+          if (controller.signal.aborted) cancelNavigation(returned);
+        },
+        () => {
+          settled = true;
+        },
+      );
+      try {
+        return toResult(await raceAbort(binding, controller.signal));
+      } finally {
+        if (!settled) onAbandoned(settling);
+      }
     } catch (error) {
       return toFailure(error);
     } finally {

@@ -29,7 +29,10 @@ assistant (WebLLM) ─────┘                                           
    expires after 55 s and counts as no.
 4. **Execute.** The binding runs inside `flushSync`, so its changes are
    rendered before the next call. A call times out after 2 minutes.
-   Cancelling it, or its page unmounting, aborts it.
+   Cancelling it, or its page unmounting, aborts it. Aborting answers the
+   caller at once but cannot stop the binding, so the queue waits for it to
+   finish, for up to 2 seconds, before the next call runs; and if it ends by
+   opening another page (`navigateAfterCall`), that page is not opened.
 5. **Normalise.** The result becomes `{ ok: true, result }` or
    `{ ok: false, error: { code, message } }`.
 

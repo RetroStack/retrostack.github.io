@@ -8,6 +8,7 @@ import {
   type AgentToolHandler,
   type ConfirmHandler,
 } from "@/core/agent/lib/registry";
+import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool, type AgentToolInput } from "@/core/agent/lib/types";
 import { VfsError } from "@/core/vfs/lib/errors";
@@ -40,7 +41,7 @@ const run = defineAgentTool({
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A page with a list: the state every test below acts on. */
-function setup(options: { confirm?: ConfirmHandler; callTimeoutMs?: number; confirmTimeoutMs?: number } = {}) {
+function setup(options: { confirm?: ConfirmHandler; callTimeoutMs?: number; confirmTimeoutMs?: number; abandonedSettleMs?: number } = {}) {
   const list: number[] = [];
   const asked: AgentConfirmRequest[] = [];
   const confirm: ConfirmHandler =
@@ -49,7 +50,12 @@ function setup(options: { confirm?: ConfirmHandler; callTimeoutMs?: number; conf
       asked.push(request);
       return true;
     });
-  const registry = new AgentRegistry({ confirm, callTimeoutMs: options.callTimeoutMs, confirmTimeoutMs: options.confirmTimeoutMs });
+  const registry = new AgentRegistry({
+    confirm,
+    callTimeoutMs: options.callTimeoutMs,
+    confirmTimeoutMs: options.confirmTimeoutMs,
+    abandonedSettleMs: options.abandonedSettleMs,
+  });
   const appendHandler: AgentToolHandler<AgentToolInput<typeof append>> = {
     spec: append,
     async execute({ value, delayMs }) {
@@ -148,7 +154,7 @@ describe("AgentRegistry queue", () => {
   });
 
   it("abandons a call that runs over the timeout and moves on", async () => {
-    const { registry, list } = setup({ callTimeoutMs: 30 });
+    const { registry, list } = setup({ callTimeoutMs: 30, abandonedSettleMs: 60 });
     let signal: AbortSignal | undefined;
     registry.register({
       spec: run,
@@ -165,6 +171,123 @@ describe("AgentRegistry queue", () => {
     expect(signal?.aborted).toBe(true);
     expect(next.ok).toBe(true);
     expect(list).toEqual([1]);
+  });
+});
+
+describe("AgentRegistry, a binding that is still running after its call was given up", () => {
+  // Giving up a call - a timeout, a cancel - answers the caller at once, but
+  // cannot stop the binding: it runs on. The next call used to start beside
+  // it, two bindings changing one page at the same time.
+  function slow(registry: AgentRegistry, settleAfterMs: number, log: string[]) {
+    registry.register({
+      spec: run,
+      execute: async () => {
+        log.push("slow started");
+        await sleep(settleAfterMs);
+        log.push("slow settled");
+      },
+    });
+  }
+  const after = defineAgentTool({ name: "test_after", title: "After", description: "Run after the slow one.", inputSchema: s.object({}), effect: "read" });
+  const logging = (registry: AgentRegistry, log: string[]) => registry.register({ spec: after, execute: () => void log.push("next started") });
+
+  it("answers the caller at once, and holds the next call until the binding has settled", async () => {
+    const { registry } = setup({ callTimeoutMs: 20 });
+    const log: string[] = [];
+    slow(registry, 150, log);
+    logging(registry, log);
+
+    const stuck = registry.call("test_run", {}, { caller: "browser" }).then((result) => {
+      log.push(`slow answered ${result.ok ? "ok" : result.error.code}`);
+    });
+    const next = registry.call("test_after", {}, { caller: "browser" });
+    await Promise.all([stuck, next]);
+
+    expect(log).toEqual(["slow started", "slow answered timeout", "slow settled", "next started"]);
+  });
+
+  it("does the same for a call the caller cancelled", async () => {
+    const { registry } = setup();
+    const log: string[] = [];
+    slow(registry, 120, log);
+    logging(registry, log);
+    const cancel = new AbortController();
+
+    const stuck = registry.call("test_run", {}, { caller: "browser", signal: cancel.signal });
+    const next = registry.call("test_after", {}, { caller: "browser" });
+    await sleep(10);
+    cancel.abort();
+    await expect(stuck).resolves.toMatchObject({ ok: false, error: { code: "aborted" } });
+    expect(log).toEqual(["slow started"]);
+    await next;
+
+    expect(log).toEqual(["slow started", "slow settled", "next started"]);
+  });
+
+  it("does not wait for ever: a binding that never settles holds the queue for a moment only", async () => {
+    const { registry } = setup({ callTimeoutMs: 20, abandonedSettleMs: 80 });
+    const log: string[] = [];
+    registry.register({ spec: run, execute: () => new Promise(() => {}) });
+    logging(registry, log);
+    const started = Date.now();
+
+    await Promise.all([registry.call("test_run", {}, { caller: "browser" }), registry.call("test_after", {}, { caller: "browser" })]);
+
+    expect(log).toEqual(["next started"]);
+    const waited = Date.now() - started;
+    expect(waited).toBeGreaterThanOrEqual(90);
+    expect(waited).toBeLessThan(1500);
+  });
+
+  it("does not hold the queue after a call that finished in its own time", async () => {
+    const { registry } = setup({ abandonedSettleMs: 5000 });
+    const started = Date.now();
+
+    await registry.call("test_append", { value: 1 }, { caller: "browser" });
+    await registry.call("test_append", { value: 2 }, { caller: "browser" });
+
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  describe("and ends by opening another page", () => {
+    function navigating(registry: AgentRegistry, push: (href: string) => void) {
+      registry.register({
+        spec: run,
+        execute: async () => {
+          await sleep(60);
+          return navigateAfterCall(push, "/tools/somewhere/", { id: "new" });
+        },
+      });
+    }
+
+    it("does not open it: the caller was told the call was given up", async () => {
+      // The navigation is scheduled when the binding returns, which is after
+      // the caller heard "aborted". It went ahead and left the page anyway.
+      const { registry } = setup();
+      const push = jest.fn();
+      navigating(registry, push);
+      const cancel = new AbortController();
+
+      const call = registry.call("test_run", {}, { caller: "browser", signal: cancel.signal });
+      await sleep(10);
+      cancel.abort();
+      await expect(call).resolves.toMatchObject({ ok: false, error: { code: "aborted" } });
+      await sleep(150);
+
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it("opens it when the call ran to its end", async () => {
+      const { registry } = setup();
+      const push = jest.fn();
+      navigating(registry, push);
+
+      await expect(registry.call("test_run", {}, { caller: "browser" })).resolves.toEqual({ ok: true, result: { id: "new", navigatingTo: "/tools/somewhere/" } });
+      await sleep(20);
+
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith("/tools/somewhere/");
+    });
   });
 });
 

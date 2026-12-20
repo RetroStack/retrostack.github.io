@@ -15,13 +15,36 @@ export interface NavigatingResult {
   navigatingTo: string;
 }
 
+/** The navigation each result announced and has not made yet. */
+const scheduled = new WeakMap<object, ReturnType<typeof setTimeout>>();
+
 /** Return `result` with where the page is going, and go there once the call has returned. */
 export function navigateAfterCall<T extends object = Record<string, never>>(
   push: (href: string) => void,
   href: string,
   result?: T,
 ): T & NavigatingResult {
-  setTimeout(() => push(href), 0);
-  return { ...((result ?? {}) as T), navigatingTo: href };
+  const value = { ...((result ?? {}) as T), navigatingTo: href };
+  scheduled.set(
+    value,
+    setTimeout(() => push(href), 0),
+  );
+  return value;
+}
+
+/**
+ * Do not make the navigation `result` announced.
+ *
+ * For a call that was given up - cancelled, or timed out - while its binding
+ * was still running. The caller has been told the call did not happen, so the
+ * page must not leave when the binding gets to its last line. The registry
+ * calls this as the binding returns, which is before the navigation's turn.
+ */
+export function cancelNavigation(result: unknown): void {
+  if (typeof result !== "object" || result === null) return;
+  const timer = scheduled.get(result);
+  if (timer === undefined) return;
+  clearTimeout(timer);
+  scheduled.delete(result);
 }
 
