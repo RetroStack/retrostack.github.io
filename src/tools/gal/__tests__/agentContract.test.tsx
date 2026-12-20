@@ -103,6 +103,22 @@ runAgentContracts({
         },
       },
       {
+        // Writing a design back unchanged asks nothing, and so must not make
+        // it the agent's own: that was a way to replace it unasked, in two calls.
+        name: "still asks over a design the user typed after an agent has written the same text back",
+        input: { text: second.code },
+        confirm: false,
+        arrange: async ({ call }) => {
+          typed();
+          expect(await call("gal_set_source", { text: MINE })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Replace the Source?"]);
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor()).toBe(MINE);
+        },
+      },
+      {
         name: "asks nothing to write the text that is already there",
         input: { text: MINE },
         confirm: false,

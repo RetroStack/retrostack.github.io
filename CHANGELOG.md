@@ -285,6 +285,10 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- GAL Assembler and Assembly IDE: a call that asks nothing no longer makes
+  the user's work the agent's own. Writing a GAL design back unchanged, or
+  inserting a line into an IDE program, was followed by a replacement that
+  asked nobody.
 - Agent tools: `chiptune_share_link` is an `export`, as the other two
   editors' share links are, and is no longer announced as read-only. The
   rules for choosing a class where two could fit are written beside

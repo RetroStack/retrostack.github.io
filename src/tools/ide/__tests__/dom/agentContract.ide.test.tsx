@@ -165,6 +165,35 @@ runAgentContracts({
         },
       },
       {
+        // An insertion asks nothing. It marked the whole program as the
+        // agent's own all the same, so the next call could replace it unasked.
+        name: "still asks to replace a program the user wrote after inserting a line into it",
+        input: { text: PROGRAM },
+        confirm: false,
+        arrange: async ({ call }) => {
+          editor().setSource("A\nB\n");
+          expect(await call("ide_write_source", { text: "X", fromLine: 2, toLine: 1 })).toMatchObject({ ok: true });
+        },
+        assert: (outcome, ctx) => {
+          expect(ctx.asked.map((request) => request.confirmation.title)).toEqual(["Replace the program?"]);
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor().source).toBe("A\nX\nB\n");
+        },
+      },
+      {
+        name: "keeps a program the agent wrote its own through an insertion",
+        input: { text: PROGRAM },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("ide_write_source", { text: "; first draft" })).toMatchObject({ ok: true });
+          expect(await call("ide_write_source", { text: "; more", fromLine: 2, toLine: 1 })).toMatchObject({ ok: true });
+        },
+        assert: (outcome, ctx) => {
+          expect(ctx.asked).toEqual([]);
+          expect(editor().source).toBe(PROGRAM);
+        },
+      },
+      {
         name: "replaces a range of lines",
         input: { text: "Z", fromLine: 2, toLine: 3 },
         arrange: () => editor().setSource("A\nB\nC"),

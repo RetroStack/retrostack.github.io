@@ -56,8 +56,12 @@ export function useGalAgentTools(state: GalAgentState): void {
   const agentWrote = useRef<string | null>(null);
 
   const replaceSource = (text: string, ctx: AgentBindingContext) => {
+    // The text is the agent's own only where it replaced something, which
+    // the user was asked about if it was theirs. Writing a design back
+    // unchanged asks nothing, and so leaves it whose it was.
+    const replaces = text !== latest.current.source;
     ctx.commit(() => latest.current.setSource(text));
-    agentWrote.current = text;
+    if (replaces) agentWrote.current = text;
     return compileSummary(current(ctx));
   };
 

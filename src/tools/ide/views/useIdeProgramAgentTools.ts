@@ -140,10 +140,13 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
         run: ({ text, mode, fromLine, toLine }) => {
           const m = modeFor(mode);
           const next = writtenProgram(programText(m), text, fromLine, toLine);
+          // An insertion is the one write that asks nothing over a program
+          // somebody wrote. That program stays theirs, with the new lines in it.
+          const staysTheirs = fromLine !== undefined && toLine === fromLine - 1 && !disposable(m);
           const editor = useEditorStore.getState();
           if (m === "basic") editor.setBasicSource(next);
           else editor.setSource(next);
-          latest.current.programs.wrote(m, next);
+          if (!staysTheirs) latest.current.programs.wrote(m, next);
           return { mode: m, lines: next.split("\n").length };
         },
         // An insertion loses nothing; neither does writing over a program no one wrote. A
