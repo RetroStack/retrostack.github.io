@@ -58,9 +58,11 @@ jobs:
         run: node scripts/prune-deploy-output.mjs
 
       # One archive, not the folder: the artifact action leaves dotfiles out
-      # by default, and out/ has .nojekyll.
+      # by default, and out/ has .nojekyll. Files only: the deploy job refuses
+      # an archive with a link of any kind in it, so two files that share an
+      # inode are stored as two files.
       - name: Pack the export
-        run: tar -cf site.tar -C out .
+        run: tar -cf site.tar --hard-dereference -C out .
 
       # Pinned to the commit the v4 tag pointed at on 2026-12-19, as in ci.yml.
       - name: Hand the export to the deploy job
@@ -86,8 +88,21 @@ jobs:
         with:
           name: site
 
+      # The archive comes from a job that ran every dependency's code, so
+      # this job does not trust it. Only plain files and folders are
+      # published: a link could point the publish step at a file on this
+      # runner, or have a later entry written through it. Checked in the
+      # listing before anything is unpacked, and again on disk after.
       - name: Unpack the export
-        run: mkdir out && tar -xf site.tar -C out
+        run: |
+          refuse() {
+            echo "::error::The export holds something that is neither a file nor a folder."
+            exit 1
+          }
+          if tar -tvf site.tar | grep -qv '^[-d]'; then refuse; fi
+          mkdir out
+          tar -xf site.tar -C out
+          if [ -n "$(find out ! -type f ! -type d -print -quit)" ]; then refuse; fi
 
       # Runs with a token that can write to the repository, so it is pinned to
       # a commit SHA (tag as of 2026-08-22), not a movable tag.
