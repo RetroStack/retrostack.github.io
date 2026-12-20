@@ -1,13 +1,19 @@
 import { test, expect } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
 
 /**
  * The Substitution Finder runs entirely in the browser over a fetched table,
  * so the thing worth asserting end to end is that the fetch, the search and
  * the wiring instructions all survive the round trip.
+ *
+ * Every test waits for hydration before it types. A bare `goto` returns on
+ * `load`, and WebKit then filled the search box before React was listening:
+ * the text was in the field, no search ran, and all four tests timed out
+ * waiting for a result on that engine alone.
  */
 test.describe("Substitution Finder", () => {
   test("finds a drop-in for a 2764 socket", async ({ page }) => {
-    await page.goto("/tools/substitute-finder/");
+    await gotoSettled(page, "/tools/substitute-finder/");
     await expect(page.getByRole("heading", { name: "Substitution Finder", level: 1 })).toBeVisible();
 
     const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
@@ -20,7 +26,7 @@ test.describe("Substitution Finder", () => {
   });
 
   test("works out the adapter for a bigger part in a smaller socket", async ({ page }) => {
-    await page.goto("/tools/substitute-finder/");
+    await gotoSettled(page, "/tools/substitute-finder/");
 
     const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
     await search.fill("6116");
@@ -37,7 +43,7 @@ test.describe("Substitution Finder", () => {
   });
 
   test("marks the pins to cut and tie on the package", async ({ page }) => {
-    await page.goto("/tools/substitute-finder/");
+    await gotoSettled(page, "/tools/substitute-finder/");
 
     const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
     await search.fill("6116");
@@ -53,7 +59,7 @@ test.describe("Substitution Finder", () => {
   });
 
   test("says where the answers come from", async ({ page }) => {
-    await page.goto("/tools/substitute-finder/");
+    await gotoSettled(page, "/tools/substitute-finder/");
     const search = page.getByRole("searchbox", { name: "Search for the part in the socket" });
     await search.fill("74LS00");
     await page.getByRole("button", { name: /^74LS00\s/ }).first().click();

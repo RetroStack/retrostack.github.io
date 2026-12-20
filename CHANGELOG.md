@@ -163,6 +163,9 @@ phase adds its line here.
   once the tests checked that the document was there, three runs in twenty
   failed on WebKit. The page-error check ignores the dev server's own cancelled
   requests.
+- The Substitution Finder's end-to-end tests wait for the page to be ready
+  before typing. On WebKit all four typed into a search box nothing was
+  listening to yet, and timed out.
 - CI keeps the Playwright report and traces for a week when the agent e2e run
   fails, and no longer buries the test output under the static server's
   request log. A suite that is skipped for want of ROMs or KiCad sources
