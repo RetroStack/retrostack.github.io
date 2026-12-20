@@ -153,6 +153,12 @@ export interface UseBinaryEditorResult {
   updateMetadata: (metadata: BinaryDocument["metadata"]) => void;
   /** Replace the bytes as one undoable edit, which leaves the document unsaved */
   replaceData: (bytes: Uint8Array, label: string) => void;
+  /**
+   * Discard everything since the document was last saved - or opened, if it
+   * has not been saved since - and answer with the document gone back to.
+   * Null with no document open. Not an edit: the history starts again.
+   */
+  revertToSaved: () => BinaryDocument | null;
   /** Export document as file download */
   exportFile: () => void;
   /** Export selection as file download */
@@ -305,6 +311,13 @@ export function useBinaryEditor({
     dataLength: data.length,
   });
 
+  // The document as the store holds it: as it was opened, and after that as
+  // each save and auto-save wrote it. This is what Reset goes back to. It used
+  // to be a copy the page kept from when it loaded, which a save made stale -
+  // Reset then put back bytes older than the stored ones - and which Open File
+  // never replaced, so Reset brought the previous document back.
+  const savedRef = useRef<BinaryDocument | null>(null);
+
   // What the editor holds now, for code that finishes later than it started.
   const latestRef = useRef({ document, data, isDirty, documentStorage });
   useEffect(() => {
@@ -323,6 +336,7 @@ export function useBinaryEditor({
       const now = latestRef.current.document;
       // Another document was opened while this one was being written.
       if (!now || now.id !== written.id) return;
+      savedRef.current = written;
       markClean(written.data);
       setBookmarksDirty(!sameBookmarks(now.bookmarks, written.bookmarks));
     },
@@ -392,6 +406,7 @@ export function useBinaryEditor({
   // Load document
   const loadDocument = useCallback(
     (doc: BinaryDocument) => {
+      savedRef.current = doc;
       setDocument(doc);
       setBookmarksDirty(false);
       setData(doc.data);
@@ -399,6 +414,12 @@ export function useBinaryEditor({
     },
     [setData, clearSelection],
   );
+
+  const revertToSaved = useCallback(() => {
+    const saved = savedRef.current;
+    if (saved) loadDocument(saved);
+    return saved;
+  }, [loadDocument]);
 
   // Load file
   const loadFile = useCallback(
@@ -675,6 +696,7 @@ export function useBinaryEditor({
     save,
     updateMetadata,
     replaceData,
+    revertToSaved,
     exportFile,
     exportSelection,
 

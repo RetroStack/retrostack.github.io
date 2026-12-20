@@ -14,7 +14,7 @@ import { EmptyState } from "@/tools/binary-editor/views/edit/components/InlinePa
 import { FileInfoPanel } from "@/tools/binary-editor/views/edit/components/FileInfoPanel";
 import { DataInspectorPanel } from "@/tools/binary-editor/views/edit/components/DataInspectorPanel";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { OPEN_FILE_OVER_CHANGES } from "@/tools/binary-editor/lib/confirmQuestions";
+import { OPEN_FILE_OVER_CHANGES, RESET_TO_LAST_SAVED } from "@/tools/binary-editor/lib/confirmQuestions";
 import { useEditorDocumentActions } from "@/core/editor/hooks/useEditorDocumentActions";
 import { useToast } from "@/core/components/toast/useToast";
 import { useModalManager } from "@/core/hooks/useModalManager";
@@ -150,9 +150,6 @@ export function Page() {
   // Save state
   const [isSaving, setIsSaving] = useState(false);
 
-  // Store original document for reset
-  const [originalDocument, setOriginalDocument] = useState<BinaryDocument | null>(null);
-
   /**
    * The document handed over through sessionStorage, decoded once.
    *
@@ -259,8 +256,6 @@ export function Page() {
   useEffect(() => {
     if (initialDocument && !isInitialLoading) {
       editor.loadDocument(initialDocument);
-      // Store original for reset functionality
-      setOriginalDocument(structuredClone(initialDocument));
     }
   }, [initialDocument, isInitialLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -454,13 +449,16 @@ export function Page() {
     }
   }, [deleteOpenDocument, router, showToast]);
 
-  // Handle reset (discard unsaved changes)
+  // Handle reset: back to the document as it was last saved
   const handleReset = useCallback(() => {
-    if (!originalDocument) return;
-    editor.loadDocument(originalDocument);
+    const saved = editor.revertToSaved();
+    if (!saved) return;
+    // The bookmark list is seeded when a document with another id arrives.
+    // This is the same document, so its saved bookmarks are put back by hand.
+    bookmarks.importBookmarks(saved.bookmarks ?? [], true);
     modals.close("resetConfirm");
     showToast("Changes discarded", "success");
-  }, [editor, originalDocument, showToast]);
+  }, [editor, bookmarks, showToast]);
 
   // Handle import binary
   const handleImport = useCallback(() => {
@@ -912,9 +910,7 @@ export function Page() {
       {/* Reset Dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("resetConfirm")}
-        title="Reset Changes"
-        message="Are you sure you want to discard all unsaved changes? This will revert to the last saved version."
-        confirmLabel="Reset"
+        {...RESET_TO_LAST_SAVED}
         cancelLabel="Cancel"
         onConfirm={handleReset}
         onCancel={() => modals.close("resetConfirm")}

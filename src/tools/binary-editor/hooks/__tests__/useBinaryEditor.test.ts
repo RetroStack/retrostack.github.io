@@ -184,6 +184,114 @@ describe("useBinaryEditor, what counts as saved", () => {
   });
 });
 
+describe("useBinaryEditor, Reset to the last saved version", () => {
+  function openSample(autoSaveInterval = 0) {
+    const hook = renderHook(() => useBinaryEditor({ autoSaveInterval }));
+    act(() => hook.result.current.loadDocument(sampleDocument()));
+    return hook;
+  }
+  const bytes = (result: { current: { data: Uint8Array } }) => Array.from(result.current.data);
+
+  it("goes back to what Save wrote, not to what was opened", async () => {
+    // Reset kept the document as it was when the page loaded. After a save it
+    // "reset" to bytes older than the stored ones - which came back on reload.
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xaa])));
+    await act(async () => {
+      await result.current.save();
+    });
+    act(() => result.current.overwrite(1, new Uint8Array([0xbb])));
+
+    let reverted: unknown;
+    act(() => {
+      reverted = result.current.revertToSaved();
+    });
+
+    expect(bytes(result)).toEqual([0xaa, 2, 3, 4]);
+    expect(result.current.isDirty).toBe(false);
+    // Reset is not an edit: there is nothing to undo back into.
+    expect(result.current.canUndo).toBe(false);
+    expect(reverted).toMatchObject({ id: result.current.document?.id });
+  });
+
+  it("goes back to what auto-save wrote", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = openSample(1000);
+      act(() => result.current.overwrite(0, new Uint8Array([0xaa])));
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      expect(mockSaveDocument).toHaveBeenCalledTimes(1);
+      act(() => result.current.overwrite(1, new Uint8Array([0xbb])));
+
+      act(() => {
+        result.current.revertToSaved();
+      });
+
+      expect(bytes(result)).toEqual([0xaa, 2, 3, 4]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("goes back to the document as opened when it has not been saved since", () => {
+    const { result } = openSample();
+    act(() => result.current.overwrite(0, new Uint8Array([0xaa])));
+
+    act(() => {
+      result.current.revertToSaved();
+    });
+
+    expect(bytes(result)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("stays on a file opened in place of the document, with that file's bytes", async () => {
+    // After Open File, Reset put the previous document back.
+    const { result } = openSample();
+    const first = result.current.document!.id;
+    await act(async () => {
+      await result.current.loadFile(new File([new Uint8Array([9, 8, 7])], "other.bin"));
+    });
+    const opened = result.current.document!.id;
+    expect(opened).not.toBe(first);
+    act(() => result.current.overwrite(0, new Uint8Array([0xaa])));
+
+    act(() => {
+      result.current.revertToSaved();
+    });
+
+    expect(result.current.document?.id).toBe(opened);
+    expect(bytes(result)).toEqual([9, 8, 7]);
+  });
+
+  it("brings back the bookmarks and the details that were saved", async () => {
+    const { result } = openSample();
+    const bookmark = { id: "b1", offset: 2, name: "IRQ vector", createdAt: 1 };
+    act(() => result.current.updateBookmarks([bookmark]));
+    await act(async () => {
+      await result.current.save({ name: "Renamed", metadata: { ...result.current.document!.metadata, name: "Renamed" } });
+    });
+    act(() => result.current.updateMetadata({ ...result.current.document!.metadata, name: "Renamed" }));
+    act(() => result.current.updateBookmarks([]));
+
+    let reverted: { bookmarks: unknown[] } | null = null;
+    act(() => {
+      reverted = result.current.revertToSaved();
+    });
+
+    expect(reverted!.bookmarks).toEqual([bookmark]);
+    expect(result.current.document).toMatchObject({ name: "Renamed", bookmarks: [bookmark] });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("answers null with no document open", () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+
+    expect(result.current.revertToSaved()).toBeNull();
+  });
+});
+
 describe("useBinaryEditor persistence on exit", () => {
   it("flushes unsaved edits when the editor unmounts", () => {
     const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));

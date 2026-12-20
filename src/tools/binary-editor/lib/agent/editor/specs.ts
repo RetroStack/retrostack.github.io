@@ -11,7 +11,7 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
-import { OPEN_FILE_OVER_CHANGES } from "@/tools/binary-editor/lib/confirmQuestions";
+import { OPEN_FILE_OVER_CHANGES, RESET_TO_LAST_SAVED } from "@/tools/binary-editor/lib/confirmQuestions";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/hooks/useBookmarks";
@@ -236,14 +236,10 @@ export const binromSaveDocumentAs = defineAgentTool({
 export const binromResetDocument = defineAgentTool({
   name: "binrom_reset_document",
   title: "Discard the changes",
-  description: "Discard every change since the document was opened. As Reset does; undo cannot bring them back.",
+  description: "Discard every change since the document was last saved. As Reset does; undo cannot bring them back.",
   inputSchema: s.object({}),
   effect: "destructive",
-  confirm: () => ({
-    title: "Discard the unsaved changes?",
-    message: "The document goes back to how it was when it was opened, and undo cannot bring the changes back.",
-    confirmLabel: "Reset",
-  }),
+  confirm: () => RESET_TO_LAST_SAVED,
 });
 
 export const binromGetHistory = defineAgentTool({

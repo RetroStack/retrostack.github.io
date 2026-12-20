@@ -513,6 +513,21 @@ runAgentContracts({
           expect(toasts).toContain("Changes discarded");
         },
       },
+      {
+        name: "goes back to the last save, not to the document as it was opened",
+        // Reset kept the document from when the page loaded, so after a save
+        // it put back bytes older than the stored ones.
+        input: {},
+        arrange: async (ctx) => {
+          await writing(ctx);
+          expect(await ctx.call("binrom_save_document")).toMatchObject({ ok: true });
+          expect(await ctx.call("binrom_write_bytes", { offset: 1, hex: "EE" })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { size: 64, unsavedChanges: false } });
+          expect(await bytesAt(ctx, 0, 2)).toBe("FF 01");
+        },
+      },
     ],
     binrom_get_history: [
       {

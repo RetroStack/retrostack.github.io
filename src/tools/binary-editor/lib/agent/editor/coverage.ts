@@ -31,6 +31,7 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolNam
   updateBookmarks: { tool: "binrom_set_bookmark" },
   updateMetadata: { tool: "binrom_update_document" },
   replaceData: { tool: "binrom_restore_snapshot" },
+  revertToSaved: { tool: "binrom_reset_document" },
   loadFile: { tool: "binrom_load_file" },
   newDocument: { excluded: NO_CONTROL },
   closeDocument: { excluded: NO_CONTROL },

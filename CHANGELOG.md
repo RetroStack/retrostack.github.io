@@ -212,6 +212,11 @@ phase adds its line here.
   undo history. It saved the document from before the edit and said "Metadata
   saved"; the details were gone after a reload. A save that fails is shown in
   the dialog.
+- Binary ROM Editor: Reset goes back to the last saved version, as its dialog
+  said and as the Character ROM Editor's does ("Reset to Last Saved?"). It went
+  back to the document as the page first loaded it: after a save that was
+  older than the stored bytes, and after Open File it was the previous
+  document. The agent's tool says the same.
 - Binary ROM Editor: Open File asks before it replaces a document with unsaved
   changes, in the words an agent's call is asked.
 - Binary ROM Editor: the file panel's size and checksums follow a jump along the
