@@ -440,6 +440,22 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: Apple I tapes are the Apple I's. The Apple 1 ACI encoding
+  wrote a 1 as the 2 kHz cycle where the machine writes it as the 1 kHz one,
+  and could not read its own tapes at all; a tape made here loaded into an
+  Apple I with every bit inverted. The emulated cassette card toggled its
+  output on half of its addresses only, so a tape the Apple I's own ROM
+  wrote came out with half its header and part of its start bit missing.
+  Both now match what the card's ROM writes and reads.
+- Assembly IDE: a Commodore 64 reset starts from the KERNAL's reset vector
+  whatever was banked in. With the KERNAL banked out it started from the RAM
+  under it.
+- Assembly Converter: Z80 loads through an address reach the 8080 as `LDA`,
+  `STA`, `LHLD` and `SHLD`, with a number or a label; each used to become a
+  "No 8080 equivalent" comment. `IN A,(0FEH)` and `OUT (10H),A` keep their
+  port: they came out as port 0 and port 10 decimal.
+- Disassembler: a binary with no extension in its name exports as that name
+  with `.asm` added.
 - Assembly IDE: the load address is read as the assembler reads a number:
   `0x4000`, `$4000`, `4000h`, or decimal. The field said "(hex)" and read
   decimal unless it began `0x`; anything else was dropped without a word and

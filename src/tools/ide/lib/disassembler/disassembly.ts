@@ -134,9 +134,9 @@ export function exportAsm({ instructions, profile, address, fileName, cpuName }:
   return lines.join("\n");
 }
 
-/** The export's file name: the binary's, with `.asm` for its extension. */
+/** The export's file name: the binary's, with `.asm` for its extension, or added to a name that has none. */
 export function asmFileName(fileName: string): string {
   return fileName
-    ? fileName.replace(/\.[^.]+$/, ".asm")
+    ? fileName.replace(/(\.[^.]+)?$/, ".asm")
     : "disassembly.asm";
 }

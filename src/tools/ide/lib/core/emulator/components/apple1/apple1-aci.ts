@@ -7,11 +7,16 @@ import { apple1Encode, apple1Decode } from "./apple1-encoding";
  * Apple 1 ACI (Apple Cassette Interface) — memory-mapped cassette I/O.
  *
  * Memory map ($C000–$C0FF):
- *   $C000–$C07F  FLIP — read or write toggles the output flip-flop.
- *                Read returns the toggled level in bit 7.
- *   $C080–$C0FF  TAPEIN — read returns tape input level in bit 7.
+ *   $C000–$C0FF  Any access, read or write, toggles the output flip-flop.
+ *   $C000–$C07F  Output only. A read returns the toggled level in bit 7.
+ *   $C080–$C0FF  TAPEIN — a read returns the tape input level in bit 7.
  *
- * The ACI ROM at $C100–$C1FF uses these addresses for FSK tape I/O.
+ * The ACI ROM at $C100–$C1FF uses these addresses for FSK tape I/O. It
+ * writes with `LDY $C000,X` while X runs through every value, so it counts
+ * on the upper half toggling too: when only $C000–$C07F did, half of each
+ * 256 phases of its header went unrecorded, and so did the second phase of
+ * its start bit. (The card as MAME's a1cassette.cpp describes it: "Any
+ * access here toggles the output signal.")
  */
 export class Apple1ACI implements BusComponent {
   readonly id: string;
@@ -37,16 +42,17 @@ export class Apple1ACI implements BusComponent {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
-    if (offset < 0x80) {
-      // $C000–$C07F: FLIP — toggle output flip-flop and return level
-      this.flipLevel = !this.flipLevel;
-      if (this.tape.mode === "recording") {
-        this.tape.recordTransition(this.flipLevel);
-      }
-      return this.flipLevel ? 0x80 : 0x00;
-    } else {
-      // $C080–$C0FF: TAPEIN — read tape input level in bit 7
-      return this.tape.getInputLevel() ? 0x80 : 0x00;
+    this.flip();
+    // $C080–$C0FF: TAPEIN, the tape input level in bit 7.
+    const level = offset < 0x80 ? this.flipLevel : this.tape.getInputLevel();
+    return level ? 0x80 : 0x00;
+  }
+
+  /** Any access to the card toggles its output flip-flop. */
+  private flip(): void {
+    this.flipLevel = !this.flipLevel;
+    if (this.tape.mode === "recording") {
+      this.tape.recordTransition(this.flipLevel);
     }
   }
 
@@ -54,14 +60,8 @@ export class Apple1ACI implements BusComponent {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return false;
 
-    if (offset < 0x80) {
-      // $C000–$C07F: FLIP — toggle output flip-flop (value is ignored)
-      this.flipLevel = !this.flipLevel;
-      if (this.tape.mode === "recording") {
-        this.tape.recordTransition(this.flipLevel);
-      }
-    }
-    // Writes to $C080–$C0FF are ignored
+    // The value is ignored: a write toggles the flip-flop as a read does.
+    this.flip();
     return true;
   }
 

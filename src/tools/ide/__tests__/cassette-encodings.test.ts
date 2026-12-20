@@ -19,6 +19,7 @@ import { atariEncode, atariDecode } from "@/tools/ide/lib/core/emulator/cassette
 import { apple2Encode, apple2Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/apple2-encoding";
 import { cosmacEncode, cosmacDecode } from "@/tools/ide/lib/core/emulator/cassette/encodings/cosmac-encoding";
 import { ti99Encode, ti99Decode } from "@/tools/ide/lib/core/emulator/cassette/encodings/ti99-encoding";
+import { apple1Encode, apple1Decode } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-encoding";
 
 /** TRS-80 Model I clock; the encoders scale their reference timings to it. */
 const CLOCK_HZ = 1_774_080;
@@ -45,6 +46,8 @@ const CODECS: Codec[] = [
   { name: "atari", encode: atariEncode, decode: atariDecode },
   { name: "apple2", encode: apple2Encode, decode: apple2Decode },
   { name: "cosmac", encode: cosmacEncode, decode: cosmacDecode },
+  // Lives with the Apple I's card, not with the others, and was missed here for it.
+  { name: "apple1", encode: apple1Encode, decode: apple1Decode },
 ];
 
 /** Bytes chosen to exercise every bit position, both parities, and the extremes. */

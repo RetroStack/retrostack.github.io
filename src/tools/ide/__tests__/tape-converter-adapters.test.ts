@@ -89,13 +89,12 @@ describe("the adapter list", () => {
  */
 const NOT_BYTE_IDENTICAL: Record<string, string> = {
   ti99: "writes fixed 64-byte records, zero-padded and stored twice — decode returns the whole record",
-  "apple1-aci": "cannot decode its own output at all; see the section at the end of this file",
 };
 
 const IDENTICAL = encodingAdapters.filter((a) => !(a.id in NOT_BYTE_IDENTICAL));
 
-it("keeps the not-byte-identical list to the two adapters that earn it", () => {
-  expect(Object.keys(NOT_BYTE_IDENTICAL).sort()).toEqual(["apple1-aci", "ti99"]);
+it("keeps the not-byte-identical list to the one adapter that earns it", () => {
+  expect(Object.keys(NOT_BYTE_IDENTICAL).sort()).toEqual(["ti99"]);
   for (const id of Object.keys(NOT_BYTE_IDENTICAL)) {
     expect(getEncodingAdapter(id)).toBeDefined();
     expect(NOT_BYTE_IDENTICAL[id].length).toBeGreaterThan(20);
@@ -161,39 +160,25 @@ describe("TI-99, which pads rather than round-trips", () => {
   });
 });
 
-describe("apple1-aci cannot decode its own output", () => {
+describe("apple1-aci decodes its own output", () => {
   /*
-   * One of the sixteen encodings the converter offers is broken. It encodes
-   * happily - 32,898 transitions for eight bytes - and decodes to **nothing**,
-   * at its own reference clock and at every other clock tried.
-   *
-   * `cassette-encodings.test.ts` opens by saying eleven of fourteen encodings
-   * could not decode their own output and were fixed. This one was never in
-   * that suite's codec list, so it was missed. Pinned here as it stands, so the
-   * day it is fixed these tests fail and say so. Reported, not fixed.
+   * It was the one encoding of the sixteen that did not: it encoded happily
+   * and decoded to nothing, at every clock. Its decoder looked for a header of
+   * short cycles, and the header is long ones. It also had the bits the wrong
+   * way round - a 1 is the 1 kHz cycle on an Apple I tape, not the 2 kHz one -
+   * which the round trip alone could not have shown; apple1-cassette.test.ts
+   * holds it to what the card's own ROM writes.
    */
   const adapter = getEncodingAdapter("apple1-aci")!;
 
-  it("encodes a great many transitions", () => {
-    expect(adapter.encode(sample(8), adapter.referenceClockHz).length).toBeGreaterThan(1000);
-  });
-
-  it("decodes them to an empty array", () => {
+  it("gives back the eight bytes it encoded", () => {
     const transitions = adapter.encode(sample(8), adapter.referenceClockHz);
 
-    expect(adapter.decode(transitions, adapter.referenceClockHz)).toHaveLength(0);
+    expect([...adapter.decode(transitions, adapter.referenceClockHz)]).toEqual([...sample(8)]);
   });
 
-  it("is not a clock mismatch — no clock recovers the data", () => {
-    for (const clock of [adapter.referenceClockHz, 1_000_000, 1_774_080, 2_000_000]) {
-      expect(adapter.decode(adapter.encode(sample(8), clock), clock)).toHaveLength(0);
-    }
-  });
-
-  it("is still offered to the user, alongside the fifteen that work", () => {
-    // The consequence: it appears in the encoding dropdown like any other, and
-    // choosing it silently produces an empty file.
-    expect(encodingAdapters.map((a) => a.id)).toContain("apple1-aci");
+  it.each([1_000_000, 1_774_080, 2_000_000])("does so at a clock of %i Hz as well as its own", (clock) => {
+    expect([...adapter.decode(adapter.encode(sample(8), clock), clock)]).toEqual([...sample(8)]);
   });
 });
 

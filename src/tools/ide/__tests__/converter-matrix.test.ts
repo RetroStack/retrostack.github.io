@@ -259,53 +259,84 @@ describe("auto-detection", () => {
 });
 
 
-describe("Z80 loads through a 16-bit address do not reach the 8080", () => {
+describe("Z80 loads through a 16-bit address reach the 8080", () => {
   /*
    * `mapZ80LD` has arms for `LD (nn),A → STA`, `LD A,(nn) → LDA`,
-   * `LD HL,(nn) → LHLD` and `LD (nn),HL → SHLD`, and none of them fire. Each is
-   * guarded on `typeof ops[n].value === "number"`, but the parser keeps an
-   * indirect operand's value as the text between the brackets - so the guard
-   * never holds, whether the address is written in hex or in decimal.
-   *
-   * The consequence is asymmetric and worth stating: the 8080 → Z80 direction
-   * maps `STA 1234H` to `LD (1234H),A` perfectly well, so a Z80 → 8080 → Z80
-   * round trip turns a working store into a comment. Reported, not fixed.
+   * `LD HL,(nn) → LHLD` and `LD (nn),HL → SHLD`, and none of them fired. Each
+   * was guarded on the operand's value being a number, and the parser keeps an
+   * indirect operand's value as the text with its brackets: every such load
+   * came out as a "No 8080 equivalent" comment, in hex or decimal, with a
+   * number or a label. The 8080 → Z80 direction mapped `STA 1234H` perfectly
+   * well, so a round trip turned a working store into a comment. The arms go
+   * by what the parser records as inside the brackets.
    */
+  const to8080 = (source: string) => convert({ source, fromVariant: "z80-zilog", toVariant: "i8080-intel" });
+  /** The instructions of the output: what is left of each line without its comment. */
+  const instructions = (output: string) =>
+    output
+      .split("\n")
+      .map((line) => line.replace(/;.*$/, "").trim().replace(/\s+/g, " "))
+      .filter(Boolean);
+
   it.each([
-    ["\tLD (1234H),A\n", "STA"],
-    ["\tLD A,(1234H)\n", "LDA"],
-    ["\tLD HL,(1234H)\n", "LHLD"],
-    ["\tLD (1234H),HL\n", "SHLD"],
-  ])("%s becomes a comment rather than %s", (source, expected) => {
-    const result = convert({ source, fromVariant: "z80-zilog", toVariant: "i8080-intel" });
+    ["LD (1234H),A", "STA 1234H"],
+    ["LD A,(1234H)", "LDA 1234H"],
+    ["LD HL,(1234H)", "LHLD 1234H"],
+    ["LD (1234H),HL", "SHLD 1234H"],
+    ["LD (4660),A", "STA 1234H"],
+    ["LD A,(BUFFER)", "LDA BUFFER"],
+    ["LD (BUFFER),HL", "SHLD BUFFER"],
+    ["LD HL,(BUFFER+2)", "LHLD BUFFER+2"],
+  ])("%s becomes %s", (source, expected) => {
+    const result = to8080(`\t${source}\n`);
 
-    expect(result.output).toContain("No 8080 equivalent");
-    expect(result.output).not.toContain(expected);
-    expect(result.errors).toHaveLength(1);
+    expect(result.errors).toEqual([]);
+    expect(instructions(result.output)).toEqual([expected]);
   });
 
-  it("is not about the number's base — decimal fails the same way", () => {
-    const result = convert({ source: "\tLD (4660),A\n", fromVariant: "z80-zilog", toVariant: "i8080-intel" });
-    expect(result.output).toContain("No 8080 equivalent");
-  });
-
-  it("maps the other direction without trouble", () => {
+  it("maps the other direction as before", () => {
     const result = convert({ source: "\tSTA 1234H\n", fromVariant: "i8080-intel", toVariant: "z80-zilog" });
 
     expect(result.errors).toEqual([]);
     expect(result.output.toUpperCase()).toContain("LD");
   });
 
-  it("comes back as a comment on a Z80 → 8080 → Z80 round trip", () => {
-    // The text survives, because the comment quotes the original - but it is
-    // no longer an instruction, so the program that comes back does nothing
-    // where the original stored a byte.
-    const to8080 = convert({ source: "\tLD (1234H),A\n", fromVariant: "z80-zilog", toVariant: "i8080-intel" });
-    const back = convert({ source: to8080.output, fromVariant: "i8080-intel", toVariant: "z80-zilog" });
+  it("comes back as the store it was on a Z80 → 8080 → Z80 round trip", () => {
+    const there = to8080("\tLD (1234H),A\n");
+    const back = convert({ source: there.output, fromVariant: "i8080-intel", toVariant: "z80-zilog" });
 
-    expect(back.output).toContain(";");
-    expect(back.output).toContain("No 8080 equivalent");
-    expect(back.nodeCount).toBe(1);
+    expect(back.errors).toEqual([]);
+    // The Zilog profile writes its hex suffix in lower case.
+    expect(instructions(back.output)).toEqual(["LD (1234h),A"]);
+  });
+
+  it.each([
+    ["LD A,(HL)", "MOV A,M"],
+    ["LD (HL),A", "MOV M,A"],
+    ["LD A,(DE)", "LDAX D"],
+    ["LD (BC),A", "STAX B"],
+  ])("leaves %s, a load through a register, as %s", (source, expected) => {
+    expect(instructions(to8080(`\t${source}\n`).output)).toEqual([expected]);
+  });
+
+  it.each(["LD BC,(1234H)", "LD (1234H),DE", "LD A,(IX+5)", "LD B,(1234H)"])("still has no 8080 instruction for %s, and says so", (source) => {
+    const result = to8080(`\t${source}\n`);
+
+    expect(result.output).toContain("No 8080 equivalent");
+    expect(instructions(result.output)).toEqual([]);
+    expect(result.errors).toHaveLength(1);
+  });
+
+  it.each([
+    ["IN A,(0FEH)", "IN 0FEH"],
+    ["OUT (0FEH),A", "OUT 0FEH"],
+    ["OUT (10H),A", "OUT 10H"],
+    ["IN A,(254)", "IN 0FEH"],
+    ["OUT (PORT),A", "OUT PORT"],
+  ])("gives %s the port it names: %s", (source, expected) => {
+    // The port was read with parseInt off the text in the brackets: 0FEH was
+    // port 0, and 10H port 10 decimal - an instruction, and the wrong one.
+    expect(instructions(to8080(`\t${source}\n`).output)).toEqual([expected]);
   });
 
   it("still maps the register-pair loads it does handle", () => {

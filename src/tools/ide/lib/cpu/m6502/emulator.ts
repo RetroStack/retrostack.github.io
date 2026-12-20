@@ -603,10 +603,13 @@ export class M6502 implements CpuComponent {
 
   reset(): void {
     this.regs.reset();
-    this.regs.pc = this.readWord(0xFFFC);
-    this.halted = false;
+    // The port first: RESET makes its lines inputs, and on a 6510 that is what
+    // puts the KERNAL back at $FFFC. Read before this, the vector came from
+    // whatever was banked in - the RAM under the KERNAL, if it was banked out.
     this.ioDirection = 0;
     this.ioPort = 0;
+    this.regs.pc = this.readWord(0xFFFC);
+    this.halted = false;
   }
 
   // --- BusComponent interface ---

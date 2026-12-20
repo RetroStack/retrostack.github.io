@@ -265,14 +265,12 @@ describe("exporting", () => {
     expect(downloads[0].name).toBe("kernal.asm");
   });
 
-  it("exports a file with no extension under its own name, with no .asm at all", async () => {
+  it("exports a file with no extension as that name with .asm added", async () => {
     /*
-     * `fileName.replace(/\.[^.]+$/, ".asm")` only substitutes when there is an
-     * extension to substitute. A binary named `rom` - which is how a ROM dump
-     * usually arrives - downloads as `rom`, with no extension and no hint that
-     * it is assembly. The `"disassembly.asm"` fallback beside it only covers
-     * the case where no file was loaded at all, which cannot reach the export.
-     * Reported, not fixed.
+     * `fileName.replace(/\.[^.]+$/, ".asm")` only substituted when there was
+     * an extension to substitute. A binary named `rom` - which is how a ROM
+     * dump usually arrives - downloaded as `rom`, with no extension and no hint
+     * that it was assembly.
      */
     render(<Page />);
     const input = document.querySelector("input[type='file']") as HTMLInputElement;
@@ -281,7 +279,7 @@ describe("exporting", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Export/i }));
 
-    expect(downloads[0].name).toBe("rom");
+    expect(downloads[0].name).toBe("rom.asm");
   });
 
   it("writes an ORG in the chosen syntax, and the instructions under it", async () => {

@@ -199,3 +199,21 @@ describe("the 6510 port", () => {
     expect((cpu.getState() as { a: number }).a).toBe(0x99);
   });
 });
+
+describe("reset", () => {
+  it("starts from the KERNAL's reset vector, whatever was banked in when it came", () => {
+    // RESET makes the 6510's port lines inputs again, and the pull-ups put the
+    // KERNAL back before the processor reads $FFFC. The core read the vector
+    // first and cleared its port after: with the KERNAL banked out, it started
+    // from whatever the RAM under it held.
+    setPort(0x35); // HIRAM low: RAM at $E000-$FFFF
+    machine.bus.writeByte(0xfffc, 0x34);
+    machine.bus.writeByte(0xfffd, 0x12);
+    expect(machine.bus.readByte(0xfffc)).toBe(0x34);
+
+    machine.reset();
+
+    expect(machine.getCpu().getState().pc).toBe((KERNAL_BYTE << 8) | KERNAL_BYTE);
+    expect(machine.bus.readByte(0xfffc)).toBe(KERNAL_BYTE);
+  });
+});

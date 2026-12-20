@@ -116,5 +116,8 @@ describe("the listing and the export", () => {
   it("names the export after the binary", () => {
     expect(asmFileName("game.rom")).toBe("game.asm");
     expect(asmFileName("")).toBe("disassembly.asm");
+    // A name with no extension had nothing to replace, and was downloaded as it was: "rom".
+    expect(asmFileName("rom")).toBe("rom.asm");
+    expect(asmFileName("my.game.bin")).toBe("my.game.asm");
   });
 });

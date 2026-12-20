@@ -469,25 +469,24 @@ function mapZ80LD(ops: Operand[]): MappedInstruction | null {
   if (dst === "(BC)" && src === "A") return { mnemonic: "STAX", operands: [regOp("B")] };
   if (dst === "(DE)" && src === "A") return { mnemonic: "STAX", operands: [regOp("D")] };
 
+  // The four loads through an address. `inner` is what the parser found in
+  // the brackets when that is an address - a number, a label, an expression -
+  // and nothing when it is a register. These tested the operand's value for
+  // being a number, which the text "(1234H)" never is, so none of them fired.
+  const srcAddress = srcType === "indirect" ? ops[1].inner : undefined;
+  const dstAddress = dstType === "indirect" ? ops[0].inner : undefined;
+
   // LD A,(nn) → LDA nn
-  if (dst === "A" && srcType === "indirect" && typeof ops[1].value === "number") {
-    return { mnemonic: "LDA", operands: [immOp(ops[1].value)] };
-  }
+  if (dst === "A" && srcAddress !== undefined) return { mnemonic: "LDA", operands: [immOp(srcAddress)] };
 
   // LD (nn),A → STA nn
-  if (dstType === "indirect" && typeof ops[0].value === "number" && src === "A") {
-    return { mnemonic: "STA", operands: [immOp(ops[0].value)] };
-  }
+  if (dstAddress !== undefined && src === "A") return { mnemonic: "STA", operands: [immOp(dstAddress)] };
 
   // LD HL,(nn) → LHLD nn
-  if (dst === "HL" && srcType === "indirect" && typeof ops[1].value === "number") {
-    return { mnemonic: "LHLD", operands: [immOp(ops[1].value)] };
-  }
+  if (dst === "HL" && srcAddress !== undefined) return { mnemonic: "LHLD", operands: [immOp(srcAddress)] };
 
   // LD (nn),HL → SHLD nn
-  if (dstType === "indirect" && typeof ops[0].value === "number" && src === "HL") {
-    return { mnemonic: "SHLD", operands: [immOp(ops[0].value)] };
-  }
+  if (dstAddress !== undefined && src === "HL") return { mnemonic: "SHLD", operands: [immOp(dstAddress)] };
 
   // LD rp,nn → LXI rp,nn (16-bit register pair load)
   if (dst in RP_Z80_TO_8080 && isImmLike(ops[1])) {
@@ -535,16 +534,13 @@ function formatOperandValue(op: Operand): string {
   return String(op.value);
 }
 
+/**
+ * The port of `IN A,(n)` or `OUT (n),A`: what the parser found in the
+ * brackets. It was read off the text with parseInt, which made port 0 of
+ * `(0FEH)` and port 10 of `(10H)`.
+ */
 function extractIndirectValue(op: Operand): Operand {
-  const v = String(op.value);
-  const match = v.match(/^\((.+)\)$/);
-  if (match) {
-    const inner = match[1].trim();
-    const n = parseInt(inner);
-    if (!isNaN(n)) return immOp(n);
-    return immOp(inner);
-  }
-  return op;
+  return op.inner !== undefined ? immOp(op.inner) : op;
 }
 
 // ---------------------------------------------------------------------------
