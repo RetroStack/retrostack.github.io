@@ -65,18 +65,21 @@ export const KEYPADS: Record<string, KeypadLayout> = {
       [0x00, 0x01, 0x02, 0x03, GAP],
     ],
   },
+  // A key's code is what the 8279 hands the monitor for it: the scan line times eight plus the return line.
+  // EXEC is also the point and NEXT the comma, on the board as here. VECT INTR is not drawn: it is on the
+  // 8085's RST 7.5 line, and no CPU core takes a key there.
   sdk85: {
     labels: [
       ["C", "D", "E", "F", "GO", "SINGLE"],
       ["8", "9", "A", "B", "EXAM", "SUBST"],
       ["4", "5", "6", "7", "NEXT", "EXEC"],
-      ["0", "1", "2", "3", ".", ","],
+      ["0", "1", "2", "3", "RESET", " "],
     ],
     codes: [
-      [0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11],
-      [0x08, 0x09, 0x0a, 0x0b, 0x12, 0x13],
-      [0x04, 0x05, 0x06, 0x07, 0x14, 0x15],
-      [0x00, 0x01, 0x02, 0x03, 0x16, 0x17],
+      [0x0c, 0x0d, 0x0e, 0x0f, 0x12, 0x15],
+      [0x08, 0x09, 0x0a, 0x0b, 0x14, 0x13],
+      [0x04, 0x05, 0x06, 0x07, 0x11, 0x10],
+      [0x00, 0x01, 0x02, 0x03, 0x16, GAP],
     ],
   },
 };

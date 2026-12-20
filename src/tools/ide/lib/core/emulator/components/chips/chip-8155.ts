@@ -1,10 +1,15 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
+import { parseNum } from "@/tools/ide/lib/parse-num";
 
 /**
  * Intel 8155 RAM + I/O + Timer.
  * Used by: SDK-85
  * Contains: 256 bytes RAM, 2 I/O ports + timer
+ *
+ * The RAM is in memory, from `start`. The six registers are I/O ports, from
+ * `ioPortBase` (20H on the SDK-85): they used to sit in memory on top of the
+ * RAM's first six bytes, which is where a program is loaded.
  */
 export class Chip8155 implements BusComponent {
   readonly id: string;
@@ -13,6 +18,7 @@ export class Chip8155 implements BusComponent {
   readonly start: number;
   readonly size: number;
   readonly ramSize: number;
+  readonly ioPortRange: { start: number; end: number };
 
   private ram: Uint8Array;
   private command = 0;
@@ -33,58 +39,48 @@ export class Chip8155 implements BusComponent {
     const range = parseComponentRange(config, { size: 256 });
     this.start = range.start;
     this.ramSize = range.size;
-    this.size = 6 + this.ramSize; // 6 I/O registers + RAM
+    this.size = this.ramSize;
     this.ram = new Uint8Array(this.ramSize);
+    const portBase = config.ioPortBase !== undefined ? parseNum(config.ioPortBase as string | number) : 0x20;
+    this.ioPortRange = { start: portBase, end: portBase + 5 };
   }
 
   read(address: number): number | undefined {
     const offset = address - this.start;
-    if (offset < 0) return undefined;
-
-    // I/O registers at base, RAM follows
-    if (offset < 6) {
-      switch (offset) {
-        case 0: return this.command; // Status
-        case 1: return (this.command & 0x01) ? this.portA : this.inputA; // Port A
-        case 2: return (this.command & 0x02) ? this.portB : this.inputB; // Port B
-        case 3: return this.portC;
-        case 4: return this.timerLow;
-        case 5: return this.timerHigh;
-      }
-    }
-
-    // RAM
-    const ramOffset = offset - 6;
-    if (ramOffset >= 0 && ramOffset < this.ramSize) {
-      return this.ram[ramOffset];
-    }
-    return undefined;
+    return offset >= 0 && offset < this.ramSize ? this.ram[offset] : undefined;
   }
 
   write(address: number, value: number): boolean {
     const offset = address - this.start;
-    if (offset < 0) return false;
+    if (offset < 0 || offset >= this.ramSize) return false;
+    this.ram[offset] = value & 0xff;
+    return true;
+  }
 
-    if (offset < 6) {
-      switch (offset) {
-        case 0: this.command = value; break;
-        case 1: this.portA = value; break;
-        case 2: this.portB = value; break;
-        case 3: this.portC = value; break;
-        case 4: this.timerLow = value; break;
-        case 5:
-          this.timerHigh = value;
-          this.timerCounter = this.timerLow | ((value & 0x3f) << 8);
-          this.timerRunning = true;
-          break;
-      }
-      return true;
+  ioRead(port: number): number | undefined {
+    switch (port - this.ioPortRange.start) {
+      case 0: return this.command; // Status
+      case 1: return (this.command & 0x01) ? this.portA : this.inputA; // Port A
+      case 2: return (this.command & 0x02) ? this.portB : this.inputB; // Port B
+      case 3: return this.portC;
+      case 4: return this.timerLow;
+      case 5: return this.timerHigh;
     }
+    return undefined;
+  }
 
-    const ramOffset = offset - 6;
-    if (ramOffset >= 0 && ramOffset < this.ramSize) {
-      this.ram[ramOffset] = value & 0xff;
-      return true;
+  ioWrite(port: number, value: number): boolean {
+    switch (port - this.ioPortRange.start) {
+      case 0: this.command = value; return true;
+      case 1: this.portA = value; return true;
+      case 2: this.portB = value; return true;
+      case 3: this.portC = value; return true;
+      case 4: this.timerLow = value; return true;
+      case 5:
+        this.timerHigh = value;
+        this.timerCounter = this.timerLow | ((value & 0x3f) << 8);
+        this.timerRunning = true;
+        return true;
     }
     return false;
   }

@@ -446,6 +446,14 @@ phase adds its line here.
   MPF-1, written a segment at a time to the latches at $C110-$C16F on the
   ET-3400 - as each monitor does, and each machine's example counts on the
   real display. No digit ever lit.
+- Assembly IDE: the SDK-85 is laid out as the board is. The 8155's RAM is
+  all of 2000H-20FFH, where programs load - its registers sat on the first
+  six bytes of every program and are I/O ports 20H-25H now; the 8279 is in
+  memory at 1800H and 1900H instead of on every I/O port; its display
+  shows what is written to it; and the keypad's GO, SINGLE STEP, EXAM REG,
+  NEXT and EXEC send the codes the monitor knows them by. The key drawn as
+  "." is RESET, and the one drawn as "," is gone: the board has neither.
+  The example writes HELLO.
 - Assembly IDE: the assembler says when it assembled something other than
   what was written, as warnings that do not stop the build: a value cut to
   fit a byte or a word (`LD A,300` loads 44), a label defined twice, a line

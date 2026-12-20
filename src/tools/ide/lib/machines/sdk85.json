@@ -25,13 +25,19 @@
       "id": "io",
       "config": {
         "start": "0x2000",
-        "size": "0x0100"
+        "size": "0x0100",
+        "ioPortBase": "0x20"
       }
     },
     {
       "type": "chip-8279",
       "id": "display-ctrl",
-      "config": {}
+      "config": {
+        "start": "0x1800",
+        "size": "0x0800",
+        "display": { "digits": 6, "segmentBits": [4, 5, 6, 7, 0, 1, 2, 3], "activeLow": true },
+        "resetKey": "0x16"
+      }
     }
   ],
   "roms": [
@@ -53,5 +59,5 @@
     "type": "hex-keypad",
     "componentId": "display-ctrl"
   },
-  "examples": [{"title": "SDK-85 — Hello Display", "source": "; Intel SDK-85 — Display Test\n; Write 'HELLO' pattern to 7-segment display\n\n    ORG 2000H\n\nSTART:\n    MVI A,76H         ; 'H' segments\n    OUT 01H           ; write to display\n    HLT\n"}]
+  "examples": [{"title": "SDK-85 — Hello Display", "source": "; Intel SDK-85 — HELLO on the display\n; The 8279 holds the six digits: data at 1800H, commands at 1900H.\n; A segment lights when its bit is 0.\n\n    ORG 2000H\n\nSTART:\n    MVI A,90H         ; write the display from its first digit on\n    STA 1900H\n    LXI H,TEXT\n    MVI B,6\nNEXT:\n    MOV A,M           ; the segments of this digit\n    STA 1800H\n    INX H\n    DCR B\n    JNZ NEXT\n    HLT\n\nTEXT:\n    DB 98H,68H,7CH,7CH,0CH,0FFH\n"}]
 }

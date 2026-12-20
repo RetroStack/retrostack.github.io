@@ -142,7 +142,10 @@ describe("shipped examples produce the correct bytes", () => {
     const r = assemble(c.source, c.syntax);
     // Silently assembled at 0 before the directive fix.
     expect(r.origin).toBe(0x2000);
-    expect([...r.binary]).toEqual([0x3e, 0x76, 0xd3, 0x01, 0x76]);
+    // MVI A,90H ; STA 1900H ; LXI H,TEXT
+    expect([...r.binary.slice(0, 8)]).toEqual([0x3e, 0x90, 0x32, 0x00, 0x19, 0x21, r.symbols.get("TEXT")! & 0xff, 0x20]);
+    // H E L L O and a dark digit, as the 8279's display RAM takes them: a 0 lights a segment.
+    expect([...r.binary.slice(-6)]).toEqual([0x98, 0x68, 0x7c, 0x7c, 0x0c, 0xff]);
   });
 
   it("sbc85 honours a prefix-less ORG and emits DB text correctly", () => {

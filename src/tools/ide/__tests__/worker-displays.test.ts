@@ -13,6 +13,7 @@ import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tes
 import { assemble } from "@/tools/ide/lib/assembler-service";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { examplesFor } from "@/tools/ide/lib/examples";
+import { keypadCode } from "@/tools/ide/lib/keypads";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
@@ -226,5 +227,123 @@ describe("the ET-3400's display", () => {
 
     // The count starts at 0, on the rightmost digit.
     expect(digits()).toEqual([0, 0, 0, 0, 0, SEG[0]]);
+  });
+});
+
+describe("the SDK-85", () => {
+  // The 8279 is in memory: data at 1800H, commands and status at 1900H. Its
+  // display RAM holds the six digits, the leftmost first, a segment lit by a
+  // 0: a is bit 4, b 5, c 6, d 7, e 0, f 1, g 2 and the point 3.
+  const DATA = 0x1800;
+  const CONTROL = 0x1900;
+
+  const read = async (address: number, space?: "io") => {
+    const answer = await session.request({ type: "readMemory", address, length: 1, space });
+    return answer.type === "memoryData" ? new Uint8Array(answer.data)[0]! : -1;
+  };
+
+  /** Segments a-g as the frame has them → the byte the monitor writes, which is its table's entry complemented. */
+  const inDisplayRam = (segments: number) =>
+    ~[4, 5, 6, 7, 0, 1, 2, 3].reduce((byte, ramBit, segment) => (segments & (1 << segment) ? byte | (1 << ramBit) : byte), 0) & 0xff;
+
+  beforeEach(() => session.loadMachine(machine("sdk85")));
+
+  describe("display", () => {
+    it("knows the monitor's own table: F3H, complemented, is a 0", () => {
+      expect(inDisplayRam(SEG[0]!)).toBe(~0xf3 & 0xff);
+    });
+
+    it("shows what the monitor writes into the 8279, the first digit on the left", () => {
+      // 2000 3E, as the monitor shows an address and its byte.
+      const shown = [SEG[2]!, SEG[0]!, SEG[0]!, SEG[0]!, SEG[3]!, SEG[0xe]!];
+
+      write(CONTROL, 0x90); // write display RAM from address 0, moving on after each byte
+      for (const segments of shown) write(DATA, inDisplayRam(segments));
+
+      expect(digits()).toEqual(shown);
+    });
+
+    it("is dark before anything is written to it, and after a clear to ones", () => {
+      expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+
+      write(CONTROL, 0x90);
+      write(DATA, inDisplayRam(SEG[8]!));
+      write(CONTROL, 0xdc); // clear the display to all ones: nothing lit, on this board
+      expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+    });
+
+    it("writes one digit by its address without moving the others", () => {
+      write(CONTROL, 0x90);
+      for (let i = 0; i < 6; i++) write(DATA, inDisplayRam(SEG[1]!));
+
+      write(CONTROL, 0x84); // write display RAM at address 4, staying there
+      write(DATA, inDisplayRam(SEG[7]!));
+      write(DATA, inDisplayRam(SEG[9]!));
+
+      expect(digits()).toEqual([SEG[1], SEG[1], SEG[1], SEG[1], SEG[9], SEG[1]]);
+    });
+
+    it("lights up with the example the machine ships with", () => {
+      runExample("sdk85", 40);
+
+      // H E L L O, and the last digit dark.
+      expect(digits()).toEqual([0x76, 0x79, 0x38, 0x38, 0x3f, 0x00]);
+    });
+  });
+
+  describe("memory and ports", () => {
+    it("keeps a program where programs are loaded: the 8155's RAM is all of 2000H to 20FFH", async () => {
+      // The 8155's six registers sat at 2000H-2005H, on top of the first bytes of every program.
+      // The first byte is even, as MVI A is: the registers gave an odd one's successor back and looked like RAM.
+      const program = Array.from({ length: 256 }, (_, i) => (i * 7 + 2) & 0xff);
+      session.loadProgram(new Uint8Array(program), 0x2000);
+
+      for (const offset of [0, 1, 5, 6, 255]) expect([offset, await read(0x2000 + offset)]).toEqual([offset, program[offset]]);
+    });
+
+    it("has the 8155's ports where the board has them, at I/O ports 20H to 25H", async () => {
+      write(0x20, 0x01, "io"); // command: port A is an output
+      write(0x21, 0x5a, "io");
+
+      expect(await read(0x21, "io")).toBe(0x5a);
+      // And they are not in memory.
+      expect(await read(0x2001)).toBe(0x00);
+    });
+
+    it("leaves the I/O ports the 8279 never had alone", async () => {
+      write(CONTROL, 0x90);
+      write(0x00, inDisplayRam(SEG[8]!), "io");
+
+      expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+    });
+  });
+
+  describe("keypad", () => {
+    const press = (label: string) => session.send({ type: "keyDown", key: label, code: keypadCode("sdk85", label)! });
+
+    // Label on the key → what the 8279 hands the monitor: the scan line times eight plus the return line.
+    it.each([
+      ["0", 0x00], ["7", 0x07], ["8", 0x08], ["F", 0x0f],
+      ["EXEC", 0x10], ["NEXT", 0x11], ["GO", 0x12], ["SUBST", 0x13], ["EXAM", 0x14], ["SINGLE", 0x15],
+    ])("hands the monitor %s as the key it is", async (label, code) => {
+      press(label);
+
+      // One key waiting, and it is this one.
+      expect((await read(CONTROL)) & 0x07).toBe(1);
+      expect(await read(DATA)).toBe(code);
+      expect((await read(CONTROL)) & 0x07).toBe(0);
+    });
+
+    it("resets the CPU on RESET, which is not a key of the 8279's", async () => {
+      session.loadProgram(new Uint8Array([0x00, 0x00]), 0x2000);
+      session.send({ type: "refreshDebugInfo" });
+      expect((useEmulatorStore.getState().cpuState as { pc: number }).pc).toBe(0x2000);
+
+      press("RESET");
+
+      session.send({ type: "refreshDebugInfo" });
+      expect((useEmulatorStore.getState().cpuState as { pc: number }).pc).toBe(0x0000);
+      expect((await read(CONTROL)) & 0x07).toBe(0);
+    });
   });
 });
