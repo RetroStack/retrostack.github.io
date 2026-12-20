@@ -108,3 +108,76 @@ describe("the KIM-1's keypad", () => {
     expect(registers()).toMatchObject({ pc: vector, sp: (before.sp - 3) & 0xff });
   });
 });
+
+describe("the MPF-1's keypad", () => {
+  // The 8255 at I/O ports 00-03: port C's low six lines scan, low to select;
+  // port A reads a selected line's keys on bits 0-5, low for a pressed key.
+  // Bit 6 is USER KEY, outside the matrix, and bit 7 the tape input.
+  const KIN = 0x00;
+  const DIGIT = 0x02;
+  const P8255 = 0x03;
+
+  /** The monitor's scan, one line of it; `lines` are the scan lines held low. */
+  const scan = async (...lines: number[]) => {
+    write(P8255, 0x90, "io"); // port A in, B and C out
+    write(DIGIT, lines.reduce((value, line) => value & ~(1 << line), 0xff), "io");
+    return read(KIN, "io");
+  };
+
+  // Code as the keypad sends it → [scan line, the bit it pulls low].
+  const KEYS: [string, number, number, number][] = [
+    ["3", 0x03, 0, 0x01], ["7", 0x07, 0, 0x02], ["B", 0x0b, 0, 0x04], ["F", 0x0f, 0, 0x08],
+    ["2", 0x02, 1, 0x01], ["6", 0x06, 1, 0x02], ["A", 0x0a, 1, 0x04], ["E", 0x0e, 1, 0x08],
+    ["1", 0x01, 2, 0x01], ["5", 0x05, 2, 0x02], ["9", 0x09, 2, 0x04], ["D", 0x0d, 2, 0x08], ["STEP", 0x14, 2, 0x10], ["TAPE RD", 0x11, 2, 0x20],
+    ["0", 0x00, 3, 0x01], ["4", 0x04, 3, 0x02], ["8", 0x08, 3, 0x04], ["C", 0x0c, 3, 0x08], ["GO", 0x15, 3, 0x10], ["TAPE WR", 0x13, 3, 0x20],
+    ["CBR", 0x1c, 4, 0x01], ["PC", 0x1a, 4, 0x02], ["REG", 0x1b, 4, 0x04], ["ADDR", 0x18, 4, 0x08], ["DEL", 0x1f, 4, 0x10], ["RELA", 0x21, 4, 0x20],
+    ["SBR", 0x1d, 5, 0x01], ["-", 0x16, 5, 0x02], ["DATA", 0x19, 5, 0x04], ["+", 0x17, 5, 0x08], ["INS", 0x1e, 5, 0x10], ["MOVE", 0x20, 5, 0x20],
+  ];
+
+  beforeEach(() => session.loadMachine(machine("mpf1")));
+
+  it("reads every key line high with no key down, and no tape", async () => {
+    expect([await scan(0), await scan(1), await scan(2), await scan(3), await scan(4), await scan(5)]).toEqual([0x7f, 0x7f, 0x7f, 0x7f, 0x7f, 0x7f]);
+  });
+
+  it.each(KEYS)("shows %s on its scan line and on no other", async (_name, code, line, bit) => {
+    press(code);
+
+    for (const scanned of [0, 1, 2, 3, 4, 5]) expect([scanned, await scan(scanned)]).toEqual([scanned, scanned === line ? 0x7f & ~bit : 0x7f]);
+
+    release(code);
+    expect(await scan(line)).toBe(0x7f);
+  });
+
+  it("shows a key with every line low, which is how the monitor asks whether any is down", async () => {
+    press(0x00);
+    press(0x0f);
+
+    expect(await scan(0, 1, 2, 3, 4, 5)).toBe(0x7f & ~0x01 & ~0x08);
+    expect(await scan()).toBe(0x7f);
+  });
+
+  it("shows USER KEY on bit 6 whatever is scanned", async () => {
+    press(0x12);
+
+    expect([await scan(), await scan(0), await scan(5)]).toEqual([0x3f, 0x3f, 0x3f]);
+  });
+
+  it("interrupts on MONI, which is on NMI", async () => {
+    session.loadProgram(new Uint8Array([0x00, 0x00]), 0x1800);
+    const before = registers();
+
+    press(0x10);
+
+    expect(registers()).toMatchObject({ pc: 0x0066, sp: (before.sp - 2) & 0xffff });
+  });
+
+  it("resets the CPU on RS", async () => {
+    session.loadProgram(new Uint8Array([0x00, 0x00]), 0x1800);
+    expect(registers().pc).toBe(0x1800);
+
+    press(0x22);
+
+    expect(registers().pc).toBe(0x0000);
+  });
+});

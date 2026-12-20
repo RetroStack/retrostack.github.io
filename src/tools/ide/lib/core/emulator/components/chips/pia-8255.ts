@@ -1,10 +1,14 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseNum } from "@/tools/ide/lib/parse-num";
+import { keypadFrom, type Keypad, type KeyLine } from "@/tools/ide/lib/core/emulator/components/generic/keypad";
 
 /**
  * Intel 8255 Programmable Peripheral Interface.
  * Used by: MPF-1 (seven-segment display + keypad)
  * Three 8-bit ports (A, B, C) with mode control.
+ *
+ * A `keypad` in the config hangs one off the ports as the MPF-1 does: port C's
+ * lines scan, low to select a row, and port A reads the sense lines.
  */
 export class PIA8255 implements BusComponent {
   readonly id: string;
@@ -28,10 +32,29 @@ export class PIA8255 implements BusComponent {
   private onPortBWrite?: (value: number) => void;
   private onPortCWrite?: (value: number) => void;
 
+  private readonly keypad?: Keypad;
+
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
     this.portBase = config.portBase !== undefined ? parseNum(config.portBase as string | number) : 0x80;
     this.ioPortRange = { start: this.portBase, end: this.portBase + 3 };
+    this.keypad = keypadFrom(config);
+  }
+
+  /** Port A's input pins: the keypad's sense lines where one is wired, with the rows port C holds low selected. */
+  private senseA(): number {
+    if (!this.keypad) return this.inputA;
+    // A half of port C that is an input drives nothing: its lines are pulled high, and select no row.
+    const pinsC = ((this.control & 0x08) ? 0xf0 : this.portC & 0xf0) | ((this.control & 0x01) ? 0x0f : this.portC & 0x0f);
+    return this.keypad.sense((row) => !(pinsC & (1 << row)));
+  }
+
+  keyDown(_row: number, code: number): KeyLine | undefined {
+    return this.keypad?.keyDown(code);
+  }
+
+  keyUp(_row: number, code: number): void {
+    this.keypad?.keyUp(code);
   }
 
   ioRead(port: number): number | undefined {
@@ -40,7 +63,7 @@ export class PIA8255 implements BusComponent {
 
     switch (offset) {
       case 0: // Port A
-        return this.isPortAInput() ? this.inputA : this.portA;
+        return this.isPortAInput() ? this.senseA() : this.portA;
       case 1: // Port B
         return this.isPortBInput() ? this.inputB : this.portB;
       case 2: // Port C
@@ -92,6 +115,7 @@ export class PIA8255 implements BusComponent {
     this.portA = this.portB = this.portC = 0;
     this.control = 0x9b;
     this.inputA = this.inputB = this.inputC = 0;
+    this.keypad?.reset();
   }
 
   getState(): Record<string, unknown> {
