@@ -1,5 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
-import { casToTransitions, transitionsToCas } from "./cas-encoding";
+import { casToTransitions, transitionsToCasFile } from "./cas-encoding";
 import { CassetteTape } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 /**
@@ -143,7 +143,7 @@ export class Trs80IO implements BusComponent {
 
   stopRecording(deck?: number): Uint8Array {
     const transitions = this.tapes[deck ?? this.activeDeck].stopRecording();
-    return transitionsToCas(transitions, this.clockHz, this.baudRate);
+    return transitionsToCasFile(transitions, this.clockHz, this.baudRate);
   }
 
   /** Load pre-encoded transitions directly (for container formats like TZX, WAV) */

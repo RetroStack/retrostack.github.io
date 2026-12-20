@@ -721,8 +721,11 @@ function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
   // No try/catch here previously: a corrupt image threw straight out of self.onmessage
   // and reached worker.onerror, which stops the emulator with no explanation.
   try {
-    // Try container format detection first (TZX, TAP, WAV, CSW, UEF, etc.)
-    const format = cassetteFormatRegistry.detect(casData, casFilename);
+    // Try container format detection first (TZX, TAP, WAV, CSW, UEF, etc.). Strict:
+    // an extension alone does not make a file a container. `.cas` is an Atari tape, an
+    // MSX tape and the TRS-80's own, and only the first two say so in their first bytes;
+    // a TRS-80 tape went to the Atari reader and "decoded to no audio".
+    const format = cassetteFormatRegistry.detect(casData, casFilename, { strict: true });
     if (format && cachedCassetteIO.loadTransitions) {
       const clockHz = machine?.config.clockSpeedHz ?? 3500000;
       const transitions = format.toTransitions(casData, clockHz);

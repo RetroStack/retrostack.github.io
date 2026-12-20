@@ -61,14 +61,15 @@ class CassetteFormatRegistry {
   /**
    * Auto-detect: try content first, then fall back to extension.
    *
-   * The extension fallback is permissive by default and the emulator's own
-   * cassette path depends on it — several tape formats are headerless.
+   * The extension fallback is permissive by default.
    *
    * `strict` makes an extension-only match prove itself against that format's
    * own `detect()`. Without it the converter reported a 147-byte text file
    * named `garbage.tap` as "TAP (Commodore), 127 transitions", despite it
    * lacking the `C64-TAPE-RAW` signature that the format defines and already
-   * checks for.
+   * checks for; and the emulator's deck gave every TRS-80 `.cas` to the Atari
+   * reader. Both ask for `strict` now, and a file no format recognises goes
+   * to the machine's own encoding.
    */
   detect(data: Uint8Array, filename: string, options?: { strict?: boolean }): CassetteFormat | undefined {
     const byContent = this.detectByContent(data);

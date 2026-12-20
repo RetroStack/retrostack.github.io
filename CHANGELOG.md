@@ -419,6 +419,16 @@ phase adds its line here.
   the npm packages and for the pinned actions. `docs/follow-ups.md` lists the
   advisories open today.
 
+### Phase 4 - IDE, emulator and media formats
+
+- Assembly IDE: a TRS-80 `.cas` tape loads into the cassette deck. The deck
+  went by the file's extension, which Atari and MSX tapes share, so every
+  TRS-80 tape - the IDE's own recordings included - was given to the Atari
+  reader and refused. A recording is now written as other emulators expect
+  it, with the leader and sync byte before the data, and a file that brings
+  its own leader is played as it is instead of behind a second one. The
+  file picker no longer offers `.t64`, which nothing reads.
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist

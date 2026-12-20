@@ -1,4 +1,5 @@
 import { Trs80IO } from "@/tools/ide/lib/core/emulator/components/trs80/trs80-io";
+import { casToTransitions } from "@/tools/ide/lib/core/emulator/components/trs80/cas-encoding";
 
 const DEFAULT_CONFIG = { clockHz: 1780000, baudRate: 500 };
 
@@ -104,6 +105,24 @@ describe("Trs80IO", () => {
       expect(io.mode).toBe("idle");
       // Should have captured some transitions (may or may not decode to valid data)
       expect(data).toBeInstanceOf(Uint8Array);
+    });
+
+    it("writes what the machine saved as a .cas file: leader, sync byte, then the data", () => {
+      const saved = new Uint8Array([0x55, 0x54, 0x45, 0x53, 0x54]);
+      const io = new Trs80IO("trs80-io", DEFAULT_CONFIG);
+      io.ioWrite(0xff, 0x04); // motor on
+      io.startRecording();
+
+      // A CSAVE as the deck sees it: the cassette bit set at each transition's time.
+      let at = 0;
+      for (const transition of casToTransitions(saved, DEFAULT_CONFIG.clockHz, DEFAULT_CONFIG.baudRate)) {
+        io.tick(transition.tState - at);
+        at = transition.tState;
+        io.ioWrite(0xff, 0x04 | (transition.level ? 0x01 : 0x00));
+      }
+
+      // The file other emulators read, and the one this deck plays back as it is.
+      expect(io.stopRecording()).toEqual(new Uint8Array([...new Array<number>(255).fill(0x00), 0xa5, ...saved]));
     });
   });
 

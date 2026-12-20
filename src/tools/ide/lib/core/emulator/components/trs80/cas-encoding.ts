@@ -5,7 +5,16 @@
  *   "0" bit = 1 cycle of ~735 Hz → period ≈ 2422 T-states (2 transitions ~1211 apart)
  *   "1" bit = 1 cycle of ~1470 Hz → period ≈ 1211 T-states (2 transitions ~605 apart)
  *
- * Tape format: 256 × 0x00 leader → 0xA5 sync byte → data bytes (MSB first)
+ * Tape format: 0x00 leader → 0xA5 sync byte → data bytes (MSB first)
+ *
+ * A .cas file is the tape's bytes from the leader on: the Level II ROM writes
+ * 255 zero bytes and the sync byte before the data, and that is what other
+ * emulators write and expect. The deck's recordings are written that way
+ * (`transitionsToCasFile`). A file with no leader, which is how recordings
+ * were written here before, is still read, and given one.
+ *
+ * The tape converter works on the data alone: `transitionsToCas` returns the
+ * bytes after the sync byte, as every other encoding's decoder does.
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -50,6 +59,17 @@ function encodeBit(
   return { tState, level };
 }
 
+const SYNC = 0xa5;
+/** The zero bytes the Level II ROM writes before the sync byte. */
+const LEADER_BYTES = 255;
+
+/** Whether the bytes open with a leader and the sync byte, as a .cas file does. */
+function hasOwnLeader(data: Uint8Array): boolean {
+  let zeros = 0;
+  while (zeros < data.length && data[zeros] === 0x00) zeros++;
+  return zeros > 0 && data[zeros] === SYNC;
+}
+
 /** Encode .CAS bytes → FSK transition timeline */
 export function casToTransitions(
   data: Uint8Array,
@@ -61,17 +81,22 @@ export function casToTransitions(
   let tState = 0;
   let level = false;
 
-  // Leader: 256 × 0x00 bytes (all zero bits)
-  for (let i = 0; i < 256; i++) {
-    for (let bit = 7; bit >= 0; bit--) {
-      ({ tState, level } = encodeBit(transitions, false, tState, level, halfZero, halfOne));
+  // A file that brings its own leader is played as it is. With a second
+  // leader in front, the ROM syncs on the first sync byte and then reads the
+  // file's leader as the program.
+  if (!hasOwnLeader(data)) {
+    // Leader: 256 × 0x00 bytes (all zero bits)
+    for (let i = 0; i < 256; i++) {
+      for (let bit = 7; bit >= 0; bit--) {
+        ({ tState, level } = encodeBit(transitions, false, tState, level, halfZero, halfOne));
+      }
     }
-  }
 
-  // Sync byte: 0xA5
-  for (let bit = 7; bit >= 0; bit--) {
-    const b = ((0xa5 >> bit) & 1) === 1;
-    ({ tState, level } = encodeBit(transitions, b, tState, level, halfZero, halfOne));
+    // Sync byte: 0xA5
+    for (let bit = 7; bit >= 0; bit--) {
+      const b = ((SYNC >> bit) & 1) === 1;
+      ({ tState, level } = encodeBit(transitions, b, tState, level, halfZero, halfOne));
+    }
   }
 
   // Data bytes, MSB first
@@ -86,7 +111,7 @@ export function casToTransitions(
   return transitions;
 }
 
-/** Decode captured FSK transitions → raw bytes */
+/** Decode captured FSK transitions → the data bytes after the sync byte */
 export function transitionsToCas(
   transitions: Transition[],
   clockHz: number,
@@ -156,4 +181,23 @@ export function transitionsToCas(
   }
 
   return result;
+}
+
+/**
+ * A recording as a .cas file: the leader and the sync byte, then the data.
+ * However much of the leader the recording caught, the file gets the whole
+ * of it. Empty when nothing was recorded after a sync byte.
+ */
+export function transitionsToCasFile(
+  transitions: Transition[],
+  clockHz: number,
+  baudRate: number,
+): Uint8Array {
+  const data = transitionsToCas(transitions, clockHz, baudRate);
+  if (data.length === 0) return data;
+
+  const file = new Uint8Array(LEADER_BYTES + 1 + data.length);
+  file[LEADER_BYTES] = SYNC;
+  file.set(data, LEADER_BYTES + 1);
+  return file;
 }

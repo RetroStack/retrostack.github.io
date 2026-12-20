@@ -198,7 +198,7 @@ export default function CassetteDeckPanel() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".cas,.bin,.tzx,.tap,.wav,.uef,.csw,.ddp,.svi,.t64"
+        accept=".cas,.bin,.tzx,.tap,.wav,.uef,.csw,.ddp,.svi"
         className="hidden"
         onChange={handleFileChange}
       />
