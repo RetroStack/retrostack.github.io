@@ -83,6 +83,34 @@ describe("import refuses", () => {
   });
 });
 
+describe("import limits", () => {
+  // A project is a handful of source files. An archive was inflated whole,
+  // whatever it held, before its manifest was even looked for.
+  it("refuses an archive with a file larger than a source file is", () => {
+    const bytes = zipSync({ "project.json": strToU8(manifest()), "main.asm": new Uint8Array(9 * 1024 * 1024) }, { level: 9 });
+
+    const result = importProjectFromZip(bytes);
+
+    expect(result).toEqual({ ok: false, error: "The archive is too large to import: main.asm unpacks to more than 8 MB." });
+  });
+
+  it("refuses an archive with more files than a project has", () => {
+    const files = Object.fromEntries(Array.from({ length: 2001 }, (_, index) => [`f${index}.asm`, strToU8("NOP")]));
+
+    const result = importProjectFromZip(zipSync({ "project.json": strToU8(manifest()), ...files }));
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/too large to import: The archive holds more than 2,000 files/);
+  });
+
+  it("still imports a project of ordinary size, packed or stored", () => {
+    for (const level of [0, 9] as const) {
+      const result = importProjectFromZip(archive({ "project.json": manifest(), "main.asm": "NOP\n".repeat(50_000), "lib/io.asm": "; io" }, level));
+      expect(result.ok && result.files.map((file) => file.name).sort()).toEqual(["lib/io.asm", "main.asm"]);
+    }
+  });
+});
+
 describe("the store side", () => {
   it("imports every file as-is and makes the project active on its main file", () => {
     const id = useProjectStore.getState().importProject(

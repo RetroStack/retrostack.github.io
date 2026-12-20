@@ -7,7 +7,8 @@
  * @module lib/storage/sharingUtils
  */
 
-import { deflateSync, Inflate } from "fflate";
+import { deflateSync } from "fflate";
+import { inflateCapped, InflateLimitError } from "@/core/lib/inflateCapped";
 
 // ============================================================================
 // URL Length Constants
@@ -100,9 +101,6 @@ export const MAX_COMPRESSED_SHARE_BYTES = 16 * 1024;
  */
 export const MAX_DECOMPRESSED_SHARE_BYTES = 4 * 1024 * 1024;
 
-/** Input slice size for the streaming inflate - bounds work between checks. */
-const INFLATE_SLICE_BYTES = 4096;
-
 /**
  * Decompress DEFLATE-compressed share data, with hard size caps.
  *
@@ -115,38 +113,14 @@ export function decompressData(data: Uint8Array): Uint8Array {
     throw new Error("Share data is larger than any valid share link");
   }
 
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  const inflator = new Inflate((chunk) => {
-    total += chunk.length;
-    chunks.push(chunk);
-  });
-
-  // Push the input in slices and re-check the output between slices, so a
-  // hostile stream is stopped after one bounded step instead of inflating in
-  // a single unbounded synchronous call.
-  if (data.length === 0) {
-    inflator.push(data, true);
+  // Read a slice at a time and stopped at the limit, so a hostile stream
+  // costs one bounded step instead of a single unbounded synchronous call.
+  try {
+    return inflateCapped(data, { format: "raw", maxBytes: MAX_DECOMPRESSED_SHARE_BYTES });
+  } catch (error) {
+    if (error instanceof InflateLimitError) throw new Error("Share data is too large to decompress safely");
+    throw error;
   }
-  for (let i = 0; i < data.length; i += INFLATE_SLICE_BYTES) {
-    if (total > MAX_DECOMPRESSED_SHARE_BYTES) {
-      throw new Error("Share data is too large to decompress safely");
-    }
-    const end = Math.min(i + INFLATE_SLICE_BYTES, data.length);
-    inflator.push(data.subarray(i, end), end === data.length);
-  }
-  if (total > MAX_DECOMPRESSED_SHARE_BYTES) {
-    throw new Error("Share data is too large to decompress safely");
-  }
-
-  if (chunks.length === 1) return chunks[0];
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
 }
 
 // ============================================================================

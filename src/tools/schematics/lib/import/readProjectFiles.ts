@@ -1,4 +1,4 @@
-import { unzipSync } from "fflate";
+import { InflateLimitError, unzipCapped } from "@/core/lib/inflateCapped";
 import type { ProjectFolder } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import { checkProjectDocument, type ProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
@@ -75,11 +75,19 @@ function projectsFrom(sourceName: string, texts: Map<string, string>): ProjectSo
   return { kind: "projects", sourceName, texts, candidates };
 }
 
+/**
+ * What an archive's KiCad files may unpack to. A board with every zone filled
+ * is tens of megabytes; these sit above any project and well below what a
+ * few kilobytes of crafted zip would otherwise ask the page to hold.
+ */
+const ZIP_LIMITS = { maxEntryBytes: 64 * 1024 * 1024, maxTotalBytes: 128 * 1024 * 1024, maxEntries: 2000 };
+
 async function readZip(file: File): Promise<ProjectSourceFiles> {
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => KICAD_FILE.test(entry.name) && !isNoise(entry.name) });
-  } catch {
+    entries = unzipCapped(new Uint8Array(await file.arrayBuffer()), { ...ZIP_LIMITS, filter: (name) => KICAD_FILE.test(name) && !isNoise(name) });
+  } catch (error) {
+    if (error instanceof InflateLimitError) throw new Error(`${file.name} is too large to import: ${error.message}.`);
     throw new Error(`${file.name} could not be read as a zip archive.`);
   }
   return projectsFrom(file.name, new Map(Object.entries(entries).map(([path, bytes]) => [path, decode(bytes)])));

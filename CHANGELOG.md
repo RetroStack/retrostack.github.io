@@ -285,6 +285,13 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Compressed files are unpacked up to a size, not whole. A gzipped UEF and a
+  Z-RLE CSW tape stop at 32 MB with "The tape's compressed data unpacks to
+  more than 32 MB"; a megabyte of either used to be a gigabyte built on the
+  emulator's thread. A KiCad archive may hold 64 MB a file, 128 MB and 2,000
+  files of KiCad data; an IDE project archive 8 MB a file, 32 MB and 2,000
+  files. Each says so when it holds more. What an entry unpacks to is
+  measured, so a size the archive states for it is not taken on trust.
 - Offline cache: the service worker removes the hashed files of builds that
   are gone. It kept every deploy's chunks for good, about 15 MB each time,
   in the storage the user's files are written to. It now keeps this build's

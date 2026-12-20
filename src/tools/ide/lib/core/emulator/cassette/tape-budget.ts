@@ -11,6 +11,8 @@
  * and a side of the fastest loader is a few million signal changes.
  */
 
+import { inflateCapped, InflateLimitError } from "@/core/lib/inflateCapped";
+
 /** The most signal changes a tape may decode to. */
 export const MAX_TAPE_TRANSITIONS = 20_000_000;
 /** The longest a tape may run, in seconds. */
@@ -42,4 +44,24 @@ export function assertTransitionCount(transitionCount: number): void {
 export function assertTapeBudget(transitionCount: number, tState: number, clockHz: number): void {
   assertTransitionCount(transitionCount);
   assertTapeDuration(tState / clockHz);
+}
+
+/** The most a tape image's compressed part may unpack to. Above any real tape, which is a few megabytes at most. */
+export const MAX_INFLATED_TAPE_BYTES = 32 * 1024 * 1024;
+
+/**
+ * Unpack the compressed part of a tape image: a gzipped UEF, or the Z-RLE
+ * pulses of a CSW. Null when the data is damaged, which the formats read as
+ * an empty tape. Over the limit it throws, so that the user is told why a
+ * file of a few kilobytes will not load instead of getting an empty tape.
+ */
+export function inflateTapeData(data: Uint8Array, format: "zlib" | "gzip"): Uint8Array | null {
+  try {
+    return inflateCapped(data, { format, maxBytes: MAX_INFLATED_TAPE_BYTES });
+  } catch (error) {
+    if (error instanceof InflateLimitError) {
+      throw new Error(`The tape's compressed data unpacks to more than ${MAX_INFLATED_TAPE_BYTES / (1024 * 1024)} MB, which no tape holds`);
+    }
+    return null;
+  }
 }

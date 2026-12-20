@@ -29,8 +29,8 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { readU16, readU32 } from "./bytes";
-import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
-import { gunzipSync } from "fflate";
+import { assertTapeBudget, assertTransitionCount, inflateTapeData } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+import { inflatePrefix } from "@/core/lib/inflateCapped";
 import {
   halfPeriodTStates,
   encodeFskCycles,
@@ -48,36 +48,24 @@ function readFloat32(data: Uint8Array, offset: number): number {
 }
 
 /**
- * Try to decompress gzip data using DecompressionStream (available in modern browsers/workers).
- * Falls back to returning null if not available.
- */
-/** Refuse absurd inflated sizes rather than letting a zip bomb exhaust memory. */
-const MAX_INFLATED_BYTES = 32 * 1024 * 1024;
-
-/**
- * Decompress a gzipped UEF.
+ * Decompress a gzipped UEF, or null when it is not gzip or is damaged.
  *
- * This used to return null unconditionally — the DecompressionStream check above it was
- * dead code, since that API is async and CassetteFormat.toTransitions is synchronous. So
- * every gzipped UEF silently produced an empty tape. fflate's gunzipSync is synchronous,
- * which is what the interface requires.
+ * Synchronous, as CassetteFormat.toTransitions is, and stopped at the size
+ * no tape reaches: a one-shot gunzip inflated the whole stream, and sized
+ * its buffer from the length the file's own trailer claims, before the size
+ * was looked at.
  */
 function tryGunzip(data: Uint8Array): Uint8Array | null {
   if (data.length < 2 || data[0] !== GZIP_MAGIC[0] || data[1] !== GZIP_MAGIC[1]) {
     return null;
   }
-  try {
-    const out = gunzipSync(data);
-    return out.length > MAX_INFLATED_BYTES ? null : out;
-  } catch {
-    return null;
-  }
+  return inflateTapeData(data, "gzip");
 }
 
-/** Does this decompress to something carrying the UEF signature? */
+/** Does this decompress to something carrying the UEF signature? Its first bytes say; the rest stays packed. */
 function isGzippedUef(data: Uint8Array): boolean {
-  const inflated = tryGunzip(data);
-  if (!inflated || inflated.length < 12) return false;
+  const inflated = inflatePrefix(data, { format: "gzip", bytes: 12 });
+  if (inflated.length < 12) return false;
   for (let i = 0; i < 10; i++) {
     if (inflated[i] !== UEF_SIGNATURE[i]) return false;
   }

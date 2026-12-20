@@ -75,6 +75,22 @@ describe("reading a zip", () => {
     expect(read.candidates.map((candidate) => candidate.folder.names)).toEqual([["mini.kicad_pro"]]);
   });
 
+  it("says so when the archive holds more than an import takes, and not that it cannot be read", async () => {
+    // 65 MB of schematic in 63 KB of zip. It was inflated whole on the page's thread.
+    const bomb = zipFile("big.zip", { "demo.kicad_pro": "{}", "demo.kicad_sch": new Uint8Array(65 * 1024 * 1024) });
+
+    await expect(readProjectFiles([bomb])).rejects.toThrow("big.zip is too large to import: demo.kicad_sch unpacks to more than 64 MB.");
+  }, 30_000);
+
+  it("does not unpack what it would not read, however large", async () => {
+    // Larger than one entry may be: counted, it would be refused.
+    const zip = zipFile("repo.zip", { "repo/demo.kicad_pro": "{}", "repo/demo.kicad_sch": "(kicad_sch)", "repo/3d/model.step": new Uint8Array(70 * 1024 * 1024) });
+
+    const read = await readProjectFiles([zip]);
+
+    expect(read.kind === "projects" && [...read.texts.keys()].sort()).toEqual(["repo/demo.kicad_pro", "repo/demo.kicad_sch"]);
+  }, 30_000);
+
   it("says when there is no project in it, or when it is not a zip", async () => {
     await expect(readProjectFiles([zipFile("docs.zip", { "README.md": "none" })])).rejects.toThrow("No KiCad project (.kicad_pro) in docs.zip.");
     await expect(readProjectFiles([new File(["not a zip"], "broken.zip")])).rejects.toThrow("broken.zip could not be read as a zip archive.");

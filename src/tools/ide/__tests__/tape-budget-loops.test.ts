@@ -23,6 +23,7 @@ jest.mock("@/tools/ide/lib/core/emulator/cassette/tape-budget", () => {
   };
 });
 
+import { cswFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/csw";
 import { tzxFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/tzx";
 import { uefFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/uef";
 
@@ -60,6 +61,20 @@ describe("a single block that alone passes the budget", () => {
     const file = new Uint8Array([...TZX_HEADER, 0x15, 0x4f, 0x00, 0, 0, 8, ...u24(length), ...data]);
 
     expect(() => tzxFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(LIMIT + ONE_BYTE);
+  });
+
+  it("is stopped within a byte of the limit in a CSW file's pulses", () => {
+    // A pulse is a byte. Unpacked Z-RLE may be 32 MB of them, and every one became a signal change.
+    const header = new Uint8Array(0x20);
+    header.set([..."Compressed Square Wave"].map((c) => c.charCodeAt(0)));
+    header[0x16] = 0x1a;
+    header[0x17] = 1; // version 1
+    header.set([0x44, 0xac], 0x19); // 44,100 Hz
+    header[0x1b] = 1; // RLE
+    const file = new Uint8Array([...header, ...new Array<number>(length).fill(20)]);
+
+    expect(() => cswFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
     expect(highestSeen).toBeLessThanOrEqual(LIMIT + ONE_BYTE);
   });
 

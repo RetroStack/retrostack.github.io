@@ -39,8 +39,7 @@ import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cass
 import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
-import { unzlibSync } from "fflate";
-import { assertTapeDuration } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+import { assertTapeDuration, assertTransitionCount, inflateTapeData } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const CSW_SIGNATURE = "Compressed Square Wave";
 
@@ -75,13 +74,11 @@ function cswToTransitions(data: Uint8Array, clockHz: number): Transition[] {
   let pulseData: Uint8Array;
   if (compressionType === 2) {
     // Z-RLE. CSW v2 compresses the pulse stream with zlib (RFC 1950), not raw deflate or
-    // gzip — so unzlibSync, not gunzipSync. This used to return [], which the worker
-    // treats as a successfully loaded empty tape.
-    try {
-      pulseData = unzlibSync(data.subarray(pulseDataOffset));
-    } catch {
-      return [];
-    }
+    // gzip. Unpacked up to the size no tape reaches; a one-shot inflate turned a megabyte
+    // of file into a gigabyte of pulses before anything looked.
+    const unpacked = inflateTapeData(data.subarray(pulseDataOffset), "zlib");
+    if (!unpacked) return [];
+    pulseData = unpacked;
   } else {
     pulseData = data.slice(pulseDataOffset);
   }
@@ -92,6 +89,7 @@ function cswToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
   let i = 0;
   while (i < pulseData.length) {
+    assertTransitionCount(transitions.length);
     let pulseSamples: number;
     if (pulseData[i] !== 0) {
       pulseSamples = pulseData[i];

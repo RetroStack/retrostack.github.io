@@ -8,7 +8,8 @@
  * entries written with a data descriptor.
  */
 
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
+import { InflateLimitError, unzipCapped } from "@/core/lib/inflateCapped";
 import { isRecord } from "@/tools/ide/lib/persistence";
 import { getMachineIds } from "@/tools/ide/lib/machine-manifest";
 import type { Project, ProjectFile } from "@/tools/ide/store/project-store";
@@ -55,12 +56,16 @@ export type ImportResult =
   | { ok: true; manifest: ProjectManifest; files: ProjectFile[] }
   | { ok: false; error: string };
 
+/** What a project archive may unpack to: source files, not megabytes each or thousands of them. */
+const ZIP_LIMITS = { maxEntryBytes: 8 * 1024 * 1024, maxTotalBytes: 32 * 1024 * 1024, maxEntries: 2000 };
+
 /** Validate an archive end to end; the caller decides how to show `error`. */
 export function importProjectFromZip(zipData: Uint8Array): ImportResult {
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(zipData);
-  } catch {
+    entries = unzipCapped(zipData, ZIP_LIMITS);
+  } catch (error) {
+    if (error instanceof InflateLimitError) return { ok: false, error: `The archive is too large to import: ${error.message}.` };
     return { ok: false, error: "Not a ZIP archive." };
   }
 
