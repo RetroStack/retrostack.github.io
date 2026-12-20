@@ -107,10 +107,9 @@ export class Trs80IO implements BusComponent {
     this.prevCassetteOut = false;
     this.motorOn = false;
     this.wideMode = false;
-    // Reset tape counters but keep loaded tapes (reset doesn't eject)
-    for (const t of this.tapes) {
-      t.tStateCounter = 0;
-    }
+    // The tapes are left as they are: a reset neither ejects nor rewinds one.
+    // Their clocks were zeroed here and their place on the tape was not, so a
+    // tape gave nothing until the clock had caught up with where it stood.
   }
 
   getState(): Record<string, unknown> {

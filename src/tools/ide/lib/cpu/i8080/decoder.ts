@@ -282,7 +282,7 @@ export const OPCODES_8080: OpcodeEntry[] = [
   { tStates: 11, tStatesNotTaken: 5 },  // 0xE8 RPE
   { tStates: 5 },   // 0xE9 PCHL
   { tStates: 10 },  // 0xEA JPE a16
-  { tStates: 5 },   // 0xEB XCHG
+  { tStates: 4 },   // 0xEB XCHG
   { tStates: 17, tStatesNotTaken: 11 }, // 0xEC CPE a16
   { tStates: 17 },  // 0xED *CALL a16 (undocumented)
   { tStates: 7 },   // 0xEE XRI d8

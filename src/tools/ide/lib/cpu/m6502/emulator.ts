@@ -543,8 +543,21 @@ export class M6502 implements CpuComponent {
         if (pageCrossed) extraCycles = 1;
         break;
 
+      // The unofficial opcodes that only read: like the loads they are made of,
+      // a cycle more across a page. What they load is not carried out.
+      case "LAX":
+      case "LAS":
+        if (pageCrossed) extraCycles = 1;
+        break;
+
+      // Locks the processor up. Nothing but RESET brings it back.
+      case "JAM":
+        this.halted = true;
+        break;
+
       default:
-        // Unknown/unimplemented — treat as NOP
+        // The other unofficial opcodes: stepped past by their true length and
+        // cycles, and not carried out.
         break;
     }
 
@@ -568,6 +581,9 @@ export class M6502 implements CpuComponent {
   // --- Interrupts ---
 
   handleInterrupts(): number {
+    // A 6502 stops only on a JAM, and then it answers no interrupt at all.
+    if (this.halted) return 0;
+
     // NMI (edge-triggered, highest priority)
     if (this.bus.checkNmi()) {
       return this.triggerNmi();

@@ -10,6 +10,7 @@
 
 import type { Bus } from "@/tools/ide/lib/types/emulator";
 import { I8080 } from "@/tools/ide/lib/cpu/i8080/emulator";
+import { OPCODES_8085 } from "@/tools/ide/lib/cpu/i8085/decoder";
 import { stateFlag } from "@/tools/ide/lib/cpu/register-access";
 
 /** Interrupt vectors */
@@ -20,6 +21,7 @@ const RST75_VECTOR = 0x003c;
 
 export class I8085 extends I8080 {
   override readonly type = "i8085-cpu";
+  protected override readonly opcodes = OPCODES_8085;
 
   // --- 8085-specific interrupt state ---
 

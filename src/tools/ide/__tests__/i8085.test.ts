@@ -12,6 +12,7 @@
  * only way to assert priority without booting a machine that needs a ROM.
  */
 import { I8085 } from "@/tools/ide/lib/cpu/i8085/emulator";
+import { OPCODES_8085 } from "@/tools/ide/lib/cpu/i8085/decoder";
 import { I8085OpcodeTable } from "@/tools/ide/lib/cpu/i8085/assembler";
 import { cpuDefinition } from "@/tools/ide/lib/cpu/i8085";
 import type { Bus } from "@/tools/ide/lib/types/emulator";
@@ -436,5 +437,99 @@ describe("the CPU definition", () => {
     // or 0x20 renders as NOP on a machine that can execute it.
     const [first] = cpuDefinition.disassemble(0, 1, () => 0x20);
     expect(first.mnemonic.toUpperCase()).toBe("RIM");
+  });
+});
+
+describe("how long an instruction takes", () => {
+  /*
+   * The 8085 is not an 8080 that runs faster: a good third of its
+   * instructions take a different number of T-states, and a delay loop is
+   * made of exactly those. The core took every count from the 8080's table,
+   * so a loop tuned for the 3 MHz SDK-85 ran at 8080 timing.
+   *
+   * The counts are the 8085A's, as its datasheet and MAME's i8085 core
+   * (lut_cycles_8085, with the conditional ones' extra cycles) have them.
+   */
+
+  /** One instruction at 0100H with the flags as given; what it took. */
+  function time(bytes: number[], flags = 0): number {
+    bus.memory.set(bytes, 0x0100);
+    cpu.regs.pc = 0x0100;
+    cpu.regs.sp = 0x8000;
+    cpu.regs.f = flags;
+    return cpu.step();
+  }
+  const ZERO = 0x40;
+
+  it.each([
+    ["MOV B,C", [0x41], 4, 5],
+    ["MOV A,M, which is unchanged", [0x7e], 7, 7],
+    ["INR B", [0x04], 4, 5],
+    ["DCR C", [0x0d], 4, 5],
+    ["INR M, which is unchanged", [0x34], 10, 10],
+    ["INX H", [0x23], 6, 5],
+    ["DCX SP", [0x3b], 6, 5],
+    ["PUSH B", [0xc5], 12, 11],
+    ["CALL", [0xcd, 0x00, 0x20], 18, 17],
+    ["RST 1", [0xcf], 12, 11],
+    ["XTHL", [0xe3], 16, 18],
+    ["PCHL", [0xe9], 6, 5],
+    ["SPHL", [0xf9], 6, 5],
+    ["HLT", [0x76], 5, 7],
+  ] as const)("%s takes %i T-states, where the 8080 takes %i", (_name, bytes, tStates, _on8080) => {
+    expect(time([...bytes])).toBe(tStates);
+  });
+
+  it.each([
+    ["JNZ, not taken", [0xc2, 0x00, 0x20], ZERO, 7],
+    ["JNZ, taken", [0xc2, 0x00, 0x20], 0, 10],
+    ["CNZ, not taken", [0xc4, 0x00, 0x20], ZERO, 9],
+    ["CNZ, taken", [0xc4, 0x00, 0x20], 0, 18],
+    ["RNZ, not taken", [0xc0], ZERO, 6],
+    ["RNZ, taken", [0xc0], 0, 12],
+  ] as const)("%s takes %i", (_name, bytes, flags, tStates) => {
+    expect(time([...bytes], flags)).toBe(tStates);
+  });
+
+  it("has the whole of the 8085's table, opcode for opcode", () => {
+    // What an opcode takes when its condition fails, or always; and what a
+    // taken conditional adds: 3 for a jump, 9 for a call, 6 for a return.
+    const BASE = [
+      /* 0 */ 4, 10, 7, 6, 4, 4, 7, 4, 10, 10, 7, 6, 4, 4, 7, 4,
+      /* 1 */ 7, 10, 7, 6, 4, 4, 7, 4, 10, 10, 7, 6, 4, 4, 7, 4,
+      /* 2 */ 4, 10, 16, 6, 4, 4, 7, 4, 10, 10, 16, 6, 4, 4, 7, 4,
+      /* 3 */ 4, 10, 13, 6, 10, 10, 10, 4, 10, 10, 13, 6, 4, 4, 7, 4,
+      /* 4 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 5 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 6 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 7 */ 7, 7, 7, 7, 7, 7, 5, 7, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 8 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 9 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* A */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* B */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* C */ 6, 10, 7, 7, 9, 12, 7, 12, 6, 10, 7, 6, 9, 9, 7, 12,
+      /* D */ 6, 10, 7, 10, 9, 12, 7, 12, 6, 10, 7, 10, 9, 7, 7, 12,
+      /* E */ 6, 10, 7, 16, 9, 12, 7, 12, 6, 6, 7, 4, 9, 10, 7, 12,
+      /* F */ 6, 10, 7, 4, 9, 12, 7, 12, 6, 6, 7, 4, 9, 7, 7, 12,
+    ];
+    // Ten opcodes Intel left out of the manual do something of their own on
+    // an 8085. This core still runs them as the 8080 does - a NOP, a JMP, a
+    // RET or a CALL - and they take what that takes.
+    const UNDOCUMENTED = new Map([[0x08, 4], [0x10, 4], [0x18, 4], [0x28, 4], [0x38, 4], [0xcb, 10], [0xd9, 10], [0xdd, 18], [0xed, 18], [0xfd, 18]]);
+    // JMP and CALL are never "not taken": the table holds their base, and they always add.
+    const taken = (opcode: number) => ((opcode & 0xc7) === 0xc2 || opcode === 0xc3 ? 3 : (opcode & 0xc7) === 0xc4 || opcode === 0xcd ? 9 : (opcode & 0xc7) === 0xc0 ? 6 : 0);
+    const conditional = (opcode: number) => [0xc0, 0xc2, 0xc4].includes(opcode & 0xc7);
+
+    const expected: Record<string, number[]> = {};
+    const actual: Record<string, number[]> = {};
+    for (let opcode = 0; opcode < 256; opcode++) {
+      const name = opcode.toString(16).padStart(2, "0");
+      const always = UNDOCUMENTED.get(opcode);
+      expected[name] = always !== undefined ? [always, always] : conditional(opcode) ? [BASE[opcode]!, BASE[opcode]! + taken(opcode)] : [BASE[opcode]! + taken(opcode), BASE[opcode]! + taken(opcode)];
+      const entry = OPCODES_8085[opcode]!;
+      actual[name] = [entry.tStatesNotTaken ?? entry.tStates, entry.tStates];
+    }
+
+    expect(actual).toEqual(expected);
   });
 });

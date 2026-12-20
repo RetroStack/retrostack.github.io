@@ -440,6 +440,22 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the 8085 runs to its own clock. It took every instruction's
+  T-states from the 8080's table; a third of them differ (register moves and
+  increments are shorter, stack and 16-bit ones longer, a conditional jump
+  not taken stops after 7), so delay loops on the SDK-85 and SBC-85 ran at
+  8080 timing. The 8080's own XCHG takes 4 T-states, not 5.
+- Assembly IDE: the 6502 steps past its unofficial opcodes by their true
+  length. 77 of them were taken for one byte, so the operand of a two- or
+  three-byte one ran as instructions of its own. The twelve JAM opcodes lock
+  the processor up until it is reset, as they do on the chip.
+- Assembly IDE: resetting a machine leaves its tape where it stood. The
+  tape's clock was zeroed and its place was not, so it went silent for as
+  long as it had already played, and a recording in progress was scrambled.
+- Assembly IDE: `STX name,Y` and `STY name,X` assemble on the 6502 (they
+  have only a zero-page form, and a name was refused), and on the 6800 an
+  expression such as `STAA 4*64` gets the extended form where it used to be
+  written as a direct address of 00.
 - Disk Converter: a conversion says what it would lose before it is made. A
   second side, double density, sectors that are not 256 bytes and
   deleted-data marks were dropped without a word; each is now listed beside

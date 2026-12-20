@@ -2,6 +2,7 @@ import { M6502 } from "@/tools/ide/lib/cpu/m6502/emulator";
 import { M6502Registers, FLAG_C, FLAG_Z, FLAG_I, FLAG_D, FLAG_B, FLAG_U, FLAG_V, FLAG_N } from "@/tools/ide/lib/cpu/m6502/registers";
 import { M6502ALU } from "@/tools/ide/lib/cpu/m6502/alu";
 import { OPCODE_TABLE, AddressingMode } from "@/tools/ide/lib/cpu/m6502/decoder";
+import { BY_OPCODE } from "@/tools/ide/lib/cpu/m6502/spec";
 import type { Bus } from "@/tools/ide/lib/types/emulator";
 
 // --- Test Bus ---
@@ -1293,5 +1294,114 @@ describe("M6502 CPU — LDX/LDY/STX/STY", () => {
     loadCode(bus, cpu, 0x0200, [0x96, 0x10]); // STX $10,Y
     cpu.step();
     expect(bus.memory[0x15]).toBe(0x77);
+  });
+});
+
+describe("M6502 CPU — the unofficial opcodes", () => {
+  /*
+   * A real 6502 runs all 256 opcodes, and programs reach the 105 Intel-style
+   * tables leave out. This core does not carry out what they do, but it has to
+   * step past each by its true length: 77 of them were taken for one byte, so
+   * the operand bytes of a three-byte one ran as two instructions of their own.
+   * (m6502-spec.test.ts holds the decoder's table to the opcode matrix.)
+   */
+  let bus: TestBus;
+  let cpu: M6502;
+
+  beforeEach(() => {
+    bus = createTestBus();
+    cpu = new M6502("cpu", bus);
+    cpu.regs.reset();
+    cpu.regs.p = FLAG_U;
+    cpu.regs.sp = 0xFF;
+  });
+
+  const unofficial = OPCODE_TABLE.map((entry, opcode) => ({ entry, opcode })).filter(({ opcode }) => !BY_OPCODE.has(opcode));
+
+  it("steps past each one by its length, in its cycles", () => {
+    const stepped: Record<string, number[]> = {};
+    const expected: Record<string, number[]> = {};
+    for (const { entry, opcode } of unofficial) {
+      cpu.halted = false;
+      cpu.regs.x = 0;
+      cpu.regs.y = 0;
+      loadCode(bus, cpu, 0x0200, [opcode, 0x10, 0x20]);
+      const cycles = cpu.step();
+      stepped[opcode.toString(16)] = [cpu.regs.pc - 0x0200, cycles];
+      expected[opcode.toString(16)] = [entry.bytes, entry.cycles];
+    }
+
+    expect(stepped).toEqual(expected);
+  });
+
+  it("does not run the operand of a three-byte one as instructions", () => {
+    // SLO $55A9 / LDA #$01. Taken for one byte, the A9 55 of its operand ran as LDA #$55.
+    loadCode(bus, cpu, 0x0200, [0x0f, 0xa9, 0x55, 0xa9, 0x01]);
+
+    cpu.step();
+    cpu.step();
+
+    expect([cpu.regs.pc, cpu.regs.a]).toEqual([0x0205, 0x01]);
+  });
+
+  it.each([
+    ["LAX $20FF,Y", 5, [0xbf, 0xff, 0x20]],
+    ["LAX ($10),Y", 6, [0xb3, 0x10]],
+    ["LAS $20FF,Y", 5, [0xbb, 0xff, 0x20]],
+    ["NOP $20FF,X", 5, [0x1c, 0xff, 0x20]],
+    ["SLO $20FF,X, which writes and so always", 7, [0x1f, 0xff, 0x20]],
+    ["DCP $20FF,Y", 7, [0xdb, 0xff, 0x20]],
+    ["AHX $20FF,Y", 5, [0x9f, 0xff, 0x20]],
+  ] as const)("across a page boundary, %s takes %i cycles", (_name, cycles, bytes) => {
+    bus.memory[0x10] = 0xff; // ($10) -> $20FF
+    bus.memory[0x11] = 0x20;
+    cpu.regs.x = 1;
+    cpu.regs.y = 1;
+    loadCode(bus, cpu, 0x0200, [...bytes]);
+
+    expect(cpu.step()).toBe(cycles);
+  });
+
+  describe("JAM", () => {
+    const JAMS = [0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xb2, 0xd2, 0xf2];
+
+    it.each(JAMS)("opcode %i locks the processor up, where it used to pass as a NOP", (opcode) => {
+      loadCode(bus, cpu, 0x0200, [opcode, 0xa9, 0x01]);
+
+      cpu.step();
+      expect(cpu.halted).toBe(true);
+      const stoppedAt = cpu.regs.pc;
+
+      cpu.step();
+      cpu.step();
+      expect([cpu.regs.pc, cpu.regs.a]).toEqual([stoppedAt, 0x00]);
+    });
+
+    it("answers no interrupt, maskable or not", () => {
+      bus.writeWord(0xfffa, 0x3000);
+      bus.writeWord(0xfffe, 0x4000);
+      loadCode(bus, cpu, 0x0200, [0x02]);
+      cpu.step();
+      const stoppedAt = cpu.regs.pc;
+
+      bus.setInterrupt();
+      bus.setNmi();
+
+      expect(cpu.handleInterrupts()).toBe(0);
+      expect([cpu.halted, cpu.regs.pc]).toEqual([true, stoppedAt]);
+    });
+
+    it("comes back on RESET, and only then", () => {
+      bus.writeWord(0xfffc, 0x0300);
+      bus.memory[0x0300] = 0xa9; // LDA #$07
+      bus.memory[0x0301] = 0x07;
+      loadCode(bus, cpu, 0x0200, [0x02]);
+      cpu.step();
+
+      cpu.reset();
+      cpu.step();
+
+      expect([cpu.halted, cpu.regs.a]).toEqual([false, 0x07]);
+    });
   });
 });

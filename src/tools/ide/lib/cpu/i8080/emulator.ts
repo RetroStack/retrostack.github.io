@@ -13,7 +13,7 @@
 
 import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
 import { I8080Registers, FLAG_CY, FLAG_AC, parity } from "./registers";
-import { OPCODES_8080 } from "./decoder";
+import { OPCODES_8080, type OpcodeEntry } from "./decoder";
 import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "@/tools/ide/lib/cpu/register-access";
 
 export class I8080 implements CpuComponent {
@@ -26,6 +26,8 @@ export class I8080 implements CpuComponent {
   protected interruptEnabled: boolean = false;
   /** EI has a one-instruction delay before interrupts are enabled */
   protected eiPending: boolean = false;
+  /** How many T-states each opcode takes. The 8085 runs the same instructions to a table of its own. */
+  protected readonly opcodes: readonly OpcodeEntry[] = OPCODES_8080;
 
   constructor(id: string, bus: Bus) {
     this.id = id;
@@ -285,7 +287,7 @@ export class I8080 implements CpuComponent {
     const rp = (opcode >> 4) & 3;   // bits 5-4
     const cc = (opcode >> 3) & 7;   // bits 5-3 (condition code)
 
-    const opcodeInfo = OPCODES_8080[opcode];
+    const opcodeInfo = this.opcodes[opcode];
     let tStates = opcodeInfo.tStates;
 
     switch (opcode) {
@@ -557,8 +559,10 @@ export class I8080 implements CpuComponent {
         const addr = this.fetchWord();
         if (this.evalCondition(cc)) {
           r.pc = addr;
+        } else if (opcodeInfo.tStatesNotTaken !== undefined) {
+          // The 8080 takes its 10 T-states whether it jumps or not; the 8085's table has a shorter count for not.
+          tStates = opcodeInfo.tStatesNotTaken;
         }
-        // 8080: Jcc always takes 10 T-states whether taken or not
         break;
       }
 

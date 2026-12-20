@@ -9,6 +9,7 @@ import { KeyboardMatrix } from "@/tools/ide/lib/core/emulator/components/generic
 import { VideoRAM } from "@/tools/ide/lib/core/emulator/components/generic/video-ram";
 import { Apple1ACI } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-aci";
 import { Apple1IO } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-io";
+import { Trs80IO } from "@/tools/ide/lib/core/emulator/components/trs80/trs80-io";
 import { WD1771 } from "@/tools/ide/lib/core/emulator/components/trs80/wd1771";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 
@@ -85,6 +86,63 @@ describe("the components that read their own address", () => {
 
   it("refuses an address that is not a number, where it used to sit at whatever the digits began with", () => {
     expect(() => new KeyboardMatrix("kb", { start: "38zz", size: "0x0400" })).toThrow(/"start" is not a valid number/);
+  });
+});
+
+describe("a machine reset with a tape in the deck", () => {
+  /*
+   * A reset does not rewind a tape. Both decks zeroed their tape's clock on
+   * reset and left its place on the tape where it was: the tape then gave
+   * nothing until the clock had caught up with where it stood, and went on
+   * from the middle; the panel showed it back at the start meanwhile. A reset
+   * while recording wrote the rest of the tape before the first.
+   */
+  const TAPE = [100, 200, 300, 400, 500, 600].map((tState, index) => ({ tState, level: index % 2 === 0 }));
+
+  it("leaves the TRS-80's tape where it stood, and playing on from there", () => {
+    const io = new Trs80IO("io", {});
+    io.loadTransitions(TAPE);
+    io.ioWrite(0xff, 0x04); // motor on
+    io.tick(250);
+
+    io.reset();
+    expect((io.getState() as { cassettePosition: number }).cassettePosition).toBe(250);
+
+    // The reset stopped the motor, as it does; started again, the tape goes on.
+    io.ioWrite(0xff, 0x04);
+    io.tick(60);
+    expect(io.ioRead(0xff)! & 0x80).toBe(0x80); // past 300: high
+    io.tick(100);
+    expect(io.ioRead(0xff)! & 0x80).toBe(0x00); // past 400: low
+  });
+
+  it("leaves the Apple I's tape where it stood, and playing on from there", () => {
+    const aci = new Apple1ACI("aci", { start: "0xC000", size: "0x0100" });
+    aci.loadTransitions(TAPE);
+    aci.tick(250);
+
+    aci.reset();
+    expect((aci.getState() as { cassettePosition: number }).cassettePosition).toBe(250);
+
+    aci.tick(60);
+    expect(aci.read(0xc081)).toBe(0x80);
+    aci.tick(100);
+    expect(aci.read(0xc081)).toBe(0x00);
+  });
+
+  it("keeps a recording in order when the reset comes in the middle of it", () => {
+    const aci = new Apple1ACI("aci", { start: "0xC000", size: "0x0100" });
+    aci.startRecording();
+    aci.tick(100);
+    aci.write(0xc000, 0);
+    aci.tick(100);
+
+    aci.reset();
+    aci.tick(100);
+    aci.write(0xc000, 0);
+
+    const recorded = (aci as unknown as { tape: { stopRecording(): { tState: number }[] } }).tape.stopRecording();
+    expect(recorded.map((transition) => transition.tState)).toEqual([100, 300]);
   });
 });
 

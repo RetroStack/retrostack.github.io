@@ -70,8 +70,10 @@ export class Apple1ACI implements BusComponent {
   }
 
   reset(): void {
+    // The tape is left as it is: a reset does not rewind one. Zeroing its
+    // clock here, and not its place on the tape, silenced it until the clock
+    // had caught up - and put the rest of a recording before its beginning.
     this.flipLevel = false;
-    this.tape.tStateCounter = 0;
   }
 
   getState(): Record<string, unknown> {

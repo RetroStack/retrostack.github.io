@@ -66,14 +66,19 @@ function detectAddressingMode(
     // Check for indexed modes via second operand
     if (operands.length >= 2) {
       const reg = String(operands[1].value).toUpperCase();
+      // A name's value is not known here, so it gets the absolute form, which
+      // holds anything - where there is one. STX and LDX's stores have only the
+      // zero-page form of ,Y, and STY of ,X: `STX ZP,Y` was refused outright,
+      // however small ZP was. It takes the form there is, and codegen says so
+      // if the name turns out not to fit a byte.
       if (reg === "X") {
-        if (value < 256 && availableModes.includes(AddressingMode.ZeroPageX)) {
+        if ((value < 256 || !availableModes.includes(AddressingMode.AbsoluteX)) && availableModes.includes(AddressingMode.ZeroPageX)) {
           return AddressingMode.ZeroPageX;
         }
         return AddressingMode.AbsoluteX;
       }
       if (reg === "Y") {
-        if (value < 256 && availableModes.includes(AddressingMode.ZeroPageY)) {
+        if ((value < 256 || !availableModes.includes(AddressingMode.AbsoluteY)) && availableModes.includes(AddressingMode.ZeroPageY)) {
           return AddressingMode.ZeroPageY;
         }
         return AddressingMode.AbsoluteY;

@@ -72,9 +72,10 @@ export function pcAdvance(instruction: M6502Instruction): number {
 /**
  * Every official 6502 instruction, in opcode order within each group.
  *
- * The 105 opcodes absent from this list are the unofficial ones. The emulator treats them
- * as 1-byte 2-cycle NOPs so a program cannot crash it; the disassembler shows them as
- * unknown, because pretending an undocumented opcode is a NOP in a listing is a lie.
+ * The 105 opcodes absent from this list are the unofficial ones. The emulator's decoder
+ * gives each its true length and cycles so a program cannot derail it; the disassembler
+ * shows them as unknown, because pretending an undocumented opcode is a NOP in a listing
+ * is a lie.
  */
 export const M6502_INSTRUCTIONS: readonly M6502Instruction[] = [
   // --- Load / Store ---

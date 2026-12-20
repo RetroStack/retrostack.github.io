@@ -59,18 +59,82 @@ describe("agrees with the emulator's decoder", () => {
       if (!BY_OPCODE.has(opcode)) unofficial.push(opcode);
     }
     expect(unofficial).toHaveLength(105);
+    expect(Object.keys(UNOFFICIAL).map(Number).sort((a, b) => a - b)).toEqual(unofficial);
 
-    for (const opcode of unofficial) {
-      const decoded = OPCODE_TABLE[opcode];
-      const where = `0x${opcode.toString(16)}`;
-      // The emulator has to skip these without crashing, so their length must match the
-      // mode the decoder gave them — that is what makes the PC land on the next opcode.
-      expect(decoded.bytes).toBe(instructionBytes(decoded.mode)); // where
-      // 0xEB is an undocumented duplicate of SBC; every other unofficial opcode is a NOP.
-      expect(decoded.mnemonic).toBe(opcode === 0xeb ? "SBC" : "NOP"); // where
-    }
+    const decoded = Object.fromEntries(unofficial.map((opcode) => [hex(opcode), [OPCODE_TABLE[opcode].mnemonic, OPCODE_TABLE[opcode].mode, OPCODE_TABLE[opcode].cycles, OPCODE_TABLE[opcode].bytes]]));
+    const matrix = Object.fromEntries(unofficial.map((opcode) => [hex(opcode), [...UNOFFICIAL[opcode]!, instructionBytes(UNOFFICIAL[opcode]![1])]]));
+
+    // 77 of them had no entry of their own and were taken for one byte and two
+    // cycles: after a three-byte one, its two operand bytes ran as opcodes.
+    expect(decoded).toEqual(matrix);
   });
 });
+
+const hex = (opcode: number) => opcode.toString(16).padStart(2, "0");
+
+/**
+ * The NMOS 6502's unofficial opcodes: name, addressing mode and cycles, as the
+ * opcode matrix has them (the cycle counts without the extra one some take
+ * across a page). In the matrix's own shape: the column an opcode is in gives
+ * its addressing mode, as it does for the official ones beside it.
+ */
+const UNOFFICIAL: Record<number, [string, AddressingMode, number]> = (() => {
+  const M = AddressingMode;
+  const table: Record<number, [string, AddressingMode, number]> = {};
+  const add = (name: string, mode: AddressingMode, cycles: number, ...opcodes: number[]) => {
+    for (const opcode of opcodes) table[opcode] = [name, mode, cycles];
+  };
+
+  // The ones that do nothing, at six lengths and speeds.
+  add("NOP", M.Implied, 2, 0x1a, 0x3a, 0x5a, 0x7a, 0xda, 0xfa);
+  add("NOP", M.Immediate, 2, 0x80, 0x82, 0x89, 0xc2, 0xe2);
+  add("NOP", M.ZeroPage, 3, 0x04, 0x44, 0x64);
+  add("NOP", M.ZeroPageX, 4, 0x14, 0x34, 0x54, 0x74, 0xd4, 0xf4);
+  add("NOP", M.Absolute, 4, 0x0c);
+  add("NOP", M.AbsoluteX, 4, 0x1c, 0x3c, 0x5c, 0x7c, 0xdc, 0xfc);
+
+  // The six that read, change and write back, in seven addressing modes each.
+  for (const [name, row] of [["SLO", 0x00], ["RLA", 0x20], ["SRE", 0x40], ["RRA", 0x60], ["DCP", 0xc0], ["ISC", 0xe0]] as const) {
+    add(name, M.IndirectX, 8, row | 0x03);
+    add(name, M.ZeroPage, 5, row | 0x07);
+    add(name, M.Absolute, 6, row | 0x0f);
+    add(name, M.IndirectY, 8, row | 0x13);
+    add(name, M.ZeroPageX, 6, row | 0x17);
+    add(name, M.AbsoluteY, 7, row | 0x1b);
+    add(name, M.AbsoluteX, 7, row | 0x1f);
+  }
+
+  add("SAX", M.IndirectX, 6, 0x83);
+  add("SAX", M.ZeroPage, 3, 0x87);
+  add("SAX", M.Absolute, 4, 0x8f);
+  add("SAX", M.ZeroPageY, 4, 0x97);
+
+  add("LAX", M.IndirectX, 6, 0xa3);
+  add("LAX", M.ZeroPage, 3, 0xa7);
+  add("LAX", M.Immediate, 2, 0xab);
+  add("LAX", M.Absolute, 4, 0xaf);
+  add("LAX", M.IndirectY, 5, 0xb3);
+  add("LAX", M.ZeroPageY, 4, 0xb7);
+  add("LAX", M.AbsoluteY, 4, 0xbf);
+
+  add("ANC", M.Immediate, 2, 0x0b, 0x2b);
+  add("ALR", M.Immediate, 2, 0x4b);
+  add("ARR", M.Immediate, 2, 0x6b);
+  add("XAA", M.Immediate, 2, 0x8b);
+  add("AXS", M.Immediate, 2, 0xcb);
+  add("SBC", M.Immediate, 2, 0xeb);
+
+  add("AHX", M.IndirectY, 6, 0x93);
+  add("AHX", M.AbsoluteY, 5, 0x9f);
+  add("TAS", M.AbsoluteY, 5, 0x9b);
+  add("SHY", M.AbsoluteX, 5, 0x9c);
+  add("SHX", M.AbsoluteY, 5, 0x9e);
+  add("LAS", M.AbsoluteY, 4, 0xbb);
+
+  // And the twelve that lock the processor up.
+  add("JAM", M.Implied, 2, 0x02, 0x12, 0x22, 0x32, 0x42, 0x52, 0x62, 0x72, 0x92, 0xb2, 0xd2, 0xf2);
+  return table;
+})();
 
 describe("agrees with the disassembler", () => {
   const AT = 0x1000;

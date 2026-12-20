@@ -563,6 +563,12 @@ describe("I8080 CPU", () => {
     expect(cpu.regs.hl).toBe(0x1111);
   });
 
+  it("XCHG: takes 4 T-states, the one count in the table that was not the 8080's", () => {
+    // It had 5. Found by holding the whole table to MAME's lut_cycles_8080, which is otherwise the same.
+    bus.memory[0] = 0xeb;
+    expect(cpu.step()).toBe(4);
+  });
+
   // --- LXI ---
 
   it("LXI SP,nn: should load SP with immediate (10 T-states)", () => {
@@ -886,6 +892,43 @@ describe("I8085 CPU", () => {
     loadProgram(bus, cpu, [0x3e, 0x42]);
     cpu.step();
     expect(cpu.regs.a).toBe(0x42);
+  });
+});
+
+describe("OPCODES_8080, opcode for opcode", () => {
+  it("has the 8080's T-states: what an opcode takes when its condition fails, or always", () => {
+    // The 8080A's counts, as its datasheet and MAME's i8085 core (lut_cycles_8080) have them.
+    const BASE = [
+      /* 0 */ 4, 10, 7, 5, 5, 5, 7, 4, 4, 10, 7, 5, 5, 5, 7, 4,
+      /* 1 */ 4, 10, 7, 5, 5, 5, 7, 4, 4, 10, 7, 5, 5, 5, 7, 4,
+      /* 2 */ 4, 10, 16, 5, 5, 5, 7, 4, 4, 10, 16, 5, 5, 5, 7, 4,
+      /* 3 */ 4, 10, 13, 5, 10, 10, 10, 4, 4, 10, 13, 5, 5, 5, 7, 4,
+      /* 4 */ 5, 5, 5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 7, 5,
+      /* 5 */ 5, 5, 5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 7, 5,
+      /* 6 */ 5, 5, 5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 7, 5,
+      /* 7 */ 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 5, 5, 5, 7, 5,
+      /* 8 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* 9 */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* A */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* B */ 4, 4, 4, 4, 4, 4, 7, 4, 4, 4, 4, 4, 4, 4, 7, 4,
+      /* C */ 5, 10, 10, 10, 11, 11, 7, 11, 5, 10, 10, 10, 11, 11, 7, 11,
+      /* D */ 5, 10, 10, 10, 11, 11, 7, 11, 5, 10, 10, 10, 11, 11, 7, 11,
+      /* E */ 5, 10, 10, 18, 11, 11, 7, 11, 5, 5, 10, 4, 11, 11, 7, 11,
+      /* F */ 5, 10, 10, 4, 11, 11, 7, 11, 5, 5, 10, 4, 11, 11, 7, 11,
+    ];
+    // A call or a return that is taken adds 6; CALL, and the three opcodes that run as it, always do.
+    const taken = (opcode: number) => ((opcode & 0xc7) === 0xc4 || (opcode & 0xc7) === 0xc0 || [0xcd, 0xdd, 0xed, 0xfd].includes(opcode) ? 6 : 0);
+    const conditional = (opcode: number) => (opcode & 0xc7) === 0xc4 || (opcode & 0xc7) === 0xc0;
+
+    const expected: Record<string, number[]> = {};
+    const actual: Record<string, number[]> = {};
+    OPCODES_8080.forEach((entry, opcode) => {
+      const name = opcode.toString(16).padStart(2, "0");
+      expected[name] = conditional(opcode) ? [BASE[opcode]!, BASE[opcode]! + 6] : [BASE[opcode]! + taken(opcode), BASE[opcode]! + taken(opcode)];
+      actual[name] = [entry.tStatesNotTaken ?? entry.tStates, entry.tStates];
+    });
+
+    expect(actual).toEqual(expected);
   });
 });
 

@@ -88,7 +88,10 @@ function resolveAddrMode(
   if (t === "indirect" || t === "indexed") return { mode: "IDX", operandIndex: 0 };
 
   if (t === "address" || t === "expression") {
-    const val = typeof op.value === "number" ? op.value : parseInt(String(op.value), 10);
+    // A number as written, or nothing: an expression has no size until its
+    // names have values. It was read as far as it was a number - `4*64` was
+    // 4, a direct address, and the byte written for 256 was 00.
+    const val = typeof op.value === "number" ? op.value : NaN;
     // Check for indexed mode: second operand is X register
     if (operands.length >= 2 && String(operands[1].value).toUpperCase() === "X") {
       return { mode: "IDX", operandIndex: 0 };
