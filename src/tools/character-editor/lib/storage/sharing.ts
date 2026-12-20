@@ -64,6 +64,13 @@ function assertShareableDimensions(width: number, height: number): void {
  */
 export const MAX_SHARE_CHARACTERS = 65_536;
 export const MAX_SHARE_PIXELS = 16_777_216;
+/**
+ * Every row of every character is an array of its own, so a set of tall,
+ * narrow characters stays under both limits above and still builds millions
+ * of them: 16,000 characters of 1x255 is four million rows. 262,144 is sixteen
+ * times what the largest bundled set has (1,024 characters of 16 rows).
+ */
+export const MAX_SHARE_ROWS = 262_144;
 
 /** Checked when a link is minted and again when one is opened, so every link that can be made opens. */
 function assertShareableSize(characterCount: number, width: number, height: number): void {
@@ -71,7 +78,11 @@ function assertShareableSize(characterCount: number, width: number, height: numb
   if (characterCount > MAX_SHARE_CHARACTERS) {
     throw new Error(`It holds ${count(characterCount)} characters; a shared set can hold ${count(MAX_SHARE_CHARACTERS)} at most`);
   }
-  const pixels = characterCount * width * height;
+  const rows = characterCount * height;
+  if (rows > MAX_SHARE_ROWS) {
+    throw new Error(`Its characters add up to ${count(rows)} rows; a shared set can hold ${count(MAX_SHARE_ROWS)} at most`);
+  }
+  const pixels = rows * width;
   if (pixels > MAX_SHARE_PIXELS) {
     throw new Error(`Its characters add up to ${count(pixels)} pixels; a shared set can hold ${count(MAX_SHARE_PIXELS)} at most`);
   }

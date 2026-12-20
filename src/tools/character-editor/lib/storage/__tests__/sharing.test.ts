@@ -238,6 +238,17 @@ describe("how much a link may hold", () => {
     expect(() => decodeCharacterSet(link(248, 255, bytes))).toThrow(/18,972,000 pixels; a shared set can hold 16,777,216 at most/);
   });
 
+  it("refuses a link whose characters add up to more rows than a set can have", () => {
+    // 1 pixel wide and 255 tall: 16,000 characters is under the count, and
+    // four million pixels is under that limit too - but every one of the four
+    // million rows is an array of its own.
+    const started = Date.now();
+
+    expect(() => decodeCharacterSet(link(1, 255, 16_000 * 255))).toThrow(/4,080,000 rows; a shared set can hold 262,144 at most/);
+
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it("opens a link that is exactly as large as allowed", () => {
     const decoded = decodeCharacterSet(link(1, 1, 65_536));
 
@@ -246,8 +257,10 @@ describe("how much a link may hold", () => {
 
   it("does not mint a link it would refuse to open", () => {
     const tooMany = Array.from({ length: 65_537 }, () => createMockCharacter(1, 1));
-
     expect(() => encodeCharacterSet("Big", "", tooMany, config1x1)).toThrow(/holds 65,537 characters; a shared set can hold 65,536 at most/);
+
+    const tall = Array.from({ length: 1100 }, () => createMockCharacter(1, 255));
+    expect(() => encodeCharacterSet("Tall", "", tall, createMockConfig({ width: 1, height: 255 }))).toThrow(/280,500 rows; a shared set can hold 262,144 at most/);
   });
 
   it("round-trips every bundled set", () => {
